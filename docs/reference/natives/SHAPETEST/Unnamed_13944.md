@@ -1,0 +1,30 @@
+---
+name: Unnamed_13944
+kind: native
+category: SHAPETEST
+status: experimental
+confidence: guess
+---
+
+# Unnamed_13944
+
+Passes two 32-bit codes together to a shared handler. The effect on a shape test is unconfirmed.
+
+```lua
+Unnamed_13944(arg1: integer, arg2: integer): void
+```
+
+## Parameters
+
+- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `arg2` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (669051492, 1482957695, 0x87D9D8EB, 0xC277344C).
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_13944` is a placeholder. An idea? Open an issue.

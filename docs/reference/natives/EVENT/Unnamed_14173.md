@@ -1,0 +1,30 @@
+---
+name: Unnamed_14173
+kind: native
+category: EVENT
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14173
+
+Writes a floating-point property on the resolved record. Its unit is unknown.
+
+```lua
+Unnamed_14173(arg1: bytes[16], arg2: number): void
+```
+
+## Parameters
+
+- `arg1` (bytes[16]): Opaque by-value data in position 1. Its exact role is unresolved.
+- `arg2` (number): Single-precision number in position 2. Its exact role is unresolved. Unit unconfirmed.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_14173` is a placeholder. An idea? Open an issue.

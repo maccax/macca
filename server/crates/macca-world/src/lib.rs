@@ -1,0 +1,17 @@
+//! La synchronisation des entités côté serveur : le registre, l'acceptation des poses, les zones d'intérêt et le
+//! relais ([`World`]), sur son propre fil ([`Handle`]). Sans la couche des scripts ni le réseau : le programme serveur
+//! la branche sur les deux.
+
+pub mod worker;
+mod grid;
+mod alert_log;
+mod world;
+pub mod ids;
+mod settings;
+
+#[cfg(test)]
+mod tests;
+
+pub use worker::{State, UNKNOWN_MODEL, Handle, ClockSource};
+pub use world::{Command, Counters, Record, TickTime, World, Snapshot, PoseError, Summary};
+pub use settings::{Settings, SpeedCheck, MAX_VISIBLE, joaat};

@@ -1,0 +1,30 @@
+---
+name: Unnamed_15472
+kind: native
+category: ITEMDATABASE
+status: experimental
+confidence: strong
+---
+
+# Unnamed_15472
+
+Looks up a code and fills a structured output of at least 46 bytes. The boolean indicates whether the record exists.
+
+```lua
+Unnamed_15472(code: integer, record: output pointer): boolean
+```
+
+## Parameters
+
+- `code` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `record` (output pointer): Writable output storage in position 2. Its exact role is unresolved. The observed memory access extends at least 46 bytes from the base.
+
+## Returns
+
+Boolean. The boolean indicates whether the record exists.
+
+## Notes
+
+Experimental client call. The current Lua binding cannot represent the complete call.
+
+Nobody knows its real name yet: `Unnamed_15472` is a placeholder. An idea? Open an issue.

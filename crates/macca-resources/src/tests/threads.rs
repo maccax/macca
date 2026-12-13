@@ -1,0 +1,290 @@
+//! Les fils : `CreateThread`, `Wait`, les minuteries, l'ordre de passage, les erreurs, la garde.
+
+use std::time::Duration;
+
+use super::Bench;
+use crate::clock::Clock;
+
+#[test]
+fn thread_part_at_next_tick_and_wait_0_waits_tick() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        "print('début')\n\
+         CreateThread(function()\n\
+             print('fil : départ')\n\
+             Wait(0)\n\
+             print('fil : après Wait(0)')\n\
+             Citizen.Wait(50)\n\
+             print('fil : après 50 ms')\n\
+         end)\n\
+         print('fin du fichier')",
+        "",
+    );
+    b.launch_client_alone();
+    // Le fichier a tourné en entier, puis le premier tick a lancé le fil jusqu'à son premier Wait.
+    assert_eq!(b.lines(), ["[sp-a] début", "[sp-a] fin du fichier", "[sp-a] fil : départ"]);
+    b.round();
+    assert_eq!(b.lines(), ["[sp-a] fil : après Wait(0)"]);
+    // Rien tant que les 50 ms ne sont pas passées, quel que soit le nombre de ticks.
+    b.rounds(5);
+    b.advance(49);
+    assert!(b.lines().is_empty());
+    b.advance(1);
+    assert_eq!(b.lines(), ["[sp-a] fil : après 50 ms"]);
+    b.rounds(3);
+    assert!(b.lines().is_empty());
+}
+
+#[test]
+fn order_threads_and_resources() {
+    let mut b = Bench::new();
+    // Deux ressources, trois fils chacune : à chaque tick, les fils dus d'une ressource passent dans l'ordre où ils se
+    // sont mis en attente, les ressources dans l'ordre de démarrage.
+    let code = "for i = 1, 3 do\n\
+                    CreateThread(function()\n\
+                        for tour = 1, 2 do\n\
+                            print(GetCurrentResourceName() .. ' fil ' .. i .. ' tour ' .. tour)\n\
+                            Wait(i == 2 and 30 or 0)\n\
+                        end\n\
+                    end)\n\
+                end";
+    b.simple("sp-a", code, "");
+    b.simple("sp-b", code, "");
+    b.launch_client_alone();
+    let expected = |round: u32, threads: &[u32]| -> Vec<String> {
+        let lines = |r: &&str| -> Vec<String> {
+            threads.iter().map(|f| format!("[{r}] {r} fil {f} tour {round}")).collect()
+        };
+        ["sp-a", "sp-b"].iter().flat_map(lines).collect()
+    };
+    assert_eq!(b.lines(), expected(1, &[1, 2, 3]));
+    // Le fil 2 dort 30 ms : les fils 1 et 3 passent seuls.
+    b.round();
+    assert_eq!(b.lines(), expected(2, &[1, 3]));
+    b.advance(30);
+    assert_eq!(b.lines(), expected(2, &[2]));
+}
+
+#[test]
+fn thread_created_during_tick_waits_next() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        "CreateThread(function()\n\
+             print('parent')\n\
+             CreateThread(function() print('enfant') end)\n\
+             local attend = Citizen.CreateThreadNow(function() print('tout de suite') Wait(0) print('suite') end)\n\
+             print('parent : fin', attend)\n\
+         end)",
+        "",
+    );
+    b.launch_client_alone();
+    assert_eq!(b.lines(), ["[sp-a] parent", "[sp-a] tout de suite", "[sp-a] parent : fin\ttrue"]);
+    b.round();
+    assert_eq!(b.lines(), ["[sp-a] enfant", "[sp-a] suite"]);
+}
+
+#[test]
+fn timers() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        "SetTimeout(100, function() print('cent') end)\n\
+         local a_retirer = SetTimeout(50, function() print('jamais') end)\n\
+         Citizen.SetTimeout(0, function() print('zéro') end)\n\
+         print(ClearTimeout(a_retirer), ClearTimeout(a_retirer), ClearTimeout(123456))",
+        "",
+    );
+    b.launch_client_alone();
+    assert_eq!(b.lines(), ["[sp-a] true\tfalse\tfalse", "[sp-a] zéro"]);
+    b.advance(99);
+    assert!(b.lines().is_empty());
+    b.advance(1);
+    assert_eq!(b.lines(), ["[sp-a] cent"]);
+}
+
+#[test]
+fn wait_outside_thread_and_bad_arguments() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        "print(pcall(Wait, 10))\n\
+         print(pcall(CreateThread, 'pas une fonction'))\n\
+         print(pcall(SetTimeout, 'x', function() end))\n\
+         CreateThread(function() print(pcall(Wait, 'longtemps')) end)\n\
+         Wait(5)\n\
+         print('jamais atteint')",
+        "",
+    );
+    b.launch_client_alone();
+    let l = b.lines();
+    assert_eq!(l.len(), 5, "{l:?}");
+    assert!(l[0].contains("false") && l[0].contains("Wait called outside a thread"), "{}", l[0]);
+    assert!(l[1].contains("CreateThread: a function is expected, got string"), "{}", l[1]);
+    assert!(l[2].contains("SetTimeout: a duration in milliseconds"), "{}", l[2]);
+    // Le fichier s'arrête sur son Wait, avec son nom et la ligne.
+    assert!(l[3].starts_with("[sp-a] error in sp-a/cl.lua: sp-a/cl.lua:5: Wait called outside a thread"), "{}", l[3]);
+    assert!(l[4].contains("Wait: a duration in milliseconds is expected, got string"), "{}", l[4]);
+}
+
+#[test]
+fn error_stopped_ni_others_threads_ni_others_resources() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        "CreateThread(function()\n\
+             Wait(0)\n\
+             local t = nil\n\
+             print(t.champ)\n\
+         end)\n\
+         CreateThread(function() while true do Wait(0) print('a vit') end end)",
+        "",
+    );
+    b.simple("sp-b", "CreateThread(function() while true do Wait(0) print('b vit') end end)", "");
+    b.launch_client_alone();
+    b.lines();
+    b.round();
+    let l = b.lines();
+    assert_eq!(l.len(), 3, "{l:?}");
+    // Le message de Luau ne nomme pas la variable.
+    let expected = "[sp-a] error in a thread: sp-a/cl.lua:4: attempt to index nil with 'champ'";
+    assert!(l[0].starts_with(expected), "{}", l[0]);
+    assert!(l[0].contains("stack traceback"), "{}", l[0]);
+    assert_eq!(&l[1..], ["[sp-a] a vit", "[sp-b] b vit"]);
+    b.round();
+    assert_eq!(b.lines(), ["[sp-a] a vit", "[sp-b] b vit"]);
+}
+
+#[test]
+fn error_syntax_leaves_load_others_files() {
+    let mut b = Bench::new();
+    b.resource(
+        "sp-a",
+        "client_scripts { 'un.lua', 'deux.lua', 'trois.lua' }",
+        &[("un.lua", "Un = 1"), ("deux.lua", "local x = \nfonction cassée ("), ("trois.lua", "print('trois', Un)")],
+    );
+    b.launch_client_alone();
+    let l = b.lines();
+    assert_eq!(l.len(), 2, "{l:?}");
+    assert!(l[0].starts_with("[sp-a] error in sp-a/deux.lua: sp-a/deux.lua:2:"), "{}", l[0]);
+    assert_eq!(l[1], "[sp-a] trois\t1");
+}
+
+#[test]
+fn guard_cut_loop_without_wait() {
+    let mut b = Bench::with_clock(Clock::real());
+    b.settings.guard = Duration::from_millis(50);
+    // (Sans l'alerte de budget : avec l'horloge réelle, elle s'ajouterait aux lignes attendues.)
+    b.settings.client_budget = Duration::ZERO;
+    b.simple(
+        "sp-a",
+        "CreateThread(function() while true do end end)\n\
+         CreateThread(function() Wait(0) print('le suivant tourne') end)\n\
+         AddEventHandler('essai', function() local n = 0 while true do n = n + 1 end end)\n\
+         CreateThread(function() while true do pcall(function() while true do end end) end end)\n\
+         CreateThread(function() coroutine.wrap(function() while true do end end)() print('après la coroutine') end)",
+        "",
+    );
+    b.simple("sp-b", "CreateThread(function() print('b tourne') end)", "");
+    let start = std::time::Instant::now();
+    b.launch_client_alone();
+    let l = b.lines();
+    let cut = "[sp-a] error in a thread: sp-a/cl.lua:1: script interrupted: did not yield within 50 ms";
+    assert!(l[0].starts_with(cut), "{l:?}");
+    // Un `pcall` ne rattrape pas la coupure : la main est retirée au fil, qui est jeté.
+    assert!(l[1].starts_with("[sp-a] error in a thread: sp-a/cl.lua:4: script interrupted"), "{l:?}");
+    // Une boucle dans une coroutine du script : la coroutine perd la main, le fil qui l'a lancée finit, et c'est dit.
+    assert_eq!(l[2], "[sp-a] après la coroutine");
+    assert!(l[3].starts_with("[sp-a] error in a thread: sp-a/cl.lua:5: script interrupted"), "{l:?}");
+    assert_eq!(&l[4..], ["[sp-b] b tourne"]);
+    b.round();
+    assert_eq!(b.lines(), ["[sp-a] le suivant tourne"]);
+    // Un gestionnaire d'événement aussi, et le jeu a repris la main en moins d'une seconde à chaque fois.
+    b.orders.as_ref().unwrap().send(crate::client::Order::Event("essai".to_owned(), vec![])).unwrap();
+    b.round();
+    let t = b.text();
+    assert!(t.contains("error in a handler for 'essai': sp-a/cl.lua:3: script interrupted"), "{t}");
+    assert!(start.elapsed() < Duration::from_secs(2));
+}
+
+/// Sur l'horloge de la garde, le temps se compte en demandes de la garde : le même résultat sur un PC chargé.
+#[test]
+fn guard_cut_also_body_file() {
+    let mut b = Bench::with_clock(Clock::from_guard());
+    b.settings.guard = Duration::from_millis(50);
+    // (Sans l'alerte de budget : le temps des boucles coupées s'ajouterait aux lignes attendues.)
+    b.settings.client_budget = Duration::ZERO;
+    // Le corps d'un fichier n'est pas dans un fil : la main ne peut pas lui être retirée, la garde lève une erreur.
+    let un = "print('un')\n\
+              while true do end";
+    // Une coroutine du script, elle, perd la main : le fichier va au bout, et la coupure est dite.
+    let two = "coroutine.wrap(function() while true do end end)()\n\
+                print('deux')";
+    // Une fonction appelée par `table.sort` ne peut pas rendre la main non plus : une erreur, qu'un `pcall` voit.
+    let three = "local t = { 3, 1, 2 }\n\
+                 print(pcall(table.sort, t, function() while true do end end))\n\
+                 CreateThread(function() print('trois') end)";
+    b.resource(
+        "sp-a",
+        "client_scripts { 'un.lua', 'deux.lua', 'trois.lua' }",
+        &[("un.lua", un), ("deux.lua", two), ("trois.lua", three)],
+    );
+    b.launch_client_alone();
+    let l = b.lines();
+    assert_eq!(l.len(), 7, "{l:?}");
+    assert_eq!(l[0], "[sp-a] un");
+    let cut = "[sp-a] error in sp-a/un.lua: sp-a/un.lua:2: script interrupted: did not yield within 50 ms";
+    assert!(l[1].starts_with(cut), "{}", l[1]);
+    assert_eq!(l[2], "[sp-a] deux");
+    assert!(l[3].starts_with("[sp-a] error in sp-a/deux.lua: sp-a/deux.lua:1: script interrupted"), "{}", l[3]);
+    assert!(l[4].starts_with("[sp-a] false") && l[4].contains("sp-a/trois.lua:2: script interrupted"), "{}", l[4]);
+    assert!(l[5].starts_with("[sp-a] error in sp-a/trois.lua: sp-a/trois.lua:2: script interrupted"), "{}", l[5]);
+    assert_eq!(l[6], "[sp-a] trois");
+}
+
+#[test]
+fn guard_cut_export_loop_not_resource_calls() {
+    let mut b = Bench::with_clock(Clock::real());
+    b.settings.guard = Duration::from_millis(50);
+    b.settings.client_budget = Duration::ZERO;
+    b.simple("sp-lib", "exports('boucler', function() while true do end end)", "");
+    // L'appelante a attendu 50 ms chez l'autre : ce temps ne compte pas pour sa propre garde, elle finit son travail
+    // (assez d'instructions pour que la garde regarde l'heure).
+    b.simple(
+        "sp-a",
+        "CreateThread(function()\n\
+             print(pcall(function() return exports['sp-lib']:boucler() end))\n\
+             local x = 0\n\
+             for i = 1, 200000 do x = x + i end\n\
+             print('sp-a continue', x)\n\
+         end)",
+        "",
+    );
+    b.launch_client_alone();
+    let l = b.lines();
+    assert_eq!(l.len(), 2, "{l:?}");
+    let cut = "error in export 'boucler' from sp-lib: sp-lib/cl.lua:1: script interrupted";
+    assert!(l[0].starts_with("[sp-a] false") && l[0].contains(cut), "{}", l[0]);
+    assert_eq!(l[1], "[sp-a] sp-a continue\t20000100000");
+}
+
+#[test]
+fn memory_resource_is_bounded() {
+    let mut b = Bench::new();
+    b.settings.memory_max = 8 << 20;
+    b.simple(
+        "sp-a",
+        "CreateThread(function()\n\
+             local t = {}\n\
+             for i = 1, 100000000 do t[i] = ('x'):rep(1000) .. i end\n\
+         end)\n\
+         CreateThread(function() Wait(0) print('vivante') end)",
+        "",
+    );
+    b.launch_client_alone();
+    assert!(b.text().contains("not enough memory"));
+    b.collect_client("sp-a");
+    b.round();
+    assert_eq!(b.lines(), ["[sp-a] vivante"]);
+}

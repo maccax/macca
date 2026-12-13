@@ -1,0 +1,55 @@
+name: Bug
+description: Something does not work as it should
+labels: [bug, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One bug per issue. Search first: it may already be known.
+        Macca does not help with getting or running a game: such issues are closed.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Server, Network, Lua layer, Bridge, Players and vehicles, Admin menu, Web pages, Launcher, Documentation, I do not know]
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen
+      description: The exact steps, from the start. A short script helps a lot.
+      placeholder: |
+        1.
+        2.
+        3.
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes:
+      label: What happens, and what should happen
+    validations: { required: true }
+  - type: dropdown
+    id: frequency
+    attributes:
+      label: How often
+      options: [Every time, Often, Once]
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      placeholder: server 0.0.5, or a1b2c3d
+    validations: { required: true }
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: The content of `macca-report.txt`, made by `tools\report.ps1`. Read it before you paste it.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before sending
+      options:
+        - label: There is no address, name, password or game file in this issue.
+          required: true

@@ -1,0 +1,36 @@
+---
+name: SetPedAccuracy
+kind: native
+category: PED
+status: stable
+confidence: verified
+---
+
+# SetPedAccuracy
+
+Sets the ped’s shooting accuracy.
+
+```lua
+SetPedAccuracy(ped: Ped, accuracy: uint32): void
+```
+
+## Parameters
+
+- `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
+- `accuracy` (uint32): Shooting accuracy as an integer from 0 to 100.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.
+
+## Example
+
+```lua
+SetPedAccuracy(PlayerPedId(), 50)
+```
+
+See also: GetPedAccuracy

@@ -1,0 +1,26 @@
+---
+name: Unnamed_14417
+kind: native
+category: PED
+status: experimental
+confidence: strong
+---
+
+# Unnamed_14417
+
+Stores a value from 0 through 2000 in a ped component. Larger unsigned values are ignored.
+
+```lua
+Unnamed_14417(ped: Ped, value: uint32): void
+```
+
+## Parameters
+
+- `ped` (Ped): Ped whose component is accessed.
+- `value` (uint32): Unsigned 32-bit value. Its domain is unconfirmed. Observed: 1.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14417` is a placeholder. An idea? Open an issue.

@@ -1,0 +1,40 @@
+---
+name: SetPedDensityMultiplierThisFrame
+kind: native
+category: PED
+status: stable
+confidence: verified
+---
+
+# SetPedDensityMultiplierThisFrame
+
+Scales pedestrian population and scenario quotas for the current frame.
+
+```lua
+SetPedDensityMultiplierThisFrame(multiplier: number): void
+```
+
+## Parameters
+
+- `multiplier` (number): Unitless population multiplier. 1 is normal density and 0 requests suppression for this frame.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Macca holds the last value for 3 s when a frame is missed. Repeat on each frame while the override is wanted. Local population limits can also affect the result.
+
+## Example
+
+```lua
+CreateThread(function()
+    for frame = 1, 60 do
+        SetPedDensityMultiplierThisFrame(0.5)
+        Wait(0)
+    end
+end)
+```
+
+See also: SetPedSegmentDensityMultiplierThisFrame, SetSecondaryPedDensityMultiplierThisFrame

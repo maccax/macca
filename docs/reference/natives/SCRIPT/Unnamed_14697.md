@@ -1,0 +1,25 @@
+---
+name: Unnamed_14697
+kind: native
+category: SCRIPT
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14697
+
+Removes or reorganizes a managed collection entry while holding the collection lock.
+
+```lua
+Unnamed_14697(recordId: int64): void
+```
+
+## Parameters
+
+- `recordId` (int64): 64-bit value. Its interpretation is unconfirmed.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14697` is a placeholder. An idea? Open an issue.

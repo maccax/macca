@@ -1,0 +1,28 @@
+---
+name: AssistedMovementSetRouteProperties
+kind: native
+category: TASK
+status: experimental
+confidence: probable
+---
+
+# AssistedMovementSetRouteProperties
+
+Changes the properties of an assisted movement route.
+
+```lua
+AssistedMovementSetRouteProperties(recordingId: integer, routeFlags: uint32): void
+```
+
+## Parameters
+
+- `recordingId` (integer): 32-bit identifier for a waypoint recording. Use the same identifier for loading and playback.
+- `routeFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.

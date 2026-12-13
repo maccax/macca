@@ -1,0 +1,35 @@
+---
+name: Unnamed_14453
+kind: native
+category: INVENTORY
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14453
+
+Builds a request from an identifier and three counted arrays. It skips related identifiers equal to the primary identifier or with a low halfword of 65535. Each of the last two arrays has 12-byte elements.
+
+```lua
+Unnamed_14453(inventoryId: integer, relatedIds: input pointer, firstEntries: input pointer, secondEntries: input pointer, option: boolean, context: int64, selector: integer): int64
+```
+
+## Parameters
+
+- `inventoryId` (integer): Identifies the inventory or entry to resolve.
+- `relatedIds` (input pointer): Counted array of identifiers. The table provides the element stride. The observed memory access extends at least 20 bytes from the base.
+- `firstEntries` (input pointer): First counted array of 12-byte elements. The observed memory access extends at least 12 bytes from the base. Observed values (0).
+- `secondEntries` (input pointer): Second counted array of 12-byte elements. The observed memory access extends at least 12 bytes from the base. Observed values (0).
+- `option` (boolean): Boolean in position 5. Its exact role is unresolved. Observed values (1).
+- `context` (int64): 64-bit value in position 6. Its exact role is unresolved.
+- `selector` (integer): Selects the record to inspect. Observed values (38325, 32091).
+
+## Returns
+
+64-bit value.
+
+## Notes
+
+Experimental client call. The current Lua binding cannot represent the complete call.
+
+Nobody knows its real name yet: `Unnamed_14453` is a placeholder. An idea? Open an issue.

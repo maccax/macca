@@ -1,0 +1,29 @@
+---
+name: Unnamed_15271
+kind: native
+category: PLAYER
+status: experimental
+confidence: strong
+---
+
+# Unnamed_15271
+
+Clears flag 0x20 on an existing player action.
+
+```lua
+Unnamed_15271(actionId: integer): void
+```
+
+## Parameters
+
+- `actionId` (integer): Existing player action identifier.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_15271` is a placeholder. An idea? Open an issue.

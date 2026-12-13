@@ -1,0 +1,31 @@
+---
+name: AnimpostfxSetPotency
+kind: native
+category: GRAPHICS
+status: experimental
+confidence: strong
+---
+
+# AnimpostfxSetPotency
+
+Sets one potency channel on an animated post-processing stack.
+
+```lua
+AnimpostfxSetPotency(stackHash: Hash, channel: integer, potency: number): void
+```
+
+## Parameters
+
+- `stackHash` (Hash): 32-bit identifier of the post-processing stack.
+- `channel` (integer): Index of the potency channel within the specified stack. Observed values 0, 1, 2.
+- `potency` (number): New channel value. Its range depends on the effect and is unconfirmed.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.
+
+See also: AnimpostfxStopStackhashPostfx, AnimpostfxPlayTag, AnimpostfxIsStackhashPlaying, AnimpostfxSetStrength

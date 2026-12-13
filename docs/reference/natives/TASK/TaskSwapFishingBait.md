@@ -1,0 +1,29 @@
+---
+name: TaskSwapFishingBait
+kind: native
+category: TASK
+status: experimental
+confidence: probable
+---
+
+# TaskSwapFishingBait
+
+Tells the ped to switch fishing bait.
+
+```lua
+TaskSwapFishingBait(ped: Ped, baitSlot: integer, baitId64: int64): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `baitSlot` (integer): Bait slot selector. Slots 0 and 1 follow distinct update paths.
+- `baitId64` (int64): Opaque 64-bit bait value preserved by the task. Its source and full format remain unconfirmed.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. A 32-bit slot and a separate 64-bit bait value are stored in the task.

@@ -1,0 +1,79 @@
+-- Authors : Macca
+-- Date    : 2026-12-11
+-- Desc    : le monde commun chez le joueur : l'horloge du jeu suit celle du serveur (arrêtée entre deux mises à
+--           l'heure), la météo du serveur remplace le cycle du jeu, la densité est redite à chaque image
+
+local DAY_MS = 24 * 60 * 60 * 1000
+
+-- Le monde reçu, l'heure locale de sa réception (anchor), la météo déjà posée, la boucle de densité en marche.
+local world = nil
+local applied = nil
+local holding = false
+
+local function nowMs()
+    if world.minuteMs == 0 then return world.dayMs end
+    return math.floor(world.dayMs + (GetGameTimer() - world.anchor) * 60000 / world.minuteMs) % DAY_MS
+end
+
+local function applyClock()
+    local ms = nowMs()
+    PauseClock(true)
+    SetClockTime(ms // 3600000, (ms // 60000) % 60, (ms // 1000) % 60, false)
+    if applied ~= world.weather then
+        -- La première fois d'un coup ; ensuite en fondu.
+        local fade = applied ~= nil
+        SetWeatherTypeNow(GetHashKey(world.weather), true, true, fade, fade and Config.WeatherFadeSeconds or 0.0, false, false)
+        SetWeatherTypeFrozen(true)
+        applied = world.weather
+    end
+end
+
+-- Les natives de densité ne valent que pour l'image : redites à chaque image tant qu'elle est sous 100 %.
+local function holdDensity()
+    if holding or not (world.peds < 100 or world.vehicles < 100) then return end
+    holding = true
+    CreateThread(function()
+        while world and (world.peds < 100 or world.vehicles < 100) do
+            local peds, vehicles = world.peds / 100.0, world.vehicles / 100.0
+            SetPedDensityMultiplierThisFrame(peds)
+            SetVehicleDensityMultiplierThisFrame(vehicles)
+            SetRandomVehicleDensityMultiplierThisFrame(vehicles)
+            SetParkedVehicleDensityMultiplierThisFrame(vehicles)
+            Wait(0)
+        end
+        holding = false
+    end)
+end
+
+RegisterNetEvent('macca-world:client:state', function(state)
+    if not world then
+        local ms = state.dayMs
+        print(('monde commun reçu : %02d:%02d, %s, passants %d %%, véhicules %d %%'):format(
+            ms // 3600000, (ms // 60000) % 60, state.weather, state.peds, state.vehicles))
+    end
+    world = {
+        anchor = GetGameTimer(),
+        dayMs = state.dayMs,
+        minuteMs = state.minuteMs,
+        weather = state.weather,
+        peds = state.peds,
+        vehicles = state.vehicles,
+    }
+    applyClock()
+    holdDensity()
+end)
+
+CreateThread(function()
+    TriggerServerEvent('macca-world:server:ask')
+    while true do
+        Wait(1000)
+        if world then applyClock() end
+    end
+end)
+
+-- La ressource arrêtée : le jeu reprend son heure et sa météo.
+AddEventHandler('onClientResourceStop', function(resource)
+    if resource ~= GetCurrentResourceName() then return end
+    PauseClock(false)
+    SetWeatherTypeFrozen(false)
+end)

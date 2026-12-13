@@ -1,0 +1,38 @@
+//! Les textes du programme serveur, dans la langue du système (`locales/*.json`, clés `macca.server.*`) : le français
+//! chez nous, l'anglais par défaut, comme le lanceur.
+
+use macca_locales as i18n;
+
+/// Le texte de la clé `macca.server.<key>`.
+pub fn t(key: &str) -> String {
+    i18n::text(&format!("macca.server.{key}")).to_string()
+}
+
+/// Le même, avec ses valeurs (`{0}`, `{1}`…).
+pub fn tf(key: &str, values: &[&dyn std::fmt::Display]) -> String {
+    i18n::format(&format!("macca.server.{key}"), values)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Chaque clé employée par le programme existe dans les langues (sinon la clé s'afficherait telle quelle).
+    #[test]
+    fn each_text_exists() {
+        let keys = [
+            "usage", "missing_argument", "unknown_argument", "invalid_argument", "cfg_not_found", "folder_not_found", "startup",
+            "secrets_created", "secrets_read", "secret_in_convar", "ready", "stopped", "panic", "help_title", "help_1",
+            "help_2", "help_3", "help_4", "help_5", "help_6", "help_7", "help_8", "help_9", "no_resources",
+            "resource_line", "console_failed", "dev_active", "dev_new", "dev_restarted", "dev_not_started",
+            "dev_cfg", "dev_failed", "snapshot_code", "watchdog_error", "watchdog_gave_up",
+            "watchdog_restart", "invalid_convar", "key_failed", "network_failed", "network_listening",
+            "status_title", "status_line", "no_players", "help_10", "status_content", "marker_failed",
+            "status_resume", "status_resumes", "status_identity", "status_no_identity", "help_11", "web_listening",
+            "web_failed",
+        ];
+        for key in keys {
+            assert!(i18n::lookup(&format!("macca.server.{key}")).is_some(), "macca.server.{key}");
+        }
+    }
+}

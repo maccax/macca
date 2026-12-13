@@ -1,0 +1,25 @@
+---
+name: Unnamed_14292
+kind: native
+category: SCRIPT
+status: experimental
+confidence: probable
+---
+
+# Unnamed_14292
+
+Passes the supplied value to a shared manager together with the current script thread identifier.
+
+```lua
+Unnamed_14292(value: integer): void
+```
+
+## Parameters
+
+- `value` (integer): 32-bit integer. The valid domain is unresolved.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14292` is a placeholder. An idea? Open an issue.

@@ -1,0 +1,1204 @@
+//! Les essais du monde, conduit à la main battement par battement sur une voie rapide en mémoire, et du fil.
+
+use std::collections::{BTreeMap, HashMap};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{Duration, Instant};
+
+use macca_sync::{
+    BODY_BONES, BODY_SIZE, Body, VERSION_BODY, read_bodies, write_bodies, Clip, Gait, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pose, PedPose,
+    VehiclePose, MemoryLane, FastLane, angle_from_radians, heading_from_radians, write_batch, read_batch,
+    read_any_batch, Entry, BATCH_HEADER_SIZE, COMPACT_PED_SIZE, PED_SIZE, READS,
+};
+
+use crate::ids::Allocator;
+use crate::{Command, TickTime, World, Handle, Settings, PoseError, ClockSource};
+
+const HZ: u32 = 60;
+
+fn ped_pose(netid: NetId, epoch: u32, sequence: u32, tick: u64, position: [f32; 3]) -> Pose {
+    Pose::Ped(PedPose {
+        header: Header { netid, epoch, sequence, tick: tick as u32, offset_us: 0 },
+        flags: 0,
+        gait: Gait::Walk,
+        heading: 0,
+        position,
+        velocity: [0; 3],
+    })
+}
+
+fn vehicle(position: [f32; 3]) -> Pose {
+    Pose::Vehicle(VehiclePose { position, ..VehiclePose::default() })
+}
+
+struct Scene {
+    m: World,
+    lane: MemoryLane,
+    tick: u64,
+    /// Le crédit de chaque joueur, remis à chaque battement.
+    credit: usize,
+    ids: Allocator,
+    peds: BTreeMap<u32, NetId>,
+    sequences: HashMap<NetId, u32>,
+    ownership_changes: HashMap<NetId, u32>,
+    messages: Vec<(u32, EntityMessage)>,
+    /// Ce que chaque joueur annonce lire dans ses lots ; absent : 0, un programme d'avant (la version 1).
+    reads: HashMap<u32, u8>,
+}
+
+impl Scene {
+    fn new(r: Settings) -> Scene {
+        Scene {
+            m: World::new(r),
+            lane: MemoryLane::default(),
+            tick: 1000,
+            credit: 100_000,
+            ids: Allocator::default(),
+            peds: BTreeMap::new(),
+            sequences: HashMap::new(),
+            ownership_changes: HashMap::new(),
+            messages: Vec::new(),
+            reads: HashMap::new(),
+        }
+    }
+
+    fn h(&self) -> TickTime {
+        TickTime::at_tick(self.tick, HZ)
+    }
+
+    fn command(&mut self, c: Command) {
+        let h = self.h();
+        self.m.apply(c, h, &mut self.messages);
+    }
+
+    fn arrival(&mut self, player: u32, instance: u32) -> NetId {
+        let ped = self.ids.allocate().unwrap();
+        self.command(Command::Arrival { player, instance, ped, model: 7 });
+        self.lane.connect(player, self.credit);
+        self.peds.insert(player, ped);
+        self.ownership_changes.insert(ped, 1);
+        ped
+    }
+
+    fn departure(&mut self, player: u32) {
+        self.command(Command::Departure { player });
+        let ped = self.peds.remove(&player).unwrap();
+        self.ids.free(ped);
+        self.lane.disconnect(player);
+    }
+
+    /// Lue au prochain battement.
+    fn place_at(&mut self, player: u32, position: [f32; 3]) {
+        let ped = self.peds[&player];
+        let s = self.sequences.entry(ped).or_insert(0);
+        *s += 1;
+        let pose = ped_pose(ped, self.ownership_changes[&ped], *s, self.tick, position);
+        let mut batch = write_batch(0, &[pose]).unwrap();
+        batch[2] = self.reads.get(&player).copied().unwrap_or(0);
+        self.lane.deliver(player, batch);
+    }
+
+    fn tick(&mut self) {
+        self.tick += 1;
+        let h = self.h();
+        while let Some((j, batch)) = self.lane.receive() {
+            self.m.receive(j, &batch, h);
+        }
+        for &j in self.peds.keys() {
+            self.lane.set_credit(j, self.credit);
+        }
+        self.m.tick(h, &self.lane, &mut self.messages);
+    }
+
+    fn tick_n(&mut self, n: usize) {
+        for _ in 0..n {
+            self.tick();
+        }
+    }
+
+    fn take(&mut self) -> Vec<(u32, EntityMessage)> {
+        std::mem::take(&mut self.messages)
+    }
+
+    /// Depuis la dernière lecture.
+    fn created_removed(&mut self, player: u32) -> (Vec<NetId>, Vec<NetId>) {
+        let (mut c, mut r) = (Vec::new(), Vec::new());
+        for (j, m) in self.take() {
+            match m {
+                EntityMessage::Create { netid, .. } if j == player => c.push(netid),
+                EntityMessage::Remove { netid } if j == player => r.push(netid),
+                _ => {}
+            }
+        }
+        (c, r)
+    }
+
+    /// Depuis la dernière lecture : (version, octets, positions) de chaque lot, compact ou non.
+    fn any_batches_received(&self, player: u32) -> Vec<(u8, usize, Vec<[f32; 3]>)> {
+        let position = |e: &Entry| match e {
+            Entry::Full(p) => p.position(),
+            Entry::CompactPed(c) => c.position,
+        };
+        let read = |l: Vec<u8>| {
+            let (header, entries) = read_any_batch(&l).unwrap();
+            (header.version, l.len(), entries.iter().map(position).collect())
+        };
+        self.lane.take_sent(player).into_iter().map(read).collect()
+    }
+
+    /// Depuis la dernière lecture : (octets, poses) de chaque lot.
+    fn batches_received(&self, player: u32) -> Vec<(usize, Vec<Pose>)> {
+        self.lane.take_sent(player).into_iter().map(|l| (l.len(), read_batch(&l).unwrap().1)).collect()
+    }
+
+    fn visible(&self, player: u32) -> Vec<NetId> {
+        let mut v = self.m.visible(player);
+        v.sort();
+        v
+    }
+}
+
+// -----------------------------------------------------------------------------------------------------------------
+// Le registre.
+
+/// Propriétaire, mandat, génération, genre, instance, séquence et dates.
+#[test]
+fn registry_rules() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    let b = s.arrival(2, 0);
+    let h = s.h();
+    let tick = s.tick;
+    let p = |id, epoch, seq, tick| ped_pose(id, epoch, seq, tick, [1.0, 2.0, 3.0]);
+    assert_eq!(s.m.accept(1, p(a, 1, 1, tick), h), Ok(()));
+    assert_eq!(s.m.accept(1, p(a, 1, 1, tick), h), Err(PoseError::Sequence), "un doublon");
+    assert_eq!(s.m.accept(1, p(a, 1, 0, tick), h), Err(PoseError::Sequence), "en retard");
+    let lines = s.m.log_lines();
+    assert_eq!(s.m.accept(2, p(a, 1, 2, tick), h), Err(PoseError::Owner));
+    assert_eq!(s.m.log_lines(), lines + 1, "noté au journal");
+    assert_eq!(s.m.accept(1, p(a, 2, 2, tick), h), Err(PoseError::Epoch));
+    assert_eq!(s.m.accept(1, p(NetId { index: a.index, generation: 2 }, 1, 2, tick), h), Err(PoseError::Generation));
+    assert_eq!(s.m.accept(1, p(NetId { index: 99, generation: 1 }, 1, 2, tick), h), Err(PoseError::Unknown));
+    assert_eq!(s.m.accept(9, p(a, 1, 2, tick), h), Err(PoseError::UnknownPlayer));
+    let mut v = vehicle([0.0; 3]);
+    if let Pose::Vehicle(x) = &mut v {
+        x.header = Header { netid: a, epoch: 1, sequence: 2, tick: tick as u32, offset_us: 0 };
+    }
+    assert_eq!(s.m.accept(1, v, h), Err(PoseError::Kind));
+    // 166 ms dans le futur passent (tolérance de 250 ms), 500 ms non ; 2 s dans le passé non.
+    assert_eq!(s.m.accept(1, p(a, 1, 2, tick + 10), h), Ok(()));
+    assert_eq!(s.m.accept(1, p(a, 1, 3, tick + 30), h), Err(PoseError::Future));
+    assert_eq!(s.m.accept(1, p(a, 1, 3, tick - 120), h), Err(PoseError::Stale));
+    assert_eq!(s.m.accept(1, p(a, 1, 3, tick - 30), h), Ok(()), "une demi-seconde : passe");
+    assert_eq!(s.m.record(a).unwrap().sequence, Some(3));
+    assert_eq!(s.m.accept(2, p(b, 1, 1, tick), h), Ok(()));
+
+    // L'instance : le joueur 1 change d'instance ; son personnage a un nouveau mandat, qui lui est envoyé.
+    s.take();
+    s.command(Command::Instance { player: 1, instance: 5 });
+    assert_eq!(s.take(), [(1, EntityMessage::Ownership { netid: a, epoch: 2, owner: 1, effective_tick: tick as u32 })]);
+    assert_eq!(s.m.accept(1, p(a, 1, 4, tick), h), Err(PoseError::Epoch), "l'ancien mandat");
+    assert_eq!(s.m.accept(1, p(a, 2, 1, tick), h), Ok(()), "le nouveau, sa séquence repart");
+    // Le personnage du joueur 2 n'est pas dans l'instance du joueur 1… et l'inverse : un joueur qui n'a pas suivi.
+    s.command(Command::Create { netid: NetId { index: 50, generation: 1 }, kind: KIND_PED, model: 1, owner: 2, instance: 9, pose: None });
+    assert_eq!(s.m.accept(2, p(NetId { index: 50, generation: 1 }, 1, 1, tick), h), Err(PoseError::Instance));
+
+    // La destruction, puis le réemploi de l'index : une vieille pose ne vise jamais l'entité suivante.
+    s.departure(2);
+    assert_eq!(s.m.accept(2, p(b, 1, 2, tick), h), Err(PoseError::UnknownPlayer));
+    let c = s.arrival(3, 0);
+    assert_eq!(c.index, b.index, "l'index réemployé");
+    assert_eq!(c.generation, b.generation + 1, "avec une génération neuve");
+    assert_eq!(s.m.accept(3, p(b, 1, 9, tick), h), Err(PoseError::Generation));
+    assert_eq!(s.m.accept(3, p(c, 1, 1, tick), h), Ok(()));
+    let k = &s.m.counters;
+    assert_eq!(k.poses_accepted, 6);
+    assert_eq!(k.refused(PoseError::Sequence), 2);
+    assert_eq!(k.refused(PoseError::Epoch), 2);
+    assert_eq!(k.refused(PoseError::Generation), 2);
+    assert_eq!(k.total_refused(), 14);
+}
+
+/// Compté et noté, sans rien toucher.
+#[test]
+fn unreadable_batch() {
+    let mut s = Scene::new(Settings::default());
+    s.arrival(1, 0);
+    let h = s.h();
+    s.m.receive(1, &[1, 2, 3], h);
+    s.m.receive(1, &[9; 40], h);
+    assert_eq!(s.m.counters.unreadable_batches, 2);
+    assert_eq!(s.m.log_lines(), 1, "une ligne par période");
+}
+
+/// En limitant les lignes du journal.
+#[test]
+fn anticheat_logs_and_accepts() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.tick();
+    s.place_at(1, [500.0, 0.0, 0.0]);
+    s.tick();
+    assert_eq!(s.m.record(a).unwrap().pose.unwrap().position(), [500.0, 0.0, 0.0], "acceptée quand même");
+    assert_eq!(s.m.counters.teleport_alerts, 1);
+    s.place_at(1, [520.0, 0.0, 0.0]);
+    s.tick();
+    assert_eq!(s.m.counters.speed_alerts, 1, "20 m en un battement : 1 200 m/s");
+    let lines = s.m.log_lines();
+    for k in 0..10 {
+        s.place_at(1, [800.0 + 200.0 * k as f32, 0.0, 0.0]);
+        s.tick();
+    }
+    assert_eq!(s.m.counters.teleport_alerts, 11);
+    assert_eq!(s.m.log_lines(), lines, "pas plus d'une ligne par motif toutes les 10 s");
+    // À pied, sans excès : rien. La première pose, 200 m plus loin en dix secondes, reste sous le plafond.
+    s.tick_n(600);
+    let alerts = (s.m.counters.speed_alerts, s.m.counters.teleport_alerts);
+    for k in 0..60 {
+        s.place_at(1, [2400.0 + 0.025 * k as f32, 0.0, 0.0]);
+        s.tick();
+    }
+    assert_eq!((s.m.counters.speed_alerts, s.m.counters.teleport_alerts), alerts);
+    // Une vitesse déclarée au-delà du plafond, sans bouger : notée.
+    let ped = s.peds[&1];
+    let mut p = ped_pose(ped, 1, 999, s.tick, [2401.5, 0.0, 0.0]);
+    if let Pose::Ped(x) = &mut p {
+        x.velocity = [30_000, 0, 0];
+    }
+    let h = s.h();
+    assert_eq!(s.m.accept(1, p, h), Ok(()));
+    assert_eq!(s.m.counters.speed_alerts, alerts.0 + 1);
+}
+
+// -----------------------------------------------------------------------------------------------------------------
+// Les zones.
+
+/// Entrée sous 150 m, sortie au-delà de 180 m ; jamais soi-même.
+#[test]
+fn zones_enter_exit_and_instances() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    let b = s.arrival(2, 0);
+    let c = s.arrival(3, 7);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.place_at(2, [160.0, 0.0, 0.0]);
+    s.place_at(3, [10.0, 0.0, 0.0]);
+    s.tick();
+    assert_eq!(s.created_removed(1), (vec![], vec![]), "160 m : pas encore ; l'autre instance : jamais");
+    s.place_at(2, [140.0, 0.0, 0.0]);
+    s.tick_n(7);
+    let messages = s.take();
+    assert!(messages.contains(&(2, expected_create(&s.m, a))), "chacun voit l'autre");
+    assert!(messages.iter().any(|(j, m)| *j == 1 && matches!(m, EntityMessage::Create { netid, .. } if *netid == b)));
+    assert_eq!(s.visible(1), [b]);
+    assert!(!s.visible(3).contains(&a) && s.visible(3).is_empty());
+    s.place_at(2, [170.0, 0.0, 0.0]);
+    s.tick_n(7);
+    assert_eq!(s.created_removed(1), (vec![], vec![]), "170 m : dans la marge, gardée");
+    s.place_at(2, [190.0, 0.0, 0.0]);
+    s.tick_n(7);
+    assert_eq!(s.created_removed(1), (vec![], vec![b]), "190 m : retirée");
+    s.place_at(2, [160.0, 0.0, 0.0]);
+    s.tick_n(7);
+    assert_eq!(s.created_removed(1), (vec![], vec![]), "160 m en revenant : pas encore");
+    // Le joueur 3 passe dans l'instance 0 : il voit le joueur 1, et l'inverse (sous son nouveau mandat).
+    s.command(Command::Instance { player: 3, instance: 0 });
+    s.tick_n(7);
+    assert!(s.visible(1).contains(&c) && s.visible(3).contains(&a));
+    let epoch = s.take().into_iter().find_map(|(j, m)| match m {
+        EntityMessage::Create { netid, epoch, .. } if j == 1 && netid == c => Some(epoch),
+        _ => None,
+    });
+    assert_eq!(epoch, Some(2));
+    // Puis il repart dans l'instance 7 : retiré chez le joueur 1 au battement suivant.
+    s.command(Command::Instance { player: 3, instance: 7 });
+    s.tick();
+    assert_eq!(s.created_removed(1), (vec![], vec![c]));
+    assert!(!s.visible(1).contains(&a), "jamais soi-même");
+}
+
+#[test]
+fn ped_model_recreates_for_viewers() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.arrival(3, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.place_at(2, [10.0, 0.0, 0.0]);
+    s.place_at(3, [140.0, 0.0, 0.0]);
+    s.tick_n(7);
+    assert!(s.visible(2).contains(&a));
+    // Le 3 s'éloigne à 165 m : il garde l'entité (zone de sortie à 180), mais ne la reverrait pas arriver (entrée à 150).
+    s.place_at(3, [165.0, 0.0, 0.0]);
+    s.tick_n(7);
+    assert!(s.visible(3).contains(&a));
+    s.take();
+    s.command(Command::PedModel { player: 1, model: 0xc39f_87f8 });
+    let gone: Vec<u32> = s.take().into_iter().filter(|(_, m)| matches!(m, EntityMessage::Remove { netid } if *netid == a)).map(|(p, _)| p).collect();
+    assert_eq!(gone, [2, 3], "retiré chez tous ceux qui l'avaient");
+    s.tick_n(7);
+    assert!(!s.visible(3).contains(&a), "à 165 m : pas recréé, mais retiré, pas figé");
+    let models: Vec<u64> = s
+        .take()
+        .into_iter()
+        .filter_map(|(j, m)| match m {
+            EntityMessage::Create { netid, model, .. } if j == 2 && netid == a => Some(model),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(models, [0xc39f_87f8], "un seul Create, avec le nouveau modèle");
+    assert!(s.visible(2).contains(&a));
+    // Le même modèle : rien ne repart.
+    s.command(Command::PedModel { player: 1, model: 0xc39f_87f8 });
+    s.tick_n(7);
+    assert!(!s.take().iter().any(|(_, m)| matches!(m, EntityMessage::Create { .. })));
+}
+
+fn expected_create(m: &World, id: NetId) -> EntityMessage {
+    let f = m.record(id).unwrap();
+    EntityMessage::Create {
+        netid: id,
+        epoch: f.epoch,
+        kind: f.kind,
+        model: f.model,
+        owner: f.owner,
+        instance: f.instance,
+        slot: macca_sync::NO_SLOT,
+        pose: f.pose.unwrap(),
+    }
+}
+
+/// Un visible garde sa place contre un nouveau venu à peine plus proche ; les véhicules à part.
+#[test]
+fn caps_nearest_first() {
+    let r = Settings { max_peds: 3, max_vehicles: 1, ..Settings::default() };
+    let mut s = Scene::new(r);
+    s.arrival(1, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    let mut ped = HashMap::new();
+    for (j, x) in [(2, 10.0), (3, 20.0), (4, 30.0), (5, 40.0), (6, 50.0)] {
+        ped.insert(j, s.arrival(j, 0));
+        s.place_at(j, [x, 0.0, 0.0]);
+    }
+    s.tick_n(7);
+    let expected = |s: &Scene, js: &[u32]| {
+        let mut v: Vec<NetId> = js.iter().map(|j| s.peds[j]).collect();
+        v.sort();
+        v
+    };
+    assert_eq!(s.visible(1), expected(&s, &[2, 3, 4]));
+    // À 5 m : plus proche que 30 m × 150/180 = 25 m ; il prend la place du joueur 4.
+    s.arrival(7, 0);
+    s.place_at(7, [0.0, 5.0, 0.0]);
+    s.tick_n(7);
+    assert_eq!(s.visible(1), expected(&s, &[2, 3, 7]));
+    assert_eq!(s.created_removed(1).1, [ped[&4]]);
+    // À 15 m : plus proche que 20 × 150/180 = 16,7 m ; il prend la place du joueur 3.
+    s.arrival(8, 0);
+    s.place_at(8, [0.0, -15.0, 0.0]);
+    s.tick_n(7);
+    assert_eq!(s.visible(1), expected(&s, &[2, 7, 8]));
+    // À 19 m : pas plus proche que 15 × 150/180 = 12,5 m ; rien ne change.
+    s.arrival(9, 0);
+    s.place_at(9, [19.0, 0.0, 0.0]);
+    s.tick_n(7);
+    assert_eq!(s.visible(1), expected(&s, &[2, 7, 8]));
+    s.take();
+    // Les véhicules, créés par le serveur avec leur pose : le plus proche seul.
+    let (v1, v2) = (NetId { index: 100, generation: 1 }, NetId { index: 101, generation: 1 });
+    for (netid, x) in [(v2, 20.0), (v1, 12.0)] {
+        s.command(Command::Create { netid, kind: KIND_VEHICLE, model: 9, owner: 0, instance: 0, pose: Some(vehicle([x, 3.0, 0.0])) });
+    }
+    s.tick_n(7);
+    assert!(s.visible(1).contains(&v1) && !s.visible(1).contains(&v2));
+    assert_eq!(s.visible(1).len(), 4, "3 personnages et 1 véhicule");
+}
+
+/// La place d'un autre joueur : à lui de dire s'il en est sorti. Sinon les deux croyaient conduire la même voiture.
+#[test]
+fn a_seat_taken_from_a_player_waits_for_him() {
+    let scene = |carjack: bool| {
+        let mut s = Scene::new(Settings { carjack, ..Settings::default() });
+        s.arrival(1, 0);
+        let b = s.arrival(2, 0);
+        s.place_at(1, [0.0; 3]);
+        s.place_at(2, [3.0, 0.0, 0.0]);
+        s.tick_n(2);
+        let car = s.ids.allocate().unwrap();
+        s.command(Command::Drive { player: 1, vehicle: car, model: 9, seat: -1, pose: Some(vehicle([1.0, 0.0, 0.0])) });
+        s.tick_n(7);
+        s.take();
+        (s, b, car)
+    };
+    let refused = |b: NetId, car: NetId| (2, EntityMessage::Seat { ped: b, vehicle: car, seat: -3 });
+    let take = |car: NetId| Command::Drive { player: 2, vehicle: car, model: 0, seat: -1, pose: None };
+    // Sorti chez lui, une seconde après : l'autre reçoit la voiture.
+    let (mut s, b, car) = scene(true);
+    s.command(Command::Board { player: 2, vehicle: car, seat: -1 });
+    assert!(s.take().contains(&(1, EntityMessage::Board { ped: b, vehicle: car, seat: -1 })), "l'occupant voit l'autre venir");
+    s.command(take(car));
+    s.tick_n(HZ as usize);
+    let got = s.take();
+    assert!(!got.iter().any(|(j, m)| *j == 2 && matches!(m, EntityMessage::Driving { .. })) && !got.contains(&refused(b, car)), "il attend : {got:?}");
+    s.command(Command::Drive { player: 1, vehicle: NetId::NONE, model: 0, seat: -3, pose: None });
+    s.tick_n(2);
+    let got = s.take();
+    assert!(got.iter().any(|(j, m)| *j == 2 && matches!(m, EntityMessage::Driving { vehicle, .. } if *vehicle == car)), "{got:?}");
+    assert!(got.contains(&(1, EntityMessage::Seat { ped: b, vehicle: car, seat: -1 })), "{got:?}");
+    // Il résiste : l'autre redescend, la voiture reste à lui.
+    let (mut s, b, car) = scene(true);
+    s.command(take(car));
+    s.tick_n(10 * HZ as usize);
+    assert!(s.take().contains(&refused(b, car)));
+    assert_eq!(s.m.record(car).map(|f| f.owner), Some(1));
+    // De trop loin, ou là où cela ne se fait pas : refusé tout de suite, et l'occupant n'en sait rien.
+    let (mut s, b, car) = scene(true);
+    s.place_at(2, [40.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    s.command(take(car));
+    assert_eq!(s.take(), [refused(b, car)]);
+    let (mut s, b, car) = scene(false);
+    s.command(Command::Board { player: 2, vehicle: car, seat: -1 });
+    s.command(take(car));
+    assert_eq!(s.take(), [refused(b, car)]);
+}
+
+/// Le conducteur d'un véhicule que le serveur ne connaît pas : créé à son nom, simulé par lui, vu par les autres avec
+/// sa place ; garé au serveur quand il en descend, repris sous un nouveau mandat, retiré quand il part.
+#[test]
+fn a_driver_gets_his_vehicle_and_others_see_his_seat() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.place_at(1, [0.0; 3]);
+    s.place_at(2, [5.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    let car = s.ids.allocate().unwrap();
+    s.command(Command::Drive { player: 1, vehicle: car, model: 9, seat: -1, pose: Some(vehicle([1.0, 0.0, 0.0])) });
+    let got = s.take();
+    assert!(got.contains(&(1, EntityMessage::Driving { vehicle: car, epoch: 1 })), "{got:?}");
+    assert!(got.contains(&(2, EntityMessage::Seat { ped: a, vehicle: car, seat: -1 })), "{got:?}");
+    assert!(!got.iter().any(|(j, m)| *j == 1 && matches!(m, EntityMessage::Seat { .. })), "pas sa propre place : {got:?}");
+    s.tick_n(7);
+    assert!(s.visible(2).contains(&car), "le joueur 2 voit le véhicule");
+    assert!(!s.visible(1).contains(&car), "le joueur 1 le simule : pas de copie chez lui");
+    s.take();
+    // Il en descend : garé au serveur.
+    s.command(Command::Drive { player: 1, vehicle: NetId::NONE, model: 0, seat: -3, pose: None });
+    let got = s.take();
+    assert!(got.contains(&(2, EntityMessage::Seat { ped: a, vehicle: NetId::NONE, seat: -3 })), "{got:?}");
+    assert_eq!(s.m.record(car).map(|f| (f.owner, f.epoch)), Some((0, 2)));
+    // Il y remonte : il le reprend.
+    s.command(Command::Drive { player: 1, vehicle: car, model: 0, seat: -1, pose: None });
+    assert!(s.take().contains(&(1, EntityMessage::Driving { vehicle: car, epoch: 3 })));
+    // Il part : le monde gare ce qu'il conduisait ; ceux qu'il a créés, le fil des scripts les détruit avant
+    // (`Destroy`, worker.rs).
+    s.departure(1);
+    assert_eq!(s.m.record(car).map(|f| f.owner), Some(0));
+    s.command(Command::Destroy { netid: car });
+    assert!(s.m.record(car).is_none());
+}
+
+/// Ce qui dure d'un personnage (tenue, vêtements, objets, armes par os, place, véhicule sous ses pieds) : à ceux qui le voient à chaque
+/// changement, à celui qui commence à le voir avec son `Create`, et rien d'autre ; ce qui est revenu au repos ne se redit pas.
+#[test]
+fn what_lasts_goes_to_those_who_see() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    for p in [2, 3] {
+        s.arrival(p, 0);
+    }
+    s.place_at(1, [0.0; 3]);
+    s.place_at(2, [10.0, 0.0, 0.0]);
+    s.place_at(3, [1000.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    let pieces = macca_sync::Pieces::from_slice(&[(1, 2), (3, 4)]);
+    let held = macca_sync::Held::from_slice(&[macca_sync::HeldItem { model: 5, ..Default::default() }]);
+    let build = macca_sync::WeaponBuild::new(7, &[1, 2, 3]);
+    let told = [
+        (Command::Look { player: 1, outfit: 7, weapon: 9 }, EntityMessage::Look { ped: a, outfit: 7, weapon: 9 }),
+        (Command::Clothes { player: 1, pieces }, EntityMessage::Clothes { ped: a, pieces }),
+        (Command::Held { player: 1, held }, EntityMessage::Held { ped: a, held }),
+        (Command::Weapon { player: 1, bone: 0, build }, EntityMessage::Weapon { ped: a, bone: 0, build }),
+        (Command::Weapon { player: 1, bone: 6, build: build.lit(true) }, EntityMessage::Weapon { ped: a, bone: 6, build: build.lit(true) }),
+    ];
+    for (c, m) in &told {
+        s.command(c.clone());
+        assert_eq!(s.take(), [(2, *m)], "au joueur 2 seul");
+        s.command(c.clone());
+        assert!(s.take().is_empty(), "la même : rien");
+    }
+    s.tick_n(6 * HZ as usize);
+    assert!(s.take().is_empty(), "rien n'est redit");
+    s.command(Command::Weapon { player: 1, bone: 6, build: macca_sync::WeaponBuild::default() });
+    assert_eq!(s.take().len(), 1);
+    // Le joueur 3 arrive : tout d'un coup, après le `Create`, sans l'arme qui n'est plus rangée.
+    s.place_at(3, [20.0, 0.0, 0.0]);
+    s.tick_n(HZ as usize);
+    let about: Vec<EntityMessage> = s.take().into_iter().filter(|(p, _)| *p == 3).map(|(_, m)| m).collect();
+    let i = about.iter().position(|m| matches!(m, EntityMessage::Create { netid, .. } if *netid == a)).expect("créé");
+    assert_eq!(about[i + 1..][..4], told[..4].iter().map(|(_, m)| *m).collect::<Vec<_>>()[..]);
+
+    let mut s = Scene::new(Settings { weapon_parts: false, held_objects: false, ..Settings::default() });
+    s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.place_at(1, [0.0; 3]);
+    s.place_at(2, [10.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    s.command(Command::Weapon { player: 1, bone: 0, build });
+    s.command(Command::Held { player: 1, held });
+    assert!(s.take().is_empty(), "le serveur ne les veut pas");
+}
+
+/// La population d'un joueur : créée à son nom (il reçoit `Spawned`), vue des autres, la place et la tenue de ses
+/// personnages redites aux autres ; retirée avec ses messages.
+#[test]
+fn a_shared_population_is_seen_by_the_others() {
+    let mut s = Scene::new(Settings::default());
+    s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.place_at(1, [0.0; 3]);
+    s.place_at(2, [10.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    let (npc, car) = (s.ids.allocate().unwrap(), s.ids.allocate().unwrap());
+    s.command(Command::Spawn { player: 1, token: 5, netid: npc, kind: KIND_PED, model: 3, pose: ped_pose(npc, 1, 0, s.tick, [3.0, 0.0, 0.0]) });
+    s.command(Command::Spawn { player: 1, token: 6, netid: car, kind: KIND_VEHICLE, model: 9, pose: vehicle([4.0, 0.0, 0.0]) });
+    let got = s.take();
+    assert!(got.contains(&(1, EntityMessage::Spawned { token: 5, netid: npc, epoch: 1 })), "{got:?}");
+    assert!(got.contains(&(1, EntityMessage::Spawned { token: 6, netid: car, epoch: 1 })), "{got:?}");
+    s.tick_n(2);
+    let (created, _) = s.created_removed(2);
+    assert!(created.contains(&npc) && created.contains(&car), "le joueur 2 les voit : {created:?}");
+    assert!(!s.visible(1).contains(&npc), "le joueur 1 les simule : pas de copie chez lui");
+    s.take();
+    s.command(Command::NpcSeat { ped: npc, vehicle: car, seat: -1 });
+    s.command(Command::NpcLook { ped: npc, outfit: 0x31, weapon: 0 });
+    let got = s.take();
+    assert_eq!(got, [(2, EntityMessage::Seat { ped: npc, vehicle: car, seat: -1 }), (2, EntityMessage::Look { ped: npc, outfit: 0x31, weapon: 0 })]);
+    s.command(Command::NpcSeat { ped: npc, vehicle: car, seat: -1 });
+    assert!(s.take().is_empty(), "la même place : rien");
+    s.command(Command::Destroy { netid: npc });
+    s.tick_n(5 * HZ as usize);
+    let got = s.take();
+    assert!(!got.iter().any(|(_, m)| matches!(m, EntityMessage::Seat { ped, .. } | EntityMessage::Look { ped, .. } if *ped == npc)), "{got:?}");
+}
+
+/// Un geste (coup de mêlée, point visé, montée, recharge) : à ceux qui voient son joueur, pas aux autres.
+#[test]
+fn a_strike_is_told_to_those_who_see_it() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    let b = s.arrival(2, 0);
+    s.arrival(3, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.place_at(2, [5.0, 0.0, 0.0]);
+    s.place_at(3, [5000.0, 0.0, 0.0]);
+    s.tick_n(HZ as usize);
+    s.take();
+    s.command(Command::Strike { player: 1, target: b, key: 0xf674_f890 });
+    assert_eq!(s.take(), [(2, EntityMessage::Strike { ped: a, target: b, key: 0xf674_f890 })]);
+    s.command(Command::Aim { player: 1, point: [1.0, 2.0, 3.0] });
+    assert_eq!(s.take(), [(2, EntityMessage::Aim { ped: a, point: [1.0, 2.0, 3.0] })]);
+    let clip = Clip { dict: 1, clip: 2, phase: 0.5, speed: 0.2, rate: 1.0, filter: 0, flags: 0 };
+    s.command(Command::Clip { player: 1, clip });
+    assert_eq!(s.take(), [(2, EntityMessage::Clip { ped: a, clip })]);
+}
+
+/// Une explosion et ce qui est lancé : à ceux qui voient ce joueur ; trop loin de lui, trop souvent, ou sans dégâts entre joueurs : rien.
+#[test]
+fn a_blast_is_told_within_bounds() {
+    let scene = |settings| {
+        let mut s = Scene::new(settings);
+        let a = s.arrival(1, 0);
+        s.arrival(2, 0);
+        s.place_at(1, [0.0, 0.0, 0.0]);
+        s.place_at(2, [5.0, 0.0, 0.0]);
+        s.tick_n(HZ as usize);
+        s.take();
+        (s, a)
+    };
+    let blast = |x: f32, power| Command::Blast { player: 1, kind: 0, power, at: [x, 0.0, 0.0] };
+    let (mut s, a) = scene(Settings::default());
+    s.command(blast(30.0, 60_000));
+    assert_eq!(s.take(), [(2, EntityMessage::Blast { ped: a, kind: 0, power: 2000, at: [30.0, 0.0, 0.0] })]);
+    s.command(blast(600.0, 100));
+    assert_eq!(s.take(), []);
+    (0..30).for_each(|_| s.command(blast(30.0, 100)));
+    assert!(s.take().len() <= 10);
+    let flight = Command::Flight { player: 1, model: 9, time_ms: 1, at: [1.0; 3], turn: [0; 3] };
+    s.command(flight.clone());
+    assert_eq!(s.take(), [(2, EntityMessage::Flight { ped: a, model: 9, time_ms: 1, at: [1.0; 3], turn: [0; 3] })]);
+    let line = Command::Speech { player: 1, voice: 5, line: 6, take: 2 };
+    s.command(line.clone());
+    assert_eq!(s.take(), [(2, EntityMessage::Speech { ped: a, voice: 5, line: 6, take: 2 })]);
+    (0..30).for_each(|_| s.command(line.clone()));
+    assert!(s.take().len() < 4);
+    let (mut s, _) = scene(Settings { player_damage: false, ..Settings::default() });
+    s.command(blast(30.0, 100));
+    assert_eq!(s.take(), []);
+    let (mut s, _) = scene(Settings { blasts: false, ..Settings::default() });
+    s.command(blast(30.0, 100));
+    s.command(flight);
+    assert_eq!(s.take(), []);
+}
+
+/// Debout sur un véhicule connu : dit aux autres au changement, redit de temps en temps ; un véhicule inconnu, écarté.
+#[test]
+fn a_player_standing_on_a_vehicle_is_told() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.place_at(2, [5.0, 0.0, 0.0]);
+    s.tick_n(6 * HZ as usize);
+    s.take();
+    s.command(Command::Aboard { player: 1, vehicle: NetId { index: 900, generation: 1 } });
+    assert_eq!(s.take(), []);
+    s.command(Command::Aboard { player: 1, vehicle: a });
+    assert_eq!(s.take(), [], "un personnage n'est pas un véhicule");
+    s.command(Command::Aboard { player: 1, vehicle: NetId::NONE });
+    assert_eq!(s.take(), []);
+}
+
+/// Une porte poussée : à ceux qui voient ce joueur ; arrachée, aussi à celui qui arrive après, une fois.
+#[test]
+fn a_broken_door_is_told_to_those_who_come_later() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.place_at(2, [5.0, 0.0, 0.0]);
+    s.tick_n(6 * HZ as usize);
+    s.take();
+    let door = |ratio| Command::Door { player: 1, door: 7, time_ms: 3, ratio };
+    s.command(door(40));
+    assert_eq!(s.take(), [(2, EntityMessage::Door { ped: a, door: 7, time_ms: 3, ratio: 40 })]);
+    s.command(door(macca_sync::DOOR_BROKEN));
+    assert_eq!(s.take().len(), 1);
+    s.arrival(3, 0);
+    s.place_at(3, [5000.0, 0.0, 0.0]);
+    s.tick_n(12 * HZ as usize);
+    let told: Vec<_> = s.take().into_iter().filter(|(_, m)| matches!(m, EntityMessage::Door { .. })).collect();
+    assert_eq!(told, [(3, EntityMessage::Door { ped: a, door: 7, time_ms: 0, ratio: macca_sync::DOOR_BROKEN })]);
+    let mut s = Scene::new(Settings { doors: false, ..Settings::default() });
+    s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.place_at(2, [5.0, 0.0, 0.0]);
+    s.tick_n(HZ as usize);
+    s.take();
+    s.command(door(40));
+    assert_eq!(s.take(), []);
+}
+
+/// La pose du corps : aux joueurs proches qui la lisent, une fois chacune, dans leur budget.
+#[test]
+fn a_body_goes_to_near_players_who_read_it() {
+    let mut s = Scene::new(Settings { body_bytes_per_second: 3000, ..Settings::default() });
+    let a = s.arrival(1, 0);
+    for (player, x) in [(2, 10.0), (3, 60.0), (4, 5.0)] {
+        s.arrival(player, 0);
+        s.reads.insert(player, if player == 4 { 2 } else { READS });
+        s.place_at(player, [x, 0.0, 0.0]);
+    }
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.tick_n(HZ as usize);
+    let bodies = |s: &Scene, player: u32| -> Vec<(NetId, Body)> {
+        s.lane.take_sent(player).iter().filter(|b| b[0] == VERSION_BODY).flat_map(|b| read_bodies(b).unwrap().1).collect()
+    };
+    let body = |time_ms| Body { time_ms, frame: macca_sync::Frame::Ped, root: [0; 3], turns: [time_ms; BODY_BONES] };
+    let tell = |s: &mut Scene, netid, time_ms| {
+        let mut batch = Vec::new();
+        write_bodies(0, [(netid, &body(time_ms))].into_iter(), BATCH_MAX, &mut batch);
+        s.lane.deliver(1, batch);
+    };
+    tell(&mut s, a, 50);
+    s.tick_n(3);
+    assert_eq!(bodies(&s, 2), [(a, body(50))], "une fois");
+    assert!(bodies(&s, 3).is_empty(), "trop loin");
+    assert!(bodies(&s, 4).is_empty(), "un programme d'avant");
+    // Au plus 3 000 octets par seconde (plus un quart de seconde d'avance), quoi qu'il envoie.
+    for k in 0..u32::from(u8::MAX) {
+        tell(&mut s, a, 100 + k);
+        s.tick();
+    }
+    let sent = bodies(&s, 2);
+    let most = (255.0 / 60.0 + 0.25) * 3000.0 / (BATCH_HEADER_SIZE + BODY_SIZE) as f32;
+    assert!(sent.len() > 60 && sent.len() as f32 <= most + 1.0, "{} pour {most}", sent.len());
+    // Le corps d'un autre ne passe pas sous le nom d'un joueur.
+    let other = s.peds[&2];
+    tell(&mut s, other, 900);
+    s.tick_n(30);
+    assert!(bodies(&s, 3).is_empty() && !bodies(&s, 2).iter().any(|(_, b)| b.time_ms == 900));
+}
+
+/// Un coup : transmis au seul joueur de la cible, avec le personnage du tireur ; ni à soi-même, ni hors de portée,
+/// ni au-delà du plafond par seconde, ni avec `sync_playerDamage 0`.
+#[test]
+fn a_hit_goes_to_the_target_player_only() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    let b = s.arrival(2, 0);
+    s.arrival(3, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.place_at(2, [20.0, 0.0, 0.0]);
+    s.place_at(3, [5.0, 0.0, 0.0]);
+    s.tick();
+    s.take();
+    s.command(Command::Hit { player: 1, target: b, damage: 40, weapon: 7 });
+    assert_eq!(s.take(), [(2, EntityMessage::Hit { ped: b, from: a, damage: 40, weapon: 7 })]);
+    s.command(Command::Hit { player: 1, target: a, damage: 40, weapon: 7 });
+    assert!(s.take().is_empty(), "pas à soi-même");
+    s.command(Command::Hit { player: 1, target: b, damage: 60_000, weapon: 7 });
+    assert!(matches!(s.take()[..], [(2, EntityMessage::Hit { damage: 1000, .. })]), "plafonné");
+    for _ in 0..40 {
+        s.command(Command::Hit { player: 1, target: b, damage: 1, weapon: 7 });
+    }
+    assert!(s.take().len() < 40, "au plus 30 par seconde");
+    s.place_at(2, [900.0, 0.0, 0.0]);
+    s.tick_n(HZ as usize);
+    s.take();
+    s.command(Command::Hit { player: 1, target: b, damage: 40, weapon: 7 });
+    assert!(s.take().is_empty(), "hors de portée");
+    let mut off = Scene::new(Settings { player_damage: false, ..Settings::default() });
+    off.arrival(1, 0);
+    let b = off.arrival(2, 0);
+    off.place_at(1, [0.0; 3]);
+    off.place_at(2, [1.0, 0.0, 0.0]);
+    off.tick();
+    off.take();
+    off.command(Command::Hit { player: 1, target: b, damage: 40, weapon: 7 });
+    assert!(off.take().is_empty(), "sync_playerDamage 0");
+}
+
+/// Un coup à un passant de la population d'un autre : transmis à son propriétaire, même avec `sync_playerDamage 0` ; pas
+/// au tireur s'il est le sien, ni à un véhicule.
+#[test]
+fn a_hit_on_a_passerby_goes_to_its_owner() {
+    let mut s = Scene::new(Settings { player_damage: false, ..Settings::default() });
+    s.arrival(1, 0);
+    let b = s.arrival(2, 0);
+    s.place_at(1, [0.0; 3]);
+    s.place_at(2, [10.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    let (npc, car) = (s.ids.allocate().unwrap(), s.ids.allocate().unwrap());
+    s.command(Command::Spawn { player: 1, token: 5, netid: npc, kind: KIND_PED, model: 3, pose: ped_pose(npc, 1, 0, s.tick, [3.0, 0.0, 0.0]) });
+    s.command(Command::Spawn { player: 1, token: 6, netid: car, kind: KIND_VEHICLE, model: 9, pose: vehicle([4.0, 0.0, 0.0]) });
+    s.tick_n(2);
+    s.take();
+    s.command(Command::Hit { player: 2, target: npc, damage: 30, weapon: 7 });
+    assert_eq!(s.take(), [(1, EntityMessage::Hit { ped: npc, from: b, damage: 30, weapon: 7 })]);
+    s.command(Command::Hit { player: 1, target: npc, damage: 30, weapon: 7 });
+    assert!(s.take().is_empty(), "le sien : rien");
+    s.command(Command::Hit { player: 2, target: car, damage: 30, weapon: 7 });
+    assert!(s.take().is_empty(), "un véhicule : rien");
+}
+
+/// L'apparence d'un véhicule : gardée, dite à celui qui le voit avec son `Create`, puis à chaque changement ; seulement par
+/// celui qui le simule.
+#[test]
+fn a_vehicle_look_comes_with_its_create() {
+    let mut s = Scene::new(Settings::default());
+    s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.place_at(2, [5000.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    let car = s.ids.allocate().unwrap();
+    s.command(Command::Spawn { player: 1, token: 6, netid: car, kind: KIND_VEHICLE, model: 9, pose: vehicle([4.0, 0.0, 0.0]) });
+    let look = macca_sync::VehicleLook { seed: 0x1234, dirt: 20, parts: 7, recipe: macca_sync::VehicleLook::EMPTY_RECIPE };
+    s.command(Command::VehicleLook { player: 2, vehicle: car, look });
+    s.command(Command::VehicleLook { player: 1, vehicle: car, look });
+    s.take();
+    assert!(!s.take().iter().any(|(_, m)| matches!(m, EntityMessage::VehicleLook { .. })), "personne ne le voit");
+    s.place_at(2, [5.0, 0.0, 0.0]);
+    s.tick_n(HZ as usize);
+    let seen = s.take();
+    let created = seen.iter().position(|(p, m)| *p == 2 && matches!(m, EntityMessage::Create { netid, .. } if *netid == car)).unwrap();
+    assert_eq!(seen[created + 1], (2, EntityMessage::VehicleLook { vehicle: car, look }));
+    let dirty = macca_sync::VehicleLook { dirt: 200, ..look };
+    s.command(Command::VehicleLook { player: 1, vehicle: car, look: dirty });
+    assert_eq!(s.take(), [(2, EntityMessage::VehicleLook { vehicle: car, look: dirty })]);
+    s.command(Command::VehicleLook { player: 1, vehicle: car, look: dirty });
+    assert!(s.take().is_empty(), "la même : rien");
+    // Son état, par le même chemin.
+    let wear = macca_sync::VehicleWear { tyres: 1, ..Default::default() };
+    s.command(Command::VehicleWear { player: 2, vehicle: car, wear });
+    assert!(s.take().is_empty(), "pas le sien");
+    s.command(Command::VehicleWear { player: 1, vehicle: car, wear });
+    assert_eq!(s.take(), [(2, EntityMessage::VehicleWear { vehicle: car, wear })]);
+    // Quitté, garé : son dernier conducteur le dit encore, les autres non.
+    s.command(Command::Drive { player: 1, vehicle: car, model: 0, seat: -1, pose: None });
+    s.command(Command::Drive { player: 1, vehicle: NetId::NONE, model: 0, seat: -3, pose: None });
+    s.take();
+    let closed = macca_sync::VehicleWear::default();
+    s.command(Command::VehicleWear { player: 2, vehicle: car, wear: closed });
+    assert!(s.take().is_empty(), "jamais conduit");
+    s.command(Command::VehicleWear { player: 1, vehicle: car, wear: closed });
+    assert_eq!(s.take(), [(2, EntityMessage::VehicleWear { vehicle: car, wear: closed })]);
+}
+
+#[test]
+fn departure_and_resume() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    let b = s.arrival(2, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.place_at(2, [5.0, 0.0, 0.0]);
+    s.tick_n(2);
+    assert_eq!(s.visible(1), [b]);
+    s.take();
+    s.tick_n(HZ as usize);
+    s.batches_received(1);
+    // La reprise : l'accueil tout de suite ; sa liste, la voie fiable la lui a gardée : aucun nouveau `Create`, seule la
+    // dernière pose de ses voisins repart (`macca-net` les a oubliées).
+    s.command(Command::Resume { player: 1 });
+    let got = s.take();
+    assert_eq!(got, [(1, EntityMessage::Welcome { netid: a, epoch: 1 })]);
+    s.tick();
+    assert_eq!(s.created_removed(1), (vec![], vec![]));
+    assert_eq!(s.visible(1), [b]);
+    let poses: Vec<NetId> = s.batches_received(1).into_iter().flat_map(|(_, p)| p).map(|p| p.header().netid).collect();
+    assert_eq!(poses, [b], "la pose de son voisin, immobile, repart");
+    s.departure(2);
+    s.tick();
+    assert_eq!(s.created_removed(1), (vec![], vec![b]));
+    assert!(s.visible(1).is_empty());
+    assert_eq!(s.m.entity_count(), 1);
+}
+
+// -----------------------------------------------------------------------------------------------------------------
+// Le relais.
+
+/// 60, 30 puis 10 Hz ; jamais une pose plus vieille que la dernière envoyée ; rien quand rien ne bouge.
+#[test]
+fn relay_by_distance() {
+    let mut s = Scene::new(Settings::default());
+    s.arrival(1, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    let positions = [(2, 20.0), (3, 80.0), (4, 130.0)];
+    for (j, x) in positions {
+        s.arrival(j, 0);
+        s.place_at(j, [x, 0.0, 0.0]);
+    }
+    s.tick_n(2);
+    s.batches_received(1);
+    let mut got: HashMap<NetId, Vec<u32>> = HashMap::new();
+    // Un pas de 5 cm à chaque battement : un personnage immobile ne serait relayé qu'une fois par seconde.
+    for k in 0..120 {
+        for (j, x) in positions {
+            s.place_at(j, [x + ((k + 1) % 2) as f32 * 0.05, 0.0, 0.0]);
+        }
+        s.tick();
+        for (_, poses) in s.batches_received(1) {
+            for p in poses {
+                got.entry(p.header().netid).or_default().push(p.header().sequence);
+            }
+        }
+    }
+    let n = |j: u32| got.get(&s.peds[&j]).map_or(0, Vec::len);
+    assert_eq!(n(2), 120, "à 20 m : chaque battement");
+    assert!((59..=61).contains(&n(3)), "à 80 m : un sur deux ({})", n(3));
+    assert!((19..=21).contains(&n(4)), "à 130 m : un sur six ({})", n(4));
+    for (id, sequences) in &got {
+        assert!(sequences.windows(2).all(|w| w[0] < w[1]), "{id:?} : jamais une pose plus vieille");
+    }
+    // Plus rien ne bouge : rien ne part (après la dernière pose en attente des plus lointains).
+    s.tick_n(6);
+    s.batches_received(1);
+    s.tick_n(12);
+    assert!(s.batches_received(1).is_empty());
+}
+
+/// Les entités servies tour à tour dans le crédit ; un lot ne dépasse jamais 1 200 octets.
+#[test]
+fn relay_within_budget() {
+    let mut s = Scene::new(Settings::default());
+    s.credit = 200;
+    s.arrival(1, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    for j in 2..12 {
+        s.arrival(j, 0);
+        s.place_at(j, [j as f32, 0.0, 0.0]);
+    }
+    s.tick_n(2);
+    s.batches_received(1);
+    let mut per_entity: HashMap<NetId, usize> = HashMap::new();
+    for k in 0..60 {
+        for j in 2..12 {
+            s.place_at(j, [j as f32 + ((k + 1) % 2) as f32 * 0.05, 0.0, 0.0]);
+        }
+        s.tick();
+        let batches = s.batches_received(1);
+        let bytes: usize = batches.iter().map(|(t, _)| t).sum();
+        assert!(bytes <= 200, "{bytes} octets pour un crédit de 200");
+        for (_, poses) in batches {
+            for p in poses {
+                *per_entity.entry(p.header().netid).or_default() += 1;
+            }
+        }
+    }
+    // 4 poses par battement (8 + 4 × 48 = 200 octets), partagées entre les dix.
+    let total: usize = per_entity.values().sum();
+    assert!((235..=240).contains(&total), "{total}");
+    assert_eq!(per_entity.len(), 10);
+    assert!(per_entity.values().all(|&n| n >= 20), "chacun son tour : {per_entity:?}");
+    // Avec un grand crédit, 30 personnages proches : plusieurs lots, aucun au-delà de 1 200 octets.
+    let mut s = Scene::new(Settings::default());
+    s.arrival(1, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    for j in 2..32 {
+        s.arrival(j, 0);
+        s.place_at(j, [j as f32, 0.0, 0.0]);
+    }
+    s.tick_n(2);
+    s.batches_received(1);
+    for j in 2..32 {
+        s.place_at(j, [j as f32, 1.0, 0.0]);
+    }
+    s.tick();
+    let batches = s.batches_received(1);
+    assert_eq!(batches.len(), 2);
+    assert!(batches.iter().all(|(t, _)| *t <= BATCH_MAX));
+    assert_eq!(batches.iter().map(|(_, p)| p.len()).sum::<usize>(), 30);
+    // Sans crédit : rien ne part, et rien n'est perdu (la pose part au battement suivant).
+    s.credit = 0;
+    for j in 2..32 {
+        s.place_at(j, [j as f32, 2.0, 0.0]);
+    }
+    s.tick();
+    assert!(s.batches_received(1).is_empty());
+    s.credit = 100_000;
+    s.tick();
+    assert_eq!(s.batches_received(1).iter().map(|(_, p)| p.len()).sum::<usize>(), 30);
+}
+
+/// L'impossible écarté sans sanction, la dernière pose gardée ; la zone grise notée et acceptée par défaut.
+#[test]
+fn impossible_poses_are_set_aside() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    s.place_at(1, [10.0, 0.0, 0.0]);
+    s.tick();
+    for far in [[60_000.0, 0.0, 0.0], [0.0, -60_000.0, 0.0], [10.0, 0.0, -2_500.0], [10.0, 0.0, 25_000.0]] {
+        s.place_at(1, far);
+        s.tick();
+        assert_eq!(s.m.record(a).unwrap().pose.unwrap().position(), [10.0, 0.0, 0.0], "{far:?}");
+    }
+    assert_eq!(s.m.counters.refused(PoseError::OutOfWorld), 4);
+    // Une vitesse déclarée qu'aucun véhicule n'atteint : écartée ; un sprint : accepté.
+    let ped = s.peds[&1];
+    let h = s.h();
+    let mut p = ped_pose(ped, 1, 500, s.tick, [10.0, 0.0, 0.0]);
+    if let Pose::Ped(x) = &mut p {
+        x.velocity = [32_000, 0, 0];
+    }
+    assert_eq!(s.m.accept(1, p, h), Err(PoseError::ImpossibleSpeed));
+    if let Pose::Ped(x) = &mut p {
+        x.velocity = [700, 0, 0];
+        x.header.sequence = 501;
+    }
+    assert_eq!(s.m.accept(1, p, h), Ok(()));
+    s.sequences.insert(ped, 501);
+    // Le bout du monde permis : 40 km du centre, 1 500 m de haut.
+    s.place_at(1, [40_000.0, -40_000.0, 1_500.0]);
+    s.tick();
+    assert_eq!(s.m.record(a).unwrap().pose.unwrap().position(), [40_000.0, -40_000.0, 1_500.0]);
+    assert_eq!(s.m.counters.teleport_alerts, 1, "un saut de 56 km : noté, accepté (une téléportation de script)");
+}
+
+/// `sync_speedCheck correct` : la zone grise écartée aussi, la dernière pose gardée.
+#[test]
+fn the_server_may_correct_the_grey_zone() {
+    let mut s = Scene::new(Settings { speed_check: crate::SpeedCheck::Correct, ..Settings::default() });
+    let a = s.arrival(1, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.tick();
+    s.place_at(1, [20.0, 0.0, 0.0]);
+    s.tick();
+    s.place_at(1, [500.0, 0.0, 0.0]);
+    s.tick();
+    assert_eq!(s.m.record(a).unwrap().pose.unwrap().position(), [0.0, 0.0, 0.0]);
+    assert_eq!(s.m.counters.refused(PoseError::TooFast), 2, "trop rapide, puis un saut");
+    // Une marche normale passe toujours.
+    s.place_at(1, [0.05, 0.0, 0.0]);
+    s.tick();
+    assert_eq!(s.m.record(a).unwrap().pose.unwrap().position(), [0.05, 0.0, 0.0]);
+}
+
+/// La pose compacte (23 octets) pour qui l'annonce, la pose complète (48) pour un programme d'avant.
+#[test]
+fn compact_poses_for_players_who_read_them() {
+    let mut s = Scene::new(Settings::default());
+    s.reads.insert(1, READS);
+    for j in 1..=3 {
+        s.arrival(j, 0);
+        s.place_at(j, [j as f32, 0.0, 0.0]);
+    }
+    s.tick_n(2);
+    s.any_batches_received(1);
+    s.any_batches_received(2);
+    s.place_at(3, [3.25, 1.5, 0.0]);
+    s.tick();
+    let new = s.any_batches_received(1);
+    let old = s.any_batches_received(2);
+    assert_eq!(new, vec![(2, BATCH_HEADER_SIZE + COMPACT_PED_SIZE, vec![[3.25, 1.5, 0.0]])]);
+    assert_eq!(old, vec![(1, BATCH_HEADER_SIZE + PED_SIZE, vec![[3.25, 1.5, 0.0]])]);
+    // Le joueur 1 cesse de l'annoncer (un programme d'avant sur la même place) : la pose complète.
+    s.reads.insert(1, 0);
+    s.place_at(1, [1.0, 0.5, 0.0]);
+    s.place_at(3, [3.5, 1.5, 0.0]);
+    s.tick();
+    assert_eq!(s.any_batches_received(1), vec![(1, BATCH_HEADER_SIZE + PED_SIZE, vec![[3.5, 1.5, 0.0]])]);
+}
+
+/// Un joueur immobile n'est relayé qu'une fois par seconde ; dès qu'il bouge, à chaque battement.
+#[test]
+fn a_still_player_is_relayed_once_a_second() {
+    let mut s = Scene::new(Settings::default());
+    s.arrival(1, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.arrival(2, 0);
+    s.place_at(2, [5.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.batches_received(1);
+    let mut received = 0;
+    // 150 battements à 60 par seconde (2,5 s), la même pose à chaque fois.
+    for _ in 0..150 {
+        s.place_at(2, [5.0, 0.0, 0.0]);
+        s.tick();
+        received += s.batches_received(1).iter().map(|(_, p)| p.len()).sum::<usize>();
+    }
+    assert_eq!(received, 2, "une par seconde");
+    assert!(s.m.counters.poses_accepted >= 150, "toutes acceptées (contrôles et scripts les voient)");
+    // Il bouge d'un centimètre : relayé aussitôt, puis à chaque battement tant qu'il bouge.
+    let mut received = 0;
+    for k in 0..30 {
+        s.place_at(2, [5.0 + 0.01 * (k + 1) as f32, 0.0, 0.0]);
+        s.tick();
+        received += s.batches_received(1).iter().map(|(_, p)| p.len()).sum::<usize>();
+    }
+    assert_eq!(received, 30);
+}
+
+/// La position et le cap en degrés de la dernière pose acceptée.
+#[test]
+fn snapshot_publication() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    let mut p = ped_pose(a, 1, 1, s.tick, [1.0, 2.0, 3.0]);
+    if let Pose::Ped(x) = &mut p {
+        x.heading = heading_from_radians(std::f32::consts::FRAC_PI_2);
+    }
+    let h = s.h();
+    s.m.accept(1, p, h).unwrap();
+    let v = NetId { index: 40, generation: 1 };
+    let mut pv = vehicle([5.0, 6.0, 7.0]);
+    if let Pose::Vehicle(x) = &mut pv {
+        x.rotation = [0, 0, angle_from_radians(-std::f32::consts::FRAC_PI_2)];
+    }
+    s.command(Command::Create { netid: v, kind: KIND_VEHICLE, model: 3, owner: 0, instance: 0, pose: Some(pv) });
+    let snapshot = s.m.publish(s.h());
+    let ra = snapshot.entity(a).unwrap();
+    assert_eq!((ra.position, ra.owner), ([1.0, 2.0, 3.0], 1));
+    assert!((ra.heading_degrees - 90.0).abs() < 0.01, "{}", ra.heading_degrees);
+    let rv = snapshot.entity(v).unwrap();
+    assert!((rv.heading_degrees - 270.0).abs() < 0.01, "{}", rv.heading_degrees);
+    assert!(snapshot.entity(NetId { index: 40, generation: 2 }).is_none(), "une autre génération");
+    assert_eq!(snapshot.players, 1);
+}
+
+// -----------------------------------------------------------------------------------------------------------------
+// Le fil et la poignée.
+
+/// Les fonctions des scripts répondent, rien ne part.
+#[test]
+fn asleep_handle() {
+    let p = Handle::asleep();
+    assert!(!p.awake());
+    assert_eq!(p.arrival(1, 0), None, "aucun accueil");
+    let ped = p.ped(1).unwrap();
+    assert!(p.exists(ped));
+    let e = p.state(ped).unwrap();
+    assert_eq!((e.kind, e.owner, e.pose), (KIND_PED, 1, None));
+    assert!(p.messages().is_empty());
+    p.departure(1);
+    assert!(!p.exists(ped) && p.state(ped).is_none() && p.ped(1).is_none());
+}
+
+/// Une horloge d'essai à la main, à 60 Hz.
+fn clock() -> (Arc<AtomicU64>, ClockSource) {
+    let us = Arc::new(AtomicU64::new(1_000_000));
+    let u = us.clone();
+    let source: ClockSource = Arc::new(move || {
+        let us = u.load(Ordering::Acquire);
+        let tick = us * u64::from(HZ) / 1_000_000;
+        TickTime { tick, start_us: (tick * 1_000_000).div_ceil(u64::from(HZ)), us }
+    });
+    (us, source)
+}
+
+/// Avance l'horloge d'un battement par tour jusqu'à la condition, une seconde au plus.
+fn wait_for(us: &AtomicU64, mut condition: impl FnMut() -> bool) -> bool {
+    let end = Instant::now() + Duration::from_secs(10);
+    while Instant::now() < end {
+        if condition() {
+            return true;
+        }
+        us.fetch_add(16_667, Ordering::AcqRel);
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    false
+}
+
+/// Commandes, poses, zones, messages et état publié ; le fil s'arrête avec la poignée.
+#[test]
+fn worker_and_handle() {
+    let lane = Arc::new(MemoryLane::default());
+    let (us, time) = clock();
+    let p = Handle::launch(Settings::default(), lane.clone() as Arc<dyn FastLane>, time.clone()).unwrap();
+    assert!(p.awake());
+    let EntityMessage::Welcome { netid: a, epoch: 1 } = p.arrival(1, 0).unwrap() else { panic!("un accueil") };
+    let Some(EntityMessage::Welcome { netid: b, .. }) = p.arrival(2, 0) else { panic!("un accueil") };
+    assert_eq!(p.arrival(1, 0), None, "une seule fois");
+    assert_eq!(p.ped(1), Some(a));
+    for j in [1, 2] {
+        lane.connect(j, 10_000);
+    }
+    // Les poses arrivent : le fil les accepte, puis chacun voit l'autre.
+    let put = |j: u32, id: NetId, seq: u32, x: f32| {
+        let tick = time().tick;
+        lane.deliver(j, write_batch(0, &[ped_pose(id, 1, seq, tick, [x, 0.0, 0.0])]).unwrap());
+    };
+    put(1, a, 1, 0.0);
+    put(2, b, 1, 10.0);
+    let mut received = Vec::new();
+    assert!(wait_for(&us, || {
+        received.extend(p.messages());
+        received.iter().filter(|(_, m)| matches!(m, EntityMessage::Create { .. })).count() == 2
+    }));
+    assert!(received.iter().any(|(j, m)| *j == 1 && matches!(m, EntityMessage::Create { netid, .. } if *netid == b)));
+    assert!(wait_for(&us, || p.state(b).and_then(|e| e.pose).is_some_and(|(pos, _)| pos == [10.0, 0.0, 0.0])));
+    // La pose suivante du joueur 2 est relayée au joueur 1.
+    put(2, b, 2, 11.0);
+    assert!(wait_for(&us, || {
+        lane.take_sent(1).iter().any(|l| {
+            read_any_batch(l).unwrap().1.iter().any(|e| matches!(e, Entry::CompactPed(c) if c.position == [11.0, 0.0, 0.0]))
+        })
+    }));
+    assert!(p.snapshot().counters.poses_accepted >= 3);
+    assert!(p.snapshot().ticks >= 2, "le fil compte ses battements (deux au moins : la première pose, puis le relais de la seconde)");
+    // Le départ : retiré chez l'autre.
+    p.departure(2);
+    assert!(!p.exists(b));
+    assert!(wait_for(&us, || p.messages().contains(&(1, EntityMessage::Remove { netid: b }))));
+    drop(p);
+}

@@ -1,0 +1,30 @@
+---
+name: RemovePedEmotionalPreset
+kind: native
+category: PED
+status: experimental
+confidence: strong
+---
+
+# RemovePedEmotionalPreset
+
+Removes an emotional preset from the ped.
+
+```lua
+RemovePedEmotionalPreset(ped: Ped, presetHash: Hash): void
+```
+
+## Parameters
+
+- `ped` (Ped): Ped being examined or modified. Use a live ped handle.
+- `presetHash` (Hash): Identifier of the preset appropriate to this action.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.
+
+See also: RequestPedEmotionalPreset, HasPedEmotionalPresetLoaded

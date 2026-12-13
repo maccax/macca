@@ -1,0 +1,29 @@
+---
+name: SetBoatRemainsAnchoredWhilePlayerIsDriver
+kind: native
+category: VEHICLE
+status: experimental
+confidence: probable
+---
+
+# SetBoatRemainsAnchoredWhilePlayerIsDriver
+
+Controls whether a boat remains anchored while the player is driving.
+
+```lua
+SetBoatRemainsAnchoredWhilePlayerIsDriver(vehicle: Vehicle, anchored: boolean, anchorOption: boolean): void
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
+- `anchored` (boolean): Holds the boat at anchor. Accepts true or false.
+- `anchorOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.

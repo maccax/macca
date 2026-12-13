@@ -1,0 +1,25 @@
+---
+name: Unnamed_14472
+kind: native
+category: MAP
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14472
+
+Passes a key to the map-related manager when it is available.
+
+```lua
+Unnamed_14472(entryKey: integer): void
+```
+
+## Parameters
+
+- `entryKey` (integer): 32-bit integer. Its domain is unconfirmed.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14472` is a placeholder. An idea? Open an issue.

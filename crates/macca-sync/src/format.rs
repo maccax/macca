@@ -1,0 +1,1432 @@
+//! Le format figé, version 1, petit-boutiste. Changer un octet demande de monter [`VERSION`].
+
+/// Premier octet d'un lot et d'un message d'entité.
+pub const VERSION: u8 = 1;
+/// La plus haute version de lot que ce programme lit (2 : compacte, `compact.rs` ; 3 : les corps, `body.rs`), annoncée dans l'octet 2 de
+/// l'en-tête de ses lots ; 0 chez un programme d'avant (11/12/2026), qui ne lit que la version 1.
+pub const READS: u8 = 3;
+/// La pose d'un personnage, en octets.
+pub const PED_SIZE: usize = 48;
+/// La pose d'un véhicule, en octets.
+pub const VEHICLE_SIZE: usize = 64;
+/// Version (u8), nombre de poses (u8), la version lue par l'auteur (u8, [`READS`]), un octet réservé, battement d'envoi
+/// (u32).
+pub const BATCH_HEADER_SIZE: usize = 8;
+/// Octets d'un lot au plus, pour tenir dans un datagramme.
+pub const BATCH_MAX: usize = 1200;
+/// Le genre d'une pose ou d'une entité.
+pub const KIND_PED: u8 = 1;
+pub const KIND_VEHICLE: u8 = 2;
+/// Décalage maximal dans un battement de 1/60 s, en µs.
+pub const OFFSET_MAX_US: u16 = 16_666;
+
+/// Donné par le serveur seul ; la génération monte à chaque réemploi de l'index, contre les vieux paquets.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub struct NetId {
+    pub index: u32,
+    pub generation: u32,
+}
+
+impl NetId {
+    pub const NONE: NetId = NetId { index: 0, generation: 0 };
+
+    pub fn is_none(self) -> bool {
+        self == NetId::NONE
+    }
+}
+
+/// Ce qui identifie et date une pose.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Header {
+    pub netid: NetId,
+    /// Seul le mandat courant est accepté.
+    pub epoch: u32,
+    /// Monte par (NetId, mandat) ; une séquence qui n'avance pas est écartée.
+    pub sequence: u32,
+    /// Le battement de capture (l'heure de scène).
+    pub tick: u32,
+    /// Le décalage dans ce battement, en µs (0 à [`OFFSET_MAX_US`]).
+    pub offset_us: u16,
+}
+
+/// Lue en jeu (`IsPedStill`, `IsPedWalking`, `IsPedRunning`, `IsPedSprinting`) ; [`Gait::from_speed`] en repli.
+/// `Dead` : mort (`IsEntityDead`), la pose suit le corps.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Gait {
+    #[default]
+    Still = 0,
+    Walk = 1,
+    Run = 2,
+    Sprint = 3,
+    Dead = 4,
+}
+
+impl Gait {
+    pub fn from_speed(meters_per_second: f32) -> Gait {
+        match meters_per_second {
+            v if v < 0.3 => Gait::Still,
+            v if v < 3.0 => Gait::Walk,
+            v if v < 6.0 => Gait::Run,
+            _ => Gait::Sprint,
+        }
+    }
+
+    pub(crate) fn from_byte(o: u8) -> Result<Gait, DecodeError> {
+        Ok(match o {
+            0 => Gait::Still,
+            1 => Gait::Walk,
+            2 => Gait::Run,
+            3 => Gait::Sprint,
+            4 => Gait::Dead,
+            other => return Err(DecodeError::Gait(other)),
+        })
+    }
+}
+
+/// À pied seulement : un personnage assis suit son véhicule par sa place.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct PedPose {
+    pub header: Header,
+    /// Bits de [`flags`].
+    pub flags: u8,
+    pub gait: Gait,
+    /// 0 à 65 535 pour 0 à 2π ([`heading_from_radians`]).
+    pub heading: u16,
+    /// En monde, en mètres.
+    pub position: [f32; 3],
+    /// En monde, en cm/s ([`cm_per_second`]).
+    pub velocity: [i16; 3],
+}
+
+/// Publiée par le conducteur seul.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct VehiclePose {
+    pub header: Header,
+    /// Feux, klaxon, frein à main, moteur allumé, sirène, clignotants ([`vehicle_flags`]).
+    pub flags: u8,
+    /// En monde, en mètres.
+    pub position: [f32; 3],
+    /// Angles d'Euler dans l'ordre 2 des natives de rotation, sur 16 bits ([`angle_from_radians`]).
+    pub rotation: [i16; 3],
+    /// En cm/s.
+    pub velocity: [i16; 3],
+    /// En mrad/s.
+    pub angular_velocity: [i16; 3],
+    /// −127 à 127.
+    pub steering: i8,
+    pub throttle: u8,
+    pub brake: u8,
+}
+
+/// Une pose de la voie rapide.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Pose {
+    Ped(PedPose),
+    Vehicle(VehiclePose),
+}
+
+impl Pose {
+    pub fn header(&self) -> &Header {
+        match self {
+            Pose::Ped(p) => &p.header,
+            Pose::Vehicle(v) => &v.header,
+        }
+    }
+
+    pub fn kind(&self) -> u8 {
+        match self {
+            Pose::Ped(_) => KIND_PED,
+            Pose::Vehicle(_) => KIND_VEHICLE,
+        }
+    }
+
+    pub fn size(&self) -> usize {
+        match self {
+            Pose::Ped(_) => PED_SIZE,
+            Pose::Vehicle(_) => VEHICLE_SIZE,
+        }
+    }
+
+    pub fn position(&self) -> [f32; 3] {
+        match self {
+            Pose::Ped(p) => p.position,
+            Pose::Vehicle(v) => v.position,
+        }
+    }
+
+    /// Ajoute exactement [`Pose::size`] octets à `out`.
+    pub fn write(&self, out: &mut Vec<u8>) {
+        match self {
+            Pose::Ped(p) => {
+                out.extend_from_slice(&[KIND_PED, p.flags, p.gait as u8, 0]);
+                write_header(out, &p.header);
+                out.extend_from_slice(&p.heading.to_le_bytes());
+                write_f32(out, &p.position);
+                write_i16(out, &p.velocity);
+                out.extend_from_slice(&[0, 0]);
+            }
+            Pose::Vehicle(v) => {
+                out.extend_from_slice(&[KIND_VEHICLE, v.flags, 0, 0]);
+                write_header(out, &v.header);
+                out.extend_from_slice(&[0, 0]);
+                write_f32(out, &v.position);
+                write_i16(out, &v.rotation);
+                write_i16(out, &v.velocity);
+                write_i16(out, &v.angular_velocity);
+                out.extend_from_slice(&[v.steering as u8, v.throttle, v.brake, 0, 0, 0]);
+            }
+        }
+    }
+
+    /// Lit une pose au début de `bytes` ; rend la pose et sa taille.
+    pub fn read(bytes: &[u8]) -> Result<(Pose, usize), DecodeError> {
+        let kind = *bytes.first().ok_or(DecodeError::Truncated)?;
+        let size = match kind {
+            KIND_PED => PED_SIZE,
+            KIND_VEHICLE => VEHICLE_SIZE,
+            other => return Err(DecodeError::Kind(other)),
+        };
+        let o = bytes.get(..size).ok_or(DecodeError::Truncated)?;
+        let header = read_header(o)?;
+        let pose = if kind == KIND_PED {
+            Pose::Ped(PedPose {
+                header,
+                flags: o[1],
+                gait: Gait::from_byte(o[2])?,
+                heading: u16_at(o, 26),
+                position: f32x3_at(o, 28),
+                velocity: i16x3_at(o, 40),
+            })
+        } else {
+            Pose::Vehicle(VehiclePose {
+                header,
+                flags: o[1],
+                position: f32x3_at(o, 28),
+                rotation: i16x3_at(o, 40),
+                velocity: i16x3_at(o, 46),
+                angular_velocity: i16x3_at(o, 52),
+                steering: o[58] as i8,
+                throttle: o[59],
+                brake: o[60],
+            })
+        };
+        if pose.position().iter().any(|c| !c.is_finite()) {
+            return Err(DecodeError::Position);
+        }
+        Ok((pose, size))
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BatchHeader {
+    pub version: u8,
+    pub count: u8,
+    /// La plus haute version que l'auteur du lot lit ; 0 : un programme d'avant, la version 1 seulement.
+    pub reads: u8,
+    /// Le battement d'envoi du serveur ; 0 dans un lot d'un joueur.
+    pub tick: u32,
+}
+
+impl BatchHeader {
+    /// Les [`BATCH_HEADER_SIZE`] premiers octets d'un lot (la longueur vérifiée par l'appelant).
+    pub(crate) fn from_bytes(e: &[u8]) -> BatchHeader {
+        BatchHeader { version: e[0], count: e[1], reads: e[2], tick: u32_at(e, 4) }
+    }
+}
+
+/// Au plus [`BATCH_MAX`] octets et 255 poses, sinon `Err`.
+pub fn write_batch(tick: u32, poses: &[Pose]) -> Result<Vec<u8>, DecodeError> {
+    let size = BATCH_HEADER_SIZE + poses.iter().map(Pose::size).sum::<usize>();
+    if size > BATCH_MAX || poses.len() > usize::from(u8::MAX) {
+        return Err(DecodeError::BatchTooLarge(size));
+    }
+    let mut batch = Vec::with_capacity(size);
+    batch.extend_from_slice(&[VERSION, poses.len() as u8, READS, 0]);
+    batch.extend_from_slice(&tick.to_le_bytes());
+    for p in poses {
+        p.write(&mut batch);
+    }
+    Ok(batch)
+}
+
+/// Le nombre de poses de `pose_size` octets qui tiennent encore dans un lot de `already` octets.
+pub fn batch_room(already: usize, pose_size: usize) -> usize {
+    BATCH_MAX.saturating_sub(already.max(BATCH_HEADER_SIZE)) / pose_size.max(1)
+}
+
+/// Refuse une autre version, un lot tronqué ou des octets en trop.
+pub fn read_batch(batch: &[u8]) -> Result<(BatchHeader, Vec<Pose>), DecodeError> {
+    if batch.len() > BATCH_MAX {
+        return Err(DecodeError::BatchTooLarge(batch.len()));
+    }
+    let e = batch.get(..BATCH_HEADER_SIZE).ok_or(DecodeError::Truncated)?;
+    if e[0] != VERSION {
+        return Err(DecodeError::Version(e[0]));
+    }
+    let header = BatchHeader::from_bytes(e);
+    let mut poses = Vec::with_capacity(usize::from(header.count));
+    let mut rest = &batch[BATCH_HEADER_SIZE..];
+    for _ in 0..header.count {
+        let (pose, size) = Pose::read(rest)?;
+        poses.push(pose);
+        rest = &rest[size..];
+    }
+    if !rest.is_empty() {
+        return Err(DecodeError::Trailing(rest.len()));
+    }
+    Ok((header, poses))
+}
+
+// --------------------------------------------------------------------------- la voie fiable
+/// La charge de `Message::Entity` (la voie fiable), dans l'ordre des scripts.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum EntityMessage {
+    /// Serveur → joueur : son propre personnage, créé à son arrivée.
+    Welcome { netid: NetId, epoch: u32 },
+    /// Serveur → joueur : une entité entre dans sa zone ou vient d'être créée.
+    Create {
+        netid: NetId,
+        epoch: u32,
+        /// [`KIND_PED`] ou [`KIND_VEHICLE`].
+        kind: u8,
+        /// L'identité de sa fiche (`+0x60` du registre du moteur).
+        model: u64,
+        /// Le joueur qui la simule ; 0 : le serveur.
+        owner: u32,
+        instance: u32,
+        /// Case de la table de la liaison, posée par `macca-net` ; [`NO_SLOT`] sur le réseau.
+        slot: u16,
+        pose: Pose,
+    },
+    /// Serveur → joueur : l'entité sort de sa zone ou est détruite.
+    Remove { netid: NetId },
+    /// Serveur → joueurs : un nouveau propriétaire, à partir de `effective_tick`.
+    Ownership { netid: NetId, epoch: u32, owner: u32, effective_tick: u32 },
+    /// Serveur → joueurs : la place d'un personnage (−1 conducteur…) ; à pied : −3 et `vehicle` à [`NetId::NONE`].
+    Seat { ped: NetId, vehicle: NetId, seat: i8 },
+    /// Joueur → serveur : le modèle de son personnage (`+0x60` du registre), à l'arrivée puis à chaque changement.
+    PedModel { model: u64 },
+    /// Joueur → serveur : sa place. `vehicle` à [`NetId::NONE`] et `seat` −1 : il conduit un véhicule que le serveur ne
+    /// connaît pas (modèle `model`, pose `pose`) ; le serveur le crée à son nom et répond [`EntityMessage::Driving`]. Un
+    /// `vehicle` connu : il s'y assoit à `seat` (−1 : il le conduit et en reprend la simulation). À pied : `vehicle` à
+    /// [`NetId::NONE`] et `seat` −3. `pose` ne sert qu'à la création.
+    Drive { vehicle: NetId, model: u64, seat: i8, pose: Pose },
+    /// Serveur → joueur : il simule ce véhicule ; ses poses partent sous ce mandat.
+    Driving { vehicle: NetId, epoch: u32 },
+    /// Ce qui se voit d'un personnage et ne bouge pas à chaque image : l'empreinte de sa tenue et celle de l'arme en
+    /// main (0 : aucune). Joueur → serveur à chaque changement (`ped` sans importance : le serveur met le sien) ;
+    /// serveur → joueurs à chaque changement et régulièrement.
+    Look { ped: NetId, outfit: u32, weapon: u32 },
+    /// Les pièces de vêtement d'un personnage (kit et variante, comme le jeu les porte) : ce que la tenue de la
+    /// garde-robe d'un joueur ne dit pas. Joueur → serveur à chaque changement ; serveur → joueurs à chaque changement
+    /// et régulièrement.
+    Clothes { ped: NetId, pieces: Pieces },
+    /// Les objets que tient ou porte un joueur ; du joueur (`ped` : rien), puis du serveur aux autres, à chaque changement.
+    Held { ped: NetId, held: Held },
+    /// Une arme d'un joueur telle qu'elle est montée : celle qu'il tient (`bone` 0), ou celle qu'il porte rangée sur cet os (l'objet du même os dans
+    /// `Held`) ; `build` vide : cet objet-là n'est pas une arme. De lui (`ped` : rien), puis du serveur aux autres, à chaque changement.
+    Weapon { ped: NetId, bone: u32, build: WeaponBuild },
+    /// Un joueur est debout sur ce véhicule (une benne, un pont ; `NONE` : il n'y est plus) : la place de son corps est vue de là. De lui
+    /// (`ped` : rien), puis du serveur aux autres, à chaque changement et de temps en temps.
+    Aboard { ped: NetId, vehicle: NetId },
+    /// Une réplique du personnage d'un joueur : sa voix, son nom (des empreintes) et sa prise ; de lui (`ped` : rien), puis du serveur à ceux
+    /// qui le voient.
+    Speech { ped: NetId, voice: u32, line: u32, take: u32 },
+    /// Une explosion d'un joueur : son genre, sa puissance en centièmes, son centre ; de lui (`ped` : rien), puis du serveur à ceux qui le
+    /// voient. Chacun la refait, et compte les dégâts de ce qui est à lui.
+    Blast { ped: NetId, kind: u8, power: u16, at: [f32; 3] },
+    /// Ce qu'un joueur a lancé, en vol : son modèle (64 bits ; 0 : fini), l'heure commune (ses 32 bits bas, en ms), sa place, sa rotation
+    /// (trois angles, en millièmes de radian, ordre 2) ; de lui (`ped` : rien), puis du serveur à ceux qui le voient.
+    Flight { ped: NetId, model: u64, time_ms: u32, at: [f32; 3], turn: [i16; 3] },
+    /// L'ouverture d'une porte que pousse un joueur : sa clé, tirée de son placement dans la carte (la même chez tous), l'heure commune
+    /// (ses 32 bits bas, en ms), l'ouverture en centièmes, de −100 à 100, ou [`DOOR_BROKEN`] ; de lui (`ped` : rien), puis du serveur à ceux qui le voient. Une
+    /// porte arrachée est redite à ceux qui arrivent.
+    Door { ped: NetId, door: u64, time_ms: u32, ratio: i8 },
+    /// Les doigts d'un joueur ; de lui (`ped` : rien), quand ils bougent et toutes les 2 s, puis du serveur à ceux qui sont tout près.
+    Hands { ped: NetId, hands: crate::Hands },
+    /// Un coup porté à un personnage de joueur : joueur → serveur, `ped` la cible (vue chez lui en marionnette),
+    /// `from` sans importance ; serveur → le joueur de la cible, après contrôle, `from` le personnage du tireur. `damage`
+    /// en points de santé du jeu, `weapon` l'arme (`weaponspec_…`, 0 inconnue).
+    Hit { ped: NetId, from: NetId, damage: u16, weapon: u32 },
+    /// Un geste ponctuel d'un personnage ([`acts`] : la recharge…) : joueur → serveur (`ped` sans importance), serveur
+    /// → les autres joueurs.
+    Act { ped: NetId, act: u8 },
+    /// Joueur → serveur : un personnage ou un véhicule de son jeu (la population) qu'il partage, de genre `kind`
+    /// ([`KIND_PED`], [`KIND_VEHICLE`]), de modèle `model`, à sa pose ; le serveur le crée à son nom et répond
+    /// [`EntityMessage::Spawned`] avec le même `token`.
+    Spawn { token: u32, kind: u8, model: u64, pose: Pose },
+    /// Serveur → joueur : l'entité de son `Spawn` a ce NetId, sous ce mandat ; ses poses partent dans une case locale.
+    Spawned { token: u32, netid: NetId, epoch: u32 },
+    /// Joueur → serveur : il ne partage plus cette entité (sortie de sa population, ou loin des autres joueurs).
+    Despawn { netid: NetId },
+    /// Le point que vise un personnage (le rayon de sa caméra), pendant sa visée et ses tirs : joueur → serveur (`ped`
+    /// sans importance), serveur → les autres joueurs.
+    Aim { ped: NetId, point: [f32; 3] },
+    /// Un coup de mêlée d'un personnage (poing, pied, crosse) : `key`, sa clé dans le registre du jeu, et celui qu'il
+    /// vise ([`NetId::NONE`] : personne de connu). Joueur → serveur (`ped` sans importance), serveur → les autres
+    /// joueurs. La santé perdue suit à part ([`EntityMessage::Hit`]).
+    Strike { ped: NetId, target: NetId, key: u32 },
+    /// Un personnage commence à monter dans un véhicule connu, à la place `seat` (−1 conducteur) : joueur → serveur (`ped`
+    /// sans importance), serveur → les autres joueurs, qui le voient monter. Sa place vient ensuite
+    /// ([`EntityMessage::Drive`], [`EntityMessage::Seat`]).
+    Board { ped: NetId, vehicle: NetId, seat: i8 },
+    /// L'apparence d'un véhicule : celui qui le simule → serveur, à sa naissance puis à chaque changement ; serveur → ceux
+    /// qui le voient, avec son `Create` puis à chaque changement.
+    VehicleLook { vehicle: NetId, look: VehicleLook },
+    /// L'état d'un véhicule (portières, pneus, vitres, coque), par les mêmes chemins.
+    VehicleWear { vehicle: NetId, wear: VehicleWear },
+    /// L'animation qu'un script fait jouer à un personnage, ou [`Clip::NONE`] : joueur → serveur (`ped` sans importance) à chaque
+    /// changement et régulièrement tant qu'elle dure ; serveur → les autres joueurs qui le voient.
+    Clip { ped: NetId, clip: Clip },
+    /// La pose du corps d'un joueur proche. Entre le jeu et `macca-net` seulement : sur le réseau, elle prend la voie rapide
+    /// ([`crate::body`]).
+    Body { ped: NetId, body: crate::body::Body },
+}
+
+/// Une animation de script : les empreintes de son dictionnaire et de son clip, sa phase (0 à 1) quand elle est dite, ce que la phase
+/// gagne par seconde (0 : pas encore mesuré), sa cadence, son filtre d'os (0 : aucun), ses [`clip_flags`].
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Clip {
+    pub dict: u32,
+    pub clip: u32,
+    pub phase: f32,
+    pub speed: f32,
+    pub rate: f32,
+    pub filter: u32,
+    pub flags: u8,
+}
+
+pub mod clip_flags {
+    pub const LOOP: u8 = 1;
+    /// Tient sa dernière image.
+    pub const HOLD: u8 = 2;
+    /// Par-dessus la marche, au lieu de tenir tout le corps.
+    pub const LAYER: u8 = 4;
+}
+
+impl Clip {
+    pub const NONE: Clip = Clip { dict: 0, clip: 0, phase: 0.0, speed: 0.0, rate: 0.0, filter: 0, flags: 0 };
+
+    /// La même animation, à une autre phase.
+    pub fn same(&self, other: &Clip) -> bool {
+        (self.dict, self.clip, self.flags) == (other.dict, other.clip, other.flags)
+    }
+
+    /// Des réels finis et plausibles.
+    pub fn is_valid(&self) -> bool {
+        (0.0..=1.0).contains(&self.phase) && self.speed.abs() <= 100.0 && self.rate.abs() <= 20.0
+    }
+}
+
+/// Une portière arrachée.
+pub const DOOR_GONE: u8 = u8::MAX;
+
+/// Les portières (0 fermée à 200 grande ouverte, [`DOOR_GONE`]), les pneus crevés et les vitres absentes (un bit chacun), la coque
+/// et le moteur (0 intacts à 255) : il fume, puis s'arrête.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct VehicleWear {
+    pub doors: [u8; 6],
+    pub tyres: u8,
+    pub windows: u8,
+    pub hull: u8,
+    pub engine: u8,
+}
+
+/// Les mots de la recette de naissance d'un véhicule : neuf paires (une clé, un compteur), puis la clé d'un préréglage.
+pub const RECIPE_WORDS: usize = 19;
+
+/// Ce qui se voit d'un véhicule. Le même tirage (`seed` : couleurs, variante, plaque) et la même recette font naître une voiture
+/// pareille, jusqu'à ses quelque 145 pièces ; `parts` : l'empreinte de leur liste, pour le vérifier ; `dirt` : sa saleté (0 à 255).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct VehicleLook {
+    pub seed: u16,
+    pub dirt: u8,
+    pub parts: u32,
+    pub recipe: [u32; RECIPE_WORDS],
+}
+
+impl VehicleLook {
+    /// Une recette vide : la valeur de repos de chaque mot, qui ne voyage pas.
+    pub const EMPTY_RECIPE: [u32; RECIPE_WORDS] = {
+        let mut words = [0; RECIPE_WORDS];
+        let mut i = 1;
+        while i < RECIPE_WORDS {
+            words[i] = u32::MAX;
+            i += 2;
+        }
+        words
+    };
+}
+
+/// Les gestes ponctuels de [`EntityMessage::Act`].
+pub mod acts {
+    /// Il recharge son arme (`IsPedReloading` qui commence).
+    pub const RELOAD: u8 = 1;
+    /// Son téléphone : PHONE + le mode du jeu (0 à 31), PHONE_AWAY rangé.
+    const PHONE: u8 = 64;
+    const PHONE_AWAY: u8 = 96;
+
+    pub fn phone(mode: Option<u8>) -> u8 {
+        mode.map_or(PHONE_AWAY, |m| PHONE + m.min(31))
+    }
+
+    /// Le mode que dit ce geste (`Some(None)` : rangé) ; `None` : un autre geste.
+    pub fn phone_mode(act: u8) -> Option<Option<u8>> {
+        match act {
+            PHONE..PHONE_AWAY => Some(Some(act - PHONE)),
+            PHONE_AWAY => Some(None),
+            _ => None,
+        }
+    }
+}
+
+/// Au plus tant de pièces de vêtement par personnage (au-delà, les dernières sont perdues).
+pub const MAX_PIECES: usize = 24;
+
+/// Les pièces portées, (kit, variante), dans l'ordre du jeu.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pieces {
+    count: u8,
+    items: [(u32, u32); MAX_PIECES],
+}
+
+impl Default for Pieces {
+    fn default() -> Pieces {
+        Pieces { count: 0, items: [(0, 0); MAX_PIECES] }
+    }
+}
+
+impl Pieces {
+    /// Les MAX_PIECES premières.
+    pub fn from_slice(pieces: &[(u32, u32)]) -> Pieces {
+        let mut p = Pieces::default();
+        for (i, &x) in pieces.iter().take(MAX_PIECES).enumerate() {
+            p.items[i] = x;
+            p.count = i as u8 + 1;
+        }
+        p
+    }
+
+    pub fn as_slice(&self) -> &[(u32, u32)] {
+        &self.items[..usize::from(self.count).min(MAX_PIECES)]
+    }
+}
+
+/// L'ouverture d'une porte arrachée.
+pub const DOOR_BROKEN: i8 = 127;
+
+/// Au plus tant d'objets tenus ou portés par personnage.
+pub const MAX_HELD: usize = 4;
+
+/// Un objet attaché à un personnage : son modèle (64 bits), la clé de l'os qui le porte (0 : le personnage lui-même), sa place vue de
+/// l'os (mm) et sa rotation ([`crate::pack_turn`]).
+#[repr(C)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HeldItem {
+    pub model: u64,
+    pub bone: u32,
+    pub offset: [i16; 3],
+    pub turn: u32,
+}
+
+const HELD_ITEM_SIZE: usize = 22;
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Held {
+    count: u8,
+    items: [HeldItem; MAX_HELD],
+}
+
+impl Held {
+    /// Les MAX_HELD premiers.
+    pub fn from_slice(items: &[HeldItem]) -> Held {
+        let mut h = Held::default();
+        for (i, &x) in items.iter().take(MAX_HELD).enumerate() {
+            h.items[i] = x;
+            h.count = i as u8 + 1;
+        }
+        h
+    }
+
+    pub fn as_slice(&self) -> &[HeldItem] {
+        &self.items[..usize::from(self.count).min(MAX_HELD)]
+    }
+}
+
+/// Au plus tant de pièces par arme, comme dans le jeu (ses propres montages en ont jusqu'à 22).
+pub const MAX_PARTS: usize = 40;
+
+/// Une arme telle qu'elle est montée : sa définition (`weaponspec_…`, 0 : aucune), les empreintes de ses pièces dans l'ordre du jeu, et sa lampe allumée.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WeaponBuild {
+    pub weapon: u32,
+    pub light: bool,
+    count: u8,
+    parts: [u32; MAX_PARTS],
+}
+
+impl Default for WeaponBuild {
+    fn default() -> WeaponBuild {
+        WeaponBuild { weapon: 0, light: false, count: 0, parts: [0; MAX_PARTS] }
+    }
+}
+
+impl WeaponBuild {
+    /// Les MAX_PARTS premières pièces ; la lampe éteinte.
+    pub fn new(weapon: u32, parts: &[u32]) -> WeaponBuild {
+        let mut b = WeaponBuild { weapon, count: parts.len().min(MAX_PARTS) as u8, ..WeaponBuild::default() };
+        b.parts.iter_mut().zip(parts).for_each(|(had, &part)| *had = part);
+        b
+    }
+
+    /// La même, lampe allumée ou éteinte.
+    pub fn lit(self, light: bool) -> WeaponBuild {
+        WeaponBuild { light, ..self }
+    }
+
+    pub fn parts(&self) -> &[u32] {
+        &self.parts[..usize::from(self.count).min(MAX_PARTS)]
+    }
+}
+
+/// Aucune case de la table de la liaison.
+pub const NO_SLOT: u16 = u16::MAX;
+
+const WELCOME: u8 = 1;
+const CREATE: u8 = 2;
+const REMOVE: u8 = 3;
+const OWNERSHIP: u8 = 4;
+const SEAT: u8 = 5;
+const PED_MODEL: u8 = 6;
+const DRIVE: u8 = 7;
+const DRIVING: u8 = 8;
+// 9 : l'heure et la météo communes, passées dans la ressource `[macca]/macca-world` (11/12/2026) ; à ne pas reprendre.
+const LOOK: u8 = 10;
+const CLOTHES: u8 = 11;
+const HIT: u8 = 12;
+const ACT: u8 = 13;
+const SPAWN: u8 = 14;
+const SPAWNED: u8 = 15;
+const DESPAWN: u8 = 16;
+const AIM: u8 = 17;
+const STRIKE: u8 = 18;
+const BOARD: u8 = 19;
+const VEHICLE_LOOK: u8 = 20;
+const VEHICLE_WEAR: u8 = 21;
+const CLIP: u8 = 22;
+const BODY: u8 = 23;
+const HELD: u8 = 24;
+const HANDS: u8 = 25;
+const DOOR: u8 = 26;
+const BLAST: u8 = 27;
+const FLIGHT: u8 = 28;
+const SPEECH: u8 = 29;
+const ABOARD: u8 = 30;
+const WEAPON: u8 = 31;
+
+impl EntityMessage {
+    /// Commence par [`VERSION`].
+    pub fn to_bytes(&self) -> Vec<u8> {
+        let mut s = vec![VERSION];
+        match self {
+            EntityMessage::Welcome { netid, epoch } => {
+                s.push(WELCOME);
+                write_netid(&mut s, *netid);
+                s.extend_from_slice(&epoch.to_le_bytes());
+            }
+            EntityMessage::Create { netid, epoch, kind, model, owner, instance, slot, pose } => {
+                s.push(CREATE);
+                write_netid(&mut s, *netid);
+                s.extend_from_slice(&epoch.to_le_bytes());
+                s.push(*kind);
+                s.extend_from_slice(&model.to_le_bytes());
+                s.extend_from_slice(&owner.to_le_bytes());
+                s.extend_from_slice(&instance.to_le_bytes());
+                s.extend_from_slice(&slot.to_le_bytes());
+                pose.write(&mut s);
+            }
+            EntityMessage::Remove { netid } => {
+                s.push(REMOVE);
+                write_netid(&mut s, *netid);
+            }
+            EntityMessage::Ownership { netid, epoch, owner, effective_tick } => {
+                s.push(OWNERSHIP);
+                write_netid(&mut s, *netid);
+                s.extend_from_slice(&epoch.to_le_bytes());
+                s.extend_from_slice(&owner.to_le_bytes());
+                s.extend_from_slice(&effective_tick.to_le_bytes());
+            }
+            EntityMessage::Seat { ped, vehicle, seat } => {
+                s.push(SEAT);
+                write_netid(&mut s, *ped);
+                write_netid(&mut s, *vehicle);
+                s.push(*seat as u8);
+            }
+            EntityMessage::PedModel { model } => {
+                s.push(PED_MODEL);
+                s.extend_from_slice(&model.to_le_bytes());
+            }
+            EntityMessage::Drive { vehicle, model, seat, pose } => {
+                s.push(DRIVE);
+                write_netid(&mut s, *vehicle);
+                s.extend_from_slice(&model.to_le_bytes());
+                s.push(*seat as u8);
+                pose.write(&mut s);
+            }
+            EntityMessage::Driving { vehicle, epoch } => {
+                s.push(DRIVING);
+                write_netid(&mut s, *vehicle);
+                s.extend_from_slice(&epoch.to_le_bytes());
+            }
+            EntityMessage::Look { ped, outfit, weapon } => {
+                s.push(LOOK);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&outfit.to_le_bytes());
+                s.extend_from_slice(&weapon.to_le_bytes());
+            }
+            EntityMessage::Spawn { token, kind, model, pose } => {
+                s.push(SPAWN);
+                s.extend_from_slice(&token.to_le_bytes());
+                s.push(*kind);
+                s.extend_from_slice(&model.to_le_bytes());
+                pose.write(&mut s);
+            }
+            EntityMessage::Spawned { token, netid, epoch } => {
+                s.push(SPAWNED);
+                s.extend_from_slice(&token.to_le_bytes());
+                write_netid(&mut s, *netid);
+                s.extend_from_slice(&epoch.to_le_bytes());
+            }
+            EntityMessage::Despawn { netid } => {
+                s.push(DESPAWN);
+                write_netid(&mut s, *netid);
+            }
+            EntityMessage::Aim { ped, point } => {
+                s.push(AIM);
+                write_netid(&mut s, *ped);
+                for v in point {
+                    s.extend_from_slice(&v.to_le_bytes());
+                }
+            }
+            EntityMessage::Strike { ped, target, key } => {
+                s.push(STRIKE);
+                write_netid(&mut s, *ped);
+                write_netid(&mut s, *target);
+                s.extend_from_slice(&key.to_le_bytes());
+            }
+            EntityMessage::Board { ped, vehicle, seat } => {
+                s.push(BOARD);
+                write_netid(&mut s, *ped);
+                write_netid(&mut s, *vehicle);
+                s.push(*seat as u8);
+            }
+            EntityMessage::VehicleLook { vehicle, look } => {
+                s.push(VEHICLE_LOOK);
+                write_netid(&mut s, *vehicle);
+                s.extend_from_slice(&look.seed.to_le_bytes());
+                s.push(look.dirt);
+                s.extend_from_slice(&look.parts.to_le_bytes());
+                // Les mots qui disent quelque chose : un bit chacun, puis leur valeur.
+                let told = (0..RECIPE_WORDS).filter(|&i| look.recipe[i] != VehicleLook::EMPTY_RECIPE[i]);
+                s.extend_from_slice(&told.clone().fold(0u32, |mask, i| mask | 1 << i).to_le_bytes());
+                for i in told {
+                    s.extend_from_slice(&look.recipe[i].to_le_bytes());
+                }
+            }
+            EntityMessage::VehicleWear { vehicle, wear } => {
+                s.push(VEHICLE_WEAR);
+                write_netid(&mut s, *vehicle);
+                s.extend_from_slice(&wear.doors);
+                s.extend_from_slice(&[wear.tyres, wear.windows, wear.hull, wear.engine]);
+            }
+            EntityMessage::Clip { ped, clip } => {
+                s.push(CLIP);
+                write_netid(&mut s, *ped);
+                for word in [clip.dict, clip.clip, clip.phase.to_bits(), clip.speed.to_bits(), clip.rate.to_bits(), clip.filter] {
+                    s.extend_from_slice(&word.to_le_bytes());
+                }
+                s.push(clip.flags);
+            }
+            EntityMessage::Body { ped, body } => {
+                s.push(BODY);
+                write_netid(&mut s, *ped);
+                body.write(&mut s);
+            }
+            EntityMessage::Act { ped, act } => {
+                s.push(ACT);
+                write_netid(&mut s, *ped);
+                s.push(*act);
+            }
+            EntityMessage::Hit { ped, from, damage, weapon } => {
+                s.push(HIT);
+                write_netid(&mut s, *ped);
+                write_netid(&mut s, *from);
+                s.extend_from_slice(&damage.to_le_bytes());
+                s.extend_from_slice(&weapon.to_le_bytes());
+            }
+            EntityMessage::Aboard { ped, vehicle } => {
+                s.push(ABOARD);
+                write_netid(&mut s, *ped);
+                write_netid(&mut s, *vehicle);
+            }
+            EntityMessage::Speech { ped, voice, line, take } => {
+                s.push(SPEECH);
+                write_netid(&mut s, *ped);
+                s.extend([voice, line, take].iter().flat_map(|v| v.to_le_bytes()));
+            }
+            EntityMessage::Blast { ped, kind, power, at } => {
+                s.push(BLAST);
+                write_netid(&mut s, *ped);
+                s.push(*kind);
+                s.extend_from_slice(&power.to_le_bytes());
+                s.extend(at.iter().flat_map(|v| v.to_le_bytes()));
+            }
+            EntityMessage::Flight { ped, model, time_ms, at, turn } => {
+                s.push(FLIGHT);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&model.to_le_bytes());
+                s.extend_from_slice(&time_ms.to_le_bytes());
+                s.extend(at.iter().flat_map(|v| v.to_le_bytes()));
+                s.extend(turn.iter().flat_map(|v| v.to_le_bytes()));
+            }
+            EntityMessage::Door { ped, door, time_ms, ratio } => {
+                s.push(DOOR);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&door.to_le_bytes());
+                s.extend_from_slice(&time_ms.to_le_bytes());
+                s.push(*ratio as u8);
+            }
+            EntityMessage::Hands { ped, hands } => {
+                s.push(HANDS);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&hands.time_ms.to_le_bytes());
+                s.extend(hands.angles.iter().map(|&a| a as u8));
+                let side = |g: Option<crate::Grip>| g.map_or(0, |g| 1 + u8::from(g.right));
+                s.push(side(hands.grips[0]) | side(hands.grips[1]) << 2);
+                for g in hands.grips.iter().flatten() {
+                    s.extend(g.at.iter().flat_map(|v| v.to_le_bytes()));
+                    s.extend_from_slice(&g.turn.to_le_bytes());
+                }
+            }
+            EntityMessage::Held { ped, held } => {
+                s.push(HELD);
+                write_netid(&mut s, *ped);
+                s.push(held.as_slice().len() as u8);
+                for i in held.as_slice() {
+                    s.extend_from_slice(&i.model.to_le_bytes());
+                    s.extend_from_slice(&i.bone.to_le_bytes());
+                    s.extend(i.offset.iter().flat_map(|v| v.to_le_bytes()));
+                    s.extend_from_slice(&i.turn.to_le_bytes());
+                }
+            }
+            EntityMessage::Weapon { ped, bone, build } => {
+                s.push(WEAPON);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&bone.to_le_bytes());
+                s.extend_from_slice(&build.weapon.to_le_bytes());
+                s.extend_from_slice(&[u8::from(build.light), build.parts().len() as u8]);
+                s.extend(build.parts().iter().flat_map(|p| p.to_le_bytes()));
+            }
+            EntityMessage::Clothes { ped, pieces } => {
+                s.push(CLOTHES);
+                write_netid(&mut s, *ped);
+                s.push(pieces.as_slice().len() as u8);
+                for (kit, variant) in pieces.as_slice() {
+                    s.extend_from_slice(&kit.to_le_bytes());
+                    s.extend_from_slice(&variant.to_le_bytes());
+                }
+            }
+        }
+        s
+    }
+
+    /// Refuse une autre version, un genre inconnu, une charge tronquée ou trop longue.
+    pub fn from_bytes(o: &[u8]) -> Result<EntityMessage, DecodeError> {
+        let (&version, rest) = o.split_first().ok_or(DecodeError::Truncated)?;
+        if version != VERSION {
+            return Err(DecodeError::Version(version));
+        }
+        let (&kind, c) = rest.split_first().ok_or(DecodeError::Truncated)?;
+        let exact = |n: usize| if c.len() < n { Err(DecodeError::Truncated) } else if c.len() > n { Err(DecodeError::Trailing(c.len() - n)) } else { Ok(()) };
+        Ok(match kind {
+            WELCOME => {
+                exact(12)?;
+                EntityMessage::Welcome { netid: netid_at(c, 0), epoch: u32_at(c, 8) }
+            }
+            CREATE => {
+                let (pose, size) = Pose::read(c.get(31..).ok_or(DecodeError::Truncated)?)?;
+                exact(31 + size)?;
+                EntityMessage::Create {
+                    netid: netid_at(c, 0),
+                    epoch: u32_at(c, 8),
+                    kind: c[12],
+                    model: u64::from_le_bytes(c[13..21].try_into().unwrap_or_default()),
+                    owner: u32_at(c, 21),
+                    instance: u32_at(c, 25),
+                    slot: u16_at(c, 29),
+                    pose,
+                }
+            }
+            REMOVE => {
+                exact(8)?;
+                EntityMessage::Remove { netid: netid_at(c, 0) }
+            }
+            OWNERSHIP => {
+                exact(20)?;
+                EntityMessage::Ownership {
+                    netid: netid_at(c, 0),
+                    epoch: u32_at(c, 8),
+                    owner: u32_at(c, 12),
+                    effective_tick: u32_at(c, 16),
+                }
+            }
+            SEAT => {
+                exact(17)?;
+                EntityMessage::Seat { ped: netid_at(c, 0), vehicle: netid_at(c, 8), seat: c[16] as i8 }
+            }
+            PED_MODEL => {
+                exact(8)?;
+                EntityMessage::PedModel { model: u64::from_le_bytes(c[..8].try_into().unwrap_or_default()) }
+            }
+            DRIVE => {
+                let (pose, size) = Pose::read(c.get(17..).ok_or(DecodeError::Truncated)?)?;
+                exact(17 + size)?;
+                EntityMessage::Drive {
+                    vehicle: netid_at(c, 0),
+                    model: u64::from_le_bytes(c[8..16].try_into().unwrap_or_default()),
+                    seat: c[16] as i8,
+                    pose,
+                }
+            }
+            DRIVING => {
+                exact(12)?;
+                EntityMessage::Driving { vehicle: netid_at(c, 0), epoch: u32_at(c, 8) }
+            }
+            LOOK => {
+                exact(16)?;
+                EntityMessage::Look { ped: netid_at(c, 0), outfit: u32_at(c, 8), weapon: u32_at(c, 12) }
+            }
+            SPAWN => {
+                let (pose, size) = Pose::read(c.get(13..).ok_or(DecodeError::Truncated)?)?;
+                exact(13 + size)?;
+                EntityMessage::Spawn {
+                    token: u32_at(c, 0),
+                    kind: c[4],
+                    model: u64::from_le_bytes(c[5..13].try_into().unwrap_or_default()),
+                    pose,
+                }
+            }
+            SPAWNED => {
+                exact(16)?;
+                EntityMessage::Spawned { token: u32_at(c, 0), netid: netid_at(c, 4), epoch: u32_at(c, 12) }
+            }
+            DESPAWN => {
+                exact(8)?;
+                EntityMessage::Despawn { netid: netid_at(c, 0) }
+            }
+            AIM => {
+                exact(20)?;
+                let f = |i: usize| f32::from_le_bytes([c[i], c[i + 1], c[i + 2], c[i + 3]]);
+                EntityMessage::Aim { ped: netid_at(c, 0), point: [f(8), f(12), f(16)] }
+            }
+            STRIKE => {
+                exact(20)?;
+                EntityMessage::Strike { ped: netid_at(c, 0), target: netid_at(c, 8), key: u32_at(c, 16) }
+            }
+            BOARD => {
+                exact(17)?;
+                EntityMessage::Board { ped: netid_at(c, 0), vehicle: netid_at(c, 8), seat: c[16] as i8 }
+            }
+            VEHICLE_LOOK => {
+                if c.len() < 19 {
+                    return Err(DecodeError::Truncated);
+                }
+                let mask = u32_at(c, 15);
+                if mask >> RECIPE_WORDS != 0 {
+                    return Err(DecodeError::Trailing(mask.count_ones() as usize));
+                }
+                exact(19 + mask.count_ones() as usize * 4)?;
+                let mut recipe = VehicleLook::EMPTY_RECIPE;
+                for (n, i) in (0..RECIPE_WORDS).filter(|i| mask & 1 << i != 0).enumerate() {
+                    recipe[i] = u32_at(c, 19 + n * 4);
+                }
+                let look = VehicleLook { seed: u16::from_le_bytes([c[8], c[9]]), dirt: c[10], parts: u32_at(c, 11), recipe };
+                EntityMessage::VehicleLook { vehicle: netid_at(c, 0), look }
+            }
+            VEHICLE_WEAR => {
+                exact(18)?;
+                let wear = VehicleWear { doors: [c[8], c[9], c[10], c[11], c[12], c[13]], tyres: c[14], windows: c[15], hull: c[16], engine: c[17] };
+                EntityMessage::VehicleWear { vehicle: netid_at(c, 0), wear }
+            }
+            CLIP => {
+                exact(33)?;
+                let real = |i: usize| f32::from_bits(u32_at(c, i));
+                let clip = Clip { dict: u32_at(c, 8), clip: u32_at(c, 12), phase: real(16), speed: real(20), rate: real(24), filter: u32_at(c, 28), flags: c[32] };
+                EntityMessage::Clip { ped: netid_at(c, 0), clip }
+            }
+            BODY => {
+                exact(crate::body::BODY_SIZE)?;
+                EntityMessage::Body { ped: netid_at(c, 0), body: crate::body::Body::read(&c[8..]).ok_or(DecodeError::Truncated)? }
+            }
+            ACT => {
+                exact(9)?;
+                EntityMessage::Act { ped: netid_at(c, 0), act: c[8] }
+            }
+            HIT => {
+                exact(22)?;
+                EntityMessage::Hit {
+                    ped: netid_at(c, 0),
+                    from: netid_at(c, 8),
+                    damage: u16::from_le_bytes([c[16], c[17]]),
+                    weapon: u32_at(c, 18),
+                }
+            }
+            ABOARD => {
+                exact(16)?;
+                EntityMessage::Aboard { ped: netid_at(c, 0), vehicle: netid_at(c, 8) }
+            }
+            SPEECH => {
+                exact(20)?;
+                EntityMessage::Speech { ped: netid_at(c, 0), voice: u32_at(c, 8), line: u32_at(c, 12), take: u32_at(c, 16) }
+            }
+            BLAST => {
+                exact(23)?;
+                EntityMessage::Blast { ped: netid_at(c, 0), kind: c[8], power: u16::from_le_bytes([c[9], c[10]]), at: std::array::from_fn(|i| f32::from_bits(u32_at(c, 11 + 4 * i))) }
+            }
+            FLIGHT => {
+                exact(38)?;
+                EntityMessage::Flight {
+                    ped: netid_at(c, 0),
+                    model: u64::from(u32_at(c, 8)) | u64::from(u32_at(c, 12)) << 32,
+                    time_ms: u32_at(c, 16),
+                    at: std::array::from_fn(|i| f32::from_bits(u32_at(c, 20 + 4 * i))),
+                    turn: std::array::from_fn(|i| i16::from_le_bytes([c[32 + 2 * i], c[33 + 2 * i]])),
+                }
+            }
+            DOOR => {
+                exact(21)?;
+                EntityMessage::Door { ped: netid_at(c, 0), door: u64::from(u32_at(c, 8)) | u64::from(u32_at(c, 12)) << 32, time_ms: u32_at(c, 16), ratio: c[20] as i8 }
+            }
+            HANDS => {
+                const AT: usize = 12 + crate::HAND_ANGLES;
+                let sides = *c.get(AT).ok_or(DecodeError::Truncated)?;
+                let sides = [sides & 3, sides >> 2 & 3];
+                exact(AT + 1 + 10 * sides.iter().filter(|&&s| s != 0).count())?;
+                let mut at = AT + 1;
+                let grips = sides.map(|side| {
+                    (side != 0).then(|| {
+                        at += 10;
+                        crate::Grip { right: side == 2, at: std::array::from_fn(|i| u16_at(c, at - 10 + 2 * i) as i16), turn: u32_at(c, at - 4) }
+                    })
+                });
+                EntityMessage::Hands { ped: netid_at(c, 0), hands: crate::Hands { time_ms: u32_at(c, 8), angles: std::array::from_fn(|i| c[12 + i] as i8), grips } }
+            }
+            HELD => {
+                let count = usize::from(*c.get(8).ok_or(DecodeError::Truncated)?);
+                if count > MAX_HELD {
+                    return Err(DecodeError::Trailing(count - MAX_HELD));
+                }
+                exact(9 + count * HELD_ITEM_SIZE)?;
+                let items: Vec<HeldItem> = (0..count)
+                    .map(|i| {
+                        let at = 9 + i * HELD_ITEM_SIZE;
+                        let half = |k: usize| i16::from_le_bytes([c[at + 12 + 2 * k], c[at + 13 + 2 * k]]);
+                        let model = u64::from(u32_at(c, at)) | u64::from(u32_at(c, at + 4)) << 32;
+                        HeldItem { model, bone: u32_at(c, at + 8), offset: [half(0), half(1), half(2)], turn: u32_at(c, at + 18) }
+                    })
+                    .collect();
+                EntityMessage::Held { ped: netid_at(c, 0), held: Held::from_slice(&items) }
+            }
+            WEAPON => {
+                let count = usize::from(*c.get(17).ok_or(DecodeError::Truncated)?);
+                if count > MAX_PARTS {
+                    return Err(DecodeError::Trailing(count - MAX_PARTS));
+                }
+                exact(18 + count * 4)?;
+                let parts: Vec<u32> = (0..count).map(|i| u32_at(c, 18 + i * 4)).collect();
+                EntityMessage::Weapon { ped: netid_at(c, 0), bone: u32_at(c, 8), build: WeaponBuild::new(u32_at(c, 12), &parts).lit(c[16] != 0) }
+            }
+            CLOTHES => {
+                let count = usize::from(*c.get(8).ok_or(DecodeError::Truncated)?);
+                if count > MAX_PIECES {
+                    return Err(DecodeError::Trailing(count - MAX_PIECES));
+                }
+                exact(9 + count * 8)?;
+                let items: Vec<(u32, u32)> = (0..count).map(|i| (u32_at(c, 9 + i * 8), u32_at(c, 13 + i * 8))).collect();
+                EntityMessage::Clothes { ped: netid_at(c, 0), pieces: Pieces::from_slice(&items) }
+            }
+            other => return Err(DecodeError::Kind(other)),
+        })
+    }
+}
+
+// --------------------------------------------------------------------------- les conversions
+/// Un cap en radians (n'importe lequel) vers 0 à 65 535.
+pub fn heading_from_radians(r: f32) -> u16 {
+    let turn = std::f32::consts::TAU;
+    let n = (r.rem_euclid(turn) / turn * 65_536.0).round();
+    (n as u32 % 65_536) as u16
+}
+
+/// Le cap en radians (0 à 2π).
+pub fn heading_to_radians(c: u16) -> f32 {
+    f32::from(c) / 65_536.0 * std::f32::consts::TAU
+}
+
+/// Une vitesse en m/s vers des cm/s, saturée à ± 327,67 m/s.
+pub fn cm_per_second(m_per_s: f32) -> i16 {
+    if m_per_s.is_nan() { 0 } else { (m_per_s * 100.0).round().clamp(-32_767.0, 32_767.0) as i16 }
+}
+
+/// Un angle en radians (n'importe lequel) vers −32 768 à 32 767 pour −π à π, à π/32 768 près.
+pub fn angle_from_radians(r: f32) -> i16 {
+    if !r.is_finite() {
+        return 0;
+    }
+    let pi = std::f32::consts::PI;
+    let wrapped = (r + pi).rem_euclid(std::f32::consts::TAU) - pi;
+    let n = (wrapped / pi * 32_768.0).round() as i32;
+    // π lui-même revient à −π : le même angle.
+    (if n >= 32_768 { n - 65_536 } else { n }) as i16
+}
+
+/// L'angle en radians (−π à π).
+pub fn angle_to_radians(a: i16) -> f32 {
+    f32::from(a) / 32_768.0 * std::f32::consts::PI
+}
+
+/// Bits de [`PedPose::flags`], lus en jeu (`IsPedJumping`, `IsPedFalling`, `IsPedSwimming`, `IsPedClimbing`,
+/// `IsPedRagdoll`).
+pub mod flags {
+    pub const JUMP: u8 = 1 << 0;
+    pub const FALL: u8 = 1 << 1;
+    pub const SWIM: u8 = 1 << 2;
+    pub const CLIMB: u8 = 1 << 3;
+    pub const RAGDOLL: u8 = 1 << 4;
+    /// Accroupi : la posture du composant de locomotion (`puppets/body.rs`).
+    pub const CROUCH: u8 = 1 << 5;
+    /// En visée (arme en main) : la marionnette vise devant elle.
+    pub const AIM: u8 = 1 << 6;
+    /// Un tir (`IsPedShooting`), tenu 150 ms pour passer le relais : la marionnette tire tant qu'il dure.
+    pub const SHOOT: u8 = 1 << 7;
+}
+
+/// Bits de [`VehiclePose::flags`].
+pub mod vehicle_flags {
+    pub const LIGHTS: u8 = 1 << 0;
+    pub const HORN: u8 = 1 << 1;
+    pub const HANDBRAKE: u8 = 1 << 2;
+    pub const ENGINE: u8 = 1 << 3;
+    pub const SIREN: u8 = 1 << 4;
+    /// Les clignotants : le côté 0 et le côté 1 du jeu.
+    pub const BLINKER_0: u8 = 1 << 5;
+    pub const BLINKER_1: u8 = 1 << 6;
+    /// Les commandes de son conducteur sont dans la pose : `steering` (−127 à 127, positif à gauche), `throttle` (un i8 :
+    /// −127 à 127, négatif en marche arrière), `brake` (0 à 255) et le frein à main.
+    pub const CONTROLS: u8 = 1 << 7;
+}
+
+/// Une vitesse angulaire en rad/s vers des mrad/s, saturée.
+pub fn mrad_per_second(rad_per_s: f32) -> i16 {
+    if rad_per_s.is_nan() { 0 } else { (rad_per_s * 1000.0).round().clamp(-32_767.0, 32_767.0) as i16 }
+}
+
+// --------------------------------------------------------------------------- les refus et les octets
+/// Pourquoi des octets ne se lisent pas.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DecodeError {
+    Truncated,
+    Version(u8),
+    Kind(u8),
+    Gait(u8),
+    /// Une position qui n'est pas un nombre fini.
+    Position,
+    Trailing(usize),
+    BatchTooLarge(usize),
+    /// Un décalage au-delà d'un battement (µs).
+    Offset(u16),
+}
+
+impl std::fmt::Display for DecodeError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            DecodeError::Truncated => write!(f, "truncated"),
+            DecodeError::Version(v) => write!(f, "unknown sync format version {v} (this side reads version {VERSION})"),
+            DecodeError::Kind(g) => write!(f, "unknown sync kind {g}"),
+            DecodeError::Gait(a) => write!(f, "unknown gait {a}"),
+            DecodeError::Position => write!(f, "position is not finite"),
+            DecodeError::Trailing(n) => write!(f, "{n} extra bytes"),
+            DecodeError::BatchTooLarge(n) => write!(f, "batch of {n} bytes, maximum {BATCH_MAX}"),
+            DecodeError::Offset(n) => write!(f, "offset of {n} µs, maximum {OFFSET_MAX_US}"),
+        }
+    }
+}
+
+impl std::error::Error for DecodeError {}
+
+fn write_netid(s: &mut Vec<u8>, n: NetId) {
+    s.extend_from_slice(&n.index.to_le_bytes());
+    s.extend_from_slice(&n.generation.to_le_bytes());
+}
+
+fn write_header(s: &mut Vec<u8>, e: &Header) {
+    write_netid(s, e.netid);
+    s.extend_from_slice(&e.epoch.to_le_bytes());
+    s.extend_from_slice(&e.sequence.to_le_bytes());
+    s.extend_from_slice(&e.tick.to_le_bytes());
+    s.extend_from_slice(&e.offset_us.min(OFFSET_MAX_US).to_le_bytes());
+}
+
+fn write_f32(s: &mut Vec<u8>, v: &[f32; 3]) {
+    for c in v {
+        s.extend_from_slice(&c.to_le_bytes());
+    }
+}
+
+fn write_i16(s: &mut Vec<u8>, v: &[i16; 3]) {
+    for c in v {
+        s.extend_from_slice(&c.to_le_bytes());
+    }
+}
+
+fn read_header(o: &[u8]) -> Result<Header, DecodeError> {
+    let offset_us = u16_at(o, 24);
+    if offset_us > OFFSET_MAX_US {
+        return Err(DecodeError::Offset(offset_us));
+    }
+    Ok(Header { netid: netid_at(o, 4), epoch: u32_at(o, 12), sequence: u32_at(o, 16), tick: u32_at(o, 20), offset_us })
+}
+
+// Les appelants ont vérifié la longueur.
+fn u16_at(o: &[u8], i: usize) -> u16 {
+    u16::from_le_bytes([o[i], o[i + 1]])
+}
+
+fn u32_at(o: &[u8], i: usize) -> u32 {
+    u32::from_le_bytes([o[i], o[i + 1], o[i + 2], o[i + 3]])
+}
+
+fn netid_at(o: &[u8], i: usize) -> NetId {
+    NetId { index: u32_at(o, i), generation: u32_at(o, i + 4) }
+}
+
+fn f32x3_at(o: &[u8], i: usize) -> [f32; 3] {
+    [0, 4, 8].map(|d| f32::from_le_bytes([o[i + d], o[i + d + 1], o[i + d + 2], o[i + d + 3]]))
+}
+
+fn i16x3_at(o: &[u8], i: usize) -> [i16; 3] {
+    [0, 2, 4].map(|d| i16::from_le_bytes([o[i + d], o[i + d + 1]]))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn header(i: u32) -> Header {
+        Header { netid: NetId { index: i, generation: 7 }, epoch: 3, sequence: 1000 + i, tick: 123_456, offset_us: 8_333 }
+    }
+
+    fn ped(i: u32) -> Pose {
+        Pose::Ped(PedPose {
+            header: header(i),
+            flags: 0,
+            gait: Gait::Run,
+            heading: heading_from_radians(1.5),
+            position: [-1234.5, 8000.25, 31.0],
+            velocity: [cm_per_second(4.2), cm_per_second(-0.5), 0],
+        })
+    }
+
+    fn vehicle(i: u32) -> Pose {
+        Pose::Vehicle(VehiclePose {
+            header: header(i),
+            flags: 0b101,
+            position: [10.0, -20.0, 5.5],
+            rotation: [angle_from_radians(-0.05), angle_from_radians(0.785), angle_from_radians(4.712_389)],
+            velocity: [cm_per_second(25.0), 0, 0],
+            angular_velocity: [0, 0, mrad_per_second(0.8)],
+            steering: -40,
+            throttle: 200,
+            brake: 0,
+        })
+    }
+
+    #[test]
+    fn frozen_format_sizes_and_offsets() {
+        let mut o = Vec::new();
+        ped(1).write(&mut o);
+        assert_eq!(o.len(), PED_SIZE);
+        assert_eq!((o[0], o[2]), (KIND_PED, Gait::Run as u8));
+        assert_eq!(u32_at(&o, 4), 1);
+        assert_eq!(u32_at(&o, 20), 123_456);
+        assert_eq!(f32x3_at(&o, 28), [-1234.5, 8000.25, 31.0]);
+        let mut o = Vec::new();
+        vehicle(2).write(&mut o);
+        assert_eq!(o.len(), VEHICLE_SIZE);
+        assert_eq!(o[0], KIND_VEHICLE);
+        assert_eq!(i16x3_at(&o, 40), [-522, 8_188, -16_384], "3π/2 devient −π/2");
+        assert_eq!((o[58] as i8, o[59], o[60]), (-40, 200, 0));
+    }
+
+    #[test]
+    fn batch_round_trip() {
+        let poses = [ped(1), vehicle(2), ped(3)];
+        let batch = write_batch(77, &poses).unwrap();
+        assert_eq!(batch.len(), BATCH_HEADER_SIZE + 2 * PED_SIZE + VEHICLE_SIZE);
+        let (header, reads) = read_batch(&batch).unwrap();
+        assert_eq!(header, BatchHeader { version: VERSION, count: 3, reads: READS, tick: 77 });
+        assert_eq!(reads, poses);
+        assert_eq!(batch_room(0, PED_SIZE), 24);
+        assert!(write_batch(0, &[ped(0); 24]).is_ok());
+        assert!(matches!(write_batch(0, &[ped(0); 25]), Err(DecodeError::BatchTooLarge(_))));
+    }
+
+    #[test]
+    fn bad_batch_refused_without_panic() {
+        let batch = write_batch(1, &[ped(1), vehicle(2)]).unwrap();
+        for n in 0..batch.len() {
+            assert!(read_batch(&batch[..n]).is_err(), "tronqué à {n}");
+        }
+        let mut other = batch.clone();
+        other[0] = 2;
+        assert_eq!(read_batch(&other), Err(DecodeError::Version(2)));
+        let mut too_many = batch.clone();
+        too_many.push(0);
+        assert_eq!(read_batch(&too_many), Err(DecodeError::Trailing(1)));
+        let mut kind = batch.clone();
+        kind[BATCH_HEADER_SIZE] = 9;
+        assert_eq!(read_batch(&kind), Err(DecodeError::Kind(9)));
+        let mut nan = batch.clone();
+        nan[BATCH_HEADER_SIZE + 28..BATCH_HEADER_SIZE + 32].copy_from_slice(&f32::NAN.to_le_bytes());
+        assert_eq!(read_batch(&nan), Err(DecodeError::Position));
+        // Des octets au hasard : jamais de panique.
+        let mut seed = 0x9e37_79b9u32;
+        for _ in 0..2000 {
+            let n = (seed % 300) as usize;
+            let o: Vec<u8> = (0..n)
+                .map(|_| {
+                    seed ^= seed << 13;
+                    seed ^= seed >> 17;
+                    seed ^= seed << 5;
+                    seed as u8
+                })
+                .collect();
+            let _ = read_batch(&o);
+            let _ = EntityMessage::from_bytes(&o);
+        }
+    }
+
+    #[test]
+    fn entity_messages_round_trip() {
+        let id = NetId { index: 42, generation: 3 };
+        for m in [
+            EntityMessage::Welcome { netid: id, epoch: 1 },
+            EntityMessage::Create {
+                netid: id,
+                epoch: 2,
+                kind: KIND_VEHICLE,
+                model: 0xc39f_87f8_ecbd_a3fb,
+                owner: 5,
+                instance: 0,
+                slot: NO_SLOT,
+                pose: vehicle(42),
+            },
+            EntityMessage::Create {
+                netid: id,
+                epoch: 2,
+                kind: KIND_PED,
+                model: 1,
+                owner: 0,
+                instance: 9,
+                slot: 17,
+                pose: ped(42),
+            },
+            EntityMessage::Remove { netid: id },
+            EntityMessage::Ownership { netid: id, epoch: 4, owner: 2, effective_tick: 999 },
+            EntityMessage::Seat { ped: id, vehicle: NetId::NONE, seat: -3 },
+            EntityMessage::PedModel { model: 0xc39f_87f8_ecbd_a3fb },
+            EntityMessage::Drive { vehicle: NetId::NONE, model: 0xc39f_87f8_ecbd_a3fb, seat: -1, pose: vehicle(0) },
+            EntityMessage::Drive { vehicle: id, model: 0, seat: 2, pose: vehicle(42) },
+            EntityMessage::Driving { vehicle: id, epoch: 7 },
+            EntityMessage::Look { ped: id, outfit: 0x1234_5678, weapon: 0 },
+            EntityMessage::Clothes { ped: id, pieces: Pieces::from_slice(&[(0x11, 0x22), (0x33, 0x44)]) },
+            EntityMessage::Clothes { ped: id, pieces: Pieces::default() },
+            EntityMessage::Held { ped: id, held: Held::default() },
+            EntityMessage::Aboard { ped: id, vehicle: NetId { index: 8, generation: 3 } },
+            EntityMessage::Weapon { ped: id, bone: 0xcd32_e889, build: WeaponBuild::default() },
+            EntityMessage::Weapon { ped: id, bone: 0, build: WeaponBuild::new(0xb371_b958, &[0x9b08_3a9c, 0xd1b1_84c9]).lit(true) },
+            EntityMessage::Speech { ped: id, voice: 0x2fe5_af54, line: 0x4f24_5dc9, take: 1 },
+            EntityMessage::Blast { ped: id, kind: 3, power: 150, at: [-1.5, 2.25, 1e4] },
+            EntityMessage::Flight { ped: id, model: 0x9e37_9010_eea1_e48c, time_ms: 0x0102_0304, at: [1.0, -2.0, 3.5], turn: [-3141, 0, 1570] },
+            EntityMessage::Door { ped: id, door: 0x1122_3344_5566_7788, time_ms: 0x99aa_bbcc, ratio: -37 },
+            EntityMessage::Hands { ped: id, hands: crate::Hands { time_ms: 0x0102_0304, angles: std::array::from_fn(|i| i as i8 - 60), grips: [None; 2] } },
+            EntityMessage::Hands { ped: id, hands: crate::Hands { time_ms: 1, angles: [3; crate::HAND_ANGLES], grips: [None, Some(crate::Grip { right: true, at: [-120, 4, 900], turn: 0x8020_0803 })] } },
+            EntityMessage::Hands { ped: id, hands: crate::Hands { time_ms: 2, angles: [0; crate::HAND_ANGLES], grips: [true, false].map(|right| Some(crate::Grip { right, at: [1, 2, 3], turn: 4 })) } },
+            EntityMessage::Held { ped: id, held: Held::from_slice(&[HeldItem { model: 0x1122_3344_5566_7788, bone: 0xb35a_ba83, offset: [-12, 0, 350], turn: 0x89ab_cdef }, HeldItem::default()]) },
+            EntityMessage::Hit { ped: id, from: NetId { index: 9, generation: 2 }, damage: 35, weapon: 0x6370_1876 },
+            EntityMessage::Act { ped: id, act: acts::RELOAD },
+            EntityMessage::Spawn { token: 7, kind: KIND_VEHICLE, model: 0xab82_b7e1_69e2_278e, pose: Pose::Vehicle(VehiclePose::default()) },
+            EntityMessage::Spawn { token: 8, kind: KIND_PED, model: 3, pose: Pose::Ped(PedPose::default()) },
+            EntityMessage::Spawned { token: 7, netid: id, epoch: 1 },
+            EntityMessage::Despawn { netid: id },
+            EntityMessage::Aim { ped: id, point: [-6170.5, 4754.25, 5.5] },
+            EntityMessage::Strike { ped: id, target: NetId { index: 9, generation: 2 }, key: 0xf674_f890 },
+            EntityMessage::Strike { ped: id, target: NetId::NONE, key: 1 },
+            EntityMessage::Board { ped: id, vehicle: NetId { index: 9, generation: 2 }, seat: -1 },
+            EntityMessage::VehicleLook { vehicle: id, look: VehicleLook { seed: 0x7ffe, dirt: 51, parts: 0xd3be_5f0c, recipe: VehicleLook::EMPTY_RECIPE } },
+            EntityMessage::VehicleWear { vehicle: id, wear: VehicleWear { doors: [0, 200, DOOR_GONE, 4, 5, 6], tyres: 7, windows: 8, hull: 9, engine: 10 } },
+            EntityMessage::Clip { ped: id, clip: Clip { dict: 0x0295_7f12, clip: 0x44e2_1c90, phase: 0.25, speed: 0.2, rate: 1.0, filter: 0x35b1_d869, flags: clip_flags::LOOP } },
+            EntityMessage::Clip { ped: NetId::NONE, clip: Clip::NONE },
+            EntityMessage::Body { ped: id, body: crate::body::Body { time_ms: 9, frame: crate::Frame::Vehicle, root: [1, -2, 3], turns: std::array::from_fn(|i| i as u32 * 77) } },
+            EntityMessage::VehicleLook { vehicle: id, look: VehicleLook { seed: 1, dirt: 255, parts: 2, recipe: std::array::from_fn(|i| 0x100 + i as u32) } },
+        ] {
+            let o = m.to_bytes();
+            assert_eq!(EntityMessage::from_bytes(&o), Ok(m), "{m:?}");
+            assert!(EntityMessage::from_bytes(&o[..o.len() - 1]).is_err());
+            let mut long = o.clone();
+            long.push(0);
+            assert!(EntityMessage::from_bytes(&long).is_err());
+        }
+    }
+
+    #[test]
+    fn a_phone_mode_is_an_act() {
+        assert_eq!(acts::phone_mode(acts::phone(Some(0))), Some(Some(0)));
+        assert_eq!(acts::phone_mode(acts::phone(Some(31))), Some(Some(31)));
+        assert_eq!(acts::phone_mode(acts::phone(None)), Some(None));
+        assert_eq!(acts::phone_mode(acts::RELOAD), None);
+    }
+
+    #[test]
+    fn clothes_keep_at_most_max_pieces() {
+        let many: Vec<(u32, u32)> = (0..30).map(|i| (i, i + 100)).collect();
+        let p = Pieces::from_slice(&many);
+        assert_eq!(p.as_slice().len(), MAX_PIECES);
+        assert_eq!(p.as_slice()[MAX_PIECES - 1], (23, 123));
+        let m = EntityMessage::Clothes { ped: NetId { index: 3, generation: 1 }, pieces: p };
+        assert_eq!(EntityMessage::from_bytes(&m.to_bytes()), Ok(m));
+    }
+
+    #[test]
+    fn conversions() {
+        assert_eq!(heading_from_radians(0.0), 0);
+        assert_eq!(heading_from_radians(std::f32::consts::TAU), 0);
+        assert_eq!(heading_from_radians(-std::f32::consts::FRAC_PI_2), 49_152);
+        assert!((heading_to_radians(heading_from_radians(2.0)) - 2.0).abs() < 0.0002);
+        assert_eq!(cm_per_second(1000.0), 32_767);
+        assert_eq!(cm_per_second(f32::NAN), 0);
+        assert_eq!(angle_from_radians(std::f32::consts::PI), -32_768, "π et −π sont le même angle");
+        assert_eq!(angle_from_radians(0.0), 0);
+        assert!((angle_to_radians(angle_from_radians(0.785)) - 0.785).abs() < 0.0001);
+        assert!((angle_to_radians(angle_from_radians(45.0)) - (45.0f32 - 7.0 * std::f32::consts::TAU)).abs() < 0.001);
+        assert_eq!(angle_from_radians(f32::NAN), 0);
+        assert_eq!(Gait::from_speed(0.1), Gait::Still);
+        assert_eq!(Gait::from_speed(1.4), Gait::Walk);
+        assert_eq!(Gait::from_speed(5.0), Gait::Run);
+        assert_eq!(Gait::from_speed(7.5), Gait::Sprint);
+    }
+}

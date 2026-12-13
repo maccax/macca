@@ -1,0 +1,30 @@
+---
+name: UnlockIsVisible
+kind: native
+category: UNLOCK
+status: experimental
+confidence: verified
+---
+
+# UnlockIsVisible
+
+Reads the visibility flag of an unlock.
+
+```lua
+UnlockIsVisible(unlockHash: Hash, reserved: integer = 0): boolean
+```
+
+## Parameters
+
+- `unlockHash` (Hash): Key identifying the unlock whose state is read. Observed literals include 0x9DEA54FB, 0x74113C00, 0xFBC312FD, 0xFDC63D86, 0x58AA0CBE.
+- `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
+
+## Returns
+
+True if the unlock exists and its visibility flag is set.
+
+## Notes
+
+Client only.
+
+See also: UnlockIsUnlocked, UnlockIsNew, UnlockIsLootable

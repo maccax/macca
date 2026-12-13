@@ -1,0 +1,30 @@
+---
+name: Unnamed_14714
+kind: native
+category: ENTITY
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14714
+
+Passes the resolved entity and a switch to its component handler. The affected setting is unresolved.
+
+```lua
+Unnamed_14714(entity: Entity, enabled: boolean): void
+```
+
+## Parameters
+
+- `entity` (Entity): World entity reference.
+- `enabled` (boolean): Switch passed to the operation.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_14714` is a placeholder. An idea? Open an issue.

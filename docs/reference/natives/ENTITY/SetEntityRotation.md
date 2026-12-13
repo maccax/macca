@@ -1,0 +1,41 @@
+---
+name: SetEntityRotation
+kind: native
+category: ENTITY
+status: stable
+confidence: strong
+---
+
+# SetEntityRotation
+
+Sets the entity’s Euler rotation using the requested rotation order.
+
+```lua
+SetEntityRotation(entity: Entity, rotation: vector3, rotationOrder: integer = 2, checkDead: boolean = true): void
+```
+
+## Parameters
+
+- `entity` (Entity): World entity to inspect or modify.
+- `rotation` (vector3): Euler angles in radians. The z component is heading at rotation order 2.
+- `rotationOrder` (integer): Euler order index, 0–5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index remains unconfirmed. Default is 2.
+- `checkDead` (boolean): Life-state check flag. true is the observed setting. Its exact effect is unconfirmed. Default is true.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.
+
+## Example
+
+```lua
+local function levelEntity(entity)
+    local angles = GetEntityRotation(entity, 2)
+    SetEntityRotation(entity, vector3(0, 0, angles.z), 2, true)
+end
+```
+
+See also: GetEntityCoords, GetEntityRotation, SetVehicleOnGroundProperly

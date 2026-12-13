@@ -1,0 +1,25 @@
+---
+name: Unnamed_13572
+kind: native
+category: WORLD_EVENT
+status: experimental
+confidence: probable
+---
+
+# Unnamed_13572
+
+Validates an event instance identifier and its generation before testing the event. A stale identifier yields false.
+
+```lua
+Unnamed_13572(eventId: uint32): boolean
+```
+
+## Parameters
+
+- `eventId` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+
+## Returns
+
+True when the documented test succeeds, otherwise false.
+
+Nobody knows its real name yet: `Unnamed_13572` is a placeholder. An idea? Open an issue.

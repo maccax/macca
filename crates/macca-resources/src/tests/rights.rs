@@ -1,0 +1,222 @@
+//! La liste de droits de bout en bout : les commandes d'un joueur, la console, les cfg,
+//! `IsPlayerAceAllowed`, et le solo qui ne change pas. Les règles elles-mêmes (héritages, refus, boucles, plafonds) ont
+//! leurs essais dans `rights.rs`.
+
+use super::Bench;
+
+/// Le côté serveur de la ressource d'essai : une ligne à chaque démarrage, une commande restreinte, une ouverte.
+const SERVER: &str = r#"
+print('demarre')
+RegisterCommand('staff', function(source) print('staff', source) end, true)
+RegisterCommand('ouverte', function(source) print('ouverte', source) end, false)
+"#;
+
+/// Un banc réglé comme le programme serveur (la liste de droits décide), avec ces lignes dans `permissions.cfg`, que
+/// la configuration fait lire. Le joueur 1 porte `player.1` et `identifier.license:solo`.
+fn multi(permissions: &str) -> Bench {
+    let mut b = Bench::new();
+    b.settings.all_rights = false;
+    b.simple("sp-cible", "X = 1", SERVER);
+    b.write("permissions.cfg", permissions);
+    b.write("resources.cfg", "exec permissions.cfg\nensure sp-cible\n");
+    b.launch();
+    assert_eq!(b.lines(), ["[sp-cible/server] demarre"]);
+    b
+}
+
+/// Une ligne tapée par le joueur à sa console F8 ; ce qui s'écrit ensuite, des deux côtés.
+fn tape(b: &Bench, line: &str) -> Vec<String> {
+    b.command(line);
+    b.rounds(3);
+    b.lines()
+}
+
+fn refused(lines: &[String], command: &str) -> bool {
+    let expected = format!("server: access denied for command '{command}'");
+    lines.iter().any(|l| l.starts_with(&expected))
+}
+
+#[test]
+fn player_without_right_is_refuse() {
+    let b = multi("");
+    // Le joueur lit le refus à sa console ; le serveur l'écrit à son journal.
+    assert_eq!(
+        tape(&b, "restart sp-cible"),
+        [
+            "command 'restart' from player 1 (Essai) denied: no permission command.restart",
+            "server: access denied for command 'restart' (no permission command.restart)",
+        ]
+    );
+    assert!(refused(&tape(&b, "stop sp-cible"), "stop"));
+    assert!(refused(&tape(&b, "set une_convar 1"), "set"));
+    assert!(refused(&tape(&b, "refresh"), "refresh"));
+    assert!(refused(&tape(&b, "add_ace player.1 command allow"), "add_ace"));
+    assert!(b.runs_side_server("sp-cible") && b.runs_side_client("sp-cible"));
+    assert_eq!(b.server_side::<Option<String>>("sp-cible", "return GetConvar('une_convar', nil)"), None);
+    // Une commande restreinte : refusée, son gestionnaire ne tourne pas. Une commande ouverte passe.
+    assert_eq!(
+        tape(&b, "staff"),
+        [
+            "command 'staff' from player 1 (Essai) denied: no permission command.staff",
+            "server: access denied for command 'staff' (no permission command.staff)",
+        ]
+    );
+    assert_eq!(tape(&b, "ouverte"), ["[sp-cible/server] ouverte\t1"]);
+    assert!(b.server_side::<bool>(
+        "sp-cible",
+        "return IsPlayerAceAllowed(1, 'command.ouverte') and not IsPlayerAceAllowed(1, 'command.staff') \
+         and not IsPlayerAceAllowed(1, 'command.restart')"
+    ));
+}
+
+#[test]
+fn with_right_player_passes() {
+    let b = multi(
+        "# Par son identifiant et un groupe, ou par son numéro.\n\
+         add_principal identifier.license:solo group.dev\nadd_ace group.dev command.restart allow\n\
+         add_ace player.1 command.staff allow\n",
+    );
+    assert_eq!(tape(&b, "restart sp-cible"), ["[sp-cible/server] demarre"]);
+    assert!(b.runs_side_client("sp-cible"));
+    assert_eq!(tape(&b, "staff"), ["[sp-cible/server] staff\t1"]);
+    // Le droit de redémarrer ne donne pas celui d'arrêter.
+    assert!(refused(&tape(&b, "stop sp-cible"), "stop"));
+    assert!(b.runs_side_server("sp-cible"));
+}
+
+#[test]
+fn refusal_takes_on_right() {
+    let b = multi(
+        "add_principal player.1 group.admin\nadd_ace group.admin command allow\n\
+         add_ace builtin.everyone command.stop deny\nadd_ace identifier.license:solo command.ouverte deny\n",
+    );
+    assert_eq!(tape(&b, "restart sp-cible"), ["[sp-cible/server] demarre"]);
+    assert_eq!(tape(&b, "staff"), ["[sp-cible/server] staff\t1"]);
+    assert!(refused(&tape(&b, "stop sp-cible"), "stop"));
+    assert!(b.runs_side_server("sp-cible"));
+    // Un refus ferme même une commande ouverte, à ce joueur seulement.
+    assert!(refused(&tape(&b, "ouverte"), "ouverte"));
+}
+
+#[test]
+fn console_and_scripts_server_have_all_rights() {
+    let b = multi("add_ace builtin.everyone \"\" deny\n");
+    b.server_command("restart sp-cible");
+    assert_eq!(b.lines(), ["[sp-cible/server] demarre"]);
+    b.server_command("staff");
+    assert_eq!(b.lines(), ["[sp-cible/server] staff\t0"]);
+    b.server_side::<()>("sp-cible", "ExecuteCommand('set depuis_le_script 1')");
+    let read_back = b.server_side::<Option<String>>("sp-cible", "return GetConvar('depuis_le_script', nil)");
+    assert_eq!(read_back.as_deref(), Some("1"));
+    // ExecuteCommand d'un script du client part au serveur au nom du joueur : refusé.
+    b.rounds(2);
+    b.lines();
+    b.client_side::<()>("sp-cible", "ExecuteCommand('restart sp-cible')");
+    b.rounds(3);
+    assert!(refused(&b.lines(), "restart"));
+}
+
+#[test]
+fn is_player_ace_allowed_answers_really() {
+    let b = multi(
+        "add_principal identifier.license:solo group.dev\nadd_ace group.dev command.restart allow\n\
+         add_ace group.dev vehicule allow\nadd_ace group.dev vehicule.avion deny\n\
+         add_ace builtin.everyone command.ouverte deny\n",
+    );
+    let is_true = |code: &str| b.server_side::<bool>("sp-cible", &format!("return {code}"));
+    assert!(is_true("IsPlayerAceAllowed(1, 'command.restart')"));
+    assert!(is_true("IsPlayerAceAllowed('1', 'Vehicule.Voiture')"));
+    assert!(!is_true("IsPlayerAceAllowed(1, 'vehicule.avion')"));
+    assert!(!is_true("IsPlayerAceAllowed(1, 'command.stop')"));
+    assert!(!is_true("IsPlayerAceAllowed(1, 'command.staff')"));
+    assert!(!is_true("IsPlayerAceAllowed(1, 'command.ouverte')"));
+    assert!(!is_true("IsPlayerAceAllowed(2, 'command.restart')"));
+    assert!(!is_true("IsPlayerAceAllowed(1)"));
+    assert!(is_true("IsPrincipalAceAllowed('group.dev', 'command.restart')"));
+    assert!(is_true("IsPrincipalAceAllowed('identifier.license:solo', 'vehicule')"));
+    assert!(!is_true("IsPrincipalAceAllowed('group.autre', 'vehicule')"));
+    assert!(!is_true("pcall(IsPrincipalAceAllowed, 'group.dev')"));
+}
+
+#[test]
+fn list_change_at_console_never_for_self() {
+    let b = multi("add_ace player.1 command.add_ace allow\nadd_ace player.1 command.add_principal allow\n");
+    let is_true = |code: &str| b.server_side::<bool>("sp-cible", &format!("return {code}"));
+    // Un principal que le joueur porte, lui-même, par héritage ou par tous : refusé.
+    for line in [
+        "add_ace player.1 command allow",
+        "add_ace identifier.license:solo command allow",
+        "add_ace builtin.everyone command allow",
+        "add_principal player.1 group.admin",
+    ] {
+        let l = tape(&b, line);
+        assert!(l.iter().any(|x| x.ends_with("(a player cannot change their own permissions)")), "{line} : {l:?}");
+    }
+    assert!(!is_true("IsPlayerAceAllowed(1, 'command.restart')"));
+    // Un autre principal : fait, et gardé au journal du serveur.
+    assert_eq!(tape(&b, "add_ace group.mod command.kick allow"), ["player 1 (Essai): add_ace group.mod command.kick allow"]);
+    assert!(is_true("IsPrincipalAceAllowed('group.mod', 'command.kick')"));
+    // Sans le droit de la commande : refusé.
+    assert!(refused(&tape(&b, "remove_ace group.mod command.kick allow"), "remove_ace"));
+    assert!(is_true("IsPrincipalAceAllowed('group.mod', 'command.kick')"));
+    // Une ligne fausse : dite au joueur.
+    assert_eq!(tape(&b, "add_ace group.mod"), ["server: add_ace: expected <principal> <object> allow|deny"]);
+    // La console change tout, sans un mot.
+    b.server_command("add_principal player.1 group.mod");
+    b.server_command("add_ace group.mod command.restart allow");
+    assert!(b.lines().is_empty());
+    assert!(is_true("IsPlayerAceAllowed(1, 'command.restart')"));
+    assert_eq!(tape(&b, "restart sp-cible"), ["[sp-cible/server] demarre"]);
+    // Group.mod est désormais à lui : il ne le change plus.
+    assert!(refused(&tape(&b, "add_ace group.mod command allow"), "add_ace"));
+}
+
+#[test]
+fn refusal_written_at_journal_without_flood() {
+    let b = multi("");
+    for _ in 0..50 {
+        b.command("restart sp-cible");
+    }
+    b.rounds(3);
+    let l = b.lines();
+    let journal = l.iter().filter(|x| x.starts_with("command 'restart' from player 1")).count();
+    let player = l.iter().filter(|x| x.starts_with("server: access denied")).count();
+    assert_eq!((journal, player), (1, 50), "{l:?}");
+    // Une commande inconnue, venue du joueur : dite au joueur ; au journal, une ligne par joueur, le nom coupé et sans
+    // caractère de contrôle.
+    for i in 0..20 {
+        b.command(&format!("{}{i}\u{1b}[2J", "x".repeat(500)));
+    }
+    b.rounds(3);
+    let l = b.lines();
+    let journal: Vec<&String> = l.iter().filter(|x| x.starts_with("unknown command from player 1")).collect();
+    assert_eq!(journal.len(), 1, "{l:?}");
+    assert!(journal[0].chars().count() < 200 && !journal[0].contains('\u{1b}'), "{}", journal[0]);
+    assert_eq!(l.iter().filter(|x| x.starts_with("server: unknown command: xxx")).count(), 20, "{l:?}");
+}
+
+#[test]
+fn solo_does_not_change() {
+    let mut b = Bench::new();
+    assert!(b.settings.all_rights);
+    b.simple("sp-cible", "X = 1", SERVER);
+    // Même un refus de la liste ne touche pas le joueur du solo : il est la console.
+    b.write("permissions.cfg", "add_ace builtin.everyone \"\" deny\n");
+    b.write("resources.cfg", "exec permissions.cfg\nensure sp-cible\n");
+    b.launch();
+    assert_eq!(b.lines(), ["[sp-cible/server] demarre"]);
+    assert_eq!(tape(&b, "restart sp-cible"), ["[sp-cible/server] demarre"]);
+    assert_eq!(tape(&b, "staff"), ["[sp-cible/server] staff\t1"]);
+    assert!(tape(&b, "set une_convar 1").is_empty());
+    assert!(b.server_side::<bool>(
+        "sp-cible",
+        "return IsPlayerAceAllowed(1, 'command.restart') and IsPlayerAceAllowed('1', 'n.importe.quoi') \
+         and IsPlayerAceAllowed(1) and not IsPlayerAceAllowed(2, 'x') and GetConvar('une_convar', '') == '1'"
+    ));
+    // Une commande inconnue : écrite comme avant, à chaque fois, sans passer par le joueur.
+    for _ in 0..2 {
+        let l = tape(&b, "rien-de-connu");
+        assert_eq!(l.len(), 1, "{l:?}");
+        assert!(l[0].starts_with("unknown command: rien-de-connu"), "{l:?}");
+    }
+}

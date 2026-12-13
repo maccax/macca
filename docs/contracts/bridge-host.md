@@ -1,0 +1,43 @@
+# What starts the game, and the bridge
+
+Whatever starts the game (the *host*) loads `macca-bridge.dll`, calls `macca_bridge_start(*const BridgeHost) -> bool` before the
+game runs, and keeps the `BridgeHost` as long as the process lives. Source: `crates/macca-bridge/src/host_api.rs`.
+
+`false`: nothing is installed. The host speaks another version, the game is not supported, or `macca-game.dll` is missing or
+does not fit ([game-access](game-access.md)). The game can go on without multiplayer.
+
+## Version 1
+
+| Field | What the host lends |
+|---|---|
+| `version` | 1 |
+| `image_base`, `image_size` | where the game is in memory |
+| `on_frame(f)` | calls `f` once per frame, on the main thread of the game; null: the bridge does it by itself |
+| `world_ready() -> bool` | the first frame of the world has passed; null: the bridge sees it by itself |
+| `on_end(request, before_suspend)` | at the end of the game: `request` as soon as it starts, `before_suspend` before it is suspended |
+| `quit_game()` | closes the game as its window would |
+
+## Version 2
+
+The fields of version 1, then:
+
+| Field | What the host lends |
+|---|---|
+| `image(slot, address, len)` | puts a picture over the game (null address: removes it): 0 for the pages, 1 above everything (the console) |
+| `on_input(handler)` | gives the bridge each key, and the mouse when it took it; `handler` answers true if it keeps the input |
+| `take_input(keyboard, mouse, cursor)` | what the bridge takes; the game no longer receives it |
+| `keep_keys(mask)` | 256 bits: the keys the game no longer receives |
+| `picture_size() -> u64` | the size of the picture shown (width in the high 32 bits) |
+| `game_window() -> isize` | the window of the game |
+| `home_screen() -> bool` | the game is at its first screen |
+
+With a host of version 1, the bridge runs without console or pages.
+
+**A picture**: a 64-byte header, then premultiplied BGRA pixels. Header: 0 `MNUI`, 4 version, 8 width, 12 height, 16 picture
+number (u64, odd while it is written), 24 row pitch, 28 empty, 32 and 36 the rows that changed (first, end). Once `image` has
+returned, the host no longer reads the old memory.
+
+**An input** (`#[repr(C)]`): `kind` (1 key down, 2 key up, 3 character, 4 mouse moved, 5 button down, 6 button up, 7 wheel), `code`,
+`native`, `x`, `y`, `dx`, `dy` (120 per notch), `flags` (1 Shift, 2 Ctrl, 4 Alt, 8 system, 16 repeated).
+
+How a launcher is added to Macca, and what it receives: [launcher](launcher.md).

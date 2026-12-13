@@ -1,0 +1,36 @@
+---
+name: TaskGoToCoordAnyMeansExtraParams
+kind: native
+category: TASK
+status: experimental
+confidence: probable
+---
+
+# TaskGoToCoordAnyMeansExtraParams
+
+Assigns travel by available means with extra route settings.
+
+```lua
+TaskGoToCoordAnyMeansExtraParams(ped: Ped, destination: vector3, moveBlendRatio: number, vehicle: Vehicle, drivingStyle: uint32, range: number, approachDistance: number, routeTuning: number, mode: integer, extraTuning: number): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `destination` (vector3): World position to reach, in x, y, z order.
+- `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait.
+- `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
+- `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
+- `range` (number): Range setting for this task. Special negative values may be task-specific.
+- `approachDistance` (number): Distance setting for the final approach. Its switching condition is unconfirmed.
+- `routeTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `extraTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.

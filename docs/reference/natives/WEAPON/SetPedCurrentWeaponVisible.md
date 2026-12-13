@@ -1,0 +1,32 @@
+---
+name: SetPedCurrentWeaponVisible
+kind: native
+category: WEAPON
+status: experimental
+confidence: probable
+---
+
+# SetPedCurrentWeaponVisible
+
+Shows or hides the current weapon and controls how hiding updates its slots.
+
+```lua
+SetPedCurrentWeaponVisible(ped: Ped, visible: boolean, forceHidePath: boolean, saveClip: boolean): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character whose equipment or state is being inspected or changed.
+- `visible` (boolean): true requests a visible weapon, false requests a hidden weapon.
+- `forceHidePath` (boolean): When hiding, true forces the slot update path even if a weapon object already exists.
+- `saveClip` (boolean): When hiding through the slot update path, true attempts to save the clip count to the inventory instance.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+See also: HidePedWeapons, SetPedWeaponAttachPointVisibility, IsPedCurrentWeaponHolstered

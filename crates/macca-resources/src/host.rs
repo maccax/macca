@@ -1,0 +1,389 @@
+//! Ce que la couche Lua demande au jeu, par le trait [`Host`] du chargeur : la couche ne touche jamais au jeu. Une
+//! native s'appelle comme la VM des scripts du jeu : un adaptateur à une adresse relative à l'image, avec un contexte
+//! de 24 octets (arguments, retour, et leurs nombres de cases de 8 octets) que l'hôte monte sur [`NativeBlock`].
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
+
+/// Les cases d'arguments d'un bloc ; la plus grande native connue en lit 14 (`CreateVehicle`).
+pub const ARGUMENTS_SLOTS: usize = 32;
+/// Les cases de retour d'un bloc. Une référence d'entité ou un vecteur en prend 2.
+pub const RETURN_SLOTS: usize = 4;
+
+/// Ce qu'une native reçoit et rend, comme la VM des scripts le lui donnerait.
+#[repr(C)]
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NativeBlock {
+    /// Les cases d'arguments, de 8 octets ; celles qui ne servent pas sont à zéro.
+    pub arguments: [u64; ARGUMENTS_SLOTS],
+    /// Les cases de retour, à zéro à l'appel.
+    pub returns: [u64; RETURN_SLOTS],
+    /// Le nombre de cases d'arguments à annoncer dans le contexte (jamais négatif : un nombre négatif fait écrire à
+    /// l'adaptateur son empreinte dans la première case).
+    pub argument_slots: u32,
+    /// Le nombre de cases de retour à annoncer.
+    pub return_slots: u32,
+}
+
+impl Default for NativeBlock {
+    fn default() -> NativeBlock {
+        NativeBlock { arguments: [0; ARGUMENTS_SLOTS], returns: [0; RETURN_SLOTS], argument_slots: 0, return_slots: 0 }
+    }
+}
+
+/// La page web (NUI) d'une ressource, ce que l'hôte ouvre dans l'image du jeu.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ResourcePage {
+    pub resource: String,
+    /// Le dossier de la ressource. Pour une ressource reçue en mémoire (le multijoueur), il n'existe pas sur le disque :
+    /// ses fichiers se lisent par [`ResourcePage::read`].
+    pub folder: std::path::PathBuf,
+    /// L'entrée (`ui_page`), relative au dossier, séparée par `/`.
+    pub input: String,
+    /// Les fichiers que la page peut charger (`files { }`, l'entrée comprise), relatifs au dossier, séparés par `/`.
+    pub files: Vec<String>,
+    /// D'où se lisent ses fichiers.
+    pub source: crate::source::Source,
+}
+
+impl ResourcePage {
+    /// Un fichier de la page, en clair, en mémoire : seulement l'un de ceux qu'elle peut charger, sans la casse. Ce qui
+    /// sert d'hôte aux pages d'une ressource reçue en mémoire les prend ici (jamais sur le disque).
+    pub fn read(&self, path: &str) -> Option<crate::source::Plain> {
+        let own = crate::manifest::path_on(path)?;
+        if !self.files.contains(&own.to_lowercase()) {
+            return None;
+        }
+        self.source.read(&self.resource, &self.folder, &own, 64 << 20).ok().flatten()
+    }
+}
+
+/// Ce que la couche demande à l'interface web, noté par le [`FakeHost`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum PageCall {
+    Open(ResourcePage),
+    Close(String),
+    /// La ressource, le message (du JSON).
+    Message(String, String),
+    /// Le rappel, son statut, son corps.
+    Response(u64, u16, String),
+    /// La ressource, le clavier, la souris (`SetNuiFocus`).
+    Focus(String, bool, bool),
+    /// La ressource, le jeu garde ses entrées ou non (`SetNuiFocusKeepInput`).
+    Keep(String, bool),
+}
+
+/// Le joueur de ce PC.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct LocalPlayer {
+    /// Son nom, donné au serveur à l'arrivée.
+    pub name: String,
+    /// Son numéro local, celui que rend `PlayerId()` (0 en solo).
+    pub index: u32,
+}
+
+/// L'état d'un modèle demandé au jeu (`RequestModel`, `HasModelLoaded`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum ModelState {
+    /// Jamais demandé.
+    Nothing,
+    InProgress,
+    Loaded,
+    /// Inutilisable ou pas chargé à temps : la raison.
+    Failure(String),
+}
+
+pub trait Host: Send + Sync {
+    /// Appelle la native de ce numéro avec ce bloc, qui reçoit le retour.
+    /// Seulement depuis le tick du client ; une adresse hors du code du jeu est refusée, jamais appelée.
+    fn call_native(&self, id: u32, block: &mut NativeBlock) -> Result<(), String>;
+
+    /// Un hôte en jeu peut exiger une signature connue pour les appels bas niveau.
+    fn requires_signature(&self) -> bool { false }
+
+    /// L'heure du jeu en millisecondes (`GetGameTimer` côté client).
+    fn game_time_ms(&self) -> u64;
+
+    fn local_player(&self) -> LocalPlayer;
+
+    /// Le texte terminé par un zéro à cette adresse de la mémoire du jeu (une native qui rend un texte rend son
+    /// adresse). `None` : adresse illisible, ou lecture non offerte.
+    fn read_text(&self, _address: u64) -> Option<Vec<u8>> {
+        None
+    }
+
+    /// L'interface web (NUI) : une ressource qui a une `ui_page` démarre, sa page s'ouvre dans l'image du jeu. Par
+    /// défaut, rien : pas d'interface web.
+    fn page_open(&self, _page: &ResourcePage) {}
+
+    /// La ressource s'arrête : sa page se ferme.
+    fn page_close(&self, _resource: &str) {}
+
+    /// `SendNUIMessage` : un message (du JSON) pour la page de la ressource.
+    fn page_message(&self, _resource: &str, _json: &str) {}
+
+    /// La réponse à un rappel de la page (le `cb` d'un `RegisterNUICallback`) : son statut et son corps.
+    fn page_response(&self, _id: u64, _status: u16, _body: &str) {}
+
+    /// `SetNuiFocus` : la page de la ressource prend (ou rend) le clavier et la souris.
+    fn page_focus(&self, _resource: &str, _keyboard: bool, _mouse: bool) {}
+
+    /// `SetNuiFocusKeepInput` : pendant le focus de cette page, le jeu reçoit aussi ses entrées.
+    fn page_keep_inputs(&self, _resource: &str, _keep: bool) {}
+
+    /// `IsModelValid` : le registre des modèles du jeu a-t-il ce modèle (son empreinte joaat) ? Par défaut : non.
+    fn valid_model(&self, _joaat: u32) -> bool {
+        false
+    }
+
+    /// `RequestModel` : note la demande de chargement et rend la main aussitôt (elle avance à chaque image).
+    fn model_request(&self, _joaat: u32) {}
+
+    /// `SetModelAsNoLongerNeeded` : l'hôte cesse de demander le modèle ; le jeu décide quand le libérer.
+    fn model_release(&self, _joaat: u32) {}
+
+    /// `HasModelLoaded` : où en est la demande.
+    fn model_state(&self, _joaat: u32) -> ModelState {
+        ModelState::Nothing
+    }
+
+    /// `CreateVehicle` : la demande de création d'un véhicule (le modèle par son empreinte,
+    /// la position, le cap en degrés) ; son numéro, à suivre par [`Host::task_state`].
+    fn vehicle_task(&self, _joaat: u32, _position: [f32; 3], _heading_degrees: f32) -> Result<u64, String> {
+        Err("vehicle creation is unavailable here".to_owned())
+    }
+
+    /// `CreatePed` : la demande de création d'un personnage (le modèle par son empreinte, la position, le cap en
+    /// degrés) ; son numéro, à suivre par [`Host::task_state`].
+    fn ped_task(&self, _joaat: u32, _position: [f32; 3], _heading_degrees: f32) -> Result<u64, String> {
+        Err("ped creation is unavailable here".to_owned())
+    }
+
+    /// `ChangePlayerPed` : le joueur prend le contrôle de ce personnage (sa référence de 16 octets), tout de suite.
+    fn change_ped(&self, _target: [u64; 2]) -> Result<(), String> {
+        Err("switching player peds is unavailable here".to_owned())
+    }
+
+    /// `GiveWeaponToPed` : la demande du don d'une arme (l'empreinte de sa définition) à ce personnage ; son numéro, à
+    /// suivre par [`Host::task_state`].
+    fn weapon_task(&self, _ped: [u64; 2], _weapon: u32) -> Result<u64, String> {
+        Err("giving weapons to peds is unavailable here".to_owned())
+    }
+
+    /// Où en est une demande : `None` en cours ; faite, la référence de l'entité (16 octets) ; sinon la raison.
+    fn task_state(&self, _request: u64) -> Option<Result<[u64; 2], String>> {
+        Some(Err("unknown request".to_owned()))
+    }
+
+    /// La charge d'un message d'entité du serveur (`macca_sync::EntityMessage`), pour le jeu.
+    fn entity(&self, _payload: &[u8]) {}
+}
+
+/// Un appel reçu par le [`FakeHost`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct NoteCall {
+    pub id: u32,
+    /// Les cases annoncées (les `argument_slots` premières).
+    pub arguments: Vec<u64>,
+    pub return_slots: u32,
+}
+
+/// Un hôte sans jeu, pour les essais : il note les appels et rend ce qu'on lui a dit de rendre.
+#[derive(Default)]
+pub struct FakeHost {
+    calls: Mutex<Vec<NoteCall>>,
+    returns: Mutex<HashMap<u32, [u64; RETURN_SLOTS]>>,
+    refusal: Mutex<HashMap<u32, String>>,
+    texts: Mutex<HashMap<u64, Vec<u8>>>,
+    time: AtomicU64,
+    /// Fait à chaque appel, avec l'adresse (avancer l'horloge d'un essai, par exemple).
+    at_each_call: Mutex<Option<Box<dyn Fn(u32) + Send>>>,
+    /// Ne note plus les appels (les mesures : seul le coût de la couche compte).
+    mute: AtomicBool,
+    /// Ce que la couche a demandé à l'interface web.
+    pages: Mutex<Vec<PageCall>>,
+    /// Les modèles demandés : combien de fois leur état a été lu depuis (le premier coup « en cours », puis chargé).
+    models: Mutex<HashMap<u32, u32>>,
+    /// Les tâches demandées : combien de fois leur état a été lu (la première « en cours », puis faite).
+    tasks: Mutex<HashMap<u64, u32>>,
+}
+
+impl FakeHost {
+    pub fn new() -> FakeHost {
+        FakeHost::default()
+    }
+
+    /// Une création simulée : un modèle du catalogue de ce genre se crée (en cours au premier relevé, fait ensuite) ;
+    /// un autre est refusé.
+    fn catalog_task(&self, kind: crate::models::Kind, joaat: u32) -> Result<u64, String> {
+        if !crate::models::list(kind).iter().any(|m| m.hash == joaat) {
+            return Err("model not found".to_owned());
+        }
+        let mut tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
+        let id = tasks.len() as u64 + 1;
+        tasks.insert(id, 0);
+        Ok(id)
+    }
+
+    /// Ce que la native `id` rendra désormais.
+    pub fn returns(&self, id: u32, returns: [u64; RETURN_SLOTS]) {
+        self.returns.lock().unwrap_or_else(|e| e.into_inner()).insert(id, returns);
+    }
+
+    /// La native `id` sera refusée avec ce message.
+    pub fn refuses(&self, id: u32, message: &str) {
+        self.refusal.lock().unwrap_or_else(|e| e.into_inner()).insert(id, message.to_owned());
+    }
+
+    /// Un texte « dans la mémoire du jeu » à cette adresse.
+    pub fn text(&self, address: u64, text: &[u8]) {
+        self.texts.lock().unwrap_or_else(|e| e.into_inner()).insert(address, text.to_vec());
+    }
+
+    pub fn set_time(&self, ms: u64) {
+        self.time.store(ms, Relaxed);
+    }
+
+    /// Ne plus noter les appels reçus : l'hôte rend seulement ce qu'on lui a dit de rendre.
+    pub fn silence(&self) {
+        self.mute.store(true, Relaxed);
+    }
+
+    pub fn at_each_call(&self, f: impl Fn(u32) + Send + 'static) {
+        *self.at_each_call.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(f));
+    }
+
+    /// Les appels reçus depuis la dernière lecture.
+    pub fn calls(&self) -> Vec<NoteCall> {
+        std::mem::take(&mut *self.calls.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    /// Ce que la couche a demandé à l'interface web depuis la dernière lecture.
+    pub fn pages(&self) -> Vec<PageCall> {
+        std::mem::take(&mut *self.pages.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
+    fn record_page(&self, call: PageCall) {
+        self.pages.lock().unwrap_or_else(|e| e.into_inner()).push(call);
+    }
+}
+
+impl Host for FakeHost {
+    fn call_native(&self, id: u32, block: &mut NativeBlock) -> Result<(), String> {
+        if !self.mute.load(Relaxed) {
+            if let Some(f) = &*self.at_each_call.lock().unwrap_or_else(|e| e.into_inner()) {
+                f(id);
+            }
+            self.calls.lock().unwrap_or_else(|e| e.into_inner()).push(NoteCall {
+                id,
+                arguments: block.arguments[..block.argument_slots as usize].to_vec(),
+                return_slots: block.return_slots,
+            });
+            if let Some(message) = self.refusal.lock().unwrap_or_else(|e| e.into_inner()).get(&id) {
+                return Err(message.clone());
+            }
+        }
+        if let Some(returns) = self.returns.lock().unwrap_or_else(|e| e.into_inner()).get(&id) {
+            block.returns = *returns;
+        }
+        Ok(())
+    }
+
+    fn game_time_ms(&self) -> u64 {
+        self.time.load(Relaxed)
+    }
+
+    fn local_player(&self) -> LocalPlayer {
+        LocalPlayer { name: "Essai".to_owned(), index: 0 }
+    }
+
+    fn read_text(&self, address: u64) -> Option<Vec<u8>> {
+        self.texts.lock().unwrap_or_else(|e| e.into_inner()).get(&address).cloned()
+    }
+
+    fn page_open(&self, page: &ResourcePage) {
+        self.record_page(PageCall::Open(page.clone()));
+    }
+
+    fn page_close(&self, resource: &str) {
+        self.record_page(PageCall::Close(resource.to_owned()));
+    }
+
+    fn page_message(&self, resource: &str, json: &str) {
+        self.record_page(PageCall::Message(resource.to_owned(), json.to_owned()));
+    }
+
+    fn page_response(&self, id: u64, status: u16, body: &str) {
+        self.record_page(PageCall::Response(id, status, body.to_owned()));
+    }
+
+    fn page_focus(&self, resource: &str, keyboard: bool, mouse: bool) {
+        self.record_page(PageCall::Focus(resource.to_owned(), keyboard, mouse));
+    }
+
+    fn page_keep_inputs(&self, resource: &str, keep: bool) {
+        self.record_page(PageCall::Keep(resource.to_owned(), keep));
+    }
+
+    /// Les modèles du catalogue (véhicules et personnages) existent, les autres non.
+    fn valid_model(&self, joaat: u32) -> bool {
+        use crate::models::{Kind, list};
+        [Kind::Vehicles, Kind::Peds].into_iter().any(|g| list(g).iter().any(|m| m.hash == joaat))
+    }
+
+    fn model_request(&self, joaat: u32) {
+        if self.valid_model(joaat) {
+            self.models.lock().unwrap_or_else(|e| e.into_inner()).entry(joaat).or_insert(0);
+        }
+    }
+
+    /// Le modèle relâché n'est plus suivi : `HasModelLoaded` le dit absent jusqu'à une nouvelle demande.
+    fn model_release(&self, joaat: u32) {
+        self.models.lock().unwrap_or_else(|e| e.into_inner()).remove(&joaat);
+    }
+
+    /// Un modèle demandé est « en cours » à la première lecture, chargé ensuite ; un modèle inconnu échoue.
+    fn model_state(&self, joaat: u32) -> ModelState {
+        if !self.valid_model(joaat) {
+            return ModelState::Failure("model not found".to_owned());
+        }
+        match self.models.lock().unwrap_or_else(|e| e.into_inner()).get_mut(&joaat) {
+            None => ModelState::Nothing,
+            Some(read) => {
+                *read += 1;
+                if *read == 1 { ModelState::InProgress } else { ModelState::Loaded }
+            }
+        }
+    }
+
+    /// Un véhicule du catalogue se crée (en cours au premier relevé, fait ensuite) ; un modèle inconnu est refusé.
+    fn vehicle_task(&self, joaat: u32, _position: [f32; 3], _heading_degrees: f32) -> Result<u64, String> {
+        self.catalog_task(crate::models::Kind::Vehicles, joaat)
+    }
+
+    /// Un personnage du catalogue, de même.
+    fn ped_task(&self, joaat: u32, _position: [f32; 3], _heading_degrees: f32) -> Result<u64, String> {
+        self.catalog_task(crate::models::Kind::Peds, joaat)
+    }
+
+    /// Toute entité simulée se prend.
+    fn change_ped(&self, target: [u64; 2]) -> Result<(), String> {
+        if target[0] == 0 { Err("no ped".to_owned()) } else { Ok(()) }
+    }
+
+    /// Une arme du catalogue se donne.
+    fn weapon_task(&self, _ped: [u64; 2], weapon: u32) -> Result<u64, String> {
+        self.catalog_task(crate::models::Kind::Weapons, weapon)
+    }
+
+    fn task_state(&self, request: u64) -> Option<Result<[u64; 2], String>> {
+        match self.tasks.lock().unwrap_or_else(|e| e.into_inner()).get_mut(&request) {
+            None => Some(Err("unknown request".to_owned())),
+            Some(read) => {
+                *read += 1;
+                if *read == 1 { None } else { Some(Ok([0x7E40_0000 + request, request])) }
+            }
+        }
+    }
+}

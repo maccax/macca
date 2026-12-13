@@ -1,0 +1,27 @@
+---
+name: Unnamed_13697
+kind: native
+category: SCRIPT
+status: experimental
+confidence: guess
+---
+
+# Unnamed_13697
+
+Constructs a managed record using two 32-bit values and a 64-bit context.
+
+```lua
+Unnamed_13697(arg1: integer, arg2: integer, arg3: int64): int64
+```
+
+## Parameters
+
+- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg3` (int64): 64-bit value. Its interpretation is unconfirmed.
+
+## Returns
+
+64-bit result. Its meaning is unconfirmed.
+
+Nobody knows its real name yet: `Unnamed_13697` is a placeholder. An idea? Open an issue.

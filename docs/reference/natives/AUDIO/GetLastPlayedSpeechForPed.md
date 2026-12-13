@@ -1,0 +1,27 @@
+---
+name: GetLastPlayedSpeechForPed
+kind: native
+category: AUDIO
+status: experimental
+confidence: strong
+---
+
+# GetLastPlayedSpeechForPed
+
+Returns a numeric key derived from the ped’s last speech, or zero when there is no usable speech component.
+
+```lua
+GetLastPlayedSpeechForPed(ped: Ped): Hash
+```
+
+## Parameters
+
+- `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
+
+## Returns
+
+Numeric key of the last speech or zero if unavailable.
+
+## Notes
+
+Client only.

@@ -1,0 +1,34 @@
+---
+name: TaskFollowToOffsetOfEntity
+kind: native
+category: TASK
+status: experimental
+confidence: probable
+---
+
+# TaskFollowToOffsetOfEntity
+
+Tells the ped to follow an entity at a relative offset.
+
+```lua
+TaskFollowToOffsetOfEntity(ped: Ped, targetEntity: Entity, offset: vector3, moveBlendRatio: number, timeoutMs: integer, stopDistance: number, modeSwitch: boolean, followOption: boolean): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `targetEntity` (Entity): Entity used as the target or reference for the action.
+- `offset` (vector3): Offset relative to the reference entity along its axes.
+- `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait.
+- `timeoutMs` (integer): Time allowed to complete the action, in milliseconds.
+- `stopDistance` (number): Distance from the destination at which to stop.
+- `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `followOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.

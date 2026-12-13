@@ -1,0 +1,249 @@
+//! L'hôte de la couche Lua dans le jeu : les natives vérifiées sur la voie script, les modèles et les tâches du jeu ;
+//! et le tick du client, une fois par image sur le passage du script élu, après l'arrivée dans le monde. Ni pages web
+//! ni console F8 pour l'instant.
+use std::cell::Cell;
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::{AcqRel, Acquire, Release}};
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
+
+use macca_resources::{self as resources, Host, LocalPlayer, ModelState, NativeBlock};
+
+use crate::{memory, models, natives, player, script, tasks};
+
+thread_local! {
+    /// Vrai pendant le tick du client : ses natives ne partent au jeu que de là.
+    static IN_SCRIPT: Cell<bool> = const { Cell::new(false) };
+}
+
+/// Les images vues sur la voie moteur, et la dernière dont le client a eu son tick.
+static FRAMES: AtomicU64 = AtomicU64::new(0);
+static CONSUMED: AtomicU64 = AtomicU64::new(0);
+static BORN: AtomicBool = AtomicBool::new(false);
+static END: AtomicBool = AtomicBool::new(false);
+static END_TRIED: AtomicBool = AtomicBool::new(false);
+static CLIENT_STOPPED: AtomicBool = AtomicBool::new(false);
+static WORLD_READY: OnceLock<fn() -> bool> = OnceLock::new();
+
+struct InScript;
+
+impl Drop for InScript {
+    fn drop(&mut self) {
+        IN_SCRIPT.set(false);
+    }
+}
+
+struct GameHost {
+    start: Instant,
+    /// Les natives en exploration : seulement en développement, avec un serveur sur ce PC.
+    exploration: bool,
+}
+
+impl Host for GameHost {
+    fn page_open(&self, page: &macca_resources::ResourcePage) {
+        crate::overlay::pages::open(page);
+    }
+
+    fn page_close(&self, resource: &str) {
+        crate::overlay::pages::close(resource);
+    }
+
+    fn page_message(&self, resource: &str, json: &str) {
+        crate::overlay::pages::message(resource, json);
+    }
+
+    fn page_response(&self, id: u64, status: u16, body: &str) {
+        crate::overlay::pages::reply(id, status, body);
+    }
+
+    fn page_focus(&self, resource: &str, keyboard: bool, mouse: bool) {
+        crate::overlay::pages::focus(resource, keyboard, mouse);
+    }
+
+    fn page_keep_inputs(&self, resource: &str, keep: bool) {
+        crate::overlay::pages::keep_inputs(resource, keep);
+    }
+
+    fn call_native(&self, id: u32, block: &mut NativeBlock) -> Result<(), String> {
+        if !IN_SCRIPT.get() {
+            return Err("call outside the owning script context".into());
+        }
+        let n = natives::rights(id).ok_or("this native is not in the running version of the game")?;
+        if !n.typed && !(n.exploration && self.exploration) {
+            return Err("experimental: allowed only in development, with a server on this PC".into());
+        }
+        if n.vm {
+            return Err("natives marked 'vm' are disabled".into());
+        }
+        if n.held_back {
+            return Err("the engine read phase for this native has not been verified".into());
+        }
+        let args = block.arguments.get(..block.argument_slots as usize).ok_or("more than 32 argument slots")?;
+        if block.return_slots > 2 {
+            return Err("return slot count does not match the typed native table".into());
+        }
+        let returns = script::call(id, args, block.return_slots).ok_or("the bridge refused the call")?;
+        block.returns = returns;
+        Ok(())
+    }
+
+    fn requires_signature(&self) -> bool {
+        true
+    }
+
+    fn game_time_ms(&self) -> u64 {
+        self.start.elapsed().as_millis() as u64
+    }
+
+    fn local_player(&self) -> LocalPlayer {
+        LocalPlayer { name: "Player".into(), index: 0 }
+    }
+
+    fn read_text(&self, address: u64) -> Option<Vec<u8>> {
+        if address == 0 || !IN_SCRIPT.get() {
+            return None;
+        }
+        let mut text = Vec::new();
+        while text.len() < 4096 {
+            let here = address.checked_add(text.len() as u64)?;
+            // Jamais au-delà de la page : sa suivante peut ne pas être lisible.
+            let n = (4096 - text.len()).min(128).min(4096 - (here as usize & 4095));
+            let bytes = memory::read_memory(here, n)?;
+            if let Some(end) = bytes.iter().position(|&b| b == 0) {
+                text.extend_from_slice(&bytes[..end]);
+                return Some(text);
+            }
+            text.extend_from_slice(&bytes);
+        }
+        None
+    }
+
+    fn entity(&self, payload: &[u8]) {
+        crate::puppets::network::entity_message(payload);
+    }
+
+    // Les modèles : la demande se note tout de suite et avance à chaque image sur la voie moteur.
+    fn valid_model(&self, joaat: u32) -> bool {
+        models::resolve(joaat).is_ok()
+    }
+
+    fn model_request(&self, joaat: u32) {
+        models::ask(joaat);
+    }
+
+    fn model_release(&self, joaat: u32) {
+        models::abandon(joaat);
+    }
+
+    fn model_state(&self, joaat: u32) -> ModelState {
+        match models::status(joaat) {
+            models::Status::Nothing => ModelState::Nothing,
+            models::Status::Pending => ModelState::InProgress,
+            models::Status::Loaded => ModelState::Loaded,
+            models::Status::Failure(e) => ModelState::Failure(format!("{e:?}")),
+        }
+    }
+
+    // Les créations par une tâche du jeu : le cap en radians pour le jeu ; la demande avance à chaque passage.
+    fn vehicle_task(&self, joaat: u32, position: [f32; 3], heading_degrees: f32) -> Result<u64, String> {
+        let m = models::resolve(joaat).map_err(|e| format!("model error: {e:?}"))?;
+        Ok(tasks::vehicle(m.id, position, heading_degrees.to_radians()))
+    }
+
+    fn ped_task(&self, joaat: u32, position: [f32; 3], heading_degrees: f32) -> Result<u64, String> {
+        let m = models::resolve(joaat).map_err(|e| format!("model error: {e:?}"))?;
+        Ok(tasks::create_ped(m.id, position, heading_degrees.to_radians()))
+    }
+
+    fn change_ped(&self, target: [u64; 2]) -> Result<(), String> {
+        if !IN_SCRIPT.get() {
+            return Err("call outside the owning script context".into());
+        }
+        player::change(target).map_err(str::to_owned)
+    }
+
+    fn weapon_task(&self, ped: [u64; 2], weapon: u32) -> Result<u64, String> {
+        Ok(tasks::weapon(ped, weapon))
+    }
+
+    fn task_state(&self, request: u64) -> Option<Result<[u64; 2], String>> {
+        match tasks::status(request) {
+            None => Some(Err("unknown request".to_owned())),
+            Some(tasks::Status::Pending) => None,
+            Some(tasks::Status::Done(reference)) => Some(Ok(reference)),
+            Some(tasks::Status::Failure(reason)) => Some(Err(reason.to_owned())),
+        }
+    }
+}
+
+/// L'hôte du jeu pour la couche (`macca_resources::start_multiplayer`).
+pub fn host(exploration: bool) -> Arc<dyn Host> {
+    Arc::new(GameHost { start: Instant::now(), exploration })
+}
+
+fn frame() {
+    FRAMES.fetch_add(1, Release);
+}
+
+/// Le passage du script élu : le tick du client, une fois par image (tous fils confondus), dans le monde.
+fn turn() {
+    crate::guarded("tick de la couche", || {
+        let frame = FRAMES.load(Acquire);
+        if frame == 0 {
+            return;
+        }
+        if END.load(Acquire) {
+            // La fin : le client s'arrête sur son fil, une fois.
+            if BORN.load(Acquire) && !IN_SCRIPT.get() && !END_TRIED.swap(true, AcqRel) {
+                IN_SCRIPT.set(true);
+                let _script = InScript;
+                if resources::stop_client() {
+                    CLIENT_STOPPED.store(true, Release);
+                    tracing::info!(target: "macca_bridge", "couche : client arrêté sur son fil");
+                } else {
+                    tracing::warn!(target: "macca_bridge", "couche : arrêt du client incomplet");
+                }
+            }
+            return;
+        }
+        if !WORLD_READY.get().is_some_and(|ready| ready()) {
+            return;
+        }
+        let done = CONSUMED.load(Acquire);
+        if done >= frame || IN_SCRIPT.replace(true) {
+            return;
+        }
+        let _script = InScript;
+        // Avant le Lua, dont PlayerPedId peut repasser par le pont.
+        if CONSUMED.compare_exchange(done, frame, AcqRel, Acquire).is_err() {
+            return;
+        }
+        if !BORN.swap(true, AcqRel) {
+            tracing::info!(target: "macca_bridge", frame, thread = ?std::thread::current().id(), "couche : premier tick");
+        }
+        resources::tick_client();
+    });
+}
+
+/// Pose les inscrits de la couche sur les voies du pont : le compte des images sur la voie moteur, le tick du client
+/// sur le passage du script élu. `world_ready` dit si le joueur est dans le monde. Une seule fois.
+pub fn install_ticks(world_ready: fn() -> bool) {
+    if WORLD_READY.set(world_ready).is_err() {
+        return;
+    }
+    crate::engine::every_frame(frame);
+    script::every_turn(turn);
+}
+
+/// La fin de la partie : au passage suivant, le client s'arrête sur son fil.
+pub fn request_end() {
+    END.store(true, Release);
+}
+
+/// Attend au plus `waiting` que le client soit arrêté ; vrai s'il l'est, ou s'il n'est jamais né.
+pub fn wait_client_stopped(waiting: Duration) -> bool {
+    let start = Instant::now();
+    while BORN.load(Acquire) && !CLIENT_STOPPED.load(Acquire) && start.elapsed() < waiting {
+        std::thread::sleep(Duration::from_millis(2));
+    }
+    !BORN.load(Acquire) || CLIENT_STOPPED.load(Acquire)
+}

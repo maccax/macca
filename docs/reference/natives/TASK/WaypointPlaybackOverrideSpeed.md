@@ -1,0 +1,31 @@
+---
+name: WaypointPlaybackOverrideSpeed
+kind: native
+category: TASK
+status: experimental
+confidence: probable
+---
+
+# WaypointPlaybackOverrideSpeed
+
+Overrides the ped’s speed during waypoint playback.
+
+```lua
+WaypointPlaybackOverrideSpeed(ped: Ped, speed: number, optionA: boolean, blend: number, optionB: boolean): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `blend` (number): Blend setting for the transition. The scale depends on the task. Observed values include -1.
+- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.

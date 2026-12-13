@@ -1,0 +1,21 @@
+name: Idea
+description: An improvement or something new
+labels: [idea, triage]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can you not do today?
+    validations: { required: true }
+  - type: textarea
+    id: solution
+    attributes:
+      label: What you propose
+    validations: { required: true }
+  - type: dropdown
+    id: help
+    attributes:
+      label: Would you work on it
+      options: ["Yes", With some help, "No"]
+    validations: { required: true }

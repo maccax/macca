@@ -1,0 +1,30 @@
+---
+name: GetIsPedInDisputeWithPed
+kind: native
+category: PED
+status: experimental
+confidence: strong
+---
+
+# GetIsPedInDisputeWithPed
+
+Checks whether the ped is in a dispute with the other ped.
+
+```lua
+GetIsPedInDisputeWithPed(ped: Ped, targetPed: Ped): boolean
+```
+
+## Parameters
+
+- `ped` (Ped): Ped being examined or modified. Use a live ped handle.
+- `targetPed` (Ped): Other ped involved in the operation.
+
+## Returns
+
+true if the ped is in a dispute with the other ped, otherwise false.
+
+## Notes
+
+Client only.
+
+See also: IsPedRespondingToThreat, IsPedRespondingToEvent

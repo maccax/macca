@@ -1,0 +1,37 @@
+---
+name: HasRouteInGpsSlot
+kind: native
+category: HUD
+status: stable
+confidence: strong
+---
+
+# HasRouteInGpsSlot
+
+Checks whether the selected GPS slot contains a route.
+
+```lua
+HasRouteInGpsSlot(slot: integer): boolean
+```
+
+## Parameters
+
+- `slot` (integer): GPS route slot. Slots 1 through 3 are used.
+
+## Returns
+
+true if the selected GPS slot contains a route, otherwise false.
+
+## Notes
+
+Client only.
+
+## Example
+
+```lua
+for slot = 1, 3 do
+    if HasRouteInGpsSlot(slot) then print(slot) end
+end
+```
+
+See also: GetPedWaypointProgress, GetVehicleWaypointProgress

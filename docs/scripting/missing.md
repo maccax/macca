@@ -1,0 +1,25 @@
+# What the Lua layer does not have yet
+
+Calling one of these gives Lua's ordinary error, never a fake result.
+
+| Missing | Note |
+|---|---|
+| Most natives of the game | only the checked ones can be called: [reference](../reference/README.md) |
+| State bags on entities and players | `GlobalState` exists |
+| Events of the game | [known](../reference/game-events/), not delivered |
+| `playerConnecting` and waiting lists | `playerJoining` and `playerDropped` exist |
+| `PerformHttpRequest`, a database | small values: the KVP functions |
+| Gamepad and mouse in `RegisterKeyMapping`, keys chosen by the player | the keyboard works |
+| Remote web pages (`https://…` in `ui_page`) | a page only loads its own files |
+| Deleting an entity | |
+| Other languages than Lua | JavaScript lives in web pages |
+
+## Different from what you may expect
+
+| What | How |
+|---|---|
+| `GetEntityHeading`, `SetEntityHeading` on the client | in radians |
+| `CreateVehicle`, `CreatePed` | `network` and `mission` have no effect |
+| `TriggerLatentClientEvent`, `TriggerLatentServerEvent` | sent like ordinary events |
+| A function given to a network event | arrives as `nil` |
+| `data_scripts` in a manifest | read, not run |

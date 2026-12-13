@@ -1,0 +1,28 @@
+---
+name: Unnamed_14976
+kind: native
+category: TASK
+status: experimental
+confidence: probable
+---
+
+# Unnamed_14976
+
+Assigns a task directed at a target. The same ped can occupy both reference arguments. The final number configures the task.
+
+```lua
+Unnamed_14976(ped: Ped, target: Entity, mode: integer, amount: number): void
+```
+
+## Parameters
+
+- `ped` (Ped): Ped receiving the operation.
+- `target` (Entity): Target reference for the task.
+- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved. Observed values (0, 1).
+- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved. Observed values (3).
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14976` is a placeholder. An idea? Open an issue.

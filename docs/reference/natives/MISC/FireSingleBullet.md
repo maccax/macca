@@ -1,0 +1,33 @@
+---
+name: FireSingleBullet
+kind: native
+category: MISC
+status: experimental
+confidence: guess
+---
+
+# FireSingleBullet
+
+Submits one projectile in the game world using a structured shot descriptor.
+
+```lua
+FireSingleBullet(shotRecord: shot descriptor): void
+```
+
+## Parameters
+
+- `shotRecord` (shot descriptor): Game-managed descriptor for a simulated projectile. The field layout is incomplete.
+
+## Returns
+
+No direct return value.
+
+## Notes
+
+Research signature only. This calling convention has no supported Lua binding.
+
+## Example
+
+```lua
+-- No supported Lua call for this operation.
+```

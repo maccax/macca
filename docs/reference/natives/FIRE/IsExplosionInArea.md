@@ -1,0 +1,31 @@
+---
+name: IsExplosionInArea
+kind: native
+category: FIRE
+status: experimental
+confidence: strong
+---
+
+# IsExplosionInArea
+
+Checks for a recorded explosion whose centre lies in the box.
+
+```lua
+IsExplosionInArea(filterType: integer, cornerA: vector3, cornerB: vector3): boolean
+```
+
+## Parameters
+
+- `filterType` (integer): Explosion type to match. −1 matches all types. This query accepts 0 through 67 for a specific type and returns false outside −1 through 67.
+- `cornerA` (vector3): First corner of an axis-aligned world box, in metres. The corners can be supplied in either order.
+- `cornerB` (vector3): Opposite corner in world metres. The test includes the box faces.
+
+## Returns
+
+true when a matching explosion record lies inside the box.
+
+## Notes
+
+Client only.
+
+See also: IsExplosionInSphere, IsExplosionActiveInArea, IsExplosionInVolume

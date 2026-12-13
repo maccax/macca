@@ -1,0 +1,29 @@
+---
+name: Unnamed_15233
+kind: native
+category: ENTITY
+status: experimental
+confidence: guess
+---
+
+# Unnamed_15233
+
+Resolves a generation-checked reference and produces a 16-byte result.
+
+```lua
+Unnamed_15233(subject: bytes[16]): unknown
+```
+
+## Parameters
+
+- `subject` (bytes[16]): 16-byte subject reference resolved by the service.
+
+## Returns
+
+The logical result type is unresolved.
+
+## Notes
+
+Experimental client call. The available Lua binding cannot express the full signature.
+
+Nobody knows its real name yet: `Unnamed_15233` is a placeholder. An idea? Open an issue.

@@ -1,0 +1,27 @@
+---
+name: Unnamed_15359
+kind: native
+category: UNKNOWN
+status: experimental
+confidence: strong
+---
+
+# Unnamed_15359
+
+Sets the shared flag returned by the companion query. Both operations access the same byte.
+
+```lua
+Unnamed_15359(enabled: boolean): void
+```
+
+## Parameters
+
+- `enabled` (boolean): Switch passed to the operation. Observed values (0).
+
+## Returns
+
+No return value.
+
+See also: Unnamed_13861
+
+Nobody knows its real name yet: `Unnamed_15359` is a placeholder. An idea? Open an issue.

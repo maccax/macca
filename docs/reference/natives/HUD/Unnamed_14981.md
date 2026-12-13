@@ -1,0 +1,27 @@
+---
+name: Unnamed_14981
+kind: native
+category: HUD
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14981
+
+Passes a switch and two values to a user-interface event operation.
+
+```lua
+Unnamed_14981(arg1: boolean, arg2: integer, arg3: integer): void
+```
+
+## Parameters
+
+- `arg1` (boolean): Boolean switch. Its effect is unconfirmed. Observed: 1.
+- `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
+- `arg3` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 0.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14981` is a placeholder. An idea? Open an issue.

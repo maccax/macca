@@ -1,0 +1,1611 @@
+//! Le bout du serveur : il sert les joueurs à tour de rôle, chacun avec ses files et son budget. La `source` et les
+//! identifiants viennent de ce que la connexion prouve, jamais du joueur. La diffusion se fait hors du fil des scripts,
+//! et une connexion perdue n'est pas un départ : la session attend son joueur [`Settings::resume_delay`].
+
+use std::collections::{BTreeMap, VecDeque};
+use std::net::SocketAddr;
+use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering, Ordering::Relaxed};
+use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::time::{Duration, Instant};
+
+use macca_content::{Hash, Preparation};
+use macca_resources::frame::{self, Direction};
+use macca_resources::transport::{Target, Message, Origin, Wake, SERVER_SOURCE, Transport};
+use macca_sync::{BATCH_MAX, SendError, FastLane};
+use quinn::{ReadExactError, RecvStream, SendStream, VarInt};
+use tokio::sync::Notify;
+
+use crate::attempts::{Attempts, Verdict as Attempt};
+use crate::content::{self, ServerContent};
+use crate::credit::Credit;
+use crate::queues::{Counters, End, OutgoingQueue, QueueRefusal, Bucket, OutgoingItem};
+use crate::stream::{self, StreamReadError, Network};
+use crate::identity::{PublicKey, Identity};
+use crate::player_identity::{self, Verdict};
+use crate::fast_lane::{self, Arrivals, FastLaneCounters};
+use crate::sequence::{ACK_DELAY, Token, Sequence};
+use crate::{Closing, Measures, Settings};
+
+/// Le temps laissé à une expulsion pour partir avant que la connexion se ferme.
+const FLUSH_DELAY: Duration = Duration::from_secs(3);
+
+/// La priorité du flux des fichiers : sous celle du contrôle et des scripts (0), QUIC envoie d'abord les autres.
+const FILES_PRIORITY: i32 = -1;
+
+/// Les morceaux d'un objet envoyé : lus un à un sur le disque, payés un à un au budget des fichiers.
+const CHUNK: usize = 256 << 10;
+
+/// Les envois qui attendent le fil de diffusion, au plus : au-delà, le fil des scripts attend qu'il y ait de la place.
+pub(crate) const PENDING_BROADCASTS: usize = 4096;
+
+/// Un envoi à au plus tant de joueurs se fait sur place quand aucune diffusion n'attend.
+const IN_PLACE: usize = 16;
+
+/// La raison donnée au joueur dont la reprise est refusée : la même pour tous les cas (un jeton faux, périmé, d'un
+/// autre joueur, une session finie), pour ne rien apprendre à qui essaie.
+const REFUSED_RESUME: &str = "the session cannot be resumed";
+
+/// Le bout du serveur : à donner à la couche (`Server`, côté serveur) comme son transport.
+pub struct ServerEndpoint {
+    shared: Arc<Shared>,
+    point: quinn::Endpoint,
+    runtime: Option<tokio::runtime::Runtime>,
+    diffusion: Option<Diffusion>,
+}
+
+/// Un envoi remis au fil de diffusion : déjà codé, à poser dans la file de chaque destinataire.
+struct Send {
+    target: Target,
+    message: Message,
+    frame: Arc<[u8]>,
+    content: Option<u64>,
+}
+
+/// Le fil de diffusion et sa file.
+struct Diffusion {
+    sends: SyncSender<Send>,
+    /// Les envois remis et pas encore posés : à zéro, un envoi peut se faire sur place sans doubler personne.
+    pending: Arc<AtomicUsize>,
+    thread: std::thread::JoinHandle<()>,
+}
+
+impl Diffusion {
+    fn launch(shared: Arc<Shared>) -> Result<Diffusion, String> {
+        let (sends, received_watch) = sync_channel(PENDING_BROADCASTS);
+        let pending = Arc::new(AtomicUsize::new(0));
+        let count = pending.clone();
+        let thread = std::thread::Builder::new()
+            .name("macca-diffusion".into())
+            .spawn(move || broadcast(&shared, &received_watch, &count))
+            .map_err(|e| format!("cannot start the broadcast thread: {e}"))?;
+        Ok(Diffusion { sends, pending, thread })
+    }
+}
+
+/// Le fil de diffusion : chaque envoi, dans l'ordre, posé dans la file de chacun de ses destinataires.
+fn broadcast(shared: &Shared, sends: &Receiver<Send>, pending: &AtomicUsize) {
+    while let Ok(e) = sends.recv() {
+        let _ = shared.serve(&e.target, &e.message, &e.frame, e.content);
+        pending.fetch_sub(1, Ordering::Release);
+    }
+}
+
+/// De quoi suivre le serveur une fois son bout donné à la couche : ses joueurs, leurs mesures.
+#[derive(Clone)]
+pub struct ServerMonitor(Arc<Shared>);
+
+struct Shared {
+    settings: Settings,
+    address: SocketAddr,
+    key: PublicKey,
+    players: Mutex<BTreeMap<u32, Arc<Player>>>,
+    /// Les joueurs qui ont quelque chose à remettre au serveur (un message, ou leur départ), à tour de rôle.
+    ready: Mutex<VecDeque<u32>>,
+    /// Les joueurs qui ont des lots de poses à remettre au relais, à tour de rôle.
+    fast_ready: Mutex<VecDeque<u32>>,
+    /// Les retours de coupure à dire à la couche (le joueur, le temps sans nouvelles), avant ses messages
+    /// ([`Transport::resume`]) ; leur nombre, lu sans verrou ; et si quelqu'un les demande.
+    resumes: Mutex<VecDeque<(u32, Duration)>>,
+    pending_resumes: AtomicUsize,
+    tracked_resumes: AtomicBool,
+    wake: OnceLock<Wake>,
+    next: AtomicU32,
+    /// Les sessions des joueurs admis, jusqu'à leur départ : une session qui attend son joueur garde sa place.
+    admitted: AtomicUsize,
+    stop: AtomicBool,
+    /// Les fils du réseau, pour y lancer une tâche depuis le fil des scripts.
+    threads: tokio::runtime::Handle,
+    /// Le code des ressources, s'il est servi aux joueurs.
+    content: Option<Arc<ServerContent>>,
+    /// Le budget des fichiers de tous les joueurs ensemble (`None` : sans limite). Chaque
+    /// morceau d'un objet le paie après celui de son joueur ; le verrou sert les joueurs à tour de rôle.
+    files: Option<tokio::sync::Mutex<Bucket>>,
+    /// Les poignées de main en cours (au-delà de `validate_above`, une adresse prouve d'abord qu'elle reçoit).
+    handshakes: AtomicUsize,
+    /// Les tentatives de connexion par adresse IP.
+    attempts: Mutex<Attempts>,
+    /// Les IP bannies : leur fin (secondes UTC, 0 pour toujours) et le message lu par le joueur.
+    banned: Mutex<std::collections::HashMap<std::net::IpAddr, (u64, String)>>,
+}
+
+/// Une place de joueur prise pendant la poignée de main : rendue si la poignée de main échoue ou n'aboutit pas à
+/// temps.
+struct Place<'a> {
+    admitted: &'a AtomicUsize,
+    kept: bool,
+}
+
+impl Drop for Place<'_> {
+    fn drop(&mut self) {
+        if !self.kept {
+            self.admitted.fetch_sub(1, Relaxed);
+        }
+    }
+}
+
+/// La session d'un joueur : elle vit de son admission à son départ, au-dessus des connexions qui la portent.
+struct Player {
+    id: u32,
+    /// La connexion qui porte la session en ce moment ; une reprise la remplace.
+    link: Mutex<Link>,
+    output: OutgoingQueue,
+    input: Mutex<Incoming>,
+    /// De la place s'est libérée dans la file entrante (ou le joueur est parti).
+    place: Notify,
+    /// Un accueil lui a été envoyé : il reçoit ce qui va à tous.
+    welcomed: AtomicBool,
+    counters: Counters,
+    /// Il prend ses ressources au serveur (l'option de son bonjour).
+    with_content: bool,
+    /// Le dernier contenu remis à ce joueur : ses demandes de fichiers se jugent sur lui seul.
+    restored: Mutex<Option<Arc<Preparation>>>,
+    /// La suite des messages fiables, dans les deux sens.
+    sequence: Sequence,
+    /// L'empreinte du jeton de reprise en cours : le jeton lui-même n'est gardé que par le joueur.
+    token: Mutex<[u8; 32]>,
+    /// L'empreinte du jeton présenté à la dernière reprise, encore reçu tant que la nouvelle connexion n'a rien envoyé :
+    /// si la réponse de la reprise (et le nouveau jeton) s'est perdue, le joueur réessaie avec celui qu'il a.
+    token_before: Mutex<Option<[u8; 32]>>,
+    /// Depuis quand la session attend son joueur (sa connexion perdue) ; `None` : il est là.
+    wait: Mutex<Option<Instant>>,
+    /// Une reprise à la fois (et l'expiration de l'attente ne la croise pas).
+    resume: tokio::sync::Mutex<()>,
+    resumes: AtomicU64,
+    /// Son identifiant Macca vérifié au message d'arrivée ([`player_identity`]) ; `None` sans preuve juste.
+    identity: Mutex<Option<String>>,
+    /// Les identifiants donnés à son premier message d'arrivée ; les suivants les reprennent.
+    arrival_identifiers: Mutex<Option<Vec<String>>>,
+    /// Le crédit commun des scripts et des poses vers ce joueur ; une reprise le garde.
+    credit: Credit,
+    /// Les lots de poses arrivés de ce joueur, en attente du relais.
+    arrivals: Mutex<Arrivals>,
+    fast: FastLaneCounters,
+}
+
+/// Une connexion de la session : son numéro (un de plus à chaque reprise), la connexion QUIC, l'adresse du joueur, et
+/// ses tâches d'écriture et de lecture, finies avant qu'une reprise en lance d'autres.
+struct Link {
+    number: u64,
+    connection: quinn::Connection,
+    address: SocketAddr,
+    tasks: Vec<tokio::task::JoinHandle<()>>,
+}
+
+struct Incoming {
+    queue: VecDeque<(Message, usize)>,
+    bytes: usize,
+    /// Le départ à remettre après la file, une seule fois.
+    departure: Option<String>,
+    /// Le départ est remis : plus rien de ce joueur.
+    finished: bool,
+    /// Le joueur est dans la liste des prêts.
+    listed: bool,
+    /// Plus rien n'entre (le joueur est parti ou renvoyé) : ce qui arrive encore est jeté.
+    deaf: bool,
+}
+
+impl Shared {
+    fn players(&self) -> MutexGuard<'_, BTreeMap<u32, Arc<Player>>> {
+        self.players.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn ready(&self) -> MutexGuard<'_, VecDeque<u32>> {
+        self.ready.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn fast_ready(&self) -> MutexGuard<'_, VecDeque<u32>> {
+        self.fast_ready.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// La session de ce joueur, s'il en a une.
+    fn player(&self, id: u32) -> Option<Arc<Player>> {
+        self.players().get(&id).cloned()
+    }
+
+    fn resumes(&self) -> MutexGuard<'_, VecDeque<(u32, Duration)>> {
+        self.resumes.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn wake(&self) {
+        if let Some(wake) = self.wake.get() {
+            wake();
+        }
+    }
+
+    /// Pose une trame dans la file de chaque destinataire (les destinataires pris sous le verrou, servis hors de lui).
+    fn serve(&self, target: &Target, message: &Message, frame: &Arc<[u8]>, content: Option<u64>) -> Result<(), String> {
+        match target {
+            Target::Server => Err("the server cannot send messages to itself".to_owned()),
+            Target::Player(id) => {
+                let player = self.players().get(id).cloned();
+                match player {
+                    Some(j) => j.deliver(self, message, frame.clone(), content),
+                    None => Err(format!("player {id} is not connected")),
+                }
+            }
+            Target::All | Target::Group(_) => {
+                let targets: Vec<Arc<Player>> = {
+                    let players = self.players();
+                    match target {
+                        Target::Group(ids) => ids.iter().filter_map(|id| players.get(id).cloned()).collect(),
+                        _ => players.values().filter(|j| j.welcomed.load(Relaxed)).cloned().collect(),
+                    }
+                };
+                for j in targets {
+                    let _ = j.deliver(self, message, frame.clone(), content);
+                }
+                Ok(())
+            }
+        }
+    }
+
+    /// Un numéro de joueur neuf : jamais réutilisé, jamais 0 ni celui du serveur. `None` quand ils sont épuisés.
+    fn number(&self) -> Option<u32> {
+        loop {
+            let n = self.next.fetch_update(Relaxed, Relaxed, |n| n.checked_add(1)).ok()?;
+            if n != 0 && n != SERVER_SOURCE {
+                return Some(n);
+            }
+        }
+    }
+
+    /// Le délai de reprise, tel que l'accueil le donne au joueur (en millisecondes).
+    fn ms_resume_delay(&self) -> u32 {
+        u32::try_from(self.settings.resume_delay.as_millis()).unwrap_or(u32::MAX)
+    }
+}
+
+impl Player {
+    fn input(&self) -> MutexGuard<'_, Incoming> {
+        self.input.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn link(&self) -> MutexGuard<'_, Link> {
+        self.link.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn wait(&self) -> MutexGuard<'_, Option<Instant>> {
+        self.wait.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn arrivals(&self) -> MutexGuard<'_, Arrivals> {
+        self.arrivals.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// La connexion qui porte la session en ce moment.
+    fn connection(&self) -> quinn::Connection {
+        self.link().connection.clone()
+    }
+
+    /// Le départ du joueur est décidé (il sera remis au serveur, ou l'est déjà) : la session est finie.
+    fn gone(&self) -> bool {
+        let e = self.input();
+        e.departure.is_some() || e.finished
+    }
+
+    /// Ce jeton est-il celui de la session (ou celui de la dernière reprise, pas encore confirmée) ?
+    fn just_token(&self, token: &Token) -> bool {
+        let hash = token.hash();
+        *self.token.lock().unwrap_or_else(|e| e.into_inner()) == hash
+            || *self.token_before.lock().unwrap_or_else(|e| e.into_inner()) == Some(hash)
+    }
+
+    /// La connexion `number` a reçu quelque chose du joueur : s'il la porte encore, il a reçu son nouveau jeton, et
+    /// celui d'avant ne sert plus.
+    fn confirm(&self, number: u64) {
+        if self.link().number == number {
+            *self.token_before.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        }
+    }
+
+    /// Pose un message reçu dans la file entrante ; attend de la place. Faux si le joueur n'est plus écouté.
+    async fn enter(&self, shared: &Shared, message: Message, weight: usize) -> bool {
+        let r = &shared.settings;
+        loop {
+            let wait = self.place.notified();
+            {
+                let mut e = self.input();
+                if e.deaf || e.finished {
+                    return false;
+                }
+                if e.queue.is_empty() || (e.queue.len() < r.messages_queue && e.bytes + weight <= r.bytes_queue) {
+                    e.queue.push_back((message, weight));
+                    e.bytes += weight;
+                    let announce = !e.listed;
+                    e.listed = true;
+                    drop(e);
+                    if announce {
+                        shared.ready().push_back(self.id);
+                    }
+                    shared.wake();
+                    return true;
+                }
+            }
+            wait.await;
+        }
+    }
+
+    /// Le joueur part : son départ sera remis après ses derniers messages, une seule fois. Sa session finit : sa place
+    /// est rendue.
+    fn leave(&self, shared: &Shared, reason: String) {
+        let mut e = self.input();
+        if e.departure.is_some() || e.finished {
+            return;
+        }
+        e.departure = Some(reason);
+        e.deaf = true;
+        let announce = !e.listed;
+        e.listed = true;
+        drop(e);
+        self.arrivals().clear();
+        self.welcomed.store(false, Relaxed);
+        shared.admitted.fetch_sub(1, Relaxed);
+        self.place.notify_one();
+        if announce {
+            shared.ready().push_back(self.id);
+        }
+        shared.wake();
+    }
+
+    /// Ferme la connexion tout de suite : le départ (pour le serveur) puis la fermeture (pour le joueur).
+    fn close(&self, shared: &Shared, closing: Closing, reason: &str, departure: String) {
+        self.leave(shared, departure);
+        self.output.finish(End { closing, reason: reason.to_owned(), clear: false });
+        self.connection().close(VarInt::from_u32(closing.code()), stream::short_reason(reason));
+    }
+
+    fn restored(&self) -> MutexGuard<'_, Option<Arc<Preparation>>> {
+        self.restored.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Une trame à envoyer à ce joueur ; `content` : la demande du contenu qui doit lui être remise avant (le démarrage
+    /// d'une ressource).
+    fn deliver(
+        &self,
+        shared: &Shared,
+        message: &Message,
+        frame: Arc<[u8]>,
+        content: Option<u64>,
+    ) -> Result<(), String> {
+        let pose = match content.filter(|_| self.with_content) {
+            Some(generation) => self.output.push_content(generation).and_then(|()| self.output.push(frame)),
+            None => self.output.push(frame),
+        };
+        match pose {
+            Ok(()) => {
+                match message {
+                    Message::Welcome { .. } => self.welcomed.store(true, Relaxed),
+                    Message::Kick { reason } => self.kick(shared, reason),
+                    _ => {}
+                }
+                Ok(())
+            }
+            // Le joueur part : son départ est en route vers le serveur, qui le lira juste après ; ce message ne lui
+            // servirait plus (une réponse à une sonde partie avant, par exemple).
+            Err(QueueRefusal::Closed) => Ok(()),
+            Err(QueueRefusal::Full) => {
+                tracing::warn!("réseau : le joueur {} ne suit pas (file sortante pleine) : renvoyé", self.id);
+                let reason = "outgoing queue full: the player is not keeping up";
+                self.close(shared, Closing::Slow, reason, format!("disconnected: {reason}"));
+                Err(format!("player {}: {reason}, disconnected", self.id))
+            }
+        }
+    }
+
+    /// L'expulsion vient d'entrer dans sa file : elle part, puis la connexion se ferme. Ce que le joueur envoie encore
+    /// n'est plus écouté.
+    fn kick(&self, shared: &Shared, reason: &str) {
+        {
+            let mut e = self.input();
+            e.queue.clear();
+            e.bytes = 0;
+        }
+        self.leave(shared, format!("kicked: {reason}"));
+        self.output.finish(End { closing: Closing::Kick, reason: reason.to_owned(), clear: true });
+        // Si le joueur ne lit plus (ou n'est plus là : sa session attendait une reprise), l'expulsion ne part pas : la
+        // connexion se ferme quand même.
+        let connection = self.connection();
+        let reason = reason.to_owned();
+        shared.threads.spawn(async move {
+            tokio::time::sleep(FLUSH_DELAY + Duration::from_secs(1)).await;
+            connection.close(VarInt::from_u32(Closing::Kick.code()), stream::short_reason(&reason));
+        });
+    }
+
+    /// Les identifiants du joueur, pris de la connexion et de ce que le serveur vérifie, jamais de ce qu'il déclare :
+    /// l'IP, et l'identifiant Macca si sa preuve est juste ([`player_identity`]). Sans preuve juste, il entre quand
+    /// même, avec son IP seule.
+    fn verified_identifiers(&self, shared: &Shared, declared: &[String]) -> Vec<String> {
+        let (address, connection) = {
+            let link = self.link();
+            (link.address, link.connection.clone())
+        };
+        let mut identifiers = vec![format!("ip:{}", address.ip().to_canonical())];
+        let id = self.id;
+        match player_identity::binding(&connection)
+            .map(|binding| player_identity::verify(declared, shared.key.bytes(), &binding))
+        {
+            Some(Verdict::Valid(macca)) => {
+                *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = Some(macca.clone());
+                identifiers.push(macca);
+            }
+            Some(Verdict::Absent) => tracing::info!("réseau : le joueur {id} entre sans identifiant Macca"),
+            Some(Verdict::Invalid(why)) => {
+                tracing::info!("réseau : le joueur {id} entre sans identifiant Macca (preuve refusée : {why})");
+            }
+            None => tracing::warn!("réseau : export de clé refusé (joueur {id}) : sans identifiant Macca"),
+        }
+        identifiers
+    }
+
+    fn measures(&self) -> Measures {
+        let (connection, address) = {
+            let l = self.link();
+            (l.connection.clone(), l.address)
+        };
+        let mut m = Measures {
+            player: self.id,
+            address: Some(address),
+            outgoing_queue: self.output.bytes(),
+            incoming_queue: self.input().bytes,
+            resumes: self.resumes.load(Relaxed),
+            in_resume: self.wait().map(|from| from.elapsed()),
+            fast_lane: self.fast.stats(),
+            identity: self.identity.lock().unwrap_or_else(|e| e.into_inner()).clone(),
+            ..Measures::default()
+        };
+        self.counters.measures(&connection, &mut m);
+        m
+    }
+
+    /// Une connexion remplacée par une reprise, ou un joueur parti, ne remet plus rien.
+    fn deliver_fast(&self, shared: &Shared, number: u64, datagram: &[u8]) {
+        if self.link().number != number || self.gone() {
+            return;
+        }
+        {
+            let mut a = self.arrivals();
+            if !a.deliver(datagram, &self.fast) || a.listed {
+                return;
+            }
+            a.listed = true;
+        }
+        shared.fast_ready().push_back(self.id);
+    }
+}
+
+impl ServerEndpoint {
+    /// Écoute sur cette adresse (127.0.0.1 pour les essais) avec l'identité du serveur. Le port 0 en prend un libre :
+    /// [`ServerEndpoint::address`] dit lequel. Sans le code des ressources : un joueur qui le demande est refusé.
+    pub fn listen(address: SocketAddr, identity: &Identity, settings: Settings) -> Result<ServerEndpoint, String> {
+        ServerEndpoint::listen_with(address, identity, settings, None)
+    }
+
+    /// La même, en servant le code des ressources aux joueurs qui le prennent au serveur. Le contenu doit être signé
+    /// par la clé de cette identité : celle que les joueurs épinglent.
+    pub fn listen_with(
+        address: SocketAddr,
+        identity: &Identity,
+        settings: Settings,
+        content: Option<Arc<ServerContent>>,
+    ) -> Result<ServerEndpoint, String> {
+        if let Some(c) = &content
+            && c.public_key() != *identity.public_key().bytes()
+        {
+            return Err("the resources are signed by another key than the server key".to_owned());
+        }
+        let runtime = tokio::runtime::Builder::new_multi_thread()
+            .worker_threads(settings.threads.max(1))
+            .thread_name("macca-network")
+            .enable_all()
+            .build()
+            .map_err(|e| format!("cannot start the network threads: {e}"))?;
+        let quic = quinn::crypto::rustls::QuicServerConfig::try_from(identity.config_tls()?)
+            .map_err(|e| format!("TLS: {e}"))?;
+        let mut config = quinn::ServerConfig::with_crypto(Arc::new(quic));
+        // Le contrôle, les scripts et, pour un joueur qui prend ses ressources au serveur, les fichiers.
+        config.transport_config(Arc::new(transport(&settings, 3)?));
+        let socket = std::net::UdpSocket::bind(address).map_err(|e| format!("cannot listen on {address}: {e}"))?;
+        let point = {
+            let _in = runtime.enter();
+            quinn::Endpoint::new(quinn::EndpointConfig::default(), Some(config), socket, Arc::new(quinn::TokioRuntime))
+                .map_err(|e| format!("cannot listen on {address}: {e}"))?
+        };
+        let address = point.local_addr().map_err(|e| format!("cannot listen on {address}: {e}"))?;
+        let files = (settings.files_total_per_second != 0).then(|| {
+            tokio::sync::Mutex::new(Bucket::new(settings.files_total_per_second, settings.burst_total_files))
+        });
+        let settings_attempts = (settings.attempts_burst, settings.attempts_per_minute);
+        let shared = Arc::new(Shared {
+            settings,
+            address,
+            key: identity.public_key(),
+            players: Mutex::new(BTreeMap::new()),
+            ready: Mutex::new(VecDeque::new()),
+            fast_ready: Mutex::new(VecDeque::new()),
+            resumes: Mutex::new(VecDeque::new()),
+            pending_resumes: AtomicUsize::new(0),
+            tracked_resumes: AtomicBool::new(false),
+            wake: OnceLock::new(),
+            next: AtomicU32::new(1),
+            admitted: AtomicUsize::new(0),
+            stop: AtomicBool::new(false),
+            threads: runtime.handle().clone(),
+            content,
+            files,
+            handshakes: AtomicUsize::new(0),
+            attempts: Mutex::new(Attempts::new(settings_attempts.0, settings_attempts.1)),
+            banned: Mutex::new(std::collections::HashMap::new()),
+        });
+        runtime.spawn(accept(point.clone(), shared.clone()));
+        let diffusion = Diffusion::launch(shared.clone())?;
+        tracing::info!("réseau : à l'écoute sur {address} (QUIC), clé du serveur {}", shared.key);
+        Ok(ServerEndpoint { shared, point, runtime: Some(runtime), diffusion: Some(diffusion) })
+    }
+
+    /// L'adresse où le serveur écoute.
+    pub fn address(&self) -> SocketAddr {
+        self.shared.address
+    }
+
+    /// La clé publique du serveur, que les joueurs épinglent.
+    pub fn public_key(&self) -> PublicKey {
+        self.shared.key
+    }
+
+    pub fn monitor(&self) -> ServerMonitor {
+        ServerMonitor(self.shared.clone())
+    }
+
+    /// De n'importe quel fil, sans attente ; valable une fois le bout donné à la couche.
+    pub fn fast_lane(&self) -> Arc<dyn FastLane> {
+        Arc::new(ServerLane(self.shared.clone()))
+    }
+
+    /// Ferme toutes les connexions (« le serveur s'arrête ») et attend un peu qu'elles partent.
+    pub fn close(&mut self) {
+        // Les diffusions en attente partent d'abord (le fil de diffusion finit sa file, puis s'arrête).
+        if let Some(d) = self.diffusion.take() {
+            drop(d.sends);
+            let _ = d.thread.join();
+        }
+        let Some(runtime) = self.runtime.take() else { return };
+        self.shared.stop.store(true, Relaxed);
+        let reason = "the server is shutting down";
+        let players: Vec<Arc<Player>> = self.shared.players().values().cloned().collect();
+        for j in players {
+            j.close(&self.shared, Closing::Stop, reason, reason.to_owned());
+        }
+        self.point.close(VarInt::from_u32(Closing::Stop.code()), reason.as_bytes());
+        if tokio::runtime::Handle::try_current().is_err() {
+            let point = self.point.clone();
+            runtime.block_on(async move {
+                let _ = tokio::time::timeout(Duration::from_secs(1), point.wait_idle()).await;
+            });
+        }
+        runtime.shutdown_timeout(Duration::from_millis(200));
+        if let Some(c) = &self.shared.content {
+            c.stop();
+        }
+        tracing::info!("réseau : fermé");
+    }
+}
+
+impl Drop for ServerEndpoint {
+    fn drop(&mut self) {
+        self.close();
+    }
+}
+
+impl ServerMonitor {
+    pub fn address(&self) -> SocketAddr {
+        self.0.address
+    }
+
+    /// Les joueurs dont la session est ouverte (connectés, ou attendus après une coupure), ou dont le départ n'est pas
+    /// encore remis.
+    pub fn players(&self) -> Vec<u32> {
+        self.0.players().keys().copied().collect()
+    }
+
+    pub fn measures(&self) -> Vec<Measures> {
+        let players: Vec<Arc<Player>> = self.0.players().values().cloned().collect();
+        players.iter().map(|j| j.measures()).collect()
+    }
+}
+
+impl Shared {
+    /// Le message d'un ban encore actif de cette IP.
+    fn banned_message(&self, ip: std::net::IpAddr) -> Option<String> {
+        let banned = self.banned.lock().unwrap_or_else(|e| e.into_inner());
+        let (expires, message) = banned.get(&ip)?;
+        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        (*expires == 0 || now < *expires).then(|| message.clone())
+    }
+}
+
+impl Transport for ServerEndpoint {
+    fn banned_addresses(&mut self, list: Vec<(std::net::IpAddr, u64, String)>) {
+        let mut banned = self.shared.banned.lock().unwrap_or_else(|e| e.into_inner());
+        banned.clear();
+        banned.extend(list.into_iter().map(|(ip, expires, message)| (ip, (expires, message))));
+    }
+
+    fn send(&mut self, target: Target, message: Message) -> Result<(), String> {
+        let shared = &self.shared;
+        if !frame::allowed(&message, Direction::ToClient) {
+            return Err(format!("this message cannot be sent to a player: {message:?}"));
+        }
+        let frame = stream::frame_message(&message, &shared.settings.limits).map_err(|e| format!("message too large: {e}"))?;
+        // Le code des ressources : ce qui démarre et s'arrête chez le serveur change ce que les joueurs reçoivent, et
+        // une ressource ne démarre chez un joueur qu'avec son contenu à jour (une marque avant le démarrage).
+        let content = match (&shared.content, &message, &target) {
+            (Some(c), Message::Resource { name, start: true }, Target::All) => Some(c.started(name)),
+            (Some(c), Message::Resource { start: true, .. }, _) => Some(c.generation()),
+            (Some(c), Message::Resource { name, start: false }, Target::All) => {
+                c.stopped(name);
+                None
+            }
+            _ => None,
+        };
+        let recipients = match &target {
+            Target::Server => return Err("the server cannot send messages to itself".to_owned()),
+            Target::Player(_) => 1,
+            Target::Group(ids) => ids.len(),
+            Target::All => usize::MAX,
+        };
+        let Some(diffusion) = &self.diffusion else { return shared.serve(&target, &message, &frame, content) };
+        // Rien n'attend le fil de diffusion et peu de destinataires : sur place (personne n'est doublé).
+        if recipients <= IN_PLACE && diffusion.pending.load(Ordering::Acquire) == 0 {
+            return shared.serve(&target, &message, &frame, content);
+        }
+        if let Target::Player(id) = &target
+            && !shared.players().contains_key(id)
+        {
+            return Err(format!("player {id} is not connected"));
+        }
+        diffusion.pending.fetch_add(1, Ordering::AcqRel);
+        if let Err(std::sync::mpsc::SendError(e)) = diffusion.sends.send(Send { target, message, frame, content }) {
+            // (Le fil de diffusion n'est plus là : l'envoi se fait ici.)
+            diffusion.pending.fetch_sub(1, Ordering::AcqRel);
+            return shared.serve(&e.target, &e.message, &e.frame, e.content);
+        }
+        Ok(())
+    }
+
+    fn receive(&mut self) -> Option<(Origin, Message)> {
+        let shared = &self.shared;
+        loop {
+            let id = shared.ready().pop_front()?;
+            let Some(player) = shared.players().get(&id).cloned() else { continue };
+            let mut e = player.input();
+            // Un retour de coupure pas encore pris passe avant tout message (vu sous le verrou de la file : ce qui y
+            // est arrivé par une connexion reprise suit l'annonce de sa reprise).
+            if shared.pending_resumes.load(Ordering::Acquire) != 0 {
+                drop(e);
+                shared.ready().push_front(id);
+                return None;
+            }
+            if let Some((message, weight)) = e.queue.pop_front() {
+                e.bytes -= weight;
+                let still = !e.queue.is_empty() || e.departure.is_some();
+                e.listed = still;
+                drop(e);
+                player.place.notify_one();
+                if still {
+                    shared.ready().push_back(id);
+                }
+                return Some((Origin::Player(id), message));
+            }
+            if let Some(reason) = e.departure.take() {
+                e.finished = true;
+                e.listed = false;
+                drop(e);
+                shared.players().remove(&id);
+                return Some((Origin::Player(id), Message::Departure { reason }));
+            }
+            e.listed = false;
+        }
+    }
+
+    fn at_wake(&mut self, wake: Wake) {
+        let _ = self.shared.wake.set(wake);
+        // Ce qui est arrivé avant : un réveil tout de suite.
+        if !self.shared.ready().is_empty() {
+            self.shared.wake();
+        }
+    }
+
+    fn resume(&mut self) -> Option<(u32, Duration)> {
+        let shared = &self.shared;
+        if !shared.tracked_resumes.load(Relaxed) {
+            shared.tracked_resumes.store(true, Ordering::Release);
+        }
+        if shared.pending_resumes.load(Ordering::Acquire) == 0 {
+            return None;
+        }
+        let resume = shared.resumes().pop_front()?;
+        shared.pending_resumes.fetch_sub(1, Ordering::AcqRel);
+        Some(resume)
+    }
+}
+
+/// La voie rapide du serveur, vue par le relais des poses.
+struct ServerLane(Arc<Shared>);
+
+impl FastLane for ServerLane {
+    /// [`SendError::Credit`] pendant une reprise ; [`SendError::Unknown`] pour un joueur parti ou sur le départ.
+    fn send(&self, player: u32, batch: &[u8]) -> Result<(), SendError> {
+        let j = self.0.player(player).filter(|j| !j.gone()).ok_or(SendError::Unknown)?;
+        if batch.len() > BATCH_MAX {
+            return Err(SendError::TooLarge);
+        }
+        if j.wait().is_some() {
+            j.fast.refused_credit.fetch_add(1, Relaxed);
+            return Err(SendError::Credit);
+        }
+        fast_lane::send(&j.connection(), &j.credit, &j.fast, batch)
+    }
+
+    /// Un lot par joueur à tour de rôle : un joueur qui en envoie beaucoup ne fait pas attendre les autres.
+    fn receive(&self) -> Option<(u32, Vec<u8>)> {
+        loop {
+            let id = self.0.fast_ready().pop_front()?;
+            let Some(j) = self.0.player(id) else { continue };
+            let mut a = j.arrivals();
+            let Some(batch) = a.take() else {
+                a.listed = false;
+                continue;
+            };
+            let more = !a.empty();
+            a.listed = more;
+            drop(a);
+            if more {
+                self.0.fast_ready().push_back(id);
+            }
+            return Some((id, batch));
+        }
+    }
+
+    fn credit(&self, player: u32) -> usize {
+        match self.0.player(player) {
+            Some(j) if !j.gone() && j.wait().is_none() => j.credit.fast_available(),
+            _ => 0,
+        }
+    }
+
+    fn batch_max(&self, player: u32) -> usize {
+        match self.0.player(player) {
+            Some(j) if !j.gone() => fast_lane::batch_max(&j.connection()),
+            _ => 0,
+        }
+    }
+}
+
+/// La configuration de QUIC d'un bout ; `allowed_stream` : les flux que l'autre côté peut ouvrir.
+pub(crate) fn transport(r: &Settings, allowed_stream: u32) -> Result<quinn::TransportConfig, String> {
+    let mut t = quinn::TransportConfig::default();
+    t.max_concurrent_bidi_streams(VarInt::from_u32(allowed_stream));
+    t.max_concurrent_uni_streams(VarInt::from_u32(0));
+    t.stream_receive_window(VarInt::from_u32(r.window));
+    t.receive_window(VarInt::from_u32(r.window.saturating_mul(2)));
+    t.send_window(u64::from(r.window) * 2);
+    let inactivity = quinn::IdleTimeout::try_from(r.inactivity_delay).map_err(|e| format!("idle timeout: {e}"))?;
+    t.max_idle_timeout(Some(inactivity));
+    t.keep_alive_interval(Some(r.heartbeat));
+    // Les datagrammes portent la voie rapide ; sous congestion, QUIC jette les plus vieux.
+    t.datagram_receive_buffer_size(Some(64 << 10));
+    t.datagram_send_buffer_size(fast_lane::SEND_BUFFER);
+    if r.congestion == crate::Congestion::Bbr {
+        t.congestion_controller_factory(Arc::new(quinn::congestion::BbrConfig::default()));
+    }
+    Ok(t)
+}
+
+/// L'entrée du serveur (point 7 de docs/server-work.md), avant tout travail : beaucoup de poignées de main à la fois
+/// (une avalanche de fausses connexions), l'adresse prouve d'abord qu'elle reçoit ; trop de tentatives d'une même IP,
+/// elles sont ignorées et notées. Larges par défaut : un joueur honnête ne le voit jamais.
+async fn accept(point: quinn::Endpoint, shared: Arc<Shared>) {
+    while let Some(arrival) = point.accept().await {
+        if shared.stop.load(Relaxed) {
+            arrival.refuse();
+            continue;
+        }
+        if !arrival.remote_address_validated() && shared.handshakes.load(Relaxed) >= shared.settings.validate_above {
+            if let Err(e) = arrival.retry() {
+                e.into_incoming().ignore();
+            }
+            continue;
+        }
+        let address = arrival.remote_address();
+        let verdict = shared.attempts.lock().unwrap_or_else(|e| e.into_inner()).check(address.ip(), Instant::now());
+        if let Attempt::Ignore(quiet) = verdict {
+            if let Some(quiet) = quiet {
+                tracing::warn!(
+                    "réseau : trop de tentatives de connexion de {} : ignorées pour l'instant ({quiet} tues depuis la dernière ligne ; network_attemptsBurst, network_attemptsPerMinute)",
+                    address.ip()
+                );
+            }
+            arrival.ignore();
+            continue;
+        }
+        shared.handshakes.fetch_add(1, Relaxed);
+        tokio::spawn(connection(arrival, shared.clone()));
+    }
+}
+
+type Stream = (SendStream, RecvStream);
+
+/// Ce que la poignée de main a admis.
+enum Admission {
+    /// Un joueur neuf : sa session est faite (sa première connexion), ses flux ouverts.
+    New { player: Arc<Player>, connection: quinn::Connection, control: Stream, scripts: Stream, files: Option<Stream> },
+    /// Un joueur qui reprend sa session : la demande est lue et le jeton reconnu ; la session ne change qu'ensuite
+    /// ([`resume`]), hors du délai de la poignée de main.
+    Resume {
+        player: Arc<Player>,
+        connection: quinn::Connection,
+        control: Stream,
+        scripts: Stream,
+        files: Option<Stream>,
+        request: stream::Resume,
+    },
+    /// Une sonde : elle a eu sa réponse.
+    Probe,
+}
+
+/// Une connexion, de la poignée de main à la session qu'elle porte.
+async fn connection(arrival: quinn::Incoming, shared: Arc<Shared>) {
+    let address = arrival.remote_address();
+    let handshake = tokio::time::timeout(shared.settings.handle_delay, main_handle(arrival, &shared)).await;
+    shared.handshakes.fetch_sub(1, Relaxed);
+    let admission = match handshake {
+        Ok(Ok(admitted)) => admitted,
+        Ok(Err(e)) => {
+            tracing::info!("réseau : connexion de {address} refusée : {e}");
+            return;
+        }
+        Err(_) => {
+            // (La connexion en cours est lâchée avec la poignée de main : QUIC la ferme.)
+            tracing::info!("réseau : connexion de {address} trop lente à se présenter : fermée");
+            return;
+        }
+    };
+    match admission {
+        Admission::Probe => tracing::debug!("réseau : sonde de {address}, répondue"),
+        Admission::New { player, connection, control, scripts, files } => {
+            let id = player.id;
+            if files.is_some() {
+                tracing::info!("réseau : le joueur {id} est connecté depuis {address} ; il prend ses ressources au serveur");
+            } else {
+                tracing::info!("réseau : le joueur {id} est connecté depuis {address}");
+            }
+            start_link(&player, &shared, connection, control, scripts, files, Start::First);
+        }
+        Admission::Resume { player, connection, control, scripts, files, request } => {
+            resume(player, shared, connection, control, scripts, files, request).await;
+        }
+    }
+}
+
+/// Ce que l'écrivain d'une connexion fait d'abord.
+enum Start {
+    /// La première connexion de la session : le premier contenu, complet, avant tout message.
+    First,
+    /// Une reprise : le contenu remis de nouveau si le joueur ne l'a pas prêt, puis les trames qu'il n'a pas reçues.
+    Resume { resend: Vec<Arc<[u8]>>, ready: u64 },
+}
+
+/// Lance les tâches d'une connexion de la session : son écrivain et son lecteur (gardés dans le lien), le service des
+/// fichiers, et la veille qui voit la connexion tomber.
+fn start_link(
+    player: &Arc<Player>,
+    shared: &Arc<Shared>,
+    connection: quinn::Connection,
+    control: Stream,
+    scripts: Stream,
+    files: Option<Stream>,
+    start: Start,
+) {
+    let number = player.link().number;
+    let (send_control, reception_control) = control;
+    if let Some(files) = files {
+        tokio::spawn(serve_files(player.clone(), shared.clone(), files));
+    }
+    let writer =
+        tokio::spawn(write(player.clone(), shared.clone(), connection.clone(), send_control, scripts.0, start));
+    let reader = tokio::spawn(read(player.clone(), shared.clone(), number, scripts.1));
+    let datagrams = tokio::spawn(read_datagrams(player.clone(), shared.clone(), number, connection.clone()));
+    {
+        let mut link = player.link();
+        if link.number == number {
+            link.tasks.extend([writer, reader, datagrams]);
+        }
+    }
+    tokio::spawn(watch(player.clone(), shared.clone(), number, connection, reception_control));
+}
+
+/// La veille d'une connexion : tombée d'elle-même, la session attend son joueur ; fermée exprès (départ, expulsion,
+/// faute), la session finit. Une connexion remplacée par une reprise ne compte plus.
+async fn watch(player: Arc<Player>, shared: Arc<Shared>, number: u64, connection: quinn::Connection, control: RecvStream) {
+    // Le flux de contrôle reste ouvert pour la suite : il vit avec la connexion.
+    let error = connection.closed().await;
+    drop(control);
+    if player.link().number != number {
+        return;
+    }
+    let (_, reason) = stream::reason_of(&error);
+    let delay = shared.settings.resume_delay;
+    if !delay.is_zero() && stream::resumable(&error) && !player.gone() && !shared.stop.load(Relaxed) {
+        *player.wait() = Some(Instant::now());
+        tracing::info!(
+            "réseau : le joueur {} a perdu sa connexion ({reason}) : sa session l'attend {:.0} s",
+            player.id,
+            delay.as_secs_f64()
+        );
+        tokio::spawn(expire(player, shared, number, reason));
+        return;
+    }
+    finish(&player, &shared, reason);
+}
+
+/// La session finit : le départ (une seule fois), la file sortante fermée.
+fn finish(player: &Player, shared: &Shared, reason: String) {
+    player.leave(shared, reason.clone());
+    player.output.finish(End { closing: Closing::End, reason: reason.clone(), clear: false });
+    player.place.notify_one();
+    tracing::info!("réseau : le joueur {} est déconnecté ({reason})", player.id);
+}
+
+/// La fin de l'attente d'une session : si son joueur n'est pas revenu (sa connexion `number` est toujours la dernière),
+/// son départ part, avec la raison de la coupure.
+async fn expire(player: Arc<Player>, shared: Arc<Shared>, number: u64, reason: String) {
+    tokio::time::sleep(shared.settings.resume_delay).await;
+    let _resume_lock = player.resume.lock().await;
+    if player.link().number != number || player.gone() {
+        return;
+    }
+    tracing::info!(
+        "réseau : le joueur {} n'est pas revenu en {:.0} s",
+        player.id,
+        shared.settings.resume_delay.as_secs_f64()
+    );
+    finish(&player, &shared, reason);
+}
+
+/// La reprise d'une session par une nouvelle connexion : la connexion d'avant est fermée et ses tâches finissent ; la
+/// nouvelle prend sa place, le jeton change, et chaque côté renvoie ce que l'autre n'a pas reçu.
+async fn resume(
+    player: Arc<Player>,
+    shared: Arc<Shared>,
+    connection: quinn::Connection,
+    control: Stream,
+    scripts: Stream,
+    files: Option<Stream>,
+    request: stream::Resume,
+) {
+    let id = player.id;
+    let _resume_lock = player.resume.lock().await;
+    // (De nouveau sous le verrou : une autre reprise a pu passer entre-temps et changer le jeton.)
+    if player.gone() || !player.just_token(&request.token) || !player.sequence.can_resume(request.received_count) {
+        tracing::info!("réseau : la reprise du joueur {id} est refusée (sa session a changé ou fini entre-temps)");
+        connection.close(VarInt::from_u32(Closing::Resume.code()), REFUSED_RESUME.as_bytes());
+        return;
+    }
+    let token = match Token::draw() {
+        Ok(j) => j,
+        Err(e) => {
+            tracing::warn!("réseau : la reprise du joueur {id} est impossible ({e})");
+            connection.close(VarInt::from_u32(Closing::Resume.code()), REFUSED_RESUME.as_bytes());
+            return;
+        }
+    };
+    // La nouvelle connexion prend la place de l'autre ; l'autre se ferme, et ses tâches finissent (ce qui est arrivé
+    // par elle est alors compté pour de bon).
+    let old = {
+        let mut link = player.link();
+        let new = Link {
+            number: link.number + 1,
+            connection: connection.clone(),
+            address: connection.remote_address(),
+            tasks: Vec::new(),
+        };
+        std::mem::replace(&mut *link, new)
+    };
+    old.connection.close(VarInt::from_u32(Closing::Resume.code()), b"replaced by a resumed connection");
+    for task in old.tasks {
+        let _ = task.await;
+    }
+    // Les poses d'avant la coupure ne servent plus.
+    player.arrivals().clear();
+    // Le nouveau jeton ; celui présenté reste reçu jusqu'à ce que le joueur envoie quelque chose par la nouvelle
+    // connexion (la réponse peut se perdre en route).
+    *player.token.lock().unwrap_or_else(|e| e.into_inner()) = token.hash();
+    *player.token_before.lock().unwrap_or_else(|e| e.into_inner()) = Some(request.token.hash());
+    let expected = player.wait().take().map(|from| from.elapsed());
+    player.resumes.fetch_add(1, Relaxed);
+    // La couche l'apprend avant tout message de la nouvelle connexion (ses tâches ne sont pas encore lancées) : le
+    // temps sans nouvelles du joueur, celui de la connexion tenue pour morte compris.
+    if shared.tracked_resumes.load(Ordering::Acquire) {
+        shared.resumes().push_back((id, expected.unwrap_or_default() + shared.settings.inactivity_delay));
+        shared.pending_resumes.fetch_add(1, Ordering::AcqRel);
+        shared.wake();
+    }
+    let resend = player.sequence.to_resend(request.received_count).unwrap_or_default();
+    let response = stream::AcceptedResume {
+        player: id,
+        received_count: player.sequence.received_count(),
+        token,
+        ms_delay: shared.ms_resume_delay(),
+    };
+    let (mut send_control, reception_control) = control;
+    let mut wrap_frame = stream::accepted_resume(&response);
+    // (Si la réponse ne part pas, la connexion est déjà tombée : sa veille remet la session en attente.)
+    let _ = send_control.write_all(&wrap_frame).await;
+    macca_resources::source::erase(&mut wrap_frame);
+    tracing::info!(
+        "réseau : le joueur {id} a repris sa session depuis {} ({} ; {} message(s) à lui renvoyer)",
+        connection.remote_address(),
+        expected.map_or_else(|| "sans coupure vue ici".to_owned(), |d| format!("après {:.1} s", d.as_secs_f64())),
+        resend.len()
+    );
+    let start = Start::Resume { resend, ready: request.content };
+    start_link(&player, &shared, connection, (send_control, reception_control), scripts, files, start);
+}
+
+/// La poignée de main : un joueur neuf admis (sa session faite), une reprise reconnue, ou une sonde répondue.
+async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<Admission, String> {
+    let r = &shared.settings;
+    let connection = arrival.accept().map_err(|e| e.to_string())?.await.map_err(|e| stream::reason_of(&e).1)?;
+    let refuse = |closing: Closing, reason: String| {
+        connection.close(VarInt::from_u32(closing.code()), stream::short_reason(&reason));
+        reason
+    };
+    let (send, mut reception) = connection.accept_bi().await.map_err(|e| stream::reason_of(&e).1)?;
+    let kind = stream::read_kind(&mut reception).await.map_err(|e| format!("{e:?}"))?;
+    if kind != stream::CONTROL_STREAM {
+        return Err(refuse(Closing::Protocol, format!("protocol error: unexpected first stream ({kind})")));
+    }
+    let mut buffer = Vec::new();
+    stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await.map_err(|e| format!("{e:?}"))?;
+    let (protocol, version, options) = stream::read_bonjour(&buffer).map_err(|e| refuse(Closing::Protocol, e))?;
+    if protocol != crate::PROTOCOL || version != frame::VERSION {
+        // Ce texte est lu par le jeu, qui dit au joueur lequel est le plus ancien : un serveur en service le garde, ne
+        // plus le changer.
+        return Err(refuse(
+            Closing::Version,
+            format!(
+                "version mismatch: the server speaks protocol {} with frames v{}, the player protocol {protocol} with \
+                 frames v{version}",
+                crate::PROTOCOL,
+                frame::VERSION
+            ),
+        ));
+    }
+    if options & !stream::OPTIONS != 0 {
+        return Err(refuse(Closing::Protocol, format!("protocol error: unknown handshake options ({options})")));
+    }
+    // Une IP bannie (par un admin, `ban`) : renvoyée dès la poignée de main, avant toute place, tout numéro et tout
+    // envoi des ressources, avec la raison du ban. La sonde du lanceur répond toujours (la liste des serveurs).
+    if options & stream::PROBE_OPTION == 0
+        && let Some(message) = shared.banned_message(connection.remote_address().ip())
+    {
+        tracing::info!("réseau : {} est bannie : renvoyée dès la poignée de main", connection.remote_address().ip());
+        return Err(refuse(Closing::Kick, message));
+    }
+    // Une sonde reçoit sa réponse et s'en va, sans place ni numéro.
+    if options & stream::PROBE_OPTION != 0 {
+        let players = u32::try_from(shared.admitted.load(Relaxed)).unwrap_or(u32::MAX);
+        let slots = u32::try_from(r.max_players).unwrap_or(u32::MAX);
+        let mut send = send;
+        send.write_all(&stream::probe_response(players, slots)).await.map_err(|e| e.to_string())?;
+        let _ = send.finish();
+        let _ = tokio::time::timeout(Duration::from_secs(1), send.stopped()).await;
+        connection.close(VarInt::from_u32(Closing::End.code()), b"probe answered");
+        return Ok(Admission::Probe);
+    }
+    let with_content = options & stream::CONTENT_OPTION != 0;
+    if with_content && shared.content.is_none() {
+        return Err(refuse(
+            Closing::Protocol,
+            "this server does not send resources: connect with your own resources".to_owned(),
+        ));
+    }
+    // Une reprise. Sa demande suit le bonjour ; les flux des scripts et des fichiers sont
+    // ouverts aussitôt par le joueur. La session ne change qu'une fois tout cela lu ([`resume`]).
+    if options & stream::RESUME_OPTION != 0 {
+        stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await.map_err(|e| format!("{e:?}"))?;
+        let request = stream::read_resume(&buffer).map_err(|e| refuse(Closing::Protocol, e))?;
+        macca_resources::source::erase(&mut buffer);
+        let player = shared.players().get(&request.player).cloned();
+        // Une session finie ou inconnue, un jeton qui n'est pas le sien, ou une reprise qui ne prend pas ses ressources
+        // comme sa session : refusé, sans dire lequel (le journal du serveur le dit).
+        let why = match &player {
+            None => Some("unknown or finished session"),
+            Some(j) if j.gone() => Some("finished session"),
+            Some(j) if !j.just_token(&request.token) => Some("wrong or expired token"),
+            Some(j) if j.with_content != with_content => Some("not the same kind of connection"),
+            Some(j) if !j.sequence.can_resume(request.received_count) => Some("received count out of range"),
+            Some(_) => None,
+        };
+        if let Some(why) = why {
+            tracing::info!(
+                "réseau : reprise refusée pour le joueur {} depuis {} ({why})",
+                request.player,
+                connection.remote_address()
+            );
+            return Err(refuse(Closing::Resume, REFUSED_RESUME.to_owned()));
+        }
+        let Some(player) = player else { return Err(refuse(Closing::Resume, REFUSED_RESUME.to_owned())) };
+        let (scripts, files) = accept_stream(&connection, with_content, &refuse).await?;
+        return Ok(Admission::Resume { player, connection, control: (send, reception), scripts, files, request });
+    }
+    let mut place = Place { admitted: &shared.admitted, kept: false };
+    if shared.admitted.fetch_add(1, Relaxed) >= r.max_players {
+        return Err(refuse(Closing::Full, format!("the server is full ({} players)", r.max_players)));
+    }
+    let admitted = async {
+        let id = shared.number().ok_or_else(|| refuse(Closing::Full, "no player number left".to_owned()))?;
+        let token = Token::draw().map_err(|e| refuse(Closing::Stop, e))?;
+        let mut send = send;
+        let mut wrap_frame = stream::welcome(id, &token, shared.ms_resume_delay());
+        let written = send.write_all(&wrap_frame).await;
+        macca_resources::source::erase(&mut wrap_frame);
+        written.map_err(|e| e.to_string())?;
+        let (scripts, files) = accept_stream(&connection, with_content, &refuse).await?;
+        let player = Arc::new(Player {
+            id,
+            link: Mutex::new(Link {
+                number: 1,
+                connection: connection.clone(),
+                address: connection.remote_address(),
+                tasks: Vec::new(),
+            }),
+            output: OutgoingQueue::new(r.messages_queue, r.bytes_queue),
+            input: Mutex::new(Incoming {
+                queue: VecDeque::new(),
+                bytes: 0,
+                departure: None,
+                finished: false,
+                listed: false,
+                deaf: false,
+            }),
+            place: Notify::new(),
+            welcomed: AtomicBool::new(false),
+            counters: Counters::default(),
+            with_content,
+            restored: Mutex::new(None),
+            sequence: Sequence::new(r.messages_queue, r.bytes_queue),
+            token: Mutex::new(token.hash()),
+            token_before: Mutex::new(None),
+            wait: Mutex::new(None),
+            resume: tokio::sync::Mutex::new(()),
+            resumes: AtomicU64::new(0),
+            identity: Mutex::new(None),
+            arrival_identifiers: Mutex::new(None),
+            credit: Credit::new(r.bytes_per_second, r.burst),
+            arrivals: Mutex::new(Arrivals::new(r.bytes_per_second, fast_lane::SERVER_QUEUE)),
+            fast: FastLaneCounters::default(),
+        });
+        shared.players().insert(id, player.clone());
+        Ok(Admission::New { player, connection: connection.clone(), control: (send, reception), scripts, files })
+    }
+    .await;
+    place.kept = admitted.is_ok();
+    admitted
+}
+
+/// Les flux qui suivent le contrôle : celui des scripts, et celui des fichiers pour un joueur qui prend ses ressources
+/// au serveur.
+async fn accept_stream(
+    connection: &quinn::Connection,
+    with_content: bool,
+    refuse: &impl Fn(Closing, String) -> String,
+) -> Result<(Stream, Option<Stream>), String> {
+    let (scripts_send, mut reception_scripts) = connection.accept_bi().await.map_err(|e| stream::reason_of(&e).1)?;
+    let kind = stream::read_kind(&mut reception_scripts).await.map_err(|e| format!("{e:?}"))?;
+    if kind != stream::SCRIPTS_STREAM {
+        return Err(refuse(Closing::Protocol, format!("protocol error: unexpected second stream ({kind})")));
+    }
+    let files = if with_content {
+        let (files_send, mut files_reception) = connection.accept_bi().await.map_err(|e| stream::reason_of(&e).1)?;
+        let kind = stream::read_kind(&mut files_reception).await.map_err(|e| format!("{e:?}"))?;
+        if kind != stream::FILES_STREAM {
+            return Err(refuse(Closing::Protocol, format!("protocol error: unexpected third stream ({kind})")));
+        }
+        Some((files_send, files_reception))
+    } else {
+        None
+    };
+    Ok(((scripts_send, reception_scripts), files))
+}
+
+/// L'écrivain d'une connexion : la file sortante au rythme du budget, et, pour un joueur qui prend ses ressources au
+/// serveur, d'abord le contenu puis de nouveau à chaque marque. Chaque trame est gardée jusqu'à son accusé (mémoire
+/// pleine : il attend) ; la connexion tombée, il s'arrête sans toucher à la file.
+async fn write(
+    player: Arc<Player>,
+    shared: Arc<Shared>,
+    connection: quinn::Connection,
+    control: SendStream,
+    scripts: SendStream,
+    start: Start,
+) {
+    let mut outputs = Outputs { control, scripts };
+    let credit = &player.credit;
+    let content = shared.content.clone().filter(|_| player.with_content);
+    match start {
+        Start::First => {
+            if let Some(c) = &content {
+                // Le premier contenu : complet (après la fin du démarrage du serveur), et à jour.
+                let generation = c.generation();
+                if !restore_and_mark(&player, &connection, c, (generation, true), &mut outputs).await {
+                    return;
+                }
+            }
+        }
+        Start::Resume { resend, ready } => {
+            if content.is_some() && restore_still(&player, ready, &mut outputs.control).await.is_err() {
+                return;
+            }
+            for frame in resend {
+                if stream::write(&mut outputs.scripts, &frame, credit).await.is_err() {
+                    return;
+                }
+                player.counters.sent(frame.len());
+            }
+        }
+    }
+    let closed = connection.closed();
+    tokio::pin!(closed);
+    let timer = tokio::time::sleep(Duration::ZERO);
+    tokio::pin!(timer);
+    let mut planned_ack = false;
+    let end = loop {
+        let place = player.sequence.has_room();
+        tokio::select! {
+            biased;
+            // La connexion est perdue ou fermée : sa veille s'en occupe.
+            _ = &mut closed => return,
+            () = &mut timer, if planned_ack => {
+                planned_ack = false;
+                if let Some(n) = player.sequence.ack_to_send()
+                    && stream::write(&mut outputs.scripts, &stream::ack(n), credit).await.is_err()
+                {
+                    return;
+                }
+            }
+            () = player.sequence.ack_signal.notified(), if !planned_ack => {
+                planned_ack = true;
+                timer.as_mut().reset(tokio::time::Instant::now() + ACK_DELAY);
+            }
+            outgoing = player.output.next(), if place => match outgoing {
+                Ok(OutgoingItem::Frame(frame)) => {
+                    player.sequence.note(frame.clone());
+                    if stream::write(&mut outputs.scripts, &frame, credit).await.is_err() {
+                        return;
+                    }
+                    player.counters.sent(frame.len());
+                }
+                Ok(OutgoingItem::Content(generation)) => {
+                    if let Some(c) = &content
+                        && !restore_and_mark(&player, &connection, c, (generation, false), &mut outputs).await
+                    {
+                        return;
+                    }
+                }
+                Err(end) => break end,
+            },
+            () = player.sequence.freed.notified(), if !place => {}
+        }
+    };
+    if end.clear {
+        let _ = outputs.scripts.finish();
+        let _ = tokio::time::timeout(FLUSH_DELAY, outputs.scripts.stopped()).await;
+    }
+    connection.close(VarInt::from_u32(end.closing.code()), stream::short_reason(&end.reason));
+}
+
+/// Ce qu'écrit l'écrivain d'un joueur : le flux de contrôle (le contenu) et celui des scripts (au crédit du joueur).
+struct Outputs {
+    control: SendStream,
+    scripts: SendStream,
+}
+
+/// Remet au joueur le contenu de la demande (ou un plus récent) s'il a changé pour lui, puis la marque dans le flux
+/// des scripts, gardée jusqu'à son accusé. Faux si la connexion est perdue ou fermée.
+async fn restore_and_mark(
+    player: &Player,
+    connection: &quinn::Connection,
+    content: &ServerContent,
+    request: (u64, bool),
+    s: &mut Outputs,
+) -> bool {
+    match restore(player, connection, content, request, &mut s.control).await {
+        Ok(None) => true,
+        Ok(Some(number)) => {
+            let mark = stream::mark(number);
+            player.sequence.note(mark.clone());
+            stream::write(&mut s.scripts, &mark, &player.credit).await.is_ok()
+        }
+        Err(reason) => {
+            if connection.close_reason().is_none() {
+                tracing::warn!("réseau : le contenu n'a pas pu être remis au joueur {} ({reason})", player.id);
+                connection.close(VarInt::from_u32(Closing::Stop.code()), stream::short_reason(&reason));
+            }
+            false
+        }
+    }
+}
+
+/// Remet au joueur, s'il a changé depuis le dernier remis, le contenu de la demande `generation` ou un plus récent ;
+/// rend son numéro, `None` sinon. Noté avant d'être écrit : le joueur n'en demande rien avant de l'avoir lu.
+async fn restore(
+    player: &Player,
+    connection: &quinn::Connection,
+    content: &ServerContent,
+    (generation, complete): (u64, bool),
+    control: &mut SendStream,
+) -> Result<Option<u64>, String> {
+    let mut subscriber = content.subscribe();
+    let preparation = tokio::select! {
+        p = content::wait(&mut subscriber, generation, complete) => p,
+        _ = connection.closed() => return Err("connection closed".to_owned()),
+    };
+    let Some(preparation) = preparation else {
+        return Err("the server could not prepare the resources (see its log)".to_owned());
+    };
+    {
+        let mut restored = player.restored();
+        if let Some(before) = &*restored
+            && (before.content.number >= preparation.content.number
+                || before.content.resources == preparation.content.resources)
+        {
+            return Ok(None);
+        }
+        *restored = Some(preparation.clone());
+    }
+    write_content(player, &preparation, control).await?;
+    Ok(Some(preparation.content.number))
+}
+
+/// Le dernier contenu remis, de nouveau sur la nouvelle connexion si le joueur ne l'a pas prêt (`ready`) : sa
+/// réception reprend, pour les seuls objets qui manquent.
+async fn restore_still(player: &Player, ready: u64, control: &mut SendStream) -> Result<(), String> {
+    let restored = player.restored().clone();
+    match restored {
+        Some(p) if p.content.number > ready => write_content(player, &p, control).await,
+        _ => Ok(()),
+    }
+}
+
+/// Le manifeste signé et les clés d'une préparation, sur le flux de contrôle.
+async fn write_content(player: &Player, preparation: &Preparation, control: &mut SendStream) -> Result<(), String> {
+    let mut wrap_frame = stream::content_frame(&preparation.manifest, &preparation.keyring());
+    let written = control.write_all(&wrap_frame).await;
+    // (La trame porte les clés de la session.)
+    macca_resources::source::erase(&mut wrap_frame);
+    written.map_err(|e| e.to_string())?;
+    player.counters.manifest(preparation.content.number);
+    Ok(())
+}
+
+/// Le flux des fichiers d'un joueur : chaque demande (une empreinte) reçoit sa réponse, dans l'ordre. Seules les
+/// empreintes du dernier manifeste remis à ce joueur sont servies : aucun fichier du serveur n'y est jamais.
+async fn serve_files(player: Arc<Player>, shared: Arc<Shared>, (mut send, mut reception): Stream) {
+    let _ = send.set_priority(FILES_PRIORITY);
+    let r = &shared.settings;
+    let mut bucket = Bucket::new(r.files_per_second, r.burst_files);
+    let mut request = [0u8; stream::REQUEST];
+    loop {
+        match reception.read_exact(&mut request).await {
+            Ok(()) => {}
+            // Le joueur a fini ses demandes, ou la connexion est perdue : celui qui la veille s'en occupe.
+            Err(ReadExactError::FinishedEarly(0) | ReadExactError::ReadError(_)) => return,
+            Err(ReadExactError::FinishedEarly(n)) => {
+                let reason = format!("protocol error: file request cut after {n} bytes");
+                player.close(&shared, Closing::Protocol, &reason, reason.clone());
+                return;
+            }
+        }
+        let hash = Hash(request);
+        let restored = player.restored().clone();
+        let open = match restored {
+            Some(p) if p.object_size(&hash).is_some() => {
+                let read = tokio::task::spawn_blocking(move || p.open_object(&hash)).await;
+                Some(read.ok().flatten().unwrap_or_else(|| Err("lecture interrompue".to_owned())))
+            }
+            _ => None,
+        };
+        let written = match open {
+            Some(Ok((file, size))) => {
+                let sent =
+                    send_object(&mut send, &mut bucket, shared.files.as_ref(), &request, file, size).await;
+                if sent.is_ok() {
+                    player.counters.object(size);
+                }
+                sent
+            }
+            None => {
+                player.counters.refuses_objects.fetch_add(1, Relaxed);
+                tracing::debug!("réseau : le joueur {} demande un fichier hors de son manifeste : refusé", player.id);
+                let header = stream::object_header(stream::OBJECT_OUTSIDE_MANIFEST, &request, 0);
+                send.write_all(&header).await.map_err(|e| Outage::Network(e.to_string()))
+            }
+            Some(Err(e)) => {
+                // L'objet est abîmé dans le cache : il est refait ; le joueur le redemandera.
+                player.counters.refuses_objects.fetch_add(1, Relaxed);
+                let id = player.id;
+                tracing::warn!("réseau : un fichier demandé par le joueur {id} ne peut pas être envoyé ({e}) : refait");
+                if let Some(c) = shared.content.clone() {
+                    let _ = tokio::task::spawn_blocking(move || c.repair(&hash)).await;
+                }
+                let header = stream::object_header(stream::UNAVAILABLE_OBJECT, &request, 0);
+                send.write_all(&header).await.map_err(|e| Outage::Network(e.to_string()))
+            }
+        };
+        match written {
+            Ok(()) => {}
+            Err(Outage::Network(e)) => {
+                tracing::debug!("réseau : le flux des fichiers du joueur {} s'arrête ({e})", player.id);
+                return;
+            }
+            Err(Outage::Disk(e)) => {
+                // L'objet est parti à moitié : le flux ne se relit plus, la connexion se ferme.
+                let id = player.id;
+                tracing::warn!("réseau : un fichier n'a pas pu être lu jusqu'au bout pour le joueur {id} ({e})");
+                let reason = "the server could not read a resource file: try again";
+                player.close(&shared, Closing::Stop, reason, format!("disconnected: {reason}"));
+                return;
+            }
+        }
+    }
+}
+
+/// Pourquoi un envoi d'objet s'arrête.
+enum Outage {
+    /// La connexion (perdue, fermée) : celui qui la veille s'en occupe.
+    Network(String),
+    /// Le disque du serveur, au milieu de l'objet.
+    Disk(String),
+}
+
+/// Envoie un objet ouvert et vérifié : son en-tête, puis ses morceaux, chacun lu sur le disque hors des fils du réseau
+/// et payé au budget des fichiers du joueur, puis à celui de tous (`shared`).
+async fn send_object(
+    send: &mut SendStream,
+    bucket: &mut Bucket,
+    shared: Option<&tokio::sync::Mutex<Bucket>>,
+    hash: &[u8; 32],
+    file: std::fs::File,
+    size: u64,
+) -> Result<(), Outage> {
+    let network = |e: quinn::WriteError| Outage::Network(e.to_string());
+    send.write_all(&stream::object_header(stream::SENT_OBJECT, hash, size)).await.map_err(network)?;
+    let (mut file, mut rest) = (Some(file), size);
+    while rest > 0 {
+        let n = (CHUNK as u64).min(rest) as usize;
+        let Some(mut f) = file.take() else { break };
+        let read = tokio::task::spawn_blocking(move || {
+            use std::io::Read;
+            let mut chunk = vec![0u8; n];
+            let done = f.read_exact(&mut chunk);
+            (f, chunk, done)
+        })
+        .await
+        .map_err(|e| Outage::Disk(e.to_string()))?;
+        let (f, chunk, done) = read;
+        done.map_err(|e| Outage::Disk(format!("the cache file ended early ({e})")))?;
+        file = Some(f);
+        bucket.pay(n).await;
+        if let Some(shared) = shared {
+            shared.lock().await.pay(n).await;
+        }
+        send.write_all(&chunk).await.map_err(network)?;
+        rest -= n as u64;
+    }
+    Ok(())
+}
+
+/// Le lecteur d'une connexion : les trames du flux des scripts, lues au rythme du budget du joueur, décodées sur un fil
+/// du réseau et posées dans sa file entrante ; chaque trame remise est comptée pour l'accusé.
+async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts_stream: RecvStream) {
+    let limits = shared.settings.limits;
+    let mut bucket = Bucket::new(shared.settings.bytes_per_second, shared.settings.burst);
+    let mut buffer = Vec::new();
+    let mut confirmed = false;
+    loop {
+        match stream::read(&mut scripts_stream, &mut buffer, limits.max_frame).await {
+            Ok(()) => {}
+            // Le joueur a fini son flux : sa connexion se ferme ensuite.
+            Err(StreamReadError::End | StreamReadError::Cut(..)) => return,
+            Err(StreamReadError::Protocol(e)) => {
+                tracing::warn!("réseau : le joueur {} ne respecte pas le protocole ({e}) : renvoyé", player.id);
+                player.close(&shared, Closing::Protocol, &format!("protocol error: {e}"), format!("protocol error: {e}"));
+                return;
+            }
+        }
+        let weight = buffer.len() + stream::HEADER;
+        player.counters.received(weight);
+        if !confirmed {
+            confirmed = true;
+            player.confirm(number);
+        }
+        bucket.pay(weight).await;
+        // Une trame du réseau : seul un accusé peut venir du joueur.
+        if buffer.first() == Some(&stream::NETWORK) {
+            let ack = match stream::read_network(&buffer) {
+                Ok(Network::Ack(n)) => player.sequence.ack(n),
+                Ok(Network::Mark(_)) => Err("protocol error: a content mark sent by a player".to_owned()),
+                Err(e) => Err(format!("protocol error: {e}")),
+            };
+            if let Err(reason) = ack {
+                tracing::warn!("réseau : trame du réseau refusée du joueur {} ({reason}) : renvoyé", player.id);
+                player.close(&shared, Closing::Protocol, &reason, reason.clone());
+                return;
+            }
+            continue;
+        }
+        let message = match frame::decode(&buffer, &limits, Direction::ToServer) {
+            Ok(m) => m,
+            Err(refusal) => {
+                tracing::warn!("réseau : trame refusée du joueur {} ({refusal}) : renvoyé", player.id);
+                let reason = format!("protocol error: frame refused ({refusal})");
+                player.close(&shared, Closing::Protocol, &reason, reason.clone());
+                return;
+            }
+        };
+        let message = match message {
+            // Les identifiants que le serveur vérifie, une seule fois : un message d'arrivée répété (renvoyé après une
+            // reprise, ou envoyé en boucle) reprend les mêmes, sans refaire la signature.
+            Message::Arrival { name, identifiers: declared } => {
+                let identifiers = {
+                    let mut first = player.arrival_identifiers.lock().unwrap_or_else(|e| e.into_inner());
+                    first.get_or_insert_with(|| player.verified_identifiers(&shared, &declared)).clone()
+                };
+                Message::Arrival { name, identifiers }
+            }
+            // Le joueur dit qu'il part : son départ, puis la fin de la connexion.
+            Message::Departure { reason } => {
+                player.sequence.mark_received();
+                player.leave(&shared, reason.clone());
+                player.output.finish(End { closing: Closing::End, reason, clear: false });
+                player.connection().close(VarInt::from_u32(Closing::End.code()), b"");
+                return;
+            }
+            other => other,
+        };
+        if !player.enter(&shared, message, weight).await {
+            return;
+        }
+        player.sequence.mark_received();
+    }
+}
+
+/// Chaque datagramme vérifié attend le relais ; il finit avec la connexion.
+async fn read_datagrams(player: Arc<Player>, shared: Arc<Shared>, number: u64, connection: quinn::Connection) {
+    while let Ok(datagram) = connection.read_datagram().await {
+        player.deliver_fast(&shared, number, &datagram);
+    }
+}

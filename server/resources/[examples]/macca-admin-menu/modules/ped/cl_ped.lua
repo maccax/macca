@@ -1,0 +1,179 @@
+-- Authors : Macca
+-- Date    : 2026-12-06
+-- Desc    : le personnage : devenir n'importe qui (par groupe, avec les noms), personnages jouables, vêtements, corps
+
+-- Les groupes du catalogue (crates\macca-resources\donnees\personnages.tsv), dans l'ordre du menu. Un personnage
+-- dont on ne connaît pas encore le nom s'appelle par son groupe et un numéro (« Civil 0412 »).
+local GROUPS = {
+    { id = 'histoire', label = 'Histoire', one = 'Personnage' },
+    { id = 'service', label = 'Service', one = 'Agent' },
+    { id = 'gangs', label = 'Gangs', one = 'Membre de gang' },
+    { id = 'passants', label = 'Passants', one = 'Passant' },
+    { id = 'civils', label = 'Civils', one = 'Civil' },
+    { id = 'animaux', label = 'Animaux', one = 'Animal' },
+    { id = 'alliés du joueur', label = 'Alliés', one = 'Allié' },
+}
+local group_of = {}
+for _, g in ipairs(GROUPS) do group_of[g.id] = g end
+
+local TITLES = { all = 'Tous les personnages', favorites = 'Favoris', recents = 'Récents' }
+for _, g in ipairs(GROUPS) do TITLES[g.id] = g.label end
+
+-- Les personnages avec leur nom à montrer, calculé une fois (les numéros suivent l'ordre du catalogue).
+local peds
+local function list()
+    if peds then return peds end
+    peds = {}
+    local numbers = {}
+    for _, m in ipairs(Catalog('peds')) do
+        local g = group_of[m.category]
+        local name = m.label ~= '' and m.label or m.model
+        if name == '' then
+            numbers[m.category] = (numbers[m.category] or 0) + 1
+            name = ('%s %04d'):format(g and g.one or 'Personnage', numbers[m.category])
+        end
+        -- « Connu » : un nom à montrer (le nom affiché du jeu, comme « Mandy », ou le nom technique).
+        peds[#peds + 1] = { model = m, name = name, known = m.label ~= '' or m.model ~= '' }
+    end
+    return peds
+end
+
+-- Ceux d'un groupe, ou 'tous', 'favoris', 'recents' : les noms connus d'abord, par ordre alphabétique.
+local function chosen(what)
+    local t = {}
+    if what == 'recents' then
+        local by_hash = {}
+        for _, p in ipairs(list()) do by_hash[tostring(p.model.hash)] = p end
+        for _, h in ipairs(Recents.list('ped')) do
+            if by_hash[h] then t[#t + 1] = by_hash[h] end
+        end
+        return t
+    end
+    for _, p in ipairs(list()) do
+        if what == 'all' or p.model.category == what
+            or (what == 'favorites' and Favorites.has('ped:' .. p.model.hash)) then
+            t[#t + 1] = p
+        end
+    end
+    table.sort(t, function(a, b)
+        if a.known ~= b.known then return a.known end
+        return a.name:lower() < b.name:lower()
+    end)
+    return t
+end
+
+-- Le personnage d'origine du joueur, gardé pour revenir à lui (lot 2, 6/12/2026).
+local origin
+
+-- Devenir le personnage `p` : le jeu le crée à côté du joueur, tourné comme lui (`CreatePed`, dans ce fil), puis le
+-- joueur en prend le contrôle (`ChangePlayerToPed`), directement depuis n'importe quel autre. Le personnage d'origine
+-- reste là pour y revenir ; un personnage quitté qui n'est pas lui est rangé (supprimé) une fois le changement fait
+-- (0.1.6, 6/12/2026), comme « Ranger » pour les véhicules.
+function Become(p)
+    local me = PlayerPedId()
+    local pos, heading = GetEntityCoords(me), GetEntityHeading(me)
+    local e = CreatePed(4, p.model.hash, pos.x + math.cos(heading) * 1.5, pos.y + math.sin(heading) * 1.5, pos.z, math.deg(heading), false, false)
+    if e == 0 then
+        return Announce(('« %s » n’a pas pu apparaître (voir la console F8).'):format(p.name), true)
+    end
+    if not ChangePlayerPed(0, e, false, false) then
+        return Announce(('Impossible de devenir « %s » (voir la console F8).'):format(p.name), true)
+    end
+    if origin and me ~= origin then DeleteEntity(me) end
+    origin = origin or me
+    Recents.add('ped', p.model.hash)
+    Announce(('Vous êtes « %s ».'):format(p.name))
+end
+
+local function go_back()
+    if not origin then return 'Vous êtes déjà vous-même.' end
+    local left_ped = PlayerPedId()
+    if not ChangePlayerPed(0, origin, false, false) then
+        return 'Impossible de revenir à vous (voir la console F8).'
+    end
+    if left_ped ~= origin then DeleteEntity(left_ped) end
+    origin = nil
+    return 'Vous êtes de retour (l’autre personnage est rangé).'
+end
+
+Levels.ped = function()
+    return {
+        title = 'Personnage',
+        items = {
+            {
+                label = 'Changer de personnage',
+                description = 'Devenir n’importe quel personnage du jeu, directement, sans repasser par vous. Tab pour chercher.',
+                submenu = 'ped_groups',
+            },
+            {
+                label = 'Revenir à vous',
+                description = 'Reprendre votre personnage d’origine ; celui que vous quittez est rangé.',
+                disabled = not origin,
+                action = go_back,
+            },
+            { label = 'Personnages jouables', description = 'Jason, Lucia, et revenir à vous.', locked = 'bientôt' },
+            { label = 'Vêtements', description = 'Vos tenues, pièce par pièce.', locked = 'bientôt' },
+            { label = 'Corps', description = 'La silhouette de votre personnage.', locked = 'bientôt' },
+        },
+    }
+end
+
+Levels.ped_groups = function()
+    local counts, known_count = {}, 0
+    for _, p in ipairs(list()) do
+        counts[p.model.category] = (counts[p.model.category] or 0) + 1
+        if p.known then known_count = known_count + 1 end
+    end
+    local items = {
+        {
+            label = 'Favoris',
+            trailing = tostring(#Favorites.list('ped:')),
+            description = 'Les personnages marqués d’une étoile (F sur un personnage).',
+            submenu = 'ped_list:favorites',
+        },
+        {
+            label = 'Récents',
+            trailing = tostring(#Recents.list('ped')),
+            description = 'Les derniers que vous avez incarnés.',
+            submenu = 'ped_list:recents',
+        },
+        {
+            label = 'Tous les personnages',
+            trailing = tostring(#list()),
+            description = ('La liste entière : %d noms connus, les autres numérotés par groupe. Tab pour chercher.')
+                :format(known_count),
+            submenu = 'ped_list:all',
+        },
+        { type = 'separator', label = 'Par groupe' },
+    }
+    for _, g in ipairs(GROUPS) do
+        if counts[g.id] then
+            items[#items + 1] = { label = g.label, trailing = tostring(counts[g.id]), submenu = 'ped_list:' .. g.id }
+        end
+    end
+    return { title = 'Changer de personnage', subtitle = 'Personnage', items = items }
+end
+
+Levels.ped_list = function(what)
+    local items = {}
+    for _, p in ipairs(chosen(what)) do
+        local m = p.model
+        items[#items + 1] = {
+            label = p.name,
+            trailing = (m.label ~= '' and m.model ~= '') and m.model or nil,
+            keywords = m.model .. ' ' .. m.category,
+            favorite = 'ped:' .. m.hash,
+            description = m.model ~= '' and ('%s · modèle %s'):format(m.category, m.model)
+                or ('%s · nom du modèle encore inconnu'):format(m.category),
+            action = function()
+                CreateThread(function() Become(p) end)
+                return ('« %s » arrive…'):format(p.name)
+            end,
+        }
+    end
+    if #items == 0 then
+        local empty_label = what == 'favorites' and 'Aucun favori : F sur un personnage pour l’ajouter' or 'Rien pour l’instant'
+        items[1] = { label = empty_label, disabled = true }
+    end
+    return { title = TITLES[what] or 'Personnages', subtitle = 'Changer de personnage', items = items }
+end

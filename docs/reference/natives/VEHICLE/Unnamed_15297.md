@@ -1,0 +1,25 @@
+---
+name: Unnamed_15297
+kind: native
+category: VEHICLE
+status: experimental
+confidence: probable
+---
+
+# Unnamed_15297
+
+Checks whether a registered record passes two exclusion tests. A missing record returns false.
+
+```lua
+Unnamed_15297(record: bytes[16]): boolean
+```
+
+## Parameters
+
+- `record` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
+
+## Returns
+
+Boolean result of the test.
+
+Nobody knows its real name yet: `Unnamed_15297` is a placeholder. An idea? Open an issue.

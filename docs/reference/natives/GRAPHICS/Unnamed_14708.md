@@ -1,0 +1,30 @@
+---
+name: Unnamed_14708
+kind: native
+category: GRAPHICS
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14708
+
+Traverses supplied records, applies the switch to resolved entries, and sets their tracking flag.
+
+```lua
+Unnamed_14708(entries: input buffer, enabled: boolean): void
+```
+
+## Parameters
+
+- `entries` (input buffer): Readable script-owned storage. A matching buffer binding is required.
+- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+
+## Returns
+
+No return value.
+
+## Notes
+
+Wait for a verified binding before invoking it.
+
+Nobody knows its real name yet: `Unnamed_14708` is a placeholder. An idea? Open an issue.

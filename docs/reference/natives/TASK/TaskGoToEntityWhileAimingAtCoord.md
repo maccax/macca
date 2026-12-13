@@ -1,0 +1,34 @@
+---
+name: TaskGoToEntityWhileAimingAtCoord
+kind: native
+category: TASK
+status: experimental
+confidence: probable
+---
+
+# TaskGoToEntityWhileAimingAtCoord
+
+Moves the ped towards an entity while aiming at a point.
+
+```lua
+TaskGoToEntityWhileAimingAtCoord(ped: Ped, targetEntity: Entity, aimPosition: vector3, moveBlendRatio: number, stopDistance: number, mode: integer, aimFlags: uint32, optionA: integer): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `targetEntity` (Entity): Entity used as the target or reference for the action.
+- `aimPosition` (vector3): World position used for aiming.
+- `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait.
+- `stopDistance` (number): Distance from the destination at which to stop.
+- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `aimFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
+- `optionA` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.

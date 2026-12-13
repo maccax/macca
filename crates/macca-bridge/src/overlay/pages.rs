@@ -1,0 +1,520 @@
+//! Les pages web (NUI) des ressources : à la première page ouverte, le pont lance `macca-nui.exe` (Chromium hors écran,
+//! sans fenêtre, à côté de la DLL) et lui parle par son entrée et sa sortie, une ligne JSON par ordre ou événement
+//! (protocole dans `apps/macca-nui/src/main.rs`). Le programme peint les pages dans une mémoire partagée, que le pont
+//! prête au moteur sous ses panneaux ; les rappels des pages vont à la couche. Rien ici ne bloque le fil du jeu.
+
+use std::io::{BufRead, BufReader, Write};
+use std::os::windows::process::CommandExt;
+use std::path::PathBuf;
+use std::process::{ChildStdout, Command, Stdio};
+use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::time::Duration;
+
+use macca_resources::json::{Options, decode, encode};
+use macca_resources::{ResourcePage, ScriptValue};
+
+use crate::host_api;
+
+/// Ce qui part au programme : une ligne d'ordre, ou la page d'une ressource reçue en mémoire, dont le fil des ordres
+/// lit et passe les fichiers avant de l'ouvrir.
+enum Send_ {
+    Line(String),
+    Page(ResourcePage, u32, u32),
+}
+
+static ORDERS: OnceLock<Sender<Send_>> = OnceLock::new();
+/// Le programme tourne ; faux avant, et pour de bon s'il n'a pu être lancé ou s'est arrêté.
+static RUNNING: AtomicBool = AtomicBool::new(false);
+/// La forme du pointeur voulue par la page qui a la souris.
+static CURSOR: AtomicU8 = AtomicU8::new(host_api::CURSOR_ARROW);
+
+/// Les pages qui ont demandé le focus, la plus récente à la fin : la ressource, le clavier, la souris.
+static FOCUS: Mutex<Vec<(String, bool, bool)>> = Mutex::new(Vec::new());
+/// Les ressources dont le jeu garde les entrées pendant leur focus (`SetNuiFocusKeepInput`).
+static KEEP: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Les touches des menus en liste (Retour arrière, Tab, Entrée, Alt, Échap, les flèches, F, F6, Alt gauche) : une
+/// page qui laisse ses entrées au jeu les garde pour elle.
+const MENU_KEYS: [u16; 12] = [0x08, 0x09, 0x0d, 0x12, 0x1b, 0x25, 0x26, 0x27, 0x28, 0x46, 0x75, 0xa4];
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+fn text(t: &str) -> ScriptValue {
+    ScriptValue::text(t)
+}
+
+fn int(n: i64) -> ScriptValue {
+    ScriptValue::Integer(n)
+}
+
+/// Une ligne JSON : un objet aux champs dans cet ordre.
+fn line(fields: Vec<(&str, ScriptValue)>) -> String {
+    let object = ScriptValue::Table(fields.into_iter().map(|(k, v)| (text(k), v)).collect());
+    encode(&object, Options::default()).unwrap_or_default()
+}
+
+fn send(t: String) {
+    send_to_program(Send_::Line(t));
+}
+
+fn send_to_program(what: Send_) {
+    let orders = ORDERS.get_or_init(|| {
+        let (to, from) = channel::<Send_>();
+        let _ = std::thread::Builder::new().name("macca-nui orders".into()).spawn(move || drive(from));
+        to
+    });
+    let _ = orders.send(what);
+}
+
+/// Des octets en base 64 (l'alphabet standard, avec `=`).
+fn base64(bytes: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut t = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for block in bytes.chunks(3) {
+        let n = (u32::from(block[0]) << 16) | (u32::from(block.get(1).copied().unwrap_or(0)) << 8) | u32::from(block.get(2).copied().unwrap_or(0));
+        for i in 0..4 {
+            t.push(if i <= block.len() { ALPHABET[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    t
+}
+
+/// Les lignes d'une page reçue en mémoire : ses fichiers (lus dans la mémoire de la couche), puis l'ordre de l'ouvrir.
+fn page_lines(page: &ResourcePage, width: u32, height: u32) -> Vec<String> {
+    let mut lines = Vec::with_capacity(page.files.len() + 1);
+    for path in &page.files {
+        let Some(content) = page.read(path) else {
+            say(&format!("page de {} : {path} n'a pas été reçu du serveur", page.resource));
+            continue;
+        };
+        lines.push(line(vec![
+            ("command", text("file")),
+            ("resource", text(&page.resource)),
+            ("path", text(path)),
+            ("base64", text(&base64(&content))),
+        ]));
+    }
+    lines.push(open_line(page, width, height, true));
+    lines
+}
+
+fn open_line(page: &ResourcePage, width: u32, height: u32, memory: bool) -> String {
+    line(vec![
+        ("command", text("open")),
+        ("resource", text(&page.resource)),
+        ("folder", text(if memory { String::new() } else { page.folder.to_string_lossy().into_owned() }.as_str())),
+        ("entry", text(&page.input)),
+        ("files", ScriptValue::List(page.files.iter().map(|f| text(f)).collect())),
+        ("width", int(i64::from(width))),
+        ("height", int(i64::from(height))),
+        ("memory", ScriptValue::Boolean(memory)),
+    ])
+}
+
+/// Au journal et dans la console F8.
+fn say(t: &str) {
+    tracing::info!(target: "macca_bridge", "pages : {t}");
+    macca_resources::console::add(&format!("[pages] {t}"));
+}
+
+/// La taille de l'image du jeu, ou une taille par défaut avant sa première présentation.
+fn size() -> (u32, u32) {
+    match host_api::picture_size() {
+        (0, _) | (_, 0) => (1920, 1080),
+        s => s,
+    }
+}
+
+// ————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+// Ce que la couche demande (le fil du jeu, au tick du client).
+// ————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+pub fn open(page: &ResourcePage) {
+    if !host_api::draws() {
+        return;
+    }
+    let (width, height) = size();
+    if page.source.in_memory() {
+        send_to_program(Send_::Page(page.clone(), width, height));
+    } else {
+        send(open_line(page, width, height, false));
+    }
+}
+
+pub fn close(resource: &str) {
+    if ORDERS.get().is_some() {
+        send(line(vec![("command", text("close")), ("resource", text(resource))]));
+    }
+    let had = lock(&FOCUS).iter().any(|(r, _, _)| r == resource);
+    lock(&KEEP).retain(|r| r != resource);
+    if had {
+        focus(resource, false, false);
+    }
+}
+
+/// `SendNUIMessage`.
+pub fn message(resource: &str, json: &str) {
+    if ORDERS.get().is_some() {
+        send(line(vec![("command", text("message")), ("resource", text(resource)), ("json", text(json))]));
+    }
+}
+
+/// La réponse au rappel `id` d'une page.
+pub fn reply(id: u64, status: u16, body: &str) {
+    if RUNNING.load(Ordering::Acquire) {
+        send(line(vec![("command", text("reply")), ("id", int(id as i64)), ("json", text(body)), ("status", int(i64::from(status)))]));
+    }
+}
+
+/// `SetNuiFocus` : la page la plus récente à le demander l'a ; quand elle le rend, la précédente.
+pub fn focus(resource: &str, keyboard: bool, mouse: bool) {
+    {
+        let mut f = lock(&FOCUS);
+        f.retain(|(r, _, _)| r != resource);
+        if keyboard || mouse {
+            f.push((resource.to_owned(), keyboard, mouse));
+        }
+    }
+    apply_focus(resource);
+}
+
+/// `SetNuiFocusKeepInput`.
+pub fn keep_inputs(resource: &str, keep: bool) {
+    {
+        let mut k = lock(&KEEP);
+        k.retain(|r| r != resource);
+        if keep {
+            k.push(resource.to_owned());
+        }
+    }
+    apply_focus(resource);
+}
+
+/// Le focus en vigueur : (clavier, souris, le jeu garde ses entrées).
+pub fn current() -> (bool, bool, bool) {
+    if !RUNNING.load(Ordering::Acquire) {
+        return (false, false, false);
+    }
+    let Some((resource, keyboard, mouse)) = lock(&FOCUS).last().cloned() else { return (false, false, false) };
+    let keep = lock(&KEEP).contains(&resource);
+    (keyboard, mouse, keep)
+}
+
+pub fn cursor() -> u8 {
+    CURSOR.load(Ordering::Relaxed)
+}
+
+/// Les touches que le jeu ne reçoit plus : celles des menus, quand une page a le clavier et lui laisse ses entrées.
+pub fn kept_keys() -> [u64; 4] {
+    let (keyboard, _, keep) = current();
+    let mut mask = [0u64; 4];
+    if keyboard && keep {
+        for vk in MENU_KEYS {
+            mask[usize::from(vk) / 64] |= 1 << (vk % 64);
+        }
+    }
+    mask
+}
+
+/// Une touche gardée par la page (le jeu et les raccourcis des ressources ne la voient pas).
+pub fn key_kept(vk: u16) -> bool {
+    let (keyboard, _, keep) = current();
+    keyboard && keep && MENU_KEYS.contains(&vk)
+}
+
+fn apply_focus(changed: &str) {
+    let active = lock(&FOCUS).last().cloned();
+    let (resource, keyboard, mouse) = active.unwrap_or_else(|| (changed.to_owned(), false, false));
+    if !mouse {
+        CURSOR.store(host_api::CURSOR_ARROW, Ordering::Relaxed);
+    }
+    super::refresh_input();
+    if ORDERS.get().is_some() {
+        send(line(vec![
+            ("command", text("focus")),
+            ("resource", text(&resource)),
+            ("keyboard", ScriptValue::Boolean(keyboard)),
+            ("mouse", ScriptValue::Boolean(mouse)),
+        ]));
+    }
+}
+
+// ————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+// Les entrées de la fenêtre du jeu pour la page qui a le focus.
+// ————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+/// Le code Windows commun d'une touche de côté (Maj, Ctrl, Alt), comme Chromium l'attend.
+fn without_side(vk: u32) -> u32 {
+    match vk {
+        0xA0 | 0xA1 => 0x10,
+        0xA2 | 0xA3 => 0x11,
+        0xA4 | 0xA5 => 0x12,
+        other => other,
+    }
+}
+
+/// Une entrée pour la page qui a le focus. Vrai : le jeu ne la reçoit pas.
+pub fn input(e: &host_api::Input) -> bool {
+    use host_api::*;
+    let (keyboard, mouse, keep) = current();
+    if !keyboard && !mouse {
+        return false;
+    }
+    let taken = !keep;
+    let b = |v: bool| ScriptValue::Boolean(v);
+    match e.kind {
+        MOUSE_MOVE if mouse => send(line(vec![("command", text("mouse")), ("x", int(e.x.into())), ("y", int(e.y.into()))])),
+        BUTTON_DOWN | BUTTON_UP if mouse => send(line(vec![
+            ("command", text("click")),
+            ("x", int(e.x.into())),
+            ("y", int(e.y.into())),
+            ("button", int(e.code.into())),
+            ("up", b(e.kind == BUTTON_UP)),
+        ])),
+        WHEEL if mouse => send(line(vec![
+            ("command", text("wheel")),
+            ("x", int(e.x.into())),
+            ("y", int(e.y.into())),
+            ("dx", int(e.dx.into())),
+            ("dy", int(e.dy.into())),
+        ])),
+        KEY_DOWN | KEY_UP | CHAR if keyboard => {
+            let kind = match e.kind {
+                KEY_DOWN => 0,
+                KEY_UP => 1,
+                _ => 2,
+            };
+            let code = if e.kind == CHAR { e.code } else { without_side(e.code) };
+            send(line(vec![
+                ("command", text("key")),
+                ("kind", int(kind)),
+                ("code", int(code.into())),
+                ("native", int(e.native)),
+                ("system", b(e.flags & SYSTEM != 0)),
+                ("shift", b(e.flags & SHIFT != 0)),
+                ("ctrl", b(e.flags & CTRL != 0)),
+                ("alt", b(e.flags & ALT != 0)),
+            ]));
+            // Une page qui laisse ses entrées au jeu garde quand même les touches de son menu.
+            return taken || (e.kind != CHAR && MENU_KEYS.contains(&(e.code as u16)));
+        }
+        _ => return false,
+    }
+    taken
+}
+
+// ————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+// Le programme.
+// ————————————————————————————————————————————————————————————————————————————————————————————————————————————————
+
+#[link(name = "shell32")]
+unsafe extern "system" {
+    fn IsUserAnAdmin() -> i32;
+}
+
+/// Lance le programme si tout est là ; sinon dit pourquoi.
+fn launch() -> Option<(std::process::ChildStdin, ChildStdout)> {
+    let folder = crate::multiplayer::dll_folder()?;
+    let cef = std::env::var_os("MACCA_NUI_CEF")
+        .map(PathBuf::from)
+        .into_iter()
+        .chain(Some(folder.join("cef")))
+        .find(|d| d.join("libcef.dll").is_file());
+    let Some(cef) = cef else {
+        say("Chromium (CEF) introuvable (ni MACCA_NUI_CEF, ni le dossier cef à côté du pont) : les pages ne s'ouvrent pas");
+        return None;
+    };
+    let exe = folder.join("macca-nui.exe");
+    if !exe.is_file() {
+        say(&format!("{} absent : les pages ne s'ouvrent pas", exe.display()));
+        return None;
+    }
+    // Chromium refuse de tourner en administrateur, et des pages d'un serveur ne doivent jamais en avoir les droits.
+    // SAFETY: ne fait que lire le jeton du processus.
+    if unsafe { IsUserAnAdmin() } != 0 {
+        say("le jeu tourne en administrateur : les pages ne s'ouvrent pas. Relancez-le sans les droits d'administrateur.");
+        return None;
+    }
+    let work = crate::multiplayer::nui_folder()?;
+    let path = format!("{};{}", cef.display(), std::env::var("PATH").unwrap_or_default());
+    let child = Command::new(&exe)
+        .arg(&work)
+        .env("MACCA_NUI_CEF", &cef)
+        .env("PATH", path)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .creation_flags(windows_sys::Win32::System::Threading::CREATE_NO_WINDOW)
+        .spawn();
+    let mut child = match child {
+        Ok(c) => c,
+        Err(e) => {
+            say(&format!("{} ne se lance pas : {e}", exe.display()));
+            return None;
+        }
+    };
+    tracing::info!(target: "macca_bridge", pid = child.id(), "pages : macca-nui lancé");
+    Some((child.stdin.take()?, child.stdout.take()?))
+}
+
+/// Le fil des ordres : lance le programme au premier, puis les lui écrit dans l'ordre.
+fn drive(orders: Receiver<Send_>) {
+    let Ok(first) = orders.recv() else { return };
+    let Some((mut to, from)) = launch() else {
+        while orders.recv().is_ok() {}
+        return;
+    };
+    RUNNING.store(true, Ordering::Release);
+    let _ = std::thread::Builder::new().name("macca-nui events".into()).spawn(move || read(from));
+    let _ = std::thread::Builder::new().name("macca-nui size".into()).spawn(watch_size);
+    'orders: for what in std::iter::once(first).chain(orders.iter()) {
+        let lines = match what {
+            Send_::Line(t) => vec![t],
+            Send_::Page(page, w, h) => page_lines(&page, w, h),
+        };
+        for t in lines {
+            if writeln!(to, "{t}").and_then(|()| to.flush()).is_err() {
+                break 'orders;
+            }
+        }
+    }
+    RUNNING.store(false, Ordering::Release);
+    while orders.recv().is_ok() {}
+}
+
+/// La vue de la mémoire où macca-nui peint les pages.
+struct View {
+    handle: windows_sys::Win32::Foundation::HANDLE,
+    address: *const u8,
+    len: usize,
+}
+
+// SAFETY: une vue en lecture seule, gardée sous le verrou de VIEW.
+unsafe impl Send for View {}
+
+impl View {
+    fn open(name: &str) -> Option<View> {
+        use windows_sys::Win32::System::Memory::{FILE_MAP_READ, MEMORY_BASIC_INFORMATION, MapViewOfFile, OpenFileMappingW, VirtualQuery};
+        let wide: Vec<u16> = name.encode_utf16().chain(Some(0)).collect();
+        // SAFETY: une section nommée ouverte en lecture, sa vue entière, et sa taille demandée au système.
+        unsafe {
+            let handle = OpenFileMappingW(FILE_MAP_READ, 0, wide.as_ptr());
+            if handle.is_null() {
+                return None;
+            }
+            let address = MapViewOfFile(handle, FILE_MAP_READ, 0, 0, 0).Value as *const u8;
+            if address.is_null() {
+                windows_sys::Win32::Foundation::CloseHandle(handle);
+                return None;
+            }
+            let mut info: MEMORY_BASIC_INFORMATION = std::mem::zeroed();
+            let read = VirtualQuery(address.cast(), &mut info, size_of::<MEMORY_BASIC_INFORMATION>());
+            Some(View { handle, address, len: if read == 0 { 0 } else { info.RegionSize } })
+        }
+    }
+}
+
+impl Drop for View {
+    fn drop(&mut self) {
+        use windows_sys::Win32::System::Memory::{MEMORY_MAPPED_VIEW_ADDRESS, UnmapViewOfFile};
+        // SAFETY: la vue et la poignée faites par `open`.
+        unsafe {
+            UnmapViewOfFile(MEMORY_MAPPED_VIEW_ADDRESS { Value: self.address as *mut _ });
+            windows_sys::Win32::Foundation::CloseHandle(self.handle);
+        }
+    }
+}
+
+static VIEW: Mutex<Option<View>> = Mutex::new(None);
+
+/// La mémoire des pages (son nom), prêtée au moteur ; `None` : plus de page. L'ancienne vue part après que le moteur a
+/// lâché sa mémoire.
+fn surface(name: Option<&str>) {
+    let view = name.and_then(|n| {
+        let v = View::open(n);
+        if v.is_none() {
+            say(&format!("mémoire de l'image illisible ({n}) : rien dans l'image"));
+        }
+        v
+    });
+    let mut current = lock(&VIEW);
+    host_api::image(host_api::UNDER, view.as_ref().map(|v| (v.address, v.len)));
+    *current = view;
+}
+
+/// Les événements du programme.
+fn read(from: ChildStdout) {
+    for t in BufReader::new(from).lines() {
+        let Ok(t) = t else { break };
+        let Ok(v) = decode(t.as_bytes()) else { continue };
+        let field = |name: &str| v.field(name).and_then(ScriptValue::as_text).unwrap_or("").to_owned();
+        match field("event").as_str() {
+            "ready" => tracing::info!(target: "macca_bridge", "pages : macca-nui prêt"),
+            "surface" => surface(Some(&field("memory"))),
+            "loaded" => say(&format!("page de {} chargée", field("resource"))),
+            "callback" => {
+                let id = v.field("id").and_then(ScriptValue::as_integer).unwrap_or(0) as u64;
+                macca_resources::page_callback(id, &field("resource"), &field("name"), field("json").as_bytes());
+            }
+            "log" => say(&field("text")),
+            "cursor" => {
+                let shape = match field("shape").as_str() {
+                    "hand" => host_api::CURSOR_HAND,
+                    "text" => host_api::CURSOR_TEXT,
+                    _ => host_api::CURSOR_ARROW,
+                };
+                if CURSOR.swap(shape, Ordering::Relaxed) != shape {
+                    super::refresh_input();
+                }
+            }
+            _ => {}
+        }
+    }
+    RUNNING.store(false, Ordering::Release);
+    surface(None);
+    super::refresh_input();
+    say("macca-nui s'est arrêté : plus de page dans l'image");
+}
+
+/// Dit au programme la taille de l'image quand elle change.
+fn watch_size() {
+    let mut told = size();
+    while RUNNING.load(Ordering::Acquire) {
+        std::thread::sleep(Duration::from_millis(250));
+        let s = size();
+        if s != told {
+            told = s;
+            send(line(vec![("command", text("size")), ("width", int(i64::from(s.0))), ("height", int(i64::from(s.1)))]));
+        }
+    }
+}
+
+/// La fin de la partie : le programme se ferme (il le ferait aussi seul, son entrée close).
+pub fn stop() {
+    if RUNNING.load(Ordering::Acquire) {
+        send(line(vec![("command", text("quit"))]));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn base64_is_the_standard_one() {
+        for (plain, expected) in [("", ""), ("f", "Zg=="), ("fo", "Zm8="), ("foo", "Zm9v"), ("foobar", "Zm9vYmFy")] {
+            assert_eq!(base64(plain.as_bytes()), expected);
+        }
+        assert_eq!(base64(&[0xff, 0xfe, 0x00]), "//4A");
+    }
+
+    #[test]
+    fn a_command_line() {
+        let l = line(vec![("command", text("focus")), ("resource", text("macca-a")), ("keyboard", ScriptValue::Boolean(true))]);
+        assert_eq!(l, r#"{"command":"focus","resource":"macca-a","keyboard":true}"#);
+    }
+}

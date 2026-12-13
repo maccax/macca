@@ -1,0 +1,28 @@
+---
+name: TaskVehicleAimAtPed
+kind: native
+category: TASK
+status: experimental
+confidence: strong
+---
+
+# TaskVehicleAimAtPed
+
+Tells a vehicle occupant to aim at another ped.
+
+```lua
+TaskVehicleAimAtPed(ped: Ped, targetPed: Ped): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `targetPed` (Ped): Other character serving as the target.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.

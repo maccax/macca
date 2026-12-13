@@ -1,0 +1,36 @@
+---
+name: SetVehicleOnGroundProperly
+kind: native
+category: VEHICLE
+status: stable
+confidence: strong
+---
+
+# SetVehicleOnGroundProperly
+
+Attempts to settle the vehicle on its wheels on the ground.
+
+```lua
+SetVehicleOnGroundProperly(vehicle: Vehicle): boolean
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
+
+## Returns
+
+true if the vehicle was placed on the ground, otherwise false.
+
+## Notes
+
+Client only.
+
+## Example
+
+```lua
+local vehicle = GetVehiclePedIsUsing(PlayerPedId())
+if vehicle ~= 0 then print(SetVehicleOnGroundProperly(vehicle)) end
+```
+
+See also: SetEntityRotation, GetEntityRotation

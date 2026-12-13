@@ -1,0 +1,30 @@
+---
+name: StopAnimTask
+kind: native
+category: TASK
+status: experimental
+confidence: strong
+---
+
+# StopAnimTask
+
+Stops a specific animation task for the ped.
+
+```lua
+StopAnimTask(ped: Ped, dictionaryHash: Hash, animationHash: Hash, blendOutSpeed: number): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `dictionaryHash` (Hash): 32-bit identifier of the animation dictionary.
+- `animationHash` (Hash): 32-bit identifier of the animation clip.
+- `blendOutSpeed` (number): Blend-out setting for stopping the clip. Its units are unconfirmed. Observed values include 0.125.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Both animation identifiers are 32-bit codes. The last argument is a float.

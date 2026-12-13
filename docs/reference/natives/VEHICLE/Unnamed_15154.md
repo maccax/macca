@@ -1,0 +1,26 @@
+---
+name: Unnamed_15154
+kind: native
+category: VEHICLE
+status: experimental
+confidence: strong
+---
+
+# Unnamed_15154
+
+Applies an inverted switch to a vehicle component flag while preserving the other bits.
+
+```lua
+Unnamed_15154(vehicle: Vehicle, enabled: boolean): void
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Vehicle whose component is accessed.
+- `enabled` (boolean): Selects the state to apply, true or false. Observed: 1.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_15154` is a placeholder. An idea? Open an issue.

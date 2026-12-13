@@ -1,0 +1,61 @@
+name: Checks
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize, ready_for_review]
+  push:
+    branches: [main]
+
+# Code from anybody runs here: no secret, and nothing but reading.
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+jobs:
+  rules:
+    name: Rules of a pull request
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Title, license and files
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: bash tools/check-pull-request.sh
+
+  build:
+    name: Build and test
+    if: github.event.action != 'edited'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      # These machines are slower than a PC: more time for the tests that measure it.
+      MACCA_TEST_SLOW: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: rustup toolchain install
+      - name: Common crates
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Tests of the common crates
+        shell: bash
+        # A few tests measure time, and these machines are slow: a second try tells a slow machine from a real fault.
+        run: cargo test --locked --workspace || cargo test --locked --workspace
+      - name: Server
+        working-directory: server
+        run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - name: Tests of the server
+        working-directory: server
+        shell: bash
+        run: cargo test --locked --workspace --no-fail-fast || cargo test --locked --workspace --no-fail-fast

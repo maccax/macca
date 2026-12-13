@@ -1,0 +1,29 @@
+---
+name: Unnamed_14857
+kind: native
+category: EVENT
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14857
+
+Processes a 64-bit event value and dispatches a handler for a matching event class.
+
+```lua
+Unnamed_14857(arg1: int64): void
+```
+
+## Parameters
+
+- `arg1` (int64): 64-bit value in position 1. Its exact role is unresolved.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_14857` is a placeholder. An idea? Open an issue.

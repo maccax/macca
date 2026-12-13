@@ -1,0 +1,30 @@
+---
+name: PlaceEntityOnGroundProperly
+kind: native
+category: ENTITY
+status: experimental
+confidence: probable
+---
+
+# PlaceEntityOnGroundProperly
+
+Attempts to place the entity on the ground beneath it.
+
+```lua
+PlaceEntityOnGroundProperly(entity: Entity, groundOption: boolean): boolean
+```
+
+## Parameters
+
+- `entity` (Entity): Current handle of the world entity to inspect or change.
+- `groundOption` (boolean): Ground placement switch. The independent effect is unconfirmed. Observed values (0).
+
+## Returns
+
+True if the placement succeeds.
+
+## Notes
+
+Experimental client call.
+
+See also: SetEntityCoordsAndHeadingNoOffset, SetEntityInvincible

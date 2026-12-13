@@ -1,0 +1,31 @@
+---
+name: Unnamed_15210
+kind: native
+category: ITEMDATABASE
+status: experimental
+confidence: guess
+---
+
+# Unnamed_15210
+
+Looks up a database entry and constructs a reference tagged with type 24.
+
+```lua
+Unnamed_15210(key: integer, descriptor: script reference, selector: integer): opaque record
+```
+
+## Parameters
+
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `descriptor` (script reference): Record supplied to the operation. Its complete layout is unresolved.
+- `selector` (integer): Selects a variant or field for this operation. Observed values: 0.
+
+## Returns
+
+A structured 16-byte result.
+
+## Notes
+
+A complete Lua binding is unavailable.
+
+Nobody knows its real name yet: `Unnamed_15210` is a placeholder. An idea? Open an issue.

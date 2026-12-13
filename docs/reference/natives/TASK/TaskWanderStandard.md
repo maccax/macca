@@ -1,0 +1,29 @@
+---
+name: TaskWanderStandard
+kind: native
+category: TASK
+status: experimental
+confidence: probable
+---
+
+# TaskWanderStandard
+
+Lets the ped wander using its standard wander task.
+
+```lua
+TaskWanderStandard(ped: Ped, wanderTuning: number, wanderFlags: uint32): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `wanderTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 40000.
+- `wanderFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 0, 1.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. 40000 is an observed value of the floating-point setting. Its unit is unconfirmed.

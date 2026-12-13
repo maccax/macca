@@ -1,0 +1,28 @@
+---
+name: GetScenarioPointPedIsUsing
+kind: native
+category: TASK
+status: experimental
+confidence: strong
+---
+
+# GetScenarioPointPedIsUsing
+
+Returns the scenario point currently used by the ped, or an empty reference.
+
+```lua
+GetScenarioPointPedIsUsing(ped: Ped, scenarioFilter: boolean): ScenarioPoint
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `scenarioFilter` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+
+## Returns
+
+The scenario point currently used by the ped, or an empty reference.
+
+## Notes
+
+Client only. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation. Keep the returned point reference intact for subsequent scenario-point queries.

@@ -1,0 +1,33 @@
+---
+name: CreateSpeedVolume
+kind: native
+category: VOLUME
+status: experimental
+confidence: guess
+---
+
+# CreateSpeedVolume
+
+This speed-volume operation is unavailable in the current version.
+
+```lua
+CreateSpeedVolume(...): unavailable
+```
+
+## Parameters
+
+- Argument roles are unresolved.
+
+## Returns
+
+No usable return. This operation is unavailable.
+
+## Notes
+
+Unavailable in this release.
+
+## Example
+
+```lua
+-- No supported Lua call for this operation.
+```

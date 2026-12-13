@@ -1,0 +1,62 @@
+[workspace]
+resolver = "3"
+# One line per crate: on Windows, cargo refuses a pattern that matches nothing.
+members = [
+    "crates/macca-bridge",
+    "crates/macca-game-api",
+    "crates/macca-link",
+    "crates/macca-locales",
+    "crates/macca-resources",
+    "crates/macca-sync",
+]
+# server/ has its own workspace and its own Cargo.lock.
+exclude = ["server"]
+
+# No common version: each program has its own.
+[workspace.package]
+edition = "2024"
+rust-version = "1.89"
+license-file = "LICENSE.md"
+publish = false
+
+[workspace.dependencies]
+macca-link = { path = "crates/macca-link" }
+macca-resources = { path = "crates/macca-resources" }
+macca-sync = { path = "crates/macca-sync" }
+anyhow = "1.0.104"
+mlua = { version = "0.12.3", features = ["luau-jit"] }
+serde = { version = "1.0.229", features = ["derive"] }
+tempfile = "3.27.0"
+thiserror = "2.0.21"
+toml = "1.2.2"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+windows = "0.62.2"
+windows-sys = "0.61.2"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+type_complexity = "allow"
+needless_range_loop = "allow"
+chunks_exact_to_as_chunks = "allow"
+sliced_string_as_bytes = "allow"
+collapsible_match = "allow"
+manual_clamp = "allow"
+implicit_saturating_sub = "allow"
+min_max = "allow"
+undocumented_unsafe_blocks = "allow"
+
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+debug = "line-tables-only"
+lto = "thin"

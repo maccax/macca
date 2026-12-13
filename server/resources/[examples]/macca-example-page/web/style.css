@@ -1,0 +1,81 @@
+/* Les polices et les couleurs, en variables. */
+@font-face { font-family: "Barlow Semi Condensed"; src: url("fonts/BarlowSemiCondensed-ExtraBoldItalic.ttf"); font-weight: 800; font-style: italic; }
+@font-face { font-family: "Poppins"; src: url("fonts/Poppins-Regular.ttf"); }
+@font-face { font-family: "IBM Plex Mono"; src: url("fonts/IBMPlexMono-Regular.ttf"); }
+
+:root {
+  --fond: 23 26 31;
+  --texte: 242 244 248;
+  --rose: 247 86 145;
+  --enseigne2: "Barlow Semi Condensed", sans-serif;
+  --corps: "Poppins", sans-serif;
+  --machine: "IBM Plex Mono", monospace;
+}
+
+html, body { margin: 0; background: transparent; }
+
+#card {
+  position: fixed;
+  right: 48px;
+  bottom: 120px;
+  width: 380px;
+  padding: 20px 24px;
+  border-radius: 10px;
+  background: rgb(var(--fond) / 0.92);
+  color: rgb(var(--texte));
+  font-family: var(--corps);
+  transition: opacity 0.25s, transform 0.25s;
+}
+
+#card.hidden { opacity: 0; transform: translateY(12px); pointer-events: none; }
+
+#input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 14px;
+  padding: 8px 10px;
+  border: 1px solid rgb(var(--texte) / 0.22);
+  border-radius: 6px;
+  background: rgb(var(--texte) / 0.06);
+  color: rgb(var(--texte));
+  font-family: var(--corps);
+  font-size: 14px;
+  outline: none;
+}
+
+#input:focus { border-color: rgb(var(--rose)); }
+
+/* Tout texte posé sur du rose est noir. */
+#close {
+  margin-top: 12px;
+  padding: 6px 16px;
+  border: 0;
+  border-radius: 6px;
+  background: rgb(var(--rose));
+  color: #000;
+  font-family: var(--enseigne2);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+#close:hover { filter: brightness(1.08); }
+
+h1 {
+  margin: 0 0 8px;
+  font-family: var(--enseigne2);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-size: 26px;
+  color: rgb(var(--rose));
+}
+
+.machine { margin: 6px 0 0; font-family: var(--machine); font-size: 13px; color: rgb(var(--texte) / 0.78); }
+
+/* Tout texte posé sur du rose est noir. */
+.pastille { padding: 1px 8px; border-radius: 6px; background: rgb(var(--rose)); color: #000; }

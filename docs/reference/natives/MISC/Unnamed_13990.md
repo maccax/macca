@@ -1,0 +1,21 @@
+---
+name: Unnamed_13990
+kind: native
+category: MISC
+status: experimental
+confidence: probable
+---
+
+# Unnamed_13990
+
+Tests a shared manager state, including whether its count exceeds one.
+
+```lua
+Unnamed_13990(): boolean
+```
+
+## Returns
+
+True when the documented test succeeds, otherwise false.
+
+Nobody knows its real name yet: `Unnamed_13990` is a placeholder. An idea? Open an issue.

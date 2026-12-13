@@ -1,0 +1,30 @@
+---
+name: Unnamed_15050
+kind: native
+category: SCRIPT
+status: experimental
+confidence: guess
+---
+
+# Unnamed_15050
+
+Temporarily retains a registered record and passes the value to it when its state is 1.
+
+```lua
+Unnamed_15050(recordId: uint32, value: integer): void
+```
+
+## Parameters
+
+- `recordId` (uint32): Identifier of the record to resolve.
+- `value` (integer): Value supplied to the operation. Its domain is unresolved.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_15050` is a placeholder. An idea? Open an issue.

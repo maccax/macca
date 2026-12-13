@@ -1,0 +1,19 @@
+# Macca Games (9/12/2026) : les épreuves de robustesse du serveur multijoueur. Des harnais d'essai réutilisables :
+# des entrées aléatoires (graine fixe) sur un décodeur d'octets, avec la mémoire et le temps de chaque entrée ; des
+# rafales de connexions et de déconnexions contre un serveur, avec les règles des numéros de session (plan, § 2.5) ;
+# un processus borné en temps et en mémoire pour lancer le programme serveur. Rien n'y dépend du réseau ni de l'envoi
+# du code : ils s'y brancheront par un trait.
+[package]
+name = "macca-e2e"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license-file = "../../../LICENSE.md"
+publish = false
+
+[dependencies]
+# Les décodeurs et le côté serveur des ressources, pour les essais d'aujourd'hui.
+macca-resources = { path = "../../../crates/macca-resources" }
+
+[lints]
+workspace = true

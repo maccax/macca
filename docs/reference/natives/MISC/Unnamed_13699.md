@@ -1,0 +1,26 @@
+---
+name: Unnamed_13699
+kind: native
+category: MISC
+status: experimental
+confidence: guess
+---
+
+# Unnamed_13699
+
+Submits a record update in mode 0 with the supplied value.
+
+```lua
+Unnamed_13699(entryId: integer, value: integer): void
+```
+
+## Parameters
+
+- `entryId` (integer): Identifier of the entry to release.
+- `value` (integer): 32-bit integer. Its domain is unconfirmed.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_13699` is a placeholder. An idea? Open an issue.

@@ -1,0 +1,25 @@
+---
+name: Unnamed_13945
+kind: native
+category: UNKNOWN
+status: experimental
+confidence: guess
+---
+
+# Unnamed_13945
+
+Dispatches a 16-byte record to processing channel 9.
+
+```lua
+Unnamed_13945(record: bytes[16]): void
+```
+
+## Parameters
+
+- `record` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_13945` is a placeholder. An idea? Open an issue.

@@ -1,0 +1,30 @@
+[package]
+name = "macca-link"
+description = "Macca Games : la liaison entre le jeu et macca-net, deux anneaux en mémoire partagée (le Mode Multiplayer)."
+version = "0.0.1"
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+tracing.workspace = true
+# La couche des scripts : le trait Transport, ses messages et leurs trames, le catalogue des ressources reçues.
+macca-resources.workspace = true
+# Macca Games (10/12/2026) : le format figé des poses, rangées dans la table de la liaison.
+macca-sync = { path = "../macca-sync" }
+
+# La mémoire partagée, ses événements, le nom tiré au sort, le lancement de macca-net : windows-sys, déjà dans le dépôt.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Security_Cryptography",
+    "Win32_System_JobObjects",
+    "Win32_System_Memory",
+    "Win32_System_Threading",
+] }
+
+[lints]
+workspace = true

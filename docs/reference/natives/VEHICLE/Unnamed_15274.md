@@ -1,0 +1,26 @@
+---
+name: Unnamed_15274
+kind: native
+category: VEHICLE
+status: experimental
+confidence: strong
+---
+
+# Unnamed_15274
+
+Changes a vehicle component flag. When the value changes, registered listeners can receive notification 60.
+
+```lua
+Unnamed_15274(vehicle: Vehicle, enabled: boolean): void
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Vehicle whose component is accessed.
+- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_15274` is a placeholder. An idea? Open an issue.

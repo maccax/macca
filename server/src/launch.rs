@@ -1,0 +1,539 @@
+//! Le serveur lui-même : la couche des ressources côté serveur, seule dans son programme, sur le fil principal, avec
+//! le réseau pour transport (`macca-network`) ; le contenu des joueurs se prépare hors du fil des scripts.
+
+use std::net::{IpAddr, SocketAddr};
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::channel;
+use std::sync::{Arc, Mutex};
+
+use macca_resources::Settings;
+use macca_resources::client::Snapshot;
+use macca_resources::clock::Clock;
+use macca_resources::natives::TableNatives;
+use macca_resources::scriptings::{Catalog, Configuration};
+use macca_resources::server::{self, Setup, Server};
+use macca_resources::output::{Level, Output, without_colors};
+use macca_resources::transport::Transport;
+use macca_content::{CONVAR_LIGHTEN, Shipping, SendSettings};
+use macca_network::{ServerEndpoint, Congestion, ServerContent, Identity, Settings as NetworkSettings};
+use macca_sync::FastLane;
+
+use crate::secrets::Secrets;
+use crate::{Arguments, SETTINGS_OUTPUT, stop, console, dev, journal, metronome, sync, texts, web};
+
+/// La convar du mode développeur (`set server_devMode 1`, ou `+set server_devMode 1` au lancement).
+pub const CONVAR_DEV: &str = "server_devMode";
+
+/// Le port UDP du serveur par défaut, dans la plage de Macca (30120 à 30139, celle que les joueurs peuvent joindre :
+/// `launcher\src\servers.rs`).
+pub const DEFAULT_PORT: u16 = 30130;
+
+/// La valeur d'une convar (la dernière posée l'emporte), sans tenir compte de la casse du nom.
+pub(crate) fn convar<'a>(convars: &'a [(String, String, bool)], name: &str) -> Option<&'a str> {
+    convars.iter().rev().find(|(n, _, _)| n.eq_ignore_ascii_case(name)).map(|(_, v, _)| v.trim())
+}
+
+/// Lit une convar numérique ; une valeur illisible est une erreur de réglage.
+pub(crate) fn count<T: std::str::FromStr>(convars: &[(String, String, bool)], name: &str) -> Result<Option<T>, String> {
+    match convar(convars, name) {
+        None => Ok(None),
+        Some(v) => v.parse().map(Some).map_err(|_| texts::tf("invalid_convar", &[&name, &v])),
+    }
+}
+
+/// L'adresse d'écoute et les réglages du réseau, depuis les convars `network_*`. `network_bindAddress` vaut `127.0.0.1`
+/// par défaut : `0.0.0.0` ouvre le serveur aux autres PC (il faut alors une règle du pare-feu, et derrière une box une
+/// redirection du port). `network_resumeSeconds` : 3 600 au plus ; 0 fait d'une coupure un départ.
+fn network_settings(convars: &[(String, String, bool)]) -> Result<(SocketAddr, NetworkSettings), String> {
+    let link = convar(convars, "network_bindAddress").unwrap_or("127.0.0.1");
+    let link: IpAddr = link.parse().map_err(|_| texts::tf("invalid_convar", &[&"network_bindAddress", &link]))?;
+    let port = count::<u16>(convars, "network_port")?.unwrap_or(DEFAULT_PORT);
+    let mut r = NetworkSettings::default();
+    if let Some(n) = count::<usize>(convars, "network_maxPlayers")? {
+        r.max_players = n.max(1);
+    }
+    if let Some(n) = count::<u32>(convars, "network_playerBytesPerSecond")? {
+        r.bytes_per_second = n;
+    }
+    // L'entrée du serveur : les tentatives de connexion d'une même IP (0 : sans limite).
+    if let Some(n) = count::<u32>(convars, "network_attemptsBurst")? {
+        r.attempts_burst = n;
+    }
+    if let Some(n) = count::<u32>(convars, "network_attemptsPerMinute")? {
+        r.attempts_per_minute = n;
+    }
+    if let Some(n) = count::<u32>(convars, "network_playerFileBytesPerSecond")? {
+        r.files_per_second = n;
+    }
+    if let Some(n) = count::<u32>(convars, "network_fileBytesPerSecond")? {
+        r.files_total_per_second = n;
+    }
+    if let Some(n) = count::<u64>(convars, "network_resumeSeconds")? {
+        r.resume_delay = std::time::Duration::from_secs(n.min(3600));
+    }
+    match convar(convars, "network_congestionControl").map(str::to_lowercase).as_deref() {
+        None | Some("cubic") => r.congestion = Congestion::Cubic,
+        Some("bbr") => r.congestion = Congestion::Bbr,
+        Some(other) => return Err(texts::tf("invalid_convar", &[&"network_congestionControl", &other])),
+    }
+    Ok((SocketAddr::new(link, port), r))
+}
+
+/// La clé d'identité du serveur (`data\keys\server.key`, créée si elle manque), le contenu des joueurs préparé dans
+/// `data\cache\send` et signé par elle, et le bout serveur du réseau qui le leur remet.
+fn open_network(
+    data: &std::path::Path,
+    convars: &[(String, String, bool)],
+    catalog: Arc<Catalog>,
+) -> Result<(ServerEndpoint, Arc<ServerContent>), String> {
+    let (address, settings) = network_settings(convars)?;
+    let path = data.join("keys").join("server.key");
+    let key = macca_content::server_key(&path).map_err(|e| texts::tf("key_failed", &[&path.display(), &e]))?;
+    let identity = Identity::read(&path).map_err(|e| texts::tf("key_failed", &[&path.display(), &e]))?;
+    let lighten = convar(convars, CONVAR_LIGHTEN).is_some_and(is_true);
+    let send = SendSettings { lighten, ..SendSettings::default() };
+    macca_content::rename_old_folder(&data.join("cache").join("envoi"), &data.join("cache").join("send"));
+    let shipping = Shipping::new(key, &data.join("cache").join("send"), send);
+    let impossible = |e: String| texts::tf("network_failed", &[&address, &e]);
+    let content = ServerContent::launch(Arc::new(shipping), catalog).map_err(impossible)?;
+    let endpoint = ServerEndpoint::listen_with(address, &identity, settings, Some(content.clone())).map_err(impossible)?;
+    Ok((endpoint, content))
+}
+
+/// Le texte de configuration du lancement : les `+set` et `+exec` de la ligne de commande dans leur ordre ; sans
+/// `+exec`, `server.cfg` est lu après eux.
+fn launch_text(arguments: &Arguments) -> String {
+    let mut text = String::new();
+    for line in &arguments.lines {
+        text.push_str(line);
+        text.push('\n');
+    }
+    if arguments.input.is_none() {
+        text.push_str("exec server.cfg\n");
+    }
+    text
+}
+
+fn is_true(value: &str) -> bool {
+    matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "on" | "oui" | "yes")
+}
+
+/// Le repère de ce serveur pour le lanceur de ce PC (« Connexion localhost », `launcher\src\servers.rs`), dans
+/// `%LOCALAPPDATA%\macca\local-servers\<port>.json` : écrit une fois le réseau à l'écoute, effacé à l'arrêt propre ;
+/// après un plantage, le lanceur le retire en voyant que son processus ne vit plus.
+pub struct MarkerLocal(PathBuf);
+
+impl Drop for MarkerLocal {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.0);
+    }
+}
+
+/// Le dossier des repères, celui de Macca chez le joueur : `%LOCALAPPDATA%\macca\local-servers`.
+fn markers_folder() -> Option<PathBuf> {
+    std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("macca").join("local-servers"))
+}
+
+/// Le nom que l'exploitant donne à son serveur (`config_sv.cfg`), montré par le lanceur.
+pub(crate) const NAME_CONVAR: &str = "server_name";
+
+/// Le nom du serveur dans son repère : `server_name` s'il est donné (64 caractères au plus, sans caractère de
+/// contrôle), sinon celui de son dossier (qui porte `data` et `server`), sinon celui de `data`.
+fn server_name(data: &Path, convars: &[(String, String, bool)]) -> String {
+    if let Some(name) = convar(convars, NAME_CONVAR).map(str::trim).filter(|n| !n.is_empty()) {
+        return name.chars().filter(|c| !c.is_control()).take(64).collect();
+    }
+    let folder = if data.file_name().is_some_and(|n| n.eq_ignore_ascii_case("data")) { data.parent().unwrap_or(data) } else { data };
+    folder.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default()
+}
+
+/// La clé du serveur (`data\keys\server.key`), créée si elle
+/// manque, et sa clé publique (64 chiffres hexadécimaux), celle que les joueurs épinglent.
+fn server_public_key(data: &Path) -> Result<String, String> {
+    let path = data.join("keys").join("server.key");
+    macca_content::server_key(&path)
+        .and_then(|_| Identity::read(&path))
+        .map(|identity| identity.public_key().to_string())
+        .map_err(|e| texts::tf("key_failed", &[&path.display(), &e]))
+}
+
+/// `--key` : la clé publique du serveur, seule sur sa ligne de la sortie ; rien d'autre ne démarre (ni journal, ni
+/// réseau). L'installateur la lit pour le lien à donner aux joueurs.
+pub fn write_key(arguments: &Arguments) -> ExitCode {
+    let result = arguments.data_folder().and_then(|data| server_public_key(&data));
+    match result {
+        Ok(key) => {
+            println!("{key}");
+            ExitCode::SUCCESS
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            ExitCode::from(SETTINGS_OUTPUT)
+        }
+    }
+}
+
+/// Le texte du repère, en JSON (les champs que lit le lanceur, `servers::parse_marker`).
+fn text_marker(address: SocketAddr, key: &str, name: &str, pid: u32) -> String {
+    let mut json_name = String::with_capacity(name.len());
+    for c in name.chars() {
+        match c {
+            '"' => json_name.push_str("\\\""),
+            '\\' => json_name.push_str("\\\\"),
+            c if c.is_control() => json_name.push_str(&format!("\\u{:04x}", c as u32)),
+            c => json_name.push(c),
+        }
+    }
+    format!(
+        "{{\n  \"port\": {},\n  \"key\": \"{key}\",\n  \"name\": \"{json_name}\",\n  \"pid\": {pid},\n  \"address\": \"{address}\"\n}}\n",
+        address.port()
+    )
+}
+
+/// Écrit le repère dans `folder`, d'abord à côté puis renommé : le lanceur ne lit jamais un repère à moitié écrit.
+fn write_marker(folder: &Path, address: SocketAddr, key: &str, name: &str) -> Result<MarkerLocal, String> {
+    std::fs::create_dir_all(folder).map_err(|e| format!("{} : {e}", folder.display()))?;
+    let path = folder.join(format!("{}.json", address.port()));
+    let temporary = folder.join(format!("{}.json.tmp", address.port()));
+    std::fs::write(&temporary, text_marker(address, key, name, std::process::id()))
+        .map_err(|e| format!("{} : {e}", temporary.display()))?;
+    std::fs::rename(&temporary, &path).map_err(|e| {
+        let _ = std::fs::remove_file(&temporary);
+        format!("{} : {e}", path.display())
+    })?;
+    Ok(MarkerLocal(path))
+}
+
+/// Les points d'accès publics (`/info.json`, `/players.json`, `/dynamic.json`), sur le même port en TCP ; sans eux
+/// (port pris, `web_enabled 0`), le jeu fonctionne de même.
+fn open_web(
+    data: &Path,
+    convars: &[(String, String, bool)],
+    endpoint: &ServerEndpoint,
+    snapshot: &Arc<Mutex<Snapshot>>,
+) {
+    if convar(convars, "web_enabled").is_some_and(|v| !is_true(v)) {
+        return;
+    }
+    let settings = web::WebSettings {
+        show_identifiers: convar(convars, "web_showIdentifiers").is_some_and(is_true),
+        show_addresses: convar(convars, "web_showAddresses").is_some_and(is_true),
+    };
+    let max_players =
+        count::<usize>(convars, "network_maxPlayers").ok().flatten().unwrap_or(NetworkSettings::default().max_players).max(1);
+    let (name, monitor, snapshot) = (server_name(data, convars), endpoint.monitor(), snapshot.clone());
+    let source = Arc::new(move || {
+        let (mut resources, players) = snapshot
+            .lock()
+            .map(|s| (s.lines.iter().map(|l| l.resource.clone()).collect::<Vec<_>>(), s.players.clone()))
+            .unwrap_or_default();
+        resources.sort();
+        resources.dedup();
+        let measures = monitor.measures();
+        let players = players
+            .into_iter()
+            .map(|p| {
+                let m = measures.iter().find(|m| m.player == p.id);
+                web::PublicPlayer {
+                    id: p.id,
+                    name: p.name,
+                    ping_ms: m.map_or(0, |m| m.rtt.as_millis().min(u128::from(u32::MAX)) as u32),
+                    identifiers: p.identifiers,
+                    address: m.and_then(|m| m.address),
+                }
+            })
+            .collect();
+        web::Public {
+            name: name.clone(),
+            version: env!("CARGO_PKG_VERSION").to_owned(),
+            protocol: u32::from(macca_network::PROTOCOL),
+            max_players,
+            resources,
+            players,
+        }
+    });
+    let address = endpoint.address();
+    match std::net::TcpListener::bind(address).and_then(|l| web::serve(l, settings, source)) {
+        Ok(()) => tracing::info!("{}", texts::tf("web_listening", &[&address])),
+        Err(e) => tracing::warn!("{}", texts::tf("web_failed", &[&address, &e])),
+    }
+}
+
+pub fn launch(arguments: &Arguments) -> ExitCode {
+    let data = match arguments.data_folder() {
+        Ok(d) => d,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(SETTINGS_OUTPUT);
+        }
+    };
+    let (secrets, created_secrets) = match Secrets::read(&data) {
+        Ok(s) => s,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(SETTINGS_OUTPUT);
+        }
+    };
+    let journal = match journal::installer(&data.join("logs"), secrets.to_hide()) {
+        Ok(j) => j,
+        Err(e) => {
+            eprintln!("{e}");
+            return ExitCode::from(SETTINGS_OUTPUT);
+        }
+    };
+    tracing::info!("{}", texts::tf("startup", &[&env!("CARGO_PKG_VERSION"), &data.display()]));
+    if created_secrets {
+        tracing::info!("{}", texts::t("secrets_created"));
+    } else {
+        tracing::info!("{}", texts::tf("secrets_read", &[&secrets.count()]));
+    }
+
+    // Le catalogue des ressources et la configuration, comme dans le jeu.
+    let catalog = Arc::new(Catalog::read(&data));
+    let configuration = Configuration::interpreter(&launch_text(arguments), &catalog);
+    // Un secret ne doit jamais être une convar : les scripts le liraient.
+    let convars = configuration.convars();
+    if let Some((name, _, _)) = convars.iter().find(|(name, _, _)| secrets.contains(name)) {
+        tracing::error!("{}", texts::tf("secret_in_convar", &[name]));
+        return ExitCode::from(SETTINGS_OUTPUT);
+    }
+    let mode_dev = convars.iter().rev().find(|(name, _, _)| name.eq_ignore_ascii_case(CONVAR_DEV)).is_some_and(|(_, v, _)| is_true(v));
+    // Les réglages de la synchronisation des entités.
+    let mut sync_settings = match sync::settings(&convars) {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::error!("{e}");
+            return ExitCode::from(SETTINGS_OUTPUT);
+        }
+    };
+    let robot_settings = match crate::robot::settings(&convars) {
+        Ok(r) => r,
+        Err(e) => {
+            tracing::error!("{e}");
+            return ExitCode::from(SETTINGS_OUTPUT);
+        }
+    };
+    sync_settings.mirror = robot_settings.as_ref().map_or(&[], crate::robot::RobotSettings::mirrors);
+
+    let output = Output::new(|level, text| {
+        let text = without_colors(text);
+        match level {
+            Level::Line => tracing::info!("{text}"),
+            Level::Alert => tracing::warn!("{text}"),
+        }
+    });
+    for r in &catalog.notes {
+        output.alert(r);
+    }
+    let settings = Settings {
+        // Le serveur n'appelle aucune native : pas de table à lire.
+        natives: None,
+        server: true,
+        kvp: Some(data.join("kvp")),
+        // Les bannissements décidés par un admin ou un script (`kick`, `ban`, `unban`, `bans`).
+        bans: Some(data.join("bans.json")),
+        // Les joueurs n'ont que les droits que permissions.cfg leur donne (en solo, dans le jeu, le joueur a tout).
+        all_rights: false,
+        ..Settings::for_data(&data)
+    };
+
+    // Le transport : le réseau. Il réveille le fil du serveur à chaque arrivée, et remet aux joueurs le code des
+    // ressources.
+    let (mut endpoint, content) = match open_network(&data, &convars, catalog.clone()) {
+        Ok(b) => b,
+        Err(e) => {
+            tracing::error!("{e}");
+            return ExitCode::from(SETTINGS_OUTPUT);
+        }
+    };
+    tracing::info!("{}", texts::tf("network_listening", &[&endpoint.address(), &endpoint.public_key()]));
+    // « Connexion localhost » : le repère de ce serveur pour le lanceur de ce PC, effacé à l'arrêt propre.
+    let marker = markers_folder().and_then(|d| {
+        write_marker(&d, endpoint.address(), &endpoint.public_key().to_string(), &server_name(&data, &convars))
+            .map_err(|e| tracing::warn!("{}", texts::tf("marker_failed", &[&e])))
+            .ok()
+    });
+    let monitor = endpoint.monitor();
+    let (send_inputs, inputs) = channel();
+    let in_flight = Arc::new(AtomicBool::new(false));
+    endpoint.at_wake(server::wake(send_inputs.clone(), in_flight.clone()));
+    let snapshot = Arc::new(Mutex::new(Snapshot::default()));
+
+    stop::installer(Some(send_inputs.clone()));
+    let players: console::Players = Arc::new(move || {
+        monitor
+            .measures()
+            .into_iter()
+            .map(|m| {
+                let address = m.address.map(|a| a.to_string()).unwrap_or_default();
+                let rtt = format!("{:.1}", m.rtt.as_secs_f64() * 1000.0);
+                let mut line = texts::tf("status_line", &[&m.player, &address, &rtt]);
+                // Son identifiant Macca vérifié, ou son absence (un ancien client, une preuve refusée).
+                match &m.identity {
+                    Some(id) => line.push_str(&texts::tf("status_identity", &[id])),
+                    None => line.push_str(&texts::t("status_no_identity")),
+                }
+                // Le code des ressources remis à ce joueur, s'il les prend au serveur.
+                if m.manifests > 0 {
+                    let kib = m.objects_bytes.div_ceil(1024);
+                    line.push_str(&texts::tf("status_content", &[&m.content, &m.objects, &kib, &m.refuses_objects]));
+                }
+                // Sa connexion perdue (sa session l'attend), ses reprises.
+                if let Some(from) = m.in_resume {
+                    line.push_str(&texts::tf("status_resume", &[&from.as_secs()]));
+                }
+                if m.resumes > 0 {
+                    line.push_str(&texts::tf("status_resumes", &[&m.resumes]));
+                }
+                line
+            })
+            .collect()
+    });
+    console::launch(send_inputs.clone(), snapshot.clone(), players, output.clone());
+    open_web(&data, &convars, &endpoint, &snapshot);
+    if mode_dev {
+        tracing::info!("{}", texts::t("dev_active"));
+        dev::watch(data.clone(), snapshot.clone(), send_inputs.clone());
+    }
+
+    // La voie rapide, prise avant que `endpoint` parte dans le serveur.
+    let fast_lane: Option<Arc<dyn FastLane>> = Some(endpoint.fast_lane());
+    let server = Server::new(Setup {
+        settings,
+        clock: Clock::real(),
+        output: output.clone(),
+        catalog,
+        natives: Arc::new(TableNatives::empty()),
+        transport: Box::new(endpoint),
+        snapshot: snapshot.clone(),
+    });
+    // Le fil des scripts réveillé à l'heure de chaque battement, pas au pas de l'horloge du système.
+    metronome::attach(&server, send_inputs.clone(), &convars);
+    server.apply(&configuration);
+    // Avant toute arrivée de joueur, et après `scripting_serverTickRate`, dont elle prend la grille.
+    sync::attach(&server, sync_settings, fast_lane, robot_settings);
+    // Les ressources de server.cfg ont démarré : leur contenu se prépare pour les joueurs, puis le cache se range.
+    content.finished_startup();
+    // Le premier relevé, pour dire ce qui a démarré.
+    server.tick();
+    let started = snapshot.lock().map(|r| r.lines.len()).unwrap_or(0);
+    tracing::info!("{}", texts::tf("ready", &[&started]));
+    drop(send_inputs);
+
+    // `refresh` : le catalogue relu sert aussi aux préparations suivantes du contenu.
+    let for_content = content.clone();
+    server::run(&server, &inputs, &in_flight, move |catalog| for_content.change_catalog(catalog));
+    tracing::info!("{}", texts::t("stopped"));
+    // Le repère part avant la main rendue au système (la fermeture de la console n'attend que la fin de l'arrêt), et
+    // pendant que le port est encore tenu : un serveur relancé sur ce port ne voit jamais le sien effacé.
+    drop(marker);
+    let _ = journal;
+    stop::finished();
+    ExitCode::SUCCESS
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn line_command_passes_before_input() {
+        let a = Arguments {
+            lines: vec!["exec autre.cfg".to_owned(), "set server_devMode \"1\"".to_owned()],
+            input: Some("autre.cfg".to_owned()),
+            ..Arguments::default()
+        };
+        assert_eq!(launch_text(&a), "exec autre.cfg\nset server_devMode \"1\"\n");
+        let b = Arguments { lines: vec!["set server_devMode \"1\"".to_owned()], ..Arguments::default() };
+        assert_eq!(launch_text(&b), "set server_devMode \"1\"\nexec server.cfg\n");
+        assert!(is_true(" On ") && is_true("1") && !is_true("0") && !is_true("non"));
+    }
+
+    #[test]
+    fn network_settings_from_convars() {
+        let c = |v: &[(&str, &str)]| v.iter().map(|(n, x)| ((*n).to_owned(), (*x).to_owned(), false)).collect::<Vec<_>>();
+        // Par défaut : ce PC seulement, le premier port de la plage, Cubic.
+        let (a, r) = network_settings(&c(&[])).unwrap();
+        assert_eq!(a, "127.0.0.1:30130".parse().unwrap());
+        assert_eq!(r.congestion, Congestion::Cubic);
+        let set = c(&[
+            ("network_port", "30131"),
+            ("NETWORK_bindaddress", "0.0.0.0"),
+            ("network_congestionControl", "BBR"),
+            ("network_maxPlayers", "8"),
+        ]);
+        let (a, r) = network_settings(&set).unwrap();
+        assert_eq!(a, "0.0.0.0:30131".parse().unwrap());
+        assert_eq!((r.congestion, r.max_players), (Congestion::Bbr, 8));
+        // Le budget des fichiers de chaque joueur : 8 Mio/s par défaut, réglable.
+        assert_eq!(network_settings(&c(&[])).unwrap().1.files_per_second, 8 << 20);
+        let (_, r) = network_settings(&c(&[("network_playerFileBytesPerSecond", "1000000")])).unwrap();
+        assert_eq!(r.files_per_second, 1_000_000);
+        // Celui de tous les joueurs ensemble : 16 Mio/s par défaut, réglable.
+        assert_eq!(network_settings(&c(&[])).unwrap().1.files_total_per_second, 16 << 20);
+        let (_, r) = network_settings(&c(&[("network_fileBytesPerSecond", "0")])).unwrap();
+        assert_eq!(r.files_total_per_second, 0);
+        // La reprise : 30 s par défaut, réglable, 3 600 s au plus ; 0 l'éteint.
+        assert_eq!(network_settings(&c(&[])).unwrap().1.resume_delay, std::time::Duration::from_secs(30));
+        let (_, r) = network_settings(&c(&[("network_resumeSeconds", "5")])).unwrap();
+        assert_eq!(r.resume_delay, std::time::Duration::from_secs(5));
+        let (_, r) = network_settings(&c(&[("network_resumeSeconds", "0")])).unwrap();
+        assert!(r.resume_delay.is_zero());
+        let (_, r) = network_settings(&c(&[("network_resumeSeconds", "99999")])).unwrap();
+        assert_eq!(r.resume_delay, std::time::Duration::from_secs(3600));
+        assert!(network_settings(&c(&[("network_resumeSeconds", "-1")])).is_err());
+        // Une valeur illisible est une erreur de réglage, jamais une valeur devinée.
+        assert!(network_settings(&c(&[("network_port", "99999")])).is_err());
+        assert!(network_settings(&c(&[("network_bindAddress", "ici")])).is_err());
+        assert!(network_settings(&c(&[("network_congestionControl", "vite")])).is_err());
+    }
+
+    /// Écrit en entier (port, clé, nom échappé, processus, adresse), sans rien de provisoire, et retiré à l'arrêt
+    /// propre ; dans un dossier d'essai, jamais celui du PC.
+    #[test]
+    fn marker_local_server() {
+        let d = std::env::temp_dir().join(format!("macca-server-reperes-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let key = "ab".repeat(32);
+        let marker = write_marker(&d, "0.0.0.0:30131".parse().unwrap(), &key, "essai \"Macca\" \\ é\n").unwrap();
+        let path = d.join("30131.json");
+        let expected = format!(
+            "{{\n  \"port\": 30131,\n  \"key\": \"{key}\",\n  \"name\": \"essai \\\"Macca\\\" \\\\ é\\u000a\",\n  \"pid\": {},\n  \"address\": \"0.0.0.0:30131\"\n}}\n",
+            std::process::id()
+        );
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), expected);
+        assert!(!d.join("30131.json.tmp").exists());
+        // Un second lancement sur le même port remplace le repère
+        let marker = {
+            drop(marker);
+            write_marker(&d, "127.0.0.1:30131".parse().unwrap(), &key, "x").unwrap()
+        };
+        assert!(std::fs::read_to_string(&path).unwrap().contains("\"address\": \"127.0.0.1:30131\""));
+        drop(marker);
+        assert!(!path.exists(), "effacé à l'arrêt propre");
+        assert_eq!(server_name(Path::new(r"C:\serveurs\first_test\data"), &[]), "first_test");
+        assert_eq!(server_name(Path::new(r"C:\serveurs\first_test\Data"), &[]), "first_test");
+        assert_eq!(server_name(Path::new(r"D:\mon serveur"), &[]), "mon serveur");
+        // Le nom donné par l'exploitant l'emporte sur celui du dossier.
+        let named = [(NAME_CONVAR.to_owned(), "  Chez Alice ".to_owned(), false)];
+        assert_eq!(server_name(Path::new(r"D:\mon serveur"), &named), "Chez Alice");
+        let empty = [(NAME_CONVAR.to_owned(), "  ".to_owned(), false)];
+        assert_eq!(server_name(Path::new(r"D:\mon serveur"), &empty), "mon serveur");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    /// `--key` crée la clé une fois, puis rend toujours la même clé publique.
+    #[test]
+    fn key_server_for_installer() {
+        let d = std::env::temp_dir().join(format!("macca-server-cle-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let premiere = server_public_key(&d).unwrap();
+        assert_eq!(premiere.len(), 64, "{premiere}");
+        assert!(premiere.chars().all(|c| c.is_ascii_hexdigit()), "{premiere}");
+        assert!(d.join("keys").join("server.key").is_file());
+        assert_eq!(server_public_key(&d).unwrap(), premiere, "la même clé ensuite");
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+}

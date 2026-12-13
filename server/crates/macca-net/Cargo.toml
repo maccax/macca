@@ -1,0 +1,36 @@
+# Macca Games (9/12/2026, étape 6 du multijoueur) : macca-net.exe, le programme réseau du joueur. Le jeu ne parle jamais
+# au réseau (ses règles « aucun envoi » du pare-feu) : en Mode Multiplayer, il lance ce programme, fait de notre seul code,
+# qui tient la connexion au serveur et lui passe les messages et les fichiers des ressources par la mémoire (la liaison,
+# crates\macca-link du jeu).
+[package]
+name = "macca-net"
+description = "Macca Games : le programme réseau du joueur en Mode Multiplayer (la connexion au serveur, le code des ressources, la liaison avec le jeu)."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license-file = "../../../LICENSE.md"
+publish = false
+
+[[bin]]
+name = "macca-net"
+path = "src/main.rs"
+
+[dependencies]
+# La liaison avec le jeu (deux anneaux en mémoire partagée), dans l'espace du jeu.
+macca-link = { path = "../../../crates/macca-link" }
+# La connexion au serveur (QUIC) et le code des ressources, reçu, vérifié et gardé chiffré dans la réserve du joueur.
+macca-network = { path = "../macca-network" }
+macca-content = { path = "../macca-content" }
+# Les messages de la couche des scripts, leurs trames, le catalogue des ressources reçues.
+macca-resources = { path = "../../../crates/macca-resources" }
+# Macca Games (10/12/2026) : le format des poses et des messages d'entité.
+macca-sync = { path = "../../../crates/macca-sync" }
+# L'empreinte de chaque fichier passé au jeu : au `restart` d'une ressource, seuls les fichiers changés repassent (la
+# même version que l'envoi du code : rien de nouveau dans le Cargo.lock).
+blake3 = "1.8.7"
+
+[dev-dependencies]
+tempfile = "3.27.0"
+
+[lints]
+workspace = true

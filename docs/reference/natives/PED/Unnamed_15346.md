@@ -1,0 +1,26 @@
+---
+name: Unnamed_15346
+kind: native
+category: PED
+status: experimental
+confidence: strong
+---
+
+# Unnamed_15346
+
+Checks whether the ped has a nonzero event timestamp of type 2 whose elapsed time is strictly less than the supplied window.
+
+```lua
+Unnamed_15346(ped: Ped, timeWindow: uint32): boolean
+```
+
+## Parameters
+
+- `ped` (Ped): Ped whose component is accessed.
+- `timeWindow` (uint32): Unsigned 32-bit value. Its domain is unconfirmed. Observed: 10000.
+
+## Returns
+
+True when the documented test succeeds, otherwise false.
+
+Nobody knows its real name yet: `Unnamed_15346` is a placeholder. An idea? Open an issue.

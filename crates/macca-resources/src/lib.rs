@@ -1,0 +1,137 @@
+//! La couche Lua du jeu : des ressources rangées par dossiers et écrites en Lua, côté client dans
+//! le jeu en Mode Multiplayer, côté serveur dans `macca-server`. Elle ne sait rien du jeu, qui passe par le trait
+//! [`Host`]. Pour le jeu : [`start_multiplayer`], [`tick_client`] à chaque image, [`command`] et [`stop`].
+
+pub mod client;
+pub mod console;
+pub mod layer;
+pub mod rights;
+pub mod bans;
+pub mod hash;
+pub mod clock;
+pub mod host;
+pub mod json;
+pub mod kvp;
+pub mod manifest;
+pub mod models;
+mod engine;
+pub mod msgpack;
+pub mod natives;
+pub mod settings;
+pub mod resmon;
+pub mod scriptings;
+pub mod server;
+pub mod output;
+pub mod source;
+pub mod sync;
+pub mod frame;
+pub mod transport;
+pub mod time;
+pub mod keyboard;
+pub mod world;
+pub mod value;
+
+use std::sync::{Arc, OnceLock};
+
+pub use layer::Layer;
+pub use host::{NativeBlock, ModelState, Host, LocalPlayer, ResourcePage};
+pub use engine::Side;
+pub use settings::Settings;
+pub use resmon::ResmonLine;
+pub use value::ScriptValue;
+
+/// La couche de la partie.
+static LAYER: OnceLock<Layer> = OnceLock::new();
+
+/// Lance la couche du Mode Multiplayer, avec les ressources reçues du serveur (`catalog`) et le transport qui y mène ;
+/// le client naîtra au premier [`tick_client`]. Une seule fois : faux si la couche l'était déjà.
+pub fn start_multiplayer(
+    settings: Settings,
+    host: Arc<dyn Host>,
+    catalog: Arc<scriptings::Catalog>,
+    transport: Box<dyn transport::Transport>,
+) -> bool {
+    let mut done = false;
+    LAYER.get_or_init(|| {
+        done = true;
+        console::at_input(command);
+        Layer::multiplayer(settings, host, catalog, transport)
+    });
+    done
+}
+
+/// Le tick du client : une fois par image, sur le fil du jeu. Sans couche lancée : rien.
+pub fn tick_client() {
+    if let Some(c) = LAYER.get() {
+        c.tick_client();
+    }
+}
+
+/// L'horloge commune du client (le jeu en date ses poses). Sans client né : `None`.
+pub fn server_clock() -> Option<time::ServerClock> {
+    LAYER.get().and_then(Layer::server_clock)
+}
+
+/// La valeur d'une convar vue par le client (les `setr` du serveur), sur le fil du client. Sans couche : `None`.
+pub fn convar_client(name: &str) -> Option<String> {
+    LAYER.get().and_then(|c| c.convar_client(name))
+}
+
+/// Une ligne de commande, comme tapée dans la console F8. De n'importe quel fil.
+pub fn command(text: &str) {
+    if let Some(c) = LAYER.get() {
+        c.command(text);
+    }
+}
+
+/// Déclenche un événement local côté client au prochain tick. De n'importe quel fil.
+pub fn client_event(name: &str, arguments: Vec<ScriptValue>) {
+    if let Some(c) = LAYER.get() {
+        c.client_event(name, arguments);
+    }
+}
+
+/// Une touche du clavier (code Windows, avec son côté pour Maj, Ctrl et Alt) enfoncée ou relâchée dans la fenêtre du
+/// jeu, quand ni nos menus ni une page web ne la prennent. De n'importe quel fil.
+pub fn key(vk: u16, pressed: bool) {
+    if let Some(c) = LAYER.get() {
+        c.key(vk, pressed);
+    }
+}
+
+/// Un rappel de la page web d'une ressource (`fetch("https://<resource>/<name>", { method: "POST", body })`), remis à
+/// ses gestionnaires au prochain tick ; la réponse repart par [`Host::page_response`]. De n'importe quel fil.
+pub fn page_callback(id: u64, resource: &str, name: &str, body: &[u8]) {
+    if let Some(c) = LAYER.get() {
+        c.page_callback(id, resource, name, body);
+    }
+}
+
+/// Le temps et l'état de chaque ressource, des deux côtés (pour le menu admin). De n'importe quel fil.
+pub fn resmon() -> Vec<ResmonLine> {
+    LAYER.get().map(Layer::resmon).unwrap_or_default()
+}
+
+/// Le tableau de `resmon`, pour le panneau en direct de la console F8 (`resmon 1`). De n'importe quel fil.
+pub fn text_resmon() -> Vec<String> {
+    resmon::array(&resmon())
+}
+
+/// Les mots que la console F8 complète par Tab : les commandes, puis les ressources du dossier. De n'importe quel fil.
+pub fn completions() -> (Vec<String>, Vec<String>) {
+    LAYER.get().map(Layer::completions).unwrap_or_default()
+}
+
+pub fn stop_client() -> bool {
+    LAYER.get().is_some_and(Layer::stop_client)
+}
+
+/// La fin de la partie : à appeler depuis le fil du jeu pour que les ressources du client s'arrêtent aussi.
+pub fn stop() {
+    if let Some(c) = LAYER.get() {
+        c.stop();
+    }
+}
+
+#[cfg(test)]
+mod tests;

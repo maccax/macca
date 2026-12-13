@@ -1,0 +1,25 @@
+---
+name: Unnamed_14552
+kind: native
+category: VOLUME
+status: experimental
+confidence: probable
+---
+
+# Unnamed_14552
+
+Resolves a volume and builds a work request associated with it.
+
+```lua
+Unnamed_14552(volume: integer): void
+```
+
+## Parameters
+
+- `volume` (integer): 32-bit integer. Its domain is unconfirmed.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14552` is a placeholder. An idea? Open an issue.

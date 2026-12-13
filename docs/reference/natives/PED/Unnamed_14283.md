@@ -1,0 +1,26 @@
+---
+name: Unnamed_14283
+kind: native
+category: PED
+status: experimental
+confidence: strong
+---
+
+# Unnamed_14283
+
+Sets a ped component’s three-level option. Values below 0 become 0 and values above 2 become 2.
+
+```lua
+Unnamed_14283(ped: Ped, level: integer): void
+```
+
+## Parameters
+
+- `ped` (Ped): Current ped handle.
+- `level` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 2, 1.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14283` is a placeholder. An idea? Open an issue.

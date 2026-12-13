@@ -1,0 +1,38 @@
+# Macca Games (9/12/2026) : les bancs de mesure du programme serveur. Un outil des développeurs, qui ne part jamais
+# avec le serveur :
+#
+# - `resources` : le serveur assemblé dans le processus du banc comme le fait `lancement.rs`, avec N ressources
+#   synthétiques, chaque battement du fil des scripts chronométré ;
+# - `program` : le vrai `macca-server.exe`, lancé et conduit par sa console (démarrage, mémoire, processeur,
+#   `restart`, `resmon`, arrêt) ;
+# - `network` : la charge de robots (100, 1 000, 5 000 joueurs sans jeu) sur un transport : en mémoire aujourd'hui,
+#   le vrai réseau à brancher sur le même banc (`reseau.rs`, `Branchement`) ;
+# - `luau` : les briques du moteur des scripts, une ressource à la fois (un état neuf, le prélude, un gestionnaire),
+#   pour chiffrer des gains possibles dans la couche sans y toucher ;
+# - `sync` : la synchronisation des entités sous une charge de robots qui marchent (son battement, ses octets).
+#
+# Le mode d'emploi est en tête de `src/main.rs`.
+[package]
+name = "macca-bench"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license-file = "../../../LICENSE.md"
+publish = false
+
+[[bin]]
+name = "macca-bench"
+path = "src/main.rs"
+
+[dependencies]
+# Le côté serveur des ressources, le même que celui du programme serveur.
+macca-resources = { path = "../../../crates/macca-resources" }
+# Le moteur des scripts seul, pour le banc `luau` : la version et les fonctions de la couche (rien de plus au
+# Cargo.lock).
+mlua = { version = "0.12.3", features = ["luau-jit"] }
+# Le banc `sync` : la synchronisation des entités et le format figé des poses (rien de plus au Cargo.lock).
+macca-world = { path = "../macca-world" }
+macca-sync = { path = "../../../crates/macca-sync" }
+
+[lints]
+workspace = true

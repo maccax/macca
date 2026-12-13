@@ -1,0 +1,30 @@
+---
+name: TaskVehicleTempAction
+kind: native
+category: TASK
+status: experimental
+confidence: strong
+---
+
+# TaskVehicleTempAction
+
+Makes the driver perform a temporary driving action.
+
+```lua
+TaskVehicleTempAction(ped: Ped, vehicle: Vehicle, actionId: integer, durationMs: integer): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
+- `actionId` (integer): Numeric code selecting a driving manoeuvre. Observed values include 3, 33, 22, 34, 38.
+- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include 1000, 4000, 2000, 3000, 1200, 5500, 9500.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Action codes 3, 22, 33, 34 and 38 occur with timed manoeuvres. Their individual effects are unconfirmed.

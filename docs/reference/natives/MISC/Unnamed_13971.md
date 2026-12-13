@@ -1,0 +1,25 @@
+---
+name: Unnamed_13971
+kind: native
+category: MISC
+status: experimental
+confidence: probable
+---
+
+# Unnamed_13971
+
+Reads a scalar property after validating a registered entry and its component state.
+
+```lua
+Unnamed_13971(entryId: integer): number
+```
+
+## Parameters
+
+- `entryId` (integer): Identifier of the entry to release.
+
+## Returns
+
+Single-precision number. Its unit is unconfirmed.
+
+Nobody knows its real name yet: `Unnamed_13971` is a placeholder. An idea? Open an issue.

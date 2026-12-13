@@ -1,0 +1,31 @@
+---
+name: TaskVehicleDriveWander
+kind: native
+category: TASK
+status: experimental
+confidence: strong
+---
+
+# TaskVehicleDriveWander
+
+Assigns the driver a free-roaming driving task.
+
+```lua
+TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: uint32, driveOption: boolean): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
+- `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Common observed values include 16, 50, 90, 60, 100, 3.5, 10, 35.
+- `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Common observed values include 1065091, 1065095, 1071239, 1048707, 1065093, 1196179, 1064967, 38.
+- `driveOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. The driving style is a combination of flags. The last argument is a true/false switch. The speed unit and the switch’s effect are unconfirmed.

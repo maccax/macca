@@ -1,0 +1,27 @@
+---
+name: Unnamed_14903
+kind: native
+category: PLAYER
+status: experimental
+confidence: probable
+---
+
+# Unnamed_14903
+
+Uses the same player record to apply a second indexed operation.
+
+```lua
+Unnamed_14903(playerIndex: uint32, recordId: int64, selector: integer): void
+```
+
+## Parameters
+
+- `playerIndex` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `recordId` (int64): 64-bit value. Its interpretation is unconfirmed.
+- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14903` is a placeholder. An idea? Open an issue.

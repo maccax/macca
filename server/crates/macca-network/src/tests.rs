@@ -1,0 +1,694 @@
+//! Les essais du protocole, de l'intérieur : un client qui ne respecte pas les règles (versions, trames, sens) est
+//! refusé avec un code et une raison claires, sans que le serveur alloue sur la foi de ce qu'il annonce.
+
+use std::net::SocketAddr;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use macca_resources::transport::{Target, Message, Origin, Transport};
+use crate::stream;
+use crate::identity::{PublicKey, Identity, Checker};
+use crate::{ClientEndpoint, ServerEndpoint, Closing, Settings};
+use crate::player_identity::{PROOF_PREFIX, PlayerKey};
+
+fn identity() -> Identity {
+    Identity::from_bytes(&[42u8; 32]).unwrap()
+}
+
+fn server() -> ServerEndpoint {
+    ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), Settings::default()).unwrap()
+}
+
+/// Le message suivant du serveur, en l'attendant un peu.
+fn wait(s: &mut ServerEndpoint, delay: Duration) -> Option<(Origin, Message)> {
+    let start = Instant::now();
+    loop {
+        if let Some(m) = s.receive() {
+            return Some(m);
+        }
+        if start.elapsed() > delay {
+            return None;
+        }
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// Un client brut : la poignée de main TLS, puis ce que l'essai veut bien écrire.
+struct Raw {
+    runtime: tokio::runtime::Runtime,
+    point: quinn::Endpoint,
+}
+
+/// Une adresse IPv4 de ce PC qui n'est pas la boucle locale (celle de la carte réseau), si elle existe.
+fn local_non_loopback() -> Option<std::net::IpAddr> {
+    let probe = std::net::UdpSocket::bind("0.0.0.0:0").ok()?;
+    probe.connect("192.0.2.1:9").ok()?;
+    let ip = probe.local_addr().ok()?.ip();
+    (!ip.is_loopback() && !ip.is_unspecified()).then_some(ip)
+}
+
+impl Raw {
+    /// Un client lié à cette adresse de ce PC.
+    fn new_on(ip: std::net::IpAddr) -> Raw {
+        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+        let point = {
+            let _in = runtime.enter();
+            quinn::Endpoint::client(SocketAddr::new(ip, 0)).unwrap()
+        };
+        Raw { runtime, point }
+    }
+
+    fn new() -> Raw {
+        let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+        let point = {
+            let _in = runtime.enter();
+            quinn::Endpoint::client("127.0.0.1:0".parse().unwrap()).unwrap()
+        };
+        Raw { runtime, point }
+    }
+
+    fn connect(&self, address: SocketAddr, key: PublicKey) -> quinn::Connection {
+        let checker = Arc::new(Checker::new(key.pinned()));
+        let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.config_tls().unwrap()).unwrap();
+        let config = quinn::ClientConfig::new(Arc::new(quic));
+        self.runtime.block_on(async { self.point.connect_with(config, address, crate::TLS_NAME).unwrap().await.unwrap() })
+    }
+
+    /// La poignée de main de Macca, puis le flux des scripts ouvert.
+    fn admitted(&self, address: SocketAddr, key: PublicKey) -> (quinn::Connection, quinn::SendStream, u32) {
+        let c = self.connect(address, key);
+        self.runtime.block_on(async {
+            let (mut send, mut reception) = c.open_bi().await.unwrap();
+            send.write_all(&stream::bonjour()).await.unwrap();
+            let mut buffer = Vec::new();
+            stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await.unwrap();
+            let player = stream::read_welcome(&buffer).unwrap().player;
+            let (mut scripts, _) = c.open_bi().await.unwrap();
+            scripts.write_all(&[stream::SCRIPTS_STREAM]).await.unwrap();
+            // (Le flux de contrôle reste ouvert : il est lâché avec la connexion.)
+            std::mem::forget(send);
+            std::mem::forget(reception);
+            (c.clone(), scripts, player)
+        })
+    }
+
+    /// La poignée de main d'un joueur neuf, rien de plus : sa connexion et son accueil (son
+    /// numéro et son jeton de reprise).
+    fn welcomed(&self, address: SocketAddr, key: PublicKey) -> (quinn::Connection, stream::Welcome) {
+        let c = self.connect(address, key);
+        self.runtime.block_on(async {
+            let (mut send, mut reception) = c.open_bi().await.unwrap();
+            send.write_all(&stream::bonjour()).await.unwrap();
+            let mut buffer = Vec::new();
+            stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await.unwrap();
+            let welcome = stream::read_welcome(&buffer).unwrap();
+            let (mut scripts, _) = c.open_bi().await.unwrap();
+            scripts.write_all(&[stream::SCRIPTS_STREAM]).await.unwrap();
+            std::mem::forget(send);
+            std::mem::forget(reception);
+            std::mem::forget(scripts);
+            (c.clone(), welcome)
+        })
+    }
+
+    /// Une demande de reprise pour ce joueur, avec ce jeton, par une nouvelle connexion : la connexion et la réponse,
+    /// ou sa fermeture (code et raison). `confirm` : le joueur accuse ensuite, comme le vrai joueur.
+    fn resume(
+        &self,
+        address: SocketAddr,
+        key: PublicKey,
+        player: u32,
+        token: &crate::sequence::Token,
+        confirm: bool,
+    ) -> Result<(quinn::Connection, stream::AcceptedResume), (Option<Closing>, String)> {
+        let c = self.connect(address, key);
+        let request = stream::Resume { player, token: token.clone(), received_count: 0, content: 0 };
+        self.runtime.block_on(async {
+            let (mut send, mut reception) = c.open_bi().await.unwrap();
+            send.write_all(&stream::bonjour_with(stream::RESUME_OPTION)).await.unwrap();
+            send.write_all(&stream::resume(&request)).await.unwrap();
+            let mut scripts = c.open_bi().await.ok().map(|(s, _)| s);
+            if let Some(s) = scripts.as_mut() {
+                let _ = s.write_all(&[stream::SCRIPTS_STREAM]).await;
+            }
+            let mut buffer = Vec::new();
+            let read = tokio::time::timeout(Duration::from_secs(5), stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE)).await;
+            std::mem::forget(send);
+            match read {
+                Ok(Ok(())) => {
+                    if confirm && let Some(s) = scripts.as_mut() {
+                        s.write_all(&stream::ack(0)).await.unwrap();
+                    }
+                    std::mem::forget(scripts);
+                    // (La connexion reprise reste ouverte : la lâcher la fermerait, et la session avec.)
+                    std::mem::forget(c.clone());
+                    Ok((c, stream::read_resume_accepted(&buffer).unwrap()))
+                }
+                _ => {
+                    let error = tokio::time::timeout(Duration::from_secs(5), c.closed()).await.unwrap();
+                    Err(stream::reason_of(&error))
+                }
+            }
+        })
+    }
+
+    fn write(&self, scripts_stream: &mut quinn::SendStream, bytes: &[u8]) {
+        self.runtime.block_on(async { scripts_stream.write_all(bytes).await.unwrap() });
+    }
+
+    /// Comment la connexion s'est fermée : son code et sa raison.
+    fn closing(&self, c: &quinn::Connection) -> (Option<Closing>, String) {
+        let error = self.runtime.block_on(async { tokio::time::timeout(Duration::from_secs(5), c.closed()).await.unwrap() });
+        stream::reason_of(&error)
+    }
+}
+
+fn wrap_frame(frame: &[u8]) -> Vec<u8> {
+    let mut v = (frame.len() as u32).to_le_bytes().to_vec();
+    v.extend_from_slice(frame);
+    v
+}
+
+#[test]
+fn from_versions_different_are_refused_with_message_plain() {
+    let s = server();
+    // Un joueur d'un protocole plus ancien est refusé avec le message des versions.
+    let current = format!("protocol {}", crate::PROTOCOL);
+    let e = ClientEndpoint::connect_with(s.address(), s.public_key().pinned(), Settings::default(), stream::hello_from(1, 1, 0))
+        .err()
+        .unwrap();
+    assert!(e.contains("version mismatch") && e.contains("protocol 1") && e.contains(&current), "{e}");
+    for old in [2, 3] {
+        let bonjour = stream::hello_from(old, 1, 0);
+        let e = ClientEndpoint::connect_with(s.address(), s.public_key().pinned(), Settings::default(), bonjour)
+            .err()
+            .unwrap();
+        assert!(e.contains("version mismatch") && e.contains(&format!("protocol {old}")), "{e}");
+    }
+    let e = ClientEndpoint::connect_with(s.address(), s.public_key().pinned(), Settings::default(), stream::hello_from(3, 9, 0))
+        .err()
+        .unwrap();
+    assert!(e.contains("frames v9"), "{e}");
+}
+
+/// Le serveur jette et compte, garde une file bornée, et la connexion reste ouverte.
+#[test]
+fn datagram_flood_fills_nothing() {
+    let s = server();
+    let lane = s.fast_lane();
+    let raw = Raw::new();
+    let (c, _scripts, player) = raw.admitted(s.address(), s.public_key());
+    let mut datagram = vec![crate::fast_lane::KIND_BATCH];
+    datagram.resize(1 + 1_000, 0);
+    let start = Instant::now();
+    for _ in 0..3_000 {
+        let _ = c.send_datagram(datagram.clone().into());
+    }
+    for _ in 0..50 {
+        let _ = c.send_datagram(vec![9u8, 1, 2, 3].into());
+    }
+    std::thread::sleep(Duration::from_millis(500));
+    let consumed = std::iter::from_fn(|| lane.receive()).count();
+    let stats_of = |s: &ServerEndpoint| s.monitor().measures().into_iter().find(|m| m.player == player).unwrap().fast_lane;
+    let m = stats_of(&s);
+    println!("inondation de 3 000 lots en {:?} : {consumed} rendus au relais ; {m:?}", start.elapsed());
+    assert!(consumed <= crate::fast_lane::SERVER_QUEUE, "{consumed}");
+    assert!(m.batches_received <= 40, "au plus une demi-seconde de budget, puis le débit : {m:?}");
+    assert!(m.dropped_flood > 500, "{m:?}");
+    assert!(m.dropped_malformed >= 1, "{m:?}");
+    assert!(c.close_reason().is_none() && s.monitor().players().contains(&player), "la connexion reste ouverte");
+    // L'inondation passée, un lot passe.
+    std::thread::sleep(Duration::from_millis(600));
+    c.send_datagram(datagram.clone().into()).unwrap();
+    let start = Instant::now();
+    loop {
+        if let Some((j, batch)) = lane.receive() {
+            assert_eq!((j, batch.len()), (player, 1_000));
+            break;
+        }
+        assert!(start.elapsed() < Duration::from_secs(5), "le batch d'après l'inondation n'arrive pas");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+/// Tous refusés avec la même raison, comme un numéro inconnu ; le bon jeton reprend la session, et une reprise
+/// abandonnée avant tout envoi garde le jeton présenté.
+#[test]
+fn wrong_other_player_or_stale_token_is_refused() {
+    let r = Settings {
+        inactivity_delay: Duration::from_secs(1),
+        heartbeat: Duration::from_millis(250),
+        resume_delay: Duration::from_secs(2),
+        ..Settings::default()
+    };
+    let mut s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), r).unwrap();
+    let (address, key) = (s.address(), s.public_key());
+    let raw = Raw::new();
+    let (_a, a) = raw.welcomed(address, key);
+    let relay = crate::simulator::Relay::launch(address, crate::simulator::Profile::PERFECT, crate::simulator::Profile::PERFECT, 5).unwrap();
+    let (_b, b) = raw.welcomed(relay.address(), key);
+    assert_ne!(a.token, b.token);
+    assert_eq!(a.ms_delay, 2000, "l'accueil donne le délai de la session");
+    let refusal = (Some(Closing::Resume), "the session cannot be resumed".to_owned());
+    // Un jeton tiré au hasard, pour le joueur A.
+    let wrong = crate::sequence::Token::draw().unwrap();
+    assert_eq!(raw.resume(address, key, a.player, &wrong, true).unwrap_err(), refusal);
+    // Le jeton de A, présenté pour B.
+    assert_eq!(raw.resume(address, key, b.player, &a.token, true).unwrap_err(), refusal);
+    // Un numéro qu'aucun joueur n'a.
+    assert_eq!(raw.resume(address, key, 999, &a.token, true).unwrap_err(), refusal);
+    // Le bon jeton du bon joueur : la session reprend, avec un nouveau jeton ; le joueur envoie quelque chose par la
+    // nouvelle connexion : l'ancien jeton ne sert plus.
+    let (_c1, accepted) = raw.resume(address, key, a.player, &a.token, true).unwrap();
+    assert_eq!(accepted.player, a.player);
+    assert_ne!(accepted.token, a.token);
+    std::thread::sleep(Duration::from_millis(300));
+    assert_eq!(raw.resume(address, key, a.player, &a.token, true).unwrap_err(), refusal, "un jeton déjà servi");
+    // Une reprise dont la réponse se perd : le joueur n'envoie rien par la nouvelle connexion et l'abandonne (le code de
+    // la reprise) ; la session l'attend toujours, et le jeton qu'il a présenté sert encore.
+    let (c2, _lost) = raw.resume(address, key, a.player, &accepted.token, false).unwrap();
+    c2.close(quinn::VarInt::from_u32(Closing::Resume.code()), b"resume attempt abandoned");
+    std::thread::sleep(Duration::from_millis(300));
+    let (_c3, still) = raw.resume(address, key, a.player, &accepted.token, true).unwrap();
+    assert_eq!(still.player, a.player);
+    // B perd sa connexion et ne revient pas : au bout du délai, son départ ; son jeton ne sert plus.
+    relay.cut(true);
+    let start = Instant::now();
+    loop {
+        if let Some((Origin::Player(j), Message::Departure { reason })) = s.receive() {
+            assert_eq!((j, reason.as_str()), (b.player, "connection timed out"));
+            break;
+        }
+        assert!(start.elapsed() < Duration::from_secs(10), "pas de départ de B");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(start.elapsed() >= Duration::from_secs(2), "le départ attend la fin du délai ({:?})", start.elapsed());
+    assert_eq!(raw.resume(address, key, b.player, &b.token, true).unwrap_err(), refusal, "une session finie");
+}
+
+#[test]
+fn first_stream_is_not_control_is_refused() {
+    let s = server();
+    let raw = Raw::new();
+    let c = raw.connect(s.address(), s.public_key());
+    raw.runtime.block_on(async {
+        let (mut send, _reception) = c.open_bi().await.unwrap();
+        send.write_all(&[stream::SCRIPTS_STREAM, 0, 0]).await.unwrap();
+    });
+    let (closing, reason) = raw.closing(&c);
+    assert_eq!(closing, Some(Closing::Protocol), "{reason}");
+}
+
+#[test]
+fn frame_bad_formed_or_in_bad_direction_resends_player() {
+    let mut s = server();
+    let raw = Raw::new();
+    // Une trame refusée par le décodeur : le joueur part, avec la raison.
+    for (frame, expected) in [
+        (vec![1u8, 8, 0xff], "frame refused"),
+        // Un accueil envoyé par un joueur : un genre qui ne va pas dans ce sens.
+        (vec![1u8, 6, 1], "frame refused"),
+        // Une version inconnue.
+        (vec![7u8, 9, 0], "frame refused"),
+    ] {
+        let (c, mut scripts, player) = raw.admitted(s.address(), s.public_key());
+        raw.write(&mut scripts, &wrap_frame(&frame));
+        let (closing, reason) = raw.closing(&c);
+        assert_eq!(closing, Some(Closing::Protocol), "{reason}");
+        assert!(reason.contains(expected), "{reason}");
+        match wait(&mut s, Duration::from_secs(5)) {
+            Some((Origin::Player(j), Message::Departure { reason })) => {
+                assert_eq!(j, player);
+                assert!(reason.starts_with("protocol error"), "{reason}");
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+}
+
+#[test]
+fn huge_length_is_refused_without_allocate() {
+    let mut s = server();
+    let raw = Raw::new();
+    let (c, mut scripts, _) = raw.admitted(s.address(), s.public_key());
+    // 4 Gio annoncés, quelques octets envoyés : refusé sur la longueur, avant tout.
+    raw.write(&mut scripts, &[0xff, 0xff, 0xff, 0xff, 1, 2, 3]);
+    let (closing, reason) = raw.closing(&c);
+    assert_eq!(closing, Some(Closing::Protocol), "{reason}");
+    assert!(reason.contains("4294967295"), "{reason}");
+    assert!(matches!(wait(&mut s, Duration::from_secs(5)), Some((_, Message::Departure { .. }))));
+}
+
+#[test]
+fn identifiers_come_connection_and_numbers_return_not() {
+    let mut s = server();
+    let mut seen = Vec::new();
+    for round in 0..3 {
+        let mut c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
+        let wrong = vec!["license:quelqu-un-d-autre".to_owned()];
+        c.send(Target::Server, Message::Arrival { name: format!("J{round}"), identifiers: wrong }).unwrap();
+        match wait(&mut s, Duration::from_secs(5)) {
+            Some((Origin::Player(j), Message::Arrival { name, identifiers })) => {
+                assert_eq!(name, format!("J{round}"));
+                assert_eq!(identifiers, ["ip:127.0.0.1"]);
+                seen.push(j);
+            }
+            other => panic!("{other:?}"),
+        }
+        drop(c);
+        // Le départ, dit par le joueur qui quitte.
+        match wait(&mut s, Duration::from_secs(5)) {
+            Some((Origin::Player(_), Message::Departure { reason })) => assert_eq!(reason, "Exiting"),
+            other => panic!("{other:?}"),
+        }
+    }
+    assert_eq!(seen, [1, 2, 3]);
+}
+
+/// Le joueur qui joint sa preuve reçoit son identifiant Macca après l'IP ; le serveur le garde dans ses mesures.
+#[test]
+fn a_proof_gives_the_verified_identifier() {
+    let mut s = server();
+    let key = PlayerKey::from_seed(&[3; 32]);
+    let mut c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
+    let proof = c.identity_proof(&key).expect("l'export de clé de TLS");
+    let declared = vec!["license:declared".to_owned(), proof];
+    c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: declared }).unwrap();
+    match wait(&mut s, Duration::from_secs(5)) {
+        Some((Origin::Player(j), Message::Arrival { identifiers, .. })) => {
+            assert_eq!(identifiers, ["ip:127.0.0.1".to_owned(), key.identifier()]);
+            let m = s.monitor().measures().into_iter().find(|m| m.player == j).unwrap();
+            assert_eq!(m.identity, Some(key.identifier()));
+        }
+        other => panic!("{other:?}"),
+    }
+}
+
+/// Un message d'arrivée répété reprend les identifiants du premier, sans revérifier sa preuve.
+#[test]
+fn a_repeated_arrival_keeps_the_first_identifiers() {
+    let mut s = server();
+    let key = PlayerKey::from_seed(&[5; 32]);
+    let mut c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
+    let proof = c.identity_proof(&key).unwrap();
+    c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: vec![proof] }).unwrap();
+    c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: Vec::new() }).unwrap();
+    for _ in 0..2 {
+        match wait(&mut s, Duration::from_secs(5)) {
+            Some((Origin::Player(_), Message::Arrival { identifiers, .. })) => {
+                assert_eq!(identifiers, ["ip:127.0.0.1".to_owned(), key.identifier()]);
+            }
+            other => panic!("{other:?}"),
+        }
+    }
+}
+
+/// Une preuve faite pour une autre connexion, fausse ou illisible ne donne que l'IP, et le joueur entre quand même.
+#[test]
+fn a_wrong_proof_leaves_the_ip_alone() {
+    let mut s = server();
+    let key = PlayerKey::from_seed(&[4; 32]);
+    let first = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
+    let elsewhere = first.identity_proof(&key).unwrap();
+    let forged = key.proof(s.public_key().bytes(), &[0; 32]);
+    for (round, proof) in [elsewhere, forged, format!("{PROOF_PREFIX}abc")].into_iter().enumerate() {
+        let mut c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
+        c.send(Target::Server, Message::Arrival { name: format!("J{round}"), identifiers: vec![proof] }).unwrap();
+        match wait(&mut s, Duration::from_secs(5)) {
+            Some((Origin::Player(j), Message::Arrival { name, identifiers })) => {
+                assert_eq!(name, format!("J{round}"));
+                assert_eq!(identifiers, ["ip:127.0.0.1"]);
+                let m = s.monitor().measures().into_iter().find(|m| m.player == j).unwrap();
+                assert_eq!(m.identity, None);
+            }
+            other => panic!("{other:?}"),
+        }
+        drop(c);
+        match wait(&mut s, Duration::from_secs(5)) {
+            Some((Origin::Player(_), Message::Departure { reason })) => assert_eq!(reason, "Exiting"),
+            other => panic!("{other:?}"),
+        }
+    }
+    drop(first);
+}
+
+#[test]
+fn key_private_sort_never() {
+    // Ni le journal ni Debug ne la montrent : seule la clé publique s'affiche.
+    let i = identity();
+    let text = format!("{i:?}");
+    assert!(text.contains(&i.public_key().to_string()));
+    assert!(!text.contains(&"2a".repeat(8)), "{text}");
+    // La fermeture d'un serveur ne laisse pas de connexion ouverte.
+    let mut s = server();
+    let c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
+    let monitor = c.monitor();
+    s.close();
+    let start = Instant::now();
+    while monitor.closing().is_none() && start.elapsed() < Duration::from_secs(5) {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(monitor.closing().map(|f| f.0), Some(Some(Closing::Stop)));
+}
+
+// -----------------------------------------------------------------------------------------------------------------
+// le code des ressources, de l'intérieur.
+
+/// Les ressources d'un serveur d'essai du contenu : une ressource avec un script client, un script serveur et un
+/// fichier.
+fn content_folder(data: &std::path::Path) {
+    let write = |path: &str, text: &str| {
+        let p = data.join(path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, text).unwrap();
+    };
+    write(
+        "resources/sp-a/fxmanifest.lua",
+        "fx_version 'cerulean'\nclient_script 'cl.lua'\nserver_script 'sv.lua'\nfiles { 'prix.json' }\n",
+    );
+    write("resources/sp-a/cl.lua", "print('client')\n");
+    write("resources/sp-a/sv.lua", "local s = 'SECRET-SERVEUR'\n");
+    write("resources/sp-a/prix.json", "{\"pain\":2}");
+}
+
+/// Un serveur qui sert le contenu de `data` (sans couche des scripts : la ressource est dite démarrée à la main).
+fn content_server(data: &std::path::Path) -> (ServerEndpoint, Arc<crate::ServerContent>) {
+    let catalog = Arc::new(macca_resources::scriptings::Catalog::read(data));
+    let key = macca_content::ServerKey::from_seed(&[42; 32]);
+    let shipping = macca_content::Shipping::new(key, &data.join("cache"), macca_content::SendSettings::default());
+    let content = crate::ServerContent::launch(Arc::new(shipping), catalog).unwrap();
+    content.started("sp-a");
+    content.finished_startup();
+    let endpoint = ServerEndpoint::listen_with("127.0.0.1:0".parse().unwrap(), &identity(), Settings::default(), Some(content.clone()))
+        .unwrap();
+    (endpoint, content)
+}
+
+/// Le mauvais réseau des essais : 300 à 500 ms d'aller-retour, 5 % de pertes et 2 % de désordre dans chaque sens.
+fn network_bad() -> crate::simulator::Profile {
+    crate::simulator::Profile::half(Duration::from_millis(300), Duration::from_millis(500), 0.05, 0.02)
+}
+
+/// L'adresse où se connecter : le serveur, ou un relais de mauvais réseau devant lui (gardé en vie par `relay`).
+fn route(server: SocketAddr, bad: bool, relay: &mut Vec<crate::simulator::Relay>) -> SocketAddr {
+    if !bad {
+        return server;
+    }
+    let r = crate::simulator::Relay::launch(server, network_bad(), network_bad(), 11).unwrap();
+    let a = r.address();
+    relay.push(r);
+    a
+}
+
+#[test]
+fn request_outside_manifest_or_file_server_is_refused() {
+    request_outside_manifest(false);
+}
+
+#[test]
+fn request_outside_manifest_is_refused_through_bad_network() {
+    request_outside_manifest(true);
+}
+
+fn request_outside_manifest(bad: bool) {
+    let d = tempfile::tempdir().unwrap();
+    content_folder(d.path());
+    let (s, _content) = content_server(d.path());
+    let mut relay = Vec::new();
+    let raw = Raw::new();
+    let c = raw.connect(route(s.address(), bad, &mut relay), s.public_key());
+    raw.runtime.block_on(async {
+        let (mut send, mut control) = c.open_bi().await.unwrap();
+        send.write_all(&stream::bonjour_with(stream::CONTENT_OPTION)).await.unwrap();
+        let mut buffer = Vec::new();
+        stream::read(&mut control, &mut buffer, stream::MAX_HANDLE).await.unwrap();
+        stream::read_welcome(&buffer).unwrap();
+        let (mut scripts, _) = c.open_bi().await.unwrap();
+        scripts.write_all(&[stream::SCRIPTS_STREAM]).await.unwrap();
+        let (mut requests, mut responses) = c.open_bi().await.unwrap();
+        requests.write_all(&[stream::FILES_STREAM]).await.unwrap();
+        // Le contenu remis : le manifeste signé, vérifié contre la clé du serveur.
+        stream::read(&mut control, &mut buffer, stream::MAX_CONTROL).await.unwrap();
+        let (manifest, _keyring) = stream::read_content(&buffer).unwrap();
+        let reserve = macca_content::Reserve::open(d.path(), macca_content::Limits::default());
+        let m = reserve.verify(manifest, s.public_key().bytes()).unwrap();
+        let paths: Vec<&str> = m.resources[0].files.iter().map(|f| f.path.as_str()).collect();
+        assert_eq!(paths, ["fxmanifest.lua", "cl.lua", "prix.json"]);
+        let mut response = async |e: [u8; 32]| {
+            requests.write_all(&e).await.unwrap();
+            let mut header = [0u8; stream::OBJECT_HEADER];
+            responses.read_exact(&mut header).await.unwrap();
+            let (status, hash, size) = stream::read_header_object(&header);
+            assert_eq!(hash, e);
+            let mut object = vec![0u8; size as usize];
+            responses.read_exact(&mut object).await.unwrap();
+            (status, object)
+        };
+        // Une empreinte au hasard, puis celle du code du script serveur (ou de son fichier entier) : refusées.
+        assert_eq!(response([7; 32]).await, (stream::OBJECT_OUTSIDE_MANIFEST, Vec::new()));
+        let server = std::fs::read(d.path().join("resources/sp-a/sv.lua")).unwrap();
+        assert_eq!(response(macca_content::Hash::of(&server).0).await, (stream::OBJECT_OUTSIDE_MANIFEST, Vec::new()));
+        // Une empreinte du manifeste : servie, et c'est bien l'objet.
+        let e = m.resources[0].files[1].hash;
+        let (status, object) = response(e.0).await;
+        assert_eq!(status, stream::SENT_OBJECT);
+        assert_eq!(macca_content::Hash::of(&object), e);
+        assert!(!object.windows(14).any(|w| w == b"SECRET-SERVEUR"));
+    });
+    let m = s.monitor().measures();
+    assert_eq!((m[0].objects, m[0].refuses_objects, m[0].manifests), (1, 2, 1), "{m:?}");
+}
+
+#[test]
+fn server_without_content_refuse_player_request() {
+    let s = server();
+    let d = tempfile::tempdir().unwrap();
+    let reserve = macca_content::Reserve::open(d.path(), macca_content::Limits::default());
+    let e = ClientEndpoint::connect_with_reserve(s.address(), s.public_key().pinned(), Settings::default(), reserve)
+        .err()
+        .unwrap();
+    assert!(e.contains("does not send resources"), "{e}");
+}
+
+/// Un faux serveur, avec pourtant la bonne clé : le joueur ne garde pas l'objet, et la connexion se ferme.
+#[test]
+fn altered_object_from_server_is_refused_by_player() {
+    altered_object_from_server(false);
+}
+
+#[test]
+fn altered_object_is_refuse_through_bad_network() {
+    altered_object_from_server(true);
+}
+
+fn altered_object_from_server(bad: bool) {
+    let d = tempfile::tempdir().unwrap();
+    let data = d.path().join("data");
+    content_folder(&data);
+    let catalog = macca_resources::scriptings::Catalog::read(&data);
+    let key = macca_content::ServerKey::from_seed(&[42; 32]);
+    let shipping = macca_content::Shipping::new(key, &data.join("cache"), macca_content::SendSettings::default());
+    let prep = Arc::new(shipping.prepare(&catalog, &["sp-a".to_owned()]).unwrap());
+    // Le faux serveur : la bonne identité, la poignée de main de Macca, le vrai manifeste, puis des objets altérés.
+    let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
+    let quic = quinn::crypto::rustls::QuicServerConfig::try_from(identity().config_tls().unwrap()).unwrap();
+    let mut config = quinn::ServerConfig::with_crypto(Arc::new(quic));
+    config.transport_config(Arc::new(crate::server::transport(&Settings::default(), 3).unwrap()));
+    let point = {
+        let _in = runtime.enter();
+        quinn::Endpoint::server(config, "127.0.0.1:0".parse().unwrap()).unwrap()
+    };
+    let address = point.local_addr().unwrap();
+    let p = prep.clone();
+    runtime.spawn(async move {
+        let c = point.accept().await.unwrap().await.unwrap();
+        let (mut send, mut control) = c.accept_bi().await.unwrap();
+        stream::read_kind(&mut control).await.unwrap();
+        let mut buffer = Vec::new();
+        stream::read(&mut control, &mut buffer, stream::MAX_HANDLE).await.unwrap();
+        send.write_all(&stream::welcome(1, &crate::sequence::Token::from_bytes(&[1; 32]), 30_000)).await.unwrap();
+        let (_scripts, mut read) = c.accept_bi().await.unwrap();
+        stream::read_kind(&mut read).await.unwrap();
+        let (mut files, mut requests) = c.accept_bi().await.unwrap();
+        stream::read_kind(&mut requests).await.unwrap();
+        send.write_all(&stream::content_frame(&p.manifest, &p.keyring())).await.unwrap();
+        let mut e = [0u8; 32];
+        while requests.read_exact(&mut e).await.is_ok() {
+            let mut object = p.object(&macca_content::Hash(e)).unwrap().unwrap();
+            let last = object.len() - 1;
+            object[last] ^= 1;
+            let _ = files.write_all(&stream::object_header(stream::SENT_OBJECT, &e, object.len() as u64)).await;
+            let _ = files.write_all(&object).await;
+        }
+        let _ = c.closed().await;
+        drop(point);
+    });
+    let reserve = macca_content::Reserve::open(&d.path().join("reserve"), macca_content::Limits::default());
+    let mut relay = Vec::new();
+    let to = route(address, bad, &mut relay);
+    let e = ClientEndpoint::connect_with_reserve(to, identity().public_key().pinned(), Settings::default(), reserve)
+        .err()
+        .unwrap();
+    assert!(e.contains("a file from the server was refused") && e.contains("altéré"), "{e}");
+    // Rien n'a été gardé dans la réserve.
+    fn files(d: &std::path::Path) -> usize {
+        std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| if e.path().is_dir() { files(&e.path()) } else { 1 }).sum()
+    }
+    assert_eq!(files(&d.path().join("reserve")), 0);
+}
+
+/// L'entrée du serveur (point 7) : sous une avalanche de poignées de main, l'adresse prouve d'abord qu'elle reçoit
+/// (le paquet « Retry » de QUIC) ; un vrai joueur entre quand même, d'un aller-retour de plus.
+#[test]
+fn an_address_proves_it_receives_under_load() {
+    let r = Settings { validate_above: 0, ..Settings::default() };
+    let s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), r).unwrap();
+    let raw = Raw::new();
+    let (_c, _scripts, player) = raw.admitted(s.address(), s.public_key());
+    assert!(player >= 1);
+}
+
+/// Trop de tentatives d'une même adresse : ignorées (rien n'est renvoyé) ; les autres adresses n'en pâtissent pas.
+#[test]
+fn too_many_attempts_from_one_address_are_ignored() {
+    let r = Settings { attempts_burst: 2, attempts_per_minute: 0, ..Settings::default() };
+    let s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), r).unwrap();
+    // Ce PC n'est jamais limité : une autre adresse de la boucle locale ne l'est pas non plus ; l'essai passe par une
+    // adresse qui n'est pas de la boucle, s'il y en a une.
+    let Some(other) = local_non_loopback() else { return };
+    let s_other = ServerEndpoint::listen(SocketAddr::new(other, 0), &identity(), Settings { attempts_burst: 2, attempts_per_minute: 0, ..Settings::default() }).unwrap();
+    drop(s);
+    let s = s_other;
+    let raw = Raw::new_on(other);
+    let _first = raw.connect(s.address(), s.public_key());
+    let _second = raw.connect(s.address(), s.public_key());
+    let checker = Arc::new(Checker::new(s.public_key().pinned()));
+    let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.config_tls().unwrap()).unwrap();
+    let config = quinn::ClientConfig::new(Arc::new(quic));
+    let third = raw.runtime.block_on(async {
+        let connecting = raw.point.connect_with(config, s.address(), crate::TLS_NAME).unwrap();
+        tokio::time::timeout(Duration::from_secs(2), connecting).await
+    });
+    assert!(third.is_err(), "la troisième tentative reste sans réponse");
+}
+
+/// Une IP bannie (point 7c) : renvoyée dès la poignée de main avec la raison du ban, avant toute place ; la sonde du
+/// lanceur répond toujours ; un ban échu ne refuse plus.
+#[test]
+fn a_banned_address_is_sent_away_at_the_handshake_with_the_reason() {
+    use macca_resources::transport::Transport;
+    let mut s = server();
+    let here: std::net::IpAddr = "127.0.0.1".parse().unwrap();
+    s.banned_addresses(vec![(here, 0, "You are banned from this server permanently: essai".to_owned())]);
+    let e = ClientEndpoint::connect_with(s.address(), s.public_key().pinned(), Settings::default(), stream::bonjour())
+        .err()
+        .unwrap();
+    assert!(e.contains("banned") && e.contains("essai"), "{e}");
+    let probing = crate::probe(s.address(), s.public_key().pinned(), Duration::from_secs(5)).unwrap();
+    assert_eq!(probing.players, 0, "la sonde répond, et le banni n'a pas pris de place");
+    // Échu en 1970 : il entre.
+    s.banned_addresses(vec![(here, 1, "old".to_owned())]);
+    assert!(
+        ClientEndpoint::connect_with(s.address(), s.public_key().pinned(), Settings::default(), stream::bonjour()).is_ok()
+    );
+}

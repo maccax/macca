@@ -1,0 +1,28 @@
+---
+name: ClearPedTasks
+kind: native
+category: TASK
+status: experimental
+confidence: strong
+---
+
+# ClearPedTasks
+
+Cancels the ped’s current tasks.
+
+```lua
+ClearPedTasks(ped: Ped, clearOption: boolean): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `clearOption` (boolean): Enables an additional cancellation path. The subset of behaviours affected is unconfirmed. Accepts true or false.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. The extra trailing zero sometimes supplied by callers is ignored. With the switch set, one additional cancellation path runs for states other than 3.

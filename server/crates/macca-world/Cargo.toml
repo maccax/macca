@@ -1,0 +1,18 @@
+# La synchronisation des entités côté serveur, sur son propre fil. Sans la couche des scripts ni le réseau : le
+# programme serveur la branche sur les deux (`serveur\src\sync.rs`).
+[package]
+name = "macca-world"
+description = "Macca Games : la synchronisation des entités côté serveur (registre, zones d'intérêt, relais des poses)."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license-file = "../../../LICENSE.md"
+publish = false
+
+[dependencies]
+# Le format figé des poses et la voie rapide.
+macca-sync = { path = "../../../crates/macca-sync" }
+tracing = "0.1.44"
+
+[lints]
+workspace = true

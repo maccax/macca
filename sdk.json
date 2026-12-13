@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "url": "",
+  "files": [
+    {
+      "path": "bin/macca-game.dll",
+      "size": 2136064,
+      "sha256": "46a4bd4c17b4b74791ede42b1046e26d546251d8ede4fb7afe3690639624de72"
+    },
+    {
+      "path": "data/peds.tsv",
+      "size": 63713,
+      "sha256": "55596447d17dc644b3863394b2490824ddd7df47150f42f9a49abba47a029a16"
+    },
+    {
+      "path": "data/vehicles.tsv",
+      "size": 12231,
+      "sha256": "cd43b98e280f285c051474767a00df2cbdb9b1137127579dffba047802d0a213"
+    },
+    {
+      "path": "data/weapons.tsv",
+      "size": 8459,
+      "sha256": "69c8dc49237ae8fd8bed7ab7902ffc1a629932df53afc7932708382d5e70f014"
+    }
+  ]
+}

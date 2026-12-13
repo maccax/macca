@@ -1,0 +1,298 @@
+//! Le menu admin du dépôt (`server\resources\[examples]\macca-admin-menu`) dans la couche, sans le jeu : F6, les gestes de
+//! la page, les lieux mémorisés par le serveur. Seul le serveur ouvre le menu, au joueur qui en a le droit.
+
+use std::path::{Path, PathBuf};
+
+use super::Bench;
+use crate::client::Order;
+use crate::clock::Clock;
+use crate::host::PageCall;
+
+/// Copie un dossier et ce qu'il contient.
+fn copy_tree(from: &Path, to: &Path) {
+    std::fs::create_dir_all(to).unwrap();
+    for e in std::fs::read_dir(from).unwrap().flatten() {
+        let (source, target) = (e.path(), to.join(e.file_name()));
+        if source.is_dir() {
+            copy_tree(&source, &target);
+        } else {
+            std::fs::copy(&source, &target).unwrap();
+        }
+    }
+}
+
+/// Le menu du dépôt posé dans un dossier d'essai (sans son interface/ : le Lua et la page construite), avec ce
+/// `server.cfg`. Rend le dossier temporaire (à garder), `data` et le dossier du menu.
+fn place_menu(server_cfg: &str) -> (tempfile::TempDir, PathBuf, PathBuf) {
+    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../server/resources/[examples]/macca-admin-menu");
+    let copy = tempfile::tempdir().unwrap();
+    let data = copy.path().join("data");
+    let menu = data.join("resources").join("[examples]").join("macca-admin-menu");
+    std::fs::create_dir_all(&menu).unwrap();
+    std::fs::copy(repo.join("manifest.lua"), menu.join("manifest.lua")).unwrap();
+    for folder in ["bootstrap", "modules", "web"] {
+        copy_tree(&repo.join(folder), &menu.join(folder));
+    }
+    std::fs::write(data.join("server.cfg"), server_cfg).unwrap();
+    (copy, data, menu)
+}
+
+fn messages(pages: &[PageCall]) -> Vec<&str> {
+    pages
+        .iter()
+        .filter_map(|p| match p {
+            PageCall::Message(_, json) => Some(json.as_str()),
+            _ => None,
+        })
+        .collect()
+}
+
+#[test]
+fn listed_admin_menu() {
+    // Le banc a tous les droits, comme le solo : le serveur dit oui à F6.
+    let (_copy, data, menu) = place_menu("ensure macca-admin-menu\n");
+
+    let mut b = Bench::on(&data, Clock::manual());
+    b.launch();
+    let l = b.lines();
+    assert!(!l.iter().any(|x| x.contains("error")), "{l:#?}");
+    assert!(l.iter().any(|x| x == "[macca-admin-menu] prêt : F6 ouvre le menu admin"), "{l:#?}");
+    let pages = b.host.pages();
+    let Some(PageCall::Open(page)) = pages.first() else { panic!("{pages:?}") };
+    assert!(page.files.iter().any(|f| f.starts_with("web/assets/") && f.ends_with(".js")), "{:?}", page.files);
+
+    let orders = b.orders.clone().unwrap();
+    let callback = |id: u64, name: &str, body: &str| {
+        orders.send(Order::PageCallback(id, "macca-admin-menu".into(), name.into(), body.as_bytes().to_vec())).unwrap();
+    };
+    let gesture = |id: u64, level: &str, action: &str, index: u32| {
+        callback(id, "gesture", &format!(r#"{{"action":"{action}","level":"{level}","index":{index}}}"#));
+    };
+
+    // F6 : la demande au serveur, son oui, puis le premier niveau, et le clavier à la page (sans la souris).
+    orders.send(Order::Key(0x75, true)).unwrap();
+    b.rounds(3);
+    let pages = b.host.pages();
+    let m = messages(&pages);
+    assert!(m.iter().any(|x| x.contains(r#""stack":["root"]"#) && x.contains("Menu admin") && x.contains("Téléportation")), "{m:#?}");
+    assert!(m.iter().any(|x| x.contains(r#""locked":"bientôt""#)), "les sections à venir sont verrouillées : {m:#?}");
+    assert!(pages.contains(&PageCall::Focus("macca-admin-menu".into(), true, false)), "{pages:?}");
+    // 0.1.6 : menu ouvert au clavier, le jeu garde ses entrées (on se déplace) ; la recherche (Tab) les lui reprend.
+    assert!(pages.contains(&PageCall::Keep("macca-admin-menu".into(), true)), "le jeu garde ses entrées : {pages:?}");
+    callback(10, "search", r#"{"active":true}"#);
+    b.round();
+    let pages = b.host.pages();
+    assert!(pages.contains(&PageCall::Keep("macca-admin-menu".into(), false)), "la recherche reprend le clavier : {pages:?}");
+    callback(11, "search", r#"{"active":false}"#);
+    b.round();
+    let pages = b.host.pages();
+    assert!(pages.contains(&PageCall::Keep("macca-admin-menu".into(), true)), "recherche fermée : {pages:?}");
+
+    // Véhicules (4e section) : faire apparaître, les familles, la liste entière avec ses noms ; F met le premier en
+    // favori, qui se retrouve dans Favoris.
+    gesture(20, "root", "select", 4);
+    b.round();
+    gesture(21, "vehicles", "select", 1);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(m.iter().any(|x| x.contains("vehicle_families") && x.contains("Tous les véhicules") && x.contains("Voitures")), "{m:#?}");
+    gesture(22, "vehicle_families", "select", 3);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(m.iter().any(|x| x.contains("vehicle_list:all") && x.contains("Streamer 216-C") && x.contains(r#""favorite":false"#)), "{m:#?}");
+    callback(23, "gesture", r#"{"action":"favorite","level":"vehicle_list:all","index":1,"value":true}"#);
+    b.round();
+    let m = b.host.pages();
+    assert!(messages(&m).iter().any(|x| x.contains(r#""favorite":true"#)), "le favori est posé");
+    callback(24, "gesture", r#"{"action":"back","level":"vehicle_list:all"}"#);
+    b.round();
+    gesture(25, "vehicle_families", "select", 1);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(
+        m.iter().any(|x| x.contains("vehicle_list:favorites") && x.contains(r#""favorite":true"#) && !x.contains("Aucun favori")),
+        "{m:#?}"
+    );
+    for (id, level) in [(26, "vehicle_list:favorites"), (27, "vehicle_families")] {
+        callback(id, "gesture", &format!(r#"{{"action":"back","level":"{level}"}}"#));
+        b.round();
+    }
+    // 0.1.6 : Ma voiture (2e ligne) : réparer et indestructible ; sans voiture apparue, Réparer dit quoi faire.
+    gesture(29, "vehicles", "select", 2);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(
+        m.iter().any(|x| x.contains(r#""stack":["root","vehicles","my_car"]"#)
+            && x.contains("Réparer")
+            && x.contains("Indestructible")
+            && x.contains("Faites d’abord apparaître une voiture")),
+        "{m:#?}"
+    );
+    for (id, level) in [(60, "my_car"), (28, "vehicles")] {
+        callback(id, "gesture", &format!(r#"{{"action":"back","level":"{level}"}}"#));
+        b.round();
+    }
+
+    // Monde (6e section), Population (3e ligne) : les trois réglages du serveur et les interrupteurs ; la circulation
+    // à 50 % passe par le serveur.
+    gesture(50, "root", "select", 6);
+    b.round();
+    gesture(51, "world", "select", 3);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(
+        m.iter().any(|x| x.contains(r#""stack":["root","world","population"]"#)
+            && x.contains("Circulation")
+            && x.contains("Passants")
+            && x.contains("Policiers")),
+        "{m:#?}"
+    );
+    callback(52, "gesture", r#"{"action":"change","level":"population","index":1,"value":50}"#);
+    b.rounds(4);
+    let m = b.host.pages();
+    assert!(messages(&m).iter().any(|x| x.contains("Circulation : 50 %.")), "{m:?}");
+    for (id, level) in [(53, "population"), (54, "world")] {
+        callback(id, "gesture", &format!(r#"{{"action":"back","level":"{level}"}}"#));
+        b.round();
+    }
+
+    // Personnage (2e section) : changer de personnage, la liste entière ; un modèle sans nom connu prend son groupe et
+    // un numéro.
+    gesture(30, "root", "select", 2);
+    b.round();
+    gesture(31, "ped", "select", 1);
+    b.round();
+    gesture(32, "ped_groups", "select", 3);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(m.iter().any(|x| x.contains("ped_list:all") && x.contains("Civil 0001")), "{m:#?}");
+    for (id, level) in [(33, "ped_list:all"), (34, "ped_groups"), (35, "ped")] {
+        callback(id, "gesture", &format!(r#"{{"action":"back","level":"{level}"}}"#));
+        b.round();
+    }
+
+    // Armes (3e section) : choisir une arme, toutes, avec leur nom français ; « Choisir une arme » est la 1re ligne.
+    gesture(40, "root", "select", 3);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(m.iter().any(|x| x.contains(r#""stack":["root","weapons"]"#) && !x.contains("Toutes les armes")), "{m:#?}");
+    gesture(41, "weapons", "select", 1);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(m.iter().any(|x| x.contains("weapon_categories") && x.contains("Armes blanches")), "{m:#?}");
+    gesture(42, "weapon_categories", "select", 3);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(m.iter().any(|x| x.contains("weapon_list:all") && x.contains("Batte de baseball")), "{m:#?}");
+    for (id, level) in [(43, "weapon_list:all"), (44, "weapon_categories"), (45, "weapons")] {
+        callback(id, "gesture", &format!(r#"{{"action":"back","level":"{level}"}}"#));
+        b.round();
+    }
+
+    // Téléportation (8e section), puis le lieu 3 (6e ligne : avancer, monter, le séparateur, les lieux 1 à 3).
+    gesture(1, "root", "select", 8);
+    b.round();
+    gesture(2, "teleport", "select", 6);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(m.iter().any(|x| x.contains(r#""stack":["root","teleport","place:3"]"#) && x.contains("Y aller")), "{m:#?}");
+
+    // Mémoriser (2e ligne) : par le serveur, gardé dans places.json ; puis y aller (1re ligne).
+    gesture(3, "place:3", "select", 2);
+    b.rounds(4);
+    gesture(4, "place:3", "select", 1);
+    b.rounds(2);
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(m.iter().any(|x| x.contains("Lieu 3 mémorisé.")), "{m:#?}");
+    assert!(m.iter().any(|x| x.contains("Vous êtes au Lieu 3.")), "{m:#?}");
+    let file = std::fs::read_to_string(menu.join("places.json")).expect("les lieux gardés par le serveur");
+    assert!(file.contains("Lieu 3"), "{file}");
+
+    // Retour : le niveau d'avant ; un geste du niveau quitté est ignoré.
+    callback(5, "gesture", r#"{"action":"back","level":"place:3"}"#);
+    b.round();
+    gesture(6, "place:3", "select", 1);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(m.iter().any(|x| x.contains(r#""stack":["root","teleport"]"#) && x.contains("mémorisé")), "{m:#?}");
+    assert!(!m.iter().any(|x| x.contains("Vous êtes au")), "le geste d'un niveau quitté ne fait rien : {m:#?}");
+
+    // Alt : la souris aussi ; puis fermer : le jeu reprend la main.
+    callback(7, "mouse", "{}");
+    b.round();
+    callback(8, "close", "{}");
+    b.round();
+    let pages = b.host.pages();
+    assert!(pages.contains(&PageCall::Focus("macca-admin-menu".into(), true, true)), "{pages:?}");
+    assert!(messages(&pages).iter().any(|x| x.contains(r#""action":"close""#)), "{pages:?}");
+    assert!(pages.contains(&PageCall::Focus("macca-admin-menu".into(), false, false)), "{pages:?}");
+    let l = b.lines();
+    assert!(!l.iter().any(|x| x.contains("error")), "{l:#?}");
+}
+
+/// Sans `command.adminmenu`, F6 n'ouvre rien et les actions envoyées sont refusées ; le droit donné, tout passe.
+#[test]
+fn menu_admin_request_right() {
+    let (_copy, data, menu) = place_menu("ensure macca-admin-menu\n");
+    std::fs::write(menu.join("lieux.json"), r#"{"1":{"nom":"Garage","x":1.0,"y":2.0,"z":3.0,"cap":0.0}}"#).unwrap();
+    let mut b = Bench::on(&data, Clock::manual());
+    b.settings.all_rights = false;
+    b.launch();
+    b.rounds(3);
+    b.lines();
+    b.host.pages();
+    let orders = b.orders.clone().unwrap();
+    let f6 = || {
+        orders.send(Order::Key(0x75, true)).unwrap();
+        orders.send(Order::Key(0x75, false)).unwrap();
+    };
+    let open = |pages: &[PageCall]| {
+        messages(pages).iter().any(|x| x.contains(r#""stack":["root"]"#))
+            || pages.contains(&PageCall::Focus("macca-admin-menu".into(), true, false))
+    };
+
+    // Sans le droit : F6 n'ouvre rien ; le joueur et le serveur le disent ; les lieux ne sont pas partis.
+    f6();
+    b.rounds(3);
+    let pages = b.host.pages();
+    assert!(!open(&pages), "{pages:?}");
+    let l = b.lines();
+    assert!(l.iter().any(|x| x.contains("menu admin : refusé par le serveur (droit command.adminmenu)")), "{l:#?}");
+    assert!(l.iter().any(|x| x.contains("demande le menu admin : refusé, sans le droit command.adminmenu")), "{l:#?}");
+    assert_eq!(b.client_side::<i64>("macca-admin-menu", "return #Places"), 0, "les lieux ne partent qu'avec le droit");
+
+    // Les actions du menu, envoyées sans lui : le serveur les refuse.
+    b.client_side::<()>(
+        "macca-admin-menu",
+        "TriggerServerEvent('macca-admin-menu:population', 'population_pedDensity', 0.5)
+         TriggerServerEvent('macca-admin-menu:places:save', 2, { name = 'Ailleurs', x = 4, y = 5, z = 6 })",
+    );
+    b.rounds(3);
+    let density = "return GetConvar('population_pedDensity', 'absente')";
+    assert_eq!(b.server_side::<String>("macca-admin-menu", density), "absente");
+    let file = std::fs::read_to_string(menu.join("places.json")).unwrap();
+    assert!(!file.contains("Ailleurs"), "{file}");
+
+    // Le droit donné à la console du serveur : F6 ouvre le menu, et les lieux arrivent.
+    b.server_command("add_ace player.1 command.adminmenu allow");
+    b.rounds(2);
+    f6();
+    b.rounds(4);
+    let pages = b.host.pages();
+    assert!(open(&pages), "{pages:?}");
+    assert_eq!(b.client_side::<String>("macca-admin-menu", "return Places[1].name"), "Garage");
+    let l = b.lines();
+    assert!(!l.iter().any(|x| x.contains("error") || x.contains("refusé")), "{l:#?}");
+}

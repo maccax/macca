@@ -1,0 +1,36 @@
+---
+name: PlayPain
+kind: native
+category: AUDIO
+status: experimental
+confidence: probable
+---
+
+# PlayPain
+
+Plays a pain sound for a ped. The reason selector accepts codes 0 through 13.
+
+```lua
+PlayPain(ped: Ped, reason: integer, intensity: number, painOption: boolean): void
+```
+
+## Parameters
+
+- `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
+- `reason` (integer): Pain reason selector, 0 through 13 inclusive. The names of the fourteen reasons are unresolved.
+- `intensity` (number): Floating-point strength of the specified effect. Clamping and absolute units are unconfirmed.
+- `painOption` (boolean): Additional pain playback switch. Its effect is unconfirmed.
+
+## Returns
+
+No direct return value.
+
+## Notes
+
+Experimental signature. Parameter behavior still requires confirmation.
+
+## Example
+
+```lua
+-- Experimental signature.
+```

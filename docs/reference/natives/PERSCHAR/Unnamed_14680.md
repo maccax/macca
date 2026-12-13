@@ -1,0 +1,29 @@
+---
+name: Unnamed_14680
+kind: native
+category: PERSCHAR
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14680
+
+Resolves a character-related record using a selector, a key and a descriptor and applies it if available.
+
+```lua
+Unnamed_14680(selector: integer, characterKey: Hash, descriptor: int64): boolean
+```
+
+## Parameters
+
+- `selector` (integer): Selects a variant or field for this operation.
+- `characterKey` (Hash): 32-bit key. The recognized set is unresolved.
+- `descriptor` (int64): Record supplied to the operation. Its complete layout is unresolved.
+
+## Returns
+
+The outcome of the test described here.
+
+See also: GetPerscharModelName
+
+Nobody knows its real name yet: `Unnamed_14680` is a placeholder. An idea? Open an issue.

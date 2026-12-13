@@ -1,0 +1,26 @@
+---
+name: Unnamed_15108
+kind: native
+category: VEHICLE
+status: experimental
+confidence: strong
+---
+
+# Unnamed_15108
+
+Passes the switch to a vehicle component. Enabling can create the component when it is missing.
+
+```lua
+Unnamed_15108(vehicle: Vehicle, enabled: boolean): void
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Vehicle whose component is accessed.
+- `enabled` (boolean): Switch passed to the operation. Observed values (0).
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_15108` is a placeholder. An idea? Open an issue.

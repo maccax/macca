@@ -1,0 +1,840 @@
+//! Les natives du jeu, appelées depuis Lua : chacune porte un numéro, décrit par une ligne de `natives/natives.tsv` ; une
+//! ligne fausse est refusée, les autres restent. `macca-game` sait à quelle fonction du jeu correspond chaque numéro.
+//! Pour le script, une entité est un entier opaque : la même référence rend toujours le même numéro.
+
+use std::collections::HashMap;
+use std::ffi::c_void;
+use std::path::Path;
+use std::sync::Arc;
+
+use mlua::{Lua, MultiValue, Value};
+
+use crate::host::{NativeBlock, ARGUMENTS_SLOTS, Host};
+use crate::value::{Tools, ScriptValue, to_lua};
+
+/// Une ligne par adaptateur, commune au pont et à la couche.
+const TABLE: &str = include_str!("../../../natives/natives.tsv");
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Kind {
+    Nothing,
+    Integer,
+    Natural,
+    Float,
+    Bool,
+    Integer64,
+    Hash,
+    Entity,
+    Vector,
+    Text,
+    /// Des octets tels quels : leur nombre (un multiple de 8).
+    Block(u16),
+}
+
+impl Kind {
+    fn read(text: &str) -> Option<Kind> {
+        Some(match text {
+            "void" | "rien" => Kind::Nothing,
+            "int" | "entier" => Kind::Integer,
+            "uint" | "naturel" => Kind::Natural,
+            "float" | "reel" => Kind::Float,
+            "bool" => Kind::Bool,
+            "int64" | "entier64" => Kind::Integer64,
+            "hash" | "empreinte" => Kind::Hash,
+            "entity" | "entite" => Kind::Entity,
+            "vector3" | "vecteur" => Kind::Vector,
+            "string" | "texte" => Kind::Text,
+            other => {
+                let n: u16 = other.strip_prefix("bytes(").or_else(|| other.strip_prefix("bloc("))?.strip_suffix(')')?.parse().ok()?;
+                (n != 0 && n.is_multiple_of(8)).then_some(Kind::Block(n))?
+            }
+        })
+    }
+
+    /// Les cases de 8 octets que ce genre prend.
+    pub fn slots(self) -> usize {
+        match self {
+            Kind::Nothing => 0,
+            Kind::Entity | Kind::Vector => 2,
+            Kind::Block(n) => usize::from(n) / 8,
+            _ => 1,
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Argument {
+    pub name: String,
+    pub kind: Kind,
+    /// La case posée quand le script ne donne rien.
+    pub default: Option<u64>,
+    /// Une case que le script ne donne jamais.
+    pub cache: bool,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct Native {
+    pub name: String,
+    /// Son numéro dans la table.
+    pub id: u32,
+    pub arguments: Vec<Argument>,
+    pub return_kind: Kind,
+    pub certainty: String,
+    /// Demande une VM de scripts active.
+    pub vm: bool,
+    /// En exploration (signature probable) : seulement par `Citizen.InvokeNative`, avec le réglage.
+    pub exploration: bool,
+}
+
+/// Le numéro d'une native, écrit en décimal ou en hexadécimal (`0x…`) ; zéro n'en est pas un.
+pub fn read_id(text: &str) -> Option<u32> {
+    let t = text.trim();
+    let id = match t.strip_prefix("0x").or_else(|| t.strip_prefix("0X")) {
+        Some(hex) => u32::from_str_radix(hex, 16).ok()?,
+        None => t.parse().ok()?,
+    };
+    (id != 0).then_some(id)
+}
+
+fn is_name(t: &str) -> bool {
+    let mut c = t.chars();
+    c.next().is_some_and(|x| x.is_ascii_alphabetic() || x == '_') && c.all(|x| x.is_ascii_alphanumeric() || x == '_')
+}
+
+/// La case d'une valeur par défaut écrite dans la table.
+fn read_default(kind: Kind, text: &str) -> Option<u64> {
+    let integer = |t: &str| -> Option<i64> {
+        match t.strip_prefix("0x") {
+            Some(h) => u64::from_str_radix(h, 16).ok().map(|v| v as i64),
+            None => t.parse().ok(),
+        }
+    };
+    Some(match kind {
+        Kind::Bool => match text {
+            "vrai" | "true" | "1" => 1,
+            "faux" | "false" | "0" => 0,
+            _ => return None,
+        },
+        Kind::Integer => u64::from(i32::try_from(integer(text)?).ok()? as u32),
+        Kind::Natural => u64::from(u32::try_from(integer(text)?).ok()?),
+        Kind::Integer64 => integer(text)? as u64,
+        Kind::Float => u64::from(text.parse::<f32>().ok()?.to_bits()),
+        Kind::Hash => match integer(text) {
+            Some(v) => u64::from(v as u32),
+            None => u64::from(crate::hash::joaat(text.as_bytes())),
+        },
+        _ => return None,
+    })
+}
+
+impl Native {
+    /// Lit une ligne de table (sans son numéro).
+    pub fn read(line: &str) -> Result<Native, String> {
+        let c: Vec<&str> = line.split('\t').map(str::trim).collect();
+        if c.len() < 4 {
+            return Err(format!(
+                "{} columns: expected at least 4 tab-separated columns (name, id, arguments, return type)",
+                c.len()
+            ));
+        }
+        if !is_name(c[0]) {
+            return Err(format!("'{}' is not a function name", c[0]));
+        }
+        let id = read_id(c[1]).ok_or_else(|| format!("invalid id '{}' (expected a number above zero)", c[1]))?;
+        let mut arguments = Vec::new();
+        if !matches!(c[2], "" | "-" | "aucun") {
+            for a in c[2].split(',').map(str::trim) {
+                let (name, rest) = a.split_once(':').ok_or_else(|| format!("argument '{a}': expected name:type"))?;
+                let (kind, default) = match rest.split_once('=') {
+                    Some((g, d)) => (g.trim(), Some(d.trim())),
+                    None => (rest.trim(), None),
+                };
+                let name = name.trim();
+                if !is_name(name) {
+                    return Err(format!("argument '{a}': '{name}' is not a valid name"));
+                }
+                let kind = Kind::read(kind)
+                    .filter(|g| *g != Kind::Nothing)
+                    .ok_or_else(|| format!("argument '{a}': unknown type"))?;
+                let default = match default {
+                    Some(d) => Some(
+                        read_default(kind, d)
+                            .ok_or_else(|| format!("argument '{a}': invalid default value for this type"))?,
+                    ),
+                    None => None,
+                };
+                arguments.push(Argument { name: name.to_owned(), kind, default, cache: name.starts_with('_') });
+            }
+        }
+        let slots: usize = arguments.iter().map(|a| a.kind.slots()).sum();
+        if slots > ARGUMENTS_SLOTS {
+            return Err(format!("{slots} argument slots, maximum {ARGUMENTS_SLOTS}"));
+        }
+        let return_kind = Kind::read(c[3])
+            .filter(|g| !matches!(g, Kind::Block(_)))
+            .ok_or_else(|| format!("return type '{}': unknown type", c[3]))?;
+        // Le niveau de sûreté : `open` s'appelle, `vm` demande une VM de scripts active, `experimental`
+        // seulement par `Citizen.InvokeNative` avec le réglage ; tout autre mot refuse la ligne.
+        let (vm, exploration) = match c.get(5).copied().unwrap_or("") {
+            "" | "open" => (false, false),
+            "vm" => (true, false),
+            "experimental" => (false, true),
+            other => return Err(format!("call mode '{other}': expected 'open', 'vm', or 'experimental'")),
+        };
+        Ok(Native {
+            name: c[0].to_owned(),
+            id,
+            arguments,
+            return_kind,
+            certainty: c.get(4).copied().unwrap_or("").to_owned(),
+            vm,
+            exploration,
+        })
+    }
+}
+
+/// La table des natives connues, par nom.
+#[derive(Clone, Debug, Default)]
+pub struct TableNatives {
+    per_name: HashMap<String, Arc<Native>>,
+    /// Les natives en exploration, par numéro : seulement par `Citizen.InvokeNative`.
+    exploration: HashMap<u32, Arc<Native>>,
+    /// Leur numéro, par leur nom.
+    exploration_ids: HashMap<String, u32>,
+    /// Les natives en exploration sont permises : les essais seulement.
+    pub allowed_exploration: bool,
+    /// Les lignes refusées : fichier, numéro de ligne, raison.
+    pub refusal: Vec<String>,
+    /// Les natives redéfinies par un fichier lu après (le dernier gagne).
+    pub replaced: Vec<String>,
+}
+
+impl TableNatives {
+    pub fn empty() -> TableNatives {
+        TableNatives::default()
+    }
+
+    /// La table du dépôt, compilée dans le programme.
+    pub fn builtin() -> TableNatives {
+        let mut t = TableNatives::default();
+        for (i, line) in TABLE.lines().enumerate().filter(|(_, l)| !l.starts_with('#') && !l.is_empty()) {
+            // En exploration, une native ne devient pas une fonction ; son nom sert aux messages.
+            match Native::read(line) {
+                Ok(n) if n.exploration => {
+                    t.exploration_ids.insert(n.name.clone(), n.id);
+                    t.exploration.insert(n.id, Arc::new(n));
+                }
+                _ => t.add(&format!("natives.tsv:{}", i + 1), line),
+            }
+        }
+        t
+    }
+
+    /// Ajoute les lignes d'un fichier (`origin` : son nom, pour les refus). Lignes vides et lignes `#` ignorées.
+    pub fn add(&mut self, origin: &str, text: &str) {
+        for (n, line) in text.lines().enumerate() {
+            if line.trim().is_empty() || line.trim_start().starts_with('#') {
+                continue;
+            }
+            match Native::read(line) {
+                Ok(native) => {
+                    if self.per_name.contains_key(&native.name) {
+                        self.replaced.push(format!("{} (par {origin} ligne {})", native.name, n + 1));
+                    }
+                    self.per_name.insert(native.name.clone(), Arc::new(native));
+                }
+                Err(e) => self.refusal.push(format!("{origin} line {} rejected: {e}", n + 1)),
+            }
+        }
+    }
+
+    /// Ajoute les fichiers `.tsv` d'un dossier, dans l'ordre de leurs noms. Un dossier absent n'est pas une erreur.
+    pub fn add_folder(&mut self, folder: &Path) {
+        let mut files: Vec<_> = std::fs::read_dir(folder)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|e| e.eq_ignore_ascii_case("tsv")))
+            .collect();
+        files.sort();
+        for f in files {
+            match std::fs::read_to_string(&f) {
+                Ok(text) => self.add(&f.display().to_string(), &text),
+                Err(e) => self.refusal.push(format!("cannot read {}: {e}", f.display())),
+            }
+        }
+    }
+
+    pub fn find(&self, name: &str) -> Option<&Arc<Native>> {
+        self.per_name.get(name)
+    }
+
+    /// Le numéro d'une native en exploration, par son nom (`Unnamed_…` pour celles qui n'en ont pas encore).
+    fn experimental(&self, name: &str) -> Option<u32> {
+        self.exploration_ids.get(name).copied()
+    }
+
+    pub fn count(&self) -> usize {
+        self.per_name.len()
+    }
+
+    /// Les natives, par ordre de nom.
+    pub fn all(&self) -> Vec<&Arc<Native>> {
+        let mut v: Vec<_> = self.per_name.values().collect();
+        v.sort_by(|a, b| a.name.cmp(&b.name));
+        v
+    }
+}
+
+/// Le nom public de chaque native de la table, par son numéro.
+pub fn public_names() -> HashMap<u32, &'static str> {
+    let rows = TABLE.lines().filter(|l| !l.starts_with('#') && !l.is_empty());
+    rows.filter_map(|l| {
+        let mut c = l.split('\t');
+        let name = c.next()?;
+        Some((read_id(c.next()?)?, name))
+    })
+    .collect()
+}
+
+/// Les références d'entité du jeu (16 octets), rangées sous un numéro que le script garde. Zéro : pas d'entité.
+#[derive(Debug, Default)]
+pub(crate) struct Entities {
+    numbers: HashMap<[u64; 2], i64>,
+    references: Vec<[u64; 2]>,
+}
+
+impl Entities {
+    pub fn number(&mut self, reference: [u64; 2]) -> i64 {
+        if reference == [0, 0] {
+            return 0;
+        }
+        if let Some(n) = self.numbers.get(&reference) {
+            return *n;
+        }
+        self.references.push(reference);
+        let n = self.references.len() as i64;
+        self.numbers.insert(reference, n);
+        n
+    }
+
+    pub fn reference(&self, number: i64) -> Option<[u64; 2]> {
+        match number {
+            0 => Some([0, 0]),
+            n => self.references.get(usize::try_from(n).ok()?.checked_sub(1)?).copied(),
+        }
+    }
+
+    #[cfg(test)]
+    pub fn count(&self) -> usize {
+        self.references.len()
+    }
+}
+
+/// Ce que demande un appel bas niveau pour son retour (`Citizen.ResultAs…`), par le rang de sa marque.
+pub(crate) const MARKS: [(&str, Kind); 8] = [
+    ("ReturnResultAnyway", Kind::Integer64),
+    ("ResultAsInteger", Kind::Integer),
+    ("ResultAsLong", Kind::Integer64),
+    ("ResultAsFloat", Kind::Float),
+    ("ResultAsVector", Kind::Vector),
+    ("ResultAsString", Kind::Text),
+    ("ResultAsBoolean", Kind::Bool),
+    ("ResultAsEntity", Kind::Entity),
+];
+
+/// Des octets à nous, dont seule l'adresse sert : une marque est un pointeur que Lua nous rend tel quel.
+static ADDRESSES: [u8; MARKS.len() + 1] = [0; MARKS.len() + 1];
+
+/// La marque de rang `rank` (celle du rang `MARKS.len()` : un fil qui attend un résultat).
+pub(crate) fn mark(rank: usize) -> Value {
+    Value::LightUserData(mlua::LightUserData(std::ptr::from_ref(&ADDRESSES[rank]).cast_mut().cast::<c_void>()))
+}
+
+fn kind_mark(v: &Value) -> Option<Kind> {
+    let Value::LightUserData(p) = v else { return None };
+    MARKS.iter().enumerate().find(|(i, _)| mark(*i) == Value::LightUserData(*p)).map(|(_, (_, g))| *g)
+}
+
+/// Une entité donnée à un appel bas niveau (`Citizen.EntityRef(number)`), pour la distinguer d'un entier.
+pub(crate) struct EntityReference(pub i64);
+
+/// Un réel pour `Citizen.InvokeNative` (`Citizen.Float(x)`) : Luau n'a qu'un genre de nombre, et un nombre qui tombe
+/// juste (`1.0`) passerait en entier ; la marque le fait passer en réel de 32 bits.
+pub(crate) struct MarkFloat(pub f64);
+
+impl mlua::UserData for MarkFloat {}
+
+impl mlua::UserData for EntityReference {}
+
+/// Ce qu'un appel de native demande au moteur.
+pub(crate) struct Call<'a> {
+    pub host: &'a dyn Host,
+    pub entities: &'a std::cell::RefCell<Entities>,
+    pub tools: &'a Tools,
+}
+
+fn float_32(v: f64) -> u64 {
+    u64::from((v as f32).to_bits())
+}
+
+/// Les trois composantes d'un vecteur (x, y, z) : les deux cases de 16 octets du jeu.
+fn vector_slots(c: [f64; 3]) -> [u64; 2] {
+    [float_32(c[0]) | float_32(c[1]) << 32, float_32(c[2])]
+}
+
+fn table_vector(t: &mlua::Table, tools: &Tools) -> Option<[f64; 3]> {
+    let mt = t.metatable()?;
+    tools.vectors.contains(&mt).then(|| {
+        let x = |i: usize| t.raw_get::<Option<f64>>(i).ok().flatten().unwrap_or(0.0);
+        [x(1), x(2), x(3)]
+    })
+}
+
+fn count(v: &Value) -> Option<f64> {
+    match v {
+        Value::Integer(i) => Some(*i as f64),
+        Value::Number(n) => Some(*n),
+        _ => None,
+    }
+}
+
+fn integer(v: &Value) -> Option<i64> {
+    match v {
+        Value::Integer(i) => Some(*i),
+        Value::Number(n) if n.fract() == 0.0 && n.abs() < 9.3e18 => Some(*n as i64),
+        Value::Boolean(b) => Some(i64::from(*b)),
+        _ => None,
+    }
+}
+
+/// Un texte de Lua, terminé par un zéro, gardé jusqu'après l'appel ; rend son adresse.
+fn text_address(s: &mlua::LuaString, guards: &mut Vec<Vec<u8>>) -> u64 {
+    let mut t = s.as_bytes().to_vec();
+    t.push(0);
+    guards.push(t);
+    guards.last().map_or(0, |t| t.as_ptr() as u64)
+}
+
+/// Lit le retour d'un bloc selon son genre.
+fn read_return(lua: &Lua, kind: Kind, block: &NativeBlock, a: &Call) -> Result<MultiValue, String> {
+    let r = block.returns;
+    let v = match kind {
+        Kind::Nothing | Kind::Block(_) => return Ok(MultiValue::new()),
+        Kind::Integer | Kind::Hash => Value::Integer(i64::from(r[0] as u32 as i32)),
+        Kind::Natural => Value::Integer(i64::from(r[0] as u32)),
+        Kind::Integer64 => Value::Integer(r[0] as i64),
+        Kind::Float => Value::Number(f64::from(f32::from_bits(r[0] as u32))),
+        Kind::Bool => Value::Boolean(r[0] != 0),
+        Kind::Entity => Value::Integer(a.entities.borrow_mut().number([r[0], r[1]])),
+        Kind::Vector => {
+            let f = |bits: u64| f64::from(f32::from_bits(bits as u32));
+            let v = ScriptValue::Vector3([f(r[0]), f(r[0] >> 32), f(r[1])]);
+            to_lua(lua, &v, Some(a.tools), &|_| {}).map_err(|e| e.to_string())?
+        }
+        Kind::Text => match r[0] {
+            0 => Value::Nil,
+            address => match a.host.read_text(address) {
+                Some(t) => Value::String(lua.create_string(&t).map_err(|e| e.to_string())?),
+                None => Value::Nil,
+            },
+        },
+    };
+    Ok(MultiValue::from_vec(vec![v]))
+}
+
+fn return_slots(kind: Kind) -> u32 {
+    match kind {
+        Kind::Nothing | Kind::Block(_) => 0,
+        g => g.slots() as u32,
+    }
+}
+
+impl Native {
+    /// Appelle la native avec les arguments du script, convertis d'après la table.
+    pub(crate) fn call(&self, lua: &Lua, arguments: MultiValue, a: &Call) -> Result<MultiValue, String> {
+        let mut block = NativeBlock::default();
+        let mut guards: Vec<Vec<u8>> = Vec::new();
+        let mut given = arguments.into_iter().peekable();
+        let mut slot = 0usize;
+        for (rank, arg) in self.arguments.iter().enumerate() {
+            let expected = |what: &str, v: &Value| -> String {
+                format!("{}: argument {} ({}): expected {what}, got {}", self.name, rank + 1, arg.name, v.type_name())
+            };
+            let slots = arg.kind.slots();
+            if arg.cache {
+                block.arguments[slot] = arg.default.unwrap_or(0);
+                slot += slots;
+                continue;
+            }
+            match arg.kind {
+                Kind::Vector => {
+                    let c = match given.peek() {
+                        Some(Value::Vector(v)) => {
+                            let c = [f64::from(v.x()), f64::from(v.y()), f64::from(v.z())];
+                            given.next();
+                            c
+                        }
+                        Some(Value::Table(t)) => {
+                            let c = table_vector(t, a.tools)
+                                .ok_or_else(|| expected("a vector or three numbers", &Value::Table(t.clone())))?;
+                            given.next();
+                            c
+                        }
+                        _ => {
+                            let mut c = [0.0; 3];
+                            for x in &mut c {
+                                match given.next() {
+                                    None | Some(Value::Nil) => {}
+                                    Some(v) => {
+                                        *x = count(&v).ok_or_else(|| expected("a vector or three numbers", &v))?;
+                                    }
+                                }
+                            }
+                            c
+                        }
+                    };
+                    block.arguments[slot..slot + 2].copy_from_slice(&vector_slots(c));
+                }
+                kind => {
+                    let v = given.next().unwrap_or(Value::Nil);
+                    if matches!(v, Value::Nil) {
+                        block.arguments[slot] = arg.default.unwrap_or(0);
+                        slot += slots;
+                        continue;
+                    }
+                    match kind {
+                        Kind::Integer => {
+                            let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
+                            block.arguments[slot] = n as i32 as i64 as u64;
+                        }
+                        Kind::Natural => {
+                            let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
+                            block.arguments[slot] = u64::from(n as u32);
+                        }
+                        Kind::Integer64 => {
+                            block.arguments[slot] = integer(&v).ok_or_else(|| expected("an integer", &v))? as u64;
+                        }
+                        Kind::Float => {
+                            //
+                            let x = match &v {
+                                Value::UserData(u) if u.is::<MarkFloat>() => u.borrow::<MarkFloat>().map(|r| r.0).ok(),
+                                other => count(other),
+                            }
+                            .ok_or_else(|| expected("a number", &v))?;
+                            if !x.is_finite() || x.abs() > f64::from(f32::MAX) {
+                                return Err(expected("a finite number", &v));
+                            }
+                            block.arguments[slot] = float_32(x);
+                        }
+                        Kind::Bool => {
+                            block.arguments[slot] = match &v {
+                                Value::Boolean(b) => u64::from(*b),
+                                other => u64::from(integer(other).ok_or_else(|| expected("a boolean", other))? != 0),
+                            }
+                        }
+                        Kind::Hash => {
+                            block.arguments[slot] = match &v {
+                                Value::String(s) => u64::from(crate::hash::joaat(&s.as_bytes())),
+                                other => {
+                                    let n = integer(other).ok_or_else(|| expected("a name or a hash", other))?;
+                                    u64::from(n as u32)
+                                }
+                            }
+                        }
+                        Kind::Entity => {
+                            let number = integer(&v).ok_or_else(|| expected("an entity", &v))?;
+                            let reference = a.entities.borrow().reference(number).ok_or_else(|| {
+                                format!(
+                                    "{}: argument {} ({}): {number} is not an entity returned by a native",
+                                    self.name,
+                                    rank + 1,
+                                    arg.name
+                                )
+                            })?;
+                            block.arguments[slot..slot + 2].copy_from_slice(&reference);
+                        }
+                        Kind::Text => match &v {
+                            Value::String(s) => block.arguments[slot] = text_address(s, &mut guards),
+                            other => return Err(expected("a string", other)),
+                        },
+                        Kind::Block(n) => match &v {
+                            Value::String(s) => {
+                                let bytes = s.as_bytes();
+                                if bytes.len() > usize::from(n) {
+                                    return Err(format!(
+                                        "{}: argument {} ({}): {} bytes given, maximum {n}",
+                                        self.name,
+                                        rank + 1,
+                                        arg.name,
+                                        bytes.len()
+                                    ));
+                                }
+                                for (i, chunk) in bytes.chunks(8).enumerate() {
+                                    let mut m = [0u8; 8];
+                                    m[..chunk.len()].copy_from_slice(chunk);
+                                    block.arguments[slot + i] = u64::from_le_bytes(m);
+                                }
+                            }
+                            other => return Err(expected("a byte string (string.pack)", other)),
+                        },
+                        Kind::Nothing | Kind::Vector => {}
+                    }
+                }
+            }
+            slot += slots;
+        }
+        block.argument_slots = slot as u32;
+        block.return_slots = return_slots(self.return_kind);
+        a.host.call_native(self.id, &mut block).map_err(|e| format!("{}: {e}", self.name))?;
+        let result = read_return(lua, self.return_kind, &block, a);
+        drop(guards);
+        result
+    }
+}
+
+/// `Citizen.InvokeNative(native, …)` : chaque argument prend la place de son genre Lua (entier, réel de 32 bits,
+/// booléen, texte par adresse, vecteur, `Citizen.EntityRef`), et une marque `Citizen.ResultAs…()` dit comment lire le
+/// retour (sans marque : rien). La native : son nom, ou son numéro dans la table.
+pub(crate) fn invoke(
+    lua: &Lua,
+    arguments: MultiValue,
+    a: &Call,
+    table: &TableNatives,
+) -> Result<MultiValue, String> {
+    let mut given = arguments.into_iter();
+    let id = match given.next() {
+        Some(Value::Integer(v)) => u32::try_from(v).ok().filter(|&v| v != 0),
+        Some(Value::Number(v)) if v.is_finite() && v >= 0.0 && v < (1u64 << 53) as f64 && v.fract() == 0.0 => {
+            u32::try_from(v as u64).ok().filter(|&v| v != 0)
+        }
+        Some(Value::String(s)) => {
+            let t = s.to_string_lossy();
+            table.find(&t).map(|n| n.id).or_else(|| table.experimental(&t)).or_else(|| read_id(&t))
+        }
+        _ => None,
+    }
+    .ok_or(
+        "Macca.InvokeNative: a native is expected (its name, or its id in the table)",
+    )?;
+    if a.host.requires_signature() {
+        // Chemin de compatibilité en jeu. La table fournie au moteur est celle du programme.
+        let native = match table.per_name.values().find(|n| n.id == id) {
+            Some(n) => n,
+            None => match table.exploration.get(&id) {
+                Some(n) if table.allowed_exploration => n,
+                Some(n) => {
+                    return Err(format!(
+                        "{} ({id}) is marked for exploration: closed until it is verified in the native table",
+                        n.name
+                    ));
+                }
+                None => return Err(format!("native {id} is closed or has no known signature")),
+            },
+        };
+        let mut args = Vec::new();
+        let mut return_mark = None;
+        for value in given {
+            if let Some(g) = kind_mark(&value) {
+                if return_mark.replace(g).is_some() { return Err("multiple return type markers".into()); }
+                continue;
+            }
+            if let Value::UserData(u) = &value
+                && !u.is::<MarkFloat>()
+            {
+                let n = u.borrow::<EntityReference>().map_err(|_| "expected an entity reference")?.0;
+                args.push(Value::Integer(n));
+            } else {
+                args.push(value);
+            }
+        }
+        if return_mark.is_some_and(|g| g != native.return_kind) {
+            return Err(format!("{}: incompatible return type marker", native.name));
+        }
+        let result = native.call(lua, MultiValue::from_vec(args), a)?;
+        return Ok(if return_mark.is_some() { result } else { MultiValue::new() });
+    }
+    let mut block = NativeBlock::default();
+    let mut guards: Vec<Vec<u8>> = Vec::new();
+    let mut return_kind = Kind::Nothing;
+    let mut slot = 0usize;
+    for (rank, v) in given.enumerate() {
+        if let Some(kind) = kind_mark(&v) {
+            return_kind = kind;
+            continue;
+        }
+        let slots: [u64; 2];
+        let n = match &v {
+            Value::Nil => {
+                slots = [0, 0];
+                1
+            }
+            Value::Boolean(b) => {
+                slots = [u64::from(*b), 0];
+                1
+            }
+            Value::Integer(i) => {
+                slots = [*i as u64, 0];
+                1
+            }
+            Value::Number(x) => {
+                slots = [float_32(*x), 0];
+                1
+            }
+            Value::String(s) => {
+                slots = [text_address(s, &mut guards), 0];
+                1
+            }
+            Value::Table(t) => {
+                let vector = table_vector(t, a.tools).ok_or_else(|| {
+                    format!("Macca.InvokeNative: argument {}: tables are not supported (vectors are allowed)", rank + 1)
+                })?;
+                slots = vector_slots(vector);
+                2
+            }
+            Value::Vector(v) => {
+                slots = vector_slots([f64::from(v.x()), f64::from(v.y()), f64::from(v.z())]);
+                2
+            }
+            Value::UserData(u) if u.is::<MarkFloat>() => {
+                let x = u.borrow::<MarkFloat>().map(|r| r.0).unwrap_or(0.0);
+                slots = [float_32(x), 0];
+                1
+            }
+            Value::UserData(u) => {
+                let number = u
+                    .borrow::<EntityReference>()
+                    .map_err(|_| format!("Macca.InvokeNative: argument {}: unsupported type", rank + 1))?
+                    .0;
+                slots = a.entities.borrow().reference(number).ok_or_else(|| {
+                    format!(
+                        "Macca.InvokeNative: argument {}: {number} is not an entity returned by a native",
+                        rank + 1
+                    )
+                })?;
+                2
+            }
+            other => {
+                let kind = other.type_name();
+                return Err(format!("Macca.InvokeNative: argument {}: unsupported type {kind}", rank + 1));
+            }
+        };
+        if slot + n > ARGUMENTS_SLOTS {
+            return Err(format!("Macca.InvokeNative: more than {ARGUMENTS_SLOTS} argument slots"));
+        }
+        block.arguments[slot..slot + n].copy_from_slice(&slots[..n]);
+        slot += n;
+    }
+    block.argument_slots = slot as u32;
+    block.return_slots = return_slots(return_kind);
+    a.host.call_native(id, &mut block).map_err(|e| format!("native {id}: {e}"))?;
+    let result = read_return(lua, return_kind, &block, a);
+    drop(guards);
+    result
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_line() {
+        let n = Native::read(
+            "SetEntityCoords\t0x12d\tentite:entite, position:vecteur, a:bool, _:entier64, d:reel=1.5\t\
+             rien\tsûr",
+        )
+        .unwrap();
+        assert_eq!((n.name.as_str(), n.id, n.return_kind, n.vm), ("SetEntityCoords", 301, Kind::Nothing, false));
+        assert_eq!(n.arguments.len(), 5);
+        assert!(n.arguments[3].cache && !n.arguments[0].cache);
+        assert_eq!(n.arguments[4].default, Some(u64::from(1.5f32.to_bits())));
+        assert_eq!(n.certainty, "sûr");
+        // Le numéro en décimal ; le drapeau « vm » ; les genres en anglais ; aucun argument.
+        let line = "CreateVehicle\t301\tblock:bytes(96), context:int64, kind:uint\tint64\tverified\tvm";
+        let n = Native::read(line).unwrap();
+        assert_eq!((n.id, n.vm, n.arguments[0].kind), (301, true, Kind::Block(96)));
+        assert!(Native::read("GetClockHours\t0x12e\t-\tentier").unwrap().arguments.is_empty());
+        let n = Native::read("X\t0x10\tm:empreinte=engines, b:bool=vrai\trien").unwrap();
+        assert_eq!(n.arguments[0].default, Some(0xc647_b0e0));
+        for fake in [
+            "PasAssez\t0x10",
+            "Mauvais nom\t0x10\t-\trien",
+            "Numero\tzz\t-\trien",
+            "Numero\t0\t-\trien",
+            "Numero\t0x1ffffffff\t-\trien",
+            "Genre\t0x10\ta:inconnu\trien",
+            "Genre\t0x10\ta:rien\trien",
+            "Forme\t0x10\ta\trien",
+            "Defaut\t0x10\ta:entite=3\trien",
+            "Defaut\t0x10\ta:bool=peut-etre\trien",
+            "Retour\t0x10\t-\tbloc(8)",
+            "Retour\t0x10\t-\t",
+            "Bloc\t0x10\ta:bloc(12)\trien",
+            "Trop\t0x10\ta:bloc(256), b:entier\trien",
+            "Appel\t0x10\t-\trien\t\tparfois",
+        ] {
+            assert!(Native::read(fake).is_err(), "{fake:?} acceptée");
+        }
+    }
+
+    #[test]
+    fn table_and_lines_refused() {
+        let mut t = TableNatives::empty();
+        t.add(
+            "essai.tsv",
+            "# nom\tnumero\targuments\tretour\n\nA\t0x10\t-\trien\nfausse ligne\n\
+             B\t0x20\tx:reel\treel\nA\t0x30\t-\tentier\n",
+        );
+        assert_eq!(t.count(), 2);
+        assert_eq!(t.find("A").unwrap().id, 0x30);
+        assert_eq!(t.refusal.len(), 1);
+        assert!(t.refusal[0].starts_with("essai.tsv line 4 rejected"), "{}", t.refusal[0]);
+        assert_eq!(t.replaced.len(), 1);
+        assert!(t.find("C").is_none());
+    }
+
+    #[test]
+    fn repo_table() {
+        let t = TableNatives::builtin();
+        assert!(t.refusal.is_empty(), "{:?}", t.refusal);
+        assert!(t.replaced.is_empty(), "{:?}", t.replaced);
+        // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
+        // 251 depuis le 12/12/2026 : PauseClock et SetWeatherTypeFrozen ouvertes (macca-world).
+        assert_eq!(t.count(), 251);
+        assert!(t.exploration.len() >= 3117, "{}", t.exploration.len());
+        // Les natives qui arrêtent le jeu ne sont pas dans la table.
+        assert!(!t.exploration.values().any(|n| n.name == "CrashNow" || n.name == "CreateSpeedVolume"));
+        assert!(t.exploration.values().all(|n| n.exploration && !n.vm));
+        assert!(t.find("SetVehicleFullbeam").is_none());
+        assert!(t.exploration.values().any(|n| n.name == "SetVehicleFullbeam"));
+        // Une native sans nom garde un nom provisoire, celui de son numéro.
+        assert!(t.exploration.values().filter(|n| n.name.starts_with("Unnamed_")).all(|n| n.name == format!("Unnamed_{}", n.id)));
+        assert_eq!(t.experimental("SetVehicleFullbeam"), t.exploration.values().find(|n| n.name == "SetVehicleFullbeam").map(|n| n.id));
+        assert_eq!(t.experimental("PlayerPedId"), None);
+        assert!(t.find("GetVehiclePedIsUsing").is_some());
+        let n = t.find("PlayerPedId").unwrap();
+        assert_eq!((n.id, n.return_kind), (12570, Kind::Entity));
+        assert_eq!(t.find("SetVehicleDensityMultiplierThisFrame").unwrap().id, 13048);
+        assert!(t.find("CreateVehicle").unwrap().vm);
+        // Deux noms ne portent jamais le même numéro.
+        let mut ids: Vec<u32> = t.all().iter().map(|n| n.id).chain(t.exploration.keys().copied()).collect();
+        let total = ids.len();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), total);
+        assert!(t.all().iter().all(|n| !n.certainty.is_empty()));
+    }
+
+    #[test]
+    fn stored_entities() {
+        let mut e = Entities::default();
+        assert_eq!(e.number([0, 0]), 0);
+        assert_eq!(e.number([0xaaaa, 1]), 1);
+        assert_eq!(e.number([0xbbbb, 1]), 2);
+        assert_eq!(e.number([0xaaaa, 1]), 1);
+        assert_eq!(e.reference(2), Some([0xbbbb, 1]));
+        assert_eq!(e.reference(0), Some([0, 0]));
+        assert_eq!((e.reference(3), e.reference(-1), e.count()), (None, None, 2));
+    }
+}

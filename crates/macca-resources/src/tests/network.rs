@@ -1,0 +1,436 @@
+//! Les événements réseau et les joueurs : le client et le serveur ensemble, sur le transport en mémoire.
+
+use super::Bench;
+
+#[test]
+fn values_cross_in_two_direction() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        RegisterNetEvent('sp-a:client:echo', function(texte, entier, reel, vrai, rien, liste, pos, creuse)
+            print('client', #texte, math.type(entier), math.type(reel), vrai, rien, liste[3].a, type(pos), pos.z,
+                creuse[5], source)
+        end)
+        CreateThread(function()
+            TriggerServerEvent('sp-a:server:echo', 'un\0deux', 7, 7.5, true, nil, { 1, 2, { a = 'b' } },
+                vector3(1, 2, 3.5),
+                { [5] = 'cinq' })
+        end)
+        "#,
+        r#"
+        RegisterNetEvent('sp-a:server:echo', function(texte, entier, reel, vrai, rien, liste, pos, creuse)
+            print('serveur', #texte, math.type(entier), math.type(reel), vrai, rien, liste[3].a, type(pos), #pos,
+                creuse[5], source)
+            TriggerClientEvent('sp-a:client:echo', source, texte, entier, reel, vrai, rien, liste, pos, creuse)
+        end)
+        "#,
+    );
+    b.launch();
+    b.rounds(2);
+    assert_eq!(
+        b.lines(),
+        [
+            // Le vector3 natif de Luau : `type` 'vector', composantes en réels de 32 bits.
+            "[sp-a/server] serveur\t7\tinteger\tfloat\ttrue\tnil\tb\tvector\t4.153311729431152\tcinq\t1",
+            "[sp-a] client\t7\tinteger\tfloat\ttrue\tnil\tb\tvector\t3.5\tcinq\t65535",
+        ]
+    );
+}
+
+#[test]
+fn event_non_declare_is_refuse_and_written() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        AddEventHandler('sp-a:client:pas-declare', function() print('ne doit pas passer') end)
+        RegisterNetEvent('sp-a:client:sans-gestionnaire')
+        RegisterNetEvent('sp-a:client:declare', function(n) print('client reçoit', n, source) end)
+        CreateThread(function()
+            TriggerServerEvent('sp-a:server:pas-declare', 1)
+            TriggerServerEvent('sp-a:server:inconnu', 2)
+            TriggerServerEvent('sp-a:server:declare', 3)
+            TriggerEvent('sp-a:client:declare', 'local')
+        end)
+        "#,
+        r#"
+        AddEventHandler('sp-a:server:pas-declare', function() print('ne doit pas passer') end)
+        RegisterNetEvent('sp-a:server:declare', function(n)
+            print('serveur reçoit', n, source)
+            TriggerClientEvent('sp-a:client:pas-declare', source)
+            TriggerClientEvent('sp-a:client:inconnu', source)
+            TriggerClientEvent('sp-a:client:sans-gestionnaire', source)
+            TriggerClientEvent('sp-a:client:declare', source, 4)
+        end)
+        "#,
+    );
+    // Une seconde ressource l'écoute sans le déclarer : elle ne le reçoit pas, la première si.
+    b.simple("sp-b", "", "AddEventHandler('sp-a:server:declare', function() print('ne doit pas passer') end)");
+    b.launch();
+    b.rounds(2);
+    let l = b.lines();
+    assert_eq!(l.len(), 8, "{l:#?}");
+    assert_eq!(l[0], "[sp-a] client reçoit\tlocal\t");
+    let expected = "[sp-a/server] network event 'sp-a:server:pas-declare' rejected";
+    assert!(l[1].contains(expected), "{}", l[1]);
+    let expected = "'sp-a:server:inconnu' from player 1 rejected: no resource registered it";
+    assert!(l[2].contains(expected), "{}", l[2]);
+    assert_eq!(l[3], "[sp-a/server] serveur reçoit\t3\t1");
+    assert!(l[4].contains("[sp-b/server] network event 'sp-a:server:declare' rejected"), "{}", l[4]);
+    assert!(l[5].contains("[sp-a] network event 'sp-a:client:pas-declare' rejected"), "{}", l[5]);
+    assert!(l[6].contains("'sp-a:client:inconnu' from the server rejected"), "{}", l[6]);
+    assert_eq!(l[7], "[sp-a] client reçoit\t4\t65535");
+    assert!(!l.iter().any(|x| x.contains("ne doit pas passer")));
+}
+
+#[test]
+fn at_player_at_all_at_nobody() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        "RegisterNetEvent('sp-a:client:annonce', function(texte) print(GetPlayerServerId(PlayerId()), texte) end)",
+        r#"
+        RegisterCommand('annoncer', function()
+            TriggerClientEvent('sp-a:client:annonce', -1, 'à tous')
+            TriggerClientEvent('sp-a:client:annonce', '2', 'au second')
+            TriggerLatentClientEvent('sp-a:client:annonce', 1, 50000, 'au premier, en « latent »')
+            TriggerClientEvent('sp-a:client:annonce', 9, 'à personne')
+            print(pcall(TriggerClientEvent, 'sp-a:client:annonce', 'x', 'mauvaise cible'))
+        end)
+        "#,
+    );
+    b.launch();
+    b.player_second();
+    b.lines();
+    b.server_command("annoncer");
+    b.rounds(2);
+    let mut l = b.lines();
+    l.sort();
+    assert_eq!(l.len(), 6, "{l:#?}");
+    assert!(l[0].contains("[sp-a/server] false") && l[0].contains("an integer is expected, got string"), "{}", l[0]);
+    assert_eq!(&l[1..3], ["[sp-a] 1\tau premier, en « latent »", "[sp-a] 1\tà tous"]);
+    assert_eq!(&l[3..5], ["[sp-a] 2\tau second", "[sp-a] 2\tà tous"]);
+    assert!(l[5].contains("message not sent: player 9 is not connected"), "{}", l[5]);
+}
+
+#[test]
+fn limits_size_and_rate() {
+    let mut b = Bench::new();
+    b.settings.max_event = 1000;
+    b.settings.events_burst = 5.0;
+    b.settings.events_per_second = 1.0;
+    b.simple(
+        "sp-a",
+        r#"
+        RegisterCommand('gros', function() TriggerServerEvent('sp-a:server:recu', ('x'):rep(2000)) end)
+        RegisterCommand('rafale', function() for i = 1, 8 do TriggerServerEvent('sp-a:server:recu', i) end end)
+        RegisterCommand('fonction', function()
+            TriggerServerEvent('sp-a:server:recu', 'f', function() end, { f = print })
+        end)
+        "#,
+        "Recus = {}\n\
+         RegisterNetEvent('sp-a:server:recu', function(v, f, t) Recus[#Recus + 1] = { v, f, t and t.f } end)",
+    );
+    b.launch();
+    // Trop gros : refusé à l'envoi, et dit.
+    b.command("gros");
+    b.rounds(2);
+    assert!(b.text().contains("[sp-a] event 'sp-a:server:recu' not sent: 2020 bytes, maximum 1000"));
+    assert_eq!(b.server_side::<i64>("sp-a", "return #Recus"), 0);
+    // Huit d'un coup pour une rafale de cinq : trois refusés par le serveur, une seule ligne pour le dire.
+    b.command("rafale");
+    b.rounds(2);
+    assert_eq!(b.server_side::<i64>("sp-a", "return #Recus"), 5);
+    let l = b.lines();
+    assert_eq!(l.len(), 1, "{l:?}");
+    assert!(l[0].contains("from player 1 rejected: too many events at once"), "{}", l[0]);
+    // Le débit rend un événement par seconde : trois secondes, trois de plus.
+    b.advance(3000);
+    b.command("rafale");
+    b.rounds(2);
+    assert_eq!(b.server_side::<i64>("sp-a", "return #Recus"), 8);
+    // Une fonction ne traverse pas le réseau : nil à l'arrivée, et c'est dit à l'envoi.
+    b.advance(10_000);
+    b.lines();
+    b.command("fonction");
+    b.rounds(2);
+    assert!(b.text().contains("a function argument cannot be sent over the network"));
+    let nil_at_arrival = "local r = Recus[#Recus] return r[1] == 'f' and r[2] == nil and r[3] == nil";
+    assert!(b.server_side::<bool>("sp-a", nil_at_arrival));
+}
+
+/// Sa réserve reçoit pour quelques secondes ce qu'il aurait pu envoyer pendant la coupure ; ensuite, la garde revient.
+#[test]
+fn resume_loses_nothing() {
+    let mut b = Bench::new();
+    b.settings.events_burst = 5.0;
+    b.settings.events_per_second = 1.0;
+    b.simple(
+        "sp-a",
+        "RegisterCommand('rafale', function(_, args)\n\
+             for i = 1, tonumber(args[1]) do TriggerServerEvent('sp-a:server:recu', i) end\n\
+         end)",
+        "Recus = 0\nRegisterNetEvent('sp-a:server:recu', function() Recus = Recus + 1 end)",
+    );
+    b.launch();
+    b.lines();
+    // Une coupure de 10 s : la rafale (5) et dix secondes au débit permis (10) passent, le seizième est refusé.
+    b.resume(1, 10_000);
+    b.command("rafale 16");
+    b.rounds(2);
+    assert_eq!(b.server_side::<i64>("sp-a", "return Recus"), 15);
+    let l = b.lines();
+    assert_eq!(l.len(), 1, "{l:?}");
+    assert!(l[0].contains("from player 1 rejected: too many events at once"), "{}", l[0]);
+    // Le surplus d'une reprise ne dure pas : 11 s plus tard, la rafale seule, comme avant.
+    b.resume(1, 10_000);
+    b.rounds(1);
+    b.advance(11_000);
+    b.command("rafale 8");
+    b.rounds(2);
+    assert_eq!(b.server_side::<i64>("sp-a", "return Recus"), 20);
+}
+
+#[test]
+fn server_seen_players() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        "RegisterNetEvent('sp-a:client:x', function() end)",
+        r#"
+        AddEventHandler('playerJoining', function(ancien)
+            print('arrive', source, type(source), ancien, GetPlayerName(source), #GetPlayers())
+        end)
+        AddEventHandler('playerDropped', function(raison) print('part', source, raison, GetPlayerName(source)) end)
+        RegisterCommand('qui', function()
+            local joueurs = GetPlayers()
+            print(#joueurs, type(joueurs[1]), GetNumPlayerIndices(), GetPlayerFromIndex(0), GetPlayerFromIndex(5))
+            print(GetPlayerName('1'), GetPlayerName(1), GetPlayerName(7))
+            print(GetNumPlayerIdentifiers(1), GetPlayerIdentifier(1, 0), GetPlayerIdentifier(1, 3),
+                #GetPlayerIdentifiers(1))
+            print(GetPlayerIdentifierByType(1, 'license'), GetPlayerIdentifierByType(1, 'steam'), GetPlayerEndpoint(1))
+            print(DoesPlayerExist(1), DoesPlayerExist(2), IsPlayerAceAllowed(1, 'command.qui'), GetPlayerPing(1))
+        end)
+        RegisterCommand('dehors', function(_, args) DropPlayer(args[1], args[2]) end)
+        "#,
+    );
+    b.launch();
+    assert_eq!(b.lines(), ["[sp-a/server] arrive\t1\tnumber\t1\tEssai\t1"]);
+    b.server_command("qui");
+    assert_eq!(
+        b.lines(),
+        [
+            "[sp-a/server] 1\tstring\t1\t1\tnil",
+            "[sp-a/server] Essai\tEssai\tnil",
+            "[sp-a/server] 1\tlicense:solo\tnil\t1",
+            "[sp-a/server] license:solo\tnil\t127.0.0.1",
+            "[sp-a/server] true\tfalse\ttrue\t0",
+        ]
+    );
+    // Le serveur renvoie le joueur : il part, et le client arrête ses ressources.
+    assert!(b.runs_side_client("sp-a"));
+    b.server_command("dehors 1 \"au revoir\"");
+    b.rounds(2);
+    let l = b.lines();
+    assert_eq!(l[0], "[sp-a/server] part\t1\tau revoir\tEssai");
+    assert!(l[1].contains("kicked by the server: au revoir"), "{}", l[1]);
+    assert!(!b.runs_side_client("sp-a"));
+    assert_eq!(b.server_side::<i64>("sp-a", "return #GetPlayers()"), 0);
+    // Un joueur renvoyé n'est plus écouté.
+    b.server_command("dehors 1");
+    assert!(b.lines().is_empty());
+}
+
+#[test]
+fn unknown_client_command_goes_to_server() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        "RegisterCommand('cl', function(source, args, texte)\n\
+             print('client', source, #args, args[1], args[2], texte)\n\
+         end)",
+        "RegisterCommand('SV', function(source, args, texte)\n\
+             print('serveur', source, #args, args[1], args[2], texte)\n\
+         end)",
+    );
+    b.launch();
+    b.command("CL un \"deux mots\"");
+    b.command("sv un \"deux mots\"");
+    b.command("rien-de-connu x");
+    b.rounds(2);
+    let l = b.lines();
+    assert_eq!(l[0], "[sp-a] client\t0\t2\tun\tdeux mots\tCL un \"deux mots\"");
+    assert_eq!(l[1], "[sp-a/server] serveur\t1\t2\tun\tdeux mots\tsv un \"deux mots\"");
+    assert!(l[2].contains("unknown command: rien-de-connu"), "{}", l[2]);
+    // La console du serveur : source 0. ExecuteCommand côté client passe par le même chemin.
+    b.server_command("sv");
+    assert_eq!(b.lines(), ["[sp-a/server] serveur\t0\t0\tnil\tnil\tsv"]);
+    b.client_side::<()>("sp-a", "ExecuteCommand('sv depuis le client')");
+    b.rounds(2);
+    assert_eq!(b.lines(), ["[sp-a/server] serveur\t1\t3\tdepuis\tle\tsv depuis le client"]);
+}
+
+#[test]
+fn targeting_luau_channel_and_point() {
+    let mut b = Bench::new();
+    b.simple("sp-g", "RegisterNetEvent('info', function(m) print(GetPlayerServerId(PlayerId()),m) end)", "N = 0");
+    b.launch();
+    b.player_second();
+    assert!(b.server_side::<bool>("sp-g","return JoinPlayerChannel(2,'nord')"));
+    let s = b.server.as_ref().unwrap();
+    assert!(s.checked_position(1,crate::world::Position{instance:0,xyz:[1.5,0.,0.]}));
+    assert!(s.checked_position(2,crate::world::Position{instance:0,xyz:[1.51,0.,0.]}));
+    b.server_side::<()>("sp-g","TriggerClientEventNear('info',0,0,0,0,1.5,'proche')\nTriggerClientEventInChannel('info',0,'nord','canal')");
+    b.round();
+    assert_eq!(b.lines(), ["[sp-g] 1\tproche","[sp-g] 2\tcanal"]);
+    assert!(s.checked_position(2,crate::world::Position{instance:1,xyz:[0.,0.,0.]}));
+    b.server_side::<()>("sp-g","TriggerClientEventInChannel('info',0,'nord','ancien')\nTriggerClientEventNear('info',1,0,0,0,1.5,'instance')");
+    b.round();
+    assert_eq!(b.lines(), ["[sp-g] 2\tinstance"]);
+    assert!(b.client_side::<bool>("sp-g","return TriggerClientEventNear==nil and JoinPlayerChannel==nil"));
+}
+
+#[test]
+fn offset_decoding_guard_refusal() {
+    use crate::transport::{Target,Message};
+    let mut b = Bench::new();
+    b.simple("sp-g", "RegisterNetEvent('vide') RegisterNetEvent('ecoute', function() end)", "N = 0");
+    b.launch();
+    let s = b.server.as_ref().unwrap().engine();
+    for name in ["inconnu","vide","ecoute"] {
+        s.send(Target::Player(1),Message::Event {name:name.into(),payload:std::sync::Arc::from([0xc1])});
+    }
+    b.round();
+    let l=b.lines();
+    assert_eq!(l.len(),2,"{l:?}");
+    assert!(l[0].contains("inconnu") && l[0].contains("no resource"));
+    assert!(l[1].contains("ecoute") && l[1].contains("cannot decode arguments"));
+}
+
+#[test]
+fn distinct_clock_rounds_lua() {
+    let mut b = Bench::new();
+    b.simple("sp-t", "local t = GetServerTick()", "local t = GetNetworkTime()");
+    b.launch();
+    for _ in 0..10 { b.round(); }
+    assert_eq!(b.server_side::<i64>("sp-t","return GetServerTick()"),0);
+    assert_eq!(b.client_side::<i64>("sp-t","return GetNetworkTime()"),0);
+    b.advance(50);
+    assert_eq!(b.server_side::<i64>("sp-t","return GetServerTick()"),3);
+    assert_eq!(b.client_side::<i64>("sp-t","return GetServerTick()"),3);
+    assert_eq!(b.client_side::<i64>("sp-t","return GetNetworkTime()"),50);
+
+    let mut alone = Bench::new();
+    alone.simple("sp-s", "local t = GetNetworkTime()", "");
+    alone.launch_client_alone();
+    assert!(alone.client_side::<bool>("sp-s","return GetNetworkTime()==nil and GetServerTick()==nil"));
+}
+
+/// L'heure du serveur publiée par la couche client, lue d'un autre fil.
+#[test]
+fn server_clock_follows_the_server() {
+    let mut b = Bench::new();
+    b.simple("sp-t", "", "");
+    b.launch();
+    let clock = b.client.as_ref().unwrap().server_clock();
+    b.rounds(10);
+    b.advance(50);
+    assert_eq!(clock.hz(), Some(60));
+    let (tick, offset_us) = clock.now().unwrap();
+    assert_eq!(tick, 3);
+    assert!(offset_us < 16_667, "{offset_us}");
+    let c = clock.clone();
+    assert_eq!(std::thread::spawn(move || c.now().map(|t| t.0)).join().unwrap(), Some(3));
+    assert_eq!(clock.at(clock.local_us() + 1_000_000).map(|t| t.0), Some(63));
+}
+
+#[test]
+fn cadence_announced_and_first_round_client() {
+    for (text,hz) in [("30",30),("120",120),("121",60)] {
+        let mut b = Bench::new();
+        b.simple("sp-t", "local t = GetNetworkTime()", "local t = GetServerTick()");
+        b.write("resources.cfg",&format!("set scripting_serverTickRate {text}\nensure sp-t\n"));
+        b.launch();
+        b.advance(1000);
+        // Au plus quatre pas de rattrapage par tour serveur. Aucun réveil de Wait ajouté.
+        b.rounds(32);
+        assert_eq!(b.server_side::<i64>("sp-t","return GetServerTick()"),hz);
+        b.advance(501);
+        b.rounds(32);
+        b.advance(501);
+        b.rounds(32);
+        let time: i64 = b.client_side("sp-t","return GetNetworkTime()");
+        assert_eq!(time,2002);
+    }
+}
+
+/// Une valeur refusée ne change ni la cadence ni la convar.
+#[test]
+fn cadence_follows_its_convar_in_progress_session() {
+    let mut b = Bench::new();
+    b.simple("sp-t", "local t = GetNetworkTime()", "local t = GetServerTick()");
+    b.write("resources.cfg", "set scripting_serverTickRate 30\nensure sp-t\n");
+    b.launch();
+    b.advance(1000);
+    b.rounds(32);
+    // `GetServerTick()` compte les tours du serveur : 30 en une seconde à 30 Hz.
+    assert_eq!(b.server_side::<i64>("sp-t", "return GetServerTick()"), 30);
+    b.server_command("set scripting_serverTickRate 120");
+    b.rounds(8);
+    // Aucun rattrapage : la nouvelle grille repart du tour en cours.
+    assert_eq!(b.server_side::<i64>("sp-t", "return GetServerTick()"), 30);
+    b.advance(1000);
+    b.rounds(64);
+    assert_eq!(b.server_side::<i64>("sp-t", "return GetServerTick()"), 150);
+    assert_eq!(b.server_side::<String>("sp-t", "return GetConvar('scripting_serverTickRate', '')"), "120");
+    b.server_command("set scripting_serverTickRate 500");
+    b.advance(500);
+    b.rounds(64);
+    assert_eq!(b.server_side::<i64>("sp-t", "return GetServerTick()"), 210);
+    assert_eq!(b.server_side::<String>("sp-t", "return GetConvar('scripting_serverTickRate', '')"), "120");
+    assert!(b.text().contains("scripting_serverTickRate expects an integer from 30 to 120 Hz"), "{}", b.text());
+}
+
+#[test]
+fn without_server_event_network_is_lost_and_c_is_says() {
+    let mut b = Bench::new();
+    b.simple("sp-a", "TriggerServerEvent('sp-a:server:x', 1)\nprint('le script continue')", "");
+    b.launch_client_alone();
+    let l = b.lines();
+    assert!(l[0].contains("event 'sp-a:server:x' dropped: no remote endpoint is connected"), "{}", l[0]);
+    assert_eq!(l[1], "[sp-a] le script continue");
+}
+
+/// Même quand des messages attendent, pour que le fil des scripts batte entre deux ; la suite se lit ensuite, dans
+/// l'ordre, sans perte.
+#[test]
+fn server_receive_yields_after_its_time() {
+    let mut b = Bench::with_clock(crate::clock::Clock::real());
+    b.settings.events_per_second = 1.0e12;
+    b.settings.events_burst = 1.0e12;
+    b.settings.bytes_per_second = 1.0e12;
+    b.settings.bytes_burst = 1.0e12;
+    b.simple(
+        "sp-a",
+        "RegisterCommand('inonder', function() for i = 1, 20000 do TriggerServerEvent('sp-a:n', i) end end)",
+        "local attendu = 1\n\
+         RegisterNetEvent('sp-a:n', function(i) if i == attendu then attendu = attendu + 1 end end)\n\
+         function Attendu() return attendu end",
+    );
+    b.launch();
+    b.command("inonder");
+    b.client.as_ref().unwrap().tick();
+    let server = b.server.as_ref().unwrap();
+    let mut calls = 0;
+    loop {
+        server.receive();
+        calls += 1;
+        if !server.interrupted_reception() {
+            break;
+        }
+        assert!(calls < 100_000);
+    }
+    assert!(calls > 1, "20 000 événements lus d'un seul appel");
+    assert_eq!(b.server_side::<i64>("sp-a", "return Attendu()"), 20001);
+}

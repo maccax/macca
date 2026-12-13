@@ -1,0 +1,32 @@
+---
+name: Unnamed_14836
+kind: native
+category: SCRIPT
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14836
+
+Builds a 64-bit result from two codes and two wider inputs. The layout of the referenced data is unresolved.
+
+```lua
+Unnamed_14836(firstCode: integer, secondCode: integer, context: int64, descriptor: input pointer): int64
+```
+
+## Parameters
+
+- `firstCode` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `secondCode` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `context` (int64): 64-bit value in position 3. Its exact role is unresolved.
+- `descriptor` (input pointer): Data supplied by the caller. Its layout must be established.
+
+## Returns
+
+64-bit value.
+
+## Notes
+
+Experimental client call. The current Lua binding cannot represent the complete call.
+
+Nobody knows its real name yet: `Unnamed_14836` is a placeholder. An idea? Open an issue.

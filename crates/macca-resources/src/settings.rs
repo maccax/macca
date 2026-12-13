@@ -1,0 +1,95 @@
+//! Les réglages de la couche Lua, bâtis par [`Settings::for_data`] puis champ par champ, jamais lus dans des variables
+//! du PC : le joueur ne doit pas pouvoir faire tourner de code de son côté. Débits par défaut : ceux de FXServer.
+
+use std::path::{Path, PathBuf};
+use std::time::Duration;
+
+#[derive(Clone, Debug)]
+pub struct Settings {
+    pub scriptings: PathBuf,
+    /// Un dossier de tables de natives en plus de celles du programme.
+    pub natives: Option<PathBuf>,
+    /// Aucune ressource n'est démarrée.
+    pub start_none: bool,
+    /// Les ressources laissées éteintes malgré `server.cfg`.
+    pub off: Vec<String>,
+    pub server: bool,
+    pub server_cadence: Duration,
+    pub client_budget: Duration,
+    pub server_budget: Duration,
+    /// Le temps de nettoyage de la mémoire piloté par la couche, par tick (0 : seulement celui de Luau).
+    pub client_gc_budget: Duration,
+    pub server_gc_budget: Duration,
+    /// Zéro : sans garde.
+    pub guard: Duration,
+    /// En octets ; zéro : sans limite.
+    pub memory_max: usize,
+    pub max_event: usize,
+    pub events_per_second: f64,
+    pub events_burst: f64,
+    pub bytes_per_second: f64,
+    pub bytes_burst: f64,
+    pub natives_vm: bool,
+    /// Les natives en exploration (signature probable) s'appellent par `Citizen.InvokeNative` ; sinon, refusées. Dans
+    /// le jeu, seulement en développement, avec un serveur sur ce PC.
+    pub natives_exploration: bool,
+    pub player_name: Option<String>,
+    /// Les appels imbriqués d'une ressource à l'autre (événement dans un événement, export dans un export) : au-delà,
+    /// une erreur plutôt qu'un débordement de pile.
+    pub max_depth: u32,
+    /// Où les ressources gardent leurs valeurs (`SetResourceKvp`), un sous-dossier par côté ;
+    /// `None` : en mémoire seulement (les essais).
+    pub kvp: Option<PathBuf>,
+    /// Côté serveur, le fichier des bannissements (`bans.rs`) ; `None` : en mémoire seulement (les essais).
+    pub bans: Option<PathBuf>,
+    /// Chaque joueur a tous les droits, comme la console : vrai par défaut, pour les essais sans réseau. Le programme
+    /// serveur le met à faux, et la liste de droits (`rights.rs`) décide.
+    pub all_rights: bool,
+}
+
+impl Default for Settings {
+    fn default() -> Settings {
+        Settings {
+            scriptings: PathBuf::new(),
+            natives: None,
+            start_none: false,
+            off: Vec::new(),
+            server: true,
+            server_cadence: Duration::from_millis(20),
+            client_budget: Duration::from_millis(2),
+            server_budget: Duration::from_millis(10),
+            client_gc_budget: Duration::from_micros(250),
+            server_gc_budget: Duration::from_micros(500),
+            guard: Duration::from_millis(5000),
+            memory_max: 512 << 20,
+            max_event: 128 << 10,
+            events_per_second: 50.0,
+            events_burst: 200.0,
+            bytes_per_second: (128 << 10) as f64,
+            bytes_burst: (384 << 10) as f64,
+            natives_vm: false,
+            natives_exploration: false,
+            player_name: None,
+            max_depth: 24,
+            kvp: None,
+            bans: None,
+            all_rights: true,
+        }
+    }
+}
+
+impl Settings {
+    /// Les réglages par défaut pour ce dossier de ressources.
+    pub fn for_data(scriptings: &Path) -> Settings {
+        Settings {
+            scriptings: scriptings.to_path_buf(),
+            natives: Some(scriptings.join("natives")),
+            ..Settings::default()
+        }
+    }
+
+    /// Si une ressource reste éteinte par les réglages (`start_none`, `off`).
+    pub fn off(&self, name: &str) -> bool {
+        self.start_none || self.off.iter().any(|e| e == name)
+    }
+}

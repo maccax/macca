@@ -1,0 +1,303 @@
+# Third-party notices
+
+Macca uses the work of other authors. Each one keeps its own license.
+
+## Included in this repository
+
+| What | Where | License |
+|---|---|---|
+| Barlow, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | interfaces of the example resources | SIL Open Font License 1.1 |
+| Poppins, Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins) | interfaces of the example resources | SIL Open Font License 1.1 |
+| IBM Plex Mono, Copyright 2017 IBM Corp. with Reserved Font Name "Plex" | interfaces of the example resources | SIL Open Font License 1.1 |
+| input-prompts 2.0 (keyboard, mouse and gamepad glyphs) | `macca-admin-menu` | CC0 1.0 |
+| Svelte | built into the page of `macca-admin-menu` | MIT |
+
+### SIL Open Font License 1.1
+
+```
+This Font Software is licensed under the SIL Open Font License, Version 1.1.
+This license is copied below, and is also available with a FAQ at:
+http://scripts.sil.org/OFL
+
+-----------------------------------------------------------
+SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
+-----------------------------------------------------------
+
+PREAMBLE
+The goals of the Open Font License (OFL) are to stimulate worldwide
+development of collaborative font projects, to support the font creation
+efforts of academic and linguistic communities, and to provide a free and
+open framework in which fonts may be shared and improved in partnership
+with others.
+
+The OFL allows the licensed fonts to be used, studied, modified and
+redistributed freely as long as they are not sold by themselves. The
+fonts, including any derivative works, can be bundled, embedded,
+redistributed and/or sold with any software provided that any reserved
+names are not used by derivative works. The fonts and derivatives,
+however, cannot be released under any other type of license. The
+requirement for fonts to remain under this license does not apply
+to any document created using the fonts or their derivatives.
+
+DEFINITIONS
+"Font Software" refers to the set of files released by the Copyright
+Holder(s) under this license and clearly marked as such. This may
+include source files, build scripts and documentation.
+
+"Reserved Font Name" refers to any names specified as such after the
+copyright statement(s).
+
+"Original Version" refers to the collection of Font Software components as
+distributed by the Copyright Holder(s).
+
+"Modified Version" refers to any derivative made by adding to, deleting,
+or substituting -- in part or in whole -- any of the components of the
+Original Version, by changing formats or by porting the Font Software to a
+new environment.
+
+"Author" refers to any designer, engineer, programmer, technical
+writer or other person who contributed to the Font Software.
+
+PERMISSION AND CONDITIONS
+Permission is hereby granted, free of charge, to any person obtaining
+a copy of the Font Software, to use, study, copy, merge, embed, modify,
+redistribute, and sell modified and unmodified copies of the Font
+Software, subject to the following conditions:
+
+1) Neither the Font Software nor any of its individual components,
+in Original or Modified Versions, may be sold by itself.
+
+2) Original or Modified Versions of the Font Software may be bundled,
+redistributed and/or sold with any software, provided that each copy
+contains the above copyright notice and this license. These can be
+included either as stand-alone text files, human-readable headers or
+in the appropriate machine-readable metadata fields within text or
+binary files as long as those fields can be easily viewed by the user.
+
+3) No Modified Version of the Font Software may use the Reserved Font
+Name(s) unless explicit written permission is granted by the corresponding
+Copyright Holder. This restriction only applies to the primary font name as
+presented to the users.
+
+4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
+Software shall not be used to promote, endorse or advertise any
+Modified Version, except to acknowledge the contribution(s) of the
+Copyright Holder(s) and the Author(s) or with their explicit written
+permission.
+
+5) The Font Software, modified or unmodified, in part or in whole,
+must be distributed entirely under this license, and must not be
+distributed under any other license. The requirement for fonts to
+remain under this license does not apply to any document created
+using the Font Software.
+
+TERMINATION
+This license becomes null and void if any of the above conditions are
+not met.
+
+DISCLAIMER
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
+OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
+COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
+DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
+OTHER DEALINGS IN THE FONT SOFTWARE.
+```
+
+### Svelte
+
+```
+Copyright (c) 2016-2026 [Svelte Contributors](https://github.com/sveltejs/svelte/graphs/contributors)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## Rust libraries
+
+Downloaded by Cargo when you build; their code is not in this repository.
+
+| Library | Version | License |
+|---|---|---|
+| [aead](https://crates.io/crates/aead) | 0.5.2 | MIT OR Apache-2.0 |
+| [aho-corasick](https://crates.io/crates/aho-corasick) | 1.1.5 | Unlicense OR MIT |
+| [android_system_properties](https://crates.io/crates/android_system_properties) | 0.1.6 | MIT OR Apache-2.0 |
+| [anyhow](https://crates.io/crates/anyhow) | 1.0.104 | MIT OR Apache-2.0 |
+| [arrayvec](https://crates.io/crates/arrayvec) | 0.7.9 | MIT OR Apache-2.0 |
+| [asn1-rs](https://crates.io/crates/asn1-rs) | 0.7.2 | MIT OR Apache-2.0 |
+| [asn1-rs-derive](https://crates.io/crates/asn1-rs-derive) | 0.6.0 | MIT OR Apache-2.0 |
+| [asn1-rs-impl](https://crates.io/crates/asn1-rs-impl) | 0.2.0 | MIT OR Apache-2.0 |
+| [autocfg](https://crates.io/crates/autocfg) | 1.5.1 | Apache-2.0 OR MIT |
+| [bit-vec](https://crates.io/crates/bit-vec) | 0.9.1 | Apache-2.0 OR MIT |
+| [bitflags](https://crates.io/crates/bitflags) | 2.13.2 | MIT OR Apache-2.0 |
+| [blake3](https://crates.io/crates/blake3) | 1.8.9 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
+| [block-buffer](https://crates.io/crates/block-buffer) | 0.12.2 | MIT OR Apache-2.0 |
+| [bstr](https://crates.io/crates/bstr) | 1.14.0 | MIT OR Apache-2.0 |
+| [bumpalo](https://crates.io/crates/bumpalo) | 3.20.4 | MIT OR Apache-2.0 |
+| [bytes](https://crates.io/crates/bytes) | 1.12.2 | MIT |
+| [cc](https://crates.io/crates/cc) | 1.11.3 | MIT OR Apache-2.0 |
+| [cfg-if](https://crates.io/crates/cfg-if) | 1.0.5 | MIT OR Apache-2.0 |
+| [cfg_aliases](https://crates.io/crates/cfg_aliases) | 0.2.2 | MIT |
+| [chacha20](https://crates.io/crates/chacha20) | 0.10.2 | MIT OR Apache-2.0 |
+| [chacha20](https://crates.io/crates/chacha20) | 0.9.1 | Apache-2.0 OR MIT |
+| [chacha20poly1305](https://crates.io/crates/chacha20poly1305) | 0.10.1 | Apache-2.0 OR MIT |
+| [chrono](https://crates.io/crates/chrono) | 0.4.45 | MIT OR Apache-2.0 |
+| [cipher](https://crates.io/crates/cipher) | 0.4.4 | MIT OR Apache-2.0 |
+| [constant_time_eq](https://crates.io/crates/constant_time_eq) | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 |
+| [core-foundation-sys](https://crates.io/crates/core-foundation-sys) | 0.8.7 | MIT OR Apache-2.0 |
+| [cpufeatures](https://crates.io/crates/cpufeatures) | 0.2.17 | MIT OR Apache-2.0 |
+| [cpufeatures](https://crates.io/crates/cpufeatures) | 0.3.1 | MIT OR Apache-2.0 |
+| [crypto-common](https://crates.io/crates/crypto-common) | 0.1.7 | MIT OR Apache-2.0 |
+| [crypto-common](https://crates.io/crates/crypto-common) | 0.2.2 | MIT OR Apache-2.0 |
+| [curve25519-dalek](https://crates.io/crates/curve25519-dalek) | 5.1.0 | BSD-3-Clause |
+| [curve25519-dalek-derive](https://crates.io/crates/curve25519-dalek-derive) | 0.1.1 | MIT OR Apache-2.0 |
+| [data-encoding](https://crates.io/crates/data-encoding) | 2.11.1 | MIT |
+| [der-parser](https://crates.io/crates/der-parser) | 10.0.0 | MIT OR Apache-2.0 |
+| [deranged](https://crates.io/crates/deranged) | 0.5.9 | MIT OR Apache-2.0 |
+| [digest](https://crates.io/crates/digest) | 0.11.3 | MIT OR Apache-2.0 |
+| [displaydoc](https://crates.io/crates/displaydoc) | 0.2.7 | MIT OR Apache-2.0 |
+| [ed25519](https://crates.io/crates/ed25519) | 3.0.0 | Apache-2.0 OR MIT |
+| [ed25519-dalek](https://crates.io/crates/ed25519-dalek) | 3.0.0 | BSD-3-Clause |
+| [either](https://crates.io/crates/either) | 1.19.0 | MIT OR Apache-2.0 |
+| [errno](https://crates.io/crates/errno) | 0.3.15 | MIT OR Apache-2.0 |
+| [fastrand](https://crates.io/crates/fastrand) | 2.5.0 | Apache-2.0 OR MIT |
+| [fiat-crypto](https://crates.io/crates/fiat-crypto) | 0.3.0 | MIT OR Apache-2.0 OR BSD-1-Clause |
+| [find-msvc-tools](https://crates.io/crates/find-msvc-tools) | 0.1.15 | MIT OR Apache-2.0 |
+| [futures-core](https://crates.io/crates/futures-core) | 0.3.34 | MIT OR Apache-2.0 |
+| [futures-task](https://crates.io/crates/futures-task) | 0.3.34 | MIT OR Apache-2.0 |
+| [futures-util](https://crates.io/crates/futures-util) | 0.3.34 | MIT OR Apache-2.0 |
+| [generic-array](https://crates.io/crates/generic-array) | 0.14.7 | MIT |
+| [getrandom](https://crates.io/crates/getrandom) | 0.2.17 | MIT OR Apache-2.0 |
+| [getrandom](https://crates.io/crates/getrandom) | 0.4.3 | MIT OR Apache-2.0 |
+| [hybrid-array](https://crates.io/crates/hybrid-array) | 0.4.15 | MIT OR Apache-2.0 |
+| [iana-time-zone](https://crates.io/crates/iana-time-zone) | 0.1.65 | MIT OR Apache-2.0 |
+| [iana-time-zone-haiku](https://crates.io/crates/iana-time-zone-haiku) | 0.1.2 | MIT OR Apache-2.0 |
+| [inout](https://crates.io/crates/inout) | 0.1.4 | MIT OR Apache-2.0 |
+| [itoa](https://crates.io/crates/itoa) | 1.0.19 | MIT OR Apache-2.0 |
+| [jobserver](https://crates.io/crates/jobserver) | 0.1.35 | MIT OR Apache-2.0 |
+| [js-sys](https://crates.io/crates/js-sys) | 0.3.107 | MIT OR Apache-2.0 |
+| [lazy_static](https://crates.io/crates/lazy_static) | 1.5.1 | MIT OR Apache-2.0 |
+| [libc](https://crates.io/crates/libc) | 0.2.191 | MIT OR Apache-2.0 |
+| [linux-raw-sys](https://crates.io/crates/linux-raw-sys) | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
+| [lock_api](https://crates.io/crates/lock_api) | 0.4.14 | MIT OR Apache-2.0 |
+| [log](https://crates.io/crates/log) | 0.4.35 | MIT OR Apache-2.0 |
+| [lru-slab](https://crates.io/crates/lru-slab) | 0.1.3 | MIT OR Apache-2.0 OR Zlib |
+| [luau0-src](https://crates.io/crates/luau0-src) | 0.24.1+luau748 | MIT |
+| [matchers](https://crates.io/crates/matchers) | 0.2.0 | MIT |
+| [maybe-dangling](https://crates.io/crates/maybe-dangling) | 0.1.2 | Zlib OR MIT OR Apache-2.0 |
+| [memchr](https://crates.io/crates/memchr) | 2.8.3 | Unlicense OR MIT |
+| [minimal-lexical](https://crates.io/crates/minimal-lexical) | 0.2.1 | MIT OR Apache-2.0 |
+| [mio](https://crates.io/crates/mio) | 1.2.5 | MIT |
+| [mlua](https://crates.io/crates/mlua) | 0.12.3 | MIT |
+| [mlua-sys](https://crates.io/crates/mlua-sys) | 0.14.0 | MIT |
+| [nom](https://crates.io/crates/nom) | 7.1.3 | MIT |
+| [nu-ansi-term](https://crates.io/crates/nu-ansi-term) | 0.50.3 | MIT |
+| [num-bigint](https://crates.io/crates/num-bigint) | 0.4.8 | MIT OR Apache-2.0 |
+| [num-conv](https://crates.io/crates/num-conv) | 0.2.2 | MIT OR Apache-2.0 |
+| [num-integer](https://crates.io/crates/num-integer) | 0.1.47 | MIT OR Apache-2.0 |
+| [num-traits](https://crates.io/crates/num-traits) | 0.2.19 | MIT OR Apache-2.0 |
+| [oid-registry](https://crates.io/crates/oid-registry) | 0.8.1 | MIT OR Apache-2.0 |
+| [once_cell](https://crates.io/crates/once_cell) | 1.21.4 | MIT OR Apache-2.0 |
+| [opaque-debug](https://crates.io/crates/opaque-debug) | 0.3.1 | MIT OR Apache-2.0 |
+| [parking_lot](https://crates.io/crates/parking_lot) | 0.12.5 | MIT OR Apache-2.0 |
+| [parking_lot_core](https://crates.io/crates/parking_lot_core) | 0.9.12 | MIT OR Apache-2.0 |
+| [pin-project-lite](https://crates.io/crates/pin-project-lite) | 0.2.18 | Apache-2.0 OR MIT |
+| [pkg-config](https://crates.io/crates/pkg-config) | 0.3.34 | MIT OR Apache-2.0 |
+| [poly1305](https://crates.io/crates/poly1305) | 0.8.0 | Apache-2.0 OR MIT |
+| [powerfmt](https://crates.io/crates/powerfmt) | 0.2.1 | MIT OR Apache-2.0 |
+| [proc-macro2](https://crates.io/crates/proc-macro2) | 1.0.107 | MIT OR Apache-2.0 |
+| [quinn](https://crates.io/crates/quinn) | 0.11.12 | MIT OR Apache-2.0 |
+| [quinn-proto](https://crates.io/crates/quinn-proto) | 0.11.19 | MIT OR Apache-2.0 |
+| [quinn-udp](https://crates.io/crates/quinn-udp) | 0.5.16 | MIT OR Apache-2.0 |
+| [quote](https://crates.io/crates/quote) | 1.0.47 | MIT OR Apache-2.0 |
+| [r-efi](https://crates.io/crates/r-efi) | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later |
+| [rand](https://crates.io/crates/rand) | 0.10.4 | MIT OR Apache-2.0 |
+| [rand_core](https://crates.io/crates/rand_core) | 0.10.1 | MIT OR Apache-2.0 |
+| [rand_pcg](https://crates.io/crates/rand_pcg) | 0.10.3 | MIT OR Apache-2.0 |
+| [rcgen](https://crates.io/crates/rcgen) | 0.14.12 | MIT OR Apache-2.0 |
+| [redox_syscall](https://crates.io/crates/redox_syscall) | 0.5.18 | MIT |
+| [regex-automata](https://crates.io/crates/regex-automata) | 0.4.19 | MIT OR Apache-2.0 |
+| [regex-syntax](https://crates.io/crates/regex-syntax) | 0.8.12 | MIT OR Apache-2.0 |
+| [ring](https://crates.io/crates/ring) | 0.17.14 | Apache-2.0 AND ISC |
+| [rustc-hash](https://crates.io/crates/rustc-hash) | 2.1.4 | Apache-2.0 OR MIT |
+| [rustc_version](https://crates.io/crates/rustc_version) | 0.4.1 | MIT OR Apache-2.0 |
+| [rusticata-macros](https://crates.io/crates/rusticata-macros) | 4.1.0 | MIT OR Apache-2.0 |
+| [rustix](https://crates.io/crates/rustix) | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
+| [rustls](https://crates.io/crates/rustls) | 0.23.48 | Apache-2.0 OR ISC OR MIT |
+| [rustls-pki-types](https://crates.io/crates/rustls-pki-types) | 1.16.0 | MIT OR Apache-2.0 |
+| [rustls-webpki](https://crates.io/crates/rustls-webpki) | 0.103.17 | ISC |
+| [rustversion](https://crates.io/crates/rustversion) | 1.0.23 | MIT OR Apache-2.0 |
+| [scopeguard](https://crates.io/crates/scopeguard) | 1.2.0 | MIT OR Apache-2.0 |
+| [semver](https://crates.io/crates/semver) | 1.0.28 | MIT OR Apache-2.0 |
+| [serde](https://crates.io/crates/serde) | 1.0.229 | MIT OR Apache-2.0 |
+| [serde_core](https://crates.io/crates/serde_core) | 1.0.229 | MIT OR Apache-2.0 |
+| [serde_derive](https://crates.io/crates/serde_derive) | 1.0.229 | MIT OR Apache-2.0 |
+| [serde_json](https://crates.io/crates/serde_json) | 1.0.154 | MIT OR Apache-2.0 |
+| [sha2](https://crates.io/crates/sha2) | 0.11.3 | MIT OR Apache-2.0 |
+| [sharded-slab](https://crates.io/crates/sharded-slab) | 0.1.7 | MIT |
+| [shlex](https://crates.io/crates/shlex) | 2.0.1 | MIT OR Apache-2.0 |
+| [signature](https://crates.io/crates/signature) | 3.0.0 | Apache-2.0 OR MIT |
+| [slab](https://crates.io/crates/slab) | 0.4.12 | MIT |
+| [smallvec](https://crates.io/crates/smallvec) | 1.16.6 | MIT OR Apache-2.0 |
+| [socket2](https://crates.io/crates/socket2) | 0.6.5 | MIT OR Apache-2.0 |
+| [subtle](https://crates.io/crates/subtle) | 2.6.1 | BSD-3-Clause |
+| [syn](https://crates.io/crates/syn) | 2.0.119 | MIT OR Apache-2.0 |
+| [syn](https://crates.io/crates/syn) | 3.0.10 | MIT OR Apache-2.0 |
+| [synstructure](https://crates.io/crates/synstructure) | 0.13.2 | MIT |
+| [tempfile](https://crates.io/crates/tempfile) | 3.27.0 | MIT OR Apache-2.0 |
+| [thiserror](https://crates.io/crates/thiserror) | 2.0.21 | MIT OR Apache-2.0 |
+| [thiserror-impl](https://crates.io/crates/thiserror-impl) | 2.0.21 | MIT OR Apache-2.0 |
+| [thread_local](https://crates.io/crates/thread_local) | 1.1.10 | MIT OR Apache-2.0 |
+| [time](https://crates.io/crates/time) | 0.3.55 | MIT OR Apache-2.0 |
+| [time-core](https://crates.io/crates/time-core) | 0.1.9 | MIT OR Apache-2.0 |
+| [time-macros](https://crates.io/crates/time-macros) | 0.2.32 | MIT OR Apache-2.0 |
+| [tinyvec](https://crates.io/crates/tinyvec) | 1.13.3 | Zlib OR Apache-2.0 OR MIT |
+| [tokio](https://crates.io/crates/tokio) | 1.54.1 | MIT |
+| [tokio-macros](https://crates.io/crates/tokio-macros) | 2.7.2 | MIT |
+| [tracing](https://crates.io/crates/tracing) | 0.1.44 | MIT |
+| [tracing-attributes](https://crates.io/crates/tracing-attributes) | 0.1.31 | MIT |
+| [tracing-core](https://crates.io/crates/tracing-core) | 0.1.36 | MIT |
+| [tracing-log](https://crates.io/crates/tracing-log) | 0.2.0 | MIT |
+| [tracing-subscriber](https://crates.io/crates/tracing-subscriber) | 0.3.23 | MIT |
+| [typenum](https://crates.io/crates/typenum) | 1.20.1 | MIT OR Apache-2.0 |
+| [unicode-ident](https://crates.io/crates/unicode-ident) | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
+| [universal-hash](https://crates.io/crates/universal-hash) | 0.5.1 | MIT OR Apache-2.0 |
+| [untrusted](https://crates.io/crates/untrusted) | 0.9.0 | ISC |
+| [valuable](https://crates.io/crates/valuable) | 0.1.1 | MIT |
+| [version_check](https://crates.io/crates/version_check) | 0.9.5 | MIT OR Apache-2.0 |
+| [wasi](https://crates.io/crates/wasi) | 0.11.1+wasi-snapshot-preview1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
+| [wasm-bindgen](https://crates.io/crates/wasm-bindgen) | 0.2.130 | MIT OR Apache-2.0 |
+| [wasm-bindgen-macro](https://crates.io/crates/wasm-bindgen-macro) | 0.2.130 | MIT OR Apache-2.0 |
+| [wasm-bindgen-macro-support](https://crates.io/crates/wasm-bindgen-macro-support) | 0.2.130 | MIT OR Apache-2.0 |
+| [wasm-bindgen-shared](https://crates.io/crates/wasm-bindgen-shared) | 0.2.130 | MIT OR Apache-2.0 |
+| [web-time](https://crates.io/crates/web-time) | 1.1.0 | MIT OR Apache-2.0 |
+| [windows-core](https://crates.io/crates/windows-core) | 0.62.2 | MIT OR Apache-2.0 |
+| [windows-implement](https://crates.io/crates/windows-implement) | 0.60.2 | MIT OR Apache-2.0 |
+| [windows-interface](https://crates.io/crates/windows-interface) | 0.59.3 | MIT OR Apache-2.0 |
+| [windows-link](https://crates.io/crates/windows-link) | 0.2.1 | MIT OR Apache-2.0 |
+| [windows-result](https://crates.io/crates/windows-result) | 0.4.1 | MIT OR Apache-2.0 |
+| [windows-strings](https://crates.io/crates/windows-strings) | 0.5.1 | MIT OR Apache-2.0 |
+| [windows-sys](https://crates.io/crates/windows-sys) | 0.52.0 | MIT OR Apache-2.0 |
+| [windows-sys](https://crates.io/crates/windows-sys) | 0.61.2 | MIT OR Apache-2.0 |
+| [windows-targets](https://crates.io/crates/windows-targets) | 0.52.6 | MIT OR Apache-2.0 |
+| [windows_aarch64_gnullvm](https://crates.io/crates/windows_aarch64_gnullvm) | 0.52.6 | MIT OR Apache-2.0 |
+| [windows_aarch64_msvc](https://crates.io/crates/windows_aarch64_msvc) | 0.52.6 | MIT OR Apache-2.0 |
+| [windows_i686_gnu](https://crates.io/crates/windows_i686_gnu) | 0.52.6 | MIT OR Apache-2.0 |
+| [windows_i686_gnullvm](https://crates.io/crates/windows_i686_gnullvm) | 0.52.6 | MIT OR Apache-2.0 |
+| [windows_i686_msvc](https://crates.io/crates/windows_i686_msvc) | 0.52.6 | MIT OR Apache-2.0 |
+| [windows_x86_64_gnu](https://crates.io/crates/windows_x86_64_gnu) | 0.52.6 | MIT OR Apache-2.0 |
+| [windows_x86_64_gnullvm](https://crates.io/crates/windows_x86_64_gnullvm) | 0.52.6 | MIT OR Apache-2.0 |
+| [windows_x86_64_msvc](https://crates.io/crates/windows_x86_64_msvc) | 0.52.6 | MIT OR Apache-2.0 |
+| [x509-parser](https://crates.io/crates/x509-parser) | 0.18.1 | MIT OR Apache-2.0 |
+| [yasna](https://crates.io/crates/yasna) | 0.6.0 | MIT OR Apache-2.0 |
+| [zeroize](https://crates.io/crates/zeroize) | 1.9.2 | Apache-2.0 OR MIT |
+| [zmij](https://crates.io/crates/zmij) | 1.0.23 | MIT |
+| [zstd](https://crates.io/crates/zstd) | 0.13.6 | BSD-3-Clause |
+| [zstd-safe](https://crates.io/crates/zstd-safe) | 7.4.2 | BSD-3-Clause |
+| [zstd-sys](https://crates.io/crates/zstd-sys) | 2.2.0+zstd.1.6.0 | BSD-3-Clause AND BSD-2-Clause |

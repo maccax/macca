@@ -1,0 +1,26 @@
+---
+name: Unnamed_14324
+kind: native
+category: CAMERA
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14324
+
+Passes a target identifier by local copy to the selected record.
+
+```lua
+Unnamed_14324(entryId: int64, targetId: int64): void
+```
+
+## Parameters
+
+- `entryId` (int64): Identifier of the entry to release.
+- `targetId` (int64): 64-bit value. Its interpretation is unconfirmed.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14324` is a placeholder. An idea? Open an issue.

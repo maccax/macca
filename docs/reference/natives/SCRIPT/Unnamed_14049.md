@@ -1,0 +1,25 @@
+---
+name: Unnamed_14049
+kind: native
+category: SCRIPT
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14049
+
+Creates and initializes a record and returns a 64-bit reference. Its ownership is unresolved.
+
+```lua
+Unnamed_14049(): int64
+```
+
+## Returns
+
+64-bit value. Creates and initializes a record and returns a 64-bit reference.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_14049` is a placeholder. An idea? Open an issue.

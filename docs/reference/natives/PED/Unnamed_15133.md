@@ -1,0 +1,30 @@
+---
+name: Unnamed_15133
+kind: native
+category: PED
+status: experimental
+confidence: strong
+---
+
+# Unnamed_15133
+
+Checks one state flag on the ped and optionally accepts a second state flag as well.
+
+```lua
+Unnamed_15133(ped: Ped, includeSecondary: boolean): boolean
+```
+
+## Parameters
+
+- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
+- `includeSecondary` (boolean): Boolean in position 2. Its exact role is unresolved. Observed values (1, 0).
+
+## Returns
+
+Boolean. Checks one state flag on the ped and optionally accepts a second state flag as well.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_15133` is a placeholder. An idea? Open an issue.

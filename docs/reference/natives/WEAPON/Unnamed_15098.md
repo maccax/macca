@@ -1,0 +1,29 @@
+---
+name: Unnamed_15098
+kind: native
+category: WEAPON
+status: experimental
+confidence: guess
+---
+
+# Unnamed_15098
+
+Reads an unsigned vehicle component property, or zero when the vehicle cannot be resolved.
+
+```lua
+Unnamed_15098(vehicle: Vehicle): uint32
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Handle of the target vehicle.
+
+## Returns
+
+Unsigned integer. Reads an unsigned vehicle component property, or zero when the vehicle cannot be resolved.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_15098` is a placeholder. An idea? Open an issue.

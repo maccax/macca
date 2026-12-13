@@ -1,0 +1,26 @@
+---
+name: Unnamed_13700
+kind: native
+category: UNKNOWN
+status: experimental
+confidence: guess
+---
+
+# Unnamed_13700
+
+Resolves a key in a shared table and passes the new 32-bit value to the selected entry.
+
+```lua
+Unnamed_13700(key: integer, value: integer): void
+```
+
+## Parameters
+
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `value` (integer): 32-bit integer. The valid domain is unresolved.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_13700` is a placeholder. An idea? Open an issue.

@@ -1,0 +1,47 @@
+# Macca Games (9/12/2026, étape 4 du plan du multijoueur) : l'envoi du code des ressources aux joueurs, signé et
+# chiffré. Le côté serveur (la préparation, le cache, le manifeste signé) et le côté joueur (la réserve chiffrée, la
+# vérification, la source en mémoire de la couche). Sans transport : l'API prend et rend des octets.
+[package]
+name = "macca-content"
+description = "Macca Games : l'envoi du code des ressources aux joueurs, signé et chiffré."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license-file = "../../../LICENSE.md"
+publish = false
+
+[dependencies]
+# La couche des ressources : le catalogue du serveur, et la source en mémoire du joueur.
+macca-resources = { path = "../../../crates/macca-resources" }
+# Les empreintes des fichiers, et la dérivation des clés (la même version que le jeu).
+blake3 = "1.8.7"
+# La compression des fichiers envoyés.
+zstd = { version = "0.13", default-features = false }
+# Le chiffrement des fichiers (XChaCha20-Poly1305), sans le tirage au sort de la crate : nos nonces sont dérivés.
+chacha20poly1305 = { version = "0.10", default-features = false }
+# La clé d'identité du serveur et la signature du manifeste (la même version que le lanceur).
+ed25519-dalek = "3.0.0"
+# Le tirage de la clé du serveur, au premier lancement.
+getrandom = "0.4"
+# Les clés et les contenus en clair effacés de la mémoire.
+zeroize = "1.8"
+
+# Macca Games (9/12/2026) : sous Windows, la clé du serveur réservée à l'utilisateur qui le fait tourner (la liste de
+# droits du fichier). La même version que le programme serveur : rien de nouveau dans le Cargo.lock.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_Security_Authorization",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Threading",
+] }
+
+[dev-dependencies]
+tempfile = "3.27.0"
+# Les essais de l'allègement comparent le code compilé avant et après (la même version et les mêmes options que la
+# couche).
+mlua = { version = "0.12.3", features = ["luau-jit"] }
+
+[lints]
+workspace = true

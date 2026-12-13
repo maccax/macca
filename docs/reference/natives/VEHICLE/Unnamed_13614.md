@@ -1,0 +1,30 @@
+---
+name: Unnamed_13614
+kind: native
+category: VEHICLE
+status: experimental
+confidence: guess
+---
+
+# Unnamed_13614
+
+Sets or clears vehicle component option 35.
+
+```lua
+Unnamed_13614(vehicle: Vehicle, enabled: boolean): void
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Live vehicle reference.
+- `enabled` (boolean): Switch passed to the operation.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_13614` is a placeholder. An idea? Open an issue.

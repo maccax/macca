@@ -1,0 +1,29 @@
+---
+name: Unnamed_14147
+kind: native
+category: DATABINDING
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14147
+
+Passes the two decoded parts of a 64-bit binding value to a shared operation.
+
+```lua
+Unnamed_14147(arg1: int64): void
+```
+
+## Parameters
+
+- `arg1` (int64): 64-bit value in position 1. Its exact role is unresolved.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_14147` is a placeholder. An idea? Open an issue.

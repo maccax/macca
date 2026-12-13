@@ -1,0 +1,508 @@
+//! Le pont sans le code de l'accès au jeu : les mêmes modules et les mêmes fonctions que `macca-game`, qui passent par
+//! `macca-game.dll`. Tant qu'elle n'est pas chargée, tout rend du vide.
+
+use std::sync::atomic::Ordering::Relaxed;
+
+use crate::contract::{Entry, Offer, Slot, VERSION, names};
+use crate::wire::{Arg, Wire, mix};
+
+macro_rules! asked {
+    ($(mod $m:ident { $(fn $f:ident($($a:ident: $t:ty),*) $(-> $r:ty)?;)* })*) => {
+        /// Les cases où le chargement range les adresses.
+        #[allow(non_upper_case_globals)]
+        mod slots { $(
+            pub mod $m { $(pub static $f: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);)* }
+        )* }
+
+        /// Les appels, tels que la liste les dit.
+        #[allow(clippy::too_many_arguments)]
+        mod raw { $(
+            pub mod $m {
+                #[allow(unused_imports)]
+                use super::super::{Arg, Relaxed, Wire, names::*, slots};
+
+                $(pub fn $f($($a: $t),*) $(-> $r)? {
+                    type Out = $crate::returned!($($r)?);
+                    let at = slots::$m::$f.load(Relaxed);
+                    // SAFETY : l'adresse vient de la DLL, sous ce nom et cette forme ; à zéro, une valeur vide.
+                    unsafe {
+                        <Out as Wire>::take(if at == 0 {
+                            std::mem::zeroed()
+                        } else {
+                            std::mem::transmute::<usize, unsafe extern "C" fn($(<$t as Arg>::Raw),*) -> <Out as Wire>::Raw>(at)($(<$t as Arg>::send($a)),*)
+                        })
+                    }
+                })*
+            }
+        )* }
+
+        fn wanted() -> Vec<Slot> {
+            use names::*;
+            vec![$($(Slot {
+                name: concat!(stringify!($m), "::", stringify!($f)),
+                shape: { let shape = <$crate::returned!($($r)?) as Wire>::SHAPE; $(let shape = mix(shape, <$t as Arg>::SHAPE);)* shape },
+                at: &slots::$m::$f,
+            },)*)*]
+        }
+    };
+}
+
+crate::contract!(asked);
+
+/// Pourquoi une `macca-game.dll` n'est pas prise.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Refusal {
+    /// Sa version du contrat, et la nôtre.
+    Version(u32, u32),
+    /// Ce que le pont attend et qu'elle n'a pas, ou sous une autre forme.
+    Missing(Vec<&'static str>),
+}
+
+impl std::fmt::Display for Refusal {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Refusal::Version(theirs, ours) => write!(f, "macca-game.dll speaks version {theirs} of the contract, this bridge speaks version {ours}"),
+            Refusal::Missing(names) => write!(f, "macca-game.dll lacks {} function(s) this bridge needs: {}", names.len(), names.join(", ")),
+        }
+    }
+}
+
+/// Branche tout ce que la liste demande sur ce que la DLL offre, ou rien du tout.
+///
+/// # Safety
+/// `offer` vient de `macca_game`, dans une DLL qui ne sera jamais déchargée.
+pub unsafe fn connect(offer: &Offer) -> Result<(), Refusal> {
+    if offer.version != VERSION {
+        return Err(Refusal::Version(offer.version, VERSION));
+    }
+    // SAFETY : la promesse de l'appelant.
+    let offered: std::collections::HashMap<&[u8], &Entry> =
+        unsafe { std::slice::from_raw_parts(offer.entries, offer.count as usize).iter().map(|e| (std::slice::from_raw_parts(e.name, e.len), e)).collect() };
+    let found: Vec<_> = wanted().into_iter().map(|s| (offered.get(s.name.as_bytes()).filter(|e| e.shape == s.shape).map(|e| e.call as usize), s)).collect();
+    let missing: Vec<_> = found.iter().filter(|(call, _)| call.is_none()).map(|(_, s)| s.name).collect();
+    if !missing.is_empty() {
+        return Err(Refusal::Missing(missing));
+    }
+    for (call, slot) in found {
+        slot.at.store(call.unwrap_or(0), Relaxed);
+    }
+    let _ = crate::cost::OTHER_SIDE.set((raw::cost::counts, raw::cost::report_natives));
+    Ok(())
+}
+
+/// Une ligne de l'autre côté, dans notre journal.
+extern "C" fn write(level: u32, at: *const u8, len: usize) {
+    // SAFETY : les octets prêtés par la DLL le temps de l'appel.
+    let text = String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(at, len) });
+    match level {
+        1 => tracing::error!(target: "macca_bridge", "{text}"),
+        2 => tracing::warn!(target: "macca_bridge", "{text}"),
+        3 => tracing::info!(target: "macca_bridge", "{text}"),
+        4 => tracing::debug!(target: "macca_bridge", "{text}"),
+        _ => tracing::trace!(target: "macca_bridge", "{text}"),
+    }
+}
+
+/// Reconnaît le jeu, vérifie ses fonctions et pose les deux voies, celle du moteur sur l'accroche par image qu'il prête
+/// (`on_frame`) s'il y en a une. `false` : ce n'est pas le jeu attendu, rien n'est posé.
+///
+/// # Safety
+/// `base` est l'image du jeu, chargée et liée, de `size` octets, et aucun fil du jeu ne tourne encore.
+pub unsafe fn attach(base: usize, size: usize, on_frame: Option<extern "C" fn(extern "C" fn())>) -> bool {
+    raw::start::attach(base, size, on_frame.map(names::OnFrame), names::Log(write))
+}
+
+pub mod engine {
+    pub use super::raw::engine::frame_number;
+
+    /// Inscrit `f`, faite à chaque image sur le fil du jeu.
+    pub fn every_frame(f: fn()) {
+        super::raw::engine::every_frame(super::names::Call::of(f));
+    }
+}
+
+pub mod script {
+    pub use super::raw::script::{call, reference};
+
+    /// Inscrit `f`, faite à chaque passage du fil de script élu : c'est là que les natives s'appellent.
+    pub fn every_turn(f: fn()) {
+        super::raw::script::every_turn(super::names::Call::of(f));
+    }
+}
+
+pub mod natives {
+    pub use super::raw::natives::rights;
+    pub use crate::shared::natives::Rights;
+}
+
+pub mod memory {
+    pub use super::raw::memory::read_memory;
+}
+
+pub mod player {
+    pub use super::raw::player::change;
+}
+
+pub mod models {
+    pub use super::raw::models::{abandon, ask, joaat_of, refresh, resolve, status};
+    pub use crate::shared::models::*;
+}
+
+pub mod tasks {
+    pub use super::raw::tasks::{create_ped, object, outfit, outfit_piece, vehicle, vehicle_like, weapon, weapon_like, weapon_object};
+    pub use crate::shared::tasks::Status;
+
+    /// Plus personne ne veut de cette création : `delete` retire ce qui en naît.
+    pub fn abandon(id: u64, delete: fn([u64; 2])) {
+        super::raw::tasks::abandon(id, super::names::CallOn::of(delete));
+    }
+
+    /// Où en est la demande `id` ; une demande finie (faite ou en échec) est oubliée une fois lue.
+    pub fn status(id: u64) -> Option<Status> {
+        super::raw::tasks::status(id).map(|s| match s {
+            Ok(None) => Status::Pending,
+            Ok(Some(e)) => Status::Done(e),
+            Err(why) => Status::Failure(why),
+        })
+    }
+}
+
+pub mod game {
+    pub use super::raw::game::*;
+    pub use crate::shared::Ref;
+    pub use crate::shared::game::*;
+
+    pub mod body {
+        pub use super::super::raw::body::*;
+    }
+
+    pub mod clips {
+        pub use super::super::raw::clips::*;
+    }
+
+    pub mod clothes {
+        pub use super::super::raw::clothes::*;
+        pub use crate::shared::clothes::*;
+    }
+
+    pub mod cost {
+        pub use crate::cost::*;
+    }
+
+    pub mod held {
+        pub use super::super::raw::held::*;
+        pub use crate::shared::held::*;
+    }
+
+    pub mod weapon {
+        pub use super::super::raw::weapon::*;
+    }
+
+    pub mod pools {
+        pub use super::super::raw::pools::*;
+        pub use crate::shared::pools::*;
+    }
+
+    pub mod melee {
+        pub use super::super::raw::melee::*;
+        pub use crate::shared::melee::*;
+    }
+
+    pub mod doors {
+        pub use super::super::raw::doors::*;
+        pub use crate::shared::doors::*;
+    }
+
+    pub mod watch {
+        pub use super::super::raw::watch::*;
+        pub use crate::shared::watch::*;
+    }
+
+    pub mod heard {
+        use super::super::raw::heard as raw;
+        pub use crate::shared::heard::*;
+        pub use raw::install;
+
+        /// Les derniers faits d'un genre, avec leur heure.
+        pub struct Heard<T: 'static> {
+            after: fn(u64) -> (Vec<T>, u64),
+            recent: fn(u64) -> Vec<T>,
+        }
+
+        impl<T> Heard<T> {
+            /// Ceux d'après `since_ms`, et l'heure où reprendre.
+            pub fn after(&self, since_ms: u64) -> (Vec<T>, u64) {
+                let (facts, last) = (self.after)(since_ms);
+                (facts, last.max(since_ms))
+            }
+
+            /// Un fait de moins de `ms` répond-il à `test` ?
+            pub fn any(&self, ms: u64, test: impl Fn(&T) -> bool) -> bool {
+                (self.recent)(ms).iter().any(test)
+            }
+        }
+
+        pub static BLASTS: Heard<Blast> = Heard { after: raw::blasts_after, recent: raw::blasts_recent };
+        pub static SPEECH: Heard<Said> = Heard { after: raw::speech_after, recent: raw::speech_recent };
+        pub static GLASS: Heard<Impact> = Heard { after: raw::glass_after, recent: raw::glass_recent };
+    }
+
+    pub mod controls {
+        use super::super::raw::controls as raw;
+        use crate::Controls;
+        use crate::shared::Ref;
+        pub use raw::{horn, install, object, read};
+
+        /// Les quatre commandes d'un véhicule, tenues à chaque passe jusqu'à ce que la prise disparaisse.
+        pub struct Hold(u64);
+
+        impl Hold {
+            pub fn take(v: Ref) -> Option<Hold> {
+                raw::hold_take(v).map(Hold)
+            }
+
+            /// À chaque passage ; faux si la prise est à refaire.
+            pub fn set(&mut self, v: Ref, c: &Controls, now_ms: u64) -> bool {
+                raw::hold_set(self.0, v, c, now_ms)
+            }
+
+            /// Les passes vues et les demandes trouvées par commande, depuis le dernier appel.
+            pub fn counts(&self) -> (u32, [u32; 4]) {
+                raw::hold_counts(self.0)
+            }
+        }
+
+        impl Drop for Hold {
+            fn drop(&mut self) {
+                raw::hold_free(self.0);
+            }
+        }
+    }
+
+    pub mod vehicle_look {
+        pub use super::super::raw::vehicle_look::*;
+        pub use crate::shared::vehicle_look::*;
+    }
+
+    pub mod vehicle_rail {
+        use super::super::raw::vehicle_rail as raw;
+        use crate::VehiclePath;
+        use crate::shared::Ref;
+        pub use crate::shared::turn::turn_between;
+        pub use crate::shared::vehicle_rail::*;
+        pub use raw::{bodiless, family};
+
+        /// Mène la copie en l'air vers `wanted`.
+        pub fn fly(v: Ref, current: [f32; 3], rotation: [f32; 3], wanted: &VehiclePath, spin: [f32; 3]) {
+            raw::fly(v, current, rotation, *wanted, spin);
+        }
+
+        /// Mène la copie au sol : sa vitesse et son cap, le reste à ses suspensions.
+        pub fn lead(v: Ref, current: [f32; 3], rotation: [f32; 3], velocity: [f32; 3], wanted: &VehiclePath, turn: f32) {
+            raw::lead(v, current, rotation, velocity, *wanted, turn);
+        }
+
+        /// Mène la copie sur l'eau, sa houle à elle.
+        pub fn sail(v: Ref, current: [f32; 3], rotation: [f32; 3], wanted: &VehiclePath, spin: [f32; 3]) {
+            raw::sail(v, current, rotation, *wanted, spin);
+        }
+    }
+
+    pub mod gait {
+        use super::super::raw::gait as raw;
+        pub use crate::shared::gait::*;
+        pub use raw::{install, profile};
+
+        /// La prise sur l'allure d'une marionnette, rendue quand elle disparaît.
+        pub struct Grip(u64);
+
+        impl Grip {
+            /// `e` : l'adresse du personnage, complet.
+            pub fn take(e: u64) -> Option<Grip> {
+                raw::grip_take(e).map(Grip)
+            }
+
+            /// L'allure et le cap (radians) à tenir ; `None` : ceux de ses tâches.
+            pub fn set(&mut self, walk: Option<(f32, f32)>) {
+                raw::grip_set(self.0, walk.map(|(ratio, heading)| [ratio, heading]));
+            }
+
+            pub fn walk(&self) -> Option<(f32, f32)> {
+                raw::grip_walk(self.0)
+            }
+
+            /// Les demandes vues et remplacées depuis le dernier appel.
+            pub fn counts(&self) -> (u32, u32) {
+                raw::grip_counts(self.0)
+            }
+        }
+
+        impl Drop for Grip {
+            fn drop(&mut self) {
+                raw::grip_free(self.0);
+            }
+        }
+
+        /// Le but de la tâche de marche en cours : le déplacer tourne la marionnette sans l'arrêter.
+        pub struct Goal(u64);
+
+        impl Goal {
+            /// Le but que l'ordre `target` vient de donner au personnage d'adresse `e`.
+            pub fn find(e: u64, target: [f32; 3]) -> Option<Goal> {
+                raw::goal_find(e, target).map(Goal)
+            }
+
+            /// La même tâche, au même endroit.
+            pub fn same(&self, other: &Goal) -> bool {
+                raw::goal_same(self.0, other.0)
+            }
+
+            /// Le dernier but donné.
+            pub fn last(&self) -> [f32; 2] {
+                raw::goal_last(self.0)
+            }
+
+            /// Le jeu a repris une vieille demande de marche.
+            pub fn strayed(&self) -> bool {
+                raw::goal_strayed(self.0)
+            }
+
+            /// Pour le journal.
+            pub fn report(&self) -> String {
+                raw::goal_report(self.0)
+            }
+
+            /// Déplace le but et le cap d'arrivée ; faux si la tâche n'est plus la nôtre : rien n'est écrit.
+            pub fn set(&mut self, target: [f32; 3], heading: f32) -> bool {
+                raw::goal_set(self.0, target, heading)
+            }
+        }
+
+        impl Drop for Goal {
+            fn drop(&mut self) {
+                raw::goal_free(self.0);
+            }
+        }
+    }
+
+    pub mod rail {
+        use super::super::raw::rail as raw;
+        use crate::{Pace, Pose};
+        pub use raw::install;
+
+        /// La place d'une marionnette, menée à chaque image du jeu, rendue quand elle disparaît.
+        pub struct Rail(u64);
+
+        impl Rail {
+            pub fn take(e: u64) -> Option<Rail> {
+                raw::rail_take(e).map(Rail)
+            }
+
+            /// La pose à suivre et son allure ; `None` : le jeu la mène.
+            pub fn set(&self, path: Option<(&Pose, Pace)>, aloft: bool) {
+                raw::rail_set(self.0, path.map(|(at, _)| *at), path.map(|(_, pace)| pace), aloft);
+            }
+
+            /// Les pas menés depuis le dernier appel.
+            pub fn steps(&self) -> u32 {
+                raw::rail_steps(self.0)
+            }
+        }
+
+        impl Drop for Rail {
+            fn drop(&mut self) {
+                raw::rail_free(self.0);
+            }
+        }
+    }
+
+    pub mod skeleton {
+        use std::sync::{Arc, Mutex};
+
+        use macca_sync::{Hands, NetId};
+
+        use super::super::raw::skeleton as raw;
+        use crate::call::Sender;
+        use crate::shared::Ref;
+        pub use crate::shared::skeleton::*;
+        pub use crate::shared::turn::{Quat, conjugate, multiply};
+        pub use raw::{arrived, common_ms, install, report, set_armed, set_clock, stand_on};
+
+        /// Les poses du corps d'un joueur, rangées dès leur arrivée.
+        pub struct Film(u64);
+
+        impl Default for Film {
+            fn default() -> Film {
+                Film(raw::film_new())
+            }
+        }
+
+        impl Drop for Film {
+            fn drop(&mut self) {
+                raw::film_free(self.0);
+            }
+        }
+
+        fn number(film: &Mutex<Film>) -> u64 {
+            film.lock().unwrap_or_else(|e| e.into_inner()).0
+        }
+
+        /// Celui de ce joueur, oublié quand plus personne ne le garde.
+        pub fn film_of(id: NetId) -> Arc<Mutex<Film>> {
+            Arc::new(Mutex::new(Film(raw::film_of(id))))
+        }
+
+        /// Ce que mettent ses poses à arriver (ms) ; `None` : trop peu pour le dire.
+        pub fn lateness(film: &Mutex<Film>) -> Option<u64> {
+            raw::film_lateness(number(film))
+        }
+
+        /// Pour un miroir : mon propre corps y entre à chaque passage, déplacé de `offset`, et y reste `delay_ms`.
+        pub fn mirror(film: &Mutex<Film>, me: Ref, now_ms: u64, delay_ms: u64, offset: [f32; 3]) {
+            raw::film_mirror(number(film), me, now_ms, delay_ms, offset);
+        }
+
+        /// Les doigts d'un joueur.
+        pub fn hands_arrived(film: &Mutex<Film>, hands: &Hands) {
+            let [right, left] = hands.grips;
+            raw::film_hands(number(film), hands.time_ms, &hands.angles, right, left);
+        }
+
+        /// À chaque passage du pont : mon personnage est `ped` ; sa pose part si quelqu'un est assez près (`near`).
+        pub fn publish(me: Ref, ped: NetId, near: bool, post: impl FnOnce() -> Post) {
+            if raw::publish(me, ped, near) {
+                raw::publish_by(ped, Sender::of(post()));
+            }
+        }
+
+        /// Le corps d'une marionnette, rendu au jeu quand elle disparaît.
+        pub struct Body(u64);
+
+        impl Body {
+            pub fn take(e: Ref, object: u64, film: &Arc<Mutex<Film>>) -> Option<Body> {
+                raw::body_take(e, object, number(film)).map(Body)
+            }
+
+            /// Où son joueur est debout sur son véhicule, vu de lui : la place de ses pieds à peu près, et son cap.
+            pub fn standing(&self) -> Option<([f32; 3], f32)> {
+                raw::body_standing(self.0)
+            }
+
+            /// Elle montre la pose de son joueur, pas l'animation du jeu.
+            pub fn shown(&self) -> bool {
+                raw::body_shown(self.0)
+            }
+
+            /// Elle montre `shown_ms` maintenant. À chaque passage du pont.
+            pub fn set(&self, e: Ref, aboard: Option<u64>, shown_ms: u64) {
+                raw::body_set(self.0, e, aboard, shown_ms);
+            }
+        }
+
+        impl Drop for Body {
+            fn drop(&mut self) {
+                raw::body_free(self.0);
+            }
+        }
+    }
+}

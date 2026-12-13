@@ -1,0 +1,668 @@
+//! La préparation de ce que les joueurs reçoivent, hors du fil des scripts : les seuls fichiers du joueur (jamais un
+//! `server_script`, même pris par un joker de `files`), leurs objets rangés par empreinte, le manifeste signé et son
+//! trousseau. Un index garde chaque fichier : un fichier inchangé garde son objet, et le cache se refait à l'identique.
+
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{Receiver, channel};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+
+use macca_resources::manifest::{Manifest, path_on};
+use macca_resources::scriptings::Catalog;
+use zeroize::Zeroizing;
+
+use crate::keys::{Root, Keyring};
+use crate::content::{Hash, Input, Kind, Limits, ContentManifest, SentResource, valid_path, valid_name};
+use crate::identity::{self, ServerKey, server_key};
+use crate::refusal::{from_hex, hex};
+use crate::{lightening, object};
+
+/// Les réglages de l'envoi, lus dans la configuration du serveur.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SendSettings {
+    /// `scripting_minifyClientScripts` : le code client allégé avant l'envoi (`lightening.rs`).
+    pub lighten: bool,
+    /// Le niveau de zstd.
+    pub level: i32,
+    /// Les fils qui scellent les objets en même temps.
+    pub threads: usize,
+}
+
+impl Default for SendSettings {
+    fn default() -> SendSettings {
+        let cores = std::thread::available_parallelism().map_or(1, usize::from);
+        SendSettings { lighten: false, level: 12, threads: (cores / 2).clamp(1, 4) }
+    }
+}
+
+/// La convar de l'allègement (dans `config_sv.cfg` : `set scripting_minifyClientScripts 1`).
+pub const CONVAR_LIGHTEN: &str = "scripting_minifyClientScripts";
+
+/// Ce qu'a fait une préparation, pour le journal et les mesures.
+#[derive(Clone, Debug, Default)]
+pub struct Report {
+    pub resources: usize,
+    pub files: usize,
+    /// Les fichiers relus sur le disque (les autres : date et taille inchangées).
+    pub read_files: usize,
+    pub facts_objects: usize,
+    pub resumed_objects: usize,
+    /// Ce que pèsent les fichiers sur le disque du serveur.
+    pub files_bytes: u64,
+    /// Ce qui est envoyé, en clair (après l'allègement).
+    pub sent_bytes: u64,
+    /// Ce que pèsent les objets (compressés, chiffrés) : ce qu'un joueur neuf télécharge.
+    pub objects_bytes: u64,
+    pub duration: Duration,
+    /// Ce qui n'est pas envoyé, et pourquoi.
+    pub notes: Vec<String>,
+}
+
+/// Ce qui est prêt à servir aux joueurs : le manifeste signé, le trousseau, les objets.
+pub struct Preparation {
+    /// Les octets du manifeste du contenu, signés : à envoyer à chaque joueur admis.
+    pub manifest: Arc<[u8]>,
+    /// Le même, lisible par le serveur.
+    pub content: ContentManifest,
+    keyring: Keyring,
+    objects: HashMap<Hash, (PathBuf, u64)>,
+    pub report: Report,
+}
+
+impl Preparation {
+    /// Le trousseau de ce manifeste, encodé : à donner à un joueur admis, **sur la connexion chiffrée seulement**.
+    pub fn keyring(&self) -> Zeroizing<Vec<u8>> {
+        self.keyring.encode()
+    }
+
+    /// Les octets d'un objet, **seulement s'il est à ce manifeste** (aucun fichier du serveur n'en a), relus et
+    /// vérifiés contre son empreinte. `None` : pas au manifeste.
+    pub fn object(&self, hash: &Hash) -> Option<Result<Vec<u8>, String>> {
+        let (path, size) = self.objects.get(hash)?;
+        Some(match std::fs::read(path) {
+            Ok(o) if o.len() as u64 == *size && Hash::of(&o) == *hash => Ok(o),
+            Ok(_) => Err(format!("{} : objet abîmé dans le cache (à préparer de nouveau)", path.display())),
+            Err(e) => Err(format!("{} : {e}", path.display())),
+        })
+    }
+
+    /// La taille d'un objet, **seulement s'il est à ce manifeste**.
+    pub fn object_size(&self, hash: &Hash) -> Option<u64> {
+        self.objects.get(hash).map(|(_, size)| *size)
+    }
+
+    /// L'objet d'une empreinte de ce manifeste, ouvert dans le cache, vérifié par morceaux et ramené à son début, pour
+    /// l'envoyer sans le tenir en mémoire. `None` : pas au manifeste. Le cache n'écrit jamais un objet en place : ce
+    /// qui se lit ensuite est ce qui a été vérifié.
+    pub fn open_object(&self, hash: &Hash) -> Option<Result<(std::fs::File, u64), String>> {
+        let (path, size) = self.objects.get(hash)?;
+        let open = || -> Result<std::fs::File, String> {
+            use std::io::{Read, Seek};
+            let error = |e: std::io::Error| format!("{} : {e}", path.display());
+            let mut f = std::fs::File::open(path).map_err(error)?;
+            let (mut h, mut read, mut buffer) = (blake3::Hasher::new(), 0u64, vec![0u8; 1 << 20]);
+            loop {
+                let n = f.read(&mut buffer).map_err(error)?;
+                if n == 0 {
+                    break;
+                }
+                read += n as u64;
+                if read > *size {
+                    break;
+                }
+                h.update(&buffer[..n]);
+            }
+            if read != *size || Hash(*h.finalize().as_bytes()) != *hash {
+                return Err(format!("{} : objet abîmé dans le cache (à préparer de nouveau)", path.display()));
+            }
+            f.rewind().map_err(error)?;
+            Ok(f)
+        };
+        Some(open().map(|f| (f, *size)))
+    }
+}
+
+/// Un fichier de l'index.
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct Indexed {
+    date: u64,
+    size: u64,
+    /// L'empreinte de ce qui est envoyé (après l'allègement).
+    content: [u8; 32],
+    object: Hash,
+    object_size: u64,
+    key_version: u32,
+    sent_size: u64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct ResourceIndex {
+    version: u32,
+    files: BTreeMap<String, Indexed>,
+}
+
+/// L'index du cache : ce qui a été préparé, ressource par ressource.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Index {
+    /// Les réglages qui ont fait ces objets ; d'autres réglages font d'autres objets.
+    settings: String,
+    resources: BTreeMap<String, ResourceIndex>,
+}
+
+const INDEX_HEADER: &str = "macca-content index 1";
+
+impl Index {
+    /// Lit l'index ; une ligne illisible est laissée (son fichier sera refait).
+    fn read(path: &Path) -> Index {
+        let Ok(text) = std::fs::read_to_string(path) else { return Index::default() };
+        let mut lines = text.lines();
+        let Some(settings) = lines.next().and_then(|l| l.strip_prefix(INDEX_HEADER)).map(str::trim) else {
+            return Index::default();
+        };
+        let mut index = Index { settings: settings.to_owned(), resources: BTreeMap::new() };
+        for line in lines {
+            let fields: Vec<&str> = line.split('\t').collect();
+            match fields.as_slice() {
+                ["R", name, version] => {
+                    if let Ok(v) = version.parse() {
+                        index.resources.entry((*name).to_owned()).or_default().version = v;
+                    }
+                }
+                ["F", name, path, date, size, content, object, object_size, key_version, sent_size] => {
+                    let read = (|| {
+                        Some(Indexed {
+                            date: date.parse().ok()?,
+                            size: size.parse().ok()?,
+                            content: from_hex(content)?,
+                            object: Hash(from_hex(object)?),
+                            object_size: object_size.parse().ok()?,
+                            key_version: key_version.parse().ok()?,
+                            sent_size: sent_size.parse().ok()?,
+                        })
+                    })();
+                    if let Some(f) = read {
+                        index.resources.entry((*name).to_owned()).or_default().files.insert((*path).to_owned(), f);
+                    }
+                }
+                _ => {}
+            }
+        }
+        index
+    }
+
+    /// Écrit l'index, à côté puis renommé.
+    fn write(&self, path: &Path) -> Result<(), String> {
+        let mut text = format!("{INDEX_HEADER} {}\n", self.settings);
+        for (name, r) in &self.resources {
+            text.push_str(&format!("R\t{name}\t{}\n", r.version));
+            for (c, f) in &r.files {
+                text.push_str(&format!(
+                    "F\t{name}\t{c}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
+                    f.date,
+                    f.size,
+                    hex(&f.content),
+                    f.object.hex(),
+                    f.object_size,
+                    f.key_version,
+                    f.sent_size
+                ));
+            }
+        }
+        let temporary = path.with_extension("txt.neuf");
+        std::fs::write(&temporary, text).map_err(|e| format!("{} : {e}", temporary.display()))?;
+        std::fs::rename(&temporary, path).map_err(|e| format!("{} : {e}", path.display()))
+    }
+}
+
+/// Un fichier à envoyer.
+#[derive(Clone, Debug)]
+struct ToSend {
+    path: String,
+    complete: PathBuf,
+    kind: Kind,
+}
+
+/// La liste des fichiers d'une ressource, sans doublon (sans la casse).
+struct List {
+    name: String,
+    files: Vec<ToSend>,
+    seen: HashSet<String>,
+}
+
+impl List {
+    fn take(&mut self, path: String, complete: PathBuf, kind: Kind, notes: &mut Vec<String>) {
+        if !valid_path(&path) {
+            notes.push(format!("{} : « {path} » n'est pas envoyé (chemin refusé)", self.name));
+        } else if self.seen.insert(path.to_lowercase()) {
+            self.files.push(ToSend { path, complete, kind });
+        }
+    }
+}
+
+/// Les fichiers qu'une ressource donne à ses joueurs, sans les scripts d'autres ressources ; les remarques disent ce
+/// qui est laissé et pourquoi.
+fn to_send(m: &Manifest, notes: &mut Vec<String>) -> Vec<ToSend> {
+    let prefix = format!("{}/", m.name);
+    let own = |s: &macca_resources::manifest::Script| s.name.strip_prefix(&prefix).map(str::to_owned);
+    let server: HashSet<String> = m.server_scripts.iter().filter_map(own).map(|c| c.to_lowercase()).collect();
+    let mut list = List { name: m.name.clone(), files: Vec::new(), seen: HashSet::new() };
+    list.take(m.file.clone(), m.folder.join(&m.file), Kind::Manifest, notes);
+    for s in m.shared_scripts.iter().chain(&m.scripts_client) {
+        if let Some(c) = own(s) {
+            list.take(c, s.path.clone(), Kind::Code, notes);
+        }
+    }
+    for s in &m.files {
+        let Some(c) = own(s) else { continue };
+        if server.contains(&c.to_lowercase()) && !list.seen.contains(&c.to_lowercase()) {
+            notes.push(format!("{} : « {c} » est un script serveur : jamais envoyé aux joueurs, même pris par files {{ }}", m.name));
+            continue;
+        }
+        list.take(c, s.path.clone(), Kind::File, notes);
+    }
+    // La page : son entrée, même si `files` ne la nomme pas (comme la couche l'ouvre).
+    if let Some(page) = m.metadata("ui_page", 0).map(str::trim).filter(|p| !p.contains("://"))
+        && let Some(c) = path_on(page)
+        && !list.seen.contains(&c.to_lowercase())
+        && !server.contains(&c.to_lowercase())
+        && m.folder.join(&c).is_file()
+    {
+        list.take(c.clone(), m.folder.join(&c), Kind::File, notes);
+    }
+    list.files
+}
+
+/// La date d'un fichier, en nanosecondes.
+fn date(meta: &std::fs::Metadata) -> u64 {
+    meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos() as u64)
+}
+
+/// Le côté serveur de l'envoi : sa clé, son cache, ses réglages. Une préparation à la fois.
+pub struct Shipping {
+    key: ServerKey,
+    root: Root,
+    cache: PathBuf,
+    settings: SendSettings,
+    limits: Limits,
+    /// Le numéro du dernier manifeste ; tenu pendant toute une préparation (une à la fois).
+    last: Mutex<u64>,
+}
+
+/// Ce qu'un fichier devient à la préparation.
+enum Sort {
+    /// Inchangé, son objet est là.
+    Resumed(Indexed),
+    /// À sceller sous cette version de clé : le contenu à envoyer, son empreinte, ce qu'il pèse sur le disque.
+    Seal { sent: Zeroizing<Vec<u8>>, content: [u8; 32], date: u64, size: u64, key_version: Option<u32> },
+}
+
+impl Shipping {
+    /// Le serveur de `data` : sa clé `keys\server.key` (créée si elle manque, `identity.rs`) et son cache
+    /// `cache\send`.
+    pub fn open(data: &Path, settings: SendSettings) -> Result<Shipping, String> {
+        let key = server_key(&data.join("keys").join(identity::FILE))?;
+        crate::rename_old_folder(&data.join("cache").join("envoi"), &data.join("cache").join("send"));
+        Ok(Shipping::new(key, &data.join("cache").join("send"), settings))
+    }
+
+    /// Avec une clé déjà lue, et ce dossier de cache.
+    pub fn new(key: ServerKey, cache: &Path, settings: SendSettings) -> Shipping {
+        let root = Root::from_seed(&key.seed());
+        crate::rename_old_folder(&cache.join("objets"), &cache.join("objects"));
+        Shipping { key, root, cache: cache.to_path_buf(), settings, limits: Limits::default(), last: Mutex::new(0) }
+    }
+
+    pub fn key(&self) -> &ServerKey {
+        &self.key
+    }
+
+    fn object_path(&self, hash: &Hash) -> PathBuf {
+        let h = hash.hex();
+        self.cache.join("objects").join(&h[..2]).join(h)
+    }
+
+    fn present_object(&self, f: &Indexed) -> bool {
+        std::fs::metadata(self.object_path(&f.object)).is_ok_and(|m| m.len() == f.object_size)
+    }
+
+    fn signature_settings(&self) -> String {
+        format!("alleger={} niveau={} objet=1", u8::from(self.settings.lighten), self.settings.level)
+    }
+
+    /// Prépare l'envoi des ressources `names` du catalogue (celles qui tournent), dans cet ordre. Lit le disque et
+    /// calcule : à faire hors du fil des scripts.
+    pub fn prepare(&self, catalog: &Catalog, names: &[String]) -> Result<Preparation, String> {
+        let start = Instant::now();
+        let mut last = self.last.lock().unwrap_or_else(|e| e.into_inner());
+        std::fs::create_dir_all(self.cache.join("objects")).map_err(|e| format!("{} : {e}", self.cache.display()))?;
+        let index_path = self.cache.join("index.txt");
+        let old = Index::read(&index_path);
+        let settings = self.signature_settings();
+        let settings_same = old.settings == settings;
+        let mut report = Report::default();
+        let mut index = Index { settings, resources: old.resources.clone() };
+
+        // Les fichiers de chaque ressource, et ce que chacune donne à ses joueurs (pour les `@other/path`).
+        let mut lists: Vec<(String, Vec<ToSend>)> = Vec::new();
+        let mut given: HashMap<String, HashSet<String>> = HashMap::new();
+        for name in names {
+            let Some(m) = catalog.manifest(name) else {
+                report.notes.push(format!("{name} : pas dans le catalogue, rien n'est envoyé"));
+                continue;
+            };
+            if !valid_name(name) || lists.iter().any(|(n, _)| n.eq_ignore_ascii_case(name)) {
+                report.notes.push(format!("{name} : nom refusé ou en double, rien n'est envoyé"));
+                continue;
+            }
+            let list = to_send(m, &mut report.notes);
+            given.insert(name.clone(), list.iter().map(|f| f.path.to_lowercase()).collect());
+            lists.push((name.clone(), list));
+        }
+        // Un script pris dans une autre ressource (`@other/path`) est joint aux fichiers de `other` que reçoivent les
+        // joueurs, sauf un script serveur, qui ne sort jamais ; `other` doit tourner.
+        let everywhere_server: HashSet<String> = catalog
+            .manifests
+            .values()
+            .flat_map(|m| m.server_scripts.iter().chain(&m.data_scripts))
+            .map(|s| s.path.to_string_lossy().replace('\\', "/").to_lowercase())
+            .collect();
+        let mut joints: Vec<(String, ToSend)> = Vec::new();
+        for (name, _) in &lists {
+            let Some(m) = catalog.manifest(name) else { continue };
+            for s in m.shared_scripts.iter().chain(&m.scripts_client) {
+                let Some((other, path)) = s.name.split_once('/') else { continue };
+                if other == name.as_str() || given.get(other).is_some_and(|d| d.contains(&path.to_lowercase())) {
+                    continue;
+                }
+                let server = everywhere_server.contains(&s.path.to_string_lossy().replace('\\', "/").to_lowercase());
+                match given.get_mut(other) {
+                    None => report.notes.push(format!(
+                        "{name} : « @{other}/{path} » n'arrive pas aux joueurs : {other} doit tourner"
+                    )),
+                    Some(_) if server => report.notes.push(format!(
+                        "{name} : « @{other}/{path} » est un script serveur : jamais envoyé aux joueurs"
+                    )),
+                    Some(_) if !valid_path(path) => {
+                        let note = format!("{name} : « @{other}/{path} » n'est pas envoyé (chemin refusé)");
+                        report.notes.push(note);
+                    }
+                    Some(d) => {
+                        d.insert(path.to_lowercase());
+                        report.notes.push(format!(
+                            "{name} : « @{other}/{path} » joint d'office aux fichiers de {other} envoyés aux joueurs"
+                        ));
+                        let (path, complete) = (path.to_owned(), s.path.clone());
+                        joints.push((other.to_owned(), ToSend { path, complete, kind: Kind::Code }));
+                    }
+                }
+            }
+        }
+        for (other, joint) in joints {
+            if let Some((_, list)) = lists.iter_mut().find(|(n, _)| *n == other) {
+                list.push(joint);
+            }
+        }
+
+        // Ressource par ressource (seuls ses contenus sont en mémoire à la fois) : ce que devient chaque fichier, sa
+        // version (la suivante si un fichier change), le scellement de ses nouveaux objets, ses entrées.
+        let mut resources = Vec::new();
+        let mut keyring = Keyring::default();
+        let mut objects = HashMap::new();
+        for (name, list) in lists {
+            let previous = old.resources.get(&name);
+            let mut change = previous.is_none() || !settings_same;
+            let mut files = Vec::new();
+            for f in list {
+                let meta = match std::fs::metadata(&f.complete) {
+                    Ok(m) if m.len() > self.limits.file => {
+                        report.notes.push(format!("{name}/{} : {} octets, trop gros pour être envoyé", f.path, m.len()));
+                        change = true;
+                        continue;
+                    }
+                    Ok(m) => m,
+                    Err(e) => {
+                        report.notes.push(format!("{name}/{} : illisible ({e}), pas envoyé", f.path));
+                        change = true;
+                        continue;
+                    }
+                };
+                let (d, size) = (date(&meta), meta.len());
+                let before = previous.and_then(|p| p.files.get(&f.path)).filter(|_| settings_same);
+                if let Some(p) = before
+                    && p.date == d
+                    && p.size == size
+                    && self.present_object(p)
+                {
+                    files.push((f, Sort::Resumed(p.clone())));
+                    continue;
+                }
+                let raw = Zeroizing::new(std::fs::read(&f.complete).map_err(|e| format!("{} : {e}", f.complete.display()))?);
+                report.read_files += 1;
+                // L'allègement suit les règles de Lua : seulement les `.lua` (en JavaScript, `i--` n'est pas un
+                // commentaire).
+                let lua = f.path.rsplit('.').next().is_some_and(|x| x.eq_ignore_ascii_case("lua"));
+                let sent = if f.kind == Kind::Code && lua && self.settings.lighten {
+                    Zeroizing::new(lightening::lighten(&raw))
+                } else {
+                    raw
+                };
+                let content = *blake3::hash(&sent).as_bytes();
+                let sort = match before {
+                    Some(p) if p.content == content && self.present_object(p) => {
+                        Sort::Resumed(Indexed { date: d, size, ..p.clone() })
+                    }
+                    // Le même contenu, son objet perdu : refait sous la même clé (le même objet).
+                    Some(p) if p.content == content => {
+                        Sort::Seal { sent, content, date: d, size, key_version: Some(p.key_version) }
+                    }
+                    _ => {
+                        change = true;
+                        Sort::Seal { sent, content, date: d, size, key_version: None }
+                    }
+                };
+                files.push((f, sort));
+            }
+            // Un fichier retiré change aussi la ressource.
+            if let Some(p) = previous {
+                let guards: BTreeSet<&str> = files.iter().map(|(f, _)| f.path.as_str()).collect();
+                if p.files.keys().any(|c| !guards.contains(c.as_str())) {
+                    change = true;
+                }
+            }
+            let version = match previous {
+                Some(p) if change => p.version.saturating_add(1),
+                Some(p) => p.version,
+                None => 1,
+            };
+            let mut facts = self.seal_all(&name, version, &files);
+
+            let mut inputs = Vec::new();
+            let mut indexes = BTreeMap::new();
+            let mut views_versions = BTreeSet::new();
+            for (j, (f, sort)) in files.into_iter().enumerate() {
+                let indexed = match sort {
+                    Sort::Resumed(p) => {
+                        report.resumed_objects += 1;
+                        p
+                    }
+                    Sort::Seal { sent, content, date, size, key_version } => {
+                        let (hash, object_size) = facts.remove(&j).unwrap_or_else(|| Err("objet perdu".to_owned()))?;
+                        report.facts_objects += 1;
+                        Indexed {
+                            date,
+                            size,
+                            content,
+                            object: hash,
+                            object_size,
+                            key_version: key_version.unwrap_or(version),
+                            sent_size: sent.len() as u64,
+                        }
+                    }
+                };
+                let key = self.root.key(&name, indexed.key_version);
+                if views_versions.insert(indexed.key_version) {
+                    keyring.add(key.clone());
+                }
+                report.files += 1;
+                report.files_bytes += indexed.size;
+                report.sent_bytes += indexed.sent_size;
+                if objects.insert(indexed.object, (self.object_path(&indexed.object), indexed.object_size)).is_none() {
+                    report.objects_bytes += indexed.object_size;
+                }
+                inputs.push(Input {
+                    path: f.path.clone(),
+                    kind: f.kind,
+                    hash: indexed.object,
+                    object_size: indexed.object_size,
+                    size: indexed.sent_size,
+                    key: key.identifier(),
+                });
+                indexes.insert(f.path, indexed);
+            }
+            index.resources.insert(name.clone(), ResourceIndex { version, files: indexes });
+            // Ce que la réserve d'un joueur refuserait (ses limites par défaut) se dit ici, au serveur.
+            let sum: u64 = inputs.iter().map(|e| e.size.max(e.object_size)).sum();
+            if sum > self.limits.resource {
+                report.notes.push(format!(
+                    "{name} : {sum} octets, au-delà de ce qu'un joueur accepte pour une ressource ({})",
+                    self.limits.resource
+                ));
+            }
+            resources.push(SentResource { name, version, files: inputs });
+        }
+        report.resources = resources.len();
+        if report.objects_bytes.max(report.sent_bytes) > self.limits.server {
+            report.notes.push(format!("au-delà de ce qu'un joueur accepte pour un serveur ({} octets)", self.limits.server));
+        }
+        index.write(&index_path)?;
+
+        // Le numéro : croissant, même d'un lancement à l'autre (l'heure, en millisecondes).
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+        *last = (*last + 1).max(now);
+        let content = ContentManifest { server: self.key.public(), number: *last, resources };
+        let manifest: Arc<[u8]> = content.signer(&self.key)?.into();
+        report.duration = start.elapsed();
+        Ok(Preparation { manifest, content, keyring, objects, report })
+    }
+
+    /// Scelle les nouveaux objets d'une ressource, sur quelques fils, et les range dans le cache. Rend, par rang de
+    /// fichier, l'empreinte et la taille de chaque objet fait.
+    fn seal_all(&self, name: &str, version: u32, files: &[(ToSend, Sort)]) -> HashMap<usize, Result<(Hash, u64), String>> {
+        // Deux fichiers au même contenu sous la même clé font le même objet : scellé une fois.
+        let (mut to_seal, mut duplicates, mut seen) = (Vec::new(), Vec::new(), HashMap::new());
+        for (j, (_, sort)) in files.iter().enumerate() {
+            if let Sort::Seal { content, key_version, .. } = sort {
+                match seen.entry((key_version.unwrap_or(version), *content)) {
+                    std::collections::hash_map::Entry::Occupied(first) => duplicates.push((j, *first.get())),
+                    std::collections::hash_map::Entry::Vacant(place) => {
+                        place.insert(j);
+                        to_seal.push(j);
+                    }
+                }
+            }
+        }
+        let mut facts = self.seal_those(name, version, files, &to_seal);
+        for (j, first) in duplicates {
+            let done = facts.get(&first).cloned().unwrap_or_else(|| Err("objet perdu".to_owned()));
+            facts.insert(j, done);
+        }
+        facts
+    }
+
+    /// Scelle les fichiers `to_seal` (des rangs de `files`), sur quelques fils.
+    fn seal_those(
+        &self,
+        name: &str,
+        version: u32,
+        files: &[(ToSend, Sort)],
+        to_seal: &[usize],
+    ) -> HashMap<usize, Result<(Hash, u64), String>> {
+        let seal = |j: usize| -> Result<(Hash, u64), String> {
+            let Sort::Seal { sent, key_version, .. } = &files[j].1 else { return Err("rien à sceller".to_owned()) };
+            let key = self.root.key(name, key_version.unwrap_or(version));
+            let o = object::seal(sent, &key, self.settings.level)?;
+            let hash = Hash::of(&o);
+            let path = self.object_path(&hash);
+            if !std::fs::metadata(&path).is_ok_and(|m| m.len() == o.len() as u64) {
+                write_object(&path, &o)?;
+            }
+            Ok((hash, o.len() as u64))
+        };
+        let threads = self.settings.threads.max(1).min(to_seal.len());
+        if threads <= 1 {
+            return to_seal.iter().map(|&j| (j, seal(j))).collect();
+        }
+        let facts = Mutex::new(HashMap::new());
+        let next = std::sync::atomic::AtomicUsize::new(0);
+        std::thread::scope(|s| {
+            for _ in 0..threads {
+                s.spawn(|| {
+                    while let Some(&j) = to_seal.get(next.fetch_add(1, std::sync::atomic::Ordering::Relaxed)) {
+                        let done = seal(j);
+                        facts.lock().unwrap_or_else(|e| e.into_inner()).insert(j, done);
+                    }
+                });
+            }
+        });
+        facts.into_inner().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Prépare sur un fil à part (jamais sur celui des scripts) ; le résultat arrive par le canal rendu.
+    pub fn prepare_in_background(self: &Arc<Self>, catalog: Arc<Catalog>, names: Vec<String>) -> Receiver<Result<Arc<Preparation>, String>> {
+        let (send, received) = channel();
+        let me = self.clone();
+        // (Si le fil ne démarre pas, le canal se ferme avec lui : celui qui attend reçoit une erreur, jamais rien.)
+        let _ = std::thread::Builder::new().name("macca-content".into()).spawn(move || {
+            let _ = send.send(me.prepare(&catalog, &names).map(Arc::new));
+        });
+        received
+    }
+
+    /// Retire du cache l'objet de cette empreinte, trouvé abîmé à l'envoi ; la préparation suivante le refait à
+    /// l'identique. Attend une préparation en cours. Rend vrai s'il a été retiré.
+    pub fn forget_object(&self, hash: &Hash) -> bool {
+        let _held = self.last.lock().unwrap_or_else(|e| e.into_inner());
+        std::fs::remove_file(self.object_path(hash)).is_ok()
+    }
+
+    /// Retire du cache les objets que cette préparation ne cite plus (ceux d'anciennes versions). Rend leur nombre.
+    pub fn cleanup(&self, keep: &Preparation) -> usize {
+        let _held = self.last.lock().unwrap_or_else(|e| e.into_inner());
+        let mut removed = 0;
+        let Ok(folders) = std::fs::read_dir(self.cache.join("objects")) else { return 0 };
+        for d in folders.flatten() {
+            for f in std::fs::read_dir(d.path()).into_iter().flatten().flatten() {
+                let name = f.file_name().to_string_lossy().into_owned();
+                let cite = from_hex::<32>(&name).is_some_and(|h| keep.objects.contains_key(&Hash(h)));
+                if !cite && std::fs::remove_file(f.path()).is_ok() {
+                    removed += 1;
+                }
+            }
+        }
+        removed
+    }
+}
+
+/// Écrit un objet dans le cache, à côté sous un nom à lui (deux écritures du même objet ne s'écrivent pas l'une dans
+/// l'autre), puis renommé.
+fn write_object(path: &Path, object: &[u8]) -> Result<(), String> {
+    static WRITES: AtomicU64 = AtomicU64::new(0);
+    if let Some(d) = path.parent() {
+        std::fs::create_dir_all(d).map_err(|e| format!("{} : {e}", d.display()))?;
+    }
+    let mut temporary = path.as_os_str().to_owned();
+    temporary.push(format!(".{}-{}.neuf", std::process::id(), WRITES.fetch_add(1, Ordering::Relaxed)));
+    let temporary = PathBuf::from(temporary);
+    std::fs::write(&temporary, object).map_err(|e| format!("{} : {e}", temporary.display()))?;
+    std::fs::rename(&temporary, path).or_else(|e| {
+        let _ = std::fs::remove_file(&temporary);
+        // Écrit entre-temps par un autre (le même objet) : il est là, c'est bon.
+        if std::fs::metadata(path).is_ok_and(|m| m.len() == object.len() as u64) {
+            Ok(())
+        } else {
+            Err(format!("{} : {e}", path.display()))
+        }
+    })
+}

@@ -1,0 +1,15 @@
+[package]
+name = "macca-game-api"
+description = "What the bridge asks macca-game.dll: the list of functions and the shared types."
+version = "0.0.1"
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+macca-sync = { path = "../macca-sync" }
+tracing.workspace = true
+
+[lints]
+workspace = true

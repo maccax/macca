@@ -1,0 +1,32 @@
+name: Game function
+description: A function of the game is missing, wrong, or you found the name of an unnamed one
+labels: [game-function, triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        `macca-game.dll` comes already built, so we make the change for you. You get it with the next `tools\setup.ps1`.
+        A native of the table needs no request: call it by its name (`docs/bridge.md`).
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Your request
+      options: [A function I need does not exist, I found what an unnamed or experimental native does, The page or the arguments of a native are wrong]
+    validations: { required: true }
+  - type: input
+    id: name
+    attributes:
+      label: Native
+      description: Its name in `natives/natives.tsv`, if there is one.
+      placeholder: Unnamed_13612
+  - type: textarea
+    id: need
+    attributes:
+      label: What it should do, or what it does
+    validations: { required: true }
+  - type: textarea
+    id: proof
+    attributes:
+      label: How you checked
+      description: The script you ran and what you saw in game. Never paste an address or code of a game.
+      render: lua

@@ -1,0 +1,29 @@
+---
+name: Unnamed_14119
+kind: native
+category: TASK
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14119
+
+Resolves the supplied reference and submits a task-related update with fixed mode 4.
+
+```lua
+Unnamed_14119(arg1: bytes[16]): void
+```
+
+## Parameters
+
+- `arg1` (bytes[16]): Opaque by-value data in position 1. Its exact role is unresolved.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_14119` is a placeholder. An idea? Open an issue.

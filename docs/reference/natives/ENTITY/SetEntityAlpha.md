@@ -1,0 +1,29 @@
+---
+name: SetEntityAlpha
+kind: native
+category: ENTITY
+status: experimental
+confidence: probable
+---
+
+# SetEntityAlpha
+
+Sets the entity’s opacity.
+
+```lua
+SetEntityAlpha(entity: Entity, alpha: integer, alphaOption: boolean): void
+```
+
+## Parameters
+
+- `entity` (Entity): Current handle of the world entity to inspect or change.
+- `alpha` (integer): Opacity value. Use 0 for transparent. The full rendering response is unverified. Observed values (0).
+- `alphaOption` (boolean): Selects an additional opacity treatment on the drawable. Its visual scope is unconfirmed. Observed values (0).
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.

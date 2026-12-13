@@ -1,0 +1,283 @@
+//! La synchronisation des entités dans le programme serveur : ses réglages (les convars `sync_*`), son fil
+//! (`macca-world`) sur la voie rapide du réseau, et le pont vers la couche des scripts (`EntitySync`).
+
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use macca_world::{TickTime, Handle, Settings, SpeedCheck, ClockSource, Command, ids};
+use macca_resources::server::Server;
+use macca_resources::sync::{EntityState, EntitySync};
+use macca_sync::{EntityMessage, FastLane};
+
+use crate::launch::{convar, count};
+use crate::robot::{ROBOT_PLAYER, Robot, RobotSettings};
+
+pub const CONVAR_ENTER: &str = "sync_zoneEnterMeters";
+pub const CONVAR_EXIT: &str = "sync_zoneExitMeters";
+pub const CONVAR_PEDS: &str = "sync_maxVisiblePeds";
+pub const CONVAR_VEHICLES: &str = "sync_maxVisibleVehicles";
+/// La zone grise des vitesses : `observe` (par défaut, notée et acceptée) ou `correct` (écartée).
+pub const CONVAR_SPEED_CHECK: &str = "sync_speedCheck";
+pub const CONVAR_PED_SPEED: &str = "sync_maxPedSpeed";
+pub const CONVAR_VEHICLE_SPEED: &str = "sync_maxVehicleSpeed";
+/// Les coups entre joueurs (1 par défaut ; 0 : aucun dégât d'un joueur à l'autre).
+pub const CONVAR_PLAYER_DAMAGE: &str = "sync_playerDamage";
+/// Sortir un autre joueur de son véhicule (1 par défaut ; 0 : sa place ne se prend pas).
+pub const CONVAR_CARJACK: &str = "sync_carjack";
+/// Les objets que tient un joueur, montrés aux autres (1 par défaut).
+pub const CONVAR_HELD: &str = "sync_heldObjects";
+pub const CONVAR_WEAPON_PARTS: &str = "sync_weaponParts";
+/// Les portes que pousse un joueur, ouvertes aussi chez les autres (1 par défaut).
+pub const CONVAR_DOORS: &str = "sync_doors";
+/// Les explosions d'un joueur et ce qu'il lance, refaits chez les autres (1 par défaut).
+pub const CONVAR_BLASTS: &str = "sync_explosions";
+/// Ce que dit le personnage d'un joueur, entendu chez les autres (1 par défaut).
+pub const CONVAR_SPEECH: &str = "sync_speech";
+/// La pose du corps des joueurs proches : jusqu'où (0 : jamais), et son budget.
+pub const CONVAR_BODY: &str = "sync_bodyMeters";
+pub const CONVAR_BODY_BYTES: &str = "sync_bodyBytesPerSecond";
+
+/// Une valeur illisible ou incohérente est une erreur de réglage, jamais une valeur devinée.
+pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> {
+    let mut r = Settings::default();
+    if let Some(m) = count::<f32>(convars, CONVAR_ENTER)? {
+        r.enter_m = m;
+    }
+    if let Some(m) = count::<f32>(convars, CONVAR_EXIT)? {
+        r.exit_m = m;
+    }
+    if let Some(n) = count::<usize>(convars, CONVAR_PEDS)? {
+        r.max_peds = n;
+    }
+    if let Some(n) = count::<usize>(convars, CONVAR_VEHICLES)? {
+        r.max_vehicles = n;
+    }
+    if let Some(v) = convar(convars, CONVAR_SPEED_CHECK) {
+        r.speed_check = SpeedCheck::read(v)
+            .ok_or_else(|| format!("{CONVAR_SPEED_CHECK} : « observe » ou « correct » attendu, reçu « {v} »"))?;
+    }
+    if let Some(m) = count::<f32>(convars, CONVAR_PED_SPEED)? {
+        r.max_ped_speed = m;
+    }
+    if let Some(m) = count::<f32>(convars, CONVAR_VEHICLE_SPEED)? {
+        r.max_vehicle_speed = m;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_PLAYER_DAMAGE)? {
+        r.player_damage = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_CARJACK)? {
+        r.carjack = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_HELD)? {
+        r.held_objects = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_WEAPON_PARTS)? {
+        r.weapon_parts = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_DOORS)? {
+        r.doors = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_BLASTS)? {
+        r.blasts = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_SPEECH)? {
+        r.speech = n != 0;
+    }
+    if let Some(m) = count::<f32>(convars, CONVAR_BODY)? {
+        r.body_m = m;
+    }
+    if let Some(n) = count::<usize>(convars, CONVAR_BODY_BYTES)? {
+        r.body_bytes_per_second = n;
+    }
+    r.check().map_err(|e| format!("Réglages de la synchronisation invalides : {e}. Arrêt."))?;
+    Ok(r)
+}
+
+/// La poignée de `macca-world` vue de la couche : les messages en octets, les NetId en numéros d'entité ; le joueur
+/// d'essai, s'il y en a un, avance à chaque relevé des messages (un par battement).
+struct Bridge(Handle, Option<(RefCell<Vec<Robot>>, ClockSource)>);
+
+impl EntitySync for Bridge {
+    fn arrival(&self, player: u32, instance: u32) -> Option<Arc<[u8]>> {
+        self.0.arrival(player, instance).map(|m| Arc::from(m.to_bytes()))
+    }
+
+    fn departure(&self, player: u32) {
+        self.0.departure(player);
+    }
+
+    fn resume(&self, player: u32) {
+        self.0.resume(player);
+    }
+
+    fn messages(&self) -> Vec<(u32, Arc<[u8]>)> {
+        let mut all = self.0.messages();
+        if let Some((robots, time)) = &self.1 {
+            let mut robots = robots.borrow_mut();
+            all.retain(|(player, m)| {
+                let robot = player.checked_sub(ROBOT_PLAYER).and_then(|k| robots.get_mut(k as usize));
+                let his = robot.is_some();
+                if let Some(r) = robot {
+                    r.receive(m);
+                }
+                !his
+            });
+            robots.iter_mut().for_each(|r| r.beat(&self.0, time()));
+        }
+        all.into_iter().map(|(j, m)| (j, Arc::from(m.to_bytes()))).collect()
+    }
+
+    fn ped(&self, player: u32) -> Option<i64> {
+        self.0.ped(player).map(ids::script_id)
+    }
+
+    fn player_message(&self, player: u32, payload: &[u8]) {
+        match EntityMessage::from_bytes(payload) {
+            Ok(EntityMessage::PedModel { model }) => self.0.set_ped_model(player, model),
+            Ok(EntityMessage::Drive { vehicle, model, seat, pose }) => self.0.drive(player, vehicle, model, seat, pose),
+            Ok(EntityMessage::Look { ped, outfit, weapon }) if ped.is_none() => self.0.look(player, outfit, weapon),
+            Ok(EntityMessage::Look { ped, outfit, weapon }) => self.0.population_state(player, Command::NpcLook { ped, outfit, weapon }),
+            Ok(EntityMessage::Seat { ped, vehicle, seat }) => self.0.population_state(player, Command::NpcSeat { ped, vehicle, seat }),
+            Ok(EntityMessage::Spawn { token, kind, model, pose }) => self.0.spawn(player, token, kind, model, pose),
+            Ok(EntityMessage::Despawn { netid }) => self.0.despawn(player, netid),
+            Ok(EntityMessage::Blast { kind, power, at, .. }) => self.0.blast(player, kind, power, at),
+            Ok(EntityMessage::Flight { model, time_ms, at, turn, .. }) => self.0.flight(player, model, time_ms, at, turn),
+            Ok(EntityMessage::Aboard { vehicle, .. }) => self.0.aboard(player, vehicle),
+            Ok(EntityMessage::Speech { voice, line, take, .. }) => self.0.speech(player, voice, line, take),
+            Ok(EntityMessage::Door { door, time_ms, ratio, .. }) => self.0.door(player, door, time_ms, ratio),
+            Ok(EntityMessage::Hands { hands, .. }) => self.0.hands(player, hands),
+            Ok(EntityMessage::Held { held, .. }) => self.0.held(player, held),
+            Ok(EntityMessage::Weapon { bone, build, .. }) => self.0.weapon(player, bone, build),
+            Ok(EntityMessage::Clothes { pieces, .. }) => self.0.clothes(player, pieces),
+            Ok(EntityMessage::Hit { ped, damage, weapon, .. }) => self.0.hit(player, ped, damage, weapon),
+            Ok(EntityMessage::Clip { clip, .. }) => self.0.clip(player, clip),
+            Ok(EntityMessage::Act { act, .. }) => self.0.act(player, act),
+            Ok(EntityMessage::Aim { point, .. }) => self.0.aim(player, point),
+            Ok(EntityMessage::Board { vehicle, seat, .. }) => self.0.board(player, vehicle, seat),
+            Ok(EntityMessage::VehicleLook { vehicle, look }) => self.0.vehicle_look(player, vehicle, look),
+            Ok(EntityMessage::VehicleWear { vehicle, wear }) => self.0.vehicle_wear(player, vehicle, wear),
+            Ok(EntityMessage::Strike { target, key, .. }) => self.0.strike(player, target, key),
+            // (Au débit des événements du joueur, compté par la couche : au journal de débogage seulement.)
+            Ok(other) => tracing::debug!("synchro : le joueur {player} envoie un message réservé au serveur : {other:?}"),
+            Err(e) => tracing::debug!("synchro : message d'entité illisible du joueur {player} : {e}"),
+        }
+    }
+
+    fn entity(&self, script_id: i64) -> Option<EntityState> {
+        let e = self.0.state(ids::from_script_id(script_id)?)?;
+        let (position, heading_degrees) = e.pose.unwrap_or(([0.0; 3], 0.0));
+        Some(EntityState { position, heading_degrees, owner: e.owner })
+    }
+}
+
+/// Avant toute arrivée de joueur. Sans voie, ou si son fil ne démarre pas : endormie, et le journal le dit.
+pub fn attach(server: &Server, mut r: Settings, lane: Option<Arc<dyn FastLane>>, robot: Option<RobotSettings>) {
+    let shared_link = server.shared_clock();
+    // Le battement de la synchronisation est celui de la grille commune (`scripting_serverTickRate`).
+    r.hz = shared_link.hz();
+    if r.hz != 60 {
+        tracing::warn!(
+            "synchronisation des entités : la grille commune bat {} fois par seconde ; le format des poses suppose 60",
+            r.hz
+        );
+    }
+    let summary = format!(
+        "{} battements par seconde, zones de {} m à l'entrée et {} m à la sortie, {} personnages et {} véhicules \
+         visibles au plus par joueur",
+        r.hz, r.enter_m, r.exit_m, r.max_peds, r.max_vehicles
+    );
+    let time: ClockSource = Arc::new(move || {
+        let (us, tick, start_us) = shared_link.read();
+        TickTime { tick, start_us, us }
+    });
+    let handle = match lane {
+        Some(lane) => {
+            match Handle::launch(r, lane, time.clone()) {
+                Ok(p) => {
+                    tracing::info!("synchronisation des entités : en marche ({summary})");
+                    p
+                }
+                Err(e) => {
+                    tracing::error!("synchronisation des entités : {e} ; elle dort");
+                    Handle::asleep()
+                }
+            }
+        }
+        None => {
+            tracing::info!(
+                "synchronisation des entités : aucune voie rapide, elle dort : aucune pose relayée"
+            );
+            Handle::asleep()
+        }
+    };
+    let robot = robot.filter(|_| handle.awake()).map(|settings| {
+        tracing::info!("joueur d'essai : en marche (dev_robot)");
+        let robots = (0..settings.count).map(|k| Robot::new(settings.clone(), k)).collect();
+        (RefCell::new(robots), time)
+    });
+    server.attach_sync(Rc::new(Bridge(handle, robot)));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn c(v: &[(&str, &str)]) -> Vec<(String, String, bool)> {
+        v.iter().map(|(n, x)| ((*n).to_owned(), (*x).to_owned(), false)).collect()
+    }
+
+    #[test]
+    fn sync_settings_from_convars() {
+        let r = settings(&[]).unwrap();
+        assert_eq!((r.enter_m, r.exit_m, r.max_peds, r.max_vehicles), (150.0, 180.0, 64, 64));
+        let r = settings(&c(&[
+            ("sync_zoneEnterMeters", "100"),
+            ("SYNC_zoneExitMeters", " 120.5 "),
+            ("sync_maxVisiblePeds", "32"),
+            ("sync_maxVisibleVehicles", "16"),
+        ]))
+        .unwrap();
+        assert_eq!((r.enter_m, r.exit_m, r.max_peds, r.max_vehicles), (100.0, 120.5, 32, 16));
+        // Illisible, incohérent, au-delà des cases de la liaison : des erreurs de réglage.
+        assert!(settings(&c(&[("sync_zoneEnterMeters", "loin")])).is_err());
+        assert!(settings(&c(&[("sync_zoneExitMeters", "100")])).is_err(), "la sortie avant l'entrée");
+        assert!(settings(&c(&[("sync_maxVisiblePeds", "-1")])).is_err());
+        assert!(settings(&c(&[("sync_maxVisiblePeds", "400"), ("sync_maxVisibleVehicles", "200")])).is_err());
+        // La zone grise des vitesses : observer par défaut, corriger sur réglage ; les plafonds positifs.
+        assert_eq!(settings(&[]).unwrap().speed_check, SpeedCheck::Observe);
+        let r = settings(&c(&[("sync_speedCheck", "Correct"), ("sync_maxPedSpeed", "45"), ("sync_maxVehicleSpeed", "120")]))
+            .unwrap();
+        assert_eq!((r.speed_check, r.max_ped_speed, r.max_vehicle_speed), (SpeedCheck::Correct, 45.0, 120.0));
+        assert!(settings(&c(&[("sync_speedCheck", "punir")])).is_err());
+        assert!(settings(&c(&[("sync_maxPedSpeed", "0")])).is_err());
+    }
+
+    /// Endormie : le personnage existe quand même, à l'origine, sans accueil ni message.
+    #[test]
+    fn bridge_asleep() {
+        let p = Bridge(Handle::asleep(), None);
+        assert_eq!(p.arrival(3, 0), None);
+        let ped = p.ped(3).unwrap();
+        assert_eq!(ped, 1 << 24, "l'index 0, la génération 1");
+        assert_eq!(p.entity(ped), Some(EntityState { position: [0.0; 3], heading_degrees: 0.0, owner: 3 }));
+        assert_eq!(p.entity(ped + 1), None);
+        assert_eq!(p.entity(0), None);
+        assert!(p.messages().is_empty());
+        p.departure(3);
+        assert_eq!(p.entity(ped), None, "parti");
+        assert_eq!(p.ped(3), None);
+    }
+
+    /// L'accueil sort en octets du format figé.
+    #[test]
+    fn bridge_running() {
+        let lane = Arc::new(macca_sync::MemoryLane::default());
+        let time: ClockSource = Arc::new(|| TickTime::at_tick(60, 60));
+        let p = Bridge(Handle::launch(Settings::default(), lane, time).unwrap(), None);
+        let welcome = p.arrival(1, 0).unwrap();
+        let expected_one = macca_sync::EntityMessage::Welcome { netid: macca_sync::NetId { index: 0, generation: 1 }, epoch: 1 };
+        assert_eq!(macca_sync::EntityMessage::from_bytes(&welcome), Ok(expected_one));
+        assert_eq!(p.ped(1), Some(1 << 24));
+    }
+}

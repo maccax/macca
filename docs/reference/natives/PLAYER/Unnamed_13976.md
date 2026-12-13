@@ -1,0 +1,26 @@
+---
+name: Unnamed_13976
+kind: native
+category: PLAYER
+status: experimental
+confidence: strong
+---
+
+# Unnamed_13976
+
+Sets a flag on a player action. An unresolved action leaves the flag untouched. The behavior controlled by the flag is unknown.
+
+```lua
+Unnamed_13976(actionId: uint32, enabled: boolean): void
+```
+
+## Parameters
+
+- `actionId` (uint32): Identifier of the player action to resolve.
+- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_13976` is a placeholder. An idea? Open an issue.

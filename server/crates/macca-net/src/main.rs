@@ -1,0 +1,620 @@
+//! `macca-net.exe`, le programme réseau du joueur en Mode Multiplayer : le jeu ne parle jamais au réseau. Il ouvre la
+//! liaison du jeu, se connecte en QUIC à la clé épinglée, passe au jeu les étapes, les fichiers déchiffrés (en mémoire
+//! seulement) et les messages, et reprend seul une coupure. Rien ne part d'ici ailleurs qu'au serveur.
+//!
+//! ```text
+//! macca-net.exe --server <hôte:port> --key <clé publique du serveur, 64 chiffres hexadécimaux>
+//!               --cache <dossier de la réserve> --link <nom de la liaison>
+//! macca-net.exe --probe --server <hôte:port> --key <clé publique du serveur>
+//! ```
+//!
+//! Sortie : 0 partie finie, 1 erreur de la liaison, 2 arguments faux ou liaison introuvable, 3 connexion refusée. La
+//! sonde du lanceur : 0 répond avec cette clé, 3 ne répond pas, 4 autre clé, 5 autre version, 2 arguments faux.
+
+use std::process::ExitCode;
+
+#[cfg(windows)]
+mod poses;
+
+fn main() -> ExitCode {
+    #[cfg(windows)]
+    {
+        ExitCode::from(program::principal())
+    }
+    #[cfg(not(windows))]
+    {
+        eprintln!("macca-net : ce programme ne sert que sous Windows (le jeu)");
+        ExitCode::from(2)
+    }
+}
+
+#[cfg(windows)]
+mod program {
+    use std::collections::{HashMap, HashSet};
+    use std::net::{SocketAddr, ToSocketAddrs};
+    use std::path::PathBuf;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+    use std::sync::mpsc::{RecvTimeoutError, channel};
+    use std::time::{Duration, Instant};
+
+    use macca_content::Reserve;
+    use macca_link::net::NetLink;
+    use macca_link::frames::{self, Step};
+    use macca_link::{Kind, Settings as LinkSettings};
+    use macca_network::{ClientEndpoint, PublicKey, Closing, ProbeRefusal, Settings, Tracked, Monitor};
+    use macca_network::player_identity::{self, PlayerKey};
+    use macca_resources::scriptings::Catalog;
+    use macca_resources::source::Source;
+    use macca_resources::frame::{self, Limits, Direction};
+    use macca_resources::transport::{Target, Message, Transport};
+
+    use crate::poses::Poses;
+
+    const LINK_OUTPUT: u8 = 1;
+    const ARGUMENTS_OUTPUT: u8 = 2;
+    const REFUSAL_OUTPUT: u8 = 3;
+    /// La sonde : le serveur répond avec une autre clé.
+    const KEY_OUTPUT: u8 = 4;
+    /// La sonde : le serveur ne parle pas la même version.
+    const VERSION_OUTPUT: u8 = 5;
+
+    /// Le temps que la sonde attend une réponse.
+    const PROBE_DELAY: Duration = Duration::from_secs(3);
+
+    /// Sans un paquet du serveur pendant ce temps (un signe de vie passe chaque
+    /// seconde), le jeu montre « Reconnexion… ».
+    const SILENCE: Duration = Duration::from_secs(3);
+
+    /// Le battement des poses du joueur, 60 Hz.
+    const TICK: Duration = Duration::from_micros(16_667);
+
+    #[derive(Default)]
+    struct Arguments {
+        server: Option<String>,
+        key: Option<String>,
+        reserve: Option<PathBuf>,
+        link: Option<String>,
+        /// La sonde (`--probe`) : seulement `--server` et `--key`.
+        probe: bool,
+    }
+
+    fn parse_arguments(raw: &[String]) -> Result<Arguments, String> {
+        let mut a = Arguments::default();
+        let mut i = raw.iter();
+        while let Some(name) = i.next() {
+            let mut value = || i.next().cloned().ok_or_else(|| format!("{name} : une valeur est attendue"));
+            match name.as_str() {
+                "--server" => a.server = Some(value()?),
+                "--key" => a.key = Some(value()?),
+                "--cache" => a.reserve = Some(PathBuf::from(value()?)),
+                "--link" => a.link = Some(value()?),
+                "--probe" => a.probe = true,
+                other => return Err(format!("argument inconnu : {other}")),
+            }
+        }
+        Ok(a)
+    }
+
+    pub(crate) fn principal() -> u8 {
+        let raw: Vec<String> = std::env::args().skip(1).collect();
+        let a = match parse_arguments(&raw) {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("macca-net : {e}");
+                return ARGUMENTS_OUTPUT;
+            }
+        };
+        if a.probe {
+            return probe(&a);
+        }
+        let Some(name) = &a.link else {
+            eprintln!("macca-net : --link <nom> est attendu (macca-net est lancé par le jeu)");
+            return ARGUMENTS_OUTPUT;
+        };
+        let mut l = match NetLink::open(name, LinkSettings::default()) {
+            Ok(l) => l,
+            Err(e) => {
+                eprintln!("macca-net : la liaison avec le jeu ne s'ouvre pas ({e})");
+                return ARGUMENTS_OUTPUT;
+            }
+        };
+        // Le signe de vie de macca-net, et le regard sur le jeu, sur leur fil : le fil principal peut attendre la
+        // connexion plusieurs secondes.
+        let gone_game = Arc::new(AtomicBool::new(false));
+        let (mut watcher, gone) = (l.watcher(), gone_game.clone());
+        let lance = std::thread::Builder::new().name("macca-net-veilleur".into()).spawn(move || {
+            while watcher.beat() {
+                std::thread::sleep(watcher.pulse());
+            }
+            gone.store(true, Relaxed);
+        });
+        if lance.is_err() {
+            return refuse(&mut l, Kind::Link, "cannot start the watch thread".to_owned());
+        }
+        run(&mut l, &a, &gone_game)
+    }
+
+    /// La sonde. Le serveur répond-il, avec cette clé ? Rien n'est écrit, sauf une erreur sur
+    /// la sortie d'erreur (la console de qui l'a lancée).
+    fn probe(a: &Arguments) -> u8 {
+        let (Some(server), Some(key)) = (&a.server, &a.key) else {
+            eprintln!("macca-net : --probe demande --server <hôte:port> et --key <clé publique>");
+            return ARGUMENTS_OUTPUT;
+        };
+        let key: PublicKey = match key.parse() {
+            Ok(c) => c,
+            Err(e) => {
+                eprintln!("macca-net : la clé du serveur est illisible ({e})");
+                return ARGUMENTS_OUTPUT;
+            }
+        };
+        let address = match resolve(server) {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("macca-net : {e}");
+                return if e.starts_with("unreadable") { ARGUMENTS_OUTPUT } else { REFUSAL_OUTPUT };
+            }
+        };
+        match macca_network::probe(address, key.pinned(), PROBE_DELAY) {
+            Ok(_) => 0,
+            Err(refusal) => {
+                let (code, reason) = match refusal {
+                    ProbeRefusal::ContentKey(r) => (KEY_OUTPUT, r),
+                    ProbeRefusal::Version(r) => (VERSION_OUTPUT, r),
+                    ProbeRefusal::Mute(r) => (REFUSAL_OUTPUT, r),
+                };
+                eprintln!("macca-net : sonde de {server} : {reason}");
+                code
+            }
+        }
+    }
+
+    /// Dit au jeu que la connexion n'a pas abouti, et pourquoi, puis s'en va.
+    fn refuse(l: &mut NetLink, kind: Kind, reason: String) -> u8 {
+        let _ = l.tell(&Step::Refusal { kind, reason: reason.clone() });
+        l.finish(&reason);
+        REFUSAL_OUTPUT
+    }
+
+    /// Le genre d'un refus, d'après sa raison (les textes du réseau et de l'envoi du code).
+    pub(crate) fn classify(reason: &str) -> Kind {
+        let r = reason.to_lowercase();
+        let any_of = |patterns: &[&str]| patterns.iter().any(|m| r.contains(m));
+        if any_of(&["server key refused", "server key changed", "server certificate", "presented no key"]) {
+            Kind::ContentKey
+        } else if any_of(&["version mismatch"]) {
+            Kind::Version
+        } else if any_of(&["server is full", "no player number left"]) {
+            Kind::Full
+        } else if any_of(&["shutting down"]) {
+            Kind::Stop
+        } else if any_of(&[
+            "resource list was refused",
+            "file from the server was refused",
+            "session keys were refused",
+            "resources from the server",
+            "resources could not be received",
+            "could not send a resource file",
+            "refused a file of its own",
+            "does not send resources",
+        ]) {
+            Kind::Content
+        } else if any_of(&[
+            "did not answer",
+            "timed out",
+            "cannot connect",
+            "connection reset",
+            "unreachable",
+            "connection lost",
+        ]) {
+            Kind::Unreachable
+        } else if any_of(&["unreadable server address", "invalid socket address"]) {
+            Kind::Address
+        } else if any_of(&["kicked"]) {
+            Kind::Kicked
+        } else {
+            Kind::Other
+        }
+    }
+
+    /// Le genre d'une coupure, d'après le code de fermeture de la connexion (et sa raison, à défaut).
+    fn kind_closing(closing: Option<Closing>, reason: &str) -> Kind {
+        match closing {
+            Some(Closing::Kick) => Kind::Kicked,
+            Some(Closing::Stop) => Kind::Stop,
+            Some(Closing::Version) => Kind::Version,
+            Some(Closing::Full) => Kind::Full,
+            // Une reprise refusée (la session finie chez le serveur, ou un serveur qui a
+            // redémarré) : une connexion perdue, que le lanceur reprendra.
+            Some(Closing::Slow | Closing::Resume) | None => Kind::Lost,
+            Some(Closing::Protocol | Closing::End) => classify(reason),
+        }
+    }
+
+    /// L'adresse du serveur : `hôte:port`, l'hôte résolu par le service de noms de Windows ; une adresse IPv4 d'abord
+    /// (un serveur écoute sur 127.0.0.1 par défaut, et `localhost` peut se résoudre en IPv6 d'abord).
+    fn resolve(text: &str) -> Result<SocketAddr, String> {
+        let readable_port = text.rsplit_once(':').is_some_and(|(_, p)| p.parse::<u16>().is_ok_and(|p| p != 0));
+        if !readable_port {
+            return Err(format!("unreadable server address '{text}' (expected host:port)"));
+        }
+        let addresses: Vec<SocketAddr> = text
+            .to_socket_addrs()
+            .map_err(|e| format!("the server address '{text}' cannot be resolved: {e}"))?
+            .collect();
+        addresses
+            .iter()
+            .find(|a| a.is_ipv4())
+            .or_else(|| addresses.first())
+            .copied()
+            .ok_or_else(|| format!("the server address '{text}' cannot be resolved"))
+    }
+
+    /// Le dossier de la clé de développement : `MACCA_DEV_IDENTITY`, sinon `%LOCALAPPDATA%\MaccaDev`.
+    fn identity_folder() -> Option<PathBuf> {
+        std::env::var_os("MACCA_DEV_IDENTITY")
+            .filter(|v| !v.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("MaccaDev")))
+    }
+
+    /// La clé du développeur, lue ou créée. Sans elle, il entre quand même, avec son seul identifiant d'IP.
+    fn player_key() -> Option<PlayerKey> {
+        let key = identity_folder().ok_or_else(|| "no folder (LOCALAPPDATA)".to_owned());
+        key.and_then(|folder| player_identity::store::load_or_create(&folder))
+            .inspect_err(|e| eprintln!("macca-net: no development key ({e}): no Macca identifier"))
+            .ok()
+    }
+
+    fn run(l: &mut NetLink, a: &Arguments, gone_game: &AtomicBool) -> u8 {
+        let (Some(server), Some(key), Some(reserve)) = (&a.server, &a.key, &a.reserve) else {
+            return refuse(l, Kind::Address, "macca-net needs --server, --key and --cache".to_owned());
+        };
+        let player_key = player_key();
+        let _ = l.tell(&Step::Connection { address: server.clone() });
+        let key: PublicKey = match key.parse() {
+            Ok(c) => c,
+            Err(e) => return refuse(l, Kind::ContentKey, format!("the server key is unreadable: {e}")),
+        };
+        let address = match resolve(server) {
+            Ok(a) => a,
+            Err(e) if e.starts_with("unreadable") => return refuse(l, Kind::Address, e),
+            Err(e) => return refuse(l, Kind::Unreachable, e),
+        };
+
+        // La connexion et le téléchargement, sur leur fil ; celui-ci dit où en est le téléchargement, et voit le jeu
+        // partir.
+        let reserve = Reserve::open(reserve, macca_content::Limits::default());
+        let tracked = Arc::new(Tracked::default());
+        let (send, received) = channel();
+        let s = tracked.clone();
+        let lance = std::thread::Builder::new().name("macca-net-connexion".into()).spawn(move || {
+            let settings = Settings::default();
+            let done = ClientEndpoint::connect_with_reserve_tracked(address, key.pinned(), settings, reserve, s);
+            let _ = send.send(done);
+        });
+        if lance.is_err() {
+            return refuse(l, Kind::Link, "cannot start the connection thread".to_owned());
+        }
+        let mut told = (u64::MAX, u64::MAX);
+        let download = |s: &Tracked| Step::Download {
+            received_objects: s.received_objects.load(Relaxed),
+            total_objects: s.objects_to_receive.load(Relaxed),
+            received_bytes: s.received_bytes.load(Relaxed),
+            total_bytes: s.bytes_to_receive.load(Relaxed),
+        };
+        let (mut endpoint, catalog) = loop {
+            match received.recv_timeout(Duration::from_millis(100)) {
+                Ok(Ok(c)) => break c,
+                Ok(Err(reason)) => return refuse(l, classify(&reason), reason),
+                Err(RecvTimeoutError::Timeout) => {
+                    if gone_game.load(Relaxed) {
+                        // Le jeu n'est plus là : rien à dire à personne.
+                        return 0;
+                    }
+                    let e = download(&tracked);
+                    if let Step::Download { received_objects, received_bytes, total_objects, .. } = e
+                        && total_objects > 0
+                        && (received_objects, received_bytes) != told
+                    {
+                        told = (received_objects, received_bytes);
+                        let _ = l.tell(&e);
+                    }
+                }
+                Err(RecvTimeoutError::Disconnected) => {
+                    return refuse(l, Kind::Other, "internal error: the connection thread stopped".to_owned());
+                }
+            }
+        };
+        if tracked.objects_to_receive.load(Relaxed) > 0 {
+            let _ = l.tell(&download(&tracked));
+        }
+        let monitor = endpoint.monitor();
+        // Le réseau réveille ce fil à chaque message du serveur : il dort sinon.
+        endpoint.at_wake(l.wake());
+        let mut sent = HashMap::new();
+        let mut number = 1u64;
+        match send_catalog(l, &catalog, number, &mut sent) {
+            Ok((resources, files, bytes)) => {
+                let _ = l.tell(&Step::Ready { resources, files, bytes });
+            }
+            Err(e) => {
+                endpoint.close("the game could not take the resources");
+                return refuse(l, Kind::Link, e);
+            }
+        }
+        relay(l, &mut endpoint, &monitor, &mut sent, &mut number, gone_game, player_key.as_ref())
+    }
+
+    /// Passe au jeu les fichiers de ce catalogue qu'il n'a pas déjà (déchiffrés, en mémoire, par morceaux), puis la
+    /// liste complète. Rend le nombre de ressources, de fichiers, et les octets passés.
+    fn send_catalog(
+        l: &mut NetLink,
+        catalog: &Catalog,
+        number: u64,
+        sent: &mut HashMap<(String, String), [u8; 32]>,
+    ) -> Result<(u32, u32, u64), String> {
+        let Source::Memory(files) = &catalog.source else {
+            return Err("the resources from the server are not in memory".to_owned());
+        };
+        let mut resources = files.resources();
+        resources.sort();
+        let (mut list, mut seen, mut bytes) = (Vec::new(), HashSet::new(), 0u64);
+        for r in &resources {
+            if r.len() > frames::MAX_NAME {
+                return Err(format!("resource name of {} bytes", r.len()));
+            }
+            for c in files.paths(r) {
+                if c.len() > frames::MAX_PATH {
+                    return Err(format!("{r}: file path of {} bytes", c.len()));
+                }
+                let plain = files.read(r, &c)?.ok_or_else(|| format!("{r}/{c}: missing from the reserve"))?;
+                let hash = *blake3::hash(&plain).as_bytes();
+                let key = (r.clone(), c.to_lowercase());
+                if sent.get(&key) != Some(&hash) {
+                    send_file(l, r, &c, &plain)?;
+                    bytes += plain.len() as u64;
+                    sent.insert(key.clone(), hash);
+                }
+                seen.insert(key);
+                list.push((r.clone(), c));
+            }
+        }
+        sent.retain(|key, _| seen.contains(key));
+        let parts: Vec<&[(String, String)]> = list.chunks(frames::CATALOG_PER_FRAME).collect();
+        if parts.is_empty() {
+            l.write(frames::CATALOG, &[&frames::catalog(number, true, &[])])?;
+        }
+        for (i, part) in parts.iter().enumerate() {
+            l.write(frames::CATALOG, &[&frames::catalog(number, i + 1 == parts.len(), part)])?;
+        }
+        Ok((resources.len() as u32, list.len() as u32, bytes))
+    }
+
+    fn send_file(l: &mut NetLink, r: &str, c: &str, content: &[u8]) -> Result<(), String> {
+        let mut place = 0;
+        loop {
+            let end = (place + frames::CHUNK).min(content.len());
+            let header = frames::file(r, c, content.len() as u64, place as u64);
+            l.write(frames::FILE, &[&header, &content[place..end]])?;
+            place = end;
+            if place >= content.len() {
+                return Ok(());
+            }
+        }
+    }
+
+    /// La partie : les messages dans les deux sens, les nouveaux catalogues à leur place, jusqu'au départ du jeu ou à
+    /// la fermeture de la connexion.
+    fn relay(
+        l: &mut NetLink,
+        endpoint: &mut ClientEndpoint,
+        monitor: &Monitor,
+        sent: &mut HashMap<(String, String), [u8; 32]>,
+        number: &mut u64,
+        gone_game: &AtomicBool,
+        player_key: Option<&PlayerKey>,
+    ) -> u8 {
+        let limits = Limits::DEFAULT;
+        let (mut input, mut output) = (Vec::new(), Vec::new());
+        let mut view_closed: Option<Instant> = None;
+        let mut told_reconnect = false;
+        // Les poses.
+        let lane = endpoint.fast_lane();
+        let mut poses = Poses::new(l.table());
+        let mut next_tick = Instant::now();
+        let mut resumes = monitor.resumes();
+        loop {
+            let mut work = false;
+            // « Reconnexion… » au jeu quand le serveur ne répond plus depuis un
+            // moment, ou que la connexion se reprend ; « Reprise » quand il répond de nouveau.
+            if monitor.closing().is_none() {
+                let in_resume = monitor.in_resume().is_some() || monitor.silence() >= SILENCE;
+                if in_resume != told_reconnect {
+                    told_reconnect = in_resume;
+                    let _ = l.tell(if in_resume { &Step::Reconnect } else { &Step::Resume });
+                }
+            }
+            // Du jeu au serveur.
+            loop {
+                match l.read(&mut input) {
+                    Ok(None) => break,
+                    Ok(Some(frames::MESSAGE)) => {
+                        work = true;
+                        match frame::decode(&input, &limits, Direction::ToServer) {
+                            // Un envoi refusé (la file pleine, la connexion fermée) : la couche l'apprendra par la
+                            // fermeture.
+                            Ok(Message::Entity { payload }) if poses.send_body(&payload, |b| lane.send(b).is_ok()) => {}
+                            Ok(m) => {
+                                let m = with_proof(m, endpoint, player_key, &limits);
+                                let _ = endpoint.send(Target::Server, m);
+                            }
+                            Err(e) => {
+                                return broken_link(l, endpoint, format!("unreadable message from the game: {e}"));
+                            }
+                        }
+                    }
+                    Ok(Some(frames::END)) => {
+                        let reason = frames::read_end(&input).unwrap_or_else(|_| "Exiting".to_owned());
+                        endpoint.close(&reason);
+                        return 0;
+                    }
+                    // Le jeu rend une case distante après le `Remove` de son entité.
+                    Ok(Some(frames::RELEASE)) => match frames::read_release(&input) {
+                        Ok((slot, netid)) => poses.released(slot, netid),
+                        Err(e) => return broken_link(l, endpoint, format!("unreadable slot return from the game: {e}")),
+                    },
+                    Ok(Some(other)) => {
+                        return broken_link(l, endpoint, format!("unknown link frame kind {other} from the game"));
+                    }
+                    Err(e) => return broken_link(l, endpoint, e),
+                }
+            }
+            // Du serveur au jeu : un catalogue (de nouveaux fichiers) passe avant le message qui le suit.
+            loop {
+                if let Some(c) = endpoint.catalog() {
+                    *number += 1;
+                    if let Err(e) = send_catalog(l, &c, *number, sent) {
+                        return broken_link(l, endpoint, e);
+                    }
+                    work = true;
+                }
+                let Some((_, m)) = endpoint.receive() else { break };
+                work = true;
+                // Un `Create` reçoit sa case de la table avant de passer au jeu.
+                let m = match m {
+                    Message::Entity { payload } => Message::Entity { payload: poses.message(&payload) },
+                    other => other,
+                };
+                output.clear();
+                let code = frame::encode(&m, &limits, &mut output).is_ok();
+                if code && l.write(frames::MESSAGE, &[&output]).is_err() {
+                    endpoint.close("the game closed");
+                    return 0;
+                }
+            }
+            // Les lots du serveur dans les cases distantes, les miennes au battement.
+            let r = monitor.resumes();
+            if r != resumes {
+                resumes = r;
+                poses.resume();
+            }
+            while let Some(batch) = lane.receive() {
+                for m in poses.batch(&batch) {
+                    if l.write(frames::BODY, &[&m.to_bytes()]).is_err() {
+                        endpoint.close("the game closed");
+                        return 0;
+                    }
+                }
+            }
+            let now = Instant::now();
+            if now >= next_tick {
+                poses.tick(|| lane.credit(), |batch| lane.send(batch).is_ok());
+                next_tick += TICK;
+                if next_tick <= now {
+                    next_tick = now + TICK;
+                }
+            }
+            // La connexion fermée : ce qu'elle laisse (l'expulsion comprise, posée juste après) passe d'abord, puis la
+            // coupure est dite au jeu.
+            if let Some((closing, reason)) = monitor.closing() {
+                let view = *view_closed.get_or_insert_with(Instant::now);
+                if view.elapsed() >= Duration::from_millis(100) {
+                    let kind = kind_closing(closing, &reason);
+                    let _ = l.tell(&Step::Cut { kind, reason: reason.clone() });
+                    l.finish(&reason);
+                    return 0;
+                }
+            }
+            if gone_game.load(Relaxed) || !l.alive_game() {
+                endpoint.close("the game closed");
+                return 0;
+            }
+            if !work {
+                let until_at_tick = next_tick.saturating_duration_since(Instant::now());
+                let delay = if view_closed.is_some() { Duration::from_millis(20) } else { until_at_tick };
+                l.wait(delay.min(until_at_tick).max(Duration::from_millis(1)));
+            }
+        }
+    }
+
+    /// La liaison avec le jeu ne tient plus : la connexion au serveur se ferme, et le jeu l'apprend s'il lit encore.
+    /// Le message d'arrivée part avec la preuve d'identité du joueur ([`player_identity`]), les autres tels quels. Sans
+    /// clé ou sans export de clé, il part sans preuve : le joueur entre avec son identifiant d'IP.
+    fn with_proof(m: Message, endpoint: &ClientEndpoint, key: Option<&PlayerKey>, limits: &Limits) -> Message {
+        match m {
+            Message::Arrival { name, mut identifiers } => {
+                if let Some(proof) = key.and_then(|k| endpoint.identity_proof(k)) {
+                    identifiers.retain(|i| !i.starts_with(player_identity::PROOF_PREFIX));
+                    identifiers.truncate(limits.max_identifiers.saturating_sub(1));
+                    identifiers.push(proof);
+                }
+                Message::Arrival { name, identifiers }
+            }
+            other => other,
+        }
+    }
+
+    fn broken_link(l: &mut NetLink, endpoint: &mut ClientEndpoint, reason: String) -> u8 {
+        endpoint.close("the link with the game broke");
+        let _ = l.tell(&Step::Cut { kind: Kind::Link, reason: reason.clone() });
+        l.finish(&reason);
+        LINK_OUTPUT
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn each_reason_network_at_its_kind() {
+            let cases = [
+                ("server key refused: the server key changed: expected aa, the server presented bb", Kind::ContentKey),
+                ("version mismatch: the server speaks protocol 2 with frames v1, the player protocol 3", Kind::Version),
+                ("the server is full (64 players)", Kind::Full),
+                ("the server at 127.0.0.1:30130 did not answer in time", Kind::Unreachable),
+                ("cannot connect to 127.0.0.1:30130: invalid remote address", Kind::Unreachable),
+                ("connection timed out", Kind::Unreachable),
+                ("the server's resource list was refused: signature fausse", Kind::Content),
+                ("a file from the server was refused: objet altéré", Kind::Content),
+                ("the resources from the server did not progress for 30 s", Kind::Content),
+                ("this server does not send resources: connect with your own resources", Kind::Content),
+                ("the server is shutting down", Kind::Stop),
+                ("unreadable server address 'abc' (expected host:port)", Kind::Address),
+                ("quelque chose d'autre", Kind::Other),
+            ];
+            for (reason, kind) in cases {
+                assert_eq!(classify(reason), kind, "{reason}");
+            }
+            assert_eq!(kind_closing(Some(Closing::Kick), "x"), Kind::Kicked);
+            assert_eq!(kind_closing(None, "connection timed out"), Kind::Lost);
+            assert_eq!(kind_closing(Some(Closing::Stop), "the server is shutting down"), Kind::Stop);
+            assert_eq!(kind_closing(Some(Closing::Resume), "the session cannot be resumed"), Kind::Lost);
+        }
+
+        #[test]
+        fn address_reads_host_and_port() {
+            assert_eq!(resolve("127.0.0.1:30130").unwrap(), "127.0.0.1:30130".parse().unwrap());
+            assert_eq!(resolve("[::1]:30130").unwrap(), "[::1]:30130".parse().unwrap());
+            assert!(resolve("127.0.0.1").unwrap_err().starts_with("unreadable"));
+            assert!(resolve("127.0.0.1:0").unwrap_err().starts_with("unreadable"));
+            assert!(resolve("127.0.0.1:99999").unwrap_err().starts_with("unreadable"));
+            // `localhost` : l'adresse IPv4 d'abord.
+            assert_eq!(resolve("localhost:30130").unwrap(), "127.0.0.1:30130".parse().unwrap());
+        }
+
+        #[test]
+        fn read_arguments() {
+            let raw = ["--server", "h:1", "--key", "k", "--cache", "r", "--link", "n"].map(String::from);
+            let a = parse_arguments(&raw).unwrap();
+            let read = (a.server.as_deref(), a.key.as_deref(), a.link.as_deref());
+            assert_eq!(read, (Some("h:1"), Some("k"), Some("n")));
+            assert!(parse_arguments(&["--server".to_owned()]).is_err());
+            assert!(parse_arguments(&["--autre".to_owned(), "x".to_owned()]).is_err());
+            let probe = ["--probe", "--server", "h:1", "--key", "k"].map(String::from);
+            let a = parse_arguments(&probe).unwrap();
+            assert!(a.probe && a.link.is_none());
+        }
+    }
+}

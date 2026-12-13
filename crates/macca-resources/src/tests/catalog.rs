@@ -1,0 +1,168 @@
+//! Le catalogue des modèles (`GetModelCatalog`, `GetAllVehicleModels`) et les valeurs
+//! gardées des ressources (`SetResourceKvp`…), vus d'une ressource.
+
+use super::Bench;
+
+#[test]
+fn resource_reads_catalog() {
+    let mut b = Bench::new();
+    let code = r#"
+        local v = GetModelCatalog('vehicles')
+        local streamer
+        for _, m in ipairs(v) do if m.model == '216cstreamer' then streamer = m end end
+        print(#v >= 3, streamer.label, streamer.category, streamer.hash == GetHashKey('216cstreamer'))
+        print(#GetModelCatalog('peds') >= 1, #GetAllVehicleModels() == #v)
+        print(pcall(GetModelCatalog, 'voitures'))
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert_eq!(lines[0], "[sp-a] true\tStreamer 216-C\tavion\ttrue", "{lines:?}");
+    assert_eq!(lines[1], "[sp-a] true\ttrue", "{lines:?}");
+    assert!(lines[2].contains("false") && lines[2].contains("'vehicles'"), "{lines:?}");
+}
+
+#[test]
+fn values_kept_remain_at_their_resource() {
+    let mut b = Bench::new();
+    let code_a = r#"
+        SetResourceKvp('favori:adder', 'Adder')
+        SetResourceKvpInt('compte', 3.7)
+        SetResourceKvpFloat('volume', 0.5)
+        print(GetResourceKvpString('favori:adder'), GetResourceKvpInt('compte'), GetResourceKvpFloat('volume'))
+        print(GetResourceKvpString('compte'), GetResourceKvpInt('absente'), GetResourceKvpString('absente'))
+        SetResourceKvp('favori:bati', 'Bati')
+        DeleteResourceKvp('volume')
+        local p, cles = StartFindKvp('favori:'), {}
+        local cle = FindKvp(p)
+        while cle do cles[#cles + 1] = cle; cle = FindKvp(p) end
+        EndFindKvp(p)
+        print(table.concat(cles, ','), GetResourceKvpFloat('volume'))
+    "#;
+    b.simple("sp-a", code_a, "");
+    b.simple("sp-b", "print(GetResourceKvpString('favori:adder'))", "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert!(lines.contains(&"[sp-a] Adder\t3\t0.5".to_owned()), "{lines:?}");
+    assert!(lines.contains(&"[sp-a] nil\t0\tnil".to_owned()), "un entier ne se lit pas comme un texte : {lines:?}");
+    assert!(lines.contains(&"[sp-a] favori:adder,favori:bati\t0".to_owned()), "{lines:?}");
+    assert!(lines.contains(&"[sp-b] nil".to_owned()), "chaque ressource a ses valeurs : {lines:?}");
+}
+
+/// Une demande de modèle rend la main aussitôt ; le modèle se charge aux passages suivants.
+#[test]
+fn model_loaded_resource() {
+    let mut b = Bench::new();
+    let code = r#"
+        local h = GetHashKey('216cstreamer')
+        print(IsModelValid(h), IsModelValid('216cstreamer'), IsModelValid(GetHashKey('pas_un_modele')))
+        print(IsModelAVehicle(h), IsModelAPed(h), IsModelInCdimage(h))
+        print(HasModelLoaded(h))
+        RequestModel(h)
+        local vus = {}
+        for i = 1, 3 do vus[i] = tostring(HasModelLoaded(h)) end
+        print(table.concat(vus, ','))
+        RequestModel('pas_un_modele')
+        print(HasModelLoaded('pas_un_modele'))
+        SetModelAsNoLongerNeeded(h)
+        print(HasModelLoaded(h))
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert_eq!(lines[0], "[sp-a] true\ttrue\tfalse", "{lines:?}");
+    assert_eq!(lines[1], "[sp-a] true\tfalse\ttrue", "{lines:?}");
+    assert_eq!(lines[2], "[sp-a] false", "rien de chargé avant la demande : {lines:?}");
+    assert_eq!(lines[3], "[sp-a] false,true,true", "{lines:?}");
+    assert_eq!(lines[4], "[sp-a] false", "un modèle inconnu ne se charge pas : {lines:?}");
+    //  Relâché, le modèle n'est plus suivi par l'hôte : il ne le garde plus chargé.
+    assert_eq!(lines[5], "[sp-a] false", "relâché, le modèle n'est plus suivi : {lines:?}");
+    assert!(!lines.iter().any(|l| l.contains("error")), "{lines:?}");
+}
+
+/// Dans un fil, `CreateVehicle` attend la fin de la tâche et rend le numéro de l'entité ; un modèle inconnu rend 0.
+#[test]
+fn vehicle_created_resource() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            local v = CreateVehicle(GetHashKey('216cstreamer'), 1.0, 2.0, 3.0, 90.0, false, false)
+            print('vehicule', v ~= 0, type(v))
+            print('inconnu', CreateVehicle('pas_un_modele', 0.0, 0.0, 0.0, 0.0, false, false))
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..4 {
+        b.round();
+    }
+    let lines = b.lines();
+    assert!(lines.iter().any(|l| l == "[sp-a] vehicule\ttrue\tnumber"), "{lines:?}");
+    assert!(lines.iter().any(|l| l == "[sp-a] inconnu\t0"), "{lines:?}");
+}
+
+/// `CreatePed` rend un numéro ; un véhicule est refusé avant le jeu, la raison à la console.
+#[test]
+fn ped_created_resource() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            local p = CreatePed(4, GetHashKey('player_story000_00'), 1.0, 2.0, 3.0, 90.0, false, false)
+            print('personnage', p ~= 0, type(p))
+            print('vehicule', CreatePed(4, GetHashKey('216cstreamer'), 0.0, 0.0, 0.0, 0.0, false, false))
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..4 {
+        b.round();
+    }
+    let lines = b.lines();
+    assert!(lines.iter().any(|l| l == "[sp-a] personnage\ttrue\tnumber"), "{lines:?}");
+    assert!(lines.iter().any(|l| l == "[sp-a] vehicule\t0"), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("CreatePed: this model is not a ped")), "{lines:?}");
+}
+
+/// `ChangePlayerPed` sur un personnage créé : fait ; sur un numéro inconnu : refusé, la raison à la console.
+#[test]
+fn ped_change_resource() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            local p = CreatePed(4, GetHashKey('player_story000_00'), 1.0, 2.0, 3.0, 90.0, false, false)
+            print('change', ChangePlayerPed(0, p, false, false))
+            print('inconnu', ChangePlayerPed(0, 424242, false, false))
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..4 {
+        b.round();
+    }
+    let lines = b.lines();
+    assert!(lines.iter().any(|l| l == "[sp-a] change\ttrue"), "{lines:?}");
+    assert!(lines.iter().any(|l| l == "[sp-a] inconnu\tfalse"), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("ChangePlayerPed: unknown entity")), "{lines:?}");
+}
+
+/// Le don rend la main tout de suite, un à la fois ; une arme hors du catalogue est refusée.
+#[test]
+fn resource_gives_weapon() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            local p = CreatePed(4, GetHashKey('player_story000_00'), 1.0, 2.0, 3.0, 90.0, false, false)
+            print('rendu', GiveWeaponToPed(p, GetHashKey('weaponspec_melee_bat_default'), 1, false, true))
+            GiveWeaponToPed(p, 'pas_une_arme', 1, false, false)
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..6 {
+        b.round();
+    }
+    let lines = b.lines();
+    assert!(lines.iter().any(|l| l == "[sp-a] rendu"), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("GiveWeaponToPed: this weapon is not in the catalog")), "{lines:?}");
+    assert!(!lines.iter().any(|l| l.contains("weaponspec_melee_bat_default") || l.contains("GiveWeaponToPed: model")), "{lines:?}");
+}

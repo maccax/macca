@@ -1,0 +1,27 @@
+---
+name: Unnamed_15232
+kind: native
+category: PED
+status: experimental
+confidence: probable
+---
+
+# Unnamed_15232
+
+Updates a keyed record associated with a ped and a second entity.
+
+```lua
+Unnamed_15232(ped: Ped, target: Entity, key: integer): void
+```
+
+## Parameters
+
+- `ped` (Ped): Current ped handle.
+- `target` (Entity): Target of the operation supplied as an entity handle.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_15232` is a placeholder. An idea? Open an issue.

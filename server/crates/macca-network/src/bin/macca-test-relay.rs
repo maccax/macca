@@ -1,0 +1,89 @@
+//! Le relais d'essai, une liaison qu'on coupe à la main pour essayer la reprise avec le vrai jeu, sans toucher au
+//! réseau du PC : il écoute sur 127.0.0.1 seulement (`MACCA_SERVEUR=127.0.0.1:30131` pour le jeu). Console :
+//! `cut <seconds>`, `cut` jusqu'à `restore`, `quit`. Sortie : 0 à la fin, 2 arguments faux ou écoute impossible.
+
+use std::io::BufRead;
+use std::net::SocketAddr;
+use std::process::ExitCode;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use macca_network::simulator::{Profile, Relay};
+
+fn parse_arguments() -> Result<(SocketAddr, SocketAddr), String> {
+    let (mut listen, mut server): (SocketAddr, SocketAddr) =
+        (([127, 0, 0, 1], 30131).into(), ([127, 0, 0, 1], 30130).into());
+    let mut raw = std::env::args().skip(1);
+    while let Some(name) = raw.next() {
+        let value = raw.next().ok_or_else(|| format!("{name} : une valeur est attendue"))?;
+        let address = || value.parse::<SocketAddr>().map_err(|e| format!("{name} {value} : {e}"));
+        match name.as_str() {
+            "--listen" => listen = address()?,
+            "--server" => server = address()?,
+            other => return Err(format!("argument inconnu : {other}")),
+        }
+    }
+    // Un outil d'essai : rien n'écoute ni ne part hors de ce PC.
+    if !listen.ip().is_loopback() || !server.ip().is_loopback() {
+        return Err(format!("{listen} et {server} : le relais ne travaille que sur la boucle locale (127.0.0.1)"));
+    }
+    Ok((listen, server))
+}
+
+fn main() -> ExitCode {
+    let (listen, server) = match parse_arguments() {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!("macca-test-relay : {e}");
+            eprintln!("usage : macca-test-relay [--listen 127.0.0.1:30131] [--server 127.0.0.1:30130]");
+            return ExitCode::from(2);
+        }
+    };
+    let relay = match Relay::launch_on(listen, server, Profile::PERFECT, Profile::PERFECT, 1) {
+        Ok(r) => Arc::new(r),
+        Err(e) => {
+            eprintln!("macca-test-relay : l'écoute sur {listen} est impossible ({e})");
+            return ExitCode::from(2);
+        }
+    };
+    let start = Instant::now();
+    let tell = move |text: &str| println!("[{:8.3} s] {text}", start.elapsed().as_secs_f64());
+    tell(&format!(
+        "relais à l'écoute sur {} vers le serveur {server} : MACCA_SERVEUR={} (la même clé que le serveur)",
+        relay.address(),
+        relay.address()
+    ));
+    tell("commandes : « cut <secondes> », « cut », « restore », « quit »");
+    for line in std::io::stdin().lock().lines().map_while(Result::ok) {
+        let words: Vec<&str> = line.split_whitespace().collect();
+        match words.as_slice() {
+            ["cut"] => {
+                relay.cut(true);
+                tell("liaison coupée (« restore » pour la rétablir)");
+            }
+            ["cut", seconds] => match seconds.replace(',', ".").parse::<f64>() {
+                Ok(s) if s > 0.0 && s <= 3600.0 => {
+                    relay.cut(true);
+                    tell(&format!("liaison coupée pour {s} s"));
+                    let r = relay.clone();
+                    std::thread::spawn(move || {
+                        std::thread::sleep(Duration::from_secs_f64(s));
+                        r.cut(false);
+                        println!("[{:8.3} s] liaison rétablie", start.elapsed().as_secs_f64());
+                    });
+                }
+                _ => tell("« cut <secondes> » : un nombre de secondes, de 0 à 3 600"),
+            },
+            ["restore"] => {
+                relay.cut(false);
+                tell("liaison rétablie");
+            }
+            ["quit"] => break,
+            [] => {}
+            _ => tell("commandes : « cut <secondes> », « cut », « restore », « quit »"),
+        }
+    }
+    let c = relay.counters();
+    tell(&format!("fin : {} paquet(s) passé(s), {} jeté(s) par les coupures", c.passes, c.cuts));
+    ExitCode::SUCCESS
+}

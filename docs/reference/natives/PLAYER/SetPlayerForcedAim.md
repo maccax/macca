@@ -1,0 +1,34 @@
+---
+name: SetPlayerForcedAim
+kind: native
+category: PLAYER
+status: experimental
+confidence: probable
+---
+
+# SetPlayerForcedAim
+
+Controls forced player aim at an entity.
+
+```lua
+SetPlayerForcedAim(player: uint32, enabled: boolean, entity: Entity, aimMode: integer, aimOptionA: boolean, aimOptionB: boolean): void
+```
+
+## Parameters
+
+- `player` (uint32): Local player index returned by GetPlayerIndex().
+- `enabled` (boolean): true enables the named behaviour or flag. false clears it.
+- `entity` (Entity): World entity used as the target or attachment reference.
+- `aimMode` (integer): Forced-aim mode selector.
+- `aimOptionA` (boolean): Additional aim a switch. The effect of each state is unresolved.
+- `aimOptionB` (boolean): Additional aim b switch. The effect of each state is unresolved.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental.
+
+See also: GetPlayerIndex

@@ -1,0 +1,2566 @@
+//! Le moteur d'un côté (client ou serveur) : un état Lua par ressource, leurs fils, événements, commandes et exports,
+//! dans un ordre fixe. Règle du fichier : aucun emprunt d'une cellule du moteur n'est gardé pendant un appel à Lua,
+//! qui peut rappeler le moteur à tout moment ou lancer un finaliseur à n'importe quelle allocation.
+
+mod api;
+pub(crate) mod luau;
+pub(crate) mod cleanup;
+mod watch;
+
+use std::cell::{Cell, OnceCell, RefCell};
+use std::collections::{BTreeMap, HashMap};
+use std::fmt;
+use std::rc::Rc;
+use std::sync::Arc;
+
+use mlua::thread::ThreadStatus;
+use mlua::{Function, Lua, MultiValue, Thread, Value};
+
+use crate::rights::{Directive, Rights, Verdict};
+use crate::clock::Clock;
+use crate::host::{Host, LocalPlayer};
+use crate::manifest::Manifest;
+use crate::natives::{Entities, TableNatives};
+use crate::settings::Settings;
+use crate::resmon::{ResmonLine, Measure};
+use crate::scriptings::{Catalog, split, startup_plan};
+use crate::output::Output;
+use crate::transport::{Target, Message, Origin, SERVER_SOURCE, Transport};
+use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Side {
+    Client,
+    Server,
+}
+
+/// L'événement par lequel le serveur écrit une ligne à la console F8 d'un joueur ; aucune ressource ne le reçoit.
+pub(crate) const CONSOLE_EVENT: &str = "__macca:console";
+
+/// Les commandes que le moteur connaît de lui-même : un joueur ne les lance qu'avec leur droit (`command.<name>`).
+const ENGINE_COMMANDS: [&str; 8] = ["start", "ensure", "stop", "restart", "refresh", "set", "setr", "sets"];
+
+/// Celles de la liste de droits, qui n'existent que côté serveur.
+const RIGHTS_COMMANDS: [&str; 4] = ["add_ace", "remove_ace", "add_principal", "remove_principal"];
+
+/// Celles des expulsions et des bannissements (`bans.rs`), côté serveur ; une ressource peut les remplacer par les
+/// siennes (une commande de ressource passe avant celles du moteur).
+const BAN_COMMANDS: [&str; 4] = ["kick", "ban", "unban", "bans"];
+
+/// D'où vient un événement.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Source {
+    /// Déclenché de ce côté : `source` vaut `''`.
+    Locale,
+    /// Venu de l'autre côté par le transport : le joueur (côté serveur), 65535 (côté client).
+    Network(u32),
+    /// Déclenché par le moteur au nom d'un joueur (`playerJoining`, `playerDropped`) : `source` est le joueur, sans
+    /// qu'il faille `RegisterNetEvent`.
+    Player(u32),
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum State {
+    Startup,
+    Running,
+    Stopped,
+}
+
+/// Ce qu'un fil est, pour dire où une erreur s'est produite.
+#[derive(Clone, Debug)]
+pub(crate) enum What {
+    ScriptThread,
+    Timer,
+    Handler(Rc<str>),
+    Command(Rc<str>),
+    Export(Rc<str>),
+    Reference,
+}
+
+impl fmt::Display for What {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            What::ScriptThread => f.write_str("a thread"),
+            What::Timer => f.write_str("a timer"),
+            What::Handler(name) => write!(f, "a handler for '{name}'"),
+            What::Command(name) => write!(f, "command '{name}'"),
+            What::Export(name) => write!(f, "export '{name}'"),
+            What::Reference => f.write_str("a function called by another resource"),
+        }
+    }
+}
+
+/// Qui attend le résultat d'un fil : le fil d'une autre ressource, garé sous ce jeton.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Sequence {
+    resource: u32,
+    token: u64,
+}
+
+pub(crate) struct ScriptThread {
+    number: u64,
+    co: Thread,
+    /// L'heure de reprise, en microsecondes de l'horloge.
+    wake: u64,
+    /// Pas avant ce tick (un fil créé ou mis en attente pendant un tick ne repasse pas dans le même).
+    not_before: u64,
+    what: What,
+    sequence: Option<Sequence>,
+}
+
+/// Comment une reprise de fil s'est finie.
+pub(crate) enum Issue {
+    /// Le fil attend (une durée, ou un résultat) : il est rangé.
+    Suspended,
+    /// La ressource s'était arrêtée : le fil n'a pas tourné.
+    Stopped { sequence: Option<Sequence> },
+    Finished { values: MultiValue, sequence: Option<Sequence> },
+    Error { message: String, sequence: Option<Sequence> },
+}
+
+/// La réponse à un appel chez une autre ressource.
+pub(crate) enum Response {
+    Finished(Vec<ScriptValue>),
+    /// La fonction appelée attend : l'appelant attend avec elle, garé sous ce jeton.
+    Wait(u64),
+    Error(String),
+}
+
+#[derive(Default)]
+struct Handlers {
+    /// Déclaré par `RegisterNetEvent` : peut venir de l'autre côté.
+    network: bool,
+    list: Vec<(u64, Function)>,
+}
+
+/// Une ressource en marche d'un côté.
+pub(crate) struct Resource {
+    pub name: Rc<str>,
+    /// Le numéro de cette mise en marche (un redémarrage en donne un autre).
+    pub number: u32,
+    pub manifest: Arc<Manifest>,
+    pub state: Cell<State>,
+    /// Ce qui précède ses lignes dans la console : `[name]`, ou `[name/server]`.
+    label: String,
+    pub lua: Lua,
+    tools: OnceCell<Tools>,
+    /// Les fils qui attendent une heure, dans l'ordre où ils se sont mis en attente.
+    threads: RefCell<Vec<ScriptThread>>,
+    /// Deux listes vides gardées d'un tick à l'autre, pour ne rien réserver à chaque tick.
+    buffers: RefCell<(Vec<ScriptThread>, Vec<ScriptThread>)>,
+    wake_next: Cell<u64>,
+    /// Les fils qui attendent un résultat, par jeton.
+    parked: RefCell<HashMap<u64, ScriptThread>>,
+    handlers: RefCell<HashMap<Rc<str>, Handlers>>,
+    exports: RefCell<HashMap<String, Function>>,
+    /// La garde : l'heure après laquelle le script en cours est coupé.
+    deadline: Rc<Cell<u64>>,
+    /// La garde a coupé le script en cours : son message, et combien de fois elle a demandé la main.
+    outage: Rc<RefCell<Option<(String, u32)>>>,
+    /// Le temps passé dans ce tick, en microsecondes.
+    micros_tick: Cell<u64>,
+    measure: RefCell<Measure>,
+    /// La dernière alerte de budget (son heure) et les dépassements tus depuis.
+    budget_alert: Cell<(u64, u32)>,
+    /// Le suivi du nettoyage de sa mémoire (`cleanup.rs`).
+    tracked: OnceCell<Rc<cleanup::Tracked>>,
+}
+
+impl Resource {
+    pub(crate) fn tools(&self) -> Option<&Tools> {
+        self.tools.get()
+    }
+
+    fn running(&self) -> bool {
+        self.state.get() != State::Stopped
+    }
+
+    fn note_wake(&self, wake: u64) {
+        if wake < self.wake_next.get() {
+            self.wake_next.set(wake);
+        }
+    }
+}
+
+#[derive(Clone)]
+struct Command {
+    resource: Rc<Resource>,
+    function: Function,
+    restricted: bool,
+    name: Rc<str>,
+}
+
+#[derive(Clone, Debug)]
+struct Convar {
+    value: String,
+    replicated: bool,
+}
+
+/// Une fonction d'une ressource que d'autres peuvent appeler.
+struct Reference {
+    resource: Rc<Resource>,
+    function: Function,
+    /// Les tables qui la portent dans les autres états Lua.
+    carriers: u32,
+}
+
+#[derive(Default)]
+struct Registry {
+    table: HashMap<u64, Reference>,
+    /// Rangées depuis le dernier balayage : celles que personne n'a prises sont retirées.
+    new: Vec<u64>,
+}
+
+/// Une ressource en train de tourner : la pile dit qui a appelé qui, et à qui compter le temps.
+struct Frame {
+    resource: Rc<Resource>,
+    start: u64,
+    /// Le temps passé chez les ressources appelées depuis celle-ci.
+    children: u64,
+    previous_deadline: u64,
+}
+
+/// Un joueur, vu du serveur.
+#[derive(Clone, Debug)]
+pub(crate) struct Player {
+    incarnation: u64,
+    pub name: String,
+    pub identifiers: Vec<String>,
+    /// Ce qu'il lui reste à envoyer tout de suite : événements, octets ; et l'heure du dernier calcul.
+    tokens: f64,
+    bytes: f64,
+    time: u64,
+    /// Le surplus du retour d'une coupure (événements, octets), jusqu'à `end_credit`.
+    tokens_credit: f64,
+    credit_bytes: f64,
+    end_credit: u64,
+}
+
+/// De quoi faire un moteur.
+pub(crate) struct Setup {
+    pub side: Side,
+    pub settings: Settings,
+    pub clock: Clock,
+    pub output: Output,
+    pub catalog: Arc<Catalog>,
+    pub natives: Arc<TableNatives>,
+    pub host: Option<Arc<dyn Host>>,
+    pub transport: Option<Box<dyn Transport>>,
+}
+
+enum Arguments<'a> { Values(&'a [ScriptValue]), MessagePack(&'a [u8]) }
+
+/// Une clé de l'état global, avec sa forme envoyée en msgpack : un joueur qui arrive la reçoit sans recodage.
+struct Global {
+    value: ScriptValue,
+    key: Arc<str>,
+    payload: Arc<[u8]>,
+}
+
+pub(crate) struct Engine {
+    us_origin: u64,
+    ticks: RefCell<Option<crate::time::Server>>,
+    estimation: RefCell<Option<crate::time::Client>>,
+    /// L'estimation publiée pour les autres fils du jeu.
+    pub(crate) server_clock: crate::time::ServerClock,
+    probe_next: Cell<u64>,
+    pub side: Side,
+    pub settings: Settings,
+    pub clock: Clock,
+    pub output: Output,
+    catalog: RefCell<Arc<Catalog>>,
+    /// La taille de chaque script à sa dernière lecture, qui règle au redémarrage les blocs du code natif de sa
+    /// ressource (`api::script_biggest`). Oubliée au `refresh`.
+    read_sizes: RefCell<std::collections::HashMap<std::path::PathBuf, u64>>,
+    natives: Arc<TableNatives>,
+    host: Option<Arc<dyn Host>>,
+    local_player: Option<LocalPlayer>,
+    entities: RefCell<Entities>,
+    transport: RefCell<Option<Box<dyn Transport>>>,
+    /// Les ressources en marche, dans l'ordre de démarrage.
+    active_resources: RefCell<Vec<Rc<Resource>>>,
+    per_name: RefCell<HashMap<Rc<str>, Rc<Resource>>>,
+    /// Les ressources arrêtées dont l'état Lua attend d'être détruit : jamais pendant qu'un de leurs scripts tourne.
+    graveyard: RefCell<Vec<Rc<Resource>>>,
+    /// Par événement, les ressources qui ont un gestionnaire ou une déclaration réseau.
+    subscribers: RefCell<HashMap<Rc<str>, Vec<Rc<Resource>>>>,
+    commands: RefCell<HashMap<String, Command>>,
+    /// Les raccourcis (`RegisterKeyMapping`) : la ressource (son numéro), la commande, la touche Windows par défaut.
+    shortcuts: RefCell<Vec<(u32, String, u16)>>,
+    convars: RefCell<BTreeMap<String, Convar>>,
+    /// L'état global (`GlobalState`) : écrit par le serveur, recopié chez les clients.
+    global_state: RefCell<BTreeMap<String, Global>>,
+    references: RefCell<Registry>,
+    /// Les références lâchées par le ramasse-miettes d'un état Lua, à décompter au ménage.
+    to_free: RefCell<Vec<u64>>,
+    stack: RefCell<Vec<Frame>>,
+    /// La garde : le fil qui arme la coupure du script en cours quand son échéance est passée (`None` : sans garde).
+    watch: Option<Arc<watch::Watch>>,
+    /// Une case par événement en cours de remise : `CancelEvent` coche la dernière.
+    cancellations: RefCell<Vec<bool>>,
+    cancelled_last: Cell<bool>,
+    /// La plus proche des heures de reprise de tous les fils.
+    wake_next: Cell<u64>,
+    counter: Cell<u64>,
+    tick_number: Cell<u64>,
+    depth: Cell<u32>,
+    /// Un script a tourné depuis le dernier ménage.
+    work: Cell<bool>,
+    budget: u64,
+    /// Le nettoyage de la mémoire piloté, et son budget par tick.
+    pilot: cleanup::Pilot,
+    budget_gc: std::time::Duration,
+    guard: u64,
+    /// Les alertes qui se répètent (refus d'événements…) : l'heure de la dernière écrite et celles tues depuis.
+    rare: RefCell<HashMap<String, (u64, u32)>>,
+    /// Côté client : notre numéro chez le serveur (0 : pas admis).
+    server_id: Cell<u32>,
+    /// Côté serveur : les joueurs admis.
+    players: RefCell<BTreeMap<u32, Player>>,
+    /// Leurs numéros dans l'ordre, partagés par les envois à tous ; `None` : à refaire après une arrivée ou un départ.
+    numbers: RefCell<Option<Arc<[u32]>>>,
+    groups: RefCell<crate::world::Groups>,
+    /// Côté serveur, la synchronisation des entités, si le programme serveur l'a branchée.
+    sync: RefCell<Option<Rc<dyn crate::sync::EntitySync>>>,
+    /// Côté serveur : à qui donner le catalogue refait par `refresh` (le client du même processus).
+    on_catalog: RefCell<Option<Box<dyn Fn(Arc<Catalog>)>>>,
+    /// Les valeurs gardées des ressources de ce côté (`SetResourceKvp`).
+    pub(crate) kvp: crate::kvp::Kvp,
+    /// Les ressources en train de démarrer, de la plus ancienne à la plus récente.
+    startups: RefCell<Vec<String>>,
+    /// Côté serveur, la liste de droits (`rights.rs`), remplie par les cfg et la console.
+    pub(crate) rights: RefCell<Rights>,
+    /// Côté serveur, les bannissements décidés par un admin ou un script (`bans.rs`), jamais automatiques.
+    pub(crate) bans: RefCell<crate::bans::Bans>,
+    /// Monte à chaque changement de ce que le relevé nomme (ressource, commande) : le relevé se republie aussitôt.
+    generation: Cell<u64>,
+    /// La dernière réception a rendu la main avant d'avoir tout lu ([`RECEPTION_MAX_US`]).
+    interrupted_reception: Cell<bool>,
+}
+
+/// Les démarrages de ressources imbriqués (une ressource qui en démarre une autre pendant son démarrage), au plus.
+const NESTED_STARTUPS: usize = 16;
+
+/// Côté serveur, en µs : au-delà, une réception rend la main, pour qu'une vague d'arrivées ne bloque pas le fil des
+/// scripts. La suite reprend sans attendre (`server::run`).
+const RECEPTION_MAX_US: u64 = 4_000;
+
+/// Au retour d'une coupure, la réserve d'un joueur reçoit ce qu'il aurait pu envoyer pendant celle-ci, au plus pendant
+/// ce temps, valable [`US_RESUME_CREDIT`].
+const OUTAGE_CREDITED_MAX: std::time::Duration = std::time::Duration::from_secs(60);
+const US_RESUME_CREDIT: u64 = 10_000_000;
+
+/// Prend `n` dans la réserve, puis le manque dans le surplus d'une reprise (l'appelant a vérifié qu'il suffit).
+fn take(reserve: &mut f64, surplus: &mut f64, n: f64) {
+    let taken = n.min(reserve.max(0.0));
+    *reserve -= taken;
+    *surplus = (*surplus - (n - taken)).max(0.0);
+}
+
+/// Une ressource en train de démarrer : retirée de la liste quand son démarrage se finit, de quelque façon que ce soit.
+struct InStartup<'a>(&'a RefCell<Vec<String>>);
+
+impl Drop for InStartup<'_> {
+    fn drop(&mut self) {
+        self.0.borrow_mut().pop();
+    }
+}
+
+/// Le message d'une erreur de Lua, sans l'habillage de mlua.
+pub(crate) fn error_message(e: &mlua::Error) -> String {
+    match e {
+        mlua::Error::RuntimeError(m) | mlua::Error::MemoryError(m) => m.clone(),
+        mlua::Error::SyntaxError { message, .. } => message.clone(),
+        mlua::Error::CallbackError { traceback, cause } => {
+            let cause = error_message(cause);
+            if cause.contains("stack traceback:") { cause } else { format!("{cause}\n{traceback}") }
+        }
+        mlua::Error::WithContext { context, cause } => format!("{context}: {}", error_message(cause)),
+        other => other.to_string(),
+    }
+}
+
+/// Un texte venu de l'autre côté, pour le journal : ses `max` premiers caractères, ceux de contrôle échappés.
+fn readable(text: &str, max: usize) -> String {
+    let mut s: String = text.chars().take(max).flat_map(char::escape_debug).collect();
+    if text.chars().nth(max).is_some() {
+        s.push('…');
+    }
+    s
+}
+
+/// Le message d'une erreur sans la trace de sa pile : ce qu'on donne à une autre ressource, qui aura la sienne.
+fn without_traceback(message: &str) -> String {
+    message.split("\nstack traceback:").next().unwrap_or(message).to_owned()
+}
+
+impl Engine {
+    pub(crate) fn new(n: Setup) -> Rc<Engine> {
+        let budget = match n.side {
+            Side::Client => n.settings.client_budget,
+            Side::Server => n.settings.server_budget,
+        };
+        let local_player = n.host.as_ref().map(|h| {
+            let mut j = h.local_player();
+            if let Some(name) = &n.settings.player_name {
+                j.name = name.clone();
+            }
+            j
+        });
+        let guard = n.settings.guard.as_micros() as u64;
+        let watch = (guard != 0).then(|| {
+            let side = if n.side == Side::Client { "client" } else { "server" };
+            watch::Watch::launch(n.clock.clone(), guard, side)
+        });
+        static SESSIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let ticks = (n.side == Side::Server).then(|| crate::time::Server {
+            session: SESSIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
+            grid: crate::time::Grid::new(60, 0, 0).expect("cadence intégrée"),
+            sv: 0,
+        });
+        let kvp = crate::kvp::Kvp::new(n.settings.kvp.as_ref().map(|d| crate::kvp::side_folder(d, n.side == Side::Server)));
+        let (bans, note) = crate::bans::Bans::open(if n.side == Side::Server { n.settings.bans.clone() } else { None });
+        if let Some(note) = note {
+            tracing::warn!("bannissements : {note}");
+        }
+        Rc::new(Engine {
+            kvp,
+            us_origin: n.clock.micros(),
+            ticks: RefCell::new(ticks),
+            estimation: RefCell::new(None),
+            server_clock: crate::time::ServerClock::new(n.clock.clone()),
+            probe_next: Cell::new(0),
+            side: n.side,
+            budget: budget.as_micros() as u64,
+            pilot: cleanup::Pilot::for_data(n.side == Side::Server),
+            budget_gc: if n.side == Side::Client { n.settings.client_gc_budget } else { n.settings.server_gc_budget },
+            guard,
+            watch,
+            settings: n.settings,
+            clock: n.clock,
+            output: n.output,
+            catalog: RefCell::new(n.catalog),
+            read_sizes: RefCell::default(),
+            natives: n.natives,
+            host: n.host,
+            local_player,
+            entities: RefCell::new(Entities::default()),
+            transport: RefCell::new(n.transport),
+            active_resources: RefCell::new(Vec::new()),
+            per_name: RefCell::new(HashMap::new()),
+            graveyard: RefCell::new(Vec::new()),
+            subscribers: RefCell::new(HashMap::new()),
+            commands: RefCell::new(HashMap::new()),
+            shortcuts: RefCell::new(Vec::new()),
+            convars: RefCell::new(BTreeMap::new()),
+            global_state: RefCell::new(BTreeMap::new()),
+            references: RefCell::new(Registry::default()),
+            to_free: RefCell::new(Vec::new()),
+            stack: RefCell::new(Vec::new()),
+            cancellations: RefCell::new(Vec::new()),
+            cancelled_last: Cell::new(false),
+            wake_next: Cell::new(u64::MAX),
+            counter: Cell::new(10),
+            tick_number: Cell::new(0),
+            depth: Cell::new(0),
+            work: Cell::new(false),
+            rare: RefCell::new(HashMap::new()),
+            server_id: Cell::new(0),
+            players: RefCell::new(BTreeMap::new()),
+            numbers: RefCell::new(None),
+            groups: RefCell::new(crate::world::Groups::default()),
+            sync: RefCell::new(None),
+            on_catalog: RefCell::new(None),
+            startups: RefCell::new(Vec::new()),
+            rights: RefCell::new(Rights::default()),
+            bans: RefCell::new(bans),
+            generation: Cell::new(0),
+            interrupted_reception: Cell::new(false),
+        })
+    }
+
+    fn us_session(&self) -> u64 { self.clock.micros().saturating_sub(self.us_origin) }
+
+    /// Règle la cadence du serveur sur la valeur de `scripting_serverTickRate` ; rend faux (et le dit) si la valeur
+    /// n'est pas une cadence permise.
+    pub(crate) fn set_ticks(&self, text: &str) -> bool {
+        let hz = text.trim().parse::<u32>().ok().filter(|hz| crate::time::Grid::new(*hz, 0, 0).is_some());
+        if let Some(hz) = hz {
+            let now = self.us_session();
+            if let Some(s) = self.ticks.borrow_mut().as_mut() {
+                // La nouvelle grille part du tour en cours : une cadence changée en partie ne rattrape aucun tour.
+                if let Some(g) = crate::time::Grid::new(hz, now, s.sv) { s.grid = g; }
+            }
+            true
+        } else {
+            self.output.alert("scripting_serverTickRate expects an integer from 30 to 120 Hz");
+            false
+        }
+    }
+
+    pub(crate) fn beat(&self) {
+        if let Some(s) = self.ticks.borrow_mut().as_mut() {
+            s.beat(self.us_session(), |_, _| {});
+        }
+        // Les messages d'entité suivent la file des scripts ; ceux d'un joueur parti, non.
+        if let Some(s) = self.sync() {
+            for (player, payload) in s.messages() {
+                if self.players.borrow().contains_key(&player) {
+                    self.send(Target::Player(player), Message::Entity { payload });
+                }
+            }
+        }
+    }
+
+    /// Branchée par le programme serveur.
+    pub(crate) fn attach_sync(&self, s: Rc<dyn crate::sync::EntitySync>) {
+        self.sync.replace(Some(s));
+    }
+
+    pub(crate) fn sync(&self) -> Option<Rc<dyn crate::sync::EntitySync>> {
+        self.sync.borrow().clone()
+    }
+
+    /// L'heure commune, pour un autre fil.
+    pub(crate) fn shared_clock(&self) -> crate::server::SharedClock {
+        let grid = self.ticks.borrow().as_ref().map(|s| s.grid);
+        crate::server::SharedClock {
+            clock: self.clock.clone(),
+            origin_us: self.us_origin,
+            grid: grid.unwrap_or_else(|| crate::time::Grid::new(60, 0, 0).expect("cadence intégrée")),
+        }
+    }
+
+    pub(crate) fn tick_delay(&self) -> std::time::Duration {
+        let time = self.ticks.borrow();
+        let s = time.as_ref().expect("fil serveur");
+        std::time::Duration::from_micros(s.grid.date(s.sv + 1).saturating_sub(self.us_session()))
+    }
+
+    fn network_time(&self) -> Option<(u64,u64)> {
+        if let Some(s) = self.ticks.borrow().as_ref() { return Some((self.us_session(),s.sv)); }
+        self.estimation.borrow_mut().as_mut()?.read(self.clock.micros()).map(|(us,sv,_)| (us,sv))
+    }
+
+    fn probe_if_of(&self) {
+        let local = self.clock.micros();
+        if local < self.probe_next.get() { return; }
+        let probe = self.estimation.borrow_mut().as_mut().map(|e| e.probe(local));
+        if let Some(s) = probe {
+            self.probe_next.set(local.saturating_add(500_000));
+            self.send(Target::Server, Message::Probe(s));
+        }
+    }
+
+    /// L'estimation de l'heure du serveur, pour les autres fils du jeu.
+    fn publish_clock(&self) {
+        let local = self.clock.micros();
+        let mut e = self.estimation.borrow_mut();
+        let Some(e) = e.as_mut() else { return };
+        if let (Some((us, _, _)), Some(grid)) = (e.read(local), e.grid()) {
+            let offset = (i128::from(us) - i128::from(local)).clamp(i128::from(i64::MIN), i128::from(i64::MAX));
+            self.server_clock.publish(offset as i64, grid);
+        }
+    }
+
+    fn server(&self) -> bool {
+        self.side == Side::Server
+    }
+
+    /// Un numéro neuf (fils, jetons, clés de gestionnaires, références).
+    pub(crate) fn number(&self) -> u64 {
+        let n = self.counter.get() + 1;
+        self.counter.set(n);
+        n
+    }
+
+    pub(crate) fn catalog(&self) -> Arc<Catalog> {
+        self.catalog.borrow().clone()
+    }
+
+    pub(crate) fn change_catalog(&self, catalog: Arc<Catalog>) {
+        *self.catalog.borrow_mut() = catalog;
+    }
+
+    pub(crate) fn at_each_catalog(&self, f: impl Fn(Arc<Catalog>) + 'static) {
+        *self.on_catalog.borrow_mut() = Some(Box::new(f));
+    }
+
+    pub(crate) fn active(&self, name: &str) -> Option<Rc<Resource>> {
+        self.per_name.borrow().get(name).cloned()
+    }
+
+    /// Les ressources en marche, dans l'ordre de démarrage.
+    pub(crate) fn active_resources(&self) -> Vec<Rc<Resource>> {
+        self.active_resources.borrow().clone()
+    }
+
+    fn per_number(&self, number: u32) -> Option<Rc<Resource>> {
+        self.active_resources.borrow().iter().find(|r| r.number == number).cloned()
+    }
+
+    /// Ce moteur décide lui-même quelles ressources tournent : le serveur, ou un client sans serveur.
+    fn resources_command(&self) -> bool {
+        self.server() || self.transport.borrow().is_none()
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Écrire.
+
+    pub(crate) fn write(&self, res: &Resource, text: &str) {
+        let text = crate::output::without_colors(text);
+        for line in text.trim_end_matches(['\r', '\n']).split('\n') {
+            self.output.line(&format!("{} {}", res.label, line.trim_end_matches('\r')));
+        }
+    }
+
+    fn error(&self, res: &Resource, what: &dyn fmt::Display, message: &str) {
+        let message = crate::output::without_colors(message);
+        self.output.alert(&format!("{} error in {what}: {message}", res.label));
+    }
+
+    /// Une alerte qui peut se répéter très vite : écrite au plus une fois toutes les cinq secondes par `key`, avec le
+    /// nombre de celles qui ont été tues.
+    pub(crate) fn rare_alert(&self, key: &str, text: impl FnOnce() -> String) {
+        let t = self.clock.micros();
+        let mut rare = self.rare.borrow_mut();
+        if rare.len() > 512 {
+            rare.clear();
+        }
+        match rare.get_mut(key) {
+            Some((last, killed)) if t.saturating_sub(*last) < 5_000_000 => *killed += 1,
+            Some((last, killed)) => {
+                let n = std::mem::take(killed);
+                *last = t;
+                drop(rare);
+                self.output.alert(&format!("{} ({n} more occurrences since the last warning)", text()));
+            }
+            None => {
+                rare.insert(key.to_owned(), (t, 0));
+                drop(rare);
+                self.output.alert(&text());
+            }
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Entrer dans le Lua d'une ressource et en sortir : le temps, la garde, qui appelle qui.
+
+    fn enter(&self, res: &Rc<Resource>) {
+        let t = self.clock.micros();
+        let deadline = if self.guard == 0 { u64::MAX } else { t + self.guard };
+        let previous_deadline = res.deadline.replace(deadline);
+        self.stack.borrow_mut().push(Frame { resource: res.clone(), start: t, children: 0, previous_deadline });
+        if let Some(s) = &self.watch {
+            s.place(res.number, deadline);
+        }
+        self.work.set(true);
+    }
+
+    /// Rend l'heure de la sortie.
+    fn exit(&self) -> u64 {
+        let t = self.clock.micros();
+        let mut stack = self.stack.borrow_mut();
+        if let Some(c) = stack.pop() {
+            let total = t.saturating_sub(c.start);
+            c.resource.deadline.set(c.previous_deadline);
+            c.resource.micros_tick.set(c.resource.micros_tick.get() + total.saturating_sub(c.children));
+            if let Some(parent) = stack.last_mut() {
+                parent.children += total;
+                // Le temps passé chez une autre ressource ne compte pas pour la garde de celle qui l'a appelée.
+                let deadline = &parent.resource.deadline;
+                deadline.set(deadline.get().saturating_add(total));
+                if let Some(s) = &self.watch {
+                    s.place(parent.resource.number, deadline.get());
+                }
+            } else if let Some(s) = &self.watch {
+                s.place(0, watch::NOBODY);
+            }
+        }
+        t
+    }
+
+    /// La ressource qui a appelé celle qui tourne (`GetInvokingResource`).
+    pub(crate) fn calling(&self) -> Option<Rc<str>> {
+        let stack = self.stack.borrow();
+        let n = stack.len();
+        if n < 2 || stack[n - 2].resource.number == stack[n - 1].resource.number {
+            return None;
+        }
+        Some(stack[n - 2].resource.name.clone())
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Les fils.
+
+    /// Crée un fil qui partira à `wake`, au tick suivant au plus tôt. Rend son numéro (celui de `ClearTimeout`).
+    pub(crate) fn create_thread(
+        &self,
+        res: &Rc<Resource>,
+        f: Function,
+        what: What,
+        in_micros: u64,
+    ) -> mlua::Result<u64> {
+        let co = res.lua.create_thread(f)?;
+        let number = self.number();
+        let wake = self.clock.micros() + in_micros;
+        let thread = ScriptThread { number, co, wake, not_before: self.tick_number.get() + 1, what, sequence: None };
+        res.threads.borrow_mut().push(thread);
+        res.note_wake(wake);
+        if wake < self.wake_next.get() {
+            self.wake_next.set(wake);
+        }
+        Ok(number)
+    }
+
+    /// Retire un fil qui attend son heure (`ClearTimeout`). Faux s'il est déjà parti ou fini.
+    pub(crate) fn cancel_thread(&self, res: &Resource, number: u64) -> bool {
+        let mut threads = res.threads.borrow_mut();
+        match threads.iter().position(|f| f.number == number) {
+            Some(i) => {
+                let thread = threads.remove(i);
+                drop(threads);
+                drop(thread);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Lance tout de suite `f` dans un fil neuf de `res`.
+    pub(crate) fn launch(
+        self: &Rc<Self>,
+        res: &Rc<Resource>,
+        f: Function,
+        what: What,
+        arguments: MultiValue,
+    ) -> Issue {
+        match res.lua.create_thread(f) {
+            Ok(co) => {
+                let thread = ScriptThread { number: self.number(), co, wake: 0, not_before: 0, what, sequence: None };
+                self.resume(res, thread, arguments)
+            }
+            Err(e) => Issue::Error { message: error_message(&e), sequence: None },
+        }
+    }
+
+    /// Reprend un fil. S'il attend ensuite, il est rangé ; sinon ce qu'il a rendu, ou son erreur, revient à
+    /// l'appelant, qui en fait ce qu'il doit ([`Engine::conclude`]).
+    pub(crate) fn resume(self: &Rc<Self>, res: &Rc<Resource>, thread: ScriptThread, arguments: MultiValue) -> Issue {
+        if !res.running() {
+            return Issue::Stopped { sequence: thread.sequence };
+        }
+        self.enter(res);
+        let result = thread.co.resume::<MultiValue>(arguments);
+        let t = self.exit();
+        if let Some((message, _)) = res.outage.borrow_mut().take() {
+            // La garde a retiré la main au script : le fil est jeté, il ne reprendra pas.
+            return Issue::Error { message, sequence: thread.sequence };
+        }
+        match result {
+            Ok(values) if thread.co.status() == ThreadStatus::Resumable => {
+                if res.running() {
+                    self.store(res, thread, values, t);
+                }
+                Issue::Suspended
+            }
+            Ok(values) => Issue::Finished { values, sequence: thread.sequence },
+            Err(e) => Issue::Error { message: error_message(&e), sequence: thread.sequence },
+        }
+    }
+
+    /// Range un fil qui vient de rendre la main : `Wait(ms)` l'endort, la marque d'attente le gare sous un jeton.
+    fn store(&self, res: &Rc<Resource>, mut thread: ScriptThread, returned: MultiValue, now: u64) {
+        let mut returned = returned.into_iter();
+        let micros = match returned.next() {
+            Some(v @ Value::LightUserData(_)) if v == api::wait_mark() => {
+                if let Some(Value::Integer(token)) = returned.next() {
+                    res.parked.borrow_mut().insert(token as u64, thread);
+                }
+                return;
+            }
+            Some(Value::Integer(ms)) => (ms.max(0) as u64).saturating_mul(1000),
+            Some(Value::Number(ms)) if ms > 0.0 => (ms * 1000.0) as u64,
+            _ => 0,
+        };
+        thread.wake = now.saturating_add(micros);
+        thread.not_before = self.tick_number.get() + 1;
+        res.note_wake(thread.wake);
+        if thread.wake < self.wake_next.get() {
+            self.wake_next.set(thread.wake);
+        }
+        res.threads.borrow_mut().push(thread);
+    }
+
+    /// Ce qu'on fait de l'issue d'un fil que personne n'attend sur place : son résultat va à qui l'attend ailleurs,
+    /// son erreur aussi, ou sinon au journal.
+    pub(crate) fn conclude(self: &Rc<Self>, res: &Rc<Resource>, what: &What, issue: Issue) {
+        match issue {
+            // (Un fil d'une ressource arrêtée entre-temps ne tourne pas : ce n'est pas une erreur à écrire.)
+            Issue::Suspended | Issue::Finished { sequence: None, .. } | Issue::Stopped { sequence: None } => {}
+            Issue::Stopped { sequence: Some(s) } => {
+                self.deliver(res, what, s, Err(format!("resource {} has stopped", res.name)));
+            }
+            Issue::Finished { values, sequence: Some(s) } => self.deliver(res, what, s, Ok(values)),
+            Issue::Error { message, sequence: Some(s) } => {
+                let message = match what {
+                    What::Export(name) => {
+                        format!("error in export '{name}' from {}: {}", res.name, without_traceback(&message))
+                    }
+                    _ => without_traceback(&message),
+                };
+                self.deliver(res, what, s, Err(message));
+            }
+            Issue::Error { message, sequence: None } => self.error(res, what, &message),
+        }
+    }
+
+    /// Remet le résultat d'un fil de `from` au fil garé qui l'attend dans une autre ressource, et le reprend.
+    fn deliver(self: &Rc<Self>, from: &Rc<Resource>, what: &What, sequence: Sequence, result: Result<MultiValue, String>) {
+        let parked = self.per_number(sequence.resource).and_then(|to| {
+            let thread = to.parked.borrow_mut().remove(&sequence.token);
+            thread.map(|f| (to, f))
+        });
+        let Some((to, thread)) = parked else {
+            // Plus personne n'attend (l'appelant n'était pas dans un fil, ou sa ressource s'est arrêtée).
+            if let Err(message) = result {
+                self.error(from, what, &message);
+            }
+            return;
+        };
+        let copy = result.and_then(|values| {
+            let v: Result<Vec<ScriptValue>, String> = values.iter().map(|v| self.copy_tree(from, v)).collect();
+            v.and_then(|v| self.place_all(&to, &v).map_err(|e| error_message(&e)))
+        });
+        let arguments = match copy {
+            Ok(mut v) => {
+                v.insert(0, Value::Boolean(true));
+                v
+            }
+            Err(message) => match to.lua.create_string(&message) {
+                Ok(m) => vec![Value::Boolean(false), Value::String(m)],
+                Err(_) => vec![Value::Boolean(false)],
+            },
+        };
+        let thread_what = thread.what.clone();
+        let issue = self.resume(&to, thread, MultiValue::from_vec(arguments));
+        self.conclude(&to, &thread_what, issue);
+        self.sweep_references();
+    }
+
+    /// Reprend le fil garé sous `token` (une promesse tenue). Faux si personne n'attend sous ce jeton.
+    pub(crate) fn resume_parked(self: &Rc<Self>, res: &Rc<Resource>, token: u64) -> bool {
+        let thread = res.parked.borrow_mut().remove(&token);
+        match thread {
+            Some(thread) => {
+                let what = thread.what.clone();
+                let issue = self.resume(res, thread, MultiValue::new());
+                self.conclude(res, &what, issue);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Fait avancer les fils dus de toutes les ressources.
+    fn advance_threads(self: &Rc<Self>, now: u64) {
+        let tick = self.tick_number.get();
+        let mut rank = 0;
+        loop {
+            let res = match self.active_resources.borrow().get(rank) {
+                Some(r) => r.clone(),
+                None => break,
+            };
+            rank += 1;
+            if res.wake_next.get() > now {
+                continue;
+            }
+            // Les fils dus sortent de la liste, les autres y restent, dans l'ordre.
+            let (mut due, mut remaining) = res.buffers.take();
+            {
+                let mut threads = res.threads.borrow_mut();
+                let mut next = u64::MAX;
+                for thread in threads.drain(..) {
+                    if thread.wake <= now && thread.not_before <= tick {
+                        due.push(thread);
+                    } else {
+                        next = next.min(thread.wake);
+                        remaining.push(thread);
+                    }
+                }
+                std::mem::swap(&mut *threads, &mut remaining);
+                res.wake_next.set(next);
+            }
+            for thread in due.drain(..) {
+                let what = thread.what.clone();
+                let issue = self.resume(&res, thread, MultiValue::new());
+                self.conclude(&res, &what, issue);
+            }
+            *res.buffers.borrow_mut() = (due, remaining);
+        }
+        let next = self.active_resources.borrow().iter().map(|r| r.wake_next.get()).min().unwrap_or(u64::MAX);
+        self.wake_next.set(next);
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Les valeurs d'un état Lua à l'autre.
+
+    /// Copie une valeur de l'état de `res` ; une fonction devient une référence rangée au registre.
+    pub(crate) fn copy_tree(&self, res: &Rc<Resource>, v: &Value) -> Result<ScriptValue, String> {
+        let store = |f: &Function| {
+            let number = self.number();
+            let mut registry = self.references.borrow_mut();
+            registry.table.insert(number, Reference { resource: res.clone(), function: f.clone(), carriers: 0 });
+            registry.new.push(number);
+            number
+        };
+        from_lua(v, res.tools(), &Functions::Store(&store))
+    }
+
+    pub(crate) fn copy_all<'a>(
+        &self,
+        res: &Rc<Resource>,
+        values: impl Iterator<Item = &'a Value>,
+    ) -> Result<Vec<ScriptValue>, String> {
+        values.map(|v| self.copy_tree(res, v)).collect()
+    }
+
+    /// Pose une valeur dans l'état de `res`.
+    pub(crate) fn place(&self, res: &Resource, v: &ScriptValue) -> mlua::Result<Value> {
+        to_lua(&res.lua, v, res.tools(), &|number| {
+            if let Some(r) = self.references.borrow_mut().table.get_mut(&number) {
+                r.carriers += 1;
+            }
+        })
+    }
+
+    pub(crate) fn place_all(&self, res: &Resource, values: &[ScriptValue]) -> mlua::Result<Vec<Value>> {
+        values.iter().map(|v| self.place(res, v)).collect()
+    }
+
+    /// Retire les références rangées que personne n'a prises (un événement sans gestionnaire, par exemple).
+    pub(crate) fn sweep_references(&self) {
+        let removed: Vec<Reference> = {
+            let mut registry = self.references.borrow_mut();
+            if registry.new.is_empty() {
+                return;
+            }
+            let mut removed = Vec::new();
+            for n in std::mem::take(&mut registry.new) {
+                if registry.table.get(&n).is_some_and(|r| r.carriers == 0)
+                    && let Some(r) = registry.table.remove(&n)
+                {
+                    removed.push(r);
+                }
+            }
+            removed
+        };
+        drop(removed);
+    }
+
+    /// Le ramasse-miettes d'un état Lua a lâché une table qui portait la référence `number`.
+    pub(crate) fn free_reference(&self, number: u64) {
+        self.to_free.borrow_mut().push(number);
+        self.work.set(true);
+    }
+
+    /// Le même, depuis le gardien d'une référence, pendant un passage du ramasse-miettes (qui peut tomber à
+    /// n'importe quelle allocation) : jamais de panique ; si la liste est prise à cet instant, la référence reste.
+    pub(crate) fn free_reference_at_collection(&self, number: u64) {
+        if let Ok(mut a) = self.to_free.try_borrow_mut() {
+            a.push(number);
+            self.work.set(true);
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Les événements.
+
+    pub(crate) fn add_handler(&self, res: &Rc<Resource>, name: &str, f: Function) -> u64 {
+        let key = self.number();
+        let name = self.subscribe(res, name);
+        res.handlers.borrow_mut().entry(name).or_default().list.push((key, f));
+        key
+    }
+
+    pub(crate) fn remove_handler(&self, res: &Resource, name: &str, key: u64) {
+        let retire = {
+            let mut g = res.handlers.borrow_mut();
+            g.get_mut(name).and_then(|e| e.list.iter().position(|(c, _)| *c == key).map(|i| e.list.remove(i)))
+        };
+        drop(retire);
+    }
+
+    pub(crate) fn declare_network(&self, res: &Rc<Resource>, name: &str) {
+        let name = self.subscribe(res, name);
+        res.handlers.borrow_mut().entry(name).or_default().network = true;
+    }
+
+    /// Inscrit `res` parmi les ressources que l'événement `name` concerne ; rend le nom partagé.
+    fn subscribe(&self, res: &Rc<Resource>, name: &str) -> Rc<str> {
+        let mut subscribers = self.subscribers.borrow_mut();
+        let key: Rc<str> = match subscribers.get_key_value(name) {
+            Some((key, _)) => key.clone(),
+            None => {
+                let key: Rc<str> = Rc::from(name);
+                subscribers.insert(key.clone(), Vec::new());
+                key
+            }
+        };
+        if let Some(list) = subscribers.get_mut(name)
+            && !list.iter().any(|r| r.number == res.number)
+        {
+            list.push(res.clone());
+        }
+        key
+    }
+
+    /// Un rappel de la page web de `resource`, remis à ses seuls gestionnaires de `__macca_nui:<name>` : le corps JSON décodé (vide : table vide ; illisible : le texte) et la fonction de réponse,
+    /// une fois. Sans gestionnaire : 404.
+    pub(crate) fn page_callback(self: &Rc<Self>, id: u64, resource: &str, name: &str, body: &[u8]) {
+        let Some(host) = self.host.clone() else { return };
+        let Some(res) = self.active(resource).filter(|r| r.running()) else {
+            host.page_response(id, 404, "{}");
+            return;
+        };
+        let found = {
+            let g = res.handlers.borrow();
+            [format!("__macca_nui:{name}")].iter().find_map(|event| {
+                g.get_key_value(event.as_str())
+                    .map(|(key, e)| (key.clone(), e.list.iter().map(|(_, f)| f.clone()).collect::<Vec<Function>>()))
+                    .filter(|(_, f)| !f.is_empty())
+            })
+        };
+        let Some((key, functions)) = found else {
+            host.page_response(id, 404, "{}");
+            return;
+        };
+        let value = if body.trim_ascii().is_empty() {
+            ScriptValue::Table(Vec::new())
+        } else {
+            crate::json::decode(body).unwrap_or_else(|_| ScriptValue::Text(body.to_vec()))
+        };
+        let already = Rc::new(Cell::new(false));
+        let (engine, r, h) = (Rc::downgrade(self), Rc::downgrade(&res), host.clone());
+        let response = res.lua.create_function(move |_, v: Value| {
+            if already.replace(true) {
+                return Ok(());
+            }
+            let text = match &v {
+                Value::String(s) => s.to_string_lossy(),
+                _ => match (engine.upgrade(), r.upgrade()) {
+                    (Some(m), Some(r)) => m
+                        .copy_tree(&r, &v)
+                        .ok()
+                        .and_then(|val| crate::json::encode(&val, crate::json::Options { indented: false, sorted_keys: false }).ok())
+                        .unwrap_or_else(|| "null".to_owned()),
+                    _ => "null".to_owned(),
+                },
+            };
+            h.page_response(id, 200, &text);
+            Ok(())
+        });
+        let arguments = response.and_then(|f| Ok(vec![self.place(&res, &value)?, Value::Function(f)]));
+        let arguments = match arguments {
+            Ok(a) => a,
+            Err(e) => {
+                self.error(&res, &What::Handler(key), &error_message(&e));
+                host.page_response(id, 500, "{}");
+                return;
+            }
+        };
+        for f in functions {
+            let what = What::Handler(key.clone());
+            let issue = self.launch(&res, f, what.clone(), MultiValue::from_vec(arguments.clone()));
+            self.conclude(&res, &what, issue);
+        }
+    }
+
+    /// La page web d'une ressource (`ui_page`), ouverte par le client au démarrage ; pas une page `https://…`.
+    fn page_of(&self, manifest: &crate::manifest::Manifest) -> Option<crate::host::ResourcePage> {
+        let raw = manifest.metadata("ui_page", 0)?.trim();
+        if raw.contains("://") {
+            self.output.alert(&format!("{}: remote ui_page '{raw}' is not supported yet (network access for pages is not available)", manifest.name));
+            return None;
+        }
+        let Some(input) = crate::manifest::path_on(raw).map(|c| c.to_lowercase()) else {
+            self.output.alert(&format!("{}: ui_page '{raw}' rejected: path is outside the resource directory", manifest.name));
+            return None;
+        };
+        let mut files = manifest.client_files.clone();
+        if !files.contains(&input) {
+            files.push(input.clone());
+        }
+        Some(crate::host::ResourcePage {
+            resource: manifest.name.clone(),
+            folder: manifest.folder.clone(),
+            input,
+            files,
+            source: self.catalog().source.clone(),
+        })
+    }
+
+    /// Remet un événement à toutes les ressources qui l'écoutent, tout de suite. Rend vrai si un gestionnaire l'a
+    /// annulé (`CancelEvent`).
+    pub(crate) fn trigger(self: &Rc<Self>, name: &str, arguments: &[ScriptValue], source: Source) -> bool {
+        self.distribute(name, Arguments::Values(arguments), source)
+    }
+
+    fn distribute(self: &Rc<Self>, name: &str, arguments: Arguments<'_>, source: Source) -> bool {
+        let decoding = std::cell::OnceCell::new();
+        let subscribers: Vec<Rc<Resource>> = match self.subscribers.borrow().get(name) {
+            Some(list) => list.clone(),
+            None => Vec::new(),
+        };
+        if subscribers.is_empty() {
+            if let Source::Network(from) = source {
+                self.refuse_event(name, from, "no resource registered it with RegisterNetEvent");
+            }
+            self.cancelled_last.set(false);
+            return false;
+        }
+        if self.depth.get() >= self.settings.max_depth {
+            self.rare_alert(&format!("profondeur:{name}"), || {
+                format!(
+                    "event '{name}' dropped: more than {} nested calls between resources (possible \
+                     event loop?)",
+                    self.settings.max_depth
+                )
+            });
+            return false;
+        }
+        self.depth.set(self.depth.get() + 1);
+        self.cancellations.borrow_mut().push(false);
+        // Pour un événement venu de l'autre côté : au moins une ressource l'avait déclaré, ou le refus est déjà écrit.
+        let mut handled = false;
+        for res in &subscribers {
+            if !res.running() {
+                continue;
+            }
+            let (key, functions, network) = {
+                let g = res.handlers.borrow();
+                match g.get_key_value(name) {
+                    Some((key, e)) => {
+                        let functions: Vec<Function> = e.list.iter().map(|(_, f)| f.clone()).collect();
+                        (key.clone(), functions, e.network)
+                    }
+                    None => continue,
+                }
+            };
+            if matches!(source, Source::Network(_)) && !network {
+                if !functions.is_empty() {
+                    handled = true;
+                    self.rare_alert(&format!("reseau:{}:{name}", res.name), || {
+                        format!(
+                            "{} network event '{name}' rejected: not registered with RegisterNetEvent",
+                            res.label
+                        )
+                    });
+                }
+                continue;
+            }
+            handled = true;
+            if functions.is_empty() {
+                continue;
+            }
+            let values = match arguments {
+                Arguments::Values(v) => v,
+                Arguments::MessagePack(bytes) => match decoding.get_or_init(|| crate::msgpack::decode_arguments(bytes)) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        if let Source::Network(from) = source {
+                            self.refuse_event(name, from, &format!("cannot decode arguments ({e})"));
+                        }
+                        break;
+                    }
+                },
+            };
+            let poses = match self.place_all(res, values) {
+                Ok(p) => p,
+                Err(e) => {
+                    self.error(res, &What::Handler(key), &error_message(&e));
+                    continue;
+                }
+            };
+            // `source` vaut pour la partie des gestionnaires qui tourne tout de suite.
+            let global = res.lua.globals();
+            let previous: Value = global.raw_get("source").unwrap_or(Value::Nil);
+            let value = match (source, res.tools()) {
+                (Source::Locale, Some(o)) => Value::String(o.source_locale.clone()),
+                (Source::Locale, None) => res.lua.create_string("").map(Value::String).unwrap_or(Value::Nil),
+                (Source::Network(n) | Source::Player(n), _) => Value::Integer(i64::from(n)),
+            };
+            let _ = global.raw_set("source", value);
+            // Les valeurs posées vont à chaque gestionnaire ; le dernier les prend sans copie.
+            let mut poses = Some(poses);
+            let last = functions.len().saturating_sub(1);
+            for (rank, f) in functions.into_iter().enumerate() {
+                let what = What::Handler(key.clone());
+                let arguments = if rank == last { poses.take() } else { poses.clone() };
+                let issue = self.launch(res, f, what.clone(), MultiValue::from_vec(arguments.unwrap_or_default()));
+                self.conclude(res, &what, issue);
+            }
+            let _ = global.raw_set("source", previous);
+        }
+        if let Source::Network(from) = source
+            && !handled
+        {
+            self.refuse_event(name, from, "no resource registered it with RegisterNetEvent");
+        }
+        self.depth.set(self.depth.get() - 1);
+        let cancelled = self.cancellations.borrow_mut().pop().unwrap_or(false);
+        self.cancelled_last.set(cancelled);
+        cancelled
+    }
+
+    fn refuse_event(&self, name: &str, from: u32, reason: &str) {
+        let who = if self.server() { format!("from player {from}") } else { "from the server".to_owned() };
+        // Compté par joueur et par genre de raison, jamais par nom, qui vient de l'autre côté. Nom et raison sont
+        // coupés et leurs caractères de contrôle échappés : pas de fausse ligne au journal.
+        let kind: String = reason.chars().filter(|c| !c.is_ascii_digit()).take(40).collect();
+        self.rare_alert(&format!("refus:{from}:{kind}"), || {
+            format!("event '{}' {who} rejected: {}", readable(name, 96), readable(reason, 240))
+        });
+    }
+
+    pub(crate) fn cancel_event(&self) {
+        if let Some(last) = self.cancellations.borrow_mut().last_mut() {
+            *last = true;
+        }
+    }
+
+    pub(crate) fn cancelled_event(&self) -> bool {
+        self.cancelled_last.get()
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Les appels chez une autre ressource.
+
+    /// Appelle `f`, une fonction de `target`, dans un fil neuf, pour le compte de `caller`.
+    pub(crate) fn call(
+        self: &Rc<Self>,
+        caller: &Rc<Resource>,
+        target: &Rc<Resource>,
+        f: &Function,
+        arguments: &[ScriptValue],
+        what: What,
+    ) -> Response {
+        if !target.running() {
+            return Response::Error(format!("resource {} has stopped", target.name));
+        }
+        if self.depth.get() >= self.settings.max_depth {
+            return Response::Error(format!(
+                "more than {} nested calls between resources (are two resources calling each other in a loop?)",
+                self.settings.max_depth
+            ));
+        }
+        let poses = match self.place_all(target, arguments) {
+            Ok(p) => p,
+            Err(e) => return Response::Error(error_message(&e)),
+        };
+        let co = match target.lua.create_thread(f.clone()) {
+            Ok(co) => co,
+            Err(e) => return Response::Error(error_message(&e)),
+        };
+        let token = self.number();
+        let sequence = Some(Sequence { resource: caller.number, token });
+        let thread = ScriptThread { number: self.number(), co, wake: 0, not_before: 0, what, sequence };
+        self.depth.set(self.depth.get() + 1);
+        let issue = self.resume(target, thread, MultiValue::from_vec(poses));
+        self.depth.set(self.depth.get() - 1);
+        match issue {
+            Issue::Suspended => Response::Wait(token),
+            Issue::Finished { values, .. } => match self.copy_all(target, values.iter()) {
+                Ok(v) => Response::Finished(v),
+                Err(e) => Response::Error(e),
+            },
+            Issue::Error { message, .. } => Response::Error(without_traceback(&message)),
+            Issue::Stopped { .. } => Response::Error(format!("resource {} has stopped", target.name)),
+        }
+    }
+
+    pub(crate) fn declare_export(&self, res: &Resource, name: &str, f: Function) {
+        let old = res.exports.borrow_mut().insert(name.to_owned(), f);
+        drop(old);
+    }
+
+    /// Appelle l'export `name` de la ressource `resource` pour le compte de `caller`.
+    pub(crate) fn call_export(
+        self: &Rc<Self>,
+        caller: &Rc<Resource>,
+        resource: &str,
+        name: &str,
+        arguments: &[ScriptValue],
+    ) -> Response {
+        let Some(target) = self.active(resource) else {
+            return Response::Error(format!("exports.{resource}:{name}: resource {resource} is not running"));
+        };
+        let declare = target.exports.borrow().get(name).cloned();
+        // L'ancienne façon : `exports { 'name' }` dans le manifeste, et une fonction globale de ce nom.
+        let f = declare.or_else(|| {
+            let key = if self.server() { "server_export" } else { "export" };
+            let in_manifest = target.manifest.metadata.iter().any(|(c, v)| c == key && v == name);
+            if in_manifest { target.lua.globals().raw_get::<Option<Function>>(name).ok().flatten() } else { None }
+        });
+        let Some(f) = f else {
+            let message = format!("exports.{resource}:{name}: resource {resource} has no export named '{name}'");
+            return Response::Error(message);
+        };
+        match self.call(caller, &target, &f, arguments, What::Export(Rc::from(name))) {
+            Response::Error(m) => Response::Error(format!("error in export '{name}' from {resource}: {m}")),
+            other => other,
+        }
+    }
+
+    /// Appelle la fonction que porte la référence `number`, pour le compte de `caller`.
+    pub(crate) fn call_reference(
+        self: &Rc<Self>,
+        caller: &Rc<Resource>,
+        number: u64,
+        arguments: &[ScriptValue],
+    ) -> Response {
+        let found = self.references.borrow().table.get(&number).map(|r| (r.resource.clone(), r.function.clone()));
+        match found {
+            Some((target, f)) => self.call(caller, &target, &f, arguments, What::Reference),
+            None => Response::Error(
+                "this function no longer exists: the resource that provided it has stopped".to_owned(),
+            ),
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Les commandes.
+
+    pub(crate) fn register_command(
+        &self,
+        res: &Rc<Resource>,
+        name: &str,
+        f: Function,
+        restricted: bool,
+    ) -> Result<(), String> {
+        let words = split(name, false);
+        if words.len() != 1 {
+            return Err(format!("RegisterCommand: '{name}' is not a valid command name (expected a single word)"));
+        }
+        let key = words[0].to_lowercase();
+        let command = Command { resource: res.clone(), function: f, restricted, name: Rc::from(key.as_str()) };
+        let old = self.commands.borrow_mut().insert(key, command);
+        drop(old);
+        self.change();
+        Ok(())
+    }
+
+    /// `RegisterKeyMapping` : la touche `vk` lance `command` ; en `+`, à l'appui, et sa jumelle en `-` au relâchement.
+    /// Une commande n'a qu'une touche, la dernière déclarée.
+    pub(crate) fn add_shortcut(&self, res: &Resource, command: &str, vk: u16) {
+        let command = command.trim().to_lowercase();
+        let mut r = self.shortcuts.borrow_mut();
+        r.retain(|(_, c, _)| *c != command);
+        r.push((res.number, command, vk));
+    }
+
+    /// Une touche du clavier enfoncée ou relâchée dans la fenêtre du jeu (quand aucun de nos menus ni une page web ne
+    /// la prend) : les commandes qui lui sont liées partent.
+    pub(crate) fn key(self: &Rc<Self>, vk: u16, pressed: bool) {
+        let commands: Vec<String> = self
+            .shortcuts
+            .borrow()
+            .iter()
+            .filter(|(_, _, v)| *v == vk)
+            .filter_map(|(_, c, _)| match (c.strip_prefix('+'), pressed) {
+                (Some(name), true) => Some(format!("+{name}")),
+                (Some(name), false) => Some(format!("-{name}")),
+                (None, true) => Some(c.clone()),
+                (None, false) => None,
+            })
+            .collect();
+        for c in commands {
+            self.command_line(&c);
+        }
+    }
+
+    /// Les noms des commandes des ressources, par ordre alphabétique.
+    pub(crate) fn commands_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self.commands.borrow().keys().cloned().collect();
+        names.sort();
+        names
+    }
+
+    /// Exécute une ligne de commande pour `source` (0 : la console). Faux si ce moteur ne connaît pas la commande.
+    /// Un joueur passe par la liste de droits : une commande du moteur ou restreinte demande `command.<name>`, une
+    /// ouverte passe sauf refus. La console et chaque joueur en solo (`Settings::all_rights`) ont tous les droits.
+    pub(crate) fn command(self: &Rc<Self>, text: &str, source: u32) -> bool {
+        let words = split(text, false);
+        let Some(first) = words.first() else { return true };
+        let name = first.to_lowercase();
+        let found = self.commands.borrow().get(&name).cloned();
+        if let Some(c) = found {
+            if !self.allowed_command(source, &c.name, c.restricted) {
+                self.refuse_command(source, &c.name, &format!("no permission command.{}", c.name));
+                return true;
+            }
+            let lua = &c.resource.lua;
+            let arguments = lua.create_sequence_from(words[1..].iter().map(String::as_str)).and_then(|t| {
+                let raw = Value::String(lua.create_string(text)?);
+                Ok(MultiValue::from_vec(vec![Value::Integer(i64::from(source)), Value::Table(t), raw]))
+            });
+            let what = What::Command(c.name.clone());
+            match arguments {
+                Ok(a) => {
+                    let issue = self.launch(&c.resource, c.function.clone(), what.clone(), a);
+                    self.conclude(&c.resource, &what, issue);
+                }
+                Err(e) => self.error(&c.resource, &what, &error_message(&e)),
+            }
+            self.sweep_references();
+            return true;
+        }
+        if !self.resources_command() {
+            return false;
+        }
+        let from_engine = ENGINE_COMMANDS.contains(&name.as_str())
+            || (self.server() && (RIGHTS_COMMANDS.contains(&name.as_str()) || BAN_COMMANDS.contains(&name.as_str())));
+        if !from_engine {
+            return false;
+        }
+        if !self.allowed_command(source, &name, true) {
+            self.refuse_command(source, &name, &format!("no permission command.{name}"));
+            return true;
+        }
+        let target = words.get(1).map(String::as_str);
+        match (name.as_str(), target) {
+            // `ensure` redémarre une ressource qui tourne déjà.
+            ("ensure", Some(n)) if self.active(n).is_some() => self.restart(n),
+            ("start" | "ensure", Some(n)) => {
+                if let Err(e) = self.start(n) {
+                    self.output.alert(&e);
+                }
+            }
+            ("stop", Some(n)) => self.stop(n),
+            ("restart", Some(n)) => self.restart(n),
+            ("start" | "ensure" | "stop" | "restart", None) => {
+                self.output.alert(&format!("{name}: expected a resource name"));
+            }
+            ("refresh", _) => self.refresh(),
+            ("set" | "setr" | "sets", _) => match (target, words.get(2)) {
+                (Some(convar), Some(_)) => self.place_convar(convar, &words[2..].join(" "), name == "setr"),
+                _ => self.output.alert(&format!("{name}: expected a name and a value")),
+            },
+            ("add_ace" | "remove_ace" | "add_principal" | "remove_principal", _) => self.change_rights(&words, source),
+            ("kick" | "ban" | "unban" | "bans", _) => self.ban_command(&name, &words, source),
+            _ => return false,
+        }
+        true
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // les droits des joueurs (la liste : `rights.rs`).
+
+    /// Si `source` a tous les droits : la console du serveur (0), tout le côté client (le PC du joueur), et chaque
+    /// joueur en solo.
+    fn all_rights(&self, source: u32) -> bool {
+        source == 0 || !self.server() || self.settings.all_rights
+    }
+
+    /// Les principaux d'un joueur admis ; `None` : il n'est pas là.
+    fn principals(&self, player: u32) -> Option<Vec<String>> {
+        self.players.borrow().get(&player).map(|j| Rights::player_principals(player, &j.identifiers))
+    }
+
+    /// Ce que la liste dit d'une commande pour ces principaux : `command.<name>` permis ; une commande ouverte, rien
+    /// ne la refuse.
+    fn judge_command(&self, principals: &[String], name: &str, restricted: bool) -> bool {
+        match self.rights.borrow().judge(principals, &format!("command.{name}")) {
+            Verdict::Allowed => true,
+            Verdict::Refuse => false,
+            Verdict::Nothing => !restricted,
+        }
+    }
+
+    /// Si `source` peut lancer la commande `name`.
+    fn allowed_command(&self, source: u32, name: &str, restricted: bool) -> bool {
+        self.all_rights(source) || self.principals(source).is_some_and(|p| self.judge_command(&p, name, restricted))
+    }
+
+    /// `IsPlayerAceAllowed` : si le joueur a `object`. Un joueur absent : non ; en solo : oui. `command.<name>` d'une
+    /// commande d'une ressource dit si le joueur peut la lancer (une commande ouverte : oui, sauf refus).
+    pub(crate) fn allowed_player(&self, player: u32, object: Option<&str>) -> bool {
+        let Some(principals) = self.principals(player) else { return false };
+        if self.settings.all_rights {
+            return true;
+        }
+        let Some(object) = object else { return false };
+        let command = object
+            .to_lowercase()
+            .strip_prefix("command.")
+            .and_then(|name| self.commands.borrow().get(name).map(|c| (c.name.clone(), c.restricted)));
+        match command {
+            Some((name, restricted)) => self.judge_command(&principals, &name, restricted),
+            None => self.rights.borrow().allowed(&principals, object),
+        }
+    }
+
+    /// Écrit une ligne à la console F8 d'un joueur : un événement que son client écrit lui-même.
+    fn tell_at_player(&self, player: u32, text: &str) {
+        if let Ok(payload) = crate::msgpack::encoder_arguments(&[ScriptValue::text(text)]) {
+            let message = Message::Event { name: CONSOLE_EVENT.into(), payload: payload.into() };
+            self.send(Target::Player(player), message);
+        }
+    }
+
+    /// La réponse à une commande : à la console du serveur (en solo, c'est aussi celle du joueur) ; à la console F8
+    /// d'un joueur du multijoueur.
+    fn answer(&self, source: u32, text: &str) {
+        if self.all_rights(source) {
+            self.output.alert(text);
+        } else {
+            self.tell_at_player(source, text);
+        }
+    }
+
+    fn player_name(&self, player: u32) -> String {
+        self.players.borrow().get(&player).map(|j| j.name.clone()).unwrap_or_default()
+    }
+
+    /// Une commande refusée à un joueur : dite à sa console F8, et au journal du serveur une fois de temps en temps par
+    /// joueur et par commande (le nom est celui d'une commande connue, pas un texte du joueur).
+    fn refuse_command(&self, player: u32, name: &str, why: &str) {
+        self.tell_at_player(player, &format!("access denied for command '{name}' ({why})"));
+        self.rare_alert(&format!("droit:{player}:{name}"), || {
+            format!("command '{name}' from player {player} ({}) denied: {why}", self.player_name(player))
+        });
+    }
+
+    /// `kick`, `ban`, `unban`, `bans`, déjà permises à `source` (`docs/server-work.md`, point 3). Un ban vise
+    /// l'identifiant Macca du joueur s'il en a un, sinon son IP (et le dit : une IP peut être partagée). Chaque décision
+    /// va au journal du serveur.
+    /// Les IP bannies, au transport du serveur : refusées dès la poignée de main (point 7 de docs/server-work.md).
+    pub(crate) fn push_banned_addresses(&self) {
+        if !self.server() {
+            return;
+        }
+        let list = self.bans.borrow().addresses(crate::bans::now());
+        if let Some(t) = self.transport.borrow_mut().as_mut() {
+            t.banned_addresses(list);
+        }
+    }
+
+    fn ban_command(self: &Rc<Self>, name: &str, words: &[String], source: u32) {
+        let author =
+            if source == 0 { "console".to_owned() } else { format!("{} (player {source})", self.player_name(source)) };
+        // La raison est bornée : elle doit tenir dans le message d'expulsion et dans la liste.
+        let rest = |from: usize| -> String {
+            words.get(from..).map(|w| w.join(" ")).unwrap_or_default().chars().take(200).collect()
+        };
+        let now = crate::bans::now();
+        match name {
+            "kick" => {
+                let Some(player) = words.get(1).and_then(|w| w.parse::<u32>().ok()) else {
+                    self.answer(source, "kick: expected a connected player number, then an optional reason");
+                    return;
+                };
+                let reason = rest(2);
+                let reason = if reason.is_empty() { "kicked by an admin".to_owned() } else { reason };
+                if self.kick(player, &reason) {
+                    tracing::info!("admin : {author} expulse le joueur {player} ({reason})");
+                    self.answer(source, &format!("player {player} kicked: {reason}"));
+                } else {
+                    self.answer(source, &format!("kick: player {player} is not connected"));
+                }
+            }
+            "ban" => {
+                let usage = "ban: expected a player number or an identifier (macca:…, ip:…), a duration (30m, 12h, 7d, \
+                             2w, perm), then an optional reason";
+                let (Some(target), Some(duration)) = (words.get(1), words.get(2)) else {
+                    self.answer(source, usage);
+                    return;
+                };
+                let Some(duration) = crate::bans::duration(duration) else {
+                    self.answer(source, &format!("ban: unreadable duration '{duration}' (30m, 12h, 7d, 2w, perm)"));
+                    return;
+                };
+                let (identifiers, player_name) = if let Ok(player) = target.parse::<u32>() {
+                    let Some(record) = self.player(player) else {
+                        let text = format!("ban: player {player} is not connected; give an identifier instead");
+                        self.answer(source, &text);
+                        return;
+                    };
+                    let with = |prefix: &str| -> Vec<String> {
+                        record.identifiers.iter().filter(|i| i.starts_with(prefix)).cloned().collect()
+                    };
+                    let (macca, ip) = (with("macca:"), with("ip:"));
+                    if macca.is_empty() && !ip.is_empty() {
+                        self.answer(
+                            source,
+                            "ban: this player has no Macca identifier, banned by IP: anyone sharing this IP (family, \
+                             box) is banned too",
+                        );
+                    }
+                    (if macca.is_empty() { ip } else { macca }, record.name)
+                } else if target.contains(':') {
+                    (vec![target.clone()], String::new())
+                } else {
+                    self.answer(source, usage);
+                    return;
+                };
+                if identifiers.is_empty() {
+                    self.answer(source, "ban: no identifier to ban for this player");
+                    return;
+                }
+                let (ban, written) =
+                    self.bans.borrow_mut().add(identifiers, &player_name, &rest(3), &author, now, duration);
+                if let Err(e) = written {
+                    let text = format!("ban #{} kept in memory only, the list was not written: {e}", ban.number);
+                    self.answer(source, &text);
+                }
+                tracing::info!("admin : {author} bannit : {}", ban.line());
+                self.answer(source, &format!("banned: {}", ban.line()));
+                self.push_banned_addresses();
+                // Les joueurs connectés que ce ban vise partent aussitôt, avec la raison.
+                let targeted: Vec<u32> = self
+                    .players
+                    .borrow()
+                    .iter()
+                    .filter(|(_, j)| ban.identifiers.iter().any(|i| j.identifiers.contains(i)))
+                    .map(|(n, _)| *n)
+                    .collect();
+                for player in targeted {
+                    self.kick(player, &ban.message());
+                }
+            }
+            "unban" => {
+                let Some(target) = words.get(1) else {
+                    self.answer(source, "unban: expected a ban number (#3) or an identifier");
+                    return;
+                };
+                let (lifted, written) = self.bans.borrow_mut().remove(target);
+                if lifted.is_empty() {
+                    self.answer(source, &format!("unban: no ban matches '{target}'"));
+                }
+                for ban in &lifted {
+                    tracing::info!("admin : {author} lève le ban #{} ({})", ban.number, ban.identifiers.join(", "));
+                    self.answer(source, &format!("ban #{} lifted ({})", ban.number, ban.identifiers.join(", ")));
+                }
+                if let Err(e) = written {
+                    self.answer(source, &format!("unban: the list was not written: {e}"));
+                }
+                if !lifted.is_empty() {
+                    self.push_banned_addresses();
+                }
+            }
+            _ => {
+                let lines: Vec<String> = self.bans.borrow().active(now).iter().map(|b| b.line()).collect();
+                if lines.is_empty() {
+                    self.answer(source, "no active ban");
+                }
+                for line in lines {
+                    self.answer(source, &line);
+                }
+            }
+        }
+    }
+
+    /// `add_ace`, `remove_ace`, `add_principal`, `remove_principal`, déjà permises à `source`. Un joueur ne change pas
+    /// un principal qu'il porte ; ses changements vont au journal du serveur.
+    fn change_rights(&self, words: &[String], source: u32) {
+        let directive = match Directive::read(words) {
+            Some(Ok(d)) => d,
+            Some(Err(e)) => {
+                self.answer(source, &e);
+                return;
+            }
+            None => return,
+        };
+        let player = !self.all_rights(source);
+        if player {
+            let principals = self.principals(source).unwrap_or_default();
+            if self.rights.borrow().carries(&principals, directive.principal()) {
+                self.refuse_command(source, directive.command(), "a player cannot change their own permissions");
+                return;
+            }
+        }
+        let done = self.rights.borrow_mut().apply(&directive);
+        match done {
+            Err(e) => self.answer(source, &e),
+            Ok(()) if player => {
+                self.output.line(&format!("player {source} ({}): {directive}", self.player_name(source)));
+            }
+            Ok(()) => {}
+        }
+    }
+
+    /// Une commande qu'un joueur a envoyée et que personne ne connaît. En solo : comme à la console. En multijoueur :
+    /// dite au joueur, et au journal du serveur une fois de temps en temps par joueur (le nom vient de lui).
+    fn player_unknown_command(&self, player: u32, text: &str) {
+        if self.all_rights(player) {
+            self.unknown_command(text);
+            return;
+        }
+        let first = readable(text.split_whitespace().next().unwrap_or(""), 96);
+        self.tell_at_player(player, &format!("unknown command: {first}"));
+        self.rare_alert(&format!("inconnue:{player}"), || format!("unknown command from player {player}: {first}"));
+    }
+
+    /// Une ligne tapée ou donnée par `ExecuteCommand` : ici si on la connaît, sinon chez le serveur.
+    pub(crate) fn command_line(self: &Rc<Self>, text: &str) {
+        if self.command(text, 0) {
+            return;
+        }
+        if !self.server() && self.server_id.get() != 0 {
+            self.send(Target::Server, Message::Command { text: text.to_owned() });
+            return;
+        }
+        self.unknown_command(text);
+    }
+
+    fn unknown_command(&self, text: &str) {
+        let first = text.split_whitespace().next().unwrap_or("");
+        self.output.alert(&format!("unknown command: {first} (type 'aide' for the command list)"));
+    }
+
+    /// Relit le dossier des ressources.
+    fn refresh(&self) {
+        // Des ressources reçues en mémoire n'ont pas de dossier à relire ; le serveur envoie
+        // lui-même un nouveau catalogue quand elles changent.
+        if self.catalog.borrow().source.in_memory() {
+            self.output.alert("refresh: the resources come from the server, there is no directory to rescan");
+            return;
+        }
+        let scriptings = self.catalog.borrow().scriptings.clone();
+        let new = Arc::new(Catalog::read(&scriptings));
+        for r in &new.notes {
+            self.output.alert(r);
+        }
+        for (name, e) in &new.errors {
+            self.output.alert(&format!("{name}: {e}"));
+        }
+        let how_many = new.manifests.len();
+        self.output.line(&format!("refresh: {how_many} resource(s) in {}", scriptings.display()));
+        *self.catalog.borrow_mut() = new.clone();
+        self.read_sizes.borrow_mut().clear();
+        if let Some(f) = &*self.on_catalog.borrow() {
+            f(new);
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Les convars.
+
+    pub(crate) fn convar(&self, name: &str) -> Option<String> {
+        self.convars.borrow().get(name).map(|c| c.value.clone())
+    }
+
+    /// Pose une convar ; répliquée, elle part chez les clients.
+    pub(crate) fn place_convar(&self, name: &str, value: &str, replicated: bool) {
+        // Une valeur refusée ne s'écrit pas : la convar lue dit toujours la cadence effective.
+        if name == "scripting_serverTickRate" && !self.set_ticks(value) {
+            return;
+        }
+        let replicated = {
+            let mut convars = self.convars.borrow_mut();
+            let replicated = replicated || convars.get(name).is_some_and(|c| c.replicated);
+            convars.insert(name.to_owned(), Convar { value: value.to_owned(), replicated });
+            replicated
+        };
+        if replicated && self.server() {
+            self.send(Target::All, Message::Convar { name: name.to_owned(), value: value.to_owned() });
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // L'état global.
+
+    /// La valeur d'une clé de l'état global (`GlobalState.key`).
+    pub(crate) fn read_state(&self, key: &str) -> Option<ScriptValue> {
+        self.global_state.borrow().get(key).map(|g| g.value.clone())
+    }
+
+    /// Pose une clé de l'état global, côté serveur : elle part chez tous les clients. `nil` la retire.
+    pub(crate) fn write_state(&self, key: &str, value: ScriptValue) -> Result<(), String> {
+        if !self.server() {
+            return Err("GlobalState can only be written on the server".to_owned());
+        }
+        let mut payload = Vec::new();
+        crate::msgpack::encode(&value, &mut payload)?;
+        if key.len() + payload.len() > self.settings.max_event {
+            return Err(format!(
+                "GlobalState.{key}: {} bytes, maximum {}",
+                key.len() + payload.len(),
+                self.settings.max_event
+            ));
+        }
+        let (name, payload): (Arc<str>, Arc<[u8]>) = (key.into(), payload.into());
+        {
+            let mut state = self.global_state.borrow_mut();
+            match value {
+                ScriptValue::Nil => {
+                    state.remove(key);
+                }
+                value => {
+                    state.insert(key.to_owned(), Global { value, key: name.clone(), payload: payload.clone() });
+                }
+            }
+        }
+        self.send(Target::All, Message::State { key: name, payload });
+        Ok(())
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Démarrer, arrêter.
+
+    /// Démarre une ressource et, avant elle, ses dépendances qui ne tournent pas.
+    pub(crate) fn start(self: &Rc<Self>, name: &str) -> Result<(), String> {
+        if self.active(name).is_some() {
+            return Err(format!("{name} is already running"));
+        }
+        let catalog = self.catalog();
+        let (plan, notes) = startup_plan(&catalog, &[name.to_owned()]);
+        if !plan.iter().any(|n| n == name) {
+            return Err(notes.join("; "));
+        }
+        for n in plan {
+            if self.active(&n).is_none() {
+                self.start_one(&n)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Démarre une ressource, sans regarder ses dépendances.
+    pub(crate) fn start_one(self: &Rc<Self>, name: &str) -> Result<(), String> {
+        if self.active(name).is_some() {
+            return Ok(());
+        }
+        // Une ressource déjà en train de démarrer est refusée et les démarrages imbriqués sont bornés : un `restart` de
+        // soi-même au démarrage bouclerait jusqu'au débordement de la pile.
+        {
+            let in_progress = self.startups.borrow();
+            if in_progress.iter().any(|n| n == name) {
+                return Err(format!("{name} is already starting (restarted during its own startup?)"));
+            }
+            if in_progress.len() >= NESTED_STARTUPS {
+                return Err(format!("{name}: more than {NESTED_STARTUPS} nested resource starts"));
+            }
+        }
+        self.startups.borrow_mut().push(name.to_owned());
+        let _in_startup = InStartup(&self.startups);
+        let catalog = self.catalog();
+        let manifest = catalog.manifest(name).cloned().ok_or_else(|| catalog.not_why(name))?;
+        if self.trigger("onResourceStarting", &[name.into()], Source::Locale) {
+            return Err(format!("{name}: startup canceled by a resource (onResourceStarting)"));
+        }
+        for r in &manifest.notes {
+            tracing::info!("lua : {name} : {} : {r}", manifest.file);
+        }
+        let res = api::open(self, &manifest).map_err(|e| format!("{name}: could not create Lua state: {e}"))?;
+        self.active_resources.borrow_mut().push(res.clone());
+        self.per_name.borrow_mut().insert(res.name.clone(), res.clone());
+        self.change();
+        // La page web avant les scripts : leurs premiers SendNUIMessage l'attendent.
+        if !self.server()
+            && let Some(host) = &self.host
+            && let Some(page) = self.page_of(&manifest)
+        {
+            host.page_open(&page);
+        }
+        let scripts = match self.side {
+            Side::Client => &manifest.scripts_client,
+            Side::Server => &manifest.server_scripts,
+        };
+        for script in manifest.shared_scripts.iter().chain(scripts) {
+            if !res.running() {
+                break;
+            }
+            self.load(&res, &catalog.source, script);
+        }
+        if !res.running() {
+            return Err(format!("{name} stopped during startup"));
+        }
+        res.state.set(State::Running);
+        self.sweep_references();
+        tracing::info!("lua : {} {} démarrée", res.label, manifest.version());
+        let side = if self.server() { "onServerResourceStart" } else { "onClientResourceStart" };
+        self.trigger("onResourceStart", &[name.into()], Source::Locale);
+        self.trigger(side, &[name.into()], Source::Locale);
+        if self.server() {
+            self.send(Target::All, Message::Resource { name: name.to_owned(), start: true });
+        }
+        Ok(())
+    }
+
+    /// Exécute un fichier de la ressource ; une erreur s'écrit avec le fichier et la ligne, et les suivants se chargent
+    /// quand même. Seule une source se compile, et son texte est effacé sitôt compilé.
+    fn load(self: &Rc<Self>, res: &Rc<Resource>, source: &crate::source::Source, script: &crate::manifest::Script) {
+        let name = script.name.as_str();
+        let read = match source.read_script(script) {
+            Ok(c) => c,
+            Err(e) => {
+                self.output.alert(&format!("{} cannot read {name}: {e}", res.label));
+                return;
+            }
+        };
+        if !source.in_memory() {
+            self.read_sizes.borrow_mut().insert(script.path.clone(), read.len() as u64);
+        }
+        if crate::source::code_compile(&read) {
+            self.output.alert(&format!(
+                "{} error in {name}: compiled code is refused (attempt to load a binary chunk): only sources are compiled",
+                res.label
+            ));
+            return;
+        }
+        // La marque d'ordre des octets de l'UTF-8, que des éditeurs posent en tête de fichier.
+        let code = read.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&read);
+        let mut code = crate::hash::grave_accents(code);
+        self.enter(res);
+        let function =
+            res.lua.load(&*code).set_name(format!("@{name}")).set_mode(mlua::chunk::ChunkMode::Text).into_function();
+        if let std::borrow::Cow::Owned(copy) = &mut code {
+            crate::source::erase(copy);
+        }
+        drop(code);
+        drop(read);
+        let result = function.and_then(|f| f.call::<()>(()));
+        self.exit();
+        let outage = res.outage.borrow_mut().take();
+        match (result, outage) {
+            (Err(e), _) => {
+                self.output.alert(&format!("{} error in {name}: {}", res.label, error_message(&e)));
+            }
+            // Le fichier est allé au bout, mais une coroutine qu'il avait lancée a été coupée par la garde.
+            (Ok(()), Some((message, _))) => {
+                self.output.alert(&format!("{} error in {name}: {message}", res.label));
+            }
+            (Ok(()), None) => {}
+        }
+    }
+
+    /// Arrête une ressource, et d'abord celles qui dépendent d'elle.
+    pub(crate) fn stop(self: &Rc<Self>, name: &str) {
+        if self.active(name).is_none() {
+            self.output.alert(&format!("{name} is not running"));
+            return;
+        }
+        for dependent in self.dependent(name).into_iter().rev() {
+            self.output.line(&format!("{dependent} is stopping because it depends on {name}"));
+            self.stop_one(&dependent);
+        }
+        self.stop_one(name);
+    }
+
+    /// Les ressources en marche qui dépendent de `name`, de près ou de loin, dans l'ordre de démarrage.
+    fn dependent(&self, name: &str) -> Vec<String> {
+        let active_resources = self.active_resources();
+        let mut sockets: Vec<String> = vec![name.to_owned()];
+        let mut change = true;
+        while change {
+            change = false;
+            for r in &active_resources {
+                if !sockets.iter().any(|p| **p == *r.name) && r.manifest.dependencies.iter().any(|d| sockets.contains(d)) {
+                    sockets.push(r.name.to_string());
+                    change = true;
+                }
+            }
+        }
+        active_resources.iter().map(|r| r.name.to_string()).filter(|n| n != name && sockets.contains(n)).collect()
+    }
+
+    /// Arrête une ressource, sans regarder qui dépend d'elle.
+    pub(crate) fn stop_one(self: &Rc<Self>, name: &str) {
+        let Some(res) = self.active(name) else { return };
+        let side = if self.server() { "onServerResourceStop" } else { "onClientResourceStop" };
+        self.trigger("onResourceStop", &[name.into()], Source::Locale);
+        self.trigger(side, &[name.into()], Source::Locale);
+        res.state.set(State::Stopped);
+        if !self.server()
+            && res.manifest.metadata("ui_page", 0).is_some()
+            && let Some(host) = &self.host
+        {
+            host.page_close(name);
+        }
+        if let Some(s) = res.tracked.get() {
+            s.close();
+        }
+        if let Some(s) = &self.watch {
+            s.forget(res.number);
+        }
+        self.active_resources.borrow_mut().retain(|r| r.number != res.number);
+        self.per_name.borrow_mut().remove(name);
+        self.change();
+        {
+            let mut subscribers = self.subscribers.borrow_mut();
+            for list in subscribers.values_mut() {
+                list.retain(|r| r.number != res.number);
+            }
+            subscribers.retain(|_, list| !list.is_empty());
+        }
+        let commands: Vec<Command> = {
+            let mut c = self.commands.borrow_mut();
+            let names: Vec<String> =
+                c.iter().filter(|(_, v)| v.resource.number == res.number).map(|(k, _)| k.clone()).collect();
+            names.iter().filter_map(|n| c.remove(n)).collect()
+        };
+        drop(commands);
+        self.shortcuts.borrow_mut().retain(|(number, _, _)| *number != res.number);
+        let references: Vec<Reference> = {
+            let mut registry = self.references.borrow_mut();
+            let numbers: Vec<u64> =
+                registry.table.iter().filter(|(_, r)| r.resource.number == res.number).map(|(n, _)| *n).collect();
+            numbers.iter().filter_map(|n| registry.table.remove(n)).collect()
+        };
+        drop(references);
+        // Ceux qui attendaient un résultat de cette ressource reçoivent une erreur plutôt que d'attendre toujours.
+        let mut threads: Vec<ScriptThread> = res.threads.borrow_mut().drain(..).collect();
+        threads.extend(res.parked.borrow_mut().drain().map(|(_, f)| f));
+        for thread in threads {
+            if let Some(sequence) = thread.sequence {
+                self.deliver(&res, &thread.what, sequence, Err(format!("resource {name} has stopped")));
+            }
+        }
+        tracing::info!("lua : {} arrêtée", res.label);
+        self.graveyard.borrow_mut().push(res);
+        self.work.set(true);
+        if self.server() {
+            self.send(Target::All, Message::Resource { name: name.to_owned(), start: false });
+        }
+    }
+
+    /// Redémarre une ressource ; celles qui dépendent d'elle sont arrêtées avec elle et redémarrées après.
+    pub(crate) fn restart(self: &Rc<Self>, name: &str) {
+        let dependent = self.dependent(name);
+        if self.active(name).is_some() {
+            self.stop(name);
+        }
+        for n in std::iter::once(name.to_owned()).chain(dependent) {
+            if self.active(&n).is_none()
+                && let Err(e) = self.start(&n)
+            {
+                self.output.alert(&e);
+            }
+        }
+    }
+
+    /// Arrête toutes les ressources, la dernière démarrée d'abord.
+    pub(crate) fn all_stop(self: &Rc<Self>) {
+        for res in self.active_resources().into_iter().rev() {
+            self.stop_one(&res.name);
+        }
+        self.cleanup(self.clock.micros());
+        // Les valeurs gardées (`SetResourceKvp`) s'écrivent en fond : tout est sur le disque
+        // avant la fin.
+        if let Err(e) = self.kvp.clear_all() {
+            self.output.alert(&format!("resource values (KVP) not saved: {e}"));
+        }
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Le transport.
+
+    pub(crate) fn connected(&self) -> bool {
+        self.transport.borrow().is_some()
+    }
+
+    pub(crate) fn send(&self, target: Target, message: Message) {
+        let result = match &mut *self.transport.borrow_mut() {
+            Some(t) => t.send(target.clone(), message),
+            None => return,
+        };
+        if let Err(e) = result {
+            self.rare_alert(&format!("envoi:{target:?}"), || format!("message not sent: {e}"));
+        }
+    }
+
+    /// Envoie un événement réseau, s'il tient dans la taille permise.
+    pub(crate) fn send_event(&self, res: &Resource, target: Target, name: &str, arguments: &[ScriptValue]) {
+        if !self.connected() {
+            self.rare_alert(&format!("seul:{name}"), || {
+                format!("{} event '{name}' dropped: no remote endpoint is connected", res.label)
+            });
+            return;
+        }
+        let payload = match crate::msgpack::encoder_arguments(arguments) {
+            Ok(c) => c,
+            Err(e) => {
+                self.output.alert(&format!("{} event '{name}' not sent: {e}", res.label));
+                return;
+            }
+        };
+        let weight = name.len() + payload.len();
+        if weight > self.settings.max_event {
+            self.rare_alert(&format!("gros:{name}"), || {
+                format!(
+                    "{} event '{name}' not sent: {weight} bytes, maximum {}",
+                    res.label, self.settings.max_event
+                )
+            });
+            return;
+        }
+        let target = if target == Target::All && self.server() {
+            Target::Group(self.players_numbers())
+        } else { target };
+        self.send(target, Message::Event { name: name.into(), payload: payload.into() });
+    }
+
+    /// Traite les messages arrivés. Rend leur nombre. Côté serveur, rend la main au-delà de [`RECEPTION_MAX_US`]
+    /// ([`Engine::interrupted_reception`] le dit).
+    pub(crate) fn receive_messages(self: &Rc<Self>) -> usize {
+        let mut n = 0;
+        let start = self.clock.micros();
+        self.interrupted_reception.set(false);
+        loop {
+            if self.server() && n % 8 == 7 && self.clock.micros().saturating_sub(start) >= RECEPTION_MAX_US {
+                self.interrupted_reception.set(true);
+                break;
+            }
+            // Le catalogue donné avant un message passe avant lui : la ressource qui suit démarre sur les nouveaux
+            // fichiers. De même, le retour d'un joueur passe avant ce qu'il a envoyé pendant la coupure.
+            let (catalog, resume, received) = match &mut *self.transport.borrow_mut() {
+                Some(t) => {
+                    let catalog = t.catalog();
+                    match t.resume() {
+                        Some(resume) => (catalog, Some(resume), None),
+                        None => (catalog, None, t.receive()),
+                    }
+                }
+                None => (None, None, None),
+            };
+            if let Some(catalog) = catalog {
+                self.change_catalog(catalog);
+            }
+            if let Some((player, outage)) = resume {
+                self.player_resume(player, outage);
+                continue;
+            }
+            let Some((origin, message)) = received else { break };
+            n += 1;
+            match origin {
+                Origin::Server if !self.server() => self.server_message(message),
+                Origin::Player(player) if self.server() => self.player_message(player, message),
+                other => self.rare_alert("origine", || {
+                    format!("ignoring message from {other:?}: unexpected on this side")
+                }),
+            }
+        }
+        n
+    }
+
+    /// La dernière réception a rendu la main avant d'avoir tout lu : la suite est à reprendre sans attendre.
+    pub(crate) fn interrupted_reception(&self) -> bool {
+        self.interrupted_reception.get()
+    }
+
+    /// Un événement arrivé par le transport : décodé, puis remis aux ressources qui l'ont déclaré.
+    fn received_event(self: &Rc<Self>, name: &str, payload: &[u8], from: u32) {
+        if name.len() + payload.len() > self.settings.max_event {
+            let weight = name.len() + payload.len();
+            self.refuse_event(name, from, &format!("{weight} bytes, maximum {}", self.settings.max_event));
+            return;
+        }
+        self.distribute(name, Arguments::MessagePack(payload), Source::Network(from));
+    }
+
+    fn server_message(self: &Rc<Self>, message: Message) {
+        match message {
+            Message::Welcome { id } => {
+                self.server_id.set(id);
+                tracing::info!("lua : admis par le serveur, joueur {id}");
+            }
+            Message::Session { number } if self.server_id.get() != 0 => {
+                self.estimation.replace(Some(crate::time::Client::new(number)));
+                self.server_clock.clear();
+                self.probe_next.set(0);
+                self.probe_if_of();
+            }
+            Message::Response { probe, t1, mark } => {
+                if let Some(e) = self.estimation.borrow_mut().as_mut() {
+                    e.receive(probe,t1,mark,self.clock.micros());
+                }
+            }
+            Message::Kick { reason } => {
+                self.estimation.replace(None);
+                self.server_clock.clear();
+                self.output.alert(&format!("kicked by the server: {reason}"));
+                self.server_id.set(0);
+                for res in self.active_resources().into_iter().rev() {
+                    self.stop_one(&res.name);
+                }
+            }
+            Message::Event { name, payload } if &*name == CONSOLE_EVENT => self.write_server(&payload),
+            Message::Event { name, payload } => self.received_event(&name, &payload, SERVER_SOURCE),
+            Message::Convar { name, value } => {
+                self.convars.borrow_mut().insert(name, Convar { value, replicated: true });
+            }
+            Message::State { key, payload } => match crate::msgpack::decode(&payload) {
+                Ok(ScriptValue::Nil) => {
+                    self.global_state.borrow_mut().remove(key.as_ref());
+                }
+                Ok(value) => {
+                    self.global_state.borrow_mut().insert(key.to_string(), Global { value, key, payload });
+                }
+                Err(e) => self.rare_alert("etat", || format!("cannot decode global state '{key}': {e}")),
+            },
+            Message::Resource { name, start: true } => {
+                if let Err(e) = self.start_one(&name) {
+                    self.output.alert(&e);
+                }
+            }
+            Message::Resource { name, start: false } => self.stop_one(&name),
+            // Les messages d'entité vont au jeu, jamais aux scripts.
+            Message::Entity { payload } => {
+                if let Some(host) = &self.host {
+                    host.entity(&payload);
+                }
+            }
+            other => self.rare_alert("message", || format!("unexpected message from the server: {other:?}")),
+        }
+    }
+
+    /// Une ligne que le serveur écrit à notre console F8 ([`CONSOLE_EVENT`] : un refus,
+    /// une commande inconnue). Le texte vient d'un autre programme : borné, sans caractère de contrôle.
+    fn write_server(&self, payload: &[u8]) {
+        if payload.len() > self.settings.max_event {
+            return;
+        }
+        let arguments = crate::msgpack::decode_arguments(payload).unwrap_or_default();
+        if let Some(text) = arguments.first().and_then(ScriptValue::as_text) {
+            let text: String = text.chars().filter(|c| !c.is_control()).take(512).collect();
+            self.output.alert(&format!("server: {text}"));
+        }
+    }
+
+    /// Se présente au serveur (une fois le transport posé).
+    pub(crate) fn introduce(&self) {
+        let name = self.local_player.as_ref().map_or_else(|| "Player".to_owned(), |j| j.name.clone());
+        self.send(Target::Server, Message::Arrival { name, identifiers: vec!["license:solo".to_owned()] });
+    }
+
+    fn player_message(self: &Rc<Self>, player: u32, message: Message) {
+        match message {
+            Message::Probe(probe) if self.players.borrow().contains_key(&player) => {
+                let t1 = self.us_session();
+                let response = self.ticks.borrow().as_ref()
+                    .filter(|s| probe.session == s.session)
+                    .map(|s| Message::Response { probe, t1, mark: s.mark(self.us_session()) });
+                if let Some(m) = response { self.send(Target::Player(player),m); }
+            }
+            Message::Arrival { name, identifiers } => self.arrival(player, name, identifiers),
+            Message::Departure { reason } => self.departure(player, &reason),
+            Message::Event { name, payload } => {
+                let admitted = self.admit(player, name.len() + payload.len());
+                match admitted {
+                    Ok(()) => self.received_event(&name, &payload, player),
+                    Err(reason) => self.refuse_event(&name, player, reason),
+                }
+            }
+            // Le modèle de son personnage, compté au débit du joueur comme un événement.
+            Message::Entity { payload } => match self.admit(player, payload.len()) {
+                Ok(()) => {
+                    if let Some(s) = self.sync() {
+                        s.player_message(player, &payload);
+                    }
+                }
+                Err(reason) => self.rare_alert(&format!("entity:{player}"), || {
+                    format!("entity message from player {player} rejected: {reason}")
+                }),
+            },
+            Message::Command { text } => {
+                if !self.players.borrow().contains_key(&player) {
+                    self.rare_alert(&format!("inconnu:{player}"), || {
+                        format!("command from player {player} rejected: player has not joined")
+                    });
+                } else if !self.command(&text, player) {
+                    self.player_unknown_command(player, &text);
+                }
+            }
+            other => self.rare_alert("message", || format!("unexpected message from player {player}: {other:?}")),
+        }
+    }
+
+    /// Compte un événement de `weight` octets au débit du joueur.
+    fn admit(&self, player: u32, weight: usize) -> Result<(), &'static str> {
+        let t = self.clock.micros();
+        let mut players = self.players.borrow_mut();
+        let Some(j) = players.get_mut(&player) else { return Err("this player has not joined") };
+        let r = &self.settings;
+        let seconds = t.saturating_sub(j.time) as f64 / 1_000_000.0;
+        j.time = t;
+        j.tokens = (j.tokens + seconds * r.events_per_second).min(r.events_burst);
+        j.bytes = (j.bytes + seconds * r.bytes_per_second).min(r.bytes_burst);
+        if t >= j.end_credit {
+            j.tokens_credit = 0.0;
+            j.credit_bytes = 0.0;
+        }
+        if j.tokens + j.tokens_credit < 1.0 {
+            return Err("too many events at once (rate limit exceeded)");
+        }
+        if j.bytes + j.credit_bytes < weight as f64 {
+            return Err("too many bytes at once (rate limit exceeded)");
+        }
+        take(&mut j.tokens, &mut j.tokens_credit, 1.0);
+        take(&mut j.bytes, &mut j.credit_bytes, weight as f64);
+        Ok(())
+    }
+
+    /// Le joueur revient d'une coupure de `outage` : sa réserve reçoit ce qu'il aurait pu envoyer pendant ce temps
+    /// ([`OUTAGE_CREDITED_MAX`] au plus), pour [`US_RESUME_CREDIT`]. Le débit moyen permis ne change pas.
+    fn player_resume(&self, player: u32, outage: std::time::Duration) {
+        let r = &self.settings;
+        let seconds = outage.min(OUTAGE_CREDITED_MAX).as_secs_f64();
+        let mut players = self.players.borrow_mut();
+        let Some(j) = players.get_mut(&player) else { return };
+        j.tokens_credit = seconds * r.events_per_second;
+        j.credit_bytes = seconds * r.bytes_per_second;
+        j.end_credit = self.clock.micros().saturating_add(US_RESUME_CREDIT);
+        tracing::debug!("lua : le joueur {player} revient d'une coupure de {seconds:.1} s");
+        drop(players);
+        // Les entités de sa zone lui sont renvoyées.
+        if let Some(s) = self.sync() {
+            s.resume(player);
+        }
+    }
+
+    fn arrival(self: &Rc<Self>, player: u32, name: String, identifiers: Vec<String>) {
+        let name: String = name.chars().filter(|c| !c.is_control()).take(64).collect();
+        let r = &self.settings;
+        if self.players.borrow().contains_key(&player) { return; }
+        // Un joueur banni n'entre pas : il lit la raison, sans que rien ne se déclenche chez les ressources.
+        if self.server() {
+            let refused = self.bans.borrow().find(&identifiers, crate::bans::now()).map(|b| (b.number, b.message()));
+            if let Some((number, message)) = refused {
+                tracing::info!("lua : le joueur {player} ({name}) est refusé : banni (ban #{number})");
+                self.send(Target::Player(player), Message::Kick { reason: message });
+                return;
+            }
+        }
+        let incarnation = self.number();
+        let record = Player {
+            incarnation,
+            name: if name.is_empty() { format!("Player {player}") } else { name },
+            identifiers: identifiers.into_iter().take(16).collect(),
+            tokens: r.events_burst,
+            bytes: r.bytes_burst,
+            time: self.clock.micros(),
+            tokens_credit: 0.0,
+            credit_bytes: 0.0,
+            end_credit: 0,
+        };
+        // Son identifiant Macca vérifié dans la ligne d'arrivée.
+        let macca = record.identifiers.iter().find(|i| i.starts_with("macca:")).map_or("sans identifiant Macca", |i| i.as_str());
+        tracing::info!("lua : le joueur {player} arrive ({} ; {macca})", record.name);
+        self.players.borrow_mut().insert(player, record);
+        self.numbers.replace(None);
+        self.groups.borrow_mut().enter(crate::world::Player(player,incarnation),0);
+        self.send(Target::Player(player), Message::Welcome { id: player });
+        if let Some(s) = self.ticks.borrow().as_ref() {
+            self.send(Target::Player(player), Message::Session { number: s.session });
+        }
+        // Son personnage naît avant tout script, `GetPlayerPed` le rend dès `playerJoining`.
+        if let Some(s) = self.sync()
+            && let Some(payload) = s.arrival(player, 0)
+        {
+            self.send(Target::Player(player), Message::Entity { payload });
+        }
+        let replicated: Vec<(String, String)> = {
+            let convars = self.convars.borrow();
+            convars.iter().filter(|(_, c)| c.replicated).map(|(n, c)| (n.clone(), c.value.clone())).collect()
+        };
+        for (name, value) in replicated {
+            self.send(Target::Player(player), Message::Convar { name, value });
+        }
+        // (La forme envoyée de chaque clé est gardée : rien n'est recodé à chaque arrivée.)
+        let state: Vec<(Arc<str>, Arc<[u8]>)> =
+            self.global_state.borrow().values().map(|g| (g.key.clone(), g.payload.clone())).collect();
+        for (key, payload) in state {
+            self.send(Target::Player(player), Message::State { key, payload });
+        }
+        for res in self.active_resources() {
+            if res.state.get() == State::Running {
+                self.send(Target::Player(player), Message::Resource { name: res.name.to_string(), start: true });
+            }
+        }
+        self.trigger("playerJoining", &[player.to_string().into()], Source::Player(player));
+    }
+
+    fn departure(self: &Rc<Self>, player: u32, reason: &str) {
+        if !self.players.borrow().contains_key(&player) {
+            return;
+        }
+        self.trigger("playerDropped", &[reason.into()], Source::Player(player));
+        self.numbers.replace(None);
+        if let Some(j) = self.players.borrow_mut().remove(&player) {
+            self.groups.borrow_mut().leave(crate::world::Player(player,j.incarnation));
+        }
+        // Son personnage part après `playerDropped`, qui peut encore le lire.
+        if let Some(s) = self.sync() {
+            s.departure(player);
+        }
+        tracing::info!("lua : le joueur {player} est parti ({reason})");
+    }
+
+    /// Renvoie un joueur (`DropPlayer`).
+    pub(crate) fn kick(self: &Rc<Self>, player: u32, reason: &str) -> bool {
+        if !self.players.borrow().contains_key(&player) {
+            return false;
+        }
+        self.send(Target::Player(player), Message::Kick { reason: reason.to_owned() });
+        self.departure(player, reason);
+        true
+    }
+
+    pub(crate) fn player(&self, number: u32) -> Option<Player> {
+        self.players.borrow().get(&number).cloned()
+    }
+
+    fn connection(&self, id: u32) -> Option<crate::world::Player> {
+        self.players.borrow().get(&id).map(|j| crate::world::Player(id,j.incarnation))
+    }
+
+    pub(crate) fn checked_position(&self, id: u32, p: crate::world::Position) -> bool {
+        self.connection(id).is_some_and(|j| self.groups.borrow_mut().placer(j,p))
+    }
+
+    /// Les numéros des joueurs admis, dans l'ordre (une liste partagée : la copier ne coûte rien).
+    pub(crate) fn players_numbers(&self) -> Arc<[u32]> {
+        if let Some(n) = &*self.numbers.borrow() {
+            return n.clone();
+        }
+        let n: Arc<[u32]> = self.players.borrow().keys().copied().collect();
+        self.numbers.replace(Some(n.clone()));
+        n
+    }
+
+    // -----------------------------------------------------------------------------------------------------------
+    // Le tick.
+
+    /// Un tour : les messages arrivés, puis les fils dus, puis le ménage. Ne coûte presque rien quand rien n'est dû.
+    /// Rend l'heure du tick.
+    pub(crate) fn tick(self: &Rc<Self>) -> u64 {
+        self.tick_number.set(self.tick_number.get() + 1);
+        self.receive_messages();
+        if !self.server() && self.server_id.get() != 0 {
+            self.probe_if_of();
+            self.publish_clock();
+        }
+        let now = self.clock.micros();
+        if now >= self.wake_next.get() {
+            self.advance_threads(now);
+        }
+        if self.work.replace(false) {
+            self.cleanup(now);
+        }
+        // Le nettoyage de la mémoire piloté, dans son budget, hors de tout script.
+        if self.pilot.pending() && self.stack.borrow().is_empty() {
+            self.pilot.image(self.tick_number.get(), self.budget_gc);
+        }
+        now
+    }
+
+    /// Dans combien de microsecondes le prochain fil est dû (`None` : aucun fil n'attend une heure).
+    pub(crate) fn deadline_next(&self) -> Option<u64> {
+        let p = self.wake_next.get();
+        (p != u64::MAX).then(|| p.saturating_sub(self.clock.micros()))
+    }
+
+    /// Après du travail : le temps de chaque ressource est noté, les budgets vérifiés, les références lâchées
+    /// décomptées, les états Lua des ressources arrêtées détruits.
+    fn cleanup(&self, now: u64) {
+        let tick = self.tick_number.get();
+        for res in self.active_resources.borrow().iter() {
+            let micros = res.micros_tick.replace(0);
+            if micros == 0 {
+                continue;
+            }
+            res.measure.borrow_mut().note(tick, micros);
+            if let Some(s) = res.tracked.get() {
+                self.pilot.observer(s, tick, res.lua.used_memory());
+            }
+            if self.budget != 0 && micros > self.budget {
+                let (last, silenced) = res.budget_alert.get();
+                if last != 0 && now.saturating_sub(last) < 5_000_000 {
+                    res.budget_alert.set((last, silenced + 1));
+                } else {
+                    res.budget_alert.set((now.max(1), 0));
+                    let also = match silenced {
+                        0 => String::new(),
+                        n => format!(" ({n} more overruns since the last warning)"),
+                    };
+                    self.output.alert(&format!(
+                        "{} took {:.2} ms in one tick (budget: {:.2} ms){also}",
+                        res.label,
+                        micros as f64 / 1000.0,
+                        self.budget as f64 / 1000.0
+                    ));
+                }
+            }
+        }
+        let released = std::mem::take(&mut *self.to_free.borrow_mut());
+        if !released.is_empty() {
+            let removed: Vec<Reference> = {
+                let mut registry = self.references.borrow_mut();
+                released
+                    .into_iter()
+                    .filter_map(|n| {
+                        let r = registry.table.get_mut(&n)?;
+                        r.carriers = r.carriers.saturating_sub(1);
+                        if r.carriers == 0 { registry.table.remove(&n) } else { None }
+                    })
+                    .collect()
+            };
+            drop(removed);
+        }
+        self.sweep_references();
+        if self.stack.borrow().is_empty() {
+            let dead = std::mem::take(&mut *self.graveyard.borrow_mut());
+            drop(dead);
+        }
+    }
+
+    /// Ce que le relevé nomme a changé (une ressource, une commande).
+    fn change(&self) {
+        self.generation.set(self.generation.get() + 1);
+    }
+
+    /// Le numéro des changements de ce que le relevé nomme.
+    pub(crate) fn generation(&self) -> u64 {
+        self.generation.get()
+    }
+
+    /// L'état de chaque ressource en marche, pour `resmon`, `resources` et le menu admin.
+    /// Les joueurs, pour les points d'accès publics du serveur (`/players.json`).
+    pub(crate) fn players_snapshot(&self) -> Vec<crate::client::PublicPlayer> {
+        let players = self.players.borrow();
+        players
+            .iter()
+            .map(|(&id, p)| crate::client::PublicPlayer { id, name: p.name.clone(), identifiers: p.identifiers.clone() })
+            .collect()
+    }
+
+    pub(crate) fn snapshot(&self) -> Vec<ResmonLine> {
+        let tick = self.tick_number.get();
+        self.active_resources
+            .borrow()
+            .iter()
+            .map(|res| {
+                let measure = res.measure.borrow();
+                let (us_mean, max_us) = measure.read(tick);
+                ResmonLine {
+                    resource: res.name.to_string(),
+                    server: self.server(),
+                    us_mean,
+                    max_us,
+                    total_us: measure.total_micros,
+                    memory: res.lua.used_memory() as u64,
+                    us_cleanup: res.tracked.get().map_or(0, |s| s.micros.get()),
+                    threads: (res.threads.borrow().len() + res.parked.borrow().len()) as u32,
+                    handlers: res.handlers.borrow().values().map(|g| g.list.len() as u32).sum(),
+                }
+            })
+            .collect()
+    }
+
+    /// Le nombre de références de fonction vivantes (essais).
+    #[cfg(test)]
+    pub(crate) fn references_count(&self) -> usize {
+        self.references.borrow().table.len()
+    }
+}

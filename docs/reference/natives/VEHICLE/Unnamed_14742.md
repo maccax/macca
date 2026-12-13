@@ -1,0 +1,25 @@
+---
+name: Unnamed_14742
+kind: native
+category: VEHICLE
+status: experimental
+confidence: probable
+---
+
+# Unnamed_14742
+
+Tests a vehicle component before querying the vehicle state. An unresolved vehicle yields false.
+
+```lua
+Unnamed_14742(vehicle: Vehicle): boolean
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Vehicle whose component is accessed.
+
+## Returns
+
+True when the documented test succeeds, otherwise false.
+
+Nobody knows its real name yet: `Unnamed_14742` is a placeholder. An idea? Open an issue.

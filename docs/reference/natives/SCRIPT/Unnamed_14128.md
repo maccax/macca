@@ -1,0 +1,26 @@
+---
+name: Unnamed_14128
+kind: native
+category: SCRIPT
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14128
+
+Finds an entry by its 32-bit key and updates the matching record.
+
+```lua
+Unnamed_14128(entryId: integer, selector: integer): void
+```
+
+## Parameters
+
+- `entryId` (integer): Identifier of the entry to release.
+- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14128` is a placeholder. An idea? Open an issue.

@@ -1,0 +1,29 @@
+---
+name: Unnamed_14486
+kind: native
+category: ENTITY
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14486
+
+Resolves a dynamic entity, conditionally sets a component flag and returns a status. The query can change state.
+
+```lua
+Unnamed_14486(entity: Entity): boolean
+```
+
+## Parameters
+
+- `entity` (Entity): Handle of the target entity.
+
+## Returns
+
+Boolean. Resolves a dynamic entity, conditionally sets a component flag and returns a status.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_14486` is a placeholder. An idea? Open an issue.

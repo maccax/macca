@@ -1,0 +1,63 @@
+# The server: its own workspace, so that its dependencies never touch the game side.
+[workspace]
+members = [
+    "crates/macca-bench", "crates/macca-content", "crates/macca-e2e", "crates/macca-world", "crates/macca-net",
+    "crates/macca-network",
+]
+
+[package]
+name = "macca-server"
+# La version du programme serveur : à part de celle du jeu, montée par sa propre distribution.
+version = "0.0.6"
+edition = "2024"
+rust-version = "1.89"
+license-file = "../LICENSE.md"
+publish = false
+
+[[bin]]
+name = "macca-server"
+path = "src/main.rs"
+
+[dependencies]
+# Le côté serveur des ressources, repris tel quel (le même que dans le jeu).
+macca-resources = { path = "../crates/macca-resources" }
+# Les langues de nos textes (locales/*.json), comme le lanceur.
+macca-locales = { path = "../crates/macca-locales" }
+# Le réseau (QUIC) et la clé d'identité du serveur (créée par l'envoi du code si elle manque).
+macca-network = { path = "crates/macca-network" }
+macca-content = { path = "crates/macca-content" }
+# Macca Games (10/12/2026) : la synchronisation des entités et le format figé des poses ; rien de nouveau à télécharger.
+macca-world = { path = "crates/macca-world" }
+macca-sync = { path = "../crates/macca-sync" }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+# Les points d'accès publics (`/info.json`, `/players.json`) : déjà au verrou, par les ressources.
+serde_json = "1.0.154"
+# L'heure locale du journal et des noms de fichiers.
+chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+
+# Ctrl+C et la fermeture de la fenêtre de la console : un arrêt propre.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Console"] }
+
+[profile.release]
+debug = "line-tables-only"
+
+[lints]
+workspace = true
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+type_complexity = "allow"
+needless_range_loop = "allow"
+chunks_exact_to_as_chunks = "allow"
+sliced_string_as_bytes = "allow"
+collapsible_match = "allow"
+manual_clamp = "allow"
+implicit_saturating_sub = "allow"
+min_max = "allow"
+undocumented_unsafe_blocks = "allow"

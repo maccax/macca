@@ -1,0 +1,32 @@
+---
+name: Unnamed_14178
+kind: native
+category: ENTITY
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14178
+
+Fills a writable record with an entity reference, profile fields and elapsed whole minutes between two calendar timestamps. Returns true when the data is available.
+
+```lua
+Unnamed_14178(entity: Entity, record: in/out pointer): boolean
+```
+
+## Parameters
+
+- `entity` (Entity): Handle of the target entity.
+- `record` (in/out pointer): Mutable storage in position 2. Its exact role is unresolved.
+
+## Returns
+
+Boolean. Returns true when the data is available.
+
+## Notes
+
+Experimental client call. The current Lua binding cannot represent the complete call.
+
+See also: GetEntityModel, GetEntityMaxHealth
+
+Nobody knows its real name yet: `Unnamed_14178` is a placeholder. An idea? Open an issue.

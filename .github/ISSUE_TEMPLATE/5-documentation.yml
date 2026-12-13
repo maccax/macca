@@ -1,0 +1,16 @@
+name: Documentation
+description: A page is wrong, missing or hard to understand
+labels: [documentation, triage]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      placeholder: docs/scripting/lua-api.md
+    validations: { required: true }
+  - type: textarea
+    id: change
+    attributes:
+      label: What should change
+      description: A small fix? Send a pull request directly.
+    validations: { required: true }

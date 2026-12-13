@@ -1,0 +1,37 @@
+# Built files and downloads: made again on each PC.
+target/
+/sdk/
+node_modules/
+*.pdb
+
+# What a server writes when it runs.
+*.log
+secrets.cfg
+/data/
+/server/data/
+macca-report*.txt
+
+# Keys and passwords.
+*.key
+*.pem
+*.env
+
+# Programs and files of a game never belong here.
+*.dll
+*.exe
+*.lib
+*.rpf
+*.ytd
+*.yft
+*.ydr
+*.ydd
+*.ymap
+*.ytyp
+*.ybn
+*.awc
+*.bik
+
+# Editors.
+.vs/
+.vscode/
+.idea/

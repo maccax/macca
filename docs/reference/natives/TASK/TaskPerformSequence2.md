@@ -1,0 +1,30 @@
+---
+name: TaskPerformSequence2
+kind: native
+category: TASK
+status: experimental
+confidence: strong
+---
+
+# TaskPerformSequence2
+
+Requests playback of a selected portion of a recorded sequence.
+
+```lua
+TaskPerformSequence2(ped: Ped, sequenceId: integer, startFraction: number, endFraction: number): void
+```
+
+## Parameters
+
+- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
+- `sequenceId` (integer): ID of a sequence recorded by the script. Use its returned ID.
+- `startFraction` (number): First fractional playback setting. The exact mapping to sequence time is unconfirmed. Observed values include 0.1, 0.2, 0.7, 0.8.
+- `endFraction` (number): Second fractional playback setting. The exact mapping to sequence time is unconfirmed. Observed values include 0.11, 0.21, 0.71, 0.81.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Requires the owning script VM and access to VM calls. Use a sequence owned by the current script. Pairs such as 0.10 and 0.11 occur. Their exact playback interpretation is unconfirmed.

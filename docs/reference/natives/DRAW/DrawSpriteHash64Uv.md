@@ -1,0 +1,43 @@
+---
+name: DrawSpriteHash64Uv
+kind: native
+category: DRAW
+status: experimental
+confidence: strong
+---
+
+# DrawSpriteHash64Uv
+
+Draws a texture region using 64-bit texture and dictionary identifiers.
+
+```lua
+DrawSpriteHash64Uv(textureHash: int64, txdHash: int64, x: number, y: number, width: number, height: number, heading: number, red: integer, green: integer, blue: integer, alphaByte: integer, u1: number, v1: number, u2: number, v2: number): void
+```
+
+## Parameters
+
+- `textureHash` (int64): Identifier of the texture within its dictionary. Preserve the declared bit width.
+- `txdHash` (int64): 64-bit texture dictionary identifier. Preserve all bits when supplying it.
+- `x` (number): Horizontal centre in target-relative coordinates, conventionally 0–1 from left to right.
+- `y` (number): Vertical centre in target-relative coordinates, conventionally 0–1 from top to bottom.
+- `width` (number): Horizontal size in target-relative units. A value of 1 spans the target width.
+- `height` (number): Vertical size in target-relative units. A value of 1 spans the target height.
+- `heading` (number): In-plane rotation angle in degrees.
+- `red` (integer): Red intensity in byte units, 0–255.
+- `green` (integer): Green intensity in byte units, 0–255.
+- `blue` (integer): Blue intensity in byte units, 0–255.
+- `alphaByte` (integer): Opacity in byte units, 0 transparent and 255 opaque.
+- `u1` (number): Horizontal texture coordinate at the first corner, normally 0–1.
+- `v1` (number): Vertical texture coordinate at the first corner, normally 0–1.
+- `u2` (number): Horizontal texture coordinate at the opposite corner, normally 0–1.
+- `v2` (number): Vertical texture coordinate at the opposite corner, normally 0–1.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Use an exactly representable numeric value for each 64-bit identifier. Repeat on every frame while the effect is required.
+
+See also: DrawRectRt, DrawSpriteUv, SetTextRenderId, DrawSpriteAlphaModeUv

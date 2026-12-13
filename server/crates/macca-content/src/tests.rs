@@ -1,0 +1,582 @@
+//! Les essais de bout en bout, en mémoire, sans réseau : le serveur prépare, les octets passent, la réserve du joueur
+//! les garde chiffrés, la couche des ressources du joueur démarre ses ressources depuis la mémoire.
+
+use std::path::{Path, PathBuf};
+use std::sync::mpsc::channel;
+use std::sync::{Arc, Mutex};
+
+use macca_resources::client::{self, Client, Snapshot};
+use macca_resources::clock::Clock;
+use macca_resources::host::{PageCall, FakeHost};
+use macca_resources::natives::TableNatives;
+use macca_resources::scriptings::{Catalog, Configuration};
+use macca_resources::server::{self, Server};
+use macca_resources::output::Output;
+use macca_resources::{Settings, transport};
+
+use crate::*;
+
+fn write(root: &Path, path: &str, text: &str) {
+    let p = root.join(path);
+    std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+    std::fs::write(p, text).unwrap();
+}
+
+/// Ce qui ne doit jamais arriver chez le joueur en clair : le code des scripts serveur, et rien de lisible du reste.
+const SERVER_SECRETS: [&str; 3] = ["SECRET-LIB-SERVEUR", "SECRET-SERVEUR-A", "SECRET-RACINE"];
+const READABLE: [&str; 6] = ["Config", "pain", "<html", "Lib =", "print(", "fx_version"];
+
+const CLIENT_A: &str = "print('client', Config.Nom, Lib.cote)\n\
+    print(LoadResourceFile(GetCurrentResourceName(), 'data/prix.json'))\n\
+    print(LoadResourceFile(GetCurrentResourceName(), 'server/sv_main.lua'), LoadResourceFile('sp-a', 'sv_racine.lua'))\n";
+
+/// Le dossier d'un serveur : deux ressources, des scripts des deux côtés, des fichiers, une page.
+fn test_server(data: &Path) {
+    write(data, "server.cfg", "ensure sp-lib\nensure sp-a\n");
+    write(data, "resources/[core]/sp-lib/fxmanifest.lua", "fx_version 'cerulean'\nfiles { 'partage.lua' }\nserver_script 'sv.lua'\n");
+    write(data, "resources/[core]/sp-lib/partage.lua", "Lib = { cote = IsDuplicityVersion() and 'serveur' or 'client' }\n");
+    write(data, "resources/[core]/sp-lib/sv.lua", "SecretLib = 'SECRET-LIB-SERVEUR'\nprint('lib serveur')\n");
+    write(
+        data,
+        "resources/[jeu]/sp-a/fxmanifest.lua",
+        "fx_version 'cerulean'\n\
+         shared_scripts { '@sp-lib/partage.lua', 'shared/config.lua' }\n\
+         client_scripts { 'client/*.lua' }\n\
+         server_scripts { 'server/*.lua', 'sv_racine.lua' }\n\
+         files { 'data/*.json', 'html/*', '*.lua' }\n\
+         ui_page 'html/index.html'\n",
+    );
+    write(data, "resources/[jeu]/sp-a/shared/config.lua", "-- La configuration (ce commentaire part à l'allègement).\nConfig = { Nom = 'sp-a' }\n");
+    write(data, "resources/[jeu]/sp-a/client/cl_main.lua", CLIENT_A);
+    write(data, "resources/[jeu]/sp-a/server/sv_main.lua", "local s = 'SECRET-SERVEUR-A'\nprint('serveur', Config.Nom, Lib.cote)\n");
+    write(data, "resources/[jeu]/sp-a/sv_racine.lua", "local s = 'SECRET-RACINE'\nprint('racine')\n");
+    write(data, "resources/[jeu]/sp-a/data/prix.json", "{\"pain\":2}");
+    write(data, "resources/[jeu]/sp-a/html/index.html", "<html><script src=\"app.js\"></script></html>");
+    write(data, "resources/[jeu]/sp-a/html/app.js", "console.log('page')\n");
+}
+
+fn names() -> Vec<String> {
+    vec!["sp-lib".to_owned(), "sp-a".to_owned()]
+}
+
+/// Le joueur se connecte : il vérifie le manifeste, demande ce qui lui manque, le reçoit et le garde. Rend ce qu'il a
+/// téléchargé (en octets) et sa source en mémoire.
+fn connection(reserve: &Reserve, prep: &Preparation, key: &[u8; 32]) -> (u64, Arc<SourceMemory>) {
+    let m = reserve.verify(&prep.manifest, key).unwrap();
+    let missing = reserve.missing(&m);
+    let mut downloaded = 0;
+    for e in &missing.hashes {
+        let bytes = prep.object(e).unwrap().unwrap();
+        downloaded += bytes.len() as u64;
+        reserve.receive(&m, e, &bytes).unwrap();
+    }
+    assert_eq!(downloaded, missing.bytes);
+    assert!(reserve.missing(&m).hashes.is_empty(), "tout est là après réception");
+    let keyring = Keyring::decode(&prep.keyring()).unwrap();
+    (downloaded, Arc::new(reserve.source(m, keyring).unwrap()))
+}
+
+/// Les fichiers de la réserve, et leur contenu.
+fn files_of(folder: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    let mut to_see = vec![folder.to_path_buf()];
+    let mut v = Vec::new();
+    while let Some(d) = to_see.pop() {
+        for e in std::fs::read_dir(&d).into_iter().flatten().flatten() {
+            let p = e.path();
+            if p.is_dir() {
+                to_see.push(p);
+            } else {
+                v.push((p.clone(), std::fs::read(&p).unwrap()));
+            }
+        }
+    }
+    v
+}
+
+/// La couche des ressources : le serveur sur son dossier, le joueur sur sa source en mémoire, reliés en mémoire ;
+/// quelques tours, puis ce qui a été écrit et ce que la page a demandé.
+fn make_run(data: &Path, source: Arc<SourceMemory>) -> (Vec<String>, Vec<PageCall>) {
+    let catalog = Arc::new(Catalog::read(data));
+    let from_client = Arc::new(Catalog::from_memory(source));
+    assert!(from_client.errors.is_empty(), "{:?}", from_client.errors);
+    let (output, lines) = Output::memory();
+    let clock = Clock::manual();
+    let settings = Settings { natives: None, ..Settings::for_data(data) };
+    let natives = Arc::new(TableNatives::empty());
+    let (endpoint, socket) = transport::in_memory();
+    let server = Server::new(server::Setup {
+        settings: settings.clone(),
+        clock: clock.clone(),
+        output: output.clone(),
+        catalog: catalog.clone(),
+        natives: natives.clone(),
+        transport: Box::new(endpoint),
+        snapshot: Arc::new(Mutex::new(Snapshot::default())),
+    });
+    server.apply(&Configuration::read(&catalog));
+    let host = Arc::new(FakeHost::new());
+    let (_orders, received) = channel();
+    let client = Client::new(client::Setup {
+        settings,
+        clock,
+        output,
+        catalog: from_client,
+        natives,
+        host: host.clone(),
+        transport: Some(Box::new(socket.attach())),
+        orders: received,
+        snapshot: Arc::new(Mutex::new(Snapshot::default())),
+        alone: None,
+    });
+    for _ in 0..4 {
+        server.receive();
+        server.tick();
+        client.tick();
+    }
+    client.stop();
+    server.stop();
+    let lines = std::mem::take(&mut *lines.lock().unwrap());
+    (lines, host.pages())
+}
+
+#[test]
+fn complete_round_trip() {
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    test_server(data);
+    let settings = SendSettings { lighten: true, ..SendSettings::default() };
+    let shipping = Shipping::open(data, settings.clone()).unwrap();
+    assert!(shipping.key().created() && data.join("keys/server.key").is_file());
+    let key = shipping.key().public();
+    let catalog = Catalog::read(data);
+    let prep = shipping.prepare(&catalog, &names()).unwrap();
+
+    // Le manifeste : les seuls fichiers du joueur, jamais un script serveur, même pris par `files { '*.lua' }`.
+    let paths: Vec<String> =
+        prep.content.resources.iter().flat_map(|r| r.files.iter().map(move |f| format!("{}/{}", r.name, f.path))).collect();
+    assert_eq!(
+        paths,
+        [
+            "sp-lib/fxmanifest.lua",
+            "sp-lib/partage.lua",
+            "sp-a/fxmanifest.lua",
+            "sp-a/shared/config.lua",
+            "sp-a/client/cl_main.lua",
+            "sp-a/data/prix.json",
+            "sp-a/html/app.js",
+            "sp-a/html/index.html",
+        ]
+    );
+    assert!(prep.report.notes.iter().any(|r| r.contains("sv_racine.lua") && r.contains("script serveur")), "{:?}", prep.report.notes);
+    assert_eq!(prep.object(&Hash::of(b"n'importe quoi")), None, "rien hors du manifeste ne se sert");
+
+    // Première connexion : tout se télécharge.
+    let reserve = Reserve::open(j.path(), Limits::default());
+    let (downloaded, source) = connection(&reserve, &prep, &key);
+    assert_eq!(downloaded, prep.report.objects_bytes);
+    let (lines, pages) = make_run(data, source);
+    for expected in [
+        "[sp-lib/server] lib serveur",
+        "[sp-a/server] serveur\tsp-a\tserveur",
+        "[sp-a/server] racine",
+        "[sp-a] client\tsp-a\tclient",
+        "[sp-a] {\"pain\":2}",
+        "[sp-a] nil\tnil",
+    ] {
+        assert!(lines.iter().any(|l| l == expected), "{expected} manque : {lines:#?}");
+    }
+    assert!(!lines.iter().any(|l| SERVER_SECRETS.iter().any(|s| l.contains(s))), "{lines:#?}");
+    // La page s'ouvre sur la mémoire, ses fichiers se lisent par elle.
+    let Some(PageCall::Open(page)) = pages.first() else { panic!("{pages:?}") };
+    assert!(page.source.in_memory());
+    assert_eq!(page.read("html/app.js").as_deref(), Some(&b"console.log('page')\n"[..]));
+
+    // Rien en clair sur le disque du joueur : ni le code serveur (jamais venu), ni rien de lisible du reste.
+    let guard = files_of(j.path());
+    assert_eq!(guard.len(), 8);
+    for (p, content) in &guard {
+        for mark in SERVER_SECRETS.iter().chain(&READABLE) {
+            assert!(!content.windows(mark.len()).any(|w| w == mark.as_bytes()), "{mark} en clair dans {}", p.display());
+        }
+    }
+
+    // Deuxième connexion, même après un redémarrage du serveur : 0 octet, rien de relu ni de refait.
+    let shipping = Shipping::open(data, settings.clone()).unwrap();
+    assert!(!shipping.key().created());
+    assert_eq!(shipping.key().public(), key, "la même identité");
+    let prep2 = shipping.prepare(&Catalog::read(data), &names()).unwrap();
+    assert_eq!((prep2.report.read_files, prep2.report.facts_objects), (0, 0));
+    let reserve = Reserve::open(j.path(), Limits::default());
+    let (downloaded, _) = connection(&reserve, &prep2, &key);
+    assert_eq!(downloaded, 0);
+
+    // Un fichier modifié : le seul renvoyé, et sa ressource passe à la version suivante.
+    write(data, "resources/[jeu]/sp-a/client/cl_main.lua", &format!("{CLIENT_A}print('modifié')\n"));
+    let prep3 = shipping.prepare(&Catalog::read(data), &names()).unwrap();
+    assert_eq!((prep3.report.read_files, prep3.report.facts_objects), (1, 1));
+    let version = |p: &Preparation, name: &str| p.content.resources.iter().find(|r| r.name == name).unwrap().version;
+    assert_eq!(version(&prep3, "sp-a"), version(&prep, "sp-a") + 1);
+    assert_eq!(version(&prep3, "sp-lib"), version(&prep, "sp-lib"));
+    let m3 = reserve.verify(&prep3.manifest, &key).unwrap();
+    let missing = reserve.missing(&m3);
+    assert_eq!(missing.hashes.len(), 1);
+    assert_eq!(m3.input(&missing.hashes[0]).unwrap().1.path, "client/cl_main.lua");
+    // (Les autres fichiers de sp-a gardent leur objet, donc la clé de leur version : le trousseau porte les deux.)
+    assert_eq!(Keyring::decode(&prep3.keyring()).unwrap().count(), 3);
+    let (downloaded, source) = connection(&reserve, &prep3, &key);
+    assert_eq!(downloaded, missing.bytes);
+    let (lines, _) = make_run(data, source);
+    assert!(lines.iter().any(|l| l == "[sp-a] modifié"), "{lines:#?}");
+    // Le ménage de la réserve : l'ancien objet de cl_main.lua part, le reste suffit au manifeste.
+    assert_eq!(reserve.cleanup(&m3), 1);
+    assert!(reserve.missing(&m3).hashes.is_empty());
+
+    // Le ménage du cache : les objets que plus rien ne cite partent (l'ancien cl_main.lua).
+    assert_eq!(shipping.cleanup(&prep3), 1);
+    let reserve2 = Reserve::open(tempfile::tempdir().unwrap().path(), Limits::default());
+    let m = reserve2.verify(&prep3.manifest, &key).unwrap();
+    assert!(reserve2.missing(&m).hashes.iter().all(|e| prep3.object(e).is_some_and(|o| o.is_ok())));
+}
+
+/// Même si `other` ne le donne pas ; jamais un script serveur, et `other` doit tourner.
+#[test]
+fn script_other_resource_is_joint_office() {
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    write(data, "server.cfg", "ensure sp-lib\nensure sp-a\nensure sp-d\n");
+    write(data, "resources/sp-lib/fxmanifest.lua", "fx_version 'cerulean'\nserver_script 'sv.lua'\n");
+    write(data, "resources/sp-lib/outil.lua", "Outil = 'outil de la lib'\n");
+    write(data, "resources/sp-lib/sv.lua", "local s = 'SECRET-LIB-SERVEUR'\n");
+    write(data, "resources/sp-lib/secret.lua", "local s = 'SECRET-RACINE'\n");
+    // Sp-d prend secret.lua chez sp-lib comme script serveur : il ne doit jamais sortir, même demandé par sp-a.
+    write(data, "resources/sp-d/fxmanifest.lua", "fx_version 'cerulean'\nserver_script '@sp-lib/secret.lua'\n");
+    write(
+        data,
+        "resources/sp-a/fxmanifest.lua",
+        "fx_version 'cerulean'\n\
+         client_scripts { '@sp-lib/outil.lua', '@sp-lib/sv.lua', '@sp-lib/secret.lua', '@sp-c/x.lua', 'cl.lua' }\n",
+    );
+    write(data, "resources/sp-a/cl.lua", "print('client', Outil)\n");
+    write(data, "resources/sp-c/fxmanifest.lua", "fx_version 'cerulean'\nclient_script 'x.lua'\n");
+    write(data, "resources/sp-c/x.lua", "print('sp-c')\n");
+    let shipping = Shipping::open(data, SendSettings::default()).unwrap();
+    let names = ["sp-lib".to_owned(), "sp-a".to_owned(), "sp-d".to_owned()];
+    let prep = shipping.prepare(&Catalog::read(data), &names).unwrap();
+    let paths: Vec<String> =
+        prep.content.resources.iter().flat_map(|r| r.files.iter().map(move |f| format!("{}/{}", r.name, f.path))).collect();
+    assert_eq!(paths, ["sp-lib/fxmanifest.lua", "sp-lib/outil.lua", "sp-a/fxmanifest.lua", "sp-a/cl.lua", "sp-d/fxmanifest.lua"]);
+    let notes = prep.report.notes.join("\n");
+    for expected in [
+        "« @sp-lib/outil.lua » joint d'office aux fichiers de sp-lib",
+        "« @sp-lib/sv.lua » est un script serveur : jamais envoyé",
+        "« @sp-lib/secret.lua » est un script serveur : jamais envoyé",
+        "« @sp-c/x.lua » n'arrive pas aux joueurs : sp-c doit tourner",
+    ] {
+        assert!(notes.contains(expected), "« {expected} » attendue :\n{notes}");
+    }
+    // Le joueur fait tourner le script joint, lu parmi les fichiers reçus de sp-lib.
+    let reserve = Reserve::open(j.path(), Limits::default());
+    let (_, source) = connection(&reserve, &prep, &shipping.key().public());
+    let (lines, _) = make_run(data, source);
+    assert!(lines.iter().any(|l| l == "[sp-a] client\toutil de la lib"), "{lines:#?}");
+    // Aucun objet préparé ne porte le code d'un script serveur.
+    let keyring = Keyring::decode(&prep.keyring()).unwrap();
+    for (p, o) in files_of(&data.join("cache/send/objects")) {
+        let plain = object::open(&o, &keyring, 1 << 20).unwrap();
+        for s in SERVER_SECRETS {
+            assert!(!plain.windows(s.len()).any(|w| w == s.as_bytes()), "{s} dans {}", p.display());
+        }
+    }
+}
+
+#[test]
+fn cache_erased_done_nothing_redownload() {
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    test_server(data);
+    let shipping = Shipping::open(data, SendSettings::default()).unwrap();
+    let key = shipping.key().public();
+    let prep = shipping.prepare(&Catalog::read(data), &names()).unwrap();
+    let reserve = Reserve::open(j.path(), Limits::default());
+    connection(&reserve, &prep, &key);
+    // Les objets du cache effacés (l'index reste) : refaits sous les mêmes clés, ils sont les mêmes.
+    std::fs::remove_dir_all(data.join("cache/send/objects")).unwrap();
+    let prep2 = shipping.prepare(&Catalog::read(data), &names()).unwrap();
+    assert_eq!(prep2.report.facts_objects, 8);
+    let m = reserve.verify(&prep2.manifest, &key).unwrap();
+    assert_eq!(reserve.missing(&m), Missing::default());
+}
+
+/// Un objet inchangé n'est pas relu ; un objet abîmé entre-temps est relu, trouvé abîmé, redemandé et reçu.
+#[test]
+fn reserve_rereads_this_at_change() {
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    test_server(data);
+    let shipping = Shipping::open(data, SendSettings::default()).unwrap();
+    let key = shipping.key().public();
+    let prep = shipping.prepare(&Catalog::read(data), &names()).unwrap();
+    let reserve = Reserve::open(j.path(), Limits::default());
+    connection(&reserve, &prep, &key);
+    let m = reserve.verify(&prep.manifest, &key).unwrap();
+    assert_eq!(reserve.missing(&m), Missing::default());
+    // (La date d'un fichier suit l'horloge du système, au pas de quelques millisecondes.)
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    let target = files_of(j.path()).into_iter().next().unwrap().0;
+    let mut damaged = std::fs::read(&target).unwrap();
+    let last = damaged.len() - 1;
+    damaged[last] ^= 1;
+    std::fs::write(&target, damaged).unwrap();
+    let missing = reserve.missing(&m);
+    assert_eq!(missing.hashes.len(), 1);
+    for e in &missing.hashes {
+        reserve.receive(&m, e, &prep.object(e).unwrap().unwrap()).unwrap();
+    }
+    assert_eq!(reserve.missing(&m), Missing::default());
+}
+
+#[test]
+fn from_identical_files_make_single_object() {
+    // Deux fils qui écrivent le même objet n'ont pas le même nom provisoire.
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    let mut manifest = String::from("fx_version 'cerulean'\nfiles { 'images/*.png' }\n");
+    manifest.push_str("client_script 'cl.lua'\n");
+    write(data, "resources/sp-images/fxmanifest.lua", &manifest);
+    write(data, "resources/sp-images/cl.lua", "print('images')\n");
+    for i in 0..12 {
+        write(data, &format!("resources/sp-images/images/{i:02}.png"), "la même image");
+    }
+    let settings = SendSettings { threads: 4, ..SendSettings::default() };
+    let shipping = Shipping::open(data, settings).unwrap();
+    let prep = shipping.prepare(&Catalog::read(data), &["sp-images".to_owned()]).unwrap();
+    assert_eq!(prep.content.resources[0].files.len(), 14);
+    assert_eq!(files_of(&data.join("cache/send/objects")).len(), 3, "le manifeste, le script, une image");
+    let reserve = Reserve::open(j.path(), Limits::default());
+    let (_, source) = connection(&reserve, &prep, &shipping.key().public());
+    assert_eq!(files_of(j.path()).len(), 3);
+    use macca_resources::source::Files;
+    for i in 0..12 {
+        assert_eq!(source.read("sp-images", &format!("images/{i:02}.png")).unwrap().as_deref(), Some(&b"la m\xc3\xaame image"[..]));
+    }
+}
+
+#[test]
+fn lightening_key_at_scripts_lua() {
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    write(data, "resources/sp-b/fxmanifest.lua", "fx_version 'cerulean'\nclient_scripts { 'cl.lua', 'cl.js' }\n");
+    write(data, "resources/sp-b/cl.lua", "-- un commentaire\n    print(1) -- un autre\n");
+    write(data, "resources/sp-b/cl.js", "let i = 2; i--; i--\nconsole.log(i)\n");
+    let settings = SendSettings { lighten: true, ..SendSettings::default() };
+    let shipping = Shipping::open(data, settings).unwrap();
+    let prep = shipping.prepare(&Catalog::read(data), &["sp-b".to_owned()]).unwrap();
+    let reserve = Reserve::open(j.path(), Limits::default());
+    let (_, source) = connection(&reserve, &prep, &shipping.key().public());
+    use macca_resources::source::Files;
+    assert_eq!(source.read("sp-b", "cl.lua").unwrap().as_deref(), Some(&b"\nprint(1)\n"[..]));
+    assert_eq!(source.read("sp-b", "cl.js").unwrap().as_deref(), Some(&b"let i = 2; i--; i--\nconsole.log(i)\n"[..]));
+    // Le manifeste lui-même n'est jamais allégé.
+    let manifest = source.read("sp-b", "fxmanifest.lua").unwrap().unwrap();
+    assert!(manifest.starts_with(b"fx_version 'cerulean'\n"));
+}
+
+#[test]
+fn this_is_refuse() {
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    test_server(data);
+    let shipping = Shipping::open(data, SendSettings::default()).unwrap();
+    let key = shipping.key().public();
+    let prep = shipping.prepare(&Catalog::read(data), &names()).unwrap();
+    let reserve = Reserve::open(j.path(), Limits::default());
+    let m = reserve.verify(&prep.manifest, &key).unwrap();
+    let (r, e) = m.input(&m.resources[1].files[1].hash).map(|(r, e)| (r.clone(), e.clone())).unwrap();
+    assert_eq!((r.name.as_str(), e.path.as_str()), ("sp-a", "shared/config.lua"));
+    let right = prep.object(&e.hash).unwrap().unwrap();
+
+    // Un objet altéré en route : refusé, et rien n'est gardé.
+    let mut altered = right.clone();
+    let last = altered.len() - 1;
+    altered[last] ^= 1;
+    assert_eq!(reserve.receive(&m, &e.hash, &altered), Err(Refusal::FakeHash));
+    assert!(files_of(j.path()).is_empty());
+    // Un objet qui n'est pas au manifeste, un objet d'une autre taille.
+    assert_eq!(reserve.receive(&m, &Hash::of(&altered), &altered), Err(Refusal::OutsideManifest));
+    assert!(matches!(reserve.receive(&m, &e.hash, &right[..right.len() - 1]), Err(Refusal::InconsistentObject(_))));
+
+    // Une signature fausse : un octet changé, ou un autre serveur que celui attendu.
+    let mut wrong = prep.manifest.to_vec();
+    wrong[60] ^= 1;
+    assert_eq!(reserve.verify(&wrong, &key).unwrap_err(), Refusal::SignatureFake);
+    let other = ServerKey::from_seed(&[1; 32]);
+    assert_eq!(reserve.verify(&prep.manifest, &other.public()).unwrap_err(), Refusal::SignatureFake);
+
+    // Une entrée sans empreinte : refusée, même bien signée par le serveur.
+    let mut without = prep.content.clone();
+    without.resources[1].files[2].hash = Hash([0; 32]);
+    let bytes = without.signer(shipping.key()).unwrap();
+    assert_eq!(
+        reserve.verify(&bytes, &key).unwrap_err(),
+        Refusal::WithoutHash { resource: "sp-a".into(), path: "client/cl_main.lua".into() }
+    );
+
+    // Un manifeste trop gros pour la réserve : refusé avant de rien télécharger.
+    let petite = Reserve::open(j.path(), Limits { resource: 100, ..Limits::default() });
+    assert!(matches!(petite.verify(&prep.manifest, &key), Err(Refusal::BigTooMany(_))));
+
+    // Un trousseau sans la clé d'un objet : pas de source.
+    assert_eq!(reserve.source(m.clone(), Keyring::default()).err(), Some(Refusal::MissingKey));
+
+    // Un objet abîmé sur le disque du joueur après réception : la lecture le refuse, le script ne tourne pas.
+    for e in reserve.missing(&m).hashes {
+        reserve.receive(&m, &e, &prep.object(&e).unwrap().unwrap()).unwrap();
+    }
+    let source = reserve.source(m.clone(), Keyring::decode(&prep.keyring()).unwrap()).unwrap();
+    let target = files_of(j.path()).into_iter().find(|(p, _)| p.ends_with(e.hash.hex())).unwrap().0;
+    let mut damaged = std::fs::read(&target).unwrap();
+    damaged[70] ^= 1;
+    std::fs::write(&target, damaged).unwrap();
+    use macca_resources::source::Files;
+    let error = source.read("sp-a", "Shared/Config.lua").unwrap_err();
+    assert!(error.contains("altéré"), "{error}");
+    assert!(source.read("sp-a", "data/prix.json").unwrap().is_some());
+    assert!(source.read("sp-a", "server/sv_main.lua").unwrap().is_none());
+}
+
+#[test]
+fn objects_cache_carry_never_code_server() {
+    let d = tempfile::tempdir().unwrap();
+    let data = d.path();
+    test_server(data);
+    let shipping = Shipping::open(data, SendSettings::default()).unwrap();
+    let prep = shipping.prepare(&Catalog::read(data), &names()).unwrap();
+    let keyring = Keyring::decode(&prep.keyring()).unwrap();
+    // Chaque objet préparé, ouvert avec le trousseau des joueurs : aucun ne porte le code d'un script serveur.
+    let objects = files_of(&data.join("cache/send/objects"));
+    assert_eq!(objects.len(), 8);
+    for (p, o) in objects {
+        let plain = object::open(&o, &keyring, 1 << 20).unwrap();
+        for s in SERVER_SECRETS {
+            assert!(!plain.windows(s.len()).any(|w| w == s.as_bytes()), "{s} dans {}", p.display());
+        }
+    }
+}
+
+/// Les chiffres de l'envoi : `cargo test -p macca-content --lib measure -- --ignored --nocapture`, sur les ressources
+/// du dépôt ou le dossier de `MACCA_SEND_BENCH` (lu seulement).
+#[test]
+#[ignore]
+fn measure() {
+    let folder = std::env::var_os("MACCA_SEND_BENCH")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("../../resources"));
+    let catalog = Catalog::read(&folder);
+    let names: Vec<String> = catalog.manifests.keys().cloned().collect();
+    println!("{} : {} ressources", folder.display(), names.len());
+    let levels: Vec<(bool, i32)> = match std::env::var("MACCA_SEND_BENCH_LEVELS").ok().as_deref() {
+        // Un seul réglage : `12` (zstd 12), `a12` (allégé, zstd 12)…
+        Some(r) => vec![(r.starts_with('a'), r.trim_start_matches('a').parse().unwrap())],
+        None => vec![(false, 3), (false, 12), (false, 19), (true, 12)],
+    };
+    for (rank, (lighten, level)) in levels.into_iter().enumerate() {
+        let cache = tempfile::tempdir().unwrap();
+        let settings = SendSettings { lighten, level, ..SendSettings::default() };
+        let e = Shipping::new(ServerKey::from_seed(&[7; 32]), cache.path(), settings.clone());
+        let p = e.prepare(&catalog, &names).unwrap();
+        let r = &p.report;
+        let p2 = e.prepare(&catalog, &names).unwrap();
+        println!(
+            "alléger {lighten}, zstd {level}, {} fils : {} fichiers, {} octets sur le disque, {} envoyés en clair, {} en objets \
+             ({:.1} %) ; préparation {:.1} ms, puis {:.1} ms sans changement ({} relus) ; manifeste {} octets, {} remarques",
+            settings.threads,
+            r.files,
+            r.files_bytes,
+            r.sent_bytes,
+            r.objects_bytes,
+            100.0 * r.objects_bytes as f64 / r.files_bytes.max(1) as f64,
+            r.duration.as_secs_f64() * 1000.0,
+            p2.report.duration.as_secs_f64() * 1000.0,
+            p2.report.read_files,
+            p.manifest.len(),
+            r.notes.len(),
+        );
+        if rank == 0 {
+            for note in r.notes.iter().take(12) {
+                println!("  remarque : {note}");
+            }
+        }
+        // Le joueur : vérifier le manifeste, recevoir tout, puis tout lire en mémoire.
+        let j = tempfile::tempdir().unwrap();
+        let reserve = Reserve::open(j.path(), Limits::default());
+        let start = std::time::Instant::now();
+        let (downloaded, source) = connection(&reserve, &p, &e.key().public());
+        let reception = start.elapsed();
+        // La connexion suivante (une réserve ouverte à nouveau) : rien à télécharger, mais la réserve est revérifiée
+        // (chaque objet contre son empreinte).
+        let start = std::time::Instant::now();
+        let next = Reserve::open(j.path(), Limits::default());
+        let m = next.verify(&p.manifest, &e.key().public()).unwrap();
+        let missing = next.missing(&m);
+        println!(
+            "  connexion suivante : {} octets à télécharger ; manifeste vérifié et réserve revérifiée en {:.1} ms",
+            missing.bytes,
+            start.elapsed().as_secs_f64() * 1000.0
+        );
+        // Une autre connexion (une réserve ouverte encore) : celle d'un joueur qui relance le jeu, sa réserve déjà
+        // relue une fois depuis la réception (la première relecture après la réception coûte plus).
+        let start = std::time::Instant::now();
+        let other = Reserve::open(j.path(), Limits::default());
+        let m = other.verify(&p.manifest, &e.key().public()).unwrap();
+        let missing = other.missing(&m);
+        println!(
+            "  connexion d'après : {} octets à télécharger ; manifeste vérifié et réserve revérifiée en {:.1} ms",
+            missing.bytes,
+            start.elapsed().as_secs_f64() * 1000.0
+        );
+        // Un manifeste suivant de la même réserve (un `restart` pendant la partie) : seul ce qui a changé est relu.
+        let start = std::time::Instant::now();
+        let m = reserve.verify(&p.manifest, &e.key().public()).unwrap();
+        let missing = reserve.missing(&m);
+        println!(
+            "  manifeste suivant de la même réserve : {} octets à télécharger ; vérifié en {:.1} ms",
+            missing.bytes,
+            start.elapsed().as_secs_f64() * 1000.0
+        );
+        // Le catalogue du joueur, fait de la mémoire (chaque manifeste déchiffré et lu).
+        let start = std::time::Instant::now();
+        let from_player = Catalog::from_memory(source.clone());
+        println!(
+            "  catalogue du joueur : {} ressources, {} en erreur, en {:.1} ms",
+            from_player.manifests.len(),
+            from_player.errors.len(),
+            start.elapsed().as_secs_f64() * 1000.0
+        );
+        let start = std::time::Instant::now();
+        use macca_resources::source::Files;
+        let mut read = 0;
+        for r in source.resources() {
+            for c in source.paths(&r) {
+                read += source.read(&r, &c).unwrap().map_or(0, |c| c.len());
+            }
+        }
+        println!(
+            "  joueur : {downloaded} octets reçus et vérifiés en {:.1} ms ; {read} octets déchiffrés en mémoire en {:.1} ms",
+            reception.as_secs_f64() * 1000.0,
+            start.elapsed().as_secs_f64() * 1000.0
+        );
+    }
+}
+
+/// Un dossier sous son ancien nom passe une fois sous le nouveau ; un nouveau déjà là n'est jamais remplacé.
+#[test]
+fn old_folder_is_renamed_once() {
+    let d = tempfile::tempdir().unwrap();
+    let (old, new) = (d.path().join("objets"), d.path().join("objects"));
+    std::fs::create_dir_all(old.join("ab")).unwrap();
+    crate::rename_old_folder(&old, &new);
+    assert!(new.join("ab").is_dir() && !old.exists());
+    std::fs::create_dir_all(&old).unwrap();
+    crate::rename_old_folder(&old, &new);
+    assert!(old.is_dir() && new.join("ab").is_dir(), "le nouveau dossier existe : l'ancien reste");
+}

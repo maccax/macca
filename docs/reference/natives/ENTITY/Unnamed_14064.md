@@ -1,0 +1,31 @@
+---
+name: Unnamed_14064
+kind: native
+category: ENTITY
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14064
+
+Processes a reference and two selectors to produce a 64-bit value. Its lifetime is unresolved.
+
+```lua
+Unnamed_14064(vehicle: Vehicle, firstCode: integer, secondCode: integer): int64
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Handle of the target vehicle.
+- `firstCode` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `secondCode` (integer): Signed 32-bit integer in position 3. Its exact role is unresolved. Observed values (0x97E26B67, 0xCD63A430, 1917618760, 293844454, 1284090937, 615598669).
+
+## Returns
+
+64-bit value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_14064` is a placeholder. An idea? Open an issue.

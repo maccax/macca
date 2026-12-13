@@ -1,0 +1,28 @@
+---
+name: AreAnyVehicleSeatsFree
+kind: native
+category: VEHICLE
+status: experimental
+confidence: strong
+---
+
+# AreAnyVehicleSeatsFree
+
+Checks whether the vehicle has any available seats.
+
+```lua
+AreAnyVehicleSeatsFree(vehicle: Vehicle, seatOption: boolean): boolean
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
+- `seatOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+
+## Returns
+
+true if the vehicle has any available seats, otherwise false.
+
+## Notes
+
+Client only.

@@ -1,0 +1,26 @@
+---
+name: Unnamed_14972
+kind: native
+category: STATS
+status: experimental
+confidence: probable
+---
+
+# Unnamed_14972
+
+Submits a 32-bit key and value during a collectible statistics update.
+
+```lua
+Unnamed_14972(statKey: integer, value: integer): void
+```
+
+## Parameters
+
+- `statKey` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1992520181.
+- `value` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1.
+
+## Returns
+
+No return value.
+
+Nobody knows its real name yet: `Unnamed_14972` is a placeholder. An idea? Open an issue.

@@ -1,0 +1,320 @@
+//! Ce que les deux bouts partagent : la file sortante bornée d'une liaison, son budget d'octets, ses compteurs. Le fil
+//! des scripts y pose des trames cadrées sans jamais attendre (une place ou un refus) ; l'écrivain du réseau la vide au
+//! rythme du budget, et s'arrête sur une marque du contenu tant que ce contenu n'est pas remis au joueur.
+
+use std::collections::VecDeque;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+use tokio::sync::Notify;
+
+use crate::Closing;
+
+/// Ce qui attend dans une file sortante.
+#[derive(Clone, Debug)]
+pub(crate) enum OutgoingItem {
+    /// Une trame cadrée, pour le flux des scripts.
+    Frame(Arc<[u8]>),
+    /// Le contenu de cette demande (ou un plus récent) doit être remis au joueur avant la suite.
+    Content(u64),
+}
+
+/// Comment une liaison se termine, dit à son écrivain.
+#[derive(Clone, Debug)]
+pub(crate) struct End {
+    pub closing: Closing,
+    /// La raison, envoyée à l'autre côté avec la fermeture.
+    pub reason: String,
+    /// Écrire d'abord ce qui attend (une expulsion, un départ) ; sinon, l'abandonner.
+    pub clear: bool,
+}
+
+/// Pourquoi une trame n'entre pas dans la file.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum QueueRefusal {
+    /// La file est à sa borne : l'autre côté ne suit pas.
+    Full,
+    /// La liaison se termine.
+    Closed,
+}
+
+pub(crate) struct OutgoingQueue {
+    state: Mutex<OutgoingEntry>,
+    signal: Notify,
+    messages_max: usize,
+    max_bytes: usize,
+}
+
+struct OutgoingEntry {
+    queue: VecDeque<OutgoingItem>,
+    bytes: usize,
+    end: Option<End>,
+}
+
+impl OutgoingQueue {
+    pub(crate) fn new(messages_max: usize, max_bytes: usize) -> OutgoingQueue {
+        OutgoingQueue {
+            state: Mutex::new(OutgoingEntry { queue: VecDeque::new(), bytes: 0, end: None }),
+            signal: Notify::new(),
+            messages_max: messages_max.max(1),
+            max_bytes,
+        }
+    }
+
+    fn state(&self) -> MutexGuard<'_, OutgoingEntry> {
+        self.state.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Pose une trame, sans attendre. Une file vide prend toujours une trame, même plus grosse que sa borne.
+    pub(crate) fn push(&self, frame: Arc<[u8]>) -> Result<(), QueueRefusal> {
+        self.place(OutgoingItem::Frame(frame))
+    }
+
+    /// Pose une marque du contenu, sans attendre : elle compte comme un message, sans octets.
+    pub(crate) fn push_content(&self, generation: u64) -> Result<(), QueueRefusal> {
+        self.place(OutgoingItem::Content(generation))
+    }
+
+    fn place(&self, outgoing: OutgoingItem) -> Result<(), QueueRefusal> {
+        let bytes = match &outgoing {
+            OutgoingItem::Frame(t) => t.len(),
+            OutgoingItem::Content(_) => 0,
+        };
+        let mut e = self.state();
+        if e.end.is_some() {
+            return Err(QueueRefusal::Closed);
+        }
+        if !e.queue.is_empty() && (e.queue.len() >= self.messages_max || e.bytes + bytes > self.max_bytes) {
+            return Err(QueueRefusal::Full);
+        }
+        e.bytes += bytes;
+        e.queue.push_back(outgoing);
+        drop(e);
+        self.signal.notify_one();
+        Ok(())
+    }
+
+    /// Termine la file : plus rien n'y entre. Faux si elle l'était déjà.
+    pub(crate) fn finish(&self, end: End) -> bool {
+        let mut e = self.state();
+        if e.end.is_some() {
+            return false;
+        }
+        if !end.clear {
+            e.queue.clear();
+            e.bytes = 0;
+        }
+        e.end = Some(end);
+        drop(e);
+        self.signal.notify_one();
+        true
+    }
+
+    /// Les octets en attente.
+    pub(crate) fn bytes(&self) -> usize {
+        self.state().bytes
+    }
+
+    /// La trame (ou la marque) suivante ; quand la file est terminée (et vidée, s'il le faut), sa fin.
+    pub(crate) async fn next(&self) -> Result<OutgoingItem, End> {
+        loop {
+            // (Le signal est pris avant de regarder la file : une trame posée entre les deux n'est pas manquée.)
+            let wait = self.signal.notified();
+            {
+                let mut e = self.state();
+                if let Some(outgoing) = e.queue.pop_front() {
+                    if let OutgoingItem::Frame(t) = &outgoing {
+                        e.bytes -= t.len();
+                    }
+                    return Ok(outgoing);
+                }
+                if let Some(end) = &e.end {
+                    return Err(end.clone());
+                }
+            }
+            wait.await;
+        }
+    }
+}
+
+/// Le budget d'octets d'un sens d'une liaison : un seau qui se remplit au débit permis, jusqu'à la rafale.
+pub(crate) struct Bucket {
+    rate: f64,
+    capacity: f64,
+    tokens: f64,
+    from: Instant,
+}
+
+impl Bucket {
+    /// `bytes_per_second` à 0 : sans limite.
+    pub(crate) fn new(bytes_per_second: u32, burst: u32) -> Bucket {
+        let capacity = f64::from(burst.max(1));
+        Bucket { rate: f64::from(bytes_per_second), capacity, tokens: capacity, from: Instant::now() }
+    }
+
+    pub(crate) fn unlimited(&self) -> bool {
+        self.rate == 0.0
+    }
+
+    /// Paie `n` octets : si le seau n'a plus de quoi, attend qu'il se remplisse. Une dette (une trame plus grosse que
+    /// la rafale) se rembourse de la même façon.
+    pub(crate) async fn pay(&mut self, n: usize) {
+        if self.unlimited() {
+            return;
+        }
+        let now = Instant::now();
+        let elapsed = now.saturating_duration_since(self.from).as_secs_f64();
+        self.tokens = (self.tokens + elapsed * self.rate).min(self.capacity) - n as f64;
+        self.from = now;
+        if self.tokens < 0.0 {
+            tokio::time::sleep(Duration::from_secs_f64(-self.tokens / self.rate)).await;
+        }
+    }
+}
+
+/// Ce qu'une liaison a fait passer.
+#[derive(Default)]
+pub(crate) struct Counters {
+    pub sent_messages: AtomicU64,
+    pub received_messages: AtomicU64,
+    pub sent_bytes: AtomicU64,
+    pub received_bytes: AtomicU64,
+    /// Le contenu : les objets passés (servis par le serveur, reçus par le joueur) et leurs octets, les
+    /// demandes refusées, les manifestes passés, et le numéro du dernier contenu (remis, ou prêt chez le joueur).
+    pub objects: AtomicU64,
+    pub objects_bytes: AtomicU64,
+    pub refuses_objects: AtomicU64,
+    pub manifests: AtomicU64,
+    pub content: AtomicU64,
+}
+
+impl Counters {
+    pub(crate) fn sent(&self, bytes: usize) {
+        self.sent_messages.fetch_add(1, Relaxed);
+        self.sent_bytes.fetch_add(bytes as u64, Relaxed);
+    }
+
+    pub(crate) fn received(&self, bytes: usize) {
+        self.received_messages.fetch_add(1, Relaxed);
+        self.received_bytes.fetch_add(bytes as u64, Relaxed);
+    }
+
+    /// Un objet passé (servi, ou reçu et gardé).
+    pub(crate) fn object(&self, bytes: u64) {
+        self.objects.fetch_add(1, Relaxed);
+        self.objects_bytes.fetch_add(bytes, Relaxed);
+    }
+
+    /// Un manifeste passé, de ce numéro.
+    pub(crate) fn manifest(&self, number: u64) {
+        self.manifests.fetch_add(1, Relaxed);
+        self.content.fetch_max(number, Relaxed);
+    }
+
+    /// Remplit les mesures avec ces compteurs et les chiffres de QUIC.
+    pub(crate) fn measures(&self, connection: &quinn::Connection, m: &mut crate::Measures) {
+        m.sent_messages = self.sent_messages.load(Relaxed);
+        m.received_messages = self.received_messages.load(Relaxed);
+        m.sent_bytes = self.sent_bytes.load(Relaxed);
+        m.received_bytes = self.received_bytes.load(Relaxed);
+        m.objects = self.objects.load(Relaxed);
+        m.objects_bytes = self.objects_bytes.load(Relaxed);
+        m.refuses_objects = self.refuses_objects.load(Relaxed);
+        m.manifests = self.manifests.load(Relaxed);
+        m.content = self.content.load(Relaxed);
+        let stats = connection.stats();
+        m.rtt = stats.path.rtt;
+        m.sent_udp = stats.udp_tx.bytes;
+        m.received_udp = stats.udp_rx.bytes;
+        m.sent_packets = stats.path.sent_packets;
+        m.lost_packets = stats.path.lost_packets;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn frame(n: usize) -> Arc<[u8]> {
+        vec![0u8; n].into()
+    }
+
+    #[test]
+    fn queue_is_bounded_in_messages_and_to_bytes() {
+        let f = OutgoingQueue::new(3, 100);
+        assert_eq!(f.push(frame(60)), Ok(()));
+        assert_eq!(f.push(frame(50)), Err(QueueRefusal::Full));
+        assert_eq!(f.push(frame(40)), Ok(()));
+        assert_eq!(f.bytes(), 100);
+        let f = OutgoingQueue::new(2, 1000);
+        assert!(f.push(frame(1)).is_ok() && f.push(frame(1)).is_ok());
+        assert_eq!(f.push(frame(1)), Err(QueueRefusal::Full));
+        // Une file vide prend une trame plus grosse que sa borne (un gros événement permis).
+        let f = OutgoingQueue::new(8, 10);
+        assert_eq!(f.push(frame(500)), Ok(()));
+        assert_eq!(f.push(frame(1)), Err(QueueRefusal::Full));
+    }
+
+    /// La longueur de la trame suivante (une marque : `None`).
+    async fn next(f: &OutgoingQueue) -> Result<Option<usize>, End> {
+        f.next().await.map(|s| match s {
+            OutgoingItem::Frame(t) => Some(t.len()),
+            OutgoingItem::Content(_) => None,
+        })
+    }
+
+    #[test]
+    fn end_emptied_or_abandoned() {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let f = OutgoingQueue::new(8, 1000);
+        f.push(frame(1)).unwrap();
+        f.push(frame(2)).unwrap();
+        assert!(f.finish(End { closing: Closing::Kick, reason: "x".into(), clear: true }));
+        assert!(!f.finish(End { closing: Closing::End, reason: String::new(), clear: false }));
+        assert_eq!(f.push(frame(1)), Err(QueueRefusal::Closed));
+        rt.block_on(async {
+            assert_eq!(next(&f).await.unwrap(), Some(1));
+            assert_eq!(next(&f).await.unwrap(), Some(2));
+            assert_eq!(next(&f).await.unwrap_err().closing, Closing::Kick);
+        });
+        let f = OutgoingQueue::new(8, 1000);
+        f.push(frame(1)).unwrap();
+        f.finish(End { closing: Closing::Slow, reason: String::new(), clear: false });
+        assert_eq!(f.bytes(), 0);
+        rt.block_on(async { assert_eq!(f.next().await.unwrap_err().closing, Closing::Slow) });
+    }
+
+    /// Une marque du contenu garde sa place entre les trames ; elle compte comme un message, sans octets.
+    #[test]
+    fn mark_guard_its_place() {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let f = OutgoingQueue::new(3, 100);
+        f.push(frame(10)).unwrap();
+        f.push_content(7).unwrap();
+        f.push(frame(20)).unwrap();
+        assert_eq!(f.bytes(), 30);
+        assert_eq!(f.push_content(8), Err(QueueRefusal::Full));
+        rt.block_on(async {
+            assert_eq!(next(&f).await.unwrap(), Some(10));
+            assert!(matches!(f.next().await.unwrap(), OutgoingItem::Content(7)));
+            assert_eq!(next(&f).await.unwrap(), Some(20));
+        });
+    }
+
+    #[test]
+    fn bucket_holds_its_rate() {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        // 100 000 octets/s, rafale de 10 000 : 60 000 octets prennent environ 0,5 s.
+        let mut s = Bucket::new(100_000, 10_000);
+        let start = Instant::now();
+        rt.block_on(async {
+            for _ in 0..60 {
+                s.pay(1000).await;
+            }
+        });
+        let duration = start.elapsed().as_secs_f64();
+        assert!((0.45..0.75).contains(&duration), "{duration}");
+        assert!(Bucket::new(0, 1).unlimited());
+    }
+}

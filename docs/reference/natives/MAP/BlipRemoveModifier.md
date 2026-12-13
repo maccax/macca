@@ -1,0 +1,30 @@
+---
+name: BlipRemoveModifier
+kind: native
+category: MAP
+status: experimental
+confidence: strong
+---
+
+# BlipRemoveModifier
+
+Removes a visual modifier from the marker and reports the result.
+
+```lua
+BlipRemoveModifier(blip: integer, modifierHash: Hash): boolean
+```
+
+## Parameters
+
+- `blip` (integer): Handle of a map marker, as returned when a marker is created.
+- `modifierHash` (Hash): Name key of a map-marker modifier. Observed examples include 0x9EA8A46C, 0x00000000, 0xB946AEF0, 0x9573EE81, 0x5CB9A684, 0x589CBAB2, 0xC45132D4, 0x72A03928, 0x23380028.
+
+## Returns
+
+The removal operation’s boolean result. Zero selects a distinct reset path for an existing marker.
+
+## Notes
+
+Client only.
+
+See also: DoesBlipExist, RemoveBlip, BlipAddModifier, SetBlipSprite

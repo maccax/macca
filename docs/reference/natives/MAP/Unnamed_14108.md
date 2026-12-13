@@ -1,0 +1,29 @@
+---
+name: Unnamed_14108
+kind: native
+category: MAP
+status: experimental
+confidence: guess
+---
+
+# Unnamed_14108
+
+Processes a 64-bit managed value during map-related work and returns an unsigned value.
+
+```lua
+Unnamed_14108(arg1: int64): uint32
+```
+
+## Parameters
+
+- `arg1` (int64): 64-bit value in position 1. Its exact role is unresolved.
+
+## Returns
+
+Unsigned integer. Processes a 64-bit managed value during map-related work and returns an unsigned value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_14108` is a placeholder. An idea? Open an issue.

@@ -1,0 +1,29 @@
+---
+name: Unnamed_14810
+kind: native
+category: GRAPHICS
+status: experimental
+confidence: probable
+---
+
+# Unnamed_14810
+
+Sets a shared switch used alongside an entity mask. Callers explicitly clear it when leaving the effect.
+
+```lua
+Unnamed_14810(enabled: boolean): void
+```
+
+## Parameters
+
+- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+
+## Returns
+
+No return value.
+
+## Notes
+
+Experimental client call.
+
+Nobody knows its real name yet: `Unnamed_14810` is a placeholder. An idea? Open an issue.

@@ -1,0 +1,30 @@
+---
+name: TriggerTrainWhistle
+kind: native
+category: VEHICLE
+status: experimental
+confidence: probable
+---
+
+# TriggerTrainWhistle
+
+Requests a train whistle signal.
+
+```lua
+TriggerTrainWhistle(vehicle: Vehicle, whistleId: integer, optionA: boolean, optionB: boolean): void
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
+- `whistleId` (integer): Selector for the train whistle sound or pattern.
+- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `optionB` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only.

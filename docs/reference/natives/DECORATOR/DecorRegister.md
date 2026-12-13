@@ -1,0 +1,30 @@
+---
+name: DecorRegister
+kind: native
+category: DECORATOR
+status: experimental
+confidence: strong
+---
+
+# DecorRegister
+
+Registers a decorator key and its value type while registration is open.
+
+```lua
+DecorRegister(key: Hash, decorType: integer): void
+```
+
+## Parameters
+
+- `key` (Hash): 32-bit decorator key. Use the same key for registration, lookup and storage.
+- `decorType` (integer): Decorator type code. 2 is boolean, 3 a signed 32-bit integer, 4 an encoded 32-bit string value, and 7 a 64-bit value used for flags. Observed values (2, 3, 4, 7).
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Registration can be closed. Check DecorIsRegisteredAsType after registering.
+
+See also: DecorIsRegisteredAsType, DecorExistOn, DecorGetInt
