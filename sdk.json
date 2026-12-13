@@ -5,12 +5,12 @@
     {
       "path": "bin/macca-game.dll",
       "size": 2136064,
-      "sha256": "46a4bd4c17b4b74791ede42b1046e26d546251d8ede4fb7afe3690639624de72"
+      "sha256": "e35b232393e63aef768723de1b474c8f25f980fc4e9bb25dac6f4746335236ef"
     },
     {
       "path": "data/peds.tsv",
-      "size": 63713,
-      "sha256": "55596447d17dc644b3863394b2490824ddd7df47150f42f9a49abba47a029a16"
+      "size": 63603,
+      "sha256": "a9e90a66fff8b0dc098d9cdcb5a0d1af027495fbb05b3533aaa9ccaa299a9f7e"
     },
     {
       "path": "data/vehicles.tsv",
