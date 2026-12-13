@@ -88,7 +88,7 @@ struct MyVehicle {
     sequence: u32,
     local: Ref,
     /// Ses signaux (feux, klaxon…) et leur dernière lecture.
-    signals: (u8, u64),
+    signals: (u16, u64),
 }
 
 /// Une création de véhicule redemandée au plus souvent que ça, faute de réponse.
@@ -203,10 +203,13 @@ struct State {
     blasts_ms: u64,
     /// Le véhicule sur lequel je suis debout, tel que dit ; celui de chacun des autres.
     aboard: NetId,
+    /// La dernière fois que je l'ai touché.
+    aboard_ms: u64,
     aboards: HashMap<NetId, NetId>,
     /// Mes répliques déjà dites aux autres (leur heure).
     speech_ms: u64,
     blasts: Vec<(u64, NetId, super::blasts::Blast)>,
+    panes: super::glass::Panes,
     throw: super::flights::Teller,
     flights: HashMap<NetId, super::flights::Flight>,
     held_sent: macca_sync::Held,
@@ -252,6 +255,8 @@ const AIM_EVERY_MS: u64 = 100;
 const HELD_EVERY_MS: u64 = 100;
 /// Un véhicule n'a pas de pont plus loin que ça de son centre.
 const ABOARD_M: f32 = 40.0;
+/// Le temps qu'un pied peut décoller d'un véhicule sans l'avoir quitté.
+const STEP_OFF_MS: u64 = 500;
 /// Une explosion reçue attend que sa marionnette en soit au même moment.
 const BLAST_WAIT_MS: u64 = 60;
 /// Celle d'une voiture a lieu dedans.
@@ -336,8 +341,10 @@ pub fn attach(net: Box<dyn Network>) {
         blasts_ms: 0,
         speech_ms: 0,
         aboard: NetId::NONE,
+        aboard_ms: 0,
         aboards: HashMap::new(),
         blasts: Vec::new(),
+        panes: super::glass::Panes::default(),
         throw: super::flights::Teller::new(),
         flights: HashMap::new(),
         held_sent: macca_sync::Held::default(),
@@ -399,7 +406,7 @@ fn tick() {
     let shown = now.ms().saturating_sub(DISPLAY_DELAY_MS);
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| m.netid);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, flights, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, flights, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
     let me = game::player_ped();
     // Le conducteur de chaque copie : la marionnette assise à son volant (place −1).
     let drivers: HashMap<NetId, Ref> = seats
@@ -527,6 +534,7 @@ fn tick() {
         }
     }
     doors.follow(&others);
+    panes.follow(local_ms);
     blasts.retain(|&(arrived, ped, b)| {
         let by = others.iter().find(|o| o.id == ped);
         let due = local_ms >= arrived + BLAST_WAIT_MS;
@@ -551,7 +559,7 @@ fn tick() {
         super::mirror::arm_me(me, local_ms);
         super::speech::bench(me, local_ms);
         if let Some(v) = vehicles.values().filter(|v| !mine.contains_key(&v.netid)).find_map(RemoteVehicle::entity) {
-            aboard_bench(me, v, first.puppet, local_ms);
+            aboard_bench(me, v, &others.iter().map(|o| o.puppet).collect::<Vec<_>>(), local_ms);
         }
     }
     drop(cost);
@@ -597,22 +605,32 @@ fn trace(shown: u64, slot: u16, wanted: &Pose, puppet: &Puppet) {
     }
 }
 
-/// `MACCA_ABOARD_BENCH=<droite;avant;haut>` : 6 s après l'arrivée du premier véhicule, je suis posé sur lui, à cet endroit vu de lui ; toutes
-/// les 5 s, au journal, de combien la marionnette bouge par rapport à moi, vue du véhicule.
-fn aboard_bench(me: Ref, v: Ref, puppet: Ref, now: u64) {
-    static SETTING: std::sync::OnceLock<Option<[f32; 3]>> = std::sync::OnceLock::new();
+/// `MACCA_ABOARD_BENCH=<droite;avant;haut>` ou `pont` (le plus grand plat dégagé de son dessus) : 6 s après l'arrivée du premier véhicule, je
+/// suis posé sur lui, à cet endroit vu de lui ; toutes les 5 s, au journal, de combien la marionnette bouge par rapport à moi, vue du véhicule.
+fn aboard_bench(me: Ref, v: Ref, puppets: &[Ref], now: u64) {
+    static SETTING: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    static PLACE: Mutex<Option<[f32; 3]>> = Mutex::new(None);
     static STEP: Mutex<(u64, u64, Vec<[f32; 3]>)> = Mutex::new((0, 0, Vec::new()));
-    let setting = SETTING.get_or_init(|| std::env::var("MACCA_ABOARD_BENCH").ok()?.split(';').filter_map(|x| x.trim().parse().ok()).collect::<Vec<f32>>().try_into().ok());
-    let (Some(by), Some(at), Some(h)) = (setting, game::coords(v), game::heading(v)) else { return };
+    let Some(setting) = SETTING.get_or_init(|| std::env::var("MACCA_ABOARD_BENCH").ok()) else { return };
+    let (Some(at), Some(h)) = (game::coords(v), game::heading(v)) else { return };
+    let mut place = PLACE.lock().unwrap_or_else(|e| e.into_inner());
+    if place.is_none() {
+        *place = if setting.trim() == "pont" { deck(v, at, h) } else { setting.split(';').filter_map(|x| x.trim().parse().ok()).collect::<Vec<f32>>().try_into().ok() };
+        tracing::info!(target: "macca_bridge", "à bord : ma place vue de lui {place:.2?}");
+    }
+    let Some(by) = *place else { return };
     let mut step = STEP.lock().unwrap_or_else(|e| e.into_inner());
     if step.0 == 0 {
         (step.0, step.1) = (now, now + 6000);
     }
     let (sin, cos) = h.sin_cos();
+    // Celle qui refait mes gestes est la plus près de moi ; l'autre tient la barre, parfois juste sous mes pieds.
+    let far = |e: Ref| game::coords(e).zip(game::coords(me)).map_or(f32::MAX, |(a, b)| (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>());
+    let Some(&puppet) = puppets.iter().min_by(|a, b| far(**a).total_cmp(&far(**b))) else { return };
     let seen = |p: [f32; 3]| [(p[0] - at[0]) * cos + (p[1] - at[1]) * sin, (p[1] - at[1]) * cos - (p[0] - at[0]) * sin, p[2] - at[2]];
     if now >= step.1 {
         let Some(mine) = game::coords(me).map(seen) else { return };
-        let fell = mine[2] < by[2] - 1.0 || mine[0].abs() > 4.0 || mine[1].abs() > 8.0;
+        let fell = mine[2] < by[2] - 1.0 || (mine[0] - by[0]).hypot(mine[1] - by[1]) > 3.0;
         tracing::info!(target: "macca_bridge", "à bord : moi en {mine:.2?} vu de lui, debout dessus : {}, elle en {:.2?}", game::on_this_vehicle(me, v), game::coords(puppet).map(seen));
         if step.2.len() > 10 {
             let n = step.2.len() as f32;
@@ -623,7 +641,10 @@ fn aboard_bench(me: Ref, v: Ref, puppet: Ref, now: u64) {
         }
         step.2.clear();
         if fell {
+            // À la vitesse du véhicule, et rien ne blesse : un mort renaît ailleurs, et l'essai est perdu.
+            game::set_proofs(me, u32::MAX);
             game::place(me, [at[0] + by[0] * cos - by[1] * sin, at[1] + by[1] * cos + by[0] * sin, at[2] + by[2]], h);
+            game::set_velocity(me, game::velocity(v).unwrap_or_default());
         }
         step.1 = now + 5000;
     }
@@ -632,6 +653,29 @@ fn aboard_bench(me: Ref, v: Ref, puppet: Ref, now: u64) {
     if let (Some(a), Some(b)) = (head(me), head(puppet)) {
         step.2.push([b[0] - a[0], b[1] - a[1], b[2] - a[2]]);
     }
+}
+
+/// Le plat le plus dégagé du dessus d'un véhicule, vu de lui : des rayons du haut vers le bas, tous les 30 cm ; le plus loin d'une marche.
+fn deck(v: Ref, at: [f32; 3], h: f32) -> Option<[f32; 3]> {
+    const STEP: f32 = 0.3;
+    const SIDE: i32 = 31;
+    let (sin, cos) = h.sin_cos();
+    let local = |k: i32| [(k % SIDE - SIDE / 2) as f32 * STEP, (k / SIDE - SIDE / 2) as f32 * STEP];
+    let top: Vec<Option<f32>> = (0..SIDE * SIDE)
+        .map(|k| {
+            let [x, y] = local(k);
+            let end = |z: f32| [at[0] + x * cos - y * sin, at[1] + y * cos + x * sin, at[2] + z];
+            game::ray_hit_what(end(8.0), end(-2.0), [0; 2], 511).filter(|(_, e)| *e == v).map(|(p, _)| p[2] - at[2])
+        })
+        .collect();
+    let flat = |k: i32, r: i32| {
+        let (x, y) = (k % SIDE, k / SIDE);
+        (-r..=r).all(|i| (-r..=r).all(|j| (0..SIDE).contains(&(x + i)) && (0..SIDE).contains(&(y + j)) && matches!((top[k as usize], top[((y + j) * SIDE + x + i) as usize]), (Some(a), Some(b)) if (a - b).abs() < 0.12)))
+    };
+    let room = |k: i32| (1..6).take_while(|&r| flat(k, r)).count();
+    let best = (0..SIDE * SIDE).filter(|&k| room(k) > 0).max_by_key(|&k| room(k))?;
+    let [x, y] = local(best);
+    Some([x, y, top[best as usize]? + 1.05])
 }
 
 /// Les créations sont espacées : la plus proche du joueur naît d'abord (celle qu'il a devant lui n'attend pas derrière
@@ -797,7 +841,7 @@ impl State {
             EntityMessage::Speech { ped, voice, line, take } => {
                 let puppet = self.remotes.values().find(|r| r.netid == ped).and_then(|r| r.puppet.entity());
                 if let Some(e) = puppet {
-                    let taken = game::say(e, super::speech::Line { voice, line, take });
+                    let taken = game::say_as(e, super::speech::Line { voice, line, take });
                     tracing::info!(target: "macca_bridge", "marionnettes : {ped:?} dit {line:#x} (prise {take}) : {}", if taken { "dit ici" } else { "refusé" });
                 }
             }
@@ -805,6 +849,9 @@ impl State {
                 // Montrée quand sa marionnette l'est : elle vient de partir de chez lui.
                 let blast = super::blasts::Blast { kind: u32::from(kind), author: 0, at, power: f32::from(power) / 100.0 };
                 self.blasts.push((self.start.elapsed().as_millis() as u64, ped, blast));
+            }
+            EntityMessage::Glass { ped, at, push, profile } => {
+                self.panes.arrived(ped, super::glass::Impact { profile, at, push }, self.start.elapsed().as_millis() as u64);
             }
             EntityMessage::Flight { ped, model, time_ms, at, turn } => {
                 if let Some(when) = skeleton::common_ms(time_ms) {
@@ -1061,14 +1108,20 @@ impl State {
         drop(cost);
         let cost = super::cost::section("· corps");
         // Debout sur un véhicule connu des autres : la place de mon corps part vue de lui.
-        let under = me.filter(|&m| game::vehicle_of(m).is_none() && game::on_a_vehicle(m)).and_then(|m| {
+        let on_foot = me.filter(|&m| game::vehicle_of(m).is_none());
+        let had = Some(self.aboard).filter(|id| !id.is_none()).and_then(|id| Some((id, self.vehicle_of(id)?)));
+        let touched = on_foot.filter(|&m| game::on_a_vehicle(m)).and_then(|m| {
             let here = |v: &Ref| game::on_this_vehicle(m, *v);
-            let had = Some(self.aboard).filter(|id| !id.is_none()).and_then(|id| Some((id, self.vehicle_of(id)?))).filter(|(_, v)| here(v));
-            had.or_else(|| {
+            had.filter(|(_, v)| here(v)).or_else(|| {
                 let known = self.mine.iter().map(|(&id, &v)| (id, v)).chain(self.vehicles.values().filter_map(|v| Some((v.netid, v.entity()?))));
                 known.filter(|(_, v)| game::coords(*v).is_some_and(|c| driver::flat_distance(c, p.position) < ABOARD_M)).find(|(_, v)| here(v))
             })
         });
+        if touched.is_some() {
+            self.aboard_ms = local_ms;
+        }
+        // Un pont qui tangue, un petit saut : le pied décolle sans quitter le véhicule.
+        let under = touched.or(had.filter(|_| on_foot.is_some() && local_ms < self.aboard_ms + STEP_OFF_MS));
         let aboard = under.map_or(NetId::NONE, |(id, _)| id);
         if aboard != self.aboard && self.net.send_message(&EntityMessage::Aboard { ped: NetId::NONE, vehicle: aboard }) {
             tracing::info!(target: "macca_bridge", "marionnettes : je suis debout sur {aboard:?}");
@@ -1108,6 +1161,10 @@ impl State {
                 let super::speech::Line { voice, line, take } = s.line;
                 self.net.send_message(&EntityMessage::Speech { ped: NetId::NONE, voice, line, take });
                 tracing::info!(target: "macca_bridge", "marionnettes : je dis {line:#x} (voix {voice:#x}, prise {take})");
+            }
+            for i in self.panes.mine(p.position, game::shooting(m) || local_ms < self.shoot_until_ms, local_ms) {
+                self.net.send_message(&EntityMessage::Glass { ped: NetId::NONE, at: i.at, push: i.push, profile: i.profile });
+                tracing::info!(target: "macca_bridge", "marionnettes : je frappe une vitre en {:.2?}, dit au serveur", i.at);
             }
             let (new, last) = super::blasts::after(self.blasts_ms);
             self.blasts_ms = last;

@@ -179,7 +179,10 @@ impl StartPlace {
                         self.at = Some(next);
                         game::place(me, next, 0.0);
                     }
-                    None => self.ready = true,
+                    None => {
+                        self.ready = true;
+                        game::unnoticed(me);
+                    }
                 }
             }
             _ => game::place(me, place, 0.0),
@@ -683,7 +686,7 @@ fn tick() {
         }
         while since.1.front().is_some_and(|(due, _)| now >= *due) {
             let Some((_, l)) = since.1.pop_front() else { break };
-            tracing::info!(target: "macca_bridge", "miroir : elle doit dire {l:x?}, pris : {:?}", hers.map(|e| game::say(e, l)));
+            tracing::info!(target: "macca_bridge", "miroir : elle doit dire {l:x?}, pris : {:?}", hers.map(|e| game::say_as(e, l)));
         }
     }
     arm_me(me, now);

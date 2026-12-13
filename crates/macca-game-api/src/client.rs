@@ -251,7 +251,7 @@ pub mod game {
         use super::super::raw::controls as raw;
         use crate::Controls;
         use crate::shared::Ref;
-        pub use raw::{horn, install, object, read};
+        pub use raw::{horn, install, let_full_beam, object, read};
 
         /// Les quatre commandes d'un véhicule, tenues à chaque passe jusqu'à ce que la prise disparaisse.
         pub struct Hold(u64);

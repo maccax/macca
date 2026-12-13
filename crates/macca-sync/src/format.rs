@@ -103,8 +103,8 @@ pub struct PedPose {
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct VehiclePose {
     pub header: Header,
-    /// Feux, klaxon, frein à main, moteur allumé, sirène, clignotants ([`vehicle_flags`]).
-    pub flags: u8,
+    /// Feux, klaxon, frein à main, moteur allumé, sirène, clignotants, pleins phares ([`vehicle_flags`]).
+    pub flags: u16,
     /// En monde, en mètres.
     pub position: [f32; 3],
     /// Angles d'Euler dans l'ordre 2 des natives de rotation, sur 16 bits ([`angle_from_radians`]).
@@ -167,14 +167,15 @@ impl Pose {
                 out.extend_from_slice(&[0, 0]);
             }
             Pose::Vehicle(v) => {
-                out.extend_from_slice(&[KIND_VEHICLE, v.flags, 0, 0]);
+                let [flags, more] = v.flags.to_le_bytes();
+                out.extend_from_slice(&[KIND_VEHICLE, flags, 0, 0]);
                 write_header(out, &v.header);
                 out.extend_from_slice(&[0, 0]);
                 write_f32(out, &v.position);
                 write_i16(out, &v.rotation);
                 write_i16(out, &v.velocity);
                 write_i16(out, &v.angular_velocity);
-                out.extend_from_slice(&[v.steering as u8, v.throttle, v.brake, 0, 0, 0]);
+                out.extend_from_slice(&[v.steering as u8, v.throttle, v.brake, more, 0, 0]);
             }
         }
     }
@@ -201,7 +202,7 @@ impl Pose {
         } else {
             Pose::Vehicle(VehiclePose {
                 header,
-                flags: o[1],
+                flags: u16::from_le_bytes([o[1], o[61]]),
                 position: f32x3_at(o, 28),
                 rotation: i16x3_at(o, 40),
                 velocity: i16x3_at(o, 46),
@@ -336,6 +337,9 @@ pub enum EntityMessage {
     /// Une explosion d'un joueur : son genre, sa puissance en centièmes, son centre ; de lui (`ped` : rien), puis du serveur à ceux qui le
     /// voient. Chacun la refait, et compte les dégâts de ce qui est à lui.
     Blast { ped: NetId, kind: u8, power: u16, at: [f32; 3] },
+    /// Une vitre frappée par un joueur (poing, batte, pied) : où, le vecteur du choc et son profil, tels que le jeu les retient ; de lui (`ped` : rien), puis
+    /// du serveur à ceux qui le voient.
+    Glass { ped: NetId, at: [f32; 3], push: [f32; 3], profile: u8 },
     /// Ce qu'un joueur a lancé, en vol : son modèle (64 bits ; 0 : fini), l'heure commune (ses 32 bits bas, en ms), sa place, sa rotation
     /// (trois angles, en millièmes de radian, ordre 2) ; de lui (`ped` : rien), puis du serveur à ceux qui le voient.
     Flight { ped: NetId, model: u64, time_ms: u32, at: [f32; 3], turn: [i16; 3] },
@@ -627,6 +631,7 @@ const FLIGHT: u8 = 28;
 const SPEECH: u8 = 29;
 const ABOARD: u8 = 30;
 const WEAPON: u8 = 31;
+const GLASS: u8 = 32;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
@@ -784,6 +789,12 @@ impl EntityMessage {
                 s.push(*kind);
                 s.extend_from_slice(&power.to_le_bytes());
                 s.extend(at.iter().flat_map(|v| v.to_le_bytes()));
+            }
+            EntityMessage::Glass { ped, at, push, profile } => {
+                s.push(GLASS);
+                write_netid(&mut s, *ped);
+                s.push(*profile);
+                s.extend(at.iter().chain(push).flat_map(|v| v.to_le_bytes()));
             }
             EntityMessage::Flight { ped, model, time_ms, at, turn } => {
                 s.push(FLIGHT);
@@ -997,6 +1008,11 @@ impl EntityMessage {
                 exact(23)?;
                 EntityMessage::Blast { ped: netid_at(c, 0), kind: c[8], power: u16::from_le_bytes([c[9], c[10]]), at: std::array::from_fn(|i| f32::from_bits(u32_at(c, 11 + 4 * i))) }
             }
+            GLASS => {
+                exact(33)?;
+                let three = |from: usize| std::array::from_fn(|i| f32::from_bits(u32_at(c, from + 4 * i)));
+                EntityMessage::Glass { ped: netid_at(c, 0), profile: c[8], at: three(9), push: three(21) }
+            }
             FLIGHT => {
                 exact(38)?;
                 EntityMessage::Flight {
@@ -1117,17 +1133,19 @@ pub mod flags {
 
 /// Bits de [`VehiclePose::flags`].
 pub mod vehicle_flags {
-    pub const LIGHTS: u8 = 1 << 0;
-    pub const HORN: u8 = 1 << 1;
-    pub const HANDBRAKE: u8 = 1 << 2;
-    pub const ENGINE: u8 = 1 << 3;
-    pub const SIREN: u8 = 1 << 4;
+    pub const LIGHTS: u16 = 1 << 0;
+    pub const HORN: u16 = 1 << 1;
+    pub const HANDBRAKE: u16 = 1 << 2;
+    pub const ENGINE: u16 = 1 << 3;
+    pub const SIREN: u16 = 1 << 4;
     /// Les clignotants : le côté 0 et le côté 1 du jeu.
-    pub const BLINKER_0: u8 = 1 << 5;
-    pub const BLINKER_1: u8 = 1 << 6;
+    pub const BLINKER_0: u16 = 1 << 5;
+    pub const BLINKER_1: u16 = 1 << 6;
     /// Les commandes de son conducteur sont dans la pose : `steering` (−127 à 127, positif à gauche), `throttle` (un i8 :
     /// −127 à 127, négatif en marche arrière), `brake` (0 à 255) et le frein à main.
-    pub const CONTROLS: u8 = 1 << 7;
+    pub const CONTROLS: u16 = 1 << 7;
+    /// Les pleins phares : octet 61 de la pose, zéro chez un programme d'avant.
+    pub const FULL_BEAM: u16 = 1 << 8;
 }
 
 /// Une vitesse angulaire en rad/s vers des mrad/s, saturée.
@@ -1361,6 +1379,7 @@ mod tests {
             EntityMessage::Weapon { ped: id, bone: 0, build: WeaponBuild::new(0xb371_b958, &[0x9b08_3a9c, 0xd1b1_84c9]).lit(true) },
             EntityMessage::Speech { ped: id, voice: 0x2fe5_af54, line: 0x4f24_5dc9, take: 1 },
             EntityMessage::Blast { ped: id, kind: 3, power: 150, at: [-1.5, 2.25, 1e4] },
+            EntityMessage::Glass { ped: id, at: [1.0, -2.5, 3.0], push: [0.0, 4.0, -0.5], profile: 2 },
             EntityMessage::Flight { ped: id, model: 0x9e37_9010_eea1_e48c, time_ms: 0x0102_0304, at: [1.0, -2.0, 3.5], turn: [-3141, 0, 1570] },
             EntityMessage::Door { ped: id, door: 0x1122_3344_5566_7788, time_ms: 0x99aa_bbcc, ratio: -37 },
             EntityMessage::Hands { ped: id, hands: crate::Hands { time_ms: 0x0102_0304, angles: std::array::from_fn(|i| i as i8 - 60), grips: [None; 2] } },

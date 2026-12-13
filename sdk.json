@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "url": "",
+  "url": "https://github.com/maccax/macca-releases/releases/download",
   "files": [
     {
       "path": "bin/macca-game.dll",

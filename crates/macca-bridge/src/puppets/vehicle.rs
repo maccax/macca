@@ -180,12 +180,27 @@ fn corrected(c: &Controls, current: [f32; 3], yaw: f32, velocity: [f32; 3], want
     Controls { steer, throttle: gas * way, brake, handbrake: c.handbrake }
 }
 
+/// À l'arrêt sur sa pose, rien ne la mène plus que ses commandes ; elle repart dès qu'il accélère, ou si elle s'est écartée. `was` : elle
+/// l'était déjà.
+fn rests(c: &Controls, speed: f32, gap: f32, yaw: f32, was: bool) -> bool {
+    let (near, straight) = if was { (0.4, 0.1) } else { (0.12, YAW_SLACK) };
+    let pulls = c.throttle.abs() > 0.05 && c.brake < 0.1 && c.handbrake < 0.1;
+    speed < 0.1 && gap < near && yaw < straight && !pulls
+}
+
+/// Son volant, ses pédales (les pneus qui patinent sur place), et le frein à main pour qu'elle ne glisse pas.
+fn at_rest(c: &Controls) -> Controls {
+    Controls { handbrake: 1.0, ..*c }
+}
+
 /// Le relevé depuis le dernier journal : sa hauteur au-dessus du sol (somme, plus basse, plus haute) et ses quatre roues
 /// au sol.
 #[derive(Default)]
 struct Checks {
     samples: u32,
     on_wheels: u32,
+    /// Son plus grand coup de volant : le voulu, le sien.
+    steer: (f32, f32),
     height: (f32, f32, f32),
 }
 
@@ -251,6 +266,8 @@ pub struct RemoteVehicle {
     checks: Checks,
     /// À l'arrêt : depuis quand, les remises à sa pose faites, la dernière.
     stopped_since: Option<u64>,
+    /// À l'arrêt sur sa pose ([`rests`]).
+    parked: bool,
     park_tries: u8,
     park_ms: u64,
     /// La dernière fois que le jeu l'a dite là.
@@ -312,6 +329,7 @@ impl RemoteVehicle {
             check_ms: 0,
             checks: Checks::default(),
             stopped_since: None,
+            parked: false,
             park_tries: 0,
             park_ms: 0,
             exists_ms: 0,
@@ -560,7 +578,7 @@ impl RemoteVehicle {
                 }
                 if shown_ms >= self.check_ms + CHECK_MS {
                     self.check_ms = shown_ms;
-                    self.sample(v);
+                    self.sample(v, wanted.controls.map(|c| c.steer));
                 }
                 // Loin, le jeu lui retire son corps physique : elle est posée à chaque passage à sa pose voulue, un mouvement suivi
                 // plutôt que des sauts. De même si son corps ne bouge pas alors qu'elle doit rouler (ses premières secondes ; la
@@ -629,7 +647,16 @@ impl RemoteVehicle {
                 let driver = driver.filter(|&d| super::body::ped_of(d).is_some_and(super::body::takes_orders));
                 if let Some(d) = driver.filter(|&d| game::vehicle_of(d) == Some(v)) {
                     match wanted.controls {
-                        Some(c) if self.mode != Mode::Task && speed >= STOP_SPEED => self.hold_wheels(v, current, &wanted, &c, shown_ms),
+                        Some(c) if self.mode != Mode::Task => {
+                            let yaw = game::rotation(v).map_or(0.0, |r| angle_gap(r[2], wanted.rotation[2]));
+                            self.parked = rests(&c, speed, gap, yaw, self.parked);
+                            if self.parked {
+                                (self.task_ms, self.braking) = (0, false);
+                                self.hold_controls(v, &at_rest(&c), shown_ms);
+                            } else {
+                                self.hold_wheels(v, current, &wanted, &c, shown_ms);
+                            }
+                        }
                         _ => {
                             self.hold = None;
                             self.drive_with(d, v, current, &wanted, speed, gap, stopped_ms, shown_ms);
@@ -681,8 +708,11 @@ impl RemoteVehicle {
 
     /// Avant d'écrire : les commandes de la réserve (encore celles écrites à l'image d'avant ? sinon, ce que le jeu y
     /// a mis), sa hauteur au-dessus du sol et ses roues.
-    fn sample(&mut self, v: Ref) {
+    fn sample(&mut self, v: Ref, steer: Option<f32>) {
         let c = &mut self.checks;
+        if let (Some(wanted), Some(own)) = (steer, controls::read(v)) {
+            c.steer = if wanted.abs() >= c.steer.0.abs() { (wanted, own.steer) } else { c.steer };
+        }
         if let (Some(h), Some(on)) = (game::height_above_ground(v), game::on_all_wheels(v)) {
             let (sum, low, high) = c.height;
             c.height = if c.samples == 0 { (h, h, h) } else { (sum + h, low.min(h), high.max(h)) };
@@ -697,10 +727,10 @@ impl RemoteVehicle {
         let c = std::mem::take(&mut self.checks);
         let (h_sum, low, high) = c.height;
         let shaky = c.samples > 0 && (high - low > 0.1 || c.on_wheels < c.samples);
-        if (speed > 0.5 || places > 0 || shaky) && frames > 0 {
+        if (speed > 0.5 || places > 0 || shaky || c.steer.0.abs() > 0.2) && frames > 0 {
             tracing::info!(
                 target: "macca_bridge",
-                "véhicules : {:?} : écart moyen {:.1} m, au plus {:.1} m, {} remises en place, vitesse voulue {:.1} m/s, la sienne au plus {:.1} m/s ; sur ses roues {}/{}, au-dessus du sol {:.2} m (de {:.2} à {:.2})",
+                "véhicules : {:?} : écart moyen {:.1} m, au plus {:.1} m, {} remises en place, vitesse voulue {:.1} m/s, la sienne au plus {:.1} m/s ; sur ses roues {}/{}, au-dessus du sol {:.2} m (de {:.2} à {:.2}), volant {:.2} pour {:.2}",
                 self.netid,
                 sum / frames as f32,
                 max,
@@ -711,7 +741,9 @@ impl RemoteVehicle {
                 c.samples,
                 h_sum / c.samples.max(1) as f32,
                 low,
-                high
+                high,
+                c.steer.1,
+                c.steer.0
             );
         }
     }
@@ -812,6 +844,16 @@ mod tests {
 
     fn pose(time_ms: u64, x: f32, vx: f32, yaw: f32) -> Pose {
         Pose { time_ms, position: [x, 0.0, 0.0], rotation: [0.0, 0.0, yaw], velocity: [vx, 0.0, 0.0], controls: None, flags: 0 }
+    }
+
+    #[test]
+    fn a_stopped_car_keeps_its_wheel_turned_and_leaves_at_once() {
+        let c = Controls { steer: 0.8, ..Controls::default() };
+        assert!(rests(&c, 0.0, 0.05, 0.0, false) && !rests(&c, 0.0, 0.3, 0.0, false) && rests(&c, 0.0, 0.3, 0.0, true));
+        assert_eq!((at_rest(&c).steer, at_rest(&c).handbrake), (0.8, 1.0));
+        let gas = Controls { throttle: 0.6, ..c };
+        assert!(!rests(&gas, 0.0, 0.05, 0.0, true));
+        assert!(rests(&Controls { brake: 1.0, ..gas }, 0.0, 0.05, 0.0, true), "il patine sur place");
     }
 
     #[test]

@@ -19,6 +19,7 @@ pub mod game {
     pub const RAY_LIMBS: u64 = 8;
     /// Les groupes de feux d'un véhicule.
     pub const HEADLIGHTS: u32 = 0xc6a2_c4f2;
+    pub const FULL_BEAM: u32 = 0xe3a0_bac9;
     pub const BLINKERS: [u32; 2] = [0xf9c8_d7fc, 0xe91d_4563];
     /// Les os des pieds (`skel_l_foot`, `skel_r_foot`).
     pub const FEET: [u32; 2] = [0x3ec3_bb37, 0xafce_3373];

@@ -29,10 +29,13 @@ relies on.
 | `natives/`, `docs/` | the functions scripts can use, and [their documentation](docs/reference/README.md) |
 | `tools/` | preparing your PC, writing an error report |
 
-A few parts come already built. `tools/setup.ps1` downloads them: you do not need to change them to work on Macca.
+A few parts come already built. `tools/setup.ps1` downloads them: you do not need to change them to work on Macca. The installer
+of Macca and the server are in [macca-releases](https://github.com/maccax/macca-releases/releases).
 
 Some names and formats were chosen to make it easy to bring scripts written for other well-known multiplayer platforms. In new
 code, use the Macca names.
+
+Most comments in the code are still in French: we are translating them. Write yours in English.
 
 How it all fits together, and why we chose Rust, Luau and QUIC: [docs/architecture.md](docs/architecture.md).
 

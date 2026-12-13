@@ -34,7 +34,7 @@ const LEAD_TASK_MS: u64 = 250;
 const LEAD_SPEED_MAX: f32 = 30.0;
 const LAP_MAX_MS: u64 = 75_000;
 /// Les signaux de la tête, tour à tour : le drapeau, quand, pendant combien de temps (ms du tour).
-const SIGNALS: [(u8, u64, u64); 5] = [
+const SIGNALS: [(u16, u64, u64); 5] = [
     (vehicle_flags::LIGHTS, 3000, 12_000),
     (vehicle_flags::BLINKER_0, 18_000, 6000),
     (vehicle_flags::BLINKER_1, 27_000, 6000),
@@ -64,7 +64,7 @@ struct Tally {
     /// Par signal : les images comparées, et celles où la copie montre la même chose que sa pose.
     signals: [(u32, u32); 5],
     /// Les drapeaux voulus, et depuis quand.
-    flags: (u8, u64),
+    flags: (u16, u64),
 }
 
 struct Car {

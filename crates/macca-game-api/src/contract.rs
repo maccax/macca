@@ -199,6 +199,7 @@ macro_rules! contract {
             fn vehicle_action(driver: Ref, vehicle: Ref, action: u32, ms: u32);
             fn light_group(v: Ref, group: u32) -> bool;
             fn set_headlights(v: Ref, on: bool);
+            fn set_full_beam(v: Ref, on: bool);
             fn set_blinker(v: Ref, side: u32, on: bool);
             fn sound_horn(v: Ref, ms: u32);
             fn siren(v: Ref) -> bool;
@@ -251,7 +252,8 @@ macro_rules! contract {
             fn on_a_vehicle(e: Ref) -> bool;
             fn on_this_vehicle(e: Ref, v: Ref) -> bool;
             fn detach(o: Ref);
-            fn door_target(key: u64, ratio: f32);
+            fn door_target(key: u64, ratio: f32, from: [f32; 3], towards: bool);
+            fn unnoticed(me: Ref);
             fn pass_through(e: Ref, other: Ref);
             fn tear_door(key: u64);
             fn on_fire(e: Ref) -> bool;
@@ -260,6 +262,7 @@ macro_rules! contract {
             fn no_collision(o: Ref);
             fn place_object(o: Ref, at: [f32; 3], turn: [f32; 3]);
             fn say(e: Ref, l: Line) -> bool;
+            fn say_as(e: Ref, l: Line) -> bool;
             fn hush(e: Ref);
             fn delete_object(o: Ref);
             fn weapon_in_hand(e: Ref, hand: u32) -> Option<Ref>;
@@ -335,6 +338,7 @@ macro_rules! contract {
         // Ce qui se tient d'un passage à l'autre : `*_take` rend un numéro, à rendre par `*_free`.
         mod controls {
             fn horn(v: Ref) -> bool;
+            fn let_full_beam(v: Ref, allowed: bool) -> bool;
             fn install();
             fn object(v: Ref) -> Option<u64>;
             fn read(v: Ref) -> Option<Controls>;
@@ -448,7 +452,7 @@ pub struct RawPath {
     time_ms: u64,
     place: [[f32; 3]; 3],
     controls: <Option<Controls> as crate::wire::Wire>::Raw,
-    flags: u8,
+    flags: u16,
 }
 
 // SAFETY : champ par champ.

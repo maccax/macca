@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use macca_sync::{
-    BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pieces, Pose, VehicleLook, VehicleWear, BATCH_HEADER_SIZE,
+    BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pieces, Pose, VehicleLook, VehiclePose, VehicleWear, BATCH_HEADER_SIZE,
     PED_SIZE, VEHICLE_SIZE, FastLane, angle_to_radians, heading_to_radians, write_batch, read_batch, CompactPed,
     COMPACT_PED_SIZE, VERSION, VERSION_COMPACT, same_state,
 };
@@ -64,6 +64,8 @@ pub enum Command {
     /// Une explosion de ce joueur, ou ce qu'il a lancé (ses `EntityMessage::Blast` et `Flight`, déjà à son nom vide), redits à ceux qui le
     /// voient ; comptés, au plus SHOWS_PER_SECOND de chaque.
     Blast { player: u32, kind: u8, power: u16, at: [f32; 3] },
+    /// Une vitre qu'il frappe (son `EntityMessage::Glass`), redite à ceux qui le voient.
+    Glass { player: u32, at: [f32; 3], push: [f32; 3], profile: u8 },
     Flight { player: u32, model: u64, time_ms: u32, at: [f32; 3], turn: [i16; 3] },
     /// Le véhicule sur lequel ce joueur est debout (son `EntityMessage::Aboard`).
     Aboard { player: u32, vehicle: NetId },
@@ -101,10 +103,21 @@ pub enum Command {
     VehicleWear { player: u32, vehicle: NetId, wear: VehicleWear },
 }
 
+/// Compte un fait de plus dans la seconde en cours ; vrai : il y en a trop.
+fn too_many(counter: &mut (u64, u32), us: u64, most: u32) -> bool {
+    let second = us / 1_000_000;
+    if counter.0 != second {
+        *counter = (second, 0);
+    }
+    counter.1 += 1;
+    counter.1 > most
+}
+
 /// Le joueur d'une commande qu'un miroir refait.
 fn commander(c: &Command) -> Option<u32> {
     match *c {
         Command::Blast { player, .. }
+        | Command::Glass { player, .. }
         | Command::Flight { player, .. }
         | Command::Speech { player, .. }
         | Command::Aboard { player, .. }
@@ -132,6 +145,7 @@ fn mirrored(c: &Command, (robot, offset): (u32, [f32; 3])) -> Option<Command> {
         Command::Strike { player, target, key } if other(player) => Command::Strike { player: robot, target, key },
         Command::Look { player, outfit, weapon } if other(player) => Command::Look { player: robot, outfit, weapon },
         Command::Blast { player, kind, power, at } if other(player) => Command::Blast { player: robot, kind, power, at: [0, 1, 2].map(|i| at[i] + offset[i]) },
+        Command::Glass { player, at, push, profile } if other(player) => Command::Glass { player: robot, at: [0, 1, 2].map(|i| at[i] + offset[i]), push, profile },
         Command::Flight { player, model, time_ms, at, turn } if other(player) => {
             Command::Flight { player: robot, model, time_ms, at: [0, 1, 2].map(|i| at[i] + offset[i]), turn }
         }
@@ -164,6 +178,9 @@ const CLAIM_AWAY_M: f32 = 8.0;
 /// Les explosions d'un joueur : au plus tant par seconde, de cette puissance (centièmes), à la portée d'un coup ; au-delà, écartées sans
 /// sanction.
 const BLASTS_PER_SECOND: u32 = 10;
+/// Une vitre se frappe d'aussi près (un véhicule compris).
+const PANES_PER_SECOND: u32 = 10;
+const PANE_RANGE_M: f32 = 12.0;
 /// Les répliques d'un personnage : au plus tant par seconde.
 const LINES_PER_SECOND: u32 = 4;
 const BLAST_POWER_MAX: u16 = 2000;
@@ -171,6 +188,9 @@ const BLAST_POWER_MAX: u16 = 2000;
 /// Une porte arrachée l'est pour ceux qui arrivent pendant dix minutes ; au plus tant de portes retenues.
 const DOOR_BROKEN_US: u64 = 600_000_000;
 const DOORS_MAX: usize = 512;
+
+/// Les voitures du miroir d'essai, hors des numéros que le serveur donne.
+const MIRROR_CARS: u32 = 60_000;
 
 /// Plus loin, des doigts ne se voient pas (au plus `sync_bodyMeters`).
 const HANDS_M: f32 = 20.0;
@@ -299,6 +319,8 @@ struct View {
     doors_told: bool,
     /// Ses explosions de cette seconde.
     blasts: (u64, u32),
+    /// Ses vitres frappées, de même.
+    panes: (u64, u32),
     /// Ses répliques de cette seconde.
     lines: (u64, u32),
     /// Les octets de corps qu'il peut encore recevoir.
@@ -468,6 +490,8 @@ pub struct World {
     vehicle_wears: HashMap<NetId, VehicleWear>,
     /// Le dernier à avoir simulé chaque véhicule garé.
     last_drivers: HashMap<NetId, u32>,
+    /// Essais : la voiture d'un joueur du miroir, par celle qu'elle copie.
+    mirror_cars: HashMap<(u32, NetId), NetId>,
 }
 
 fn distance2(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -525,6 +549,7 @@ impl World {
             vehicle_looks: HashMap::new(),
             vehicle_wears: HashMap::new(),
             last_drivers: HashMap::new(),
+            mirror_cars: HashMap::new(),
             grid: Grid::new(r.cell_m),
             alert_log: AlertLog::new(r.log_period_us),
             r,
@@ -609,6 +634,7 @@ impl World {
             if let Some(again) = mirrored(&c, m) {
                 self.apply(again, h, out);
             }
+            self.mirror_car(&c, m, h, out);
         }
         match c {
             Command::Arrival { player, instance, ped, model } => {
@@ -627,6 +653,7 @@ impl World {
                     seat: None,
                     doors_told: false,
                     blasts: (0, 0),
+                    panes: (0, 0),
                     lines: (0, 0),
                     body_credit: 0.0,
                 };
@@ -721,16 +748,22 @@ impl World {
                 }
                 let Some(view) = self.players.get_mut(&player) else { return };
                 let ped = view.ped;
-                let second = h.us / 1_000_000;
-                if view.blasts.0 != second {
-                    view.blasts = (second, 0);
-                }
-                view.blasts.1 += 1;
+                let many = too_many(&mut view.blasts, h.us, BLASTS_PER_SECOND);
                 let Some(place) = live_mirror(&self.mirrors, ped).map(|p| p.position) else { return };
-                if view.blasts.1 > BLASTS_PER_SECOND || distance2(place, at) > HIT_RANGE_M * HIT_RANGE_M {
+                if many || distance2(place, at) > HIT_RANGE_M * HIT_RANGE_M {
                     return;
                 }
                 self.tell_viewers(ped, EntityMessage::Blast { ped, kind, power: power.min(BLAST_POWER_MAX), at }, out);
+            }
+            Command::Glass { player, at, push, profile } => {
+                let Some(view) = self.players.get_mut(&player).filter(|_| self.r.glass) else { return };
+                let ped = view.ped;
+                let many = too_many(&mut view.panes, h.us, PANES_PER_SECOND);
+                let Some(place) = live_mirror(&self.mirrors, ped).map(|p| p.position) else { return };
+                if many || distance2(place, at) > PANE_RANGE_M * PANE_RANGE_M {
+                    return;
+                }
+                self.tell_viewers(ped, EntityMessage::Glass { ped, at, push, profile }, out);
             }
             Command::Flight { player, model, time_ms, at, turn } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
@@ -1078,6 +1111,11 @@ impl World {
                 }
                 for p in poses {
                     let accepted = self.accept(player, p, h).is_ok();
+                    if let (true, Pose::Vehicle(p), false) = (accepted, p, self.mirror_cars.is_empty()) {
+                        for &(robot, offset) in self.r.mirror {
+                            self.mirror_car_pose(robot, p, offset, h);
+                        }
+                    }
                     if let (true, Pose::Ped(p)) = (accepted, p)
                         && !self.r.mirror.iter().any(|(robot, _)| *robot == player)
                         && self.players.get(&player).is_some_and(|v| v.ped == p.header.netid)
@@ -1242,6 +1280,55 @@ impl World {
             *at += by;
         }
         let _ = self.accept(robot, Pose::Ped(p), h);
+    }
+
+    /// Le joueur du miroir conduit une copie de la voiture de l'autre, décalée d'autant.
+    fn mirror_car(&mut self, c: &Command, (robot, offset): (u32, [f32; 3]), h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let copy = |m: &HashMap<(u32, NetId), NetId>, v: NetId| m.get(&(robot, v)).copied();
+        match *c {
+            Command::Drive { player, vehicle, model, seat, pose } if player != robot => {
+                let had = copy(&self.mirror_cars, vehicle);
+                let known = alive(&self.records, vehicle).filter(|_| !vehicle.is_none());
+                let start = pose.or_else(|| known.and_then(|f| f.pose)).filter(|_| had.is_none() && seat != -3);
+                let (id, pose) = match (had, start) {
+                    (Some(id), _) => (id, None),
+                    (None, Some(mut p)) => {
+                        let id = NetId { index: MIRROR_CARS + self.mirror_cars.len() as u32, generation: 1 };
+                        if let Pose::Vehicle(v) = &mut p {
+                            v.position.iter_mut().zip(offset).for_each(|(at, by)| *at += by);
+                        }
+                        self.mirror_cars.insert((robot, vehicle), id);
+                        (id, Some(p))
+                    }
+                    (None, None) => (NetId::NONE, None),
+                };
+                let model = known.map_or(model, |f| f.model);
+                if seat == -3 || !id.is_none() {
+                    self.drive(robot, id, model, seat, pose, h, out);
+                }
+            }
+            Command::VehicleLook { player, vehicle, look } if player != robot => {
+                if let Some(vehicle) = copy(&self.mirror_cars, vehicle) {
+                    self.apply(Command::VehicleLook { player: robot, vehicle, look }, h, out);
+                }
+            }
+            Command::VehicleWear { player, vehicle, wear } if player != robot => {
+                if let Some(vehicle) = copy(&self.mirror_cars, vehicle) {
+                    self.apply(Command::VehicleWear { player: robot, vehicle, wear }, h, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
+    fn mirror_car_pose(&mut self, robot: u32, mut p: VehiclePose, offset: [f32; 3], h: TickTime) {
+        let Some(record) = self.mirror_cars.get(&(robot, p.header.netid)).and_then(|&v| alive(&self.records, v)) else { return };
+        (p.header.netid, p.header.epoch) = (record.netid, record.epoch);
+        p.header.sequence = record.sequence.unwrap_or(0).wrapping_add(1);
+        for (at, by) in p.position.iter_mut().zip(offset) {
+            *at += by;
+        }
+        let _ = self.accept(robot, Pose::Vehicle(p), h);
     }
 
     /// La pose de son propre corps ; une autre est laissée.

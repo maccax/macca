@@ -15,6 +15,11 @@ only for building and testing Macca: never share them.
 A few tests measure time. On a busy PC one of them may fail: run it again alone before looking for a bug, or set
 `MACCA_TEST_SLOW=10` to give them more time.
 
+## Get Macca
+
+The installer, the server and the built parts are on
+[macca-releases](https://github.com/maccax/macca-releases/releases). `Macca.exe` installs everything else by itself.
+
 ## Run a server
 
 1. Make a folder and copy the files of `server\template` into it.

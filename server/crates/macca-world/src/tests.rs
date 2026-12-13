@@ -415,6 +415,25 @@ fn caps_nearest_first() {
     assert_eq!(s.visible(1).len(), 4, "3 personnages et 1 véhicule");
 }
 
+/// Essais : le joueur du miroir conduit une copie de ma voiture, à côté.
+#[test]
+fn the_mirror_drives_a_copy_of_my_car() {
+    let mut s = Scene::new(Settings { mirror: &[(9, [6.0, 0.0, 0.0])], ..Settings::default() });
+    s.arrival(1, 0);
+    let robot = s.arrival(9, 0);
+    s.place_at(1, [0.0; 3]);
+    let car = s.ids.allocate().unwrap();
+    s.command(Command::Drive { player: 1, vehicle: car, model: 9, seat: -1, pose: Some(vehicle([1.0, 0.0, 0.0])) });
+    s.tick_n(7);
+    let seat = |s: &mut Scene| s.take().into_iter().filter_map(|(p, m)| if let (1, EntityMessage::Seat { ped, vehicle, seat }) = (p, m) && ped == robot { Some((vehicle, seat)) } else { None }).next_back();
+    let (copy, place) = seat(&mut s).expect("sa place");
+    assert!(place == -1 && copy != car);
+    s.command(Command::Drive { player: 1, vehicle: NetId::NONE, model: 0, seat: -3, pose: None });
+    assert_eq!(seat(&mut s).map(|(_, p)| p), Some(-3));
+    s.command(Command::Drive { player: 1, vehicle: car, model: 0, seat: -1, pose: None });
+    assert_eq!(seat(&mut s), Some((copy, -1)), "la même copie");
+}
+
 /// La place d'un autre joueur : à lui de dire s'il en est sorti. Sinon les deux croyaient conduire la même voiture.
 #[test]
 fn a_seat_taken_from_a_player_waits_for_him() {
@@ -634,6 +653,11 @@ fn a_blast_is_told_within_bounds() {
     let flight = Command::Flight { player: 1, model: 9, time_ms: 1, at: [1.0; 3], turn: [0; 3] };
     s.command(flight.clone());
     assert_eq!(s.take(), [(2, EntityMessage::Flight { ped: a, model: 9, time_ms: 1, at: [1.0; 3], turn: [0; 3] })]);
+    let pane = |x: f32| Command::Glass { player: 1, at: [x, 0.0, 1.0], push: [0.0, 4.0, 0.0], profile: 1 };
+    s.command(pane(1.0));
+    assert_eq!(s.take(), [(2, EntityMessage::Glass { ped: a, at: [1.0, 0.0, 1.0], push: [0.0, 4.0, 0.0], profile: 1 })]);
+    s.command(pane(40.0));
+    assert_eq!(s.take(), [], "il n'y est pas");
     let line = Command::Speech { player: 1, voice: 5, line: 6, take: 2 };
     s.command(line.clone());
     assert_eq!(s.take(), [(2, EntityMessage::Speech { ped: a, voice: 5, line: 6, take: 2 })]);

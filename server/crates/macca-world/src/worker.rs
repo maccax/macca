@@ -234,6 +234,13 @@ impl Handle {
         }
     }
 
+    /// Une vitre qu'il frappe (`EntityMessage::Glass`) ; une place ou un choc qui ne sont pas finis, écartés.
+    pub fn glass(&self, player: u32, at: [f32; 3], push: [f32; 3], profile: u8) {
+        if at.iter().chain(&push).all(|v| v.is_finite()) && self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::Glass { player, at, push, profile });
+        }
+    }
+
     /// Ce qu'il a lancé, en vol (`EntityMessage::Flight`).
     pub fn flight(&self, player: u32, model: u64, time_ms: u32, at: [f32; 3], turn: [i16; 3]) {
         if at.iter().all(|v| v.is_finite()) && self.local.borrow().peds.contains_key(&player) {

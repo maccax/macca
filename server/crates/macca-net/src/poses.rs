@@ -131,6 +131,7 @@ impl Poses {
             | EntityMessage::Hands { .. }
             | EntityMessage::Door { .. }
             | EntityMessage::Blast { .. }
+            | EntityMessage::Glass { .. }
             | EntityMessage::Speech { .. }
             | EntityMessage::Aboard { .. }
             | EntityMessage::Flight { .. }

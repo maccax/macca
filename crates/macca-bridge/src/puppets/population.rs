@@ -60,7 +60,7 @@ struct Shared {
     car_look: Option<VehicleLook>,
     car_wear: Option<VehicleWear>,
     /// Les signaux d'un véhicule (feux, klaxon…), relus toutes les SIGNALS_MS.
-    signals: u8,
+    signals: u16,
 }
 
 pub struct Population {

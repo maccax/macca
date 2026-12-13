@@ -134,7 +134,7 @@ pub struct VehiclePath {
     pub velocity: [f32; 3],
     pub controls: Option<Controls>,
     /// Les drapeaux de la pose (`signals`).
-    pub flags: u8,
+    pub flags: u16,
 }
 
 impl VehiclePath {

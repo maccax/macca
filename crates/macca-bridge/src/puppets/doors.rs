@@ -19,6 +19,8 @@ const REST_MS: u64 = 300;
 /// Ce que met le moteur d'une porte à suivre (mesuré : 220 ms, et un passage du pont) ; au-delà de ce qu'on sait, elle garde son élan.
 const LEAD_MS: u64 = 280;
 const CARRY_MS: f32 = 200.0;
+/// Le temps que met une porte reprise à s'ouvrir de l'autre côté.
+const TURN_MS: u64 = 1500;
 /// Arrêtée depuis ce temps, une porte revenue à sa place n'est plus suivie.
 const OVER_MS: u64 = 1500;
 
@@ -46,6 +48,23 @@ struct Theirs {
     /// L'ouverture demandée avant que je m'en mêle, rendue à la fin ; celle que j'ai demandée.
     home: f32,
     given: Option<f32>,
+    /// Depuis quand elle s'ouvre du mauvais côté, et de combien elle l'était alors.
+    wrong: Option<(u64, f32)>,
+}
+
+/// De quel côté s'ouvre une porte : un point du monde, gardé (celui qui l'a poussée le premier), et si elle s'ouvre du côté positif en venant
+/// vers lui. D'abord, elle s'éloigne de qui la pousse.
+struct Side {
+    from: [f32; 3],
+    towards: bool,
+    /// Rien ne se juge avant : reprise, une porte met un moment à repartir.
+    judge_ms: u64,
+}
+
+impl Side {
+    fn open(&self, key: u64, ratio: f32) {
+        game::door_target(key, ratio.abs(), self.from, self.towards == (ratio > 0.0));
+    }
 }
 
 #[derive(Default)]
@@ -90,6 +109,7 @@ pub struct Doors {
     places: HashMap<u64, [f32; 3]>,
     mine: HashMap<u64, Mine>,
     theirs: HashMap<u64, Theirs>,
+    sides: HashMap<u64, Side>,
     /// Les portes arrachées ici ou chez un autre ; arrachées aussi ici dès qu'elles sont là.
     broken: HashSet<u64>,
 }
@@ -120,8 +140,10 @@ impl Doors {
                 self.mine.remove(&s.key);
                 continue;
             }
-            if let Some(t) = self.theirs.remove(&s.key).filter(|t| t.given.is_some()) {
-                game::door_target(s.key, t.home);
+            if let Some(t) = self.theirs.remove(&s.key).filter(|t| t.given.is_some())
+                && let Some(side) = self.sides.get(&s.key)
+            {
+                side.open(s.key, t.home);
             }
             if s.broken() {
                 if self.broken.insert(s.key) {
@@ -158,7 +180,7 @@ impl Doors {
         }
         let t = self.theirs.entry(key).or_insert_with(|| {
             let home = recent(1000).iter().find(|s| s.key == key).map_or(0.0, |s| if s.wanted.abs() < 0.02 { 0.0 } else { s.wanted });
-            Theirs { by, course: Course::default(), home, given: None }
+            Theirs { by, course: Course::default(), home, given: None, wrong: None }
         });
         if t.by != by {
             (t.by, t.course) = (by, Course::default());
@@ -174,10 +196,11 @@ impl Doors {
                 game::tear_door(s.key);
             }
         }
+        let sides = &mut self.sides;
         self.theirs.retain(|&key, t| {
             let Some(by) = others.iter().find(|o| o.id == t.by) else {
-                if t.given.is_some() {
-                    game::door_target(key, t.home);
+                if let (Some(_), Some(side)) = (t.given, sides.get(&key)) {
+                    side.open(key, t.home);
                 }
                 return false;
             };
@@ -190,11 +213,21 @@ impl Doors {
             let Some(&(last, end)) = t.course.0.back() else { return true };
             let wanted = t.course.at(by.shown_ms + LEAD_MS).unwrap_or(end);
             let wanted = if (wanted - t.home).abs() < 0.02 { t.home } else { wanted };
+            let side = sides.entry(key).or_insert(Side { from: by.at, towards: wanted < 0.0, judge_ms: 0 });
+            let seen = recent(200).into_iter().find(|s| s.key == key);
+            // Le côté que donne ce point ne se sait qu'en l'essayant, une fois par porte : partie à l'envers, elle est reprise aussitôt.
+            let wrong = seen.zip(t.given).filter(|(s, g)| by.shown_ms >= side.judge_ms && g.abs() > 0.1 && s.ratio * g < 0.0 && s.ratio.abs() > 0.04).map(|(s, _)| s.ratio.abs());
+            t.wrong = wrong.map(|r| t.wrong.unwrap_or((by.shown_ms, r)));
+            let turned = t.wrong.zip(wrong).is_some_and(|((since, had), r)| by.shown_ms > since + 60 && r > had + 0.02);
+            if turned {
+                (side.towards, side.judge_ms, t.wrong) = (!side.towards, by.shown_ms + TURN_MS, None);
+                tracing::info!(target: "macca_bridge", "marionnettes : la porte {key:016x} s'ouvre de l'autre côté");
+            }
             // Ouverte en grand, une porte se referme d'elle-même 2,5 s après : sa consigne relue, et redonnée.
-            let lost = t.given.is_some_and(|g| recent(200).iter().any(|s| s.key == key && (s.wanted - g).abs() > 0.02));
-            if lost || t.given.is_none_or(|g| (g - wanted).abs() >= 0.01 || (wanted == t.home && g != t.home)) {
+            let lost = t.given.is_some_and(|g| seen.is_some_and(|s| (s.wanted.abs() - g.abs()).abs() > 0.02));
+            if lost || turned || t.given.is_none_or(|g| (g - wanted).abs() >= 0.01 || (wanted == t.home && g != t.home)) {
                 t.given = Some(wanted);
-                game::door_target(key, wanted);
+                side.open(key, wanted);
             }
             !(by.shown_ms > last + OVER_MS && wanted == t.home)
         });
@@ -277,6 +310,7 @@ fn tick() {
                 game::place(me, b.ends[0], 0.0);
             } else {
                 b.placed = true;
+                game::unnoticed(me);
                 b.step_ms = now + 8000;
                 tracing::info!(target: "macca_bridge", "portes : en place en {at:.2?}");
             }

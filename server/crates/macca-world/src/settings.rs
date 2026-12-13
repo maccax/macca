@@ -52,6 +52,8 @@ pub struct Settings {
     pub weapon_parts: bool,
     /// Les portes que pousse un joueur s'ouvrent aussi chez les autres (`sync_doors`, vrai par défaut).
     pub doors: bool,
+    /// Une vitre cassée à la main par un joueur casse aussi chez les autres (`sync_glass`, vrai par défaut).
+    pub glass: bool,
     /// Les explosions d'un joueur et ce qu'il lance se voient chez les autres, avec leurs dégâts (`sync_explosions`, vrai par défaut ; jamais
     /// sans dégâts entre joueurs).
     pub blasts: bool,
@@ -92,6 +94,7 @@ impl Default for Settings {
             held_objects: true,
             weapon_parts: true,
             doors: true,
+            glass: true,
             blasts: true,
             speech: true,
             body_m: 30.0,

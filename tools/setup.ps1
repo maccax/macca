@@ -1,5 +1,5 @@
 # Downloads the parts of Macca that come already built (listed in sdk.json) into sdk\, and checks each one.
-# Run it once; it does nothing when everything is already there. tools\dev.ps1 runs it for you.
+# Run it once; it does nothing when everything is already there.
 #
 #   powershell -ExecutionPolicy Bypass -File tools\setup.ps1
 #
@@ -27,7 +27,7 @@ foreach ($part in $list.files) {
     [void][System.IO.Directory]::CreateDirectory((Split-Path $path -Parent))
     $temp = "$path.part"
     # A GitHub release has no folders: data/peds.tsv is data.peds.tsv there.
-    $from = "$($base.TrimEnd('/', '\'))/v$($list.version)/$($part.path.Replace('/', '.'))"
+    $from = "$($base.TrimEnd('/', '\'))/sdk-$($list.version)/$($part.path.Replace('/', '.'))"
     Write-Host "Downloading $($part.path)..."
     if ($from -match '^https://') { Invoke-WebRequest -UseBasicParsing -Uri $from -OutFile $temp }
     elseif ($from -match '^[a-z]+://') { throw "Only https addresses are allowed: $from" }
