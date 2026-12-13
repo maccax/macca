@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15205
 
-Tests whether a vehicle’s active driving state has advanced beyond stage 2.
+Tests whether a vehicle's active driving state has advanced beyond stage 2.
 
 ```lua
 Unnamed_15205(vehicle: Vehicle): boolean

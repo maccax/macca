@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14988
 
-Tests a pair of keys in the selected player’s discovery data.
+Tests a pair of keys in the selected player's discovery data.
 
 ```lua
 Unnamed_14988(playerIndex: uint32, firstKey: integer, secondKey: integer): boolean

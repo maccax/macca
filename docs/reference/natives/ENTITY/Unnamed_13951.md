@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13951
 
-Submits a two-word handle for release and clears both words in the caller’s storage.
+Submits a two-word handle for release and clears both words in the caller's storage.
 
 ```lua
 Unnamed_13951(handle: in/out pointer): void

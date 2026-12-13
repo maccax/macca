@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedSourceOfDeath
 
-Returns the entity recorded as the source of the ped’s death.
+Returns the entity recorded as the source of the ped's death.
 
 ```lua
 GetPedSourceOfDeath(ped: Ped): Entity

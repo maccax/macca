@@ -8,7 +8,7 @@ confidence: strong
 
 # SetGroupIntParameter
 
-Stores a keyed 32-bit integer in a group’s parameter table.
+Stores a keyed 32-bit integer in a group's parameter table.
 
 ```lua
 SetGroupIntParameter(groupId: integer, parameterKey: integer, value: integer): void

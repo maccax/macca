@@ -16,7 +16,7 @@ IsExplosionInArea(filterType: integer, cornerA: vector3, cornerB: vector3): bool
 
 ## Parameters
 
-- `filterType` (integer): Explosion type to match. −1 matches all types. This query accepts 0 through 67 for a specific type and returns false outside −1 through 67.
+- `filterType` (integer): Explosion type to match. -1 matches all types. This query accepts 0 through 67 for a specific type and returns false outside -1 through 67.
 - `cornerA` (vector3): First corner of an axis-aligned world box, in metres. The corners can be supplied in either order.
 - `cornerB` (vector3): Opposite corner in world metres. The test includes the box faces.
 

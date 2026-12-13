@@ -30,7 +30,7 @@ Lua run in a sandbox, where each word is a declaration.
 | `exports`, `server_exports` | the old declaration (a global function of the same name): accepted, with a note |
 | any other word | free metadata, read with `GetResourceMetadata` |
 
-- A list (`keys { 'a', 'b' }`) is stored under the singular key, item by item; `key 'value' { … }` also stores
+- A list (`keys { 'a', 'b' }`) is stored under the singular key, item by item; `key 'value' { ... }` also stores
   `key_extra` (the table, as JSON).
 - Wildcards in file lists: `*`, `?`, and `**` for any depth (`'modules/**/cl_*.lua'`). The files of a pattern are
   taken in name order; a file named twice is loaded once.
@@ -60,7 +60,7 @@ than eight nested `exec` are refused, with the file and the line. Public convar 
 `domain_nameInCamelCase` style (for example `population_pedDensity`).
 
 Resources start in file order, each after its dependencies. A missing dependency, or dependencies in a loop: the
-resource does not start, and the log says why. Other server commands (`sv_hostname`…) are not read yet (a note in the
+resource does not start, and the log says why. Other server commands (`sv_hostname`...) are not read yet (a note in the
 log).
 
 ### The two sides
@@ -113,9 +113,9 @@ resource, not a crash.
 
 | Function | Side | What it does |
 |---|---|---|
-| `AddEventHandler(name, f)` | both | listens to an event; returns what removes it (`{ key = …, name = … }`) |
+| `AddEventHandler(name, f)` | both | listens to an event; returns what removes it (`{ key = ..., name = ... }`) |
 | `RemoveEventHandler(data)` | both | removes a handler |
-| `TriggerEvent(name, …)` | both | fires the event **on this side**, for every resource |
+| `TriggerEvent(name, ...)` | both | fires the event **on this side**, for every resource |
 | `CancelEvent()` | both | in a handler: marks the event as cancelled |
 | `WasEventCanceled()` | both | after `TriggerEvent`: `true` if a handler cancelled it |
 
@@ -139,9 +139,9 @@ resource, not a crash.
 |---|---|---|
 | `RegisterNetEvent(name[, f])` | both | declares that the event may come from the other side; with `f`, also adds the handler |
 | `RegisterServerEvent(name[, f])` | server | the same, under its older name |
-| `TriggerServerEvent(name, …)` | client | sends the event to the server |
-| `TriggerClientEvent(name, target, …)` | server | sends it to one player (their number, as a number or a string), or to all (`-1`) |
-| `TriggerLatentServerEvent(name, rate, …)`, `TriggerLatentClientEvent(name, target, rate, …)` | — | accepted; **same path as the others**, the rate is ignored |
+| `TriggerServerEvent(name, ...)` | client | sends the event to the server |
+| `TriggerClientEvent(name, target, ...)` | server | sends it to one player (their number, as a number or a string), or to all (`-1`) |
+| `TriggerLatentServerEvent(name, rate, ...)`, `TriggerLatentClientEvent(name, target, rate, ...)` | none | accepted; **same path as the others**, the rate is ignored |
 
 - **An event from the other side is only delivered to resources that declared it with `RegisterNetEvent`.**
   Otherwise it is refused and logged (at most one line every 5 seconds per event).
@@ -194,7 +194,7 @@ game is launched again.
 |---|---|---|
 | `RegisterCommand(name, f, restricted)` | both | adds a command: `f(source, args, text)`; the name is case-insensitive |
 | `ExecuteCommand(text)` | both | runs a command line |
-| `RegisterKeyMapping(command, description, 'keyboard', key)` | client | binds a command to a keyboard key (`F6`, `E`, `LMENU`, `NUMPAD5`…): the key runs it as if typed in the console; `+name` on press, `-name` on release |
+| `RegisterKeyMapping(command, description, 'keyboard', key)` | client | binds a command to a keyboard key (`F6`, `E`, `LMENU`, `NUMPAD5`...): the key runs it as if typed in the console; `+name` on press, `-name` on release |
 
 - `args`: the words of the line (double quotes keep spaces); `text`: the whole line.
 - `source`: `0` on the client and for the server console; the player's number when the command comes from a client.
@@ -225,7 +225,7 @@ window, takes the same commands:
 | `unban <#number or identifier>`, `bans` | lifts a ban; lists the active bans |
 | `aide` | the list, with the resources' commands |
 
-A line written by a resource starts with `[resource]` (client) or `[resource/server]`. Color codes (`^1`…`^9`) are
+A line written by a resource starts with `[resource]` (client) or `[resource/server]`. Color codes (`^1`...`^9`) are
 removed.
 
 ### Rights
@@ -246,12 +246,12 @@ console.
 - **A deny wins over everything**: `add_ace group.admin command allow` then `add_ace group.admin command.quit deny`
   give every command but `quit`.
 - A player carries `player.<number>` and `identifier.<identifier>` for each of their identifiers: their address
-  (`identifier.ip:127.0.0.1`) and, with a current client, their verified Macca identifier (`identifier.macca:…`).
+  (`identifier.ip:127.0.0.1`) and, with a current client, their verified Macca identifier (`identifier.macca:...`).
   Give rights to the Macca
   identifier rather than to the address, which can change or be shared.
 - A server command (`start`, `ensure`, `stop`, `restart`, `refresh`, `set`, `setr`, `sets`, the four rights
   commands, `kick`, `ban`, `unban` and `bans`) or a restricted resource command needs `command.<name>`; an open command passes unless denied
-  (`add_ace identifier.ip:… command.me deny` closes it to that player).
+  (`add_ace identifier.ip:... command.me deny` closes it to that player).
 - The server console has every right, and so does `ExecuteCommand` in a server script. `ExecuteCommand` in a client
   script goes to the server on behalf of the player.
 - A refusal is told to the player in their F8 console (`server: access denied for command 'restart' (no permission
@@ -278,23 +278,23 @@ right) or by a server script.
 
 - `ban <player> <duration> [reason]` bans the player's Macca identifier; without one (an old client), their address,
   and the answer warns that anyone sharing that address (a family, a box) is banned too. `ban <identifier> ...`
-  bans an identifier directly (`macca:…`, `ip:…`), for a player who is not connected.
+  bans an identifier directly (`macca:...`, `ip:...`), for a player who is not connected.
 - Durations: `30m`, `12h`, `7d`, `2w`, or `perm`.
-- A banned IP (`ip:…`) is turned away at the network handshake, before taking a slot or downloading resources.
+- A banned IP (`ip:...`) is turned away at the network handshake, before taking a slot or downloading resources.
 - Connected players matching the ban leave at once; a banned player who comes back is refused before entering, and
   reads the reason, the end date (UTC) and the ban number. `playerJoining` is never triggered for them.
 - The list is kept in `data\bans.json` in the server folder, written whole after each change. An unreadable file is
   set aside, never overwritten.
-- Scripts: `ExecuteCommand('ban macca:… 7d reason')`, `ExecuteCommand('unban #3')` in a server script (with the
+- Scripts: `ExecuteCommand('ban macca:... 7d reason')`, `ExecuteCommand('unban #3')` in a server script (with the
   console's rights), and `DropPlayer(player, reason)` to kick. A resource can replace these commands with its own:
-  `RegisterCommand('ban', …)` takes precedence over the server's.
+  `RegisterCommand('ban', ...)` takes precedence over the server's.
 
 ## 7. Exports
 
 | Syntax | Side | What it does |
 |---|---|---|
 | `exports('name', f)` | both | offers `f` to the other resources of this side |
-| `exports['resource']:name(…)`, `exports.resource:name(…)` | both | calls another resource's export **on the same side** |
+| `exports['resource']:name(...)`, `exports.resource:name(...)` | both | calls another resource's export **on the same side** |
 | `GetInvokingResource()` | both | in an export or a callback: the name of the calling resource; otherwise `nil` |
 
 - Arguments and results are copied (as for an event); several results are returned.
@@ -335,7 +335,7 @@ exist.
 
 ### Writing
 
-`print(…)` (values separated by a tab) and `Macca.Trace(text)` write to the F8 console and to the game's log.
+`print(...)` (values separated by a tab) and `Macca.Trace(text)` write to the F8 console and to the game's log.
 
 ### Resources
 
@@ -390,16 +390,16 @@ A player number can be written as a number or a string (`GetPlayerName('1')`).
 |---|---|
 | `json.encode(value[, options])` | the JSON text; options: `{ indent = true, sort_keys = true }` |
 | `json.decode(text)` | the value; an unreadable text returns `nil` and the message, without an error |
-| `msgpack.pack(…)` | the values one after the other, as bytes |
+| `msgpack.pack(...)` | the values one after the other, as bytes |
 | `msgpack.unpack(bytes)` | all the values |
 
 An empty table is written `[]`, a table with keys 1..n a list, others an object whose keys become strings; a vector
-is written `{"x":…,"y":…,"z":…}`; `null` reads as `nil`. A table with holes (`{ [1] = 'a', [3] = 'c' }`) is
+is written `{"x":...,"y":...,"z":...}`; `null` reads as `nil`. A table with holes (`{ [1] = 'a', [3] = 'c' }`) is
 written as an object (`{"1":"a","3":"c"}`), never as a list with `null`.
 
 ### Vectors
 
-`vector2(x, y)`, `vector3(x, y, z)`, `vector4(x, y, z, w)`, and their short names `vec2`, `vec3`, `vec4`, `vec(…)`.
+`vector2(x, y)`, `vector3(x, y, z)`, `vector4(x, y, z, w)`, and their short names `vec2`, `vec3`, `vec4`, `vec(...)`.
 
 - read with `v.x`, `v.y`, `v.z`, `v.w`, or in groups (`v.xy`, `v4.xyz`, `v.zyx`);
 - `+`, `-`, `*`, `/` between two vectors of the same size or with a number, `-v`, `==`;
@@ -412,7 +412,7 @@ written as an object (`{"1":"a","3":"c"}`), never as a list with `null`.
 
 **`vector3` is Luau's native vector**: three 32-bit floats stored in the value itself, with no object created and no
 work for the garbage collector; its operations run in machine code; it can be a table key by value; Luau's `vector`
-library applies to it (`vector.dot`, `vector.cross`, `vector.normalize`…). `vector2` and `vector4`, less common,
+library applies to it (`vector.dot`, `vector.cross`, `vector.normalize`...). `vector2` and `vector4`, less common,
 are tables (`rawget` and `pairs` see them as such). There is no `quat` and no `glm` library.
 
 ### Hashes
@@ -423,10 +423,10 @@ is negative). The backtick syntax works too: `` `adder` `` is replaced by its nu
 ### The model catalog
 
 `GetModelCatalog(kind)` returns the game's models of one kind: `'vehicles'`, `'peds'` or `'weapons'` (for weapons,
-`model` is their `weaponspec_…` definition, whose hash is used to give them). Each model is a table
+`model` is their `weaponspec_...` definition, whose hash is used to give them). Each model is a table
 `{ hash, model, label, category }`: `hash` is the signed hash, like `GetHashKey(model)`; `model` the technical name
 (empty when unknown); `label` the displayed name (empty otherwise); `category` the category (car, motorbike,
-boat…; for peds: story, service, passers-by, gangs, animals, civilians). `GetAllVehicleModels()` returns the vehicle
+boat...; for peds: story, service, passers-by, gangs, animals, civilians). `GetAllVehicleModels()` returns the vehicle
 names.
 
 ### Loading a model (client)
@@ -476,7 +476,7 @@ CreateThread(function()
 end)
 ```
 
-- `GiveWeaponToPed(ped, weapon, ammo, hidden, equip)`: gives the weapon (the hash of its `weaponspec_…` definition,
+- `GiveWeaponToPed(ped, weapon, ammo, hidden, equip)`: gives the weapon (the hash of its `weaponspec_...` definition,
   as `GetModelCatalog('weapons')` gives it, or that name); returns at once, the game gives it within a few frames, and
   gifts follow one another; a failure is shown on the console. Ammo, hiding and equipping have no effect yet.
 
@@ -500,7 +500,7 @@ A resource keeps values from one session to the next, its own and per side (clie
 
 | Syntax | What it does |
 |---|---|
-| `promise.new()`, `promise.new(function(p) … end)` | a pending promise; the function receives it (an error inside rejects it) |
+| `promise.new()`, `promise.new(function(p) ... end)` | a pending promise; the function receives it (an error inside rejects it) |
 | `p:resolve(value)`, `p:reject(reason)` | resolves it, rejects it (once: later calls have no effect) |
 | `p:next(on_resolved, on_rejected)` | returns a **new** promise, resolved with what the function returns; an error in the function rejects it; `on_rejected` catches a reason |
 | `promise.all(list)` | resolved with the list of values when all are settled; rejected if one is |
@@ -528,9 +528,9 @@ What Luau changes:
 - **one number type**, a 64-bit float: integers are exact up to 2^53; `7.0` and `7` are the same number, which travels
   as an integer in events, JSON and msgpack; `math.type` (added by the layer) says `'integer'` for a whole number,
   `'float'` otherwise;
-- added: `+=`, `-=`, `..=`…, `continue`, `if … then … else …` in an expression, optional types
+- added: `+=`, `-=`, `..=`..., `continue`, `if ... then ... else ...` in an expression, optional types
   (`local n: number = 0`);
-- missing: `?.`, `goto`, the bitwise operators of Lua 5.3 (`&`, `|`, `<<`…: use `bit32`), `<close>`, `__gc` on a
+- missing: `?.`, `goto`, the bitwise operators of Lua 5.3 (`&`, `|`, `<<`...: use `bit32`), `<close>`, `__gc` on a
   table;
 - **backticks** mean a hash (`` `adder` `` is the hash of `adder`, replaced before compiling): Luau's interpolated
   strings, which use them too, are therefore not available;
@@ -559,7 +559,7 @@ What scripts give and receive:
 | entity | an entity number | an entity number |
 | vector | a `vector3`, **or three numbers in a row** | a `vector3` |
 | string | a string | a string |
-| block of N bytes | a string of at most N bytes (`string.pack`) | — |
+| block of N bytes | a string of at most N bytes (`string.pack`) | none |
 
 - An **entity** is an opaque integer: it can be compared and used as a table key; `0` means "no entity". It is only
   valid on this PC and for this session.
@@ -595,8 +595,8 @@ one browser: a root page, and one full-screen frame per resource, in start order
 | Where | What exists |
 |---|---|
 | manifest | `ui_page 'web/index.html'` (in the resource folder, added to the served files automatically); the page only loads the files of `files { }` |
-| Lua | `SendNUIMessage(table)`, `SendNuiMessage(json)`; `RegisterNUICallback(name, function(data, cb) … end)` |
-| page | `window.addEventListener('message', e => …)` receives `e.data`; `fetch(\`https://${GetParentResourceName()}/${name}\`, { method: 'POST', body: JSON.stringify(data) })`; its files at `https://macca-nui-<resource>/…` (or `nui://<resource>/…`) |
+| Lua | `SendNUIMessage(table)`, `SendNuiMessage(json)`; `RegisterNUICallback(name, function(data, cb) ... end)` |
+| page | `window.addEventListener('message', e => ...)` receives `e.data`; `fetch(\`https://${GetParentResourceName()}/${name}\`, { method: 'POST', body: JSON.stringify(data) })`; its files at `https://macca-nui-<resource>/...` (or `nui://<resource>/...`) |
 
 - A message sent before the page has loaded waits for it.
 - `cb(value)`: a string is sent as is, any other value as JSON; one answer only. The handler may wait (`Wait`) before
@@ -607,7 +607,7 @@ one browser: a root page, and one full-screen frame per resource, in start order
 - What the page writes to its console (`console.log`, errors) is written to the F8 console, with the resource.
 - **Not yet**:
   - `SetNuiFocus` is remembered (`IsNuiFocused`) but does not give the keyboard or the mouse to the page;
-  - a remote `ui_page` (`https://…`) is refused, and a page loads nothing outside its files (no web fonts, no images
+  - a remote `ui_page` (`https://...`) is refused, and a page loads nothing outside its files (no web fonts, no images
     from a CDN);
   - the Chromium sandbox;
   - the image goes through the CPU; only changed lines are copied, and nothing when the page is fully transparent.
@@ -618,7 +618,7 @@ one browser: a root page, and one full-screen frame per resource, in start order
 
 - A script error is written with `[resource]`, what was running (a thread, a handler of some event, the command, the
   export) and the stack trace. It only stops the thread where it happened.
-- An error raised by a layer function (a wrong argument…) is an ordinary Lua string, with the calling script's file
+- An error raised by a layer function (a wrong argument...) is an ordinary Lua string, with the calling script's file
   and line: `pcall` catches it, `..` concatenates it.
 - Nothing is shared between two resources or between the two sides: everything is copied.
 - The client tick never blocks; when nothing is due, it only looks at its queues and the clock.

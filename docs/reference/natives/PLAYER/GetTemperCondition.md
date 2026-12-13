@@ -8,7 +8,7 @@ confidence: strong
 
 # GetTemperCondition
 
-Reads a protagonist’s temper condition. Zero is the ordinary condition and also the fallback for a missing record.
+Reads a protagonist's temper condition. Zero is the ordinary condition and also the fallback for a missing record.
 
 ```lua
 GetTemperCondition(characterHash: Hash): integer

@@ -8,7 +8,7 @@ confidence: strong
 
 # WasPedSkeletonUpdated
 
-Checks whether the ped’s skeleton was updated.
+Checks whether the ped's skeleton was updated.
 
 ```lua
 WasPedSkeletonUpdated(ped: Ped): boolean
@@ -20,7 +20,7 @@ WasPedSkeletonUpdated(ped: Ped): boolean
 
 ## Returns
 
-true if the ped’s skeleton was updated, otherwise false.
+true if the ped's skeleton was updated, otherwise false.
 
 ## Notes
 

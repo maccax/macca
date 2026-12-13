@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14033
 
-Builds a game-script task from a 144-byte request, its context and the program’s task token. The result identifies the task.
+Builds a game-script task from a 144-byte request, its context and the program's task token. The result identifies the task.
 
 ```lua
 Unnamed_14033(requestData: bytes[144], context: int64, taskToken: uint32): int64

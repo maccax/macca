@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15409
 
-Queries matching records and appends the resolved results to the caller’s collection.
+Queries matching records and appends the resolved results to the caller's collection.
 
 ```lua
 Unnamed_15409(key: integer, filter: unknown, output: script reference): boolean

@@ -8,7 +8,7 @@ confidence: strong
 
 # TryGetRecordInt
 
-Reads an integer field, or converts a supported floating-point field to a signed integer, into the caller’s output word.
+Reads an integer field, or converts a supported floating-point field to a signed integer, into the caller's output word.
 
 ```lua
 TryGetRecordInt(recordId: uint32, fieldKey: uint32, integerOutput: output pointer, selector: uint32): boolean

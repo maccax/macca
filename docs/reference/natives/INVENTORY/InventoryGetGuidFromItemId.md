@@ -20,7 +20,7 @@ InventoryGetGuidFromItemId(inventoryId: integer, parentGuid: in<ItemGuid>, itemH
 - `parentGuid` (in<ItemGuid>): Unique instance ID of the parent container, supplied by reference as four 32-bit words.
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
 - `slotHash` (Hash): Slot definition key. It identifies a named position on an inventory item or its category.
-- `outGuid` (out<ItemGuid>): Writable 16-byte destination for the matching instance’s four-word identifier.
+- `outGuid` (out<ItemGuid>): Writable 16-byte destination for the matching instance's four-word identifier.
 
 ## Returns
 

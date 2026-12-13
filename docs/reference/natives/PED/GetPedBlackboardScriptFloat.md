@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedBlackboardScriptFloat
 
-Reads a floating-point value from the script channel of the ped’s blackboard.
+Reads a floating-point value from the script channel of the ped's blackboard.
 
 ```lua
 GetPedBlackboardScriptFloat(ped: Ped, key: Hash): number
@@ -21,7 +21,7 @@ GetPedBlackboardScriptFloat(ped: Ped, key: Hash): number
 
 ## Returns
 
-Floating-point value from the script channel of the ped’s blackboard.
+Floating-point value from the script channel of the ped's blackboard.
 
 ## Notes
 

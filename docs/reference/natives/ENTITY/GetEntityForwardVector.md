@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntityForwardVector
 
-Returns the entity’s forward axis in world coordinates.
+Returns the entity's forward axis in world coordinates.
 
 ```lua
 GetEntityForwardVector(entity: Entity): vector3
@@ -20,7 +20,7 @@ GetEntityForwardVector(entity: Entity): vector3
 
 ## Returns
 
-The entity’s forward axis in world coordinates.
+The entity's forward axis in world coordinates.
 
 ## Notes
 

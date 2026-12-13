@@ -8,7 +8,7 @@ confidence: strong
 
 # MakePedReload
 
-Requests a reload of the character’s primary weapon.
+Requests a reload of the character's primary weapon.
 
 ```lua
 MakePedReload(ped: Ped): boolean

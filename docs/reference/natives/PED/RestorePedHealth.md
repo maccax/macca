@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Healing is subject to the ped’s current state.
+Client only. Healing is subject to the ped's current state.
 
 ## Example
 

@@ -8,7 +8,7 @@ confidence: probable
 
 # UpdatePedWoundEffect
 
-Updates the ped’s wound effect.
+Updates the ped's wound effect.
 
 ```lua
 UpdatePedWoundEffect(ped: Ped, intensity: number): void

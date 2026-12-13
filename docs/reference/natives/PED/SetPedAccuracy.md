@@ -8,7 +8,7 @@ confidence: verified
 
 # SetPedAccuracy
 
-Sets the ped’s shooting accuracy.
+Sets the ped's shooting accuracy.
 
 ```lua
 SetPedAccuracy(ped: Ped, accuracy: uint32): void

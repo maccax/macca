@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14953
 
-Sets a floating-point field on the fishing task associated with the subject. Values observed include a quantity divided by 100. The field’s exact purpose is unresolved.
+Sets a floating-point field on the fishing task associated with the subject. Values observed include a quantity divided by 100. The field's exact purpose is unresolved.
 
 ```lua
 Unnamed_14953(entity: Entity, amount: number): void

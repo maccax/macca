@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout. The caller’s writable train reference is cleared. The second value displayed in one usage is ignored.
+Client only. No Lua binding for this reference layout. The caller's writable train reference is cleared. The second value displayed in one usage is ignored.
 
 ## Example
 

@@ -8,7 +8,7 @@ confidence: guess
 
 # WaypointRecordingGetClosestWaypoint
 
-Writes the closest waypoint index within a recording’s search interval.
+Writes the closest waypoint index within a recording's search interval.
 
 ```lua
 WaypointRecordingGetClosestWaypoint(recordingId: integer, position: vector3, pointOut: out<integer>, firstPoint: integer, lastPoint: integer): boolean
@@ -28,7 +28,7 @@ true when the operation reports success, otherwise false.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout. The recording must be loaded. An upper bound of −1 requests an unrestricted search. A nonnegative output index indicates success.
+Client only. No Lua binding for this reference layout. The recording must be loaded. An upper bound of -1 requests an unrestricted search. A nonnegative output index indicates success.
 
 ## Example
 

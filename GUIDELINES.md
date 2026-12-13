@@ -81,7 +81,7 @@ The rules for public servers will be published when the project becomes official
 
 ## 8. Reporting
 
-| You see… | Where |
+| You see... | Where |
 |---|---|
 | a security problem, a cheat, stolen data | in private, through [SECURITY.md](SECURITY.md) |
 | forbidden behavior or content | in private, at **macca.git@gmail.com** |

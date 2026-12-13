@@ -8,7 +8,7 @@ confidence: strong
 
 # GetVolumeCoords
 
-Returns the volume’s world position. A failed lookup yields a zero vector.
+Returns the volume's world position. A failed lookup yields a zero vector.
 
 ```lua
 GetVolumeCoords(volume: integer): vector3

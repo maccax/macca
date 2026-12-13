@@ -16,7 +16,7 @@ CreatePed(pedType: integer, model: Hash, x: number, y: number, z: number, headin
 
 ## Parameters
 
-- `pedType` (integer): Compatibility slot. The model determines the character’s type. Use 0.
+- `pedType` (integer): Compatibility slot. The model determines the character's type. Use 0.
 - `model` (Hash): Model name or signed/unsigned 32-bit hash from the appropriate catalogue.
 - `x` (number): X world coordinate in world distance units.
 - `y` (number): Y world coordinate in world distance units.

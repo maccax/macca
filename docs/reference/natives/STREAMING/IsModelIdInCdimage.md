@@ -8,7 +8,7 @@ confidence: strong
 
 # IsModelIdInCdimage
 
-Checks whether the model is registered in the game’s streaming data.
+Checks whether the model is registered in the game's streaming data.
 
 ```lua
 IsModelIdInCdimage(modelId: int64): boolean
@@ -20,7 +20,7 @@ IsModelIdInCdimage(modelId: int64): boolean
 
 ## Returns
 
-True if the model is registered in the game’s streaming data, otherwise false.
+True if the model is registered in the game's streaming data, otherwise false.
 
 ## Notes
 

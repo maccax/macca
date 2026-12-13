@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14244
 
-Reads the first of two adjacent integer properties of the ped’s interaction state.
+Reads the first of two adjacent integer properties of the ped's interaction state.
 
 ```lua
 Unnamed_14244(ped: Ped): integer
@@ -20,6 +20,6 @@ Unnamed_14244(ped: Ped): integer
 
 ## Returns
 
-Reads the first of two adjacent integer properties of the ped’s interaction state.
+Reads the first of two adjacent integer properties of the ped's interaction state.
 
 Nobody knows its real name yet: `Unnamed_14244` is a placeholder. An idea? Open an issue.

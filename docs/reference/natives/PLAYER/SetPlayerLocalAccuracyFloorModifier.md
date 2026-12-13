@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPlayerLocalAccuracyFloorModifier
 
-Adjusts the local player’s minimum accuracy modifier.
+Adjusts the local player's minimum accuracy modifier.
 
 ```lua
 SetPlayerLocalAccuracyFloorModifier(player: uint32, multiplier: number): void

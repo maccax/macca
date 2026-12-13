@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14246
 
-Reads an integer from the entity’s associated runtime record.
+Reads an integer from the entity's associated runtime record.
 
 ```lua
 Unnamed_14246(entity: Entity): integer
@@ -20,7 +20,7 @@ Unnamed_14246(entity: Entity): integer
 
 ## Returns
 
-Reads an integer from the entity’s associated runtime record.
+Reads an integer from the entity's associated runtime record.
 
 See also: SetEntityAsMissionEntity
 

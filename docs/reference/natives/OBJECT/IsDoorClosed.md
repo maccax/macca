@@ -8,7 +8,7 @@ confidence: strong
 
 # IsDoorClosed
 
-Tests whether the door’s opening magnitude is below its closed threshold.
+Tests whether the door's opening magnitude is below its closed threshold.
 
 ```lua
 IsDoorClosed(doorId: int64): boolean
@@ -20,7 +20,7 @@ IsDoorClosed(doorId: int64): boolean
 
 ## Returns
 
-True if the door’s opening magnitude is below its closed threshold.
+True if the door's opening magnitude is below its closed threshold.
 
 ## Notes
 

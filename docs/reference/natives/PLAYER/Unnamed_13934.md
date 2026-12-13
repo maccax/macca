@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13934
 
-Changes an indexed entry’s enabled state and updates the active list. The index must be nonnegative and below the usable entry count.
+Changes an indexed entry's enabled state and updates the active list. The index must be nonnegative and below the usable entry count.
 
 ```lua
 Unnamed_13934(index: integer, enabled: boolean): void

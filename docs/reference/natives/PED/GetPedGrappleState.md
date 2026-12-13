@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedGrappleState
 
-Reads the ped’s grapple state.
+Reads the ped's grapple state.
 
 ```lua
 GetPedGrappleState(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedGrappleState(ped: Ped): integer
 
 ## Returns
 
-Ped’s grapple state.
+Ped's grapple state.
 
 ## Notes
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearPedDesiredLocoMotionType
 
-Clears the ped’s requested locomotion type.
+Clears the ped's requested locomotion type.
 
 ```lua
 ClearPedDesiredLocoMotionType(ped: Ped): void

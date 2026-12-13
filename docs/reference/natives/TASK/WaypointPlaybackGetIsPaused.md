@@ -8,7 +8,7 @@ confidence: strong
 
 # WaypointPlaybackGetIsPaused
 
-Checks whether the ped’s waypoint playback is paused.
+Checks whether the ped's waypoint playback is paused.
 
 ```lua
 WaypointPlaybackGetIsPaused(ped: Ped): boolean
@@ -20,7 +20,7 @@ WaypointPlaybackGetIsPaused(ped: Ped): boolean
 
 ## Returns
 
-true if the ped’s waypoint playback is paused, otherwise false.
+true if the ped's waypoint playback is paused, otherwise false.
 
 ## Notes
 

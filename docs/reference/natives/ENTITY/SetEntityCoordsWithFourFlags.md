@@ -22,7 +22,7 @@ SetEntityCoordsWithFourFlags(entity: Entity, position: vector3, moveOptionA: boo
 - `moveOptionB` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
 - `moveOptionC` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
 - `moveOptionD` (boolean): Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
-- `placementValue` (number): Additional placement scalar. −1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
+- `placementValue` (number): Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
 
 ## Returns
 

@@ -7,4 +7,4 @@ confidence: strong
 
 # EVENT_PLAYER_VEHICLE_TO_VEHICLE_COLLISION
 
-Reports a collision between the player’s vehicle and another vehicle.
+Reports a collision between the player's vehicle and another vehicle.

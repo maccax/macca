@@ -8,7 +8,7 @@ confidence: strong
 
 # GetKeyForEntityInRoom
 
-Returns a key identifying the entity’s interior room, or zero when unavailable.
+Returns a key identifying the entity's interior room, or zero when unavailable.
 
 ```lua
 GetKeyForEntityInRoom(entity: Entity): integer

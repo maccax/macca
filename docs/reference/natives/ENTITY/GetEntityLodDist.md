@@ -8,7 +8,7 @@ confidence: strong
 
 # GetEntityLodDist
 
-Returns the level-of-detail distance setting from 0 to 65535, or −1 for an unresolved entity.
+Returns the level-of-detail distance setting from 0 to 65535, or -1 for an unresolved entity.
 
 ```lua
 GetEntityLodDist(entity: Entity): integer
@@ -20,7 +20,7 @@ GetEntityLodDist(entity: Entity): integer
 
 ## Returns
 
-The level-of-detail distance setting from 0 to 65535, or −1 for an unresolved entity.
+The level-of-detail distance setting from 0 to 65535, or -1 for an unresolved entity.
 
 ## Notes
 

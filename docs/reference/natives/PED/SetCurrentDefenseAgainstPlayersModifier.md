@@ -8,7 +8,7 @@ confidence: probable
 
 # SetCurrentDefenseAgainstPlayersModifier
 
-Adjusts the ped’s current defense against players.
+Adjusts the ped's current defense against players.
 
 ```lua
 SetCurrentDefenseAgainstPlayersModifier(ped: Ped, multiplier: number): void

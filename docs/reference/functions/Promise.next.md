@@ -21,7 +21,7 @@ Promise:next(onResolved: function?, onRejected: function?): Promise
 
 ## Returns
 
-A new promise following the callbacks’ return or error.
+A new promise following the callbacks' return or error.
 
 ## Notes
 

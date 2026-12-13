@@ -8,7 +8,7 @@ confidence: verified
 
 # GetRelationshipValue
 
-Reads the protagonists’ relationship score in points. The result is an integer score converted to a number.
+Reads the protagonists' relationship score in points. The result is an integer score converted to a number.
 
 ```lua
 GetRelationshipValue(): number

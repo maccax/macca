@@ -8,7 +8,7 @@ confidence: strong
 
 # NetworkSetScriptIsSafeForNetworkGame
 
-Sets the current script’s network-game eligibility flag.
+Sets the current script's network-game eligibility flag.
 
 ```lua
 NetworkSetScriptIsSafeForNetworkGame(): void

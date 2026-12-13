@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13671
 
-Selects an entry in a keyed group and updates the group’s current key.
+Selects an entry in a keyed group and updates the group's current key.
 
 ```lua
 Unnamed_13671(groupKey: integer, entryKey: integer): void

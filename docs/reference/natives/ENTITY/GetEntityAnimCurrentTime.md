@@ -26,4 +26,4 @@ The current playback position of the matching animation.
 
 ## Notes
 
-Experimental client call. Playback variables are clamped to 0–1 when available. A fallback reads the current animation task value.
+Experimental client call. Playback variables are clamped to 0 to 1 when available. A fallback reads the current animation task value.

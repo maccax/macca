@@ -17,7 +17,7 @@ IsVehicleStuckTimerUp(vehicle: Vehicle, timerIndex: integer, durationMs: integer
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `timerIndex` (integer): Selector for the vehicle’s stuck timer. Observed values include 0, 1, 2, 3.
+- `timerIndex` (integer): Selector for the vehicle's stuck timer. Observed values include 0, 1, 2, 3.
 - `durationMs` (integer): Elapsed-time threshold in milliseconds, capped at 65535. Observed values include 5000, 15000, 1000.
 
 ## Returns

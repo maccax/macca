@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedAccuracy
 
-Returns the ped’s shooting accuracy setting.
+Returns the ped's shooting accuracy setting.
 
 ```lua
 GetPedAccuracy(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedAccuracy(ped: Ped): integer
 
 ## Returns
 
-The ped’s shooting accuracy setting.
+The ped's shooting accuracy setting.
 
 ## Notes
 

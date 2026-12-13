@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15476
 
-Compares a selected entry’s byte threshold against a value in a character record.
+Compares a selected entry's byte threshold against a value in a character record.
 
 ```lua
 Unnamed_15476(characterKey: uint32, entryKey: uint32): boolean

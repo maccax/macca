@@ -17,7 +17,7 @@ DamageObjectFragmentByIndex(object: Object, fragmentIndex: integer): void
 ## Parameters
 
 - `object` (Object): Handle of the world object. Fragment operations require a destructible object.
-- `fragmentIndex` (integer): Zero-based model fragment index, below the model’s fragment count. 65535 is excluded.
+- `fragmentIndex` (integer): Zero-based model fragment index, below the model's fragment count. 65535 is excluded.
 
 ## Returns
 

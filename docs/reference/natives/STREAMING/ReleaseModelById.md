@@ -8,7 +8,7 @@ confidence: verified
 
 # ReleaseModelById
 
-Releases the calling script’s claim on a streaming model. Other users can keep it resident.
+Releases the calling script's claim on a streaming model. Other users can keep it resident.
 
 ```lua
 ReleaseModelById(modelId: int64): void

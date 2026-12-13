@@ -21,7 +21,7 @@ promise.map(items: table, handler: function): Promise
 
 ## Returns
 
-Promise of the result array, or a rejection if an element’s promise rejects.
+Promise of the result array, or a rejection if an element's promise rejects.
 
 ## Notes
 

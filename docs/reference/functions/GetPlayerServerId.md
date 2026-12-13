@@ -16,11 +16,11 @@ GetPlayerServerId(player: integer): integer
 
 ## Parameters
 
-- `player` (integer): Local player index. −1 is accepted by local-player lookups.
+- `player` (integer): Local player index. -1 is accepted by local-player lookups.
 
 ## Returns
 
-Local player’s server ID for its index or −1. Other indices return 0.
+Local player's server ID for its index or -1. Other indices return 0.
 
 ## Notes
 

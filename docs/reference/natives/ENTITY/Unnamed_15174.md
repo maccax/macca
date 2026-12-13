@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15174
 
-Retrieves a floating-point property from the entity’s physical component.
+Retrieves a floating-point property from the entity's physical component.
 
 ```lua
 Unnamed_15174(entity: Entity): number

@@ -19,7 +19,7 @@ UiPromptSetMashWithResistanceMode(prompt: integer, pressCount: integer, resistan
 - `prompt` (integer): Prompt handle returned by UiPromptRegisterBegin.
 - `pressCount` (integer): Number of presses required, at least 1.
 - `resistance` (number): Positive coefficient controlling loss relative to progress per press.
-- `progressFraction` (number): Progress fraction in the inclusive range 0–1.
+- `progressFraction` (number): Progress fraction in the inclusive range 0 to 1.
 
 ## Returns
 

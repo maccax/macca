@@ -8,7 +8,7 @@ confidence: strong
 
 # RemoveClipSet
 
-Releases the script’s streaming request for a clip set.
+Releases the script's streaming request for a clip set.
 
 ```lua
 RemoveClipSet(clipHash: Hash): void

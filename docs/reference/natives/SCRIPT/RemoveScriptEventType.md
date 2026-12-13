@@ -8,7 +8,7 @@ confidence: verified
 
 # RemoveScriptEventType
 
-Removes a type from the current script’s filter.
+Removes a type from the current script's filter.
 
 ```lua
 RemoveScriptEventType(group: integer, eventType: Hash): void

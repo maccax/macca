@@ -8,7 +8,7 @@ confidence: guess
 
 # InverseKinematicsPointAt
 
-Directs the ped’s pointing motion using an inverse-kinematics target description.
+Directs the ped's pointing motion using an inverse-kinematics target description.
 
 ```lua
 InverseKinematicsPointAt(ped: Ped, pointRequest: IK request input): void

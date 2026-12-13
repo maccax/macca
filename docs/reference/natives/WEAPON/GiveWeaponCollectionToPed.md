@@ -8,7 +8,7 @@ confidence: strong
 
 # GiveWeaponCollectionToPed
 
-Requests an equipment collection for the character’s inventory.
+Requests an equipment collection for the character's inventory.
 
 ```lua
 GiveWeaponCollectionToPed(ped: Ped, collectionHash: Hash, loadoutHash: Hash): void

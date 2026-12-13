@@ -21,7 +21,7 @@ BlipRemoveModifier(blip: integer, modifierHash: Hash): boolean
 
 ## Returns
 
-The removal operation’s boolean result. Zero selects a distinct reset path for an existing marker.
+The removal operation's boolean result. Zero selects a distinct reset path for an existing marker.
 
 ## Notes
 

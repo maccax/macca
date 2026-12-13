@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15041
 
-Updates the ped’s component with the supplied value and notifies a related component.
+Updates the ped's component with the supplied value and notifies a related component.
 
 ```lua
 Unnamed_15041(ped: Ped, value: integer): void

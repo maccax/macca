@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15007
 
-Looks up a record by its 32-bit key. On success it copies the six low flag bits into the caller’s byte and preserves the two high bits. On failure it clears the byte.
+Looks up a record by its 32-bit key. On success it copies the six low flag bits into the caller's byte and preserves the two high bits. On failure it clears the byte.
 
 ```lua
 Unnamed_15007(recordKey: uint32, flags: inout<byte>): boolean

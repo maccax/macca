@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15416
 
-Links a selected record to the ped and passes the ped’s current spatial data to the component.
+Links a selected record to the ped and passes the ped's current spatial data to the component.
 
 ```lua
 Unnamed_15416(ped: Ped, recordId: integer): void

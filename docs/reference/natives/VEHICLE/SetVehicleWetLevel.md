@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleWetLevel
 
-Sets the vehicle’s wetness level.
+Sets the vehicle's wetness level.
 
 ```lua
 SetVehicleWetLevel(vehicle: Vehicle, level: number): void

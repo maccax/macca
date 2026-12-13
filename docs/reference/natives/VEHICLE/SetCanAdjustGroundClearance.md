@@ -8,7 +8,7 @@ confidence: strong
 
 # SetCanAdjustGroundClearance
 
-Controls whether the vehicle’s ground clearance can be adjusted.
+Controls whether the vehicle's ground clearance can be adjusted.
 
 ```lua
 SetCanAdjustGroundClearance(vehicle: Vehicle, enabled: boolean): void

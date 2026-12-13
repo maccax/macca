@@ -8,7 +8,7 @@ confidence: strong
 
 # IsGuardPedInvestigating
 
-Checks the guard’s investigation state, optionally accepting an additional flagged state.
+Checks the guard's investigation state, optionally accepting an additional flagged state.
 
 ```lua
 IsGuardPedInvestigating(ped: Ped, includeFlagged: boolean): boolean

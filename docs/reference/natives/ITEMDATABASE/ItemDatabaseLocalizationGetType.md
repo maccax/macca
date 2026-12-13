@@ -8,7 +8,7 @@ confidence: verified
 
 # ItemDatabaseLocalizationGetType
 
-Reads the type key for one entry in an item’s localization list.
+Reads the type key for one entry in an item's localization list.
 
 ```lua
 ItemDatabaseLocalizationGetType(itemHash: Hash, labelIndex: integer, reserved: integer = 0): Hash

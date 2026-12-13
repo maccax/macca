@@ -17,7 +17,7 @@ GetAnimalTuningBoolParam(animal: Ped, boolTuning: integer): boolean
 ## Parameters
 
 - `animal` (Ped): Existing animal ped with the relevant behaviour component.
-- `boolTuning` (integer): Boolean tuning index, 0–119. Index 57 occurs. The setting names are unconfirmed.
+- `boolTuning` (integer): Boolean tuning index, 0 to 119. Index 57 occurs. The setting names are unconfirmed.
 
 ## Returns
 

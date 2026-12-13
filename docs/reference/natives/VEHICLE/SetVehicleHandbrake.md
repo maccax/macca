@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleHandbrake
 
-Applies or releases the vehicle’s handbrake.
+Applies or releases the vehicle's handbrake.
 
 ```lua
 SetVehicleHandbrake(vehicle: Vehicle, enabled: boolean): void

@@ -17,7 +17,7 @@ SetCurrentPedWeaponByGuid(ped: Ped, guid: in<WeaponGuid>, equipNow: boolean, equ
 ## Parameters
 
 - `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `guid` (in<WeaponGuid>): Identifier of one weapon instance in this character’s inventory. Pass the four words obtained for that instance.
+- `guid` (in<WeaponGuid>): Identifier of one weapon instance in this character's inventory. Pass the four words obtained for that instance.
 - `equipNow` (boolean): Selects immediate presentation of the chosen weapon. false occurs in the observed selection by instance.
 - `equipSlot` (integer): Equipment attachment index. Accepted indices on this path are 0, 1, 14, 15, 16 and 17.
 - `alternateEquip` (boolean): true selects a separate equipment update path. false uses the ordinary slot update.

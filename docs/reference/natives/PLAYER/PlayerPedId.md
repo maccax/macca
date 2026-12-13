@@ -8,7 +8,7 @@ confidence: probable
 
 # PlayerPedId
 
-Returns the local player’s ped handle, or 0 when unavailable.
+Returns the local player's ped handle, or 0 when unavailable.
 
 ```lua
 PlayerPedId(): Ped
@@ -16,7 +16,7 @@ PlayerPedId(): Ped
 
 ## Returns
 
-The local player’s ped handle, or 0 when unavailable.
+The local player's ped handle, or 0 when unavailable.
 
 ## Notes
 

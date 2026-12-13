@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13672
 
-Looks up a vehicle type definition by its 64-bit identifier and updates the caller’s managed result.
+Looks up a vehicle type definition by its 64-bit identifier and updates the caller's managed result.
 
 ```lua
 Unnamed_13672(vehicleTypeId: int64, result: output pointer): void

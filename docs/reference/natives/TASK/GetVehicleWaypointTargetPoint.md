@@ -8,7 +8,7 @@ confidence: strong
 
 # GetVehicleWaypointTargetPoint
 
-Returns the vehicle’s current target waypoint index.
+Returns the vehicle's current target waypoint index.
 
 ```lua
 GetVehicleWaypointTargetPoint(vehicle: Vehicle): integer
@@ -20,7 +20,7 @@ GetVehicleWaypointTargetPoint(vehicle: Vehicle): integer
 
 ## Returns
 
-The vehicle’s current target waypoint index.
+The vehicle's current target waypoint index.
 
 ## Notes
 

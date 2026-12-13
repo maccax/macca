@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14922
 
-Checks whether an identifier held in the ped’s component resolves to an active record.
+Checks whether an identifier held in the ped's component resolves to an active record.
 
 ```lua
 Unnamed_14922(ped: Ped): boolean
@@ -20,7 +20,7 @@ Unnamed_14922(ped: Ped): boolean
 
 ## Returns
 
-Boolean. Checks whether an identifier held in the ped’s component resolves to an active record.
+Boolean. Checks whether an identifier held in the ped's component resolves to an active record.
 
 ## Notes
 

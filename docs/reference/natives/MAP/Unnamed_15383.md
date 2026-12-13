@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15383
 
-Builds a result through a keyed record and a virtual operation. The 64-bit result’s ownership is unresolved.
+Builds a result through a keyed record and a virtual operation. The 64-bit result's ownership is unresolved.
 
 ```lua
 Unnamed_15383(arg1: integer, arg2: int64, arg3: integer): int64

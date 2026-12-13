@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14852
 
-Updates a ped’s defensive-area component from the selected record and refreshes its defensive-area state. The two switches control separate operations.
+Updates a ped's defensive-area component from the selected record and refreshes its defensive-area state. The two switches control separate operations.
 
 ```lua
 Unnamed_14852(ped: Ped, volumeId: integer, option: boolean, alternate: boolean): void

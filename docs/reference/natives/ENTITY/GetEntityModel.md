@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntityModel
 
-Returns the entity’s full 64-bit model identifier.
+Returns the entity's full 64-bit model identifier.
 
 ```lua
 GetEntityModel(entity: Entity): int64
@@ -20,7 +20,7 @@ GetEntityModel(entity: Entity): int64
 
 ## Returns
 
-The entity’s full 64-bit model identifier.
+The entity's full 64-bit model identifier.
 
 ## Notes
 

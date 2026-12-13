@@ -23,6 +23,6 @@ AddVegModifierZone(zone: integer, modifierFlags: integer, layerFlags: integer, o
 
 ## Returns
 
-Vegetation modifier handle, or −1 if the volume cannot be resolved.
+Vegetation modifier handle, or -1 if the volume cannot be resolved.
 
 See also: RemoveVegModifierSphere, AddVegModifierSphere

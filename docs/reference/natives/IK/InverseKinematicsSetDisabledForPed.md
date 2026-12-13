@@ -17,7 +17,7 @@ InverseKinematicsSetDisabledForPed(ped: Ped, disableChannel: integer, disabled: 
 ## Parameters
 
 - `ped` (Ped): Character whose state or task is being inspected or changed.
-- `disableChannel` (integer): IK group selector, 0–8. Some selectors affect multiple solvers.
+- `disableChannel` (integer): IK group selector, 0 to 8. Some selectors affect multiple solvers.
 - `disabled` (boolean): True disables the selected group, false re-enables it.
 
 ## Returns

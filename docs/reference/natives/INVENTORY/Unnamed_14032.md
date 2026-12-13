@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14032
 
-Returns the inverse of an inventory-record predicate. The condition’s public meaning is unresolved.
+Returns the inverse of an inventory-record predicate. The condition's public meaning is unresolved.
 
 ```lua
 Unnamed_14032(inventoryId: integer): boolean

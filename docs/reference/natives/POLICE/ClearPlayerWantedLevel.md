@@ -8,7 +8,7 @@ confidence: verified
 
 # ClearPlayerWantedLevel
 
-Clears the local character’s wanted level.
+Clears the local character's wanted level.
 
 ```lua
 ClearPlayerWantedLevel(playerPed: Ped): void

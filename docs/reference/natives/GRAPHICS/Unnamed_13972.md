@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13972
 
-Copies a shared 32-bit value into the caller’s output word.
+Copies a shared 32-bit value into the caller's output word.
 
 ```lua
 Unnamed_13972(result: output pointer): void

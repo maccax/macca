@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15120
 
-Checks a selector on the ped and can set bit 2 of the ped’s component when enabled.
+Checks a selector on the ped and can set bit 2 of the ped's component when enabled.
 
 ```lua
 Unnamed_15120(ped: Ped, enabled: boolean, selector: integer): void

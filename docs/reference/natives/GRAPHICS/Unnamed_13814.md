@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13814
 
-Builds and submits a request from the supplied selection. Returns a request number, or −1 when the initial lookup fails.
+Builds and submits a request from the supplied selection. Returns a request number, or -1 when the initial lookup fails.
 
 ```lua
 Unnamed_13814(selector: integer, option: integer, variant: integer, firstValue: number, secondValue: number, enabled: boolean): integer

@@ -8,7 +8,7 @@ confidence: strong
 
 # DoesPlayerVehHaveRadio
 
-Reports whether the player’s current vehicle has radio support.
+Reports whether the player's current vehicle has radio support.
 
 ```lua
 DoesPlayerVehHaveRadio(): boolean
@@ -16,7 +16,7 @@ DoesPlayerVehHaveRadio(): boolean
 
 ## Returns
 
-True if the player’s current vehicle has radio support, otherwise false.
+True if the player's current vehicle has radio support, otherwise false.
 
 ## Notes
 

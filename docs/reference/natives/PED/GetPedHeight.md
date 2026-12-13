@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedHeight
 
-Returns the ped’s height.
+Returns the ped's height.
 
 ```lua
 GetPedHeight(ped: Ped): number
@@ -20,7 +20,7 @@ GetPedHeight(ped: Ped): number
 
 ## Returns
 
-The ped’s height.
+The ped's height.
 
 ## Notes
 

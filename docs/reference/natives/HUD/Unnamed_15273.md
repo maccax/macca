@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15273
 
-Builds and dispatches a notification with four supplied fields and the current manager’s identifier.
+Builds and dispatches a notification with four supplied fields and the current manager's identifier.
 
 ```lua
 Unnamed_15273(key: integer, firstValue: integer, secondValue: integer, option: integer): void

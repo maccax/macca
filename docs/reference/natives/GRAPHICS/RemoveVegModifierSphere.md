@@ -16,7 +16,7 @@ RemoveVegModifierSphere(modifier: int32*, deferred: boolean): void
 
 ## Parameters
 
-- `modifier` (int32*): Writable handle of the vegetation modifier. The removal path writes −1 back to the caller.
+- `modifier` (int32*): Writable handle of the vegetation modifier. The removal path writes -1 back to the caller.
 - `deferred` (boolean): True queues removal. False takes the immediate removal path.
 
 ## Returns

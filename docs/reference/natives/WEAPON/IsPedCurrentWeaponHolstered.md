@@ -20,7 +20,7 @@ IsPedCurrentWeaponHolstered(ped: Ped): boolean
 
 ## Returns
 
-true when the primary weapon’s holstered flag is set.
+true when the primary weapon's holstered flag is set.
 
 ## Notes
 

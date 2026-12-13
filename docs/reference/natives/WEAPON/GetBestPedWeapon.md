@@ -8,7 +8,7 @@ confidence: strong
 
 # GetBestPedWeapon
 
-Ranks eligible weapons in the character’s inventory and returns the selected definition.
+Ranks eligible weapons in the character's inventory and returns the selected definition.
 
 ```lua
 GetBestPedWeapon(ped: Ped, ignoreEmptyAmmo: boolean): Hash

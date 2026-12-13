@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPlayerRadioStationIndex
 
-Returns the index of the player’s radio station.
+Returns the index of the player's radio station.
 
 ```lua
 GetPlayerRadioStationIndex(): integer
@@ -16,7 +16,7 @@ GetPlayerRadioStationIndex(): integer
 
 ## Returns
 
-The index of the player’s radio station.
+The index of the player's radio station.
 
 ## Notes
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedCombatRange
 
-Selects the ped’s combat range preference.
+Selects the ped's combat range preference.
 
 ```lua
 SetPedCombatRange(ped: Ped, rangeMode: integer): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetRelationshipLevel
 
-Sets the protagonists’ relationship score within its active floor and ceiling, up to 100 points. The score can be locked by story state.
+Sets the protagonists' relationship score within its active floor and ceiling, up to 100 points. The score can be locked by story state.
 
 ```lua
 SetRelationshipLevel(bondPoints: integer, reasonHash: Hash): void

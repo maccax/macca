@@ -17,7 +17,7 @@ TaskAchieveHeading(ped: Ped, heading: number, timeoutMs: integer): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `heading` (number): Target heading in the game’s angular convention, in radians.
+- `heading` (number): Target heading in the game's angular convention, in radians.
 - `timeoutMs` (integer): Time allowed to complete the action, in milliseconds. Observed values include 0.
 
 ## Returns

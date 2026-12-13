@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedCombatMovement
 
-Selects the ped’s combat movement mode.
+Selects the ped's combat movement mode.
 
 ```lua
 SetPedCombatMovement(ped: Ped, movementMode: integer): void

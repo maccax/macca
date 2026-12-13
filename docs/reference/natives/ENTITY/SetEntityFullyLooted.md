@@ -8,7 +8,7 @@ confidence: probable
 
 # SetEntityFullyLooted
 
-Sets or clears the entity’s fully looted state.
+Sets or clears the entity's fully looted state.
 
 ```lua
 SetEntityFullyLooted(entity: Entity, looted: boolean): void

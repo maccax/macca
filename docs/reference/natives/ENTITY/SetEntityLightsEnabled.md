@@ -8,7 +8,7 @@ confidence: strong
 
 # SetEntityLightsEnabled
 
-Turns the entity’s lights on or off.
+Turns the entity's lights on or off.
 
 ```lua
 SetEntityLightsEnabled(entity: Entity, enabled: boolean): void

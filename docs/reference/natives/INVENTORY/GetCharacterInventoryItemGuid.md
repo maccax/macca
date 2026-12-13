@@ -8,7 +8,7 @@ confidence: guess
 
 # GetCharacterInventoryItemGuid
 
-Writes the active inventory record’s two-word identifier into the caller’s buffer.
+Writes the active inventory record's two-word identifier into the caller's buffer.
 
 ```lua
 GetCharacterInventoryItemGuid(inventoryId: integer, output: script reference): void

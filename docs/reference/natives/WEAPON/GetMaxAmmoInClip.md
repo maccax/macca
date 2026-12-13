@@ -8,7 +8,7 @@ confidence: strong
 
 # GetMaxAmmoInClip
 
-Returns the weapon’s magazine capacity in rounds.
+Returns the weapon's magazine capacity in rounds.
 
 ```lua
 GetMaxAmmoInClip(ped: Ped, weaponHash: Hash): integer
@@ -21,7 +21,7 @@ GetMaxAmmoInClip(ped: Ped, weaponHash: Hash): integer
 
 ## Returns
 
-The weapon’s magazine capacity in rounds.
+The weapon's magazine capacity in rounds.
 
 ## Notes
 

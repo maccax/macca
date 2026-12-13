@@ -8,7 +8,7 @@ confidence: verified
 
 # GetCamCoord
 
-Returns the script camera’s world position.
+Returns the script camera's world position.
 
 ```lua
 GetCamCoord(cam: Cam): vector3
@@ -20,7 +20,7 @@ GetCamCoord(cam: Cam): vector3
 
 ## Returns
 
-The script camera’s world position.
+The script camera's world position.
 
 ## Notes
 

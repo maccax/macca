@@ -8,7 +8,7 @@ confidence: strong
 
 # GetGameplayCamRelativeHeading
 
-Returns the gameplay camera’s relative horizontal angle.
+Returns the gameplay camera's relative horizontal angle.
 
 ```lua
 GetGameplayCamRelativeHeading(): number
@@ -16,7 +16,7 @@ GetGameplayCamRelativeHeading(): number
 
 ## Returns
 
-The gameplay camera’s relative horizontal angle.
+The gameplay camera's relative horizontal angle.
 
 ## Notes
 

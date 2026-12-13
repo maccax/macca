@@ -16,7 +16,7 @@ RemoveAllShockingEvents(restrictOwner: boolean): void
 
 ## Parameters
 
-- `restrictOwner` (boolean): True also checks the entry’s ownership before removal.
+- `restrictOwner` (boolean): True also checks the entry's ownership before removal.
 
 ## Returns
 

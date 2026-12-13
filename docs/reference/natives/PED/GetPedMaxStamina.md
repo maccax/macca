@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedMaxStamina
 
-Returns the ped’s maximum stamina.
+Returns the ped's maximum stamina.
 
 ```lua
 GetPedMaxStamina(ped: Ped): number
@@ -20,7 +20,7 @@ GetPedMaxStamina(ped: Ped): number
 
 ## Returns
 
-The ped’s maximum stamina.
+The ped's maximum stamina.
 
 ## Notes
 

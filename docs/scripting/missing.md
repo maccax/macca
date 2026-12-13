@@ -10,7 +10,7 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 | `playerConnecting` and waiting lists | `playerJoining` and `playerDropped` exist |
 | `PerformHttpRequest`, a database | small values: the KVP functions |
 | Gamepad and mouse in `RegisterKeyMapping`, keys chosen by the player | the keyboard works |
-| Remote web pages (`https://…` in `ui_page`) | a page only loads its own files |
+| Remote web pages (`https://...` in `ui_page`) | a page only loads its own files |
 | Deleting an entity | |
 | Other languages than Lua | JavaScript lives in web pages |
 

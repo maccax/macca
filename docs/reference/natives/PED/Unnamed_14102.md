@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14102
 
-Returns the larger of two floating-point values on the ped’s component. The property and unit are unconfirmed.
+Returns the larger of two floating-point values on the ped's component. The property and unit are unconfirmed.
 
 ```lua
 Unnamed_14102(ped: Ped): number
@@ -20,7 +20,7 @@ Unnamed_14102(ped: Ped): number
 
 ## Returns
 
-Single-precision number. Returns the larger of two floating-point values on the ped’s component.
+Single-precision number. Returns the larger of two floating-point values on the ped's component.
 
 ## Notes
 

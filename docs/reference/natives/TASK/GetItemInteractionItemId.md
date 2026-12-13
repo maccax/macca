@@ -8,7 +8,7 @@ confidence: strong
 
 # GetItemInteractionItemId
 
-Returns the item identifier for the ped’s interaction.
+Returns the item identifier for the ped's interaction.
 
 ```lua
 GetItemInteractionItemId(ped: Ped, taskOption: boolean): uint32
@@ -21,7 +21,7 @@ GetItemInteractionItemId(ped: Ped, taskOption: boolean): uint32
 
 ## Returns
 
-The item identifier for the ped’s interaction.
+The item identifier for the ped's interaction.
 
 ## Notes
 

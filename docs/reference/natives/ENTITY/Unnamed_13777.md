@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13777
 
-Sets a component flag on an entity. Disabling it also checks the component’s existing state.
+Sets a component flag on an entity. Disabling it also checks the component's existing state.
 
 ```lua
 Unnamed_13777(entity: Entity, enabled: boolean): void

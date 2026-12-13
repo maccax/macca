@@ -8,7 +8,7 @@ confidence: strong
 
 # RemoveIplHash
 
-Releases the script’s request for a map placement resource.
+Releases the script's request for a map placement resource.
 
 ```lua
 RemoveIplHash(iplId: int64): void

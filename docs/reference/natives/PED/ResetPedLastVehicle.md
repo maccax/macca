@@ -8,7 +8,7 @@ confidence: strong
 
 # ResetPedLastVehicle
 
-Clears the ped’s last-vehicle association.
+Clears the ped's last-vehicle association.
 
 ```lua
 ResetPedLastVehicle(ped: Ped): void

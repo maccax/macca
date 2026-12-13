@@ -8,7 +8,7 @@ confidence: strong
 
 # GetEntityAlpha
 
-Returns the entity’s opacity value.
+Returns the entity's opacity value.
 
 ```lua
 GetEntityAlpha(entity: Entity): integer
@@ -20,7 +20,7 @@ GetEntityAlpha(entity: Entity): integer
 
 ## Returns
 
-The entity’s opacity value.
+The entity's opacity value.
 
 ## Notes
 

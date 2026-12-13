@@ -26,7 +26,7 @@ true when the operation reports success, otherwise false.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout. Valid point indices start at 0 and are strictly below the recording’s point count. The output remains untouched when the point cannot be read.
+Client only. No Lua binding for this reference layout. Valid point indices start at 0 and are strictly below the recording's point count. The output remains untouched when the point cannot be read.
 
 ## Example
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetDriverRacingModifier
 
-Adjusts the ped’s racing behaviour.
+Adjusts the ped's racing behaviour.
 
 ```lua
 SetDriverRacingModifier(ped: Ped, multiplier: number): void

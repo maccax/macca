@@ -8,7 +8,7 @@ confidence: verified
 
 # SetVehicleUndriveable
 
-Sets the vehicle’s undriveable state.
+Sets the vehicle's undriveable state.
 
 ```lua
 SetVehicleUndriveable(vehicle: Vehicle, disabled: boolean): void

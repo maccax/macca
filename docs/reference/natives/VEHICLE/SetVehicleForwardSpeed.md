@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleForwardSpeed
 
-Sets speed along the vehicle’s forward axis. Zero stops it.
+Sets speed along the vehicle's forward axis. Zero stops it.
 
 ```lua
 SetVehicleForwardSpeed(vehicle: Vehicle, speed: number): void

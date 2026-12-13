@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearFacialIdleAnimOverride
 
-Clears the override for the ped’s idle facial animation.
+Clears the override for the ped's idle facial animation.
 
 ```lua
 ClearFacialIdleAnimOverride(ped: Ped): void

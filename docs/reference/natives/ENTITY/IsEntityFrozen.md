@@ -8,7 +8,7 @@ confidence: strong
 
 # IsEntityFrozen
 
-Tests whether the entity’s position is frozen.
+Tests whether the entity's position is frozen.
 
 ```lua
 IsEntityFrozen(entity: Entity): boolean
@@ -20,7 +20,7 @@ IsEntityFrozen(entity: Entity): boolean
 
 ## Returns
 
-True if the entity’s position is frozen.
+True if the entity's position is frozen.
 
 ## Notes
 

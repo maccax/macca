@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleHasUnbreakableLights
 
-Controls whether the vehicle’s lights are unbreakable.
+Controls whether the vehicle's lights are unbreakable.
 
 ```lua
 SetVehicleHasUnbreakableLights(vehicle: Vehicle, unbreakable: boolean): void

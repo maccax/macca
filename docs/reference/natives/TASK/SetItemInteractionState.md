@@ -8,7 +8,7 @@ confidence: probable
 
 # SetItemInteractionState
 
-Changes the ped’s item-interaction state.
+Changes the ped's item-interaction state.
 
 ```lua
 SetItemInteractionState(ped: Ped, stateId: integer, blend: number): void

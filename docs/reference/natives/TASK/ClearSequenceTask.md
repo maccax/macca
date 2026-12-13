@@ -8,7 +8,7 @@ confidence: guess
 
 # ClearSequenceTask
 
-Releases a sequence and clears the caller’s sequence ID.
+Releases a sequence and clears the caller's sequence ID.
 
 ```lua
 ClearSequenceTask(sequenceRef: inout<integer>): void
@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout. The caller’s writable sequence ID becomes zero.
+Client only. No Lua binding for this reference layout. The caller's writable sequence ID becomes zero.
 
 ## Example
 

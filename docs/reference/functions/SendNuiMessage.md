@@ -8,7 +8,7 @@ confidence: verified
 
 # SendNuiMessage
 
-Sends a JSON string to the resource’s UI page.
+Sends a JSON string to the resource's UI page.
 
 ```lua
 SendNuiMessage(jsonText: string): void

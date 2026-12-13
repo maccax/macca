@@ -4,7 +4,7 @@ The admin menu: a list driven with the keyboard (**F6**). Lua keeps the levels, 
 
 | Key | Action |
 |---|---|
-| ↑ ↓ ← → | move, change a value |
+| arrow keys | move, change a value |
 | Enter / Backspace | select / go back |
 | Tab | search in the list |
 | F | add to favorites |

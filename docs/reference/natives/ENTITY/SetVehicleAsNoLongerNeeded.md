@@ -8,7 +8,7 @@ confidence: guess
 
 # SetVehicleAsNoLongerNeeded
 
-Releases the script’s claim on a vehicle and can clear the supplied reference.
+Releases the script's claim on a vehicle and can clear the supplied reference.
 
 ```lua
 SetVehicleAsNoLongerNeeded(vehicleRef: inout<Vehicle>): void

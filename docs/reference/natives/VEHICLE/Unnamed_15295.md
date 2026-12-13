@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15295
 
-Passes three 64-bit values to a component reached from the vehicle’s associated ped.
+Passes three 64-bit values to a component reached from the vehicle's associated ped.
 
 ```lua
 Unnamed_15295(vehicle: Vehicle, value1: int64, value2: int64, value3: int64): void

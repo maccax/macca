@@ -46,7 +46,7 @@
     "macca.server.key_failed": "The server key ({0}) could not be read or created: {1}",
     "macca.server.network_failed": "The network could not start on {0}: {1}",
     "macca.server.network_listening": "Network: listening on {0} (QUIC). Server public key, to give to the players: {1}",
-    "macca.server.marker_failed": "This server's marker for “Localhost connection” could not be written ({0}): the launcher of this PC will not offer it.",
+    "macca.server.marker_failed": "This server's marker for 'Localhost connection' could not be written ({0}): the launcher of this PC will not offer it.",
     "macca.server.status_title": "Connected players: {0}",
     "macca.server.status_line": "  {0}: {1}, round trip {2} ms",
     "macca.server.no_players": "No player is connected.",
@@ -147,11 +147,11 @@
     "macca.multiplayer.refusal.link": "Macca's network program (macca-net) stopped: the connection to the server is lost.",
     "macca.multiplayer.refusal.bridge": "Macca's multiplayer is incomplete or from another version: close the game and restart Macca so it can update.",
     "macca.multiplayer.refusal.other": "The connection to the server failed.",
-    "macca.console.hint": "Macca console: “help” lists the commands, “disconnect” leaves the server, “quit” closes the game.",
+    "macca.console.hint": "Macca console: 'help' lists the commands, 'disconnect' leaves the server, 'quit' closes the game.",
     "macca.console.rows_below": "{0} row(s) below: Ctrl+End",
     "macca.console.resmon_open": "resmon: the live panel is open (resmon 0 closes it)",
     "macca.console.resmon_closed": "resmon: panel closed",
-    "macca.console.resmon_title": "Live resources: “resmon 0” closes this panel",
+    "macca.console.resmon_title": "Live resources: 'resmon 0' closes this panel",
     "macca.console.resmon_more": "and {0} more resource(s)",
     "macca.console.not_connected": "disconnect: the game is not connected to a server."
   }

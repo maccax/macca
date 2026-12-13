@@ -8,7 +8,7 @@ confidence: strong
 
 # HasRecentPedTrackerEvent
 
-Tests the age of an event in the ped’s fourth tracker.
+Tests the age of an event in the ped's fourth tracker.
 
 ```lua
 HasRecentPedTrackerEvent(ped: Ped, historyType: integer, timeWindow: number, historyBank: integer): boolean
@@ -18,7 +18,7 @@ HasRecentPedTrackerEvent(ped: Ped, historyType: integer, timeWindow: number, his
 
 - `ped` (Ped): Ped whose reaction, profile or event history is used.
 - `historyType` (integer): Event index within the history bank.
-- `timeWindow` (number): Positive duration in the event clock’s units.
+- `timeWindow` (number): Positive duration in the event clock's units.
 - `historyBank` (integer): Index of the event-history bank inside the tracker. Accepted range is unresolved.
 
 ## Returns

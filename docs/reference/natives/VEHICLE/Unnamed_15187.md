@@ -20,7 +20,7 @@ Unnamed_15187(modCode: uint32): integer
 
 ## Returns
 
-Integer property for a definition in state 1, otherwise −1.
+Integer property for a definition in state 1, otherwise -1.
 
 ## Notes
 

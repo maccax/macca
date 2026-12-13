@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntityCoords
 
-Reads an entity’s world position, optionally resolving an associated object.
+Reads an entity's world position, optionally resolving an associated object.
 
 ```lua
 GetEntityCoords(entity: Entity, useEntity: boolean = true): vector3

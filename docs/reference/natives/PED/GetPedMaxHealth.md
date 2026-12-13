@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPedMaxHealth
 
-Reads the ped’s maximum health in whole health points. An unresolved ped yields zero.
+Reads the ped's maximum health in whole health points. An unresolved ped yields zero.
 
 ```lua
 GetPedMaxHealth(ped: Ped): integer

@@ -20,7 +20,7 @@ Unnamed_14536(entryCode: Hash): integer
 
 ## Returns
 
-Second word of the entry, or −1 if absent.
+Second word of the entry, or -1 if absent.
 
 ## Notes
 

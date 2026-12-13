@@ -8,7 +8,7 @@ confidence: strong
 
 # SetCustomLawDispatchResponse
 
-Selects the custom dispatch response for the player’s specified law incident.
+Selects the custom dispatch response for the player's specified law incident.
 
 ```lua
 SetCustomLawDispatchResponse(playerPed: Ped, responseHash: Hash, incidentKey: integer): void

@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPedBoneIndex
 
-Maps a bone identifier to an index in the current skeleton. Returns −1 if the lookup fails.
+Maps a bone identifier to an index in the current skeleton. Returns -1 if the lookup fails.
 
 ```lua
 GetPedBoneIndex(ped: Ped, boneId: integer): integer
@@ -21,7 +21,7 @@ GetPedBoneIndex(ped: Ped, boneId: integer): integer
 
 ## Returns
 
-Skeleton bone index, or −1 on failure.
+Skeleton bone index, or -1 on failure.
 
 ## Notes
 

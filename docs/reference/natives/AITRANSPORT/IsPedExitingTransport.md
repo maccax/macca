@@ -8,7 +8,7 @@ confidence: strong
 
 # IsPedExitingTransport
 
-Checks the ped’s exit task state after validating the ped and transport.
+Checks the ped's exit task state after validating the ped and transport.
 
 ```lua
 IsPedExitingTransport(ped: Ped, transport: Entity): boolean

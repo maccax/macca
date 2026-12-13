@@ -8,7 +8,7 @@ confidence: probable
 
 # SetPedLawBehaviour
 
-Updates a ped’s law behaviour and requests a refresh of the associated state.
+Updates a ped's law behaviour and requests a refresh of the associated state.
 
 ```lua
 SetPedLawBehaviour(ped: Ped, behaviourKey: integer): void

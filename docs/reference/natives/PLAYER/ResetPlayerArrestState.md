@@ -8,7 +8,7 @@ confidence: strong
 
 # ResetPlayerArrestState
 
-Resets the player ped’s arrest state.
+Resets the player ped's arrest state.
 
 ```lua
 ResetPlayerArrestState(playerPed: Ped): void

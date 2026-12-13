@@ -8,7 +8,7 @@ confidence: strong
 
 # AreWitnessesActive
 
-Checks whether witnesses are active for the selected ped’s law situation.
+Checks whether witnesses are active for the selected ped's law situation.
 
 ```lua
 AreWitnessesActive(playerPed: Ped): boolean

@@ -17,7 +17,7 @@ RemoveAllShockingEventsOfType(eventOrdinal: integer, restrictOwner: boolean): vo
 ## Parameters
 
 - `eventOrdinal` (integer): Internal event ordinal used by this operation.
-- `restrictOwner` (boolean): True also checks the entry’s ownership before removal.
+- `restrictOwner` (boolean): True also checks the entry's ownership before removal.
 
 ## Returns
 

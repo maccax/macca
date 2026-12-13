@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14087
 
-Processes a spatial input with a scalar, selectors and two switches. The boolean’s gameplay meaning is unresolved.
+Processes a spatial input with a scalar, selectors and two switches. The boolean's gameplay meaning is unresolved.
 
 ```lua
 Unnamed_14087(arg1: bytes[16], arg2: number, arg3: integer, flag4: boolean, flag5: boolean, arg6: integer, arg7: int64): boolean

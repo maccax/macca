@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14480
 
-Looks up an integer associated with the entity’s component record.
+Looks up an integer associated with the entity's component record.
 
 ```lua
 Unnamed_14480(entity: Entity): integer

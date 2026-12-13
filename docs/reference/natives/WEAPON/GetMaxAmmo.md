@@ -8,7 +8,7 @@ confidence: probable
 
 # GetMaxAmmo
 
-Looks up the character’s ammunition limit for a weapon definition.
+Looks up the character's ammunition limit for a weapon definition.
 
 ```lua
 GetMaxAmmo(ped: Ped, outMax: out<integer>, weaponHash: Hash): boolean

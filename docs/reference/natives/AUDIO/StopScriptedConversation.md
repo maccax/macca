@@ -8,7 +8,7 @@ confidence: probable
 
 # StopScriptedConversation
 
-Requests a stop and returns the current line index, or −1 when the conversation is missing.
+Requests a stop and returns the current line index, or -1 when the conversation is missing.
 
 ```lua
 StopScriptedConversation(conversation: integer, finishLine: boolean, stopOption: boolean): integer
@@ -22,7 +22,7 @@ StopScriptedConversation(conversation: integer, finishLine: boolean, stopOption:
 
 ## Returns
 
-Current line index at the stop request. A missing conversation gives −1.
+Current line index at the stop request. A missing conversation gives -1.
 
 ## Notes
 

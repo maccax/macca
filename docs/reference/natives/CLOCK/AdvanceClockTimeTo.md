@@ -16,9 +16,9 @@ AdvanceClockTimeTo(hour: integer, minute: integer, second: integer): void
 
 ## Parameters
 
-- `hour` (integer): Target hour of day, 0–23.
-- `minute` (integer): Target minute of day, 0–59.
-- `second` (integer): Target second of day, 0–59.
+- `hour` (integer): Target hour of day, 0 to 23.
+- `minute` (integer): Target minute of day, 0 to 59.
+- `second` (integer): Target second of day, 0 to 59.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13900
 
-Tests a state on a vehicle’s nested components. A fallback path returns true.
+Tests a state on a vehicle's nested components. A fallback path returns true.
 
 ```lua
 Unnamed_13900(vehicle: Vehicle): boolean

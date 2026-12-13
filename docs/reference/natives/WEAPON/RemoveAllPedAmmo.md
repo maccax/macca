@@ -8,7 +8,7 @@ confidence: strong
 
 # RemoveAllPedAmmo
 
-Removes the character’s ammunition through an inventory operation.
+Removes the character's ammunition through an inventory operation.
 
 ```lua
 RemoveAllPedAmmo(ped: Ped): void

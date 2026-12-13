@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVolumeCoords
 
-Moves the volume’s center and reports whether the move was accepted.
+Moves the volume's center and reports whether the move was accepted.
 
 ```lua
 SetVolumeCoords(volume: integer, position: vector3): boolean

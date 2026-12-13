@@ -8,7 +8,7 @@ confidence: verified
 
 # SetNuiFocus
 
-Changes keyboard focus and cursor capture for the resource’s UI.
+Changes keyboard focus and cursor capture for the resource's UI.
 
 ```lua
 SetNuiFocus(hasFocus: boolean, hasCursor: boolean): void

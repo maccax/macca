@@ -8,7 +8,7 @@ confidence: strong
 
 # SetEntityLodDist
 
-Sets the entity’s draw distance for level-of-detail selection.
+Sets the entity's draw distance for level-of-detail selection.
 
 ```lua
 SetEntityLodDist(entity: Entity, lodDistance: integer): void

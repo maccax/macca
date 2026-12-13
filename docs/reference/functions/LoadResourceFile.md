@@ -8,7 +8,7 @@ confidence: verified
 
 # LoadResourceFile
 
-Reads a file inside a resource. Client reads require inclusion in the manifest’s files list.
+Reads a file inside a resource. Client reads require inclusion in the manifest's files list.
 
 ```lua
 LoadResourceFile(resourceName: string, fileName: string): string?

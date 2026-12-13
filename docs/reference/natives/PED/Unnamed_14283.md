@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14283
 
-Sets a ped component’s three-level option. Values below 0 become 0 and values above 2 become 2.
+Sets a ped component's three-level option. Values below 0 become 0 and values above 2 become 2.
 
 ```lua
 Unnamed_14283(ped: Ped, level: integer): void

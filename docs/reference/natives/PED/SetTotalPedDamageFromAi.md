@@ -8,7 +8,7 @@ confidence: strong
 
 # SetTotalPedDamageFromAi
 
-Sets the ped’s total damage value attributed to AI.
+Sets the ped's total damage value attributed to AI.
 
 ```lua
 SetTotalPedDamageFromAi(ped: Ped, damage: number): void

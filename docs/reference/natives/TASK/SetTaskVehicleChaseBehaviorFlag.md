@@ -8,7 +8,7 @@ confidence: probable
 
 # SetTaskVehicleChaseBehaviorFlag
 
-Changes a behaviour flag on the driver’s pursuit task.
+Changes a behaviour flag on the driver's pursuit task.
 
 ```lua
 SetTaskVehicleChaseBehaviorFlag(ped: Ped, flagIndex: integer, enabled: boolean): void

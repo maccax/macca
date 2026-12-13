@@ -17,7 +17,7 @@ GetPedAsGroupMember(group: Group, memberIndex: integer): Ped
 ## Parameters
 
 - `group` (Group): Script group handle from CreateGroup or GetPedGroupIndex.
-- `memberIndex` (integer): Slot in the group’s member list.
+- `memberIndex` (integer): Slot in the group's member list.
 
 ## Returns
 

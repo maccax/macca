@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15268
 
-Applies a 32-bit property and a switch to a resolved entity. The property’s visible effect remains unknown.
+Applies a 32-bit property and a switch to a resolved entity. The property's visible effect remains unknown.
 
 ```lua
 Unnamed_15268(entity: Entity, value: integer, enabled: boolean): void

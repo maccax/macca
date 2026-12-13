@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14818
 
-Marks a 32-bit state as −1 and posts a notification for the selected record.
+Marks a 32-bit state as -1 and posts a notification for the selected record.
 
 ```lua
 Unnamed_14818(recordId: integer): void

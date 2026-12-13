@@ -8,7 +8,7 @@ confidence: verified
 
 # TaskClearLookAt
 
-Clears the ped’s scripted look target.
+Clears the ped's scripted look target.
 
 ```lua
 TaskClearLookAt(ped: Ped): void

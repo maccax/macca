@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearPedTasks
 
-Cancels the ped’s current tasks.
+Cancels the ped's current tasks.
 
 ```lua
 ClearPedTasks(ped: Ped, clearOption: boolean): void

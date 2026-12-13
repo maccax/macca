@@ -8,7 +8,7 @@ confidence: strong
 
 # ResetPlayerInputGait
 
-Clears the player’s simulated movement gait.
+Clears the player's simulated movement gait.
 
 ```lua
 ResetPlayerInputGait(player: uint32): void

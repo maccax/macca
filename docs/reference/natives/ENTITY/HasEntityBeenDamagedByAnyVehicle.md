@@ -8,7 +8,7 @@ confidence: strong
 
 # HasEntityBeenDamagedByAnyVehicle
 
-Tests whether the entity’s damage history includes a vehicle.
+Tests whether the entity's damage history includes a vehicle.
 
 ```lua
 HasEntityBeenDamagedByAnyVehicle(entity: Entity): boolean
@@ -20,7 +20,7 @@ HasEntityBeenDamagedByAnyVehicle(entity: Entity): boolean
 
 ## Returns
 
-True if the entity’s damage history includes a vehicle.
+True if the entity's damage history includes a vehicle.
 
 ## Notes
 

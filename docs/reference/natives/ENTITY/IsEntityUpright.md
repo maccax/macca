@@ -8,7 +8,7 @@ confidence: verified
 
 # IsEntityUpright
 
-Tests whether the entity’s up axis lies within the requested tilt from vertical.
+Tests whether the entity's up axis lies within the requested tilt from vertical.
 
 ```lua
 IsEntityUpright(entity: Entity, maxTilt: number): boolean
@@ -21,7 +21,7 @@ IsEntityUpright(entity: Entity, maxTilt: number): boolean
 
 ## Returns
 
-True if the entity’s up axis lies within the requested tilt from vertical.
+True if the entity's up axis lies within the requested tilt from vertical.
 
 ## Notes
 

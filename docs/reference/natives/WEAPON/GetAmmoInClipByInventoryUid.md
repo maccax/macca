@@ -18,7 +18,7 @@ GetAmmoInClipByInventoryUid(ped: Ped, outRounds: out<integer>, guid: in<WeaponGu
 
 - `ped` (Ped): Character whose equipment or state is being inspected or changed.
 - `outRounds` (out<integer>): Writable 32-bit destination for the number of rounds in the clip.
-- `guid` (in<WeaponGuid>): Identifier of one weapon instance in this character’s inventory. Pass the four words obtained for that instance.
+- `guid` (in<WeaponGuid>): Identifier of one weapon instance in this character's inventory. Pass the four words obtained for that instance.
 
 ## Returns
 

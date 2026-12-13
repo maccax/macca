@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14561
 
-Updates or releases a selected record’s data. The primary identifier must be nonzero and the selector below 23.
+Updates or releases a selected record's data. The primary identifier must be nonzero and the selector below 23.
 
 ```lua
 Unnamed_14561(recordId: integer, selector: uint32): void

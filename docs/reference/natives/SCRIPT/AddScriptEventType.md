@@ -8,7 +8,7 @@ confidence: verified
 
 # AddScriptEventType
 
-Adds a type to the current script’s filter for the group. Repeated registration keeps one entry.
+Adds a type to the current script's filter for the group. Repeated registration keeps one entry.
 
 ```lua
 AddScriptEventType(group: integer, eventType: Hash): void

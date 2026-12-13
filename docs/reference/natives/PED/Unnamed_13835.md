@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13835
 
-Copies an indexed record for a ped to the caller’s output. The index must be below the number of entries.
+Copies an indexed record for a ped to the caller's output. The index must be below the number of entries.
 
 ```lua
 Unnamed_13835(recordKey: integer, index: integer, ped: Ped, output: script reference): boolean

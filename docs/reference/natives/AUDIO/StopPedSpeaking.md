@@ -8,7 +8,7 @@ confidence: strong
 
 # StopPedSpeaking
 
-Switches the ped’s speech suppression on or off.
+Switches the ped's speech suppression on or off.
 
 ```lua
 StopPedSpeaking(ped: Ped, disabled: boolean): void

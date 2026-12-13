@@ -8,7 +8,7 @@ confidence: strong
 
 # SetDecisionMaker
 
-Assigns the decision profile used for the ped’s reactions.
+Assigns the decision profile used for the ped's reactions.
 
 ```lua
 SetDecisionMaker(ped: Ped, profile: Hash): void

@@ -21,7 +21,7 @@ StartShapeTestCapsule(startPoint: vector3, endPoint: vector3, radius: number, tr
 - `radius` (number): Nonnegative distance in metres.
 - `traceFlags` (integer): Bitmask selecting collision classes to include. The complete class mapping is unconfirmed.
 - `ignoreEntity` (Entity): Entity excluded from the query, or 0 for no exclusion.
-- `optionFlags` (integer): Additional collision query options. The low two bits select the mode (0–3). Higher bits are discarded.
+- `optionFlags` (integer): Additional collision query options. The low two bits select the mode (0 to 3). Higher bits are discarded.
 
 ## Returns
 

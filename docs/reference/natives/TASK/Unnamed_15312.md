@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15312
 
-Releases the supplied 16-byte scenario reference and clears the caller’s copy.
+Releases the supplied 16-byte scenario reference and clears the caller's copy.
 
 ```lua
 Unnamed_15312(pointRef: output pointer): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleDoorOpen
 
-Opens one of the vehicle’s doors.
+Opens one of the vehicle's doors.
 
 ```lua
 SetVehicleDoorOpen(vehicle: Vehicle, doorIndex: integer, loose: boolean, instantly: boolean): void
@@ -17,7 +17,7 @@ SetVehicleDoorOpen(vehicle: Vehicle, doorIndex: integer, loose: boolean, instant
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
-- `doorIndex` (integer): Door fitted on this model. Index 0 is the front left door. Indices 0–5 are commonly used.
+- `doorIndex` (integer): Door fitted on this model. Index 0 is the front left door. Indices 0 to 5 are commonly used.
 - `loose` (boolean): Loose-door option. false is used for normal opening. The effect of true remains unconfirmed.
 - `instantly` (boolean): true requests an immediate change, false allows the normal transition.
 

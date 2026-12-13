@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearPedBloodDamage
 
-Clears blood damage from the ped’s appearance.
+Clears blood damage from the ped's appearance.
 
 ```lua
 ClearPedBloodDamage(ped: Ped): void

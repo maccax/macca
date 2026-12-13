@@ -17,7 +17,7 @@ RequestOutfitFromModel(modelData: bytes[8], outfitHash: Hash, taskToken: uint32)
 ## Parameters
 
 - `modelData` (bytes[8]): Exactly preserve the model identifier as eight little-endian bytes.
-- `outfitHash` (Hash): Outfit name or hash supported by the character’s model.
+- `outfitHash` (Hash): Outfit name or hash supported by the character's model.
 - `taskToken` (uint32): Task token issued for the owning game script and request type.
 
 ## Returns

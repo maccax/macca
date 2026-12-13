@@ -8,7 +8,7 @@ confidence: probable
 
 # EnableDispatchLaw2
 
-Changes a dispatch setting on the player’s law record. Its effect on responding units is unconfirmed.
+Changes a dispatch setting on the player's law record. Its effect on responding units is unconfirmed.
 
 ```lua
 EnableDispatchLaw2(playerPed: Ped, enabled: boolean): void

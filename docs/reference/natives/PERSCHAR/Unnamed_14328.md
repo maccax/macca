@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14328
 
-Passes a position to the persistent character’s component in mode zero.
+Passes a position to the persistent character's component in mode zero.
 
 ```lua
 Unnamed_14328(character: Entity, position: vector3): void

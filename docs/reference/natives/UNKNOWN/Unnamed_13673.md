@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13673
 
-Looks up two identifiers with a writable result. The structure’s complete layout is unresolved.
+Looks up two identifiers with a writable result. The structure's complete layout is unresolved.
 
 ```lua
 Unnamed_13673(firstKey: integer, secondKey: integer, record: output buffer): boolean

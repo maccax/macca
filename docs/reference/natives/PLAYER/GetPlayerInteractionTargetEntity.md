@@ -8,7 +8,7 @@ confidence: guess
 
 # GetPlayerInteractionTargetEntity
 
-Finds the player’s interaction target and writes its entity reference to the output.
+Finds the player's interaction target and writes its entity reference to the output.
 
 ```lua
 GetPlayerInteractionTargetEntity(player: uint32, outEntity: out<Entity>, targetOptionA: boolean, targetOptionB: boolean): boolean

@@ -8,7 +8,7 @@ confidence: strong
 
 # GetStaminaRechargeMultiplier
 
-Reads the ped’s stamina recovery multiplier.
+Reads the ped's stamina recovery multiplier.
 
 ```lua
 GetStaminaRechargeMultiplier(ped: Ped): number
@@ -20,7 +20,7 @@ GetStaminaRechargeMultiplier(ped: Ped): number
 
 ## Returns
 
-Ped’s stamina recovery multiplier.
+Ped's stamina recovery multiplier.
 
 ## Notes
 

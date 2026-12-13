@@ -8,7 +8,7 @@ confidence: strong
 
 # SetRelationshipState
 
-Selects the protagonists’ relationship state and clears pending score changes when the state changes.
+Selects the protagonists' relationship state and clears pending score changes when the state changes.
 
 ```lua
 SetRelationshipState(bondState: integer): void

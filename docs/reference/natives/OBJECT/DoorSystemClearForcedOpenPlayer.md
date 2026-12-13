@@ -8,7 +8,7 @@ confidence: probable
 
 # DoorSystemClearForcedOpenPlayer
 
-Clears the door’s player-forced-open state.
+Clears the door's player-forced-open state.
 
 ```lua
 DoorSystemClearForcedOpenPlayer(doorId: int64): void

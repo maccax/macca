@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14918
 
-Tests one bit in the record’s array of flags. A missing record yields false. Indices 2 and 4 have been observed.
+Tests one bit in the record's array of flags. A missing record yields false. Indices 2 and 4 have been observed.
 
 ```lua
 Unnamed_14918(recordId: integer, bitIndex: integer): boolean

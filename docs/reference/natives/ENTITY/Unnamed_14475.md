@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14475
 
-Updates the entity’s component flags and its linked records according to the switch.
+Updates the entity's component flags and its linked records according to the switch.
 
 ```lua
 Unnamed_14475(entity: Entity, enabled: boolean): void

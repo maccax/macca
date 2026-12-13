@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearRoomForEntity
 
-Clears the entity’s room assignment.
+Clears the entity's room assignment.
 
 ```lua
 ClearRoomForEntity(entity: Entity): void

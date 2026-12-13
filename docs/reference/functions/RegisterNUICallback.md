@@ -8,7 +8,7 @@ confidence: verified
 
 # RegisterNUICallback
 
-Registers a function for requests from the resource’s UI page.
+Registers a function for requests from the resource's UI page.
 
 ```lua
 RegisterNUICallback(callbackName: string, handler: function): EventHandler

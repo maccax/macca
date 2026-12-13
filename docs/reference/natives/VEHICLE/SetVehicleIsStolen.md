@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleIsStolen
 
-Sets the vehicle’s stolen flag.
+Sets the vehicle's stolen flag.
 
 ```lua
 SetVehicleIsStolen(vehicle: Vehicle, stolen: boolean): void

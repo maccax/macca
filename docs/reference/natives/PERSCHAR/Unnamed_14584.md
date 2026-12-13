@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14584
 
-Accepts when the preliminary test is false or the record’s byte value exceeds the supplied threshold.
+Accepts when the preliminary test is false or the record's byte value exceeds the supplied threshold.
 
 ```lua
 Unnamed_14584(character: Entity, threshold: uint32): boolean
@@ -17,7 +17,7 @@ Unnamed_14584(character: Entity, threshold: uint32): boolean
 ## Parameters
 
 - `character` (Entity): Reference to the persistent character.
-- `threshold` (uint32): Value compared with the record’s byte-sized property. Observed values (15, 12, 0, 4).
+- `threshold` (uint32): Value compared with the record's byte-sized property. Observed values (15, 12, 0, 4).
 
 ## Returns
 

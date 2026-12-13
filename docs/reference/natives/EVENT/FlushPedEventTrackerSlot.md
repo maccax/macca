@@ -8,7 +8,7 @@ confidence: strong
 
 # FlushPedEventTrackerSlot
 
-Clears one of the ped’s four tracker histories.
+Clears one of the ped's four tracker histories.
 
 ```lua
 FlushPedEventTrackerSlot(ped: Ped, trackerSlot: integer): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearPedWetness
 
-Clears the ped’s wetness effect.
+Clears the ped's wetness effect.
 
 ```lua
 ClearPedWetness(ped: Ped): void

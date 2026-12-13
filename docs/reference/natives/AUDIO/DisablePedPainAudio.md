@@ -8,7 +8,7 @@ confidence: strong
 
 # DisablePedPainAudio
 
-Enables or suppresses the ped’s pain sounds.
+Enables or suppresses the ped's pain sounds.
 
 ```lua
 DisablePedPainAudio(ped: Ped, disabled: boolean): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # GetCharacterStatInt
 
-Returns the protagonist’s integer statistic, or 0 if unavailable.
+Returns the protagonist's integer statistic, or 0 if unavailable.
 
 ```lua
 GetCharacterStatInt(characterHash: Hash, statIndex: integer): integer
@@ -21,11 +21,11 @@ GetCharacterStatInt(characterHash: Hash, statIndex: integer): integer
 
 ## Returns
 
-The protagonist’s integer statistic, or 0 if unavailable.
+The protagonist's integer statistic, or 0 if unavailable.
 
 ## Notes
 
-Client only. Weight and muscle readings use a 0–100 scale. Other statistic IDs may use different units.
+Client only. Weight and muscle readings use a 0 to 100 scale. Other statistic IDs may use different units.
 
 ## Example
 

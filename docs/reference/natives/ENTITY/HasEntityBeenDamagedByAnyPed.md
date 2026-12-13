@@ -8,7 +8,7 @@ confidence: strong
 
 # HasEntityBeenDamagedByAnyPed
 
-Tests whether the entity’s damage history includes a ped.
+Tests whether the entity's damage history includes a ped.
 
 ```lua
 HasEntityBeenDamagedByAnyPed(entity: Entity): boolean
@@ -20,7 +20,7 @@ HasEntityBeenDamagedByAnyPed(entity: Entity): boolean
 
 ## Returns
 
-True if the entity’s damage history includes a ped.
+True if the entity's damage history includes a ped.
 
 ## Notes
 

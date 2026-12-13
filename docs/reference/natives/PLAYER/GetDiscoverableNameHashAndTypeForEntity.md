@@ -8,7 +8,7 @@ confidence: guess
 
 # GetDiscoverableNameHashAndTypeForEntity
 
-Looks up an entity’s discoverable name and writes its type to an output argument.
+Looks up an entity's discoverable name and writes its type to an output argument.
 
 ```lua
 GetDiscoverableNameHashAndTypeForEntity(entity: Entity, nameType: out<integer>): Hash

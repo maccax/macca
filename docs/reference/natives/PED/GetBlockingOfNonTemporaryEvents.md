@@ -8,7 +8,7 @@ confidence: strong
 
 # GetBlockingOfNonTemporaryEvents
 
-Reads the ped’s non-temporary event blocking state.
+Reads the ped's non-temporary event blocking state.
 
 ```lua
 GetBlockingOfNonTemporaryEvents(ped: Ped): boolean

@@ -8,7 +8,7 @@ confidence: probable
 
 # SetEntityAlpha
 
-Sets the entity’s opacity.
+Sets the entity's opacity.
 
 ```lua
 SetEntityAlpha(entity: Entity, alpha: integer, alphaOption: boolean): void

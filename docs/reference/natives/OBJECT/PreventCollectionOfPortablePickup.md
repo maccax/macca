@@ -8,7 +8,7 @@ confidence: probable
 
 # PreventCollectionOfPortablePickup
 
-Changes a portable pickup’s collection restriction.
+Changes a portable pickup's collection restriction.
 
 ```lua
 PreventCollectionOfPortablePickup(pickup: Pickup, blocked: boolean, alternateCollection: boolean): void

@@ -8,7 +8,7 @@ confidence: guess
 
 # SetEntityAsNoLongerNeeded
 
-Releases the script’s claim on the supplied entity.
+Releases the script's claim on the supplied entity.
 
 ```lua
 SetEntityAsNoLongerNeeded(entityRef: inout<Entity>): void

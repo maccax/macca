@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14865
 
-Tests the low state bit returned by the vehicle’s damage component.
+Tests the low state bit returned by the vehicle's damage component.
 
 ```lua
 Unnamed_14865(vehicle: Vehicle): boolean

@@ -17,7 +17,7 @@ IsPedInAnyConversation(ped: Ped, conversationFilter: boolean): boolean
 ## Parameters
 
 - `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
-- `conversationFilter` (boolean): False checks the participant list. True also requires the participant’s activity flag. The exact gameplay meaning of that flag is unresolved.
+- `conversationFilter` (boolean): False checks the participant list. True also requires the participant's activity flag. The exact gameplay meaning of that flag is unresolved.
 
 ## Returns
 

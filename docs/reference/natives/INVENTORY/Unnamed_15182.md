@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15182
 
-Copies the selected inventory’s current item identifier into an output buffer.
+Copies the selected inventory's current item identifier into an output buffer.
 
 ```lua
 Unnamed_15182(inventoryId: integer, output: script reference): void

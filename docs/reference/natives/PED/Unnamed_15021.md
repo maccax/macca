@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15021
 
-Clears a byte of state in the ped’s behavior component.
+Clears a byte of state in the ped's behavior component.
 
 ```lua
 Unnamed_15021(ped: Ped): void

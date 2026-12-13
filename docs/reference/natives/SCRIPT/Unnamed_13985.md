@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13985
 
-Tests whether the supplied entry key occurs in the specified group’s list.
+Tests whether the supplied entry key occurs in the specified group's list.
 
 ```lua
 Unnamed_13985(groupKey: Hash, entryKey: uint32): boolean

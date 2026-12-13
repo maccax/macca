@@ -8,7 +8,7 @@ confidence: guess
 
 # SetPedAsNoLongerNeeded
 
-Releases the script’s claim on the ped and can clear the supplied reference.
+Releases the script's claim on the ped and can clear the supplied reference.
 
 ```lua
 SetPedAsNoLongerNeeded(pedRef: inout<Ped>): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13853
 
-Adds an offset to a radio station’s accumulated time when its time adjustment is unlocked. The boolean reports whether the offset was applied.
+Adds an offset to a radio station's accumulated time when its time adjustment is unlocked. The boolean reports whether the offset was applied.
 
 ```lua
 Unnamed_13853(stationKey: integer, timeOffset: number): boolean

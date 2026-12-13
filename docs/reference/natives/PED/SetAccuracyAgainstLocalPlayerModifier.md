@@ -8,7 +8,7 @@ confidence: strong
 
 # SetAccuracyAgainstLocalPlayerModifier
 
-Sets the ped’s accuracy modifier against the local player.
+Sets the ped's accuracy modifier against the local player.
 
 ```lua
 SetAccuracyAgainstLocalPlayerModifier(ped: Ped, multiplier: number): void

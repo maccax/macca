@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14451
 
-Transforms a component vector into world axes using the entity’s orientation. Returns a zero vector if the entity or its component is unavailable.
+Transforms a component vector into world axes using the entity's orientation. Returns a zero vector if the entity or its component is unavailable.
 
 ```lua
 Unnamed_14451(entity: Entity): vector3

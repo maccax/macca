@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPedTotalArmour
 
-Returns the ped’s total armour across six body zones, in points.
+Returns the ped's total armour across six body zones, in points.
 
 ```lua
 GetPedTotalArmour(ped: Ped): number
@@ -20,7 +20,7 @@ GetPedTotalArmour(ped: Ped): number
 
 ## Returns
 
-The ped’s total armour across six body zones, in points.
+The ped's total armour across six body zones, in points.
 
 ## Notes
 

@@ -8,7 +8,7 @@ confidence: verified
 
 # SetEntityHealth
 
-Sets an entity’s health in hit points.
+Sets an entity's health in hit points.
 
 ```lua
 SetEntityHealth(entity: Entity, health: integer, sourceEntity: Entity, optionA: boolean, optionB: boolean): void
@@ -17,7 +17,7 @@ SetEntityHealth(entity: Entity, health: integer, sourceEntity: Entity, optionA: 
 ## Parameters
 
 - `entity` (Entity): World entity to inspect or modify.
-- `health` (integer): Nonnegative hit points. The ped’s maximum health can limit the value applied.
+- `health` (integer): Nonnegative hit points. The ped's maximum health can limit the value applied.
 - `sourceEntity` (Entity): Presumed source of the health change. The attribution rules are unknown.
 - `optionA` (boolean): Additional option. Its gameplay effect remains unknown.
 - `optionB` (boolean): Additional option. Its gameplay effect remains unknown.
@@ -28,7 +28,7 @@ No return value.
 
 ## Notes
 
-Client only. A ped’s maximum health can cap the assigned value. The source and two final flags require further testing.
+Client only. A ped's maximum health can cap the assigned value. The source and two final flags require further testing.
 
 ## Example
 

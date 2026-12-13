@@ -8,7 +8,7 @@ confidence: probable
 
 # SetPedDrunkness
 
-Sets the ped’s drunken movement state and level.
+Sets the ped's drunken movement state and level.
 
 ```lua
 SetPedDrunkness(ped: Ped, enabled: boolean, drunkness: number): void

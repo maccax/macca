@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedShootRate
 
-Sets the ped’s firing rate.
+Sets the ped's firing rate.
 
 ```lua
 SetPedShootRate(ped: Ped, shootRate: integer): void

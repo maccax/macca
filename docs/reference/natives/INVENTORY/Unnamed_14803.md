@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14803
 
-Tests whether the inventory manager and the local player’s equipment component satisfy the active-state checks.
+Tests whether the inventory manager and the local player's equipment component satisfy the active-state checks.
 
 ```lua
 Unnamed_14803(): boolean

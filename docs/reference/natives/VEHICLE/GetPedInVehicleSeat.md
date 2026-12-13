@@ -17,7 +17,7 @@ GetPedInVehicleSeat(vehicle: Vehicle, seatIndex: integer): Ped
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
-- `seatIndex` (integer): Seat number. −1 selects the driver, passenger indices start at 0.
+- `seatIndex` (integer): Seat number. -1 selects the driver, passenger indices start at 0.
 
 ## Returns
 

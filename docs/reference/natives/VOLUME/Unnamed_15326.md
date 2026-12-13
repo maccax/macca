@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15326
 
-Returns a fixed type code selected by the volume’s capabilities, or zero for an unrecognized type.
+Returns a fixed type code selected by the volume's capabilities, or zero for an unrecognized type.
 
 ```lua
 Unnamed_15326(volume: integer): Hash

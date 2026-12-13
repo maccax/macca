@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14816
 
-Tests a weapon-related item against the ped’s active component.
+Tests a weapon-related item against the ped's active component.
 
 ```lua
 Unnamed_14816(ped: Ped, item: script reference): boolean

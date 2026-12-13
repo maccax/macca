@@ -17,7 +17,7 @@ GetVehiclePedIsUsing(ped: Ped, includeTarget: boolean = false): Vehicle
 ## Parameters
 
 - `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
-- `includeTarget` (boolean): true also searches the ped’s transport task target if it has no current vehicle. Default is false.
+- `includeTarget` (boolean): true also searches the ped's transport task target if it has no current vehicle. Default is false.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14202
 
-Updates the selected entity’s state in the current context. The boolean changes the operation taken.
+Updates the selected entity's state in the current context. The boolean changes the operation taken.
 
 ```lua
 Unnamed_14202(entity: Entity, enabled: boolean): void

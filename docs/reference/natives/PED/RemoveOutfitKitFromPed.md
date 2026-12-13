@@ -17,7 +17,7 @@ RemoveOutfitKitFromPed(ped: Ped, kitHash: Hash): void
 ## Parameters
 
 - `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
-- `kitHash` (Hash): Clothing kit name or hash available to this ped’s model.
+- `kitHash` (Hash): Clothing kit name or hash available to this ped's model.
 
 ## Returns
 

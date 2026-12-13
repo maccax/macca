@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14971
 
-Tests the high bit of a record’s state when eligible. The switch bypasses one of the preliminary checks.
+Tests the high bit of a record's state when eligible. The switch bypasses one of the preliminary checks.
 
 ```lua
 Unnamed_14971(recordId: integer, override: boolean): boolean

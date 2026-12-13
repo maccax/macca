@@ -18,7 +18,7 @@ SetVehicleDoorControl(vehicle: Vehicle, doorIndex: integer, speedSetting: intege
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `doorIndex` (integer): Index of a door fitted to this model. Available doors depend on the vehicle.
-- `speedSetting` (integer): Integer controlling the door’s movement rate. The scale is unconfirmed.
+- `speedSetting` (integer): Integer controlling the door's movement rate. The scale is unconfirmed.
 - `doorAngle` (number): Target opening of the door. The conversion to a physical angle is unconfirmed.
 
 ## Returns

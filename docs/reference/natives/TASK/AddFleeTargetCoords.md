@@ -8,7 +8,7 @@ confidence: probable
 
 # AddFleeTargetCoords
 
-Adds a world position to the ped’s flee targets.
+Adds a world position to the ped's flee targets.
 
 ```lua
 AddFleeTargetCoords(ped: Ped, position: vector3, distance: number): void

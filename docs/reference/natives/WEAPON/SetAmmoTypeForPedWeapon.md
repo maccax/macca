@@ -8,7 +8,7 @@ confidence: strong
 
 # SetAmmoTypeForPedWeapon
 
-Selects a compatible ammunition type for a weapon in the character’s inventory.
+Selects a compatible ammunition type for a weapon in the character's inventory.
 
 ```lua
 SetAmmoTypeForPedWeapon(ped: Ped, weaponHash: Hash, ammoType: Hash): void

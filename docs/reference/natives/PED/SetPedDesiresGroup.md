@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedDesiresGroup
 
-Changes the ped’s preference for belonging to a group.
+Changes the ped's preference for belonging to a group.
 
 ```lua
 SetPedDesiresGroup(ped: Ped, enabled: boolean): void

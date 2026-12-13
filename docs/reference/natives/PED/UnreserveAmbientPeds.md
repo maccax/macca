@@ -8,7 +8,7 @@ confidence: strong
 
 # UnreserveAmbientPeds
 
-Releases part of the current script’s ambient-ped reservation.
+Releases part of the current script's ambient-ped reservation.
 
 ```lua
 UnreserveAmbientPeds(count: integer): void

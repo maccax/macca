@@ -19,7 +19,7 @@ TaskOpenVehicleDoor(ped: Ped, vehicle: Vehicle, timeoutMs: integer, seatIndex: i
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `timeoutMs` (integer): Time allowed to complete the action, in milliseconds.
-- `seatIndex` (integer): Seat relative to the driver. −1 selects the driver and 0 the first passenger. Available seats depend on the model.
+- `seatIndex` (integer): Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model.
 - `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait.
 
 ## Returns

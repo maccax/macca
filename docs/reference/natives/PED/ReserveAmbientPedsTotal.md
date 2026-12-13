@@ -8,7 +8,7 @@ confidence: strong
 
 # ReserveAmbientPedsTotal
 
-Adds a positive count to the script’s current ambient-ped reservation.
+Adds a positive count to the script's current ambient-ped reservation.
 
 ```lua
 ReserveAmbientPedsTotal(count: integer): void

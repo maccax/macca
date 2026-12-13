@@ -8,7 +8,7 @@ confidence: strong
 
 # GetVolumeRotation
 
-Reads the volume’s rotation about its three axes.
+Reads the volume's rotation about its three axes.
 
 ```lua
 GetVolumeRotation(volume: integer): vector3
@@ -20,7 +20,7 @@ GetVolumeRotation(volume: integer): vector3
 
 ## Returns
 
-Three components describing the volume’s orientation.
+Three components describing the volume's orientation.
 
 ## Notes
 

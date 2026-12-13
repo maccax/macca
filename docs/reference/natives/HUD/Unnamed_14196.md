@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14196
 
-Returns true when the interface manager’s signed count is below one.
+Returns true when the interface manager's signed count is below one.
 
 ```lua
 Unnamed_14196(): boolean

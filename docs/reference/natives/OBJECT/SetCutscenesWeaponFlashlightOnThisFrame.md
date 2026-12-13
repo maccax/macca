@@ -8,7 +8,7 @@ confidence: probable
 
 # SetCutscenesWeaponFlashlightOnThisFrame
 
-Sets the cutscene prop’s flashlight state for this frame.
+Sets the cutscene prop's flashlight state for this frame.
 
 ```lua
 SetCutscenesWeaponFlashlightOnThisFrame(object: Object, enabled: boolean): void

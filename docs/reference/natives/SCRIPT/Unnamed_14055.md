@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14055
 
-Looks up a three-code key. Passing zero in the last position selects the script context’s code.
+Looks up a three-code key. Passing zero in the last position selects the script context's code.
 
 ```lua
 Unnamed_14055(firstCode: integer, secondCode: integer, contextCode: integer): boolean

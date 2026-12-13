@@ -8,7 +8,7 @@ confidence: strong
 
 # RefillAmmoInCurrentPedWeapon
 
-Requests an ammunition refill for the character’s current weapon.
+Requests an ammunition refill for the character's current weapon.
 
 ```lua
 RefillAmmoInCurrentPedWeapon(ped: Ped): boolean

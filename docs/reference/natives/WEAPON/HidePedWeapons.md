@@ -8,7 +8,7 @@ confidence: probable
 
 # HidePedWeapons
 
-Changes the presentation state of the character’s weapons.
+Changes the presentation state of the character's weapons.
 
 ```lua
 HidePedWeapons(ped: Ped, visibilityMode: boolean): void

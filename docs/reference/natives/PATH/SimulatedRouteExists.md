@@ -8,7 +8,7 @@ confidence: verified
 
 # SimulatedRouteExists
 
-Checks for a live simulated route. The invalid handle −1 returns false.
+Checks for a live simulated route. The invalid handle -1 returns false.
 
 ```lua
 SimulatedRouteExists(route: integer): boolean

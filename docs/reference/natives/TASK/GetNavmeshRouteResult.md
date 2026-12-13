@@ -8,7 +8,7 @@ confidence: strong
 
 # GetNavmeshRouteResult
 
-Returns the result code of the ped’s navigation route request.
+Returns the result code of the ped's navigation route request.
 
 ```lua
 GetNavmeshRouteResult(ped: Ped): uint32
@@ -20,7 +20,7 @@ GetNavmeshRouteResult(ped: Ped): uint32
 
 ## Returns
 
-The result code of the ped’s navigation route request.
+The result code of the ped's navigation route request.
 
 ## Notes
 

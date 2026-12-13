@@ -8,7 +8,7 @@ confidence: probable
 
 # ForcePedMotionState
 
-Requests a change to the ped’s motion state.
+Requests a change to the ped's motion state.
 
 ```lua
 ForcePedMotionState(ped: Ped, motionHash: Hash, motionMode: integer, motionOption: boolean): boolean

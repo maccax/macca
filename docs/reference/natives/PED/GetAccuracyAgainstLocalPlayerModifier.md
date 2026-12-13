@@ -8,7 +8,7 @@ confidence: strong
 
 # GetAccuracyAgainstLocalPlayerModifier
 
-Reads the ped’s accuracy modifier against the local player.
+Reads the ped's accuracy modifier against the local player.
 
 ```lua
 GetAccuracyAgainstLocalPlayerModifier(ped: Ped): number
@@ -20,7 +20,7 @@ GetAccuracyAgainstLocalPlayerModifier(ped: Ped): number
 
 ## Returns
 
-Ped’s accuracy modifier against the local player.
+Ped's accuracy modifier against the local player.
 
 ## Notes
 

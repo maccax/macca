@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedRelationshipGroupDefaultHash
 
-Sets the ped’s default relationship group.
+Sets the ped's default relationship group.
 
 ```lua
 SetPedRelationshipGroupDefaultHash(ped: Ped, groupHash: Hash): void

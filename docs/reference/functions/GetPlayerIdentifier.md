@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPlayerIdentifier
 
-Reads one identifier in the player’s list.
+Reads one identifier in the player's list.
 
 ```lua
 GetPlayerIdentifier(serverId: PlayerId, index: integer = 0): string?

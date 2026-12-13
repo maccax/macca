@@ -25,7 +25,7 @@ true when the operation reports success, otherwise false.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout. A prepared descriptor selects the confrontation. Acceptance can be checked separately from the actor’s later behaviour.
+Client only. No Lua binding for this reference layout. A prepared descriptor selects the confrontation. Acceptance can be checked separately from the actor's later behaviour.
 
 ## Example
 

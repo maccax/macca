@@ -8,7 +8,7 @@ confidence: strong
 
 # ForceRoomForEntity
 
-Forces the entity’s room assignment in the specified interior.
+Forces the entity's room assignment in the specified interior.
 
 ```lua
 ForceRoomForEntity(entity: Entity, interior: integer): void

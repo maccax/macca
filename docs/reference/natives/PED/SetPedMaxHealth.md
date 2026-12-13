@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedMaxHealth
 
-Sets the ped’s maximum health.
+Sets the ped's maximum health.
 
 ```lua
 SetPedMaxHealth(ped: Ped, healthPoints: integer): void

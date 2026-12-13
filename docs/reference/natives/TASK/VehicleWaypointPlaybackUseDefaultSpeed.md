@@ -8,7 +8,7 @@ confidence: strong
 
 # VehicleWaypointPlaybackUseDefaultSpeed
 
-Restores the recording’s default playback speed for the vehicle.
+Restores the recording's default playback speed for the vehicle.
 
 ```lua
 VehicleWaypointPlaybackUseDefaultSpeed(vehicle: Vehicle): void

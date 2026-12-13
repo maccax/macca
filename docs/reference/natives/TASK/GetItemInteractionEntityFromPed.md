@@ -8,7 +8,7 @@ confidence: strong
 
 # GetItemInteractionEntityFromPed
 
-Returns the entity used in the ped’s selected item interaction.
+Returns the entity used in the ped's selected item interaction.
 
 ```lua
 GetItemInteractionEntityFromPed(ped: Ped, slotIndex: integer): Entity
@@ -21,7 +21,7 @@ GetItemInteractionEntityFromPed(ped: Ped, slotIndex: integer): Entity
 
 ## Returns
 
-The entity used in the ped’s selected item interaction.
+The entity used in the ped's selected item interaction.
 
 ## Notes
 

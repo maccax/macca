@@ -8,7 +8,7 @@ confidence: strong
 
 # DisablePedInjuredOnGroundBehaviour
 
-Disables the ped’s injured-on-ground behaviour.
+Disables the ped's injured-on-ground behaviour.
 
 ```lua
 DisablePedInjuredOnGroundBehaviour(ped: Ped): void

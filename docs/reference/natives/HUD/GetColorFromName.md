@@ -17,9 +17,9 @@ GetColorFromName(colorHash: Hash, red: int32*, green: int32*, blue: int32*, alph
 ## Parameters
 
 - `colorHash` (Hash): 32-bit identifier of the named colour.
-- `red` (int32*): Red intensity in byte units, 0–255.
-- `green` (int32*): Green intensity in byte units, 0–255.
-- `blue` (int32*): Blue intensity in byte units, 0–255.
+- `red` (int32*): Red intensity in byte units, 0 to 255.
+- `green` (int32*): Green intensity in byte units, 0 to 255.
+- `blue` (int32*): Blue intensity in byte units, 0 to 255.
 - `alphaByte` (int32*): Opacity in byte units, 0 transparent and 255 opaque.
 
 ## Returns

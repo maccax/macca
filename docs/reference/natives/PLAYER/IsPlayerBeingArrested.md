@@ -8,7 +8,7 @@ confidence: strong
 
 # IsPlayerBeingArrested
 
-Checks the player ped’s arrest state, optionally including the arrest task.
+Checks the player ped's arrest state, optionally including the arrest task.
 
 ```lua
 IsPlayerBeingArrested(playerPed: Ped, includeArrestTask: boolean): boolean

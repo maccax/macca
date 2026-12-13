@@ -8,7 +8,7 @@ confidence: probable
 
 # ForceLawOnLocalPlayerImmediately
 
-Requests an immediate law response for the player. Returns a response identifier or −1 on failure.
+Requests an immediate law response for the player. Returns a response identifier or -1 on failure.
 
 ```lua
 ForceLawOnLocalPlayerImmediately(playerPed: Ped, lawKey: integer, responseKey: integer): integer
@@ -22,6 +22,6 @@ ForceLawOnLocalPlayerImmediately(playerPed: Ped, lawKey: integer, responseKey: i
 
 ## Returns
 
-Response identifier, or −1 on failure.
+Response identifier, or -1 on failure.
 
 See also: EnableDispatchLaw2, SetCustomLawDispatchResponse, CreateLawDispatchResponseForCoords

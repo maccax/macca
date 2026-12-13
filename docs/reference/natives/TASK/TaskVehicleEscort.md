@@ -30,4 +30,4 @@ No return value.
 
 ## Notes
 
-Client only. A following distance of −1 occurs. Use a separate lead vehicle and an assigned driver.
+Client only. A following distance of -1 occurs. Use a separate lead vehicle and an assigned driver.

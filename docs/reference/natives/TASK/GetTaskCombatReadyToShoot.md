@@ -8,7 +8,7 @@ confidence: strong
 
 # GetTaskCombatReadyToShoot
 
-Checks whether the ped’s combat task is ready to fire.
+Checks whether the ped's combat task is ready to fire.
 
 ```lua
 GetTaskCombatReadyToShoot(ped: Ped): boolean
@@ -20,7 +20,7 @@ GetTaskCombatReadyToShoot(ped: Ped): boolean
 
 ## Returns
 
-true if the ped’s combat task is ready to fire, otherwise false.
+true if the ped's combat task is ready to fire, otherwise false.
 
 ## Notes
 

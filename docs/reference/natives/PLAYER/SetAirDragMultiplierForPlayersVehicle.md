@@ -8,7 +8,7 @@ confidence: strong
 
 # SetAirDragMultiplierForPlayersVehicle
 
-Adjusts air drag on the player’s vehicle.
+Adjusts air drag on the player's vehicle.
 
 ```lua
 SetAirDragMultiplierForPlayersVehicle(player: uint32, multiplier: number): void

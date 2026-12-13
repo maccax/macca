@@ -8,7 +8,7 @@ confidence: verified
 
 # SetCurrentPedWeapon
 
-Equips a weapon from the ped’s inventory.
+Equips a weapon from the ped's inventory.
 
 ```lua
 SetCurrentPedWeapon(ped: Ped, weaponHash: Hash, equipNow: boolean = true): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetCamFocusDistance
 
-Sets the camera’s depth-of-field focus distance.
+Sets the camera's depth-of-field focus distance.
 
 ```lua
 SetCamFocusDistance(camera: Cam, distance: number): void

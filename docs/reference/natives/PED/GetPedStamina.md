@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedStamina
 
-Returns the ped’s current stamina.
+Returns the ped's current stamina.
 
 ```lua
 GetPedStamina(ped: Ped): number
@@ -20,7 +20,7 @@ GetPedStamina(ped: Ped): number
 
 ## Returns
 
-The ped’s current stamina.
+The ped's current stamina.
 
 ## Notes
 

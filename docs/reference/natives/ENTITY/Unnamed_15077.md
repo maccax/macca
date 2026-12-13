@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15077
 
-Creates the entity’s flag component if needed and sets or clears the bit at the supplied index.
+Creates the entity's flag component if needed and sets or clears the bit at the supplied index.
 
 ```lua
 Unnamed_15077(entity: Entity, bitIndex: uint32, enabled: boolean): void

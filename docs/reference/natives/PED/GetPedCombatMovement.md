@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedCombatMovement
 
-Returns the ped’s combat movement mode.
+Returns the ped's combat movement mode.
 
 ```lua
 GetPedCombatMovement(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedCombatMovement(ped: Ped): integer
 
 ## Returns
 
-Ped’s combat movement mode.
+Ped's combat movement mode.
 
 ## Notes
 

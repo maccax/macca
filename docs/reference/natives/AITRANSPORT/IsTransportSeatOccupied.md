@@ -8,7 +8,7 @@ confidence: strong
 
 # IsTransportSeatOccupied
 
-Checks whether a transport seat is occupied. The special selector −2 performs an aggregate occupancy check.
+Checks whether a transport seat is occupied. The special selector -2 performs an aggregate occupancy check.
 
 ```lua
 IsTransportSeatOccupied(transport: Entity, seatIndex: integer): boolean
@@ -17,7 +17,7 @@ IsTransportSeatOccupied(transport: Entity, seatIndex: integer): boolean
 ## Parameters
 
 - `transport` (Entity): Live transport entity whose seats or configuration are being used.
-- `seatIndex` (integer): Seat selector for this transport. −1 maps to its first internal seat, 0 to its second. Valid seats depend on the model.
+- `seatIndex` (integer): Seat selector for this transport. -1 maps to its first internal seat, 0 to its second. Valid seats depend on the model.
 
 ## Returns
 

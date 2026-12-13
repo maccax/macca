@@ -17,7 +17,7 @@ DoorSystemCheckActionFlag(doorId: int64, actionIndex: integer): boolean
 ## Parameters
 
 - `doorId` (int64): 64-bit identifier for a door-system entry. Preserve the identifier returned by the door lookup.
-- `actionIndex` (integer): Index into the door’s action bits, taken from the low byte. The valid set depends on the door.
+- `actionIndex` (integer): Index into the door's action bits, taken from the low byte. The valid set depends on the door.
 
 ## Returns
 

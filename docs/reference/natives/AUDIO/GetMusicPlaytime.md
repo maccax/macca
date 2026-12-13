@@ -8,7 +8,7 @@ confidence: strong
 
 # GetMusicPlaytime
 
-Returns music playback time in whole milliseconds, or −1 when unavailable.
+Returns music playback time in whole milliseconds, or -1 when unavailable.
 
 ```lua
 GetMusicPlaytime(): integer
@@ -16,7 +16,7 @@ GetMusicPlaytime(): integer
 
 ## Returns
 
-Whole milliseconds, or −1 if unavailable.
+Whole milliseconds, or -1 if unavailable.
 
 ## Notes
 

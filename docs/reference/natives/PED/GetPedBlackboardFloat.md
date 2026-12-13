@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedBlackboardFloat
 
-Reads a floating-point value from the ped’s blackboard.
+Reads a floating-point value from the ped's blackboard.
 
 ```lua
 GetPedBlackboardFloat(ped: Ped, key: Hash): number
@@ -21,7 +21,7 @@ GetPedBlackboardFloat(ped: Ped, key: Hash): number
 
 ## Returns
 
-Floating-point value from the ped’s blackboard.
+Floating-point value from the ped's blackboard.
 
 ## Notes
 

@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntityHealth
 
-Returns the entity’s current health in hit points.
+Returns the entity's current health in hit points.
 
 ```lua
 GetEntityHealth(entity: Entity): integer
@@ -20,7 +20,7 @@ GetEntityHealth(entity: Entity): integer
 
 ## Returns
 
-The entity’s current health in hit points.
+The entity's current health in hit points.
 
 ## Notes
 

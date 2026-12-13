@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13812
 
-Sends one of two configurations to the ped’s weapon component. The flag selects the configuration.
+Sends one of two configurations to the ped's weapon component. The flag selects the configuration.
 
 ```lua
 Unnamed_13812(ped: Ped, enabled: boolean): void

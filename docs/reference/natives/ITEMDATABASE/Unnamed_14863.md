@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14863
 
-Looks up an item key in a registry and fills the caller’s output.
+Looks up an item key in a registry and fills the caller's output.
 
 ```lua
 Unnamed_14863(itemKey: Hash, output: script reference): void

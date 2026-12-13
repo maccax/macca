@@ -8,7 +8,7 @@ confidence: probable
 
 # DeleteAllEligibleTrains
 
-Removes trains eligible for deletion under the game’s exclusion rules.
+Removes trains eligible for deletion under the game's exclusion rules.
 
 ```lua
 DeleteAllEligibleTrains(): void

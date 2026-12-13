@@ -8,7 +8,7 @@ confidence: probable
 
 # ForcePedDeath
 
-Requests the ped’s death with a source ped and weapon identifier.
+Requests the ped's death with a source ped and weapon identifier.
 
 ```lua
 ForcePedDeath(ped: Ped, targetPed: Ped, weaponHash: Hash): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedGrappleStyle
 
-Reads the ped’s grapple style.
+Reads the ped's grapple style.
 
 ```lua
 GetPedGrappleStyle(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedGrappleStyle(ped: Ped): integer
 
 ## Returns
 
-Ped’s grapple style.
+Ped's grapple style.
 
 ## Notes
 

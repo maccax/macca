@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPartnerCharacterHash
 
-Looks up the story identity of the protagonist’s partner.
+Looks up the story identity of the protagonist's partner.
 
 ```lua
 GetPartnerCharacterHash(): Hash

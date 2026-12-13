@@ -7,4 +7,4 @@ confidence: strong
 
 # EVENT_WANTED_LEVEL_CHANGED
 
-Reports a change in the ped’s wanted level.
+Reports a change in the ped's wanted level.

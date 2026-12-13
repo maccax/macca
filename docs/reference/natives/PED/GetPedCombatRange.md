@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedCombatRange
 
-Returns the ped’s combat range setting.
+Returns the ped's combat range setting.
 
 ```lua
 GetPedCombatRange(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedCombatRange(ped: Ped): integer
 
 ## Returns
 
-Ped’s combat range setting.
+Ped's combat range setting.
 
 ## Notes
 

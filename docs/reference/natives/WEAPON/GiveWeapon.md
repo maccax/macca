@@ -22,7 +22,7 @@ GiveWeapon(ped: Ped, weaponData: bytes[48], taskToken: uint32): int64
 
 ## Returns
 
-The queued weapon grant’s task ID.
+The queued weapon grant's task ID.
 
 ## Notes
 

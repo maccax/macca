@@ -8,7 +8,7 @@ confidence: strong
 
 # ResetPerscharSchedule
 
-Resets the persistent character’s schedule.
+Resets the persistent character's schedule.
 
 ```lua
 ResetPerscharSchedule(characterHash: Hash): void

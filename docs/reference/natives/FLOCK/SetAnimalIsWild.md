@@ -8,7 +8,7 @@ confidence: strong
 
 # SetAnimalIsWild
 
-Selects one of the animal’s two wild-state values and refreshes the setting when it changes.
+Selects one of the animal's two wild-state values and refreshes the setting when it changes.
 
 ```lua
 SetAnimalIsWild(animal: Ped, wildState: integer): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # WaypointPlaybackUseDefaultSpeed
 
-Restores the recording’s default playback speed for the ped.
+Restores the recording's default playback speed for the ped.
 
 ```lua
 WaypointPlaybackUseDefaultSpeed(ped: Ped): void

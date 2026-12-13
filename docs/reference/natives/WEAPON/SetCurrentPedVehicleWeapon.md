@@ -8,7 +8,7 @@ confidence: strong
 
 # SetCurrentPedVehicleWeapon
 
-Selects the vehicle weapon available to the character’s current seat.
+Selects the vehicle weapon available to the character's current seat.
 
 ```lua
 SetCurrentPedVehicleWeapon(ped: Ped, vehicleWeapon: Hash): boolean

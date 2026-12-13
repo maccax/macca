@@ -8,7 +8,7 @@ confidence: strong
 
 # SetDecisionMakerToDefault
 
-Restores the ped’s default decision profile.
+Restores the ped's default decision profile.
 
 ```lua
 SetDecisionMakerToDefault(ped: Ped): void

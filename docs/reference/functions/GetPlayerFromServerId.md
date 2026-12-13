@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPlayerFromServerId
 
-Maps the local player’s server ID back to a client index.
+Maps the local player's server ID back to a client index.
 
 ```lua
 GetPlayerFromServerId(serverId: integer): integer
@@ -20,7 +20,7 @@ GetPlayerFromServerId(serverId: integer): integer
 
 ## Returns
 
-Local player index for a matching nonzero ID, otherwise −1.
+Local player index for a matching nonzero ID, otherwise -1.
 
 ## Notes
 

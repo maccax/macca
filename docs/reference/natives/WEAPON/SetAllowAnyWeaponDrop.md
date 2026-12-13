@@ -8,7 +8,7 @@ confidence: strong
 
 # SetAllowAnyWeaponDrop
 
-Changes the character’s permission to drop any weapon.
+Changes the character's permission to drop any weapon.
 
 ```lua
 SetAllowAnyWeaponDrop(ped: Ped, enabled: boolean): void

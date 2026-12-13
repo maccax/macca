@@ -8,7 +8,7 @@ confidence: strong
 
 # GetGameplayCamFov
 
-Returns the gameplay camera’s field of view.
+Returns the gameplay camera's field of view.
 
 ```lua
 GetGameplayCamFov(): number
@@ -16,7 +16,7 @@ GetGameplayCamFov(): number
 
 ## Returns
 
-The gameplay camera’s field of view.
+The gameplay camera's field of view.
 
 ## Notes
 

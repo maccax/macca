@@ -17,7 +17,7 @@ TaskStandStill(ped: Ped, durationMs: integer): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `durationMs` (integer): Positive duration in milliseconds, or −1 to stand indefinitely. Observed values include -1, 10, 1000, 2000, 5000, 5500.
+- `durationMs` (integer): Positive duration in milliseconds, or -1 to stand indefinitely. Observed values include -1, 10, 1000, 2000, 5000, 5500.
 
 ## Returns
 
@@ -25,6 +25,6 @@ No return value.
 
 ## Notes
 
-Client only. Use a positive number of milliseconds, or −1 for an indefinite standstill. Zero and values below −1 do not install the task.
+Client only. Use a positive number of milliseconds, or -1 for an indefinite standstill. Zero and values below -1 do not install the task.
 
 See also: GetScriptTaskStatus, IsPedStill

@@ -8,7 +8,7 @@ confidence: probable
 
 # SetMountedWeaponTarget
 
-Assigns a target to the ped’s mounted weapon.
+Assigns a target to the ped's mounted weapon.
 
 ```lua
 SetMountedWeaponTarget(ped: Ped, targetPed: Ped, targetVehicle: Vehicle, aimPosition: vector3): void

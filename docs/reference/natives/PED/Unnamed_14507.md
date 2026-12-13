@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14507
 
-Reads a floating-point field of the ped’s component. Its unit is unknown.
+Reads a floating-point field of the ped's component. Its unit is unknown.
 
 ```lua
 Unnamed_14507(ped: Ped): number

@@ -8,7 +8,7 @@ confidence: verified
 
 # DeleteResourceKvp
 
-Deletes a key from the resource’s persistent store.
+Deletes a key from the resource's persistent store.
 
 ```lua
 DeleteResourceKvp(key: string): void

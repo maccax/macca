@@ -8,7 +8,7 @@ confidence: probable
 
 # SetObjectTargettableFocus
 
-Changes the object’s targeting focus settings.
+Changes the object's targeting focus settings.
 
 ```lua
 SetObjectTargettableFocus(object: Object, targetable: boolean, focusOption: boolean): void

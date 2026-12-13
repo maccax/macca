@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14929
 
-Searches the ped’s task hierarchy for type 355 and applies the selected setting to the matching task.
+Searches the ped's task hierarchy for type 355 and applies the selected setting to the matching task.
 
 ```lua
 Unnamed_14929(ped: Ped, selector: integer, enabled: boolean, value: number): void

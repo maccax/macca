@@ -16,7 +16,7 @@ GetScriptTimeWithinFrameInMicroseconds(): number
 
 ## Returns
 
-Elapsed microseconds since the frame’s script timing origin.
+Elapsed microseconds since the frame's script timing origin.
 
 ## Notes
 

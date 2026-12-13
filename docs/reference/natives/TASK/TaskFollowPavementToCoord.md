@@ -25,4 +25,4 @@ No return value.
 
 ## Notes
 
-Client only. Record contents need confirmation before use. The sample uses a 32-byte record for a short walking task. The record begins with a position and contains an integer duration. Zero and values below −1 are rejected.
+Client only. Record contents need confirmation before use. The sample uses a 32-byte record for a short walking task. The record begins with a position and contains an integer duration. Zero and values below -1 are rejected.

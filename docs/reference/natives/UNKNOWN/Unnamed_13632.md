@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13632
 
-Selects a value from a record’s circular sequence using a key.
+Selects a value from a record's circular sequence using a key.
 
 ```lua
 Unnamed_13632(recordId: integer, key: integer): uint32

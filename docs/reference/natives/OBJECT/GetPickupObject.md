@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPickupObject
 
-Returns the pickup’s world object, or 0 if it cannot be resolved.
+Returns the pickup's world object, or 0 if it cannot be resolved.
 
 ```lua
 GetPickupObject(pickup: Pickup): Object
@@ -20,7 +20,7 @@ GetPickupObject(pickup: Pickup): Object
 
 ## Returns
 
-The pickup’s world object, or 0 if it cannot be resolved.
+The pickup's world object, or 0 if it cannot be resolved.
 
 ## Notes
 

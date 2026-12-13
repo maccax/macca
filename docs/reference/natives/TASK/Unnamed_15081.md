@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15081
 
-Updates the ped’s task state using several switches. One input slot is skipped by the adapter.
+Updates the ped's task state using several switches. One input slot is skipped by the adapter.
 
 ```lua
 Unnamed_15081(ped: Ped, firstOption: boolean, secondOption: boolean, thirdOption: boolean, fourthOption: boolean): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetDriveTaskCruiseSpeed
 
-Changes the cruise speed for the driver’s current task.
+Changes the cruise speed for the driver's current task.
 
 ```lua
 SetDriveTaskCruiseSpeed(ped: Ped, speed: number): void

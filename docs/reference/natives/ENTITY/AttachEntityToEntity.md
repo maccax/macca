@@ -25,7 +25,7 @@ AttachEntityToEntity(child: Entity, parent: Entity, boneIndex: integer, offset: 
 - `softPin` (boolean): Attachment switch. Behaviour when changed in isolation remains unconfirmed. Observed values (0).
 - `collisionEnabled` (boolean): True enables collision handling. False disables it. Observed values (0).
 - `attachmentMode` (boolean): Attachment switch. Behaviour when changed in isolation remains unconfirmed. Observed values (0).
-- `rotationOrder` (integer): Euler rotation order, 0–5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Observed values (2).
+- `rotationOrder` (integer): Euler rotation order, 0 to 5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Observed values (2).
 
 ## Returns
 

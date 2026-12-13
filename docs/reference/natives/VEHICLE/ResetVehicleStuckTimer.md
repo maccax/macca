@@ -17,7 +17,7 @@ ResetVehicleStuckTimer(vehicle: Vehicle, timerIndex: integer): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `timerIndex` (integer): Selector for the vehicle’s stuck timer. Observed values include 4.
+- `timerIndex` (integer): Selector for the vehicle's stuck timer. Observed values include 4.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearPedLastWeaponDamage
 
-Clears the character’s last recorded weapon damage.
+Clears the character's last recorded weapon damage.
 
 ```lua
 ClearPedLastWeaponDamage(ped: Ped): void

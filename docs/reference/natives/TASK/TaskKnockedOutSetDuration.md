@@ -8,7 +8,7 @@ confidence: strong
 
 # TaskKnockedOutSetDuration
 
-Changes the duration of the ped’s knocked-out task.
+Changes the duration of the ped's knocked-out task.
 
 ```lua
 TaskKnockedOutSetDuration(ped: Ped, durationMs: integer): void

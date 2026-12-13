@@ -20,7 +20,7 @@ IsEntityConsumedByFire(entity: Entity): boolean
 
 ## Returns
 
-true when the entity’s fire entry has a consumed-state flag.
+true when the entity's fire entry has a consumed-state flag.
 
 ## Notes
 

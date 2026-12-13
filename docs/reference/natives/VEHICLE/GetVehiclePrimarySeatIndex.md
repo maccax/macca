@@ -8,7 +8,7 @@ confidence: strong
 
 # GetVehiclePrimarySeatIndex
 
-Returns the index of the vehicle’s primary seat.
+Returns the index of the vehicle's primary seat.
 
 ```lua
 GetVehiclePrimarySeatIndex(vehicle: Vehicle): integer
@@ -20,7 +20,7 @@ GetVehiclePrimarySeatIndex(vehicle: Vehicle): integer
 
 ## Returns
 
-The index of the vehicle’s primary seat.
+The index of the vehicle's primary seat.
 
 ## Notes
 

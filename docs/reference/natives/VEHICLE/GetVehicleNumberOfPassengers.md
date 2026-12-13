@@ -8,7 +8,7 @@ confidence: verified
 
 # GetVehicleNumberOfPassengers
 
-Returns the vehicle’s current passenger count.
+Returns the vehicle's current passenger count.
 
 ```lua
 GetVehicleNumberOfPassengers(vehicle: Vehicle): integer
@@ -20,7 +20,7 @@ GetVehicleNumberOfPassengers(vehicle: Vehicle): integer
 
 ## Returns
 
-The vehicle’s current passenger count.
+The vehicle's current passenger count.
 
 ## Notes
 

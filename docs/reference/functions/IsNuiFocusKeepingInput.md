@@ -8,7 +8,7 @@ confidence: verified
 
 # IsNuiFocusKeepingInput
 
-Reads this resource’s keep-input flag.
+Reads this resource's keep-input flag.
 
 ```lua
 IsNuiFocusKeepingInput(): boolean

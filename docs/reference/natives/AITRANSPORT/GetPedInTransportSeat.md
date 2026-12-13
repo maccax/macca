@@ -17,7 +17,7 @@ GetPedInTransportSeat(transport: Entity, seatIndex: integer): Ped
 ## Parameters
 
 - `transport` (Entity): Live transport entity whose seats or configuration are being used.
-- `seatIndex` (integer): Seat selector for this transport. −1 maps to its first internal seat, 0 to its second. Valid seats depend on the model.
+- `seatIndex` (integer): Seat selector for this transport. -1 maps to its first internal seat, 0 to its second. Valid seats depend on the model.
 
 ## Returns
 

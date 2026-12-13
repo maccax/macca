@@ -8,7 +8,7 @@ confidence: strong
 
 # GetJackTarget
 
-Returns the entity targeted by the ped’s vehicle-jacking action.
+Returns the entity targeted by the ped's vehicle-jacking action.
 
 ```lua
 GetJackTarget(ped: Ped): Entity

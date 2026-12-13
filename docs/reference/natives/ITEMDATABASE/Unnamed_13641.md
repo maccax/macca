@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13641
 
-Returns a property of an item-related record, or −1 when the registry or entry is unavailable.
+Returns a property of an item-related record, or -1 when the registry or entry is unavailable.
 
 ```lua
 Unnamed_13641(key: Hash, selector: integer): integer
@@ -21,7 +21,7 @@ Unnamed_13641(key: Hash, selector: integer): integer
 
 ## Returns
 
-Returns a property of an item-related record, or −1 when the registry or entry is unavailable.
+Returns a property of an item-related record, or -1 when the registry or entry is unavailable.
 
 See also: ItemDatabaseDoesItemHaveTag
 

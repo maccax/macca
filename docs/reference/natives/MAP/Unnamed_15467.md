@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15467
 
-Applies a 16-byte input and a scalar to the active map component. The scalar’s unit is unresolved.
+Applies a 16-byte input and a scalar to the active map component. The scalar's unit is unresolved.
 
 ```lua
 Unnamed_15467(arg1: bytes[16], arg2: number): void

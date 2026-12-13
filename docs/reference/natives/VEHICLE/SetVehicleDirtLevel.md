@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Use the 0–1 scale. ResetAllVehicleDirt removes accumulated dirt.
+Client only. Use the 0 to 1 scale. ResetAllVehicleDirt removes accumulated dirt.
 
 ## Example
 

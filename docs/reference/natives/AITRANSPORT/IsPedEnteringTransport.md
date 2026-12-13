@@ -18,7 +18,7 @@ IsPedEnteringTransport(ped: Ped, transport: Entity, requireEntryTask: boolean): 
 
 - `ped` (Ped): Character whose state or task is being inspected or changed.
 - `transport` (Entity): Live transport entity whose seats or configuration are being used.
-- `requireEntryTask` (boolean): True requires one of the ped’s entry-task states to match before checking the target transport.
+- `requireEntryTask` (boolean): True requires one of the ped's entry-task states to match before checking the target transport.
 
 ## Returns
 

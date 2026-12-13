@@ -8,7 +8,7 @@ confidence: strong
 
 # SetGroupFormation
 
-Selects the group’s formation if the formation identifier resolves.
+Selects the group's formation if the formation identifier resolves.
 
 ```lua
 SetGroupFormation(group: Group, formationId: integer): void

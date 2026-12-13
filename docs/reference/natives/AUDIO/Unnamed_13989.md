@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13989
 
-Processes a 16-byte source and a managed audio value and returns an integer. The value’s ownership remains unresolved.
+Processes a 16-byte source and a managed audio value and returns an integer. The value's ownership remains unresolved.
 
 ```lua
 Unnamed_13989(source: bytes[16], record: int64): integer

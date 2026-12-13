@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedCombatAbility
 
-Selects the ped’s combat ability level.
+Selects the ped's combat ability level.
 
 ```lua
 SetPedCombatAbility(ped: Ped, abilityLevel: integer): void

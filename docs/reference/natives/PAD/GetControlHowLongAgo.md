@@ -8,7 +8,7 @@ confidence: strong
 
 # GetControlHowLongAgo
 
-Measures elapsed time since the input group’s recorded activity.
+Measures elapsed time since the input group's recorded activity.
 
 ```lua
 GetControlHowLongAgo(controlGroup: integer): integer
@@ -20,7 +20,7 @@ GetControlHowLongAgo(controlGroup: integer): integer
 
 ## Returns
 
-Elapsed time in milliseconds since the group’s last recorded input activity.
+Elapsed time in milliseconds since the group's last recorded input activity.
 
 ## Notes
 

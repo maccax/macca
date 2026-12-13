@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15075
 
-Checks the ped’s task state for an entry with task type 460.
+Checks the ped's task state for an entry with task type 460.
 
 ```lua
 Unnamed_15075(ped: Ped): boolean

@@ -8,7 +8,7 @@ confidence: verified
 
 # SetInteriorDirtLevel
 
-Sets the dirt level inside the vehicle. Values outside 0–1 are ignored.
+Sets the dirt level inside the vehicle. Values outside 0 to 1 are ignored.
 
 ```lua
 SetInteriorDirtLevel(vehicle: Vehicle, dirtFraction: number): void

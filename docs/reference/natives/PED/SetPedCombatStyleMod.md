@@ -8,7 +8,7 @@ confidence: probable
 
 # SetPedCombatStyleMod
 
-Applies a timed modifier to the ped’s combat style.
+Applies a timed modifier to the ped's combat style.
 
 ```lua
 SetPedCombatStyleMod(ped: Ped, styleModHash: Hash, duration: number): void

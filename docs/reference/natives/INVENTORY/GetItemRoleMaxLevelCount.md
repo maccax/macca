@@ -8,7 +8,7 @@ confidence: probable
 
 # GetItemRoleMaxLevelCount
 
-Counts inventory quantities using the item’s role-level rules.
+Counts inventory quantities using the item's role-level rules.
 
 ```lua
 GetItemRoleMaxLevelCount(inventoryId: integer, itemHash: Hash, roleKey: Hash = 0): int64

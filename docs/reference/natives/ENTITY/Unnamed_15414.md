@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15414
 
-Checks a bone index against the entity’s model and tests the corresponding entry.
+Checks a bone index against the entity's model and tests the corresponding entry.
 
 ```lua
 Unnamed_15414(entity: Entity, boneIndex: integer): boolean

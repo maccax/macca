@@ -8,7 +8,7 @@ confidence: probable
 
 # TaskStartScenarioInPlaceHash
 
-Starts a scenario at the ped’s current position.
+Starts a scenario at the ped's current position.
 
 ```lua
 TaskStartScenarioInPlaceHash(ped: Ped, scenarioHash: Hash, durationMs: integer, playIntro: boolean, scenarioFlags: uint32, blend: number, optionA: boolean): void

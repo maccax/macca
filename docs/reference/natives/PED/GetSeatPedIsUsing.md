@@ -8,7 +8,7 @@ confidence: verified
 
 # GetSeatPedIsUsing
 
-Returns the seat occupied by a ped. The driver uses −1, the first passenger uses 0, and the no-vehicle path returns −3.
+Returns the seat occupied by a ped. The driver uses -1, the first passenger uses 0, and the no-vehicle path returns -3.
 
 ```lua
 GetSeatPedIsUsing(ped: Ped): integer
@@ -20,7 +20,7 @@ GetSeatPedIsUsing(ped: Ped): integer
 
 ## Returns
 
-Occupied seat index, or −3 on the no-vehicle path.
+Occupied seat index, or -3 on the no-vehicle path.
 
 ## Notes
 

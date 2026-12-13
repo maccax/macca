@@ -21,7 +21,7 @@ Unnamed_15144(vehicle: Vehicle, entryCode: uint32): integer
 
 ## Returns
 
-Integer entry property, or −1 if the vehicle reference cannot be resolved.
+Integer entry property, or -1 if the vehicle reference cannot be resolved.
 
 ## Notes
 

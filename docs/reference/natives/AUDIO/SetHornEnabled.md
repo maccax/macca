@@ -8,7 +8,7 @@ confidence: strong
 
 # SetHornEnabled
 
-Enables or disables the vehicle’s horn.
+Enables or disables the vehicle's horn.
 
 ```lua
 SetHornEnabled(vehicle: Vehicle, enabled: boolean): void

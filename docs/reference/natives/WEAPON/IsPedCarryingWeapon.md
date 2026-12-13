@@ -8,7 +8,7 @@ confidence: strong
 
 # IsPedCarryingWeapon
 
-Checks for a matching weapon instance in the character’s inventory.
+Checks for a matching weapon instance in the character's inventory.
 
 ```lua
 IsPedCarryingWeapon(ped: Ped, weaponHash: Hash): boolean

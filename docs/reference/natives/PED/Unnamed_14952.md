@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14952
 
-Tests whether the first ped’s stored relationship points to the second ped and has the required subtype.
+Tests whether the first ped's stored relationship points to the second ped and has the required subtype.
 
 ```lua
 Unnamed_14952(ped: Ped, secondPed: Ped): boolean

@@ -8,7 +8,7 @@ confidence: strong
 
 # GetTotalPedDamageFromAi
 
-Reads the ped’s total damage value attributed to AI.
+Reads the ped's total damage value attributed to AI.
 
 ```lua
 GetTotalPedDamageFromAi(ped: Ped): number
@@ -20,7 +20,7 @@ GetTotalPedDamageFromAi(ped: Ped): number
 
 ## Returns
 
-Ped’s total damage value attributed to AI.
+Ped's total damage value attributed to AI.
 
 ## Notes
 

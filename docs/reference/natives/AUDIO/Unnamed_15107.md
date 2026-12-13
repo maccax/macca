@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15107
 
-Builds a 16-byte audio record and retains a copy in the current component. The result’s public type is unresolved.
+Builds a 16-byte audio record and retains a copy in the current component. The result's public type is unresolved.
 
 ```lua
 Unnamed_15107(): unknown

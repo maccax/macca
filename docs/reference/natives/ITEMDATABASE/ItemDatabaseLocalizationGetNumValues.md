@@ -8,7 +8,7 @@ confidence: verified
 
 # ItemDatabaseLocalizationGetNumValues
 
-Counts the localized values under an item’s label type.
+Counts the localized values under an item's label type.
 
 ```lua
 ItemDatabaseLocalizationGetNumValues(itemHash: Hash, labelType: Hash, reserved: integer = 0): uint32

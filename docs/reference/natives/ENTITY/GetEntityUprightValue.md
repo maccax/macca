@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntityUprightValue
 
-Returns the world Z component of the entity’s up axis, approximately −1 inverted and +1 upright.
+Returns the world Z component of the entity's up axis, approximately -1 inverted and +1 upright.
 
 ```lua
 GetEntityUprightValue(entity: Entity): number
@@ -20,7 +20,7 @@ GetEntityUprightValue(entity: Entity): number
 
 ## Returns
 
-The world Z component of the entity’s up axis, approximately −1 inverted and +1 upright.
+The world Z component of the entity's up axis, approximately -1 inverted and +1 upright.
 
 ## Notes
 

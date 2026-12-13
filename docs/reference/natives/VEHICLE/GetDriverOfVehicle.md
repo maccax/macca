@@ -8,7 +8,7 @@ confidence: verified
 
 # GetDriverOfVehicle
 
-Returns the ped in the driver’s seat, or 0 when there is no driver.
+Returns the ped in the driver's seat, or 0 when there is no driver.
 
 ```lua
 GetDriverOfVehicle(vehicle: Vehicle): Ped
@@ -20,10 +20,10 @@ GetDriverOfVehicle(vehicle: Vehicle): Ped
 
 ## Returns
 
-The ped in the driver’s seat, or 0 when there is no driver.
+The ped in the driver's seat, or 0 when there is no driver.
 
 ## Notes
 
-Client only. An empty driver’s seat gives 0. Compare with the driver’s seat query when identifying a particular ped.
+Client only. An empty driver's seat gives 0. Compare with the driver's seat query when identifying a particular ped.
 
 See also: GetPedInVehicleSeat, IsVehicleSeatFree

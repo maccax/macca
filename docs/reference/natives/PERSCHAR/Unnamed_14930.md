@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14930
 
-Tests a persistent character’s associated record using its stored reference and identifier.
+Tests a persistent character's associated record using its stored reference and identifier.
 
 ```lua
 Unnamed_14930(perschar: Entity): boolean

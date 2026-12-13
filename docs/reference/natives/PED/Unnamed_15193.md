@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15193
 
-Tests a condition on the ped’s state component. A missing component gives false.
+Tests a condition on the ped's state component. A missing component gives false.
 
 ```lua
 Unnamed_15193(ped: Ped): boolean
@@ -20,7 +20,7 @@ Unnamed_15193(ped: Ped): boolean
 
 ## Returns
 
-Boolean. Tests a condition on the ped’s state component.
+Boolean. Tests a condition on the ped's state component.
 
 ## Notes
 

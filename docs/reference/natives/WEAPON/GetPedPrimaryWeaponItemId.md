@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedPrimaryWeaponItemId
 
-Writes the primary weapon’s inventory identifier as four 32-bit words. On failure it writes a fallback identifier and returns false.
+Writes the primary weapon's inventory identifier as four 32-bit words. On failure it writes a fallback identifier and returns false.
 
 ```lua
 GetPedPrimaryWeaponItemId(ped: Ped, itemId: output pointer): boolean

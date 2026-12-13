@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedVoiceVolume
 
-Sets the ped’s voice volume.
+Sets the ped's voice volume.
 
 ```lua
 SetPedVoiceVolume(ped: Ped, volume: number): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # TaskPause
 
-Inserts a timed pause into the ped’s tasks.
+Inserts a timed pause into the ped's tasks.
 
 ```lua
 TaskPause(ped: Ped, durationMs: integer): void

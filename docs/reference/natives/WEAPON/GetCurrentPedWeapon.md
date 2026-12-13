@@ -8,7 +8,7 @@ confidence: probable
 
 # GetCurrentPedWeapon
 
-Reads the weapon definition from a character’s equipment slot.
+Reads the weapon definition from a character's equipment slot.
 
 ```lua
 GetCurrentPedWeapon(ped: Ped, outWeapon: out<Hash>, handSlot: integer, alternate: boolean): boolean

@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14731
 
-Looks up inventory entries using the inventory and a filter descriptor. Failure can yield −1.
+Looks up inventory entries using the inventory and a filter descriptor. Failure can yield -1.
 
 ```lua
 Unnamed_14731(inventoryId: integer, filter: script buffer): integer

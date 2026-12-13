@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedMoveRateOverride
 
-Overrides the ped’s movement rate.
+Overrides the ped's movement rate.
 
 ```lua
 SetPedMoveRateOverride(ped: Ped, moveRate: number): void

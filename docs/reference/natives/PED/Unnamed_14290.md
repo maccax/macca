@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14290
 
-Stores a level and a switch on a ped component. The level is clamped to the interval from −1 to 1.
+Stores a level and a switch on a ped component. The level is clamped to the interval from -1 to 1.
 
 ```lua
 Unnamed_14290(ped: Ped, level: number, enabled: boolean): void
@@ -17,7 +17,7 @@ Unnamed_14290(ped: Ped, level: number, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `level` (number): Component level, clamped to −1 through 1. Observed values (0).
+- `level` (number): Component level, clamped to -1 through 1. Observed values (0).
 - `enabled` (boolean): Switch passed to the operation. Observed values (0).
 
 ## Returns

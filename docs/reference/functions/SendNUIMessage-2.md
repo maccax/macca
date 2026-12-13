@@ -8,7 +8,7 @@ confidence: verified
 
 # SendNUIMessage
 
-Encodes a Lua value to JSON and delivers it to the resource’s UI page.
+Encodes a Lua value to JSON and delivers it to the resource's UI page.
 
 ```lua
 SendNUIMessage(message: any): void

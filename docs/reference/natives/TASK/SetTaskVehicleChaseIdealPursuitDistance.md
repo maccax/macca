@@ -8,7 +8,7 @@ confidence: strong
 
 # SetTaskVehicleChaseIdealPursuitDistance
 
-Changes the driver’s desired pursuit distance.
+Changes the driver's desired pursuit distance.
 
 ```lua
 SetTaskVehicleChaseIdealPursuitDistance(ped: Ped, distance: number): void

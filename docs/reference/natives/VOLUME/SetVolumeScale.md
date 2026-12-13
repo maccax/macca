@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVolumeScale
 
-Changes scale on the volume’s three axes and reports success.
+Changes scale on the volume's three axes and reports success.
 
 ```lua
 SetVolumeScale(volume: integer, scale: vector3): boolean
@@ -17,7 +17,7 @@ SetVolumeScale(volume: integer, scale: vector3): boolean
 ## Parameters
 
 - `volume` (integer): Handle of a world volume, as returned by a volume creation call.
-- `scale` (vector3): Scale along the volume’s three local axes. How each component maps to full or half extents depends on the shape.
+- `scale` (vector3): Scale along the volume's three local axes. How each component maps to full or half extents depends on the shape.
 
 ## Returns
 

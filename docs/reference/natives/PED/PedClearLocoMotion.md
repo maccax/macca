@@ -8,7 +8,7 @@ confidence: strong
 
 # PedClearLocoMotion
 
-Clears the ped’s locomotion override.
+Clears the ped's locomotion override.
 
 ```lua
 PedClearLocoMotion(ped: Ped): void

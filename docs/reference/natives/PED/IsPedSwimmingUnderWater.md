@@ -20,7 +20,7 @@ IsPedSwimmingUnderWater(ped: Ped): boolean
 
 ## Returns
 
-true when the ped’s submersion level equals 1.0, otherwise false.
+true when the ped's submersion level equals 1.0, otherwise false.
 
 ## Notes
 

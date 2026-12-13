@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15141
 
-Looks up a 16-byte binding in the selected registry. Returns the matching index or −1 if the lookup fails.
+Looks up a 16-byte binding in the selected registry. Returns the matching index or -1 if the lookup fails.
 
 ```lua
 Unnamed_15141(binding: bytes[16], registryIndex: integer): integer
@@ -21,6 +21,6 @@ Unnamed_15141(binding: bytes[16], registryIndex: integer): integer
 
 ## Returns
 
-Returns the matching index or −1 if the lookup fails.
+Returns the matching index or -1 if the lookup fails.
 
 Nobody knows its real name yet: `Unnamed_15141` is a placeholder. An idea? Open an issue.

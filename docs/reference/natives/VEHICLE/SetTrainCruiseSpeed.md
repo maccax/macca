@@ -8,7 +8,7 @@ confidence: strong
 
 # SetTrainCruiseSpeed
 
-Sets the train’s requested cruise speed.
+Sets the train's requested cruise speed.
 
 ```lua
 SetTrainCruiseSpeed(vehicle: Vehicle, speed: number): void

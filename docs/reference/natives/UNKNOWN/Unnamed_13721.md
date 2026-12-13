@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13721
 
-Replaces a record’s associated object, releases the previous association and requests a refresh.
+Replaces a record's associated object, releases the previous association and requests a refresh.
 
 ```lua
 Unnamed_13721(recordId: integer, descriptor: int64): boolean

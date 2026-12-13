@@ -8,7 +8,7 @@ confidence: guess
 
 # GetInventoryRootItemGuid
 
-Writes the root item’s 16-byte identifier when the inventory and root entry exist. Failure leaves the output intact.
+Writes the root item's 16-byte identifier when the inventory and root entry exist. Failure leaves the output intact.
 
 ```lua
 GetInventoryRootItemGuid(inventoryId: uint32, itemGuid: output buffer): void

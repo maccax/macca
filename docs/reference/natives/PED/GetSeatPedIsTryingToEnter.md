@@ -20,7 +20,7 @@ GetSeatPedIsTryingToEnter(ped: Ped): integer
 
 ## Returns
 
-Target seat index, or −3 when unavailable.
+Target seat index, or -3 when unavailable.
 
 ## Notes
 

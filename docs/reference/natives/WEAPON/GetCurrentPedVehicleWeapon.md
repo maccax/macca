@@ -8,7 +8,7 @@ confidence: probable
 
 # GetCurrentPedVehicleWeapon
 
-Looks up the vehicle weapon selected for the character’s seat.
+Looks up the vehicle weapon selected for the character's seat.
 
 ```lua
 GetCurrentPedVehicleWeapon(ped: Ped, outWeapon: out<Hash>): boolean

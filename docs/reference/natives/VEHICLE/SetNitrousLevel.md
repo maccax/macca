@@ -8,7 +8,7 @@ confidence: verified
 
 # SetNitrousLevel
 
-Sets the remaining nitrous charge as a fraction of the vehicle’s nitrous capacity.
+Sets the remaining nitrous charge as a fraction of the vehicle's nitrous capacity.
 
 ```lua
 SetNitrousLevel(vehicle: Vehicle, nitrousFraction: number): void

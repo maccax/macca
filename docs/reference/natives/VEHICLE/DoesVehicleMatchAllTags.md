@@ -8,7 +8,7 @@ confidence: guess
 
 # DoesVehicleMatchAllTags
 
-Tests a list of tags against a vehicle’s tag component.
+Tests a list of tags against a vehicle's tag component.
 
 ```lua
 DoesVehicleMatchAllTags(vehicle: Vehicle, tags: script reference): boolean

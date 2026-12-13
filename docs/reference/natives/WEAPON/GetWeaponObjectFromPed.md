@@ -8,7 +8,7 @@ confidence: strong
 
 # GetWeaponObjectFromPed
 
-Obtains a world weapon object from the character’s primary weapon slot.
+Obtains a world weapon object from the character's primary weapon slot.
 
 ```lua
 GetWeaponObjectFromPed(ped: Ped): Entity

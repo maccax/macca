@@ -8,7 +8,7 @@ confidence: guess
 
 # GetInteriorLocationAndNamehash
 
-Writes the interior’s location and name key.
+Writes the interior's location and name key.
 
 ```lua
 GetInteriorLocationAndNamehash(interior: integer, positionOut: out vector3, nameKey: out Hash): void

@@ -17,7 +17,7 @@ TriggerLatentClientEvent(eventName: string, targetId: integer, bytesPerSecond: i
 ## Parameters
 
 - `eventName` (string): Event name agreed between the sender and receiver.
-- `targetId` (integer): Target player’s server ID, or −1 to broadcast.
+- `targetId` (integer): Target player's server ID, or -1 to broadcast.
 - `bytesPerSecond` (integer): Requested bandwidth in bytes per second. This version ignores the limit.
 - `...` (any): Additional arguments in call order.
 

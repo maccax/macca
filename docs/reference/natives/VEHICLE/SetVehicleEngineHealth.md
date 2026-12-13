@@ -17,7 +17,7 @@ SetVehicleEngineHealth(vehicle: Vehicle, engineHealth: number): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
-- `engineHealth` (number): Engine condition, 0.0–1.0. 1.0 is new.
+- `engineHealth` (number): Engine condition, 0.0 to 1.0. 1.0 is new.
 
 ## Returns
 

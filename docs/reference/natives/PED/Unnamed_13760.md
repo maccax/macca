@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13760
 
-Reads one of two adjacent integer properties of the ped’s interaction state. Missing state returns zero.
+Reads one of two adjacent integer properties of the ped's interaction state. Missing state returns zero.
 
 ```lua
 Unnamed_13760(ped: Ped): integer
@@ -20,6 +20,6 @@ Unnamed_13760(ped: Ped): integer
 
 ## Returns
 
-Reads one of two adjacent integer properties of the ped’s interaction state. Missing state returns zero.
+Reads one of two adjacent integer properties of the ped's interaction state. Missing state returns zero.
 
 Nobody knows its real name yet: `Unnamed_13760` is a placeholder. An idea? Open an issue.

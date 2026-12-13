@@ -8,7 +8,7 @@ confidence: probable
 
 # SetBreakoutArchetype
 
-Applies a breakout archetype to an eligible scene entity and returns the operation’s result code. Zero is returned for an ineligible entity.
+Applies a breakout archetype to an eligible scene entity and returns the operation's result code. Zero is returned for an ineligible entity.
 
 ```lua
 SetBreakoutArchetype(entity: Entity, archetypeKey: integer): integer

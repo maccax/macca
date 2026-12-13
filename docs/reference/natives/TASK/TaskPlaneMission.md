@@ -24,7 +24,7 @@ TaskPlaneMission(ped: Ped, vehicle: Vehicle, targetVehicle: Vehicle, targetPed: 
 - `missionType` (integer): Numeric selector for the vehicle mission.
 - `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
 - `radius` (number): Radius of the relevant area in world distance units.
-- `heading` (number): Target heading in the game’s angular convention, in radians.
+- `heading` (number): Target heading in the game's angular convention, in radians.
 - `height` (integer): Requested flight height. The reference altitude is unconfirmed. Observed values include 100.
 - `extraDataA` (bytes[16]): Inline 16-byte record. Field meanings and initialisation requirements are only partly known.
 - `extraDataB` (bytes[16]): Inline 16-byte record. Field meanings and initialisation requirements are only partly known.

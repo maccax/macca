@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14222
 
-Tests the supplied key against the resolved entity’s item record.
+Tests the supplied key against the resolved entity's item record.
 
 ```lua
 Unnamed_14222(entity: Entity, itemKey: Hash): boolean

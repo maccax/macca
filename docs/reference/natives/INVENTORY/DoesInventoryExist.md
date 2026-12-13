@@ -16,7 +16,7 @@ DoesInventoryExist(inventoryId: integer): boolean
 
 ## Parameters
 
-- `inventoryId` (integer): Inventory ID from InventoryGetInventoryIdFromPed. −1 denotes an unavailable inventory.
+- `inventoryId` (integer): Inventory ID from InventoryGetInventoryIdFromPed. -1 denotes an unavailable inventory.
 
 ## Returns
 

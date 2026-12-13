@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14063
 
-Compares an entity’s state with a threshold of 2 or 4, chosen according to its component flag.
+Compares an entity's state with a threshold of 2 or 4, chosen according to its component flag.
 
 ```lua
 Unnamed_14063(entity: Entity): boolean

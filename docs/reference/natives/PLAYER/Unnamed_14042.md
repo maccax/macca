@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14042
 
-Tests the supplied vehicle against a collection on the local player’s component. A missing vehicle or component yields false.
+Tests the supplied vehicle against a collection on the local player's component. A missing vehicle or component yields false.
 
 ```lua
 Unnamed_14042(playerIndex: uint32, vehicle: Vehicle): boolean

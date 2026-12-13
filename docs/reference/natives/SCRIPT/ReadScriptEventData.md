@@ -18,7 +18,7 @@ ReadScriptEventData(group: integer, index: integer, dataOut: output buffer, byte
 
 - `group` (integer): Queue group, 0 through 8.
 - `index` (integer): Zero-based index in the most recently prepared selection.
-- `dataOut` (output buffer): Writable storage for this event’s payload.
+- `dataOut` (output buffer): Writable storage for this event's payload.
 - `byteCount` (uint32): Requested payload length in bytes. Fixed-size events require an exact match.
 
 ## Returns

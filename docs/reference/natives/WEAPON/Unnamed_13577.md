@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13577
 
-Resolves the ped’s weapon or ammunition entry and caps the quantity using the available amounts and a fixed upper bound of 25000. Returns false if lookup fails.
+Resolves the ped's weapon or ammunition entry and caps the quantity using the available amounts and a fixed upper bound of 25000. Returns false if lookup fails.
 
 ```lua
 Unnamed_13577(ped: Ped, itemId: input pointer): boolean

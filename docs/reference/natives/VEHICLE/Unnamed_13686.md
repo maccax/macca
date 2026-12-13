@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13686
 
-Reads bit 3 of the vehicle component’s status byte.
+Reads bit 3 of the vehicle component's status byte.
 
 ```lua
 Unnamed_13686(vehicle: Vehicle): boolean
@@ -20,6 +20,6 @@ Unnamed_13686(vehicle: Vehicle): boolean
 
 ## Returns
 
-Reads bit 3 of the vehicle component’s status byte.
+Reads bit 3 of the vehicle component's status byte.
 
 Nobody knows its real name yet: `Unnamed_13686` is a placeholder. An idea? Open an issue.

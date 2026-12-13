@@ -8,7 +8,7 @@ confidence: probable
 
 # AddFleeTargetPed
 
-Adds a ped to the actor’s list of targets to flee.
+Adds a ped to the actor's list of targets to flee.
 
 ```lua
 AddFleeTargetPed(ped: Ped, targetPed: Ped, distance: number): void

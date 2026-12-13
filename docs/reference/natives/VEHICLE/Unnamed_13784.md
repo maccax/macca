@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13784
 
-Populates a caller-owned array with the vehicle’s 32-bit tag hashes.
+Populates a caller-owned array with the vehicle's 32-bit tag hashes.
 
 ```lua
 Unnamed_13784(vehicle: Vehicle, tags: output pointer): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetEntityVelocity
 
-Sets the entity’s world velocity in metres per second.
+Sets the entity's world velocity in metres per second.
 
 ```lua
 SetEntityVelocity(entity: Entity, velocity: vector3): void

@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14143
 
-Updates a persistent character’s linked records after checking the current script owner.
+Updates a persistent character's linked records after checking the current script owner.
 
 ```lua
 Unnamed_14143(character: Entity): void

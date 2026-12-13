@@ -8,7 +8,7 @@ confidence: strong
 
 # GetGameplayCamRelativePitch
 
-Returns the gameplay camera’s relative vertical angle.
+Returns the gameplay camera's relative vertical angle.
 
 ```lua
 GetGameplayCamRelativePitch(): number
@@ -16,7 +16,7 @@ GetGameplayCamRelativePitch(): number
 
 ## Returns
 
-The gameplay camera’s relative vertical angle.
+The gameplay camera's relative vertical angle.
 
 ## Notes
 

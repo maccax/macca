@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14987
 
-Updates a numeric setting on a dynamic entity’s task component when its current value differs.
+Updates a numeric setting on a dynamic entity's task component when its current value differs.
 
 ```lua
 Unnamed_14987(entity: Entity, value: integer): void

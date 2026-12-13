@@ -8,7 +8,7 @@ confidence: strong
 
 # GetTemperLevel
 
-Converts the protagonist’s temper score to a level. Known levels include 2, 4, 5 and 7. A missing character record yields 6.
+Converts the protagonist's temper score to a level. Known levels include 2, 4, 5 and 7. A missing character record yields 6.
 
 ```lua
 GetTemperLevel(characterHash: Hash): integer

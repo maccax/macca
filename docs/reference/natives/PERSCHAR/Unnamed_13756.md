@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13756
 
-Clears an active flag on a persistent character’s attached record.
+Clears an active flag on a persistent character's attached record.
 
 ```lua
 Unnamed_13756(perschar: Entity): void

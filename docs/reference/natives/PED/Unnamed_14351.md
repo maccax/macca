@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14351
 
-Adds the selected low-byte flags to the ped’s component without clearing existing flags.
+Adds the selected low-byte flags to the ped's component without clearing existing flags.
 
 ```lua
 Unnamed_14351(ped: Ped, mask: uint32): void

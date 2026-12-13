@@ -8,7 +8,7 @@ confidence: strong
 
 # HasEntityBeenDamagedByAnyObject
 
-Tests whether the entity’s damage history includes an object.
+Tests whether the entity's damage history includes an object.
 
 ```lua
 HasEntityBeenDamagedByAnyObject(entity: Entity): boolean
@@ -20,7 +20,7 @@ HasEntityBeenDamagedByAnyObject(entity: Entity): boolean
 
 ## Returns
 
-True if the entity’s damage history includes an object.
+True if the entity's damage history includes an object.
 
 ## Notes
 

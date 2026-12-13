@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15485
 
-Reads a classification flag from the ped’s associated record. A missing ped or record yields false.
+Reads a classification flag from the ped's associated record. A missing ped or record yields false.
 
 ```lua
 Unnamed_15485(entity: Entity): boolean
@@ -20,7 +20,7 @@ Unnamed_15485(entity: Entity): boolean
 
 ## Returns
 
-Reads a classification flag from the ped’s associated record. A missing ped or record yields false.
+Reads a classification flag from the ped's associated record. A missing ped or record yields false.
 
 See also: GetIsAnimal
 

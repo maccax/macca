@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13694
 
-Tests whether a secondary record can be resolved through the ped’s component, after checking an eligibility flag.
+Tests whether a secondary record can be resolved through the ped's component, after checking an eligibility flag.
 
 ```lua
 Unnamed_13694(ped: Ped): boolean
@@ -20,7 +20,7 @@ Unnamed_13694(ped: Ped): boolean
 
 ## Returns
 
-Boolean. Tests whether a secondary record can be resolved through the ped’s component, after checking an eligibility flag.
+Boolean. Tests whether a secondary record can be resolved through the ped's component, after checking an eligibility flag.
 
 ## Notes
 

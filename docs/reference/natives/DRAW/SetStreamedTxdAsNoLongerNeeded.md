@@ -8,7 +8,7 @@ confidence: strong
 
 # SetStreamedTxdAsNoLongerNeeded
 
-Releases the script’s request for a streamed texture dictionary.
+Releases the script's request for a streamed texture dictionary.
 
 ```lua
 SetStreamedTxdAsNoLongerNeeded(txdHash: int64): void

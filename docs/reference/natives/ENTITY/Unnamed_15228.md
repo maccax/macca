@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15228
 
-Tests the entity’s world position against a selected condition. A flag changes how the coordinates are handled.
+Tests the entity's world position against a selected condition. A flag changes how the coordinates are handled.
 
 ```lua
 Unnamed_15228(entity: Entity, selector: integer, option: boolean): boolean
@@ -22,7 +22,7 @@ Unnamed_15228(entity: Entity, selector: integer, option: boolean): boolean
 
 ## Returns
 
-Boolean. Tests the entity’s world position against a selected condition.
+Boolean. Tests the entity's world position against a selected condition.
 
 ## Notes
 

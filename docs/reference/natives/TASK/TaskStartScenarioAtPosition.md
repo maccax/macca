@@ -19,7 +19,7 @@ TaskStartScenarioAtPosition(ped: Ped, scenarioHash: Hash, position: vector3, hea
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `scenarioHash` (Hash): 32-bit identifier of a scenario type. Observed values include 0xAD5C9085, 878747052, 0xC439A401, 0xA98783F1, 1143020318.
 - `position` (vector3): World position in x, y, z order.
-- `heading` (number): Target heading in the game’s angular convention, in radians.
+- `heading` (number): Target heading in the game's angular convention, in radians.
 - `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include 0, 30.
 - `playIntro` (boolean): Requests the entry animation. Accepts true or false.
 - `warp` (boolean): Requests immediate placement. Accepts true or false.

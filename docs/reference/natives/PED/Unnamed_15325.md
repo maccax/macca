@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15325
 
-Reads a selected floating-point value from a ped component. A missing ped yields −1.
+Reads a selected floating-point value from a ped component. A missing ped yields -1.
 
 ```lua
 Unnamed_15325(ped: Ped, selector: integer): number

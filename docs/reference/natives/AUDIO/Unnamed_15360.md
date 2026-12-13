@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15360
 
-Checks a conversation’s progress against a stored threshold once it has entered an advanced playback state.
+Checks a conversation's progress against a stored threshold once it has entered an advanced playback state.
 
 ```lua
 Unnamed_15360(conversationId: integer): boolean

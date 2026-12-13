@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15433
 
-Reads the ped’s incident-related identifier, also used as the key in an incident update.
+Reads the ped's incident-related identifier, also used as the key in an incident update.
 
 ```lua
 Unnamed_15433(ped: Ped): integer
@@ -20,6 +20,6 @@ Unnamed_15433(ped: Ped): integer
 
 ## Returns
 
-Reads the ped’s incident-related identifier, also used as the key in an incident update.
+Reads the ped's incident-related identifier, also used as the key in an incident update.
 
 Nobody knows its real name yet: `Unnamed_15433` is a placeholder. An idea? Open an issue.

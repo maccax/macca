@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_15372
 
-Copies the local ped’s selected slot to a four-word record when available. Slots 0 through 9 pass the range check. Returns whether the record was written.
+Copies the local ped's selected slot to a four-word record when available. Slots 0 through 9 pass the range check. Returns whether the record was written.
 
 ```lua
 Unnamed_15372(record: output buffer, slot: uint32): boolean

@@ -19,7 +19,7 @@ SaveResourceFile(resourceName: string, fileName: string, data: string, length: i
 - `resourceName` (string): Registered resource name, such as GetCurrentResourceName().
 - `fileName` (string): File path relative to the named resource. It must stay inside that resource.
 - `data` (string): Bytes to write as a Lua string.
-- `length` (integer): Maximum bytes to write. −1 or omission writes the entire string. At most the length of data is written. Default is -1.
+- `length` (integer): Maximum bytes to write. -1 or omission writes the entire string. At most the length of data is written. Default is -1.
 
 ## Returns
 

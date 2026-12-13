@@ -8,7 +8,7 @@ confidence: strong
 
 # SetEntityProofs
 
-Replaces the entity’s damage protection flags.
+Replaces the entity's damage protection flags.
 
 ```lua
 SetEntityProofs(entity: Entity, proofMask: integer, extraProof: boolean): void

@@ -17,7 +17,7 @@ DisableAmbientRoadPopulation(immediate: boolean, secondRoadOption: boolean): voi
 ## Parameters
 
 - `immediate` (boolean): True also triggers an immediate road population update.
-- `secondRoadOption` (boolean): Second switch stored with the calling script’s suppression request. Its population category is unconfirmed.
+- `secondRoadOption` (boolean): Second switch stored with the calling script's suppression request. Its population category is unconfirmed.
 
 ## Returns
 

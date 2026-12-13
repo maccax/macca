@@ -8,7 +8,7 @@ confidence: strong
 
 # FixObjectFragment
 
-Requests repair of the object’s fragment.
+Requests repair of the object's fragment.
 
 ```lua
 FixObjectFragment(object: Object): void

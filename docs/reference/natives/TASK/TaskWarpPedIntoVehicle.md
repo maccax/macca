@@ -18,7 +18,7 @@ TaskWarpPedIntoVehicle(ped: Ped, vehicle: Vehicle, seatIndex: integer): void
 
 - `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
-- `seatIndex` (integer): −1 for the driver, −2 for an available seat, or a passenger index starting at 0.
+- `seatIndex` (integer): -1 for the driver, -2 for an available seat, or a passenger index starting at 0.
 
 ## Returns
 

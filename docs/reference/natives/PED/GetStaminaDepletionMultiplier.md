@@ -8,7 +8,7 @@ confidence: strong
 
 # GetStaminaDepletionMultiplier
 
-Reads the ped’s stamina depletion multiplier.
+Reads the ped's stamina depletion multiplier.
 
 ```lua
 GetStaminaDepletionMultiplier(ped: Ped): number
@@ -20,7 +20,7 @@ GetStaminaDepletionMultiplier(ped: Ped): number
 
 ## Returns
 
-Ped’s stamina depletion multiplier.
+Ped's stamina depletion multiplier.
 
 ## Notes
 

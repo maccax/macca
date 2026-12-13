@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13940
 
-Searches a record’s list of 32-bit values for a match.
+Searches a record's list of 32-bit values for a match.
 
 ```lua
 Unnamed_13940(recordId: integer, value: integer): boolean

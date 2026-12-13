@@ -8,7 +8,7 @@ confidence: verified
 
 # DeleteResourceKvpNoSync
 
-Deletes a key from the resource’s persistent store. Alias of DeleteResourceKvp.
+Deletes a key from the resource's persistent store. Alias of DeleteResourceKvp.
 
 ```lua
 DeleteResourceKvpNoSync(key: string): void

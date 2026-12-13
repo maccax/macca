@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13607
 
-Resets a persistent character’s secondary state from 7 to 0 and requests a refresh.
+Resets a persistent character's secondary state from 7 to 0 and requests a refresh.
 
 ```lua
 Unnamed_13607(perschar: Entity): void

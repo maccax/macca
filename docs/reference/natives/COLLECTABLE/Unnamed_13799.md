@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13799
 
-Reads a property of the selected collectible into the caller’s output, returning whether the lookup succeeded.
+Reads a property of the selected collectible into the caller's output, returning whether the lookup succeeded.
 
 ```lua
 Unnamed_13799(collectibleKey: integer, selector: integer, output: script reference): boolean
@@ -22,7 +22,7 @@ Unnamed_13799(collectibleKey: integer, selector: integer, output: script referen
 
 ## Returns
 
-Reads a property of the selected collectible into the caller’s output, returning whether the lookup succeeded.
+Reads a property of the selected collectible into the caller's output, returning whether the lookup succeeded.
 
 ## Notes
 

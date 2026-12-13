@@ -8,7 +8,7 @@ confidence: strong
 
 # SetTemperCondition
 
-Changes the protagonist’s temper condition independently of the raw temper score.
+Changes the protagonist's temper condition independently of the raw temper score.
 
 ```lua
 SetTemperCondition(characterHash: Hash, temperCondition: integer): void

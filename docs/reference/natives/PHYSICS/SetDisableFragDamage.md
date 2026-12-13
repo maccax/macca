@@ -8,7 +8,7 @@ confidence: strong
 
 # SetDisableFragDamage
 
-Disables or restores damage to an object’s destructible fragments.
+Disables or restores damage to an object's destructible fragments.
 
 ```lua
 SetDisableFragDamage(object: Object, disabled: boolean): void

@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14686
 
-Reads a keyed 64-bit property from the entity’s associated record, returning zero if unavailable.
+Reads a keyed 64-bit property from the entity's associated record, returning zero if unavailable.
 
 ```lua
 Unnamed_14686(entity: Entity, propertyKey: Hash): int64
@@ -21,7 +21,7 @@ Unnamed_14686(entity: Entity, propertyKey: Hash): int64
 
 ## Returns
 
-Reads a keyed 64-bit property from the entity’s associated record, returning zero if unavailable.
+Reads a keyed 64-bit property from the entity's associated record, returning zero if unavailable.
 
 See also: DecorExistOn
 

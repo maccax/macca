@@ -28,4 +28,4 @@ No return value.
 
 ## Notes
 
-Client only. The driving style is a combination of flags. The last argument is a true/false switch. The speed unit and the switch’s effect are unconfirmed.
+Client only. The driving style is a combination of flags. The last argument is a true/false switch. The speed unit and the switch's effect are unconfirmed.

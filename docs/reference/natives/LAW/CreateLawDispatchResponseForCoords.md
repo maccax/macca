@@ -8,7 +8,7 @@ confidence: probable
 
 # CreateLawDispatchResponseForCoords
 
-Creates a dispatch response at world coordinates. Returns the response identifier, or −1 on initial lookup failure.
+Creates a dispatch response at world coordinates. Returns the response identifier, or -1 on initial lookup failure.
 
 ```lua
 CreateLawDispatchResponseForCoords(playerPed: Ped, position: vector3, responseOption: integer, responseType: integer, combatProfile: Hash, incidentKey: integer, extraResponse: boolean): integer
@@ -26,6 +26,6 @@ CreateLawDispatchResponseForCoords(playerPed: Ped, position: vector3, responseOp
 
 ## Returns
 
-Dispatch response identifier, or −1 on initial lookup failure.
+Dispatch response identifier, or -1 on initial lookup failure.
 
 See also: EnableDispatchLaw2, SetCustomLawDispatchResponse, ForceLawOnLocalPlayerImmediately

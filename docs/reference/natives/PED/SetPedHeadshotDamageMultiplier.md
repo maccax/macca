@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedHeadshotDamageMultiplier
 
-Sets the ped’s headshot damage multiplier.
+Sets the ped's headshot damage multiplier.
 
 ```lua
 SetPedHeadshotDamageMultiplier(ped: Ped, multiplier: number): void

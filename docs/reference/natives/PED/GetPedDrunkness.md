@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedDrunkness
 
-Returns the ped’s intoxication level, or zero if the ped is absent.
+Returns the ped's intoxication level, or zero if the ped is absent.
 
 ```lua
 GetPedDrunkness(ped: Ped): number
@@ -20,7 +20,7 @@ GetPedDrunkness(ped: Ped): number
 
 ## Returns
 
-The ped’s intoxication level, or zero if the ped is absent.
+The ped's intoxication level, or zero if the ped is absent.
 
 ## Notes
 

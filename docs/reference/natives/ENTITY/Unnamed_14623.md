@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14623
 
-Queries a keyed registry using the entity’s current pool identity.
+Queries a keyed registry using the entity's current pool identity.
 
 ```lua
 Unnamed_14623(entity: Entity, key: integer): integer

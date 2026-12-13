@@ -8,7 +8,7 @@ confidence: probable
 
 # NavmeshRequestedPathWaypointsTerrain
 
-Returns a terrain classification code for the requested path’s waypoints.
+Returns a terrain classification code for the requested path's waypoints.
 
 ```lua
 NavmeshRequestedPathWaypointsTerrain(path: integer): integer

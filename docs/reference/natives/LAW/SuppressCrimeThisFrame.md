@@ -20,7 +20,7 @@ SuppressCrimeThisFrame(playerPed: Ped, crimeKey: Hash, maxCount: integer, minCou
 - `crimeKey` (Hash): Crime category lookup key.
 - `maxCount` (integer): Suppression record capacity. The upper test is 8 and the value must be at least minCount. Zero is attested.
 - `minCount` (integer): Secondary suppression threshold at or below maxCount. Zero is attested.
-- `suppressionOption` (integer): Additional suppression setting stored with the record. −1 is attested. Examples: 0xFFFFFFFF.
+- `suppressionOption` (integer): Additional suppression setting stored with the record. -1 is attested. Examples: 0xFFFFFFFF.
 
 ## Returns
 

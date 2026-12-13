@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14689
 
-Checks a keyed property of the vehicle’s associated record.
+Checks a keyed property of the vehicle's associated record.
 
 ```lua
 Unnamed_14689(vehicle: Vehicle, propertyKey: Hash): boolean

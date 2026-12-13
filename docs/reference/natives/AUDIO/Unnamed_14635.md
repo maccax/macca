@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14635
 
-Passes the supplied code to the audio registry and returns the handler’s boolean result.
+Passes the supplied code to the audio registry and returns the handler's boolean result.
 
 ```lua
 Unnamed_14635(code: integer): boolean
@@ -20,7 +20,7 @@ Unnamed_14635(code: integer): boolean
 
 ## Returns
 
-Boolean. Passes the supplied code to the audio registry and returns the handler’s boolean result.
+Boolean. Passes the supplied code to the audio registry and returns the handler's boolean result.
 
 ## Notes
 

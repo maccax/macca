@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleIndicatorLights
 
-Changes one of a vehicle’s two turn indicators.
+Changes one of a vehicle's two turn indicators.
 
 ```lua
 SetVehicleIndicatorLights(vehicle: Vehicle, side: boolean, enabled: boolean): void

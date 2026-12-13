@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleDoorsLocked
 
-Changes the lock state of the vehicle’s doors.
+Changes the lock state of the vehicle's doors.
 
 ```lua
 SetVehicleDoorsLocked(vehicle: Vehicle, lockStatus: integer): void

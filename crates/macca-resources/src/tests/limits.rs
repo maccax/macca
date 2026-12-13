@@ -1842,8 +1842,8 @@ fn stops_endurance() {
     );
     if let (Some(a), Some(z)) = (a, z) {
         for (measure, bytes) in [
-            ("médiane privée après arrêt cycles 51–150", a),
-            ("médiane privée après arrêt cycles 901–1000", z),
+            ("médiane privée après arrêt cycles 51-150", a),
+            ("médiane privée après arrêt cycles 901-1000", z),
         ] {
             line(
                 "redemarrage",

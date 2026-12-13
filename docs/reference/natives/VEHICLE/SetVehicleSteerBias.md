@@ -8,7 +8,7 @@ confidence: probable
 
 # SetVehicleSteerBias
 
-Sets the vehicle’s steering bias.
+Sets the vehicle's steering bias.
 
 ```lua
 SetVehicleSteerBias(vehicle: Vehicle, steeringBias: number): void

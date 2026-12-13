@@ -8,7 +8,7 @@ confidence: guess
 
 # GetVehicleNodePosition
 
-Writes the vehicle navigation node’s world position to the destination vector.
+Writes the vehicle navigation node's world position to the destination vector.
 
 ```lua
 GetVehicleNodePosition(nodeId: integer, positionOut: out vector3): void

@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13965
 
-Tests an attribute of the ped’s current task or interaction component.
+Tests an attribute of the ped's current task or interaction component.
 
 ```lua
 Unnamed_13965(ped: Ped): boolean

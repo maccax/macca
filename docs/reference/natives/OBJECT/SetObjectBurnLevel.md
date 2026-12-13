@@ -8,7 +8,7 @@ confidence: probable
 
 # SetObjectBurnLevel
 
-Changes the burn state of the object’s drawable.
+Changes the burn state of the object's drawable.
 
 ```lua
 SetObjectBurnLevel(object: Object, burnLevel: number, burnOption: boolean): void

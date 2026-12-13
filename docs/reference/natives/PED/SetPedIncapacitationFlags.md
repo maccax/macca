@@ -8,7 +8,7 @@ confidence: probable
 
 # SetPedIncapacitationFlags
 
-Changes the ped’s incapacitation flags.
+Changes the ped's incapacitation flags.
 
 ```lua
 SetPedIncapacitationFlags(ped: Ped, flags: integer, enabled: boolean): void

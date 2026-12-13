@@ -8,7 +8,7 @@ confidence: strong
 
 # WriteScriptRecordValue64
 
-Writes an eight-byte value to a type-3 field of an existing script record. The field must belong to that record’s schema.
+Writes an eight-byte value to a type-3 field of an existing script record. The field must belong to that record's schema.
 
 ```lua
 WriteScriptRecordValue64(recordId: uint32, fieldIndex: uint32, value: int64): void

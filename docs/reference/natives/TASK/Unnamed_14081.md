@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14081
 
-Checks the ped’s active task and optionally applies additional state conditions.
+Checks the ped's active task and optionally applies additional state conditions.
 
 ```lua
 Unnamed_14081(ped: Ped, option: boolean): boolean

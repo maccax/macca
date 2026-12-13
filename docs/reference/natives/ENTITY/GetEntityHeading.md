@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntityHeading
 
-Returns the entity’s heading in radians, normalized to one turn.
+Returns the entity's heading in radians, normalized to one turn.
 
 ```lua
 GetEntityHeading(entity: Entity): number
@@ -20,7 +20,7 @@ GetEntityHeading(entity: Entity): number
 
 ## Returns
 
-The entity’s heading in radians, normalized to one turn.
+The entity's heading in radians, normalized to one turn.
 
 ## Notes
 

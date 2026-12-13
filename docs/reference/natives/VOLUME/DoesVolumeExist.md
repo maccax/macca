@@ -8,7 +8,7 @@ confidence: verified
 
 # DoesVolumeExist
 
-Checks for a registered volume. The invalid handle −1 returns false.
+Checks for a registered volume. The invalid handle -1 returns false.
 
 ```lua
 DoesVolumeExist(volume: integer): boolean
@@ -20,7 +20,7 @@ DoesVolumeExist(volume: integer): boolean
 
 ## Returns
 
-True for a registered volume. An invalid handle, including −1, gives false.
+True for a registered volume. An invalid handle, including -1, gives false.
 
 ## Notes
 

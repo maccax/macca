@@ -8,7 +8,7 @@ confidence: strong
 
 # EventGetSourceEntityFromEvent
 
-Resolves the source entity stored in a ped’s event history.
+Resolves the source entity stored in a ped's event history.
 
 ```lua
 EventGetSourceEntityFromEvent(ped: Ped, historyType: integer, historyBank: integer, trackerSlot: integer): Entity

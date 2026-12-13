@@ -17,7 +17,7 @@ SetAmmoInClip(ped: Ped, guid: in<WeaponGuid>, rounds: integer): boolean
 ## Parameters
 
 - `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `guid` (in<WeaponGuid>): Identifier of one weapon instance in this character’s inventory. Pass the four words obtained for that instance.
+- `guid` (in<WeaponGuid>): Identifier of one weapon instance in this character's inventory. Pass the four words obtained for that instance.
 - `rounds` (integer): Requested number of rounds in the clip. Use a nonnegative count. Capacity and available ammunition can limit it.
 
 ## Returns

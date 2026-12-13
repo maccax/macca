@@ -18,7 +18,7 @@ SetPedAsGroupLeader(ped: Ped, group: Group, force: boolean = false): void
 
 - `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
 - `group` (Group): Ped group handle, such as the result of GetPedGroupIndex.
-- `force` (boolean): false may leave an existing leader in place. true requests replacement, subject to the group’s other conditions. Default is false.
+- `force` (boolean): false may leave an existing leader in place. true requests replacement, subject to the group's other conditions. Default is false.
 
 ## Returns
 

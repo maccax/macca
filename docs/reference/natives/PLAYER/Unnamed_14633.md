@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14633
 
-Tests the player’s current level against a threshold-derived state. The underlying level scale is unresolved.
+Tests the player's current level against a threshold-derived state. The underlying level scale is unresolved.
 
 ```lua
 Unnamed_14633(playerIndex: integer): boolean

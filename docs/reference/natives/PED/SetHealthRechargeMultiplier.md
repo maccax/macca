@@ -8,7 +8,7 @@ confidence: strong
 
 # SetHealthRechargeMultiplier
 
-Sets the ped’s health recovery multiplier.
+Sets the ped's health recovery multiplier.
 
 ```lua
 SetHealthRechargeMultiplier(ped: Ped, multiplier: number): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedTimeOfDeath
 
-Returns the timestamp recorded for the ped’s death.
+Returns the timestamp recorded for the ped's death.
 
 ```lua
 GetPedTimeOfDeath(ped: Ped): uint32
@@ -20,7 +20,7 @@ GetPedTimeOfDeath(ped: Ped): uint32
 
 ## Returns
 
-The timestamp recorded for the ped’s death.
+The timestamp recorded for the ped's death.
 
 ## Notes
 

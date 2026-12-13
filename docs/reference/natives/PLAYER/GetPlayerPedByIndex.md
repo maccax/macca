@@ -16,7 +16,7 @@ GetPlayerPedByIndex(player: integer): Ped
 
 ## Parameters
 
-- `player` (integer): Only the low byte is read. 0 and 255 (also −1) resolve the local player. Other byte values yield an empty handle in this version. Observed values include 0, 255.
+- `player` (integer): Only the low byte is read. 0 and 255 (also -1) resolve the local player. Other byte values yield an empty handle in this version. Observed values include 0, 255.
 
 ## Returns
 

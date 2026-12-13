@@ -8,7 +8,7 @@ confidence: probable
 
 # WaypointPlaybackOverrideSpeed
 
-Overrides the ped’s speed during waypoint playback.
+Overrides the ped's speed during waypoint playback.
 
 ```lua
 WaypointPlaybackOverrideSpeed(ped: Ped, speed: number, optionA: boolean, blend: number, optionB: boolean): void

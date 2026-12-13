@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14658
 
-Updates membership of a keyed entry in the current manager’s collection. The switch selects insertion or removal.
+Updates membership of a keyed entry in the current manager's collection. The switch selects insertion or removal.
 
 ```lua
 Unnamed_14658(entryId: integer, enabled: boolean): void

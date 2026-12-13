@@ -8,7 +8,7 @@ confidence: probable
 
 # ClearPedTasksImmediately
 
-Interrupts the ped’s current tasks immediately.
+Interrupts the ped's current tasks immediately.
 
 ```lua
 ClearPedTasksImmediately(ped: Ped, clearOption: boolean, immediateOption: boolean): void

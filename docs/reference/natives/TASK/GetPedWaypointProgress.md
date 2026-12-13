@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedWaypointProgress
 
-Returns the ped’s waypoint progress index.
+Returns the ped's waypoint progress index.
 
 ```lua
 GetPedWaypointProgress(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedWaypointProgress(ped: Ped): integer
 
 ## Returns
 
-The ped’s waypoint progress index.
+The ped's waypoint progress index.
 
 ## Notes
 

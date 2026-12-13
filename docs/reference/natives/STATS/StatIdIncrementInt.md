@@ -17,7 +17,7 @@ StatIdIncrementInt(statId: in<StatId>, integerDelta: integer): void
 ## Parameters
 
 - `statId` (in<StatId>): Compound statistic key passed by reference. Three successive 32-bit words select the record. A nonzero third word undergoes a separate lookup.
-- `integerDelta` (integer): Signed amount to add, in the statistic’s units. A delta of 1 increases a counter by one. Observed literals include 1.
+- `integerDelta` (integer): Signed amount to add, in the statistic's units. A delta of 1 increases a counter by one. Observed literals include 1.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # UnpinInterior
 
-Releases a script’s interior streaming pin.
+Releases a script's interior streaming pin.
 
 ```lua
 UnpinInterior(interior: integer): void

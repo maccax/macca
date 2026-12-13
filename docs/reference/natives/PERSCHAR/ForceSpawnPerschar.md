@@ -8,7 +8,7 @@ confidence: probable
 
 # ForceSpawnPerschar
 
-Requests the persistent character’s world ped. The result can be empty while spawning.
+Requests the persistent character's world ped. The result can be empty while spawning.
 
 ```lua
 ForceSpawnPerschar(perschar: Perschar): Ped

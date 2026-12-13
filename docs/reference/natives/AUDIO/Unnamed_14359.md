@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14359
 
-Reads an unsigned audio property using an identifier and the selected record’s variant.
+Reads an unsigned audio property using an identifier and the selected record's variant.
 
 ```lua
 Unnamed_14359(recordId: integer): uint32

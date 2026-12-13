@@ -17,7 +17,7 @@ RequestOutfitFromPed(ped: Ped, outfitHash: Hash, taskToken: uint32): int64
 ## Parameters
 
 - `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
-- `outfitHash` (Hash): Outfit name or hash supported by the character’s model.
+- `outfitHash` (Hash): Outfit name or hash supported by the character's model.
 - `taskToken` (uint32): Task token issued for the owning game script and request type.
 
 ## Returns

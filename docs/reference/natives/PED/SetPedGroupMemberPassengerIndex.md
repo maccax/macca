@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedGroupMemberPassengerIndex
 
-Selects the group member’s passenger seat index.
+Selects the group member's passenger seat index.
 
 ```lua
 SetPedGroupMemberPassengerIndex(ped: Ped, seatIndex: integer): void

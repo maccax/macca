@@ -8,7 +8,7 @@ confidence: probable
 
 # AreAnyLawPedsInvestigating
 
-Writes a switch on the ped’s law record. Its investigation effect is unconfirmed. This call supplies no query result.
+Writes a switch on the ped's law record. Its investigation effect is unconfirmed. This call supplies no query result.
 
 ```lua
 AreAnyLawPedsInvestigating(playerPed: Ped, enabled: boolean): void

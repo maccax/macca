@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14059
 
-Updates the destination vector for the vehicle’s current driving task and marks it active.
+Updates the destination vector for the vehicle's current driving task and marks it active.
 
 ```lua
 Unnamed_14059(vehicle: Vehicle, destination: vector3): void

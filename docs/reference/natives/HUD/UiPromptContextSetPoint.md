@@ -8,7 +8,7 @@ confidence: strong
 
 # UiPromptContextSetPoint
 
-Places the prompt’s interaction context at a world position.
+Places the prompt's interaction context at a world position.
 
 ```lua
 UiPromptContextSetPoint(prompt: integer, position: vector3): void

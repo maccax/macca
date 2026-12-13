@@ -8,7 +8,7 @@ confidence: strong
 
 # GetCgOffset
 
-Returns the centre-of-gravity offset from the entity’s physics data.
+Returns the centre-of-gravity offset from the entity's physics data.
 
 ```lua
 GetCgOffset(entity: Entity): vector3
@@ -20,7 +20,7 @@ GetCgOffset(entity: Entity): vector3
 
 ## Returns
 
-The centre-of-gravity offset from the entity’s physics data.
+The centre-of-gravity offset from the entity's physics data.
 
 ## Notes
 

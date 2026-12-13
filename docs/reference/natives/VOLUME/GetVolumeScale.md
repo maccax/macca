@@ -8,7 +8,7 @@ confidence: strong
 
 # GetVolumeScale
 
-Returns the volume’s scale along its three local axes. Failure yields a zero vector.
+Returns the volume's scale along its three local axes. Failure yields a zero vector.
 
 ```lua
 GetVolumeScale(volume: integer): vector3

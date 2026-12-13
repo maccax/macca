@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14010
 
-Looks up an integer property using the player’s stored character identifiers.
+Looks up an integer property using the player's stored character identifiers.
 
 ```lua
 Unnamed_14010(playerId: integer): integer

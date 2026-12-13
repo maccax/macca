@@ -18,7 +18,7 @@ InventoryGetInventoryItemChild(inventoryId: integer, parentGuid: in<ItemGuid>, c
 
 - `inventoryId` (integer): Inventory identifier, obtainable from InventoryGetInventoryIdFromPed. An unavailable inventory can be reported as -1.
 - `parentGuid` (in<ItemGuid>): Unique instance ID of the parent container, supplied by reference as four 32-bit words.
-- `childIndex` (integer): Zero-based index in the parent’s complete list of direct children.
+- `childIndex` (integer): Zero-based index in the parent's complete list of direct children.
 - `outInstance` (out<InventoryItem>): Writable instance record. It includes instance and parent IDs, item key, slot, quantity and child count.
 
 ## Returns

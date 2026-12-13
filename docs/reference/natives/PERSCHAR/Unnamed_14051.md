@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14051
 
-Copies a 16-byte value from the character’s first available record. Both missing records produce a zeroed result.
+Copies a 16-byte value from the character's first available record. Both missing records produce a zeroed result.
 
 ```lua
 Unnamed_14051(character: Entity): unknown

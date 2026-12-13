@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15479
 
-Tests a condition on vehicle task type 477 after resolving the vehicle’s controller.
+Tests a condition on vehicle task type 477 after resolving the vehicle's controller.
 
 ```lua
 Unnamed_15479(vehicle: Vehicle): boolean

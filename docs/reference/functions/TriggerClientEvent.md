@@ -17,7 +17,7 @@ TriggerClientEvent(eventName: string, targetId: integer, ...: any): void
 ## Parameters
 
 - `eventName` (string): Event name agreed between the sender and receiver.
-- `targetId` (integer): Target player’s server ID, or −1 to broadcast.
+- `targetId` (integer): Target player's server ID, or -1 to broadcast.
 - `...` (any): Additional arguments in call order.
 
 ## Returns

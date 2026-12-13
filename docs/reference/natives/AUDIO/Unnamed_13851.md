@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13851
 
-Submits speech data for the ped. The mode accepts 0–3 and the variant accepts −1 through 7. A non-null managed descriptor supplies additional speech data.
+Submits speech data for the ped. The mode accepts 0 to 3 and the variant accepts -1 through 7. A non-null managed descriptor supplies additional speech data.
 
 ```lua
 Unnamed_13851(ped: Ped, code: integer, speechData: managed reference, mode: integer, variant: integer, option: integer): void

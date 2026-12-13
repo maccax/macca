@@ -17,7 +17,7 @@ ItemDatabaseCanEquipItemOnCategory(itemHash: Hash, targetCategory: Hash, slotHas
 ## Parameters
 
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
-- `targetCategory` (Hash): Category key of the equipment target. It must offer the requested slot and differ from the item’s category.
+- `targetCategory` (Hash): Category key of the equipment target. It must offer the requested slot and differ from the item's category.
 - `slotHash` (Hash): Slot definition key. It identifies a named position on an inventory item or its category.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 

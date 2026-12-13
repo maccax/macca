@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15082
 
-Tests a vehicle component’s byte-sized state against an internal classification.
+Tests a vehicle component's byte-sized state against an internal classification.
 
 ```lua
 Unnamed_15082(vehicle: Vehicle): boolean

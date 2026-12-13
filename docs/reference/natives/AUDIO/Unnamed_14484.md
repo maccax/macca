@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14484
 
-Releases the resolved resource and clears both words of the handle in the caller’s storage. A second flag controls the release operation.
+Releases the resolved resource and clears both words of the handle in the caller's storage. A second flag controls the release operation.
 
 ```lua
 Unnamed_14484(handle: in/out pointer, option: boolean): void

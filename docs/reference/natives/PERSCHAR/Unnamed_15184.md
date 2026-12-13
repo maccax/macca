@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15184
 
-Updates a persistent character’s record and marks its current value for later processing.
+Updates a persistent character's record and marks its current value for later processing.
 
 ```lua
 Unnamed_15184(character: Entity): void

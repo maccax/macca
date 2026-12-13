@@ -8,7 +8,7 @@ confidence: guess
 
 # GetVolumeBounds
 
-Writes the two opposite corners of the volume’s bounding box.
+Writes the two opposite corners of the volume's bounding box.
 
 ```lua
 GetVolumeBounds(volume: integer, lower: out vector3, upper: out vector3): void

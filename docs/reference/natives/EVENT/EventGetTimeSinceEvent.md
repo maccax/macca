@@ -23,4 +23,4 @@ EventGetTimeSinceEvent(ped: Ped, historyType: integer, historyBank: integer, tra
 
 ## Returns
 
-Elapsed clock units, or −1 if the timestamp is unavailable.
+Elapsed clock units, or -1 if the timestamp is unavailable.

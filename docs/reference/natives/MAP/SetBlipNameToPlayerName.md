@@ -8,7 +8,7 @@ confidence: probable
 
 # SetBlipNameToPlayerName
 
-Uses the designated player’s display name as the marker label.
+Uses the designated player's display name as the marker label.
 
 ```lua
 SetBlipNameToPlayerName(blip: integer, playerIndex: uint32): void

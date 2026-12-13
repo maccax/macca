@@ -8,7 +8,7 @@ confidence: strong
 
 # SetShowInfoCard
 
-Sets whether the player’s information card is shown.
+Sets whether the player's information card is shown.
 
 ```lua
 SetShowInfoCard(player: uint32, enabled: boolean): void

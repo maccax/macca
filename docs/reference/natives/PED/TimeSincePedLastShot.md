@@ -8,7 +8,7 @@ confidence: strong
 
 # TimeSincePedLastShot
 
-Returns the elapsed time in seconds since the event associated with the ped’s last shot.
+Returns the elapsed time in seconds since the event associated with the ped's last shot.
 
 ```lua
 TimeSincePedLastShot(ped: Ped): number
@@ -20,7 +20,7 @@ TimeSincePedLastShot(ped: Ped): number
 
 ## Returns
 
-The elapsed time in seconds since the event associated with the ped’s last shot.
+The elapsed time in seconds since the event associated with the ped's last shot.
 
 ## Notes
 

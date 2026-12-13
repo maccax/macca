@@ -8,7 +8,7 @@ confidence: strong
 
 # SetTrainSpeed
 
-Sets the train’s running speed.
+Sets the train's running speed.
 
 ```lua
 SetTrainSpeed(vehicle: Vehicle, speed: number): void

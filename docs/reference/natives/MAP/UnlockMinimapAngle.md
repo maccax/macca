@@ -8,7 +8,7 @@ confidence: strong
 
 # UnlockMinimapAngle
 
-Releases the minimap’s fixed orientation.
+Releases the minimap's fixed orientation.
 
 ```lua
 UnlockMinimapAngle(): void

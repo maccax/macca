@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15026
 
-Applies one audio operation to the entity’s component and reports whether the component was available.
+Applies one audio operation to the entity's component and reports whether the component was available.
 
 ```lua
 Unnamed_15026(entity: Entity): boolean

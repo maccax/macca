@@ -17,7 +17,7 @@ ItemDatabaseFillOutAwardUnlockFlag(awardHash: Hash, flagIndex: integer, outFlag:
 ## Parameters
 
 - `awardHash` (Hash): Catalogue key of the award being queried.
-- `flagIndex` (integer): Zero-based index below the award’s unlock-flag count. Observed literals include 0.
+- `flagIndex` (integer): Zero-based index below the award's unlock-flag count. Observed literals include 0.
 - `outFlag` (out<UnlockFlag>): Writable award flag record. Use the contained key to identify the unlock.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 

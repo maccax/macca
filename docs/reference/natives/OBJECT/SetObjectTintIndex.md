@@ -17,7 +17,7 @@ SetObjectTintIndex(object: Object, tintIndex: integer): void
 ## Parameters
 
 - `object` (Object): Handle of the world object. Fragment operations require a destructible object.
-- `tintIndex` (integer): Zero-based index in this model’s tint variations. The upper limit depends on the model.
+- `tintIndex` (integer): Zero-based index in this model's tint variations. The upper limit depends on the model.
 
 ## Returns
 

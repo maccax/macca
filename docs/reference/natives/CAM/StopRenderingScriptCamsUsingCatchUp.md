@@ -8,7 +8,7 @@ confidence: probable
 
 # StopRenderingScriptCamsUsingCatchUp
 
-Ends scripted-camera rendering using the gameplay camera’s catch-up transition.
+Ends scripted-camera rendering using the gameplay camera's catch-up transition.
 
 ```lua
 StopRenderingScriptCamsUsingCatchUp(catchUpOption: boolean, catchUpValue: number, blendMode: integer, finalOption: boolean): void

@@ -8,7 +8,7 @@ confidence: verified
 
 # SetEntityHeading
 
-Sets the entity’s heading in radians.
+Sets the entity's heading in radians.
 
 ```lua
 SetEntityHeading(entity: Entity, heading: number): void

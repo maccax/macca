@@ -8,7 +8,7 @@ confidence: strong
 
 # GetLastPlayedSpeechForPed
 
-Returns a numeric key derived from the ped’s last speech, or zero when there is no usable speech component.
+Returns a numeric key derived from the ped's last speech, or zero when there is no usable speech component.
 
 ```lua
 GetLastPlayedSpeechForPed(ped: Ped): Hash

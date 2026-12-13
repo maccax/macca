@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPedDesiredMoveBlendRatio
 
-Returns the ped’s desired movement blend ratio.
+Returns the ped's desired movement blend ratio.
 
 ```lua
 GetPedDesiredMoveBlendRatio(ped: Ped): number
@@ -20,7 +20,7 @@ GetPedDesiredMoveBlendRatio(ped: Ped): number
 
 ## Returns
 
-The ped’s desired movement blend ratio.
+The ped's desired movement blend ratio.
 
 ## Notes
 

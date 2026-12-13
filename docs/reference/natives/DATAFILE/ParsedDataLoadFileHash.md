@@ -8,7 +8,7 @@ confidence: strong
 
 # ParsedDataLoadFileHash
 
-Requests a parsed-data file. Returns its handle or −1 if the request failed.
+Requests a parsed-data file. Returns its handle or -1 if the request failed.
 
 ```lua
 ParsedDataLoadFileHash(fileHash: Hash): integer
@@ -20,7 +20,7 @@ ParsedDataLoadFileHash(fileHash: Hash): integer
 
 ## Returns
 
-File handle, or −1 on failure.
+File handle, or -1 on failure.
 
 ## Notes
 

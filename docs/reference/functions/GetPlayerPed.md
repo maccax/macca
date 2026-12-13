@@ -16,11 +16,11 @@ GetPlayerPed(player: integer): Ped
 
 ## Parameters
 
-- `player` (integer): Local player index. −1 is accepted by local-player lookups.
+- `player` (integer): Local player index. -1 is accepted by local-player lookups.
 
 ## Returns
 
-Local ped for −1 or PlayerId(), otherwise 0.
+Local ped for -1 or PlayerId(), otherwise 0.
 
 ## Notes
 

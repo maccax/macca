@@ -8,7 +8,7 @@ confidence: strong
 
 # GetActiveVehicleMissionType
 
-Returns the mission type code for the vehicle’s current task.
+Returns the mission type code for the vehicle's current task.
 
 ```lua
 GetActiveVehicleMissionType(vehicle: Vehicle): uint32
@@ -20,7 +20,7 @@ GetActiveVehicleMissionType(vehicle: Vehicle): uint32
 
 ## Returns
 
-The mission type code for the vehicle’s current task.
+The mission type code for the vehicle's current task.
 
 ## Notes
 

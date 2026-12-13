@@ -8,7 +8,7 @@ confidence: strong
 
 # GetCrimeDispatchTypeForPlayer
 
-Looks up the dispatch type of the player’s incident. Possible fallback values include 0 and 0x51B1978E.
+Looks up the dispatch type of the player's incident. Possible fallback values include 0 and 0x51B1978E.
 
 ```lua
 GetCrimeDispatchTypeForPlayer(playerPed: Ped, incidentKey: integer, includeFiltered: boolean): Hash

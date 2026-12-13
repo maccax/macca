@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14738
 
-Changes a flag in the vehicle’s driving component.
+Changes a flag in the vehicle's driving component.
 
 ```lua
 Unnamed_14738(vehicle: Vehicle, enabled: boolean): void

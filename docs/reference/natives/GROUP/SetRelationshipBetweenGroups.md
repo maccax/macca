@@ -8,7 +8,7 @@ confidence: verified
 
 # SetRelationshipBetweenGroups
 
-Sets one group’s relationship toward another. Call again with the groups reversed for reciprocity.
+Sets one group's relationship toward another. Call again with the groups reversed for reciprocity.
 
 ```lua
 SetRelationshipBetweenGroups(relationship: uint32, sourceGroup: Hash, targetGroup: Hash): void
@@ -16,7 +16,7 @@ SetRelationshipBetweenGroups(relationship: uint32, sourceGroup: Hash, targetGrou
 
 ## Parameters
 
-- `relationship` (uint32): Directional relationship code, 0–5. Value 5 is hostile.
+- `relationship` (uint32): Directional relationship code, 0 to 5. Value 5 is hostile.
 - `sourceGroup` (Hash): Relationship group whose attitude changes.
 - `targetGroup` (Hash): Relationship group toward which the attitude applies.
 

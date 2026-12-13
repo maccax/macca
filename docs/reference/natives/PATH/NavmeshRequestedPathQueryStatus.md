@@ -20,7 +20,7 @@ NavmeshRequestedPathQueryStatus(path: integer): uint32
 
 ## Returns
 
-Status 0 for an unknown or nonpositive path ID, otherwise 1 or 2 according to the request state. Code 2 corresponds to the request’s −1 state field.
+Status 0 for an unknown or nonpositive path ID, otherwise 1 or 2 according to the request state. Code 2 corresponds to the request's -1 state field.
 
 ## Notes
 

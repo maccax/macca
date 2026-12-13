@@ -7,4 +7,4 @@ confidence: strong
 
 # EVENT_PED_ENTERED_MY_VEHICLE
 
-Identifies a ped entering the observing character’s vehicle.
+Identifies a ped entering the observing character's vehicle.

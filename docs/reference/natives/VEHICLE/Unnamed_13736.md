@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13736
 
-Tests whether an indexed or keyed entry exists in the vehicle’s component table. Used during door handling.
+Tests whether an indexed or keyed entry exists in the vehicle's component table. Used during door handling.
 
 ```lua
 Unnamed_13736(vehicle: Vehicle, key: integer): boolean

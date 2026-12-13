@@ -8,7 +8,7 @@ confidence: strong
 
 # ResetPedStamina
 
-Resets the ped’s stamina.
+Resets the ped's stamina.
 
 ```lua
 ResetPedStamina(ped: Ped): void

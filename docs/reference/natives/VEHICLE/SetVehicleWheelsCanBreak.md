@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleWheelsCanBreak
 
-Controls whether the vehicle’s wheels can break.
+Controls whether the vehicle's wheels can break.
 
 ```lua
 SetVehicleWheelsCanBreak(vehicle: Vehicle, canBreak: boolean): void

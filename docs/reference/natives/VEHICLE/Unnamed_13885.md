@@ -20,7 +20,7 @@ Unnamed_13885(modCode: uint32): integer
 
 ## Returns
 
-Integer property, or −1 on lookup failure.
+Integer property, or -1 on lookup failure.
 
 ## Notes
 

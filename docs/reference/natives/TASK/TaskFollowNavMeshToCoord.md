@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout. The navigation record includes a signed timeout in milliseconds. Zero and values below −1 are rejected. Lua needs a binding that owns the record.
+Client only. No Lua binding for this reference layout. The navigation record includes a signed timeout in milliseconds. Zero and values below -1 are rejected. Lua needs a binding that owns the record.
 
 ## Example
 

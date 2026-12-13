@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15267
 
-Produces an indexed inventory collection result. The observed −1 selects a special lookup path.
+Produces an indexed inventory collection result. The observed -1 selects a special lookup path.
 
 ```lua
 Unnamed_15267(collectionId: integer, filter: integer, index: integer): integer

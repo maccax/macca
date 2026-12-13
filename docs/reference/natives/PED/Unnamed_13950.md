@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13950
 
-Resets multiple fields on a ped component, including three floating-point fields set to −1.
+Resets multiple fields on a ped component, including three floating-point fields set to -1.
 
 ```lua
 Unnamed_13950(ped: Ped): void

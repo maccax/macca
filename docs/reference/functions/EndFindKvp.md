@@ -8,7 +8,7 @@ confidence: verified
 
 # EndFindKvp
 
-Releases the key iterator’s resources.
+Releases the key iterator's resources.
 
 ```lua
 EndFindKvp(handle: integer): void

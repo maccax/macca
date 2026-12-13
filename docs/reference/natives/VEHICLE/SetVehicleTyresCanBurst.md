@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleTyresCanBurst
 
-Controls whether the vehicle’s tyres can burst.
+Controls whether the vehicle's tyres can burst.
 
 ```lua
 SetVehicleTyresCanBurst(vehicle: Vehicle, enabled: boolean): void

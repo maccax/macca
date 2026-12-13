@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15085
 
-Looks up a vehicle-related record by its unsigned key. A missing record yields −1.
+Looks up a vehicle-related record by its unsigned key. A missing record yields -1.
 
 ```lua
 Unnamed_15085(recordKey: uint32): integer

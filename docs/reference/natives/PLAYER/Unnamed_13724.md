@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13724
 
-Tests whether the current player-character subsystem’s state is below 2.
+Tests whether the current player-character subsystem's state is below 2.
 
 ```lua
 Unnamed_13724(): boolean

@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13786
 
-Tests whether the local player’s component contains an entry matching both keys.
+Tests whether the local player's component contains an entry matching both keys.
 
 ```lua
 Unnamed_13786(firstKey: integer, secondKey: integer): boolean

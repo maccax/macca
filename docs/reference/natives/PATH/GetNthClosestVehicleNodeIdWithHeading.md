@@ -8,7 +8,7 @@ confidence: guess
 
 # GetNthClosestVehicleNodeIdWithHeading
 
-Returns the selected nearby node ID and writes its position and heading. Failure can give −1.
+Returns the selected nearby node ID and writes its position and heading. Failure can give -1.
 
 ```lua
 GetNthClosestVehicleNodeIdWithHeading(position: vector3, rank: integer, positionOut: out vector3, headingOut: out number, nodeFlags: integer): integer
@@ -24,7 +24,7 @@ GetNthClosestVehicleNodeIdWithHeading(position: vector3, rank: integer, position
 
 ## Returns
 
-A vehicle node ID, or −1 when the search fails.
+A vehicle node ID, or -1 when the search fails.
 
 ## Notes
 

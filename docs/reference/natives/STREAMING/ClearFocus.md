@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearFocus
 
-Clears the script’s explicit streaming focus.
+Clears the script's explicit streaming focus.
 
 ```lua
 ClearFocus(): void

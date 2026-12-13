@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedsJacker
 
-Returns the ped taking the target’s vehicle seat.
+Returns the ped taking the target's vehicle seat.
 
 ```lua
 GetPedsJacker(ped: Ped): Ped

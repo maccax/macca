@@ -16,7 +16,7 @@ GetNumReservedAmbientPedsDesired(): uint32
 
 ## Returns
 
-Requested number of ambient peds for the current script, 0–255.
+Requested number of ambient peds for the current script, 0 to 255.
 
 ## Notes
 

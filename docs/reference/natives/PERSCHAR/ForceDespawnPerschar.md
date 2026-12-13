@@ -8,7 +8,7 @@ confidence: strong
 
 # ForceDespawnPerschar
 
-Requests removal of the persistent character’s spawned world ped.
+Requests removal of the persistent character's spawned world ped.
 
 ```lua
 ForceDespawnPerschar(perschar: Perschar): void

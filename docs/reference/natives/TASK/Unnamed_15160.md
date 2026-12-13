@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15160
 
-Updates the ped’s task of type 342 when the controlling component is active.
+Updates the ped's task of type 342 when the controlling component is active.
 
 ```lua
 Unnamed_15160(ped: Ped): void

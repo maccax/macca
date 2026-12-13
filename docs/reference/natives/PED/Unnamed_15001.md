@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15001
 
-Reads a derived value from the ped’s current interaction descriptor.
+Reads a derived value from the ped's current interaction descriptor.
 
 ```lua
 Unnamed_15001(ped: Ped): integer
@@ -20,6 +20,6 @@ Unnamed_15001(ped: Ped): integer
 
 ## Returns
 
-Reads a derived value from the ped’s current interaction descriptor.
+Reads a derived value from the ped's current interaction descriptor.
 
 Nobody knows its real name yet: `Unnamed_15001` is a placeholder. An idea? Open an issue.

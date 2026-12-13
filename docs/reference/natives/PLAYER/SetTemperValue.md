@@ -8,7 +8,7 @@ confidence: verified
 
 # SetTemperValue
 
-Writes the protagonist’s raw temper score. GetTemperLevel reflects the score’s band.
+Writes the protagonist's raw temper score. GetTemperLevel reflects the score's band.
 
 ```lua
 SetTemperValue(characterHash: Hash, temperScore: number): void

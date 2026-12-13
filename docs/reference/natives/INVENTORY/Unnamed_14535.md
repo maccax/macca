@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14535
 
-Reads an identifier from an inventory-related owner component. A missing owner or component yields −1.
+Reads an identifier from an inventory-related owner component. A missing owner or component yields -1.
 
 ```lua
 Unnamed_14535(ownerRef: bytes[16]): integer

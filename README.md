@@ -75,7 +75,7 @@ How it all fits together, and why we chose Rust, Luau and QUIC: [docs/architectu
 
 ## Reporting a problem
 
-| You have… | Do this |
+| You have... | Do this |
 |---|---|
 | a bug or a crash | an issue, with the report made by `tools/report.ps1` |
 | a missing game function, or a native you identified | a "Game function" issue |

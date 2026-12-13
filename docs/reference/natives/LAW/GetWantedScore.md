@@ -8,7 +8,7 @@ confidence: verified
 
 # GetWantedScore
 
-Reads the player’s wanted score in points. Returns −1 if the law record is unavailable.
+Reads the player's wanted score in points. Returns -1 if the law record is unavailable.
 
 ```lua
 GetWantedScore(playerPed: Ped): integer
@@ -20,7 +20,7 @@ GetWantedScore(playerPed: Ped): integer
 
 ## Returns
 
-Wanted score in points, or −1 if unavailable.
+Wanted score in points, or -1 if unavailable.
 
 ## Notes
 

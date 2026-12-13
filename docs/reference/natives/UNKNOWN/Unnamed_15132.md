@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15132
 
-Clears a shared manager’s current record. True also clears the state exposed by its flag query.
+Clears a shared manager's current record. True also clears the state exposed by its flag query.
 
 ```lua
 Unnamed_15132(clearFlag: boolean): void

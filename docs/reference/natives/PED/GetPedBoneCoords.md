@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPedBoneCoords
 
-Returns the world position of an offset in the bone’s frame.
+Returns the world position of an offset in the bone's frame.
 
 ```lua
 GetPedBoneCoords(ped: Ped, boneId: integer, offset: vector3): vector3

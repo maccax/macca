@@ -8,7 +8,7 @@ confidence: strong
 
 # GetSequenceProgress
 
-Returns the ped’s progress index within a task sequence.
+Returns the ped's progress index within a task sequence.
 
 ```lua
 GetSequenceProgress(ped: Ped): integer
@@ -20,7 +20,7 @@ GetSequenceProgress(ped: Ped): integer
 
 ## Returns
 
-The ped’s progress index within a task sequence.
+The ped's progress index within a task sequence.
 
 ## Notes
 

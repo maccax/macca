@@ -8,7 +8,7 @@ confidence: strong
 
 # UpdateTaskHandsUpDuration
 
-Changes the duration of the ped’s hands-up task.
+Changes the duration of the ped's hands-up task.
 
 ```lua
 UpdateTaskHandsUpDuration(ped: Ped, durationMs: integer): void

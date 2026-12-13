@@ -20,6 +20,6 @@ AreLawPedsEnabledForTrain(playerPed: Ped): boolean
 
 ## Returns
 
-Boolean value of the ped’s train-related law flag.
+Boolean value of the ped's train-related law flag.
 
 See also: AreAnyLawPedsInvestigating, IsGuardPedInvestigating

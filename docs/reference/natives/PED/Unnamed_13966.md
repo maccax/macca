@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13966
 
-Clears one byte of ped state. Its effect on the ped’s appearance or behavior remains unresolved.
+Clears one byte of ped state. Its effect on the ped's appearance or behavior remains unresolved.
 
 ```lua
 Unnamed_13966(ped: Ped): void

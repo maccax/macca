@@ -8,7 +8,7 @@ confidence: strong
 
 # ParsedDataUnloadFile
 
-Releases the caller’s parsed-data file handle.
+Releases the caller's parsed-data file handle.
 
 ```lua
 ParsedDataUnloadFile(fileId: integer): void

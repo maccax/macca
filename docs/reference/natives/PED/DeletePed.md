@@ -8,7 +8,7 @@ confidence: guess
 
 # DeletePed
 
-Requests removal of a ped through a writable reference. The engine can clear the caller’s reference.
+Requests removal of a ped through a writable reference. The engine can clear the caller's reference.
 
 ```lua
 DeletePed(pedRef: inout<Ped>): void

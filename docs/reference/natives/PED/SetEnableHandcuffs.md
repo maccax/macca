@@ -8,7 +8,7 @@ confidence: probable
 
 # SetEnableHandcuffs
 
-Controls the ped’s handcuff state.
+Controls the ped's handcuff state.
 
 ```lua
 SetEnableHandcuffs(ped: Ped, enabled: boolean, cuffOption: boolean): void

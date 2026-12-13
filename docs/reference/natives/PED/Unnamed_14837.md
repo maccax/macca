@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14837
 
-Clears a ped component’s stored state when it matches the internal selector.
+Clears a ped component's stored state when it matches the internal selector.
 
 ```lua
 Unnamed_14837(ped: Ped): void

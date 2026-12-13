@@ -20,7 +20,7 @@ GetFirstEntityPedIsCarrying(ped: Ped): Entity
 
 ## Returns
 
-The first carried entity’s handle, or 0 if none is available.
+The first carried entity's handle, or 0 if none is available.
 
 ## Notes
 

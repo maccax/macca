@@ -8,7 +8,7 @@ confidence: verified
 
 # InventoryGetInventoryIdFromPed
 
-Returns the ped’s inventory ID, or −1 if unavailable.
+Returns the ped's inventory ID, or -1 if unavailable.
 
 ```lua
 InventoryGetInventoryIdFromPed(ped: Ped): integer
@@ -20,7 +20,7 @@ InventoryGetInventoryIdFromPed(ped: Ped): integer
 
 ## Returns
 
-The ped’s inventory ID, or −1 if unavailable.
+The ped's inventory ID, or -1 if unavailable.
 
 ## Notes
 

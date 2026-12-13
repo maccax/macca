@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearOverrideWeather
 
-Removes the weather override and restores the controller’s selected weather.
+Removes the weather override and restores the controller's selected weather.
 
 ```lua
 ClearOverrideWeather(): void

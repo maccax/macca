@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedSeeingRange
 
-Reads the ped’s sight range.
+Reads the ped's sight range.
 
 ```lua
 GetPedSeeingRange(ped: Ped): number
@@ -20,7 +20,7 @@ GetPedSeeingRange(ped: Ped): number
 
 ## Returns
 
-Ped’s sight range.
+Ped's sight range.
 
 ## Notes
 

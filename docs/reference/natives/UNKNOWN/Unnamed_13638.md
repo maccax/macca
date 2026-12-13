@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_13638
 
-Collects up to 256 words into the caller’s output collection and returns the resulting count.
+Collects up to 256 words into the caller's output collection and returns the resulting count.
 
 ```lua
 Unnamed_13638(output: script reference): uint32

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedBrawlingStyle
 
-Selects the ped’s brawling style.
+Selects the ped's brawling style.
 
 ```lua
 SetPedBrawlingStyle(ped: Ped, styleHash: Hash): void

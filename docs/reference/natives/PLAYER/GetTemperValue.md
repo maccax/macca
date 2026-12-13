@@ -8,7 +8,7 @@ confidence: verified
 
 # GetTemperValue
 
-Reads the protagonist’s raw temper score, including negative values. Returns zero if the record is missing.
+Reads the protagonist's raw temper score, including negative values. Returns zero if the record is missing.
 
 ```lua
 GetTemperValue(characterHash: Hash): number

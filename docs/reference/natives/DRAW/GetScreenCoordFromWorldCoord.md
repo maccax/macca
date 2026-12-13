@@ -26,7 +26,7 @@ True on a successful screen projection.
 
 ## Notes
 
-A failed projection can write −1 to both output coordinates. The current Lua interface cannot marshal the required native storage.
+A failed projection can write -1 to both output coordinates. The current Lua interface cannot marshal the required native storage.
 
 ## Example
 

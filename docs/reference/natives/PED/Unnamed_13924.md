@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13924
 
-Changes a switch on a ped group’s controller.
+Changes a switch on a ped group's controller.
 
 ```lua
 Unnamed_13924(group: Entity, enabled: boolean): void

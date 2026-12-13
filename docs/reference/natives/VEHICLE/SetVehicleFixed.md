@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleFixed
 
-Repairs the vehicle’s engine and bodywork.
+Repairs the vehicle's engine and bodywork.
 
 ```lua
 SetVehicleFixed(vehicle: Vehicle): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # RemoveDecalsFromVehicle
 
-Removes decals from the vehicle’s surfaces.
+Removes decals from the vehicle's surfaces.
 
 ```lua
 RemoveDecalsFromVehicle(vehicle: Vehicle): void

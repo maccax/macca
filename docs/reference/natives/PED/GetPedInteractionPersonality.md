@@ -8,7 +8,7 @@ confidence: probable
 
 # GetPedInteractionPersonality
 
-Reads the ped’s interaction personality identifier.
+Reads the ped's interaction personality identifier.
 
 ```lua
 GetPedInteractionPersonality(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedInteractionPersonality(ped: Ped): integer
 
 ## Returns
 
-Ped’s interaction personality identifier.
+Ped's interaction personality identifier.
 
 ## Notes
 

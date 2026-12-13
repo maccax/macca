@@ -8,7 +8,7 @@ confidence: verified
 
 # SetPedAmmoByType
 
-Sets the ped’s reserve for a single ammunition type.
+Sets the ped's reserve for a single ammunition type.
 
 ```lua
 SetPedAmmoByType(ped: Ped, ammoType: Hash, amount: integer): void

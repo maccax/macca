@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_13615
 
-Returns the record’s byte-sized state code, or zero if no record matches. Code 6 is distinguished by callers.
+Returns the record's byte-sized state code, or zero if no record matches. Code 6 is distinguished by callers.
 
 ```lua
 Unnamed_13615(recordRef: bytes[16]): uint32

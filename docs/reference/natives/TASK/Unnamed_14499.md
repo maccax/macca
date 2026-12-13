@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14499
 
-Reads a second integer property from the scenario-point registry. The field’s gameplay meaning is unresolved.
+Reads a second integer property from the scenario-point registry. The field's gameplay meaning is unresolved.
 
 ```lua
 Unnamed_14499(recordId: int64): integer

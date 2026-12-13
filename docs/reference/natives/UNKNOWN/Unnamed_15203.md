@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15203
 
-Searches a table for a three-word key and returns its associated value, or −1 if absent.
+Searches a table for a three-word key and returns its associated value, or -1 if absent.
 
 ```lua
 Unnamed_15203(firstKey: integer, secondKey: integer, thirdKey: integer): integer

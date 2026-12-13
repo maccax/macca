@@ -8,7 +8,7 @@ confidence: strong
 
 # UncuffPed
 
-Removes the ped’s handcuffed state.
+Removes the ped's handcuffed state.
 
 ```lua
 UncuffPed(ped: Ped): void

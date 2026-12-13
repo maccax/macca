@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedRelationshipGroupDefaultHash
 
-Returns the hash of the ped’s default relationship group.
+Returns the hash of the ped's default relationship group.
 
 ```lua
 GetPedRelationshipGroupDefaultHash(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedRelationshipGroupDefaultHash(ped: Ped): integer
 
 ## Returns
 
-The hash of the ped’s default relationship group.
+The hash of the ped's default relationship group.
 
 ## Notes
 

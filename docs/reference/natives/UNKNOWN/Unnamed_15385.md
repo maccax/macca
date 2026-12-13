@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15385
 
-Reads bit 2 of the selected record’s state byte. Missing records yield false.
+Reads bit 2 of the selected record's state byte. Missing records yield false.
 
 ```lua
 Unnamed_15385(recordId: integer): boolean
@@ -20,6 +20,6 @@ Unnamed_15385(recordId: integer): boolean
 
 ## Returns
 
-Reads bit 2 of the selected record’s state byte. Missing records yield false.
+Reads bit 2 of the selected record's state byte. Missing records yield false.
 
 Nobody knows its real name yet: `Unnamed_15385` is a placeholder. An idea? Open an issue.

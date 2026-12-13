@@ -8,7 +8,7 @@ confidence: verified
 
 # SetPedInfiniteAmmoAllWeapons
 
-Toggles unlimited ammunition across the ped’s weapons.
+Toggles unlimited ammunition across the ped's weapons.
 
 ```lua
 SetPedInfiniteAmmoAllWeapons(ped: Ped, enabled: boolean): void

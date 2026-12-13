@@ -8,7 +8,7 @@ confidence: guess
 
 # TryGetRecordBool
 
-Looks up a typed field and writes its value to the caller’s output on success.
+Looks up a typed field and writes its value to the caller's output on success.
 
 ```lua
 TryGetRecordBool(recordKey: integer, fieldKey: integer, output: script reference, selector: integer): boolean

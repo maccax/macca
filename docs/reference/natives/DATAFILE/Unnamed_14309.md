@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14309
 
-Copies parsed entries into a destination, advances the caller’s cursor by the number copied and reports whether entries remain.
+Copies parsed entries into a destination, advances the caller's cursor by the number copied and reports whether entries remain.
 
 ```lua
 Unnamed_14309(recordId: integer, fieldCode: integer, destination: output pointer, cursor: in/out pointer): boolean

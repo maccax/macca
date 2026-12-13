@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14096
 
-Reads an eight-byte value from the weather record selected by the supplied key. The field’s interpretation is unresolved.
+Reads an eight-byte value from the weather record selected by the supplied key. The field's interpretation is unresolved.
 
 ```lua
 Unnamed_14096(recordKey: integer): int64

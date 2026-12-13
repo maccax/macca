@@ -8,7 +8,7 @@ confidence: strong
 
 # Breakdown
 
-Checks whether the protagonists’ relationship is in breakdown. Returns false when relationship data is unavailable.
+Checks whether the protagonists' relationship is in breakdown. Returns false when relationship data is unavailable.
 
 ```lua
 Breakdown(): boolean

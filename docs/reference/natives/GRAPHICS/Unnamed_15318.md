@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15318
 
-Tests whether two counters in shared state differ. The condition tested by scripts is known, but the counters’ gameplay meaning is unresolved.
+Tests whether two counters in shared state differ. The condition tested by scripts is known, but the counters' gameplay meaning is unresolved.
 
 ```lua
 Unnamed_15318(): boolean

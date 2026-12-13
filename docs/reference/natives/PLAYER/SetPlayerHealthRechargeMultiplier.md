@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPlayerHealthRechargeMultiplier
 
-Sets the player’s health recovery multiplier.
+Sets the player's health recovery multiplier.
 
 ```lua
 SetPlayerHealthRechargeMultiplier(player: uint32, multiplier: number): void

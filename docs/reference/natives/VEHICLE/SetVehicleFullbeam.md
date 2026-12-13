@@ -8,7 +8,7 @@ confidence: guess
 
 # SetVehicleFullbeam
 
-Toggles the vehicle’s presumed high-beam setting.
+Toggles the vehicle's presumed high-beam setting.
 
 ```lua
 SetVehicleFullbeam(vehicle: Vehicle, enabled: boolean): void

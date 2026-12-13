@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedBlackboardScriptBool
 
-Reads the Boolean in the script channel of the ped’s blackboard. The failed lookup path returns false.
+Reads the Boolean in the script channel of the ped's blackboard. The failed lookup path returns false.
 
 ```lua
 GetPedBlackboardScriptBool(ped: Ped, key: Hash): boolean

@@ -8,7 +8,7 @@ confidence: guess
 
 # GetModelDimensions
 
-Writes the two corners of the model’s local bounding box when the model can be resolved.
+Writes the two corners of the model's local bounding box when the model can be resolved.
 
 ```lua
 GetModelDimensions(modelId: int64, lower: out vector3, upper: out vector3): void

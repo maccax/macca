@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearVehicleTasksSecondary
 
-Clears the vehicle’s secondary tasks.
+Clears the vehicle's secondary tasks.
 
 ```lua
 ClearVehicleTasksSecondary(vehicle: Vehicle): void

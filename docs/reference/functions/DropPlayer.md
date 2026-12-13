@@ -17,7 +17,7 @@ DropPlayer(serverId: PlayerId, reason: string?): void
 ## Parameters
 
 - `serverId` (PlayerId): ID of the player on the server. Server-side lookups also accept a decimal string.
-- `reason` (string?): Disconnection message. Omit for the server’s default message.
+- `reason` (string?): Disconnection message. Omit for the server's default message.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: guess
 
 # SetObjectAsNoLongerNeeded
 
-Releases the script’s claim on an object and can clear the supplied reference.
+Releases the script's claim on an object and can clear the supplied reference.
 
 ```lua
 SetObjectAsNoLongerNeeded(objectRef: inout<Object>): void

@@ -8,7 +8,7 @@ confidence: probable
 
 # ItemDatabaseGetAcquireCost
 
-Reads one entry from an item’s list of acquisition costs.
+Reads one entry from an item's list of acquisition costs.
 
 ```lua
 ItemDatabaseGetAcquireCost(itemHash: Hash, costIndex: integer, outCost: out<AcquisitionCost>, costOption: integer = 0, costContext: integer = 0): boolean

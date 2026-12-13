@@ -8,7 +8,7 @@ confidence: verified
 
 # GetOffsetFromEntityGivenWorldCoords
 
-Returns the local offset of a world point from the entity’s origin, in metres.
+Returns the local offset of a world point from the entity's origin, in metres.
 
 ```lua
 GetOffsetFromEntityGivenWorldCoords(entity: Entity, position: vector3): vector3
@@ -21,7 +21,7 @@ GetOffsetFromEntityGivenWorldCoords(entity: Entity, position: vector3): vector3
 
 ## Returns
 
-The local offset of a world point from the entity’s origin, in metres.
+The local offset of a world point from the entity's origin, in metres.
 
 ## Notes
 

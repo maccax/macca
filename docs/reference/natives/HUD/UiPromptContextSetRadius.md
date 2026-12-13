@@ -8,7 +8,7 @@ confidence: strong
 
 # UiPromptContextSetRadius
 
-Sets the radius of the prompt’s spatial context.
+Sets the radius of the prompt's spatial context.
 
 ```lua
 UiPromptContextSetRadius(prompt: integer, radius: number): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedParachuteState
 
-Returns the ped’s parachute state code.
+Returns the ped's parachute state code.
 
 ```lua
 GetPedParachuteState(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedParachuteState(ped: Ped): integer
 
 ## Returns
 
-The ped’s parachute state code.
+The ped's parachute state code.
 
 ## Notes
 

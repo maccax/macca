@@ -8,7 +8,7 @@ confidence: verified
 
 # GetRelationshipState
 
-Reads the protagonists’ relationship state, normally 0–3. Zero is also the fallback when there is no record.
+Reads the protagonists' relationship state, normally 0 to 3. Zero is also the fallback when there is no record.
 
 ```lua
 GetRelationshipState(): integer

@@ -8,7 +8,7 @@ confidence: verified
 
 # GetOffsetFromEntityInWorldCoords
 
-Returns the world position of a point specified in the entity’s local axes.
+Returns the world position of a point specified in the entity's local axes.
 
 ```lua
 GetOffsetFromEntityInWorldCoords(entity: Entity, offset: vector3): vector3
@@ -21,7 +21,7 @@ GetOffsetFromEntityInWorldCoords(entity: Entity, offset: vector3): vector3
 
 ## Returns
 
-The world position of a point specified in the entity’s local axes.
+The world position of a point specified in the entity's local axes.
 
 ## Notes
 

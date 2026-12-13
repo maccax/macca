@@ -16,7 +16,7 @@ IsExplosionInSphere(filterType: integer, position: vector3, radius: number): boo
 
 ## Parameters
 
-- `filterType` (integer): Explosion type to match. −1 matches all types. This query accepts 0 through 67 for a specific type and returns false outside −1 through 67.
+- `filterType` (integer): Explosion type to match. -1 matches all types. This query accepts 0 through 67 for a specific type and returns false outside -1 through 67.
 - `position` (vector3): World coordinates in metres, in x, y, z order.
 - `radius` (number): Search distance from the centre in world metres. Use a nonnegative radius.
 

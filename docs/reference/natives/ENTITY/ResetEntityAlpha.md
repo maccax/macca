@@ -8,7 +8,7 @@ confidence: strong
 
 # ResetEntityAlpha
 
-Restores the entity’s default opacity.
+Restores the entity's default opacity.
 
 ```lua
 ResetEntityAlpha(entity: Entity): void

@@ -8,7 +8,7 @@ confidence: verified
 
 # ClearPedSecondaryTask
 
-Clears the ped’s secondary task.
+Clears the ped's secondary task.
 
 ```lua
 ClearPedSecondaryTask(ped: Ped): void

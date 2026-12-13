@@ -16,7 +16,7 @@ SetScriptGfxDrawOrder(order: integer): void
 
 ## Parameters
 
-- `order` (integer): Drawing layer index in the inclusive range 0–11.
+- `order` (integer): Drawing layer index in the inclusive range 0 to 11.
 
 ## Returns
 

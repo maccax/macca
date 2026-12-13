@@ -8,7 +8,7 @@ confidence: verified
 
 # GetVehicleBodyHealth
 
-Returns the vehicle’s body health on the body damage scale.
+Returns the vehicle's body health on the body damage scale.
 
 ```lua
 GetVehicleBodyHealth(vehicle: Vehicle): number
@@ -20,7 +20,7 @@ GetVehicleBodyHealth(vehicle: Vehicle): number
 
 ## Returns
 
-The vehicle’s body health on the body damage scale.
+The vehicle's body health on the body damage scale.
 
 ## Notes
 

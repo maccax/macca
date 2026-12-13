@@ -8,7 +8,7 @@ confidence: probable
 
 # SetPedActivePlayerType
 
-Sets the ped’s active-player classification.
+Sets the ped's active-player classification.
 
 ```lua
 SetPedActivePlayerType(ped: Ped, playerType: integer): void

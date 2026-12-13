@@ -8,7 +8,7 @@ confidence: probable
 
 # SetPlayerGreetDisabledForPed
 
-Disables the player’s greeting interaction with the ped.
+Disables the player's greeting interaction with the ped.
 
 ```lua
 SetPlayerGreetDisabledForPed(ped: Ped, player: uint32, durationMs: integer): void

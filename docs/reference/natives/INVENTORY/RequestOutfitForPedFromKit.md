@@ -17,7 +17,7 @@ RequestOutfitForPedFromKit(ped: Ped, kitHash: Hash, variantHash: Hash, taskToken
 ## Parameters
 
 - `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
-- `kitHash` (Hash): Clothing kit name or hash available to this ped’s model.
+- `kitHash` (Hash): Clothing kit name or hash available to this ped's model.
 - `variantHash` (Hash): Variant name or hash compatible with the selected clothing kit and model.
 - `taskToken` (uint32): Task token issued for the owning game script and request type.
 

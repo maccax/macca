@@ -7,4 +7,4 @@ confidence: strong
 
 # EVENT_LEADER_EXITED_CAR_AS_DRIVER
 
-Identifies the leader leaving the driver’s seat.
+Identifies the leader leaving the driver's seat.

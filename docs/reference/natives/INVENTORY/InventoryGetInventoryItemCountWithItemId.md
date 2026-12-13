@@ -16,7 +16,7 @@ InventoryGetInventoryItemCountWithItemId(inventoryId: integer, itemHash: Hash, f
 
 ## Parameters
 
-- `inventoryId` (integer): Inventory ID from InventoryGetInventoryIdFromPed. −1 denotes an unavailable inventory.
+- `inventoryId` (integer): Inventory ID from InventoryGetInventoryIdFromPed. -1 denotes an unavailable inventory.
 - `itemHash` (Hash): Item definition name or hash. "currency_cash" selects cash.
 - `filter` (boolean): true applies an extra item filter. Its selection criteria remain unknown.
 

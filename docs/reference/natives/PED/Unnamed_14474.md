@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14474
 
-Resets a field of the ped’s wetness-related component to zero.
+Resets a field of the ped's wetness-related component to zero.
 
 ```lua
 Unnamed_14474(ped: Ped): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetDriverAbility
 
-Sets the ped’s driving ability.
+Sets the ped's driving ability.
 
 ```lua
 SetDriverAbility(ped: Ped, ability: number): void

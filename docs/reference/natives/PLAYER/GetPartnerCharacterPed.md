@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPartnerCharacterPed
 
-Returns the partner’s world ped, or 0 if the partner is absent.
+Returns the partner's world ped, or 0 if the partner is absent.
 
 ```lua
 GetPartnerCharacterPed(): Ped
@@ -16,7 +16,7 @@ GetPartnerCharacterPed(): Ped
 
 ## Returns
 
-The partner’s world ped, or 0 if the partner is absent.
+The partner's world ped, or 0 if the partner is absent.
 
 ## Notes
 

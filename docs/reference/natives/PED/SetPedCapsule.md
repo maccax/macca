@@ -8,7 +8,7 @@ confidence: probable
 
 # SetPedCapsule
 
-Changes the ped’s collision capsule.
+Changes the ped's collision capsule.
 
 ```lua
 SetPedCapsule(ped: Ped, capsuleSize: number, capsuleOption: boolean): void

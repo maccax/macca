@@ -8,7 +8,7 @@ confidence: strong
 
 # DeleteVolume
 
-Releases the specified volume from the script’s volume registry.
+Releases the specified volume from the script's volume registry.
 
 ```lua
 DeleteVolume(volume: integer): void

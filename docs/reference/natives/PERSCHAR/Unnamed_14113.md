@@ -8,7 +8,7 @@ confidence: guess
 
 # Unnamed_14113
 
-Returns a 16-byte value from a persistent character’s linked record using an additional selector.
+Returns a 16-byte value from a persistent character's linked record using an additional selector.
 
 ```lua
 Unnamed_14113(character: Entity, selector: integer): bytes[16]
@@ -21,7 +21,7 @@ Unnamed_14113(character: Entity, selector: integer): bytes[16]
 
 ## Returns
 
-A 16-byte result. The current binding has no established result marker for this layout. Returns a 16-byte value from a persistent character’s linked record using an additional selector.
+A 16-byte result. The current binding has no established result marker for this layout. Returns a 16-byte value from a persistent character's linked record using an additional selector.
 
 ## Notes
 

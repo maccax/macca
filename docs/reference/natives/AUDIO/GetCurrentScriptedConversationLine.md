@@ -8,7 +8,7 @@ confidence: verified
 
 # GetCurrentScriptedConversationLine
 
-Returns the current line index in a scripted conversation, or −1 if no line is available.
+Returns the current line index in a scripted conversation, or -1 if no line is available.
 
 ```lua
 GetCurrentScriptedConversationLine(conversation: integer): integer
@@ -20,7 +20,7 @@ GetCurrentScriptedConversationLine(conversation: integer): integer
 
 ## Returns
 
-Signed line index, or −1 when no line is available.
+Signed line index, or -1 when no line is available.
 
 ## Notes
 

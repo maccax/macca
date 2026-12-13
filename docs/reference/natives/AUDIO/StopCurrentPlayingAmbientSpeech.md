@@ -8,7 +8,7 @@ confidence: probable
 
 # StopCurrentPlayingAmbientSpeech
 
-Interrupts the ped’s current ambient speech.
+Interrupts the ped's current ambient speech.
 
 ```lua
 StopCurrentPlayingAmbientSpeech(ped: Ped, stopMode: integer): void

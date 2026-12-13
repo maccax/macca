@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedBlackboardScriptInt
 
-Reads a signed integer from the script channel of the ped’s blackboard.
+Reads a signed integer from the script channel of the ped's blackboard.
 
 ```lua
 GetPedBlackboardScriptInt(ped: Ped, key: Hash): integer
@@ -21,7 +21,7 @@ GetPedBlackboardScriptInt(ped: Ped, key: Hash): integer
 
 ## Returns
 
-Signed integer from the script channel of the ped’s blackboard.
+Signed integer from the script channel of the ped's blackboard.
 
 ## Notes
 

@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPedConfigFlag
 
-Reads a configuration bit from either of the ped’s two flag banks. An invalid index returns false.
+Reads a configuration bit from either of the ped's two flag banks. An invalid index returns false.
 
 ```lua
 GetPedConfigFlag(ped: Ped, flagIndex: uint32): boolean

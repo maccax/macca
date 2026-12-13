@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14238
 
-Tests whether a vehicle component’s 16-bit slot differs from the unassigned value −1.
+Tests whether a vehicle component's 16-bit slot differs from the unassigned value -1.
 
 ```lua
 Unnamed_14238(vehicle: Vehicle): boolean

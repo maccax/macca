@@ -8,7 +8,7 @@ confidence: probable
 
 # SetPlayerDefenseTypeModifier
 
-Sets the player’s defense modifier for a damage category.
+Sets the player's defense modifier for a damage category.
 
 ```lua
 SetPlayerDefenseTypeModifier(player: uint32, defenseType: integer, multiplier: number): void

@@ -8,7 +8,7 @@ confidence: strong
 
 # EnableAmbientRoadPopulation
 
-Releases the calling game script’s ambient road population suppression.
+Releases the calling game script's ambient road population suppression.
 
 ```lua
 EnableAmbientRoadPopulation(): void

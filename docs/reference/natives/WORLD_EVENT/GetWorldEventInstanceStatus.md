@@ -8,7 +8,7 @@ confidence: probable
 
 # GetWorldEventInstanceStatus
 
-Reads a world-event instance’s status.
+Reads a world-event instance's status.
 
 ```lua
 GetWorldEventInstanceStatus(worldEvent: uint32): uint32

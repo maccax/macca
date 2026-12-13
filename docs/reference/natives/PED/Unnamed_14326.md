@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_14326
 
-Applies a mode to the ped’s current component. A value of −1 selects an additional reset path.
+Applies a mode to the ped's current component. A value of -1 selects an additional reset path.
 
 ```lua
 Unnamed_14326(ped: Ped, mode: integer): void

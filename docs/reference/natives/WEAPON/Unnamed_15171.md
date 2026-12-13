@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15171
 
-Tests an item against the ped’s weapon inventory. A missing item or inventory entry yields false.
+Tests an item against the ped's weapon inventory. A missing item or inventory entry yields false.
 
 ```lua
 Unnamed_15171(ped: Ped, itemData: pointer): boolean

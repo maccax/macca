@@ -8,7 +8,7 @@ confidence: strong
 
 # GetVehicleWaypointProgress
 
-Returns the vehicle’s progress index during waypoint playback.
+Returns the vehicle's progress index during waypoint playback.
 
 ```lua
 GetVehicleWaypointProgress(vehicle: Vehicle): integer
@@ -20,7 +20,7 @@ GetVehicleWaypointProgress(vehicle: Vehicle): integer
 
 ## Returns
 
-The vehicle’s progress index during waypoint playback.
+The vehicle's progress index during waypoint playback.
 
 ## Notes
 

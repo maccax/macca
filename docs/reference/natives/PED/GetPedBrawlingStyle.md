@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedBrawlingStyle
 
-Reads the ped’s brawling style identifier.
+Reads the ped's brawling style identifier.
 
 ```lua
 GetPedBrawlingStyle(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedBrawlingStyle(ped: Ped): integer
 
 ## Returns
 
-Ped’s brawling style identifier.
+Ped's brawling style identifier.
 
 ## Notes
 

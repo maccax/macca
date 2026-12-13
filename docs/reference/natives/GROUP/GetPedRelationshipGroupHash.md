@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedRelationshipGroupHash
 
-Returns the hash of the ped’s current relationship group.
+Returns the hash of the ped's current relationship group.
 
 ```lua
 GetPedRelationshipGroupHash(ped: Ped): integer
@@ -20,7 +20,7 @@ GetPedRelationshipGroupHash(ped: Ped): integer
 
 ## Returns
 
-The hash of the ped’s current relationship group.
+The hash of the ped's current relationship group.
 
 ## Notes
 

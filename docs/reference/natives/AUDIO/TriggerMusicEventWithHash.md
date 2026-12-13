@@ -8,7 +8,7 @@ confidence: strong
 
 # TriggerMusicEventWithHash
 
-Triggers the named music event and returns the audio system’s acknowledgement.
+Triggers the named music event and returns the audio system's acknowledgement.
 
 ```lua
 TriggerMusicEventWithHash(eventHash: Hash): boolean
@@ -20,7 +20,7 @@ TriggerMusicEventWithHash(eventHash: Hash): boolean
 
 ## Returns
 
-The music system’s boolean acknowledgement of the event request.
+The music system's boolean acknowledgement of the event request.
 
 ## Notes
 

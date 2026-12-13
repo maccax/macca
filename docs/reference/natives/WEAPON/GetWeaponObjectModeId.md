@@ -8,7 +8,7 @@ confidence: probable
 
 # GetWeaponObjectModeId
 
-Retrieves a 32-bit key from a weapon object’s component. Missing objects or components yield zero.
+Retrieves a 32-bit key from a weapon object's component. Missing objects or components yield zero.
 
 ```lua
 GetWeaponObjectModeId(weaponObject: Entity): uint32

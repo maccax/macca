@@ -7,4 +7,4 @@ confidence: strong
 
 # EVENT_ENTITY_WATER_STATUS_CHANGED
 
-Identifies a change in an entity’s water status.
+Identifies a change in an entity's water status.

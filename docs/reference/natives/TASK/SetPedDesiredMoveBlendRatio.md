@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedDesiredMoveBlendRatio
 
-Changes the ped’s desired movement blend ratio.
+Changes the ped's desired movement blend ratio.
 
 ```lua
 SetPedDesiredMoveBlendRatio(ped: Ped, moveBlendRatio: number): void

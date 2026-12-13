@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15180
 
-Tests the selected record in the vehicle component’s table. A missing vehicle yields false.
+Tests the selected record in the vehicle component's table. A missing vehicle yields false.
 
 ```lua
 Unnamed_15180(vehicle: Vehicle, selector: integer): boolean

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetEntityLoadCollisionFlag
 
-Changes the entity’s request for collision data.
+Changes the entity's request for collision data.
 
 ```lua
 SetEntityLoadCollisionFlag(entity: Entity, loadCollision: boolean): void

@@ -20,7 +20,7 @@ GetVolumeLockRequestStatus(lockRequest: integer): integer
 
 ## Returns
 
-The lock request’s status word, or zero when no status is resolved. Reading status 3 can acknowledge a pending flag.
+The lock request's status word, or zero when no status is resolved. Reading status 3 can acknowledge a pending flag.
 
 ## Notes
 

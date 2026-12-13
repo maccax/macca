@@ -8,7 +8,7 @@ confidence: strong
 
 # AddBoundsToAggregateVolume
 
-Adds a volume’s bounds to a composite volume.
+Adds a volume's bounds to a composite volume.
 
 ```lua
 AddBoundsToAggregateVolume(aggregate: integer, volume: integer): void

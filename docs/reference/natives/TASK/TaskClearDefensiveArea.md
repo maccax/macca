@@ -8,7 +8,7 @@ confidence: strong
 
 # TaskClearDefensiveArea
 
-Clears the ped’s assigned defensive area.
+Clears the ped's assigned defensive area.
 
 ```lua
 TaskClearDefensiveArea(ped: Ped): void

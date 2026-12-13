@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_15280
 
-Reads whether a tracked record’s status byte is clear. The on-screen visibility interpretation is unresolved.
+Reads whether a tracked record's status byte is clear. The on-screen visibility interpretation is unresolved.
 
 ```lua
 Unnamed_15280(trackingId: integer): boolean

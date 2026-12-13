@@ -8,7 +8,7 @@ confidence: strong
 
 # SetBlockingOfNonTemporaryEvents
 
-Controls whether ambient events can interrupt the ped’s assigned task.
+Controls whether ambient events can interrupt the ped's assigned task.
 
 ```lua
 SetBlockingOfNonTemporaryEvents(ped: Ped, enabled: boolean): void

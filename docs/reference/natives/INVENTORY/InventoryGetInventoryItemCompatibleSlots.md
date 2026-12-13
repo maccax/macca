@@ -8,7 +8,7 @@ confidence: probable
 
 # InventoryGetInventoryItemCompatibleSlots
 
-Lists the slots provided by the item’s catalogue category.
+Lists the slots provided by the item's catalogue category.
 
 ```lua
 InventoryGetInventoryItemCompatibleSlots(itemHash: Hash, outSlots: inout<SlotList>, reserved: integer = 0): boolean

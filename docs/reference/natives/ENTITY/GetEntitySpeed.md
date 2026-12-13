@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntitySpeed
 
-Returns the magnitude of the entity’s velocity in metres per second.
+Returns the magnitude of the entity's velocity in metres per second.
 
 ```lua
 GetEntitySpeed(entity: Entity): number
@@ -20,7 +20,7 @@ GetEntitySpeed(entity: Entity): number
 
 ## Returns
 
-The magnitude of the entity’s velocity in metres per second.
+The magnitude of the entity's velocity in metres per second.
 
 ## Notes
 

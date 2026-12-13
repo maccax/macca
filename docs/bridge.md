@@ -29,7 +29,7 @@ It never reads the memory of the game itself. It asks `macca-game.dll`, which co
 
 Three ways, from the simplest:
 
-1. **A function of the list**: `game::coords(e)`, `game::set_door(v, door, angle)`… All of them are in
+1. **A function of the list**: `game::coords(e)`, `game::set_door(v, door, angle)`... All of them are in
    [`contract.rs`](../crates/macca-game-api/src/contract.rs).
 2. **Any native, by its name**: no need to wait for us.
 
@@ -50,7 +50,7 @@ every call answers with nothing (`None`, 0, an empty list), so tests run without
 ## Trying it
 
 1. `cargo build --release -p macca-bridge` writes `target\release\macca_bridge.dll`.
-2. In Macca: Settings > My own bridge > Choose…, and pick that file. Macca takes it again for each session, even rebuilt. "Remove"
+2. In Macca: Settings > My own bridge > Choose..., and pick that file. Macca takes it again for each session, even rebuilt. "Remove"
    puts back the bridge of Macca.
 
 How Macca goes through your game launcher (not every launcher has been tested yet): [launcher](contracts/launcher.md).

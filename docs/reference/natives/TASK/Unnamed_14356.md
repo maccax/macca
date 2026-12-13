@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14356
 
-Tests whether a ped’s task of type 221 is in one of three consecutive substates, 10 to 12.
+Tests whether a ped's task of type 221 is in one of three consecutive substates, 10 to 12.
 
 ```lua
 Unnamed_14356(ped: Ped): boolean

@@ -8,7 +8,7 @@ confidence: strong
 
 # GetGroupFormation
 
-Reads the group’s formation identifier.
+Reads the group's formation identifier.
 
 ```lua
 GetGroupFormation(group: Group): integer
@@ -20,7 +20,7 @@ GetGroupFormation(group: Group): integer
 
 ## Returns
 
-Group’s formation identifier.
+Group's formation identifier.
 
 ## Notes
 

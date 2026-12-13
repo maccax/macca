@@ -8,7 +8,7 @@ confidence: probable
 
 # ByType
 
-Looks up a protagonist’s body-shape record by body type and writes whether it was found.
+Looks up a protagonist's body-shape record by body type and writes whether it was found.
 
 ```lua
 ByType(characterHash: Hash, bodyType: integer, foundOut: boolean output): body-shape record
@@ -17,7 +17,7 @@ ByType(characterHash: Hash, bodyType: integer, foundOut: boolean output): body-s
 ## Parameters
 
 - `characterHash` (Hash): Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
-- `bodyType` (integer): Body-shape type index. Known types use 0–16.
+- `bodyType` (integer): Body-shape type index. Known types use 0 to 16.
 - `foundOut` (boolean output): Writable success flag. True selects the real record, false accompanies the default record.
 
 ## Returns

@@ -8,7 +8,7 @@ confidence: verified
 
 # IsVehicleNodeIdValid
 
-Tests the node identifier’s low 16 bits. The value with all 16 bits set is invalid.
+Tests the node identifier's low 16 bits. The value with all 16 bits set is invalid.
 
 ```lua
 IsVehicleNodeIdValid(nodeId: integer): boolean
@@ -20,7 +20,7 @@ IsVehicleNodeIdValid(nodeId: integer): boolean
 
 ## Returns
 
-Tests the node identifier’s low 16 bits. The value with all 16 bits set is invalid.
+Tests the node identifier's low 16 bits. The value with all 16 bits set is invalid.
 
 ## Notes
 

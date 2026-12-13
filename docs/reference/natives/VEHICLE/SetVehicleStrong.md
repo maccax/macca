@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleStrong
 
-Changes the vehicle’s strengthened state.
+Changes the vehicle's strengthened state.
 
 ```lua
 SetVehicleStrong(vehicle: Vehicle, enabled: boolean): void

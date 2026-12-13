@@ -8,7 +8,7 @@ confidence: verified
 
 # SetPetrolLevelFraction
 
-Sets the fuel quantity as a fraction of tank capacity. Values outside 0–1 are ignored.
+Sets the fuel quantity as a fraction of tank capacity. Values outside 0 to 1 are ignored.
 
 ```lua
 SetPetrolLevelFraction(vehicle: Vehicle, fuelFraction: number): void

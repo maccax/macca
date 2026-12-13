@@ -8,7 +8,7 @@ confidence: strong
 
 # AddDispatchSpawnBlockingArea
 
-Creates a dispatch spawn exclusion from a volume. Failure can return −1.
+Creates a dispatch spawn exclusion from a volume. Failure can return -1.
 
 ```lua
 AddDispatchSpawnBlockingArea(volume: integer): integer
@@ -20,7 +20,7 @@ AddDispatchSpawnBlockingArea(volume: integer): integer
 
 ## Returns
 
-Exclusion slot 0–15, or −1 for an unresolved volume or a full slot table.
+Exclusion slot 0 to 15, or -1 for an unresolved volume or a full slot table.
 
 ## Notes
 

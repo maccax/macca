@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleLodMultiplier
 
-Changes the vehicle’s level-of-detail multiplier.
+Changes the vehicle's level-of-detail multiplier.
 
 ```lua
 SetVehicleLodMultiplier(vehicle: Vehicle, multiplier: number): void
