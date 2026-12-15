@@ -26,6 +26,9 @@ const PERIOD_S: u64 = 5;
 
 /// Par poste : le temps (ns), les natives et les lectures de mémoire depuis le dernier relevé.
 static SECTIONS: Mutex<Vec<(&'static str, u64, u64, u64)>> = Mutex::new(Vec::new());
+/// De même, pour l'image en cours ; et la pire depuis le dernier relevé.
+static FRAME: Mutex<Vec<(&'static str, u64, u64, u64)>> = Mutex::new(Vec::new());
+static WORST: Mutex<String> = Mutex::new(String::new());
 
 /// `MACCA_COST=1` : le relevé détaillé, par poste et par native.
 pub fn detailed() -> bool {
@@ -48,11 +51,23 @@ impl Drop for Section {
         let Some((name, start, calls, reads)) = self.0 else { return };
         let (calls_now, reads_now) = counts();
         let (ns, calls, reads) = (start.elapsed().as_nanos() as u64, calls_now.wrapping_sub(calls), reads_now.wrapping_sub(reads));
-        let mut all = SECTIONS.lock().unwrap_or_else(|e| e.into_inner());
-        match all.iter_mut().find(|s| s.0 == name) {
-            Some(s) => (s.1, s.2, s.3) = (s.1 + ns, s.2 + calls, s.3 + reads),
-            None => all.push((name, ns, calls, reads)),
+        for all in [&SECTIONS, &FRAME] {
+            let mut all = all.lock().unwrap_or_else(|e| e.into_inner());
+            match all.iter_mut().find(|s| s.0 == name) {
+                Some(s) => (s.1, s.2, s.3) = (s.1 + ns, s.2 + calls, s.3 + reads),
+                None => all.push((name, ns, calls, reads)),
+            }
         }
+    }
+}
+
+/// L'image finit : si c'est la pire, ce qui l'a faite.
+fn close_frame(worst: bool) {
+    let mut s = std::mem::take(&mut *FRAME.lock().unwrap_or_else(|e| e.into_inner()));
+    if worst {
+        s.sort_by_key(|s| std::cmp::Reverse(s.1));
+        let line: Vec<String> = s.iter().take(8).map(|(name, ns, calls, reads)| format!("{name} {} µs ({calls} natives, {reads} lectures)", ns / 1000)).collect();
+        *WORST.lock().unwrap_or_else(|e| e.into_inner()) = line.join(", ");
     }
 }
 
@@ -122,6 +137,9 @@ impl Meter {
     fn record(&self, us: u64, calls: u64) {
         let mut t = self.totals.lock().unwrap_or_else(|e| e.into_inner());
         let since = *t.since.get_or_insert_with(Instant::now);
+        if detailed() {
+            close_frame(us > t.max_us);
+        }
         t.frames += 1;
         t.total_us += us;
         t.max_us = t.max_us.max(us);
@@ -136,6 +154,7 @@ impl Meter {
             );
             if detailed() {
                 report_details(n);
+                tracing::info!(target: "macca_bridge", "la pire image ({} µs) : {}", t.max_us, std::mem::take(&mut *WORST.lock().unwrap_or_else(|e| e.into_inner())));
             }
             *t = Totals { since: Some(Instant::now()), ..Totals::default() };
         }
