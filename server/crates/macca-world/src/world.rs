@@ -8,7 +8,7 @@ use macca_sync::{
     BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, loose, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pieces, Pose, VehicleLook, VehiclePose, VehicleWear, BATCH_HEADER_SIZE,
     PED_SIZE, VEHICLE_SIZE, FastLane, angle_to_radians, heading_to_radians, write_batch, read_batch, CompactPed,
     COMPACT_PED_SIZE, CompactSpeed, READS_SCENE, VERSION, VERSION_COMPACT, same_state,
-    COMPACT_VEHICLE_SIZE, compact_vehicle_prefix, write_compact_vehicle,
+    COMPACT_VEHICLE_SIZE, READS_HEIR, compact_vehicle_prefix, write_compact_vehicle,
 };
 
 /// Rappel d'un personnage immobile, rapproché une seule fois à l'arrêt.
@@ -51,6 +51,8 @@ pub enum Command {
     Destroy { netid: NetId },
     /// Le créateur le retire. Le numéro ne revient au fil des scripts qu'une fois le véhicule vide.
     RetireVehicle { netid: NetId },
+    /// Il ne simule plus cette entité de sa population (`Despawn`) : elle passe au plus proche qui la voit, sinon elle part.
+    Bequeath { player: u32, netid: NetId },
     /// Ses entités le suivent sous un nouveau mandat, chacune avec un `Ownership`.
     Instance { player: u32, instance: u32 },
     /// Après une coupure : l'accueil et les `Create` de sa zone sont renvoyés, sans rejouer de vieille pose.
@@ -133,6 +135,7 @@ fn commander(c: &Command) -> Option<u32> {
     match *c {
         Command::Blast { player, .. }
         | Command::Glass { player, .. }
+        | Command::Bequeath { player, .. }
         | Command::Flight { player, .. }
         | Command::Loose { player, .. }
         | Command::Dropped { player, .. }
@@ -374,6 +377,8 @@ pub struct Record {
     refresh_us: u64,
     /// Début de la série continue de captures du véhicule dans ce mandat.
     trip_us: u64,
+    /// Née de la population d'un joueur (`Spawn`) : à son départ, elle passe au plus proche qui la voit.
+    population: bool,
 }
 
 /// Ce qu'un joueur voit.
@@ -719,6 +724,8 @@ pub struct World {
     /// Vérifier les liens après le dernier déplacement du groupe, avant les zones.
     check_vehicle_links: bool,
     pub(super) retired: Vec<NetId>,
+    /// Les entités de population passées à un autre joueur, pour le fil des scripts.
+    pub(super) handed: Vec<(NetId, u32)>,
     /// Essais : la voiture d'un joueur du miroir, par celle qu'elle copie.
     mirror_cars: HashMap<(u32, NetId), NetId>,
     mirror_next: u32,
@@ -895,6 +902,7 @@ impl World {
             seats_changed: false,
             check_vehicle_links: false,
             retired: Vec::new(),
+            handed: Vec::new(),
             mirror_cars: HashMap::new(),
             mirror_next: 0,
             grid: Grid::new(r.cell_m),
@@ -1046,10 +1054,15 @@ impl World {
                 self.players.insert(player, view);
             }
             Command::Departure { player } => {
+                let population: Vec<NetId> = self.by_owner.get(&player).into_iter().flatten()
+                    .filter_map(|&i| self.records[i as usize].as_ref()).filter(|f| f.population).map(|f| f.netid).collect();
                 if let Some(view) = self.players.remove(&player) {
                     self.seats_changed |= view.seat.is_some();
                     self.destroy(view.ped);
                     self.leave_scene(player, view.instance, h, out);
+                }
+                for netid in population {
+                    self.bequeath(netid, player, h, out);
                 }
                 self.hit_rate.remove(&player);
                 self.release_vehicles(player, h);
@@ -1059,6 +1072,7 @@ impl World {
                 self.create(netid, kind, model, owner, instance, pose, h)
             }
             Command::Destroy { netid } => self.destroy(netid),
+            Command::Bequeath { player, netid } => self.bequeath(netid, player, h, out),
             Command::RetireVehicle { netid } => {
                 // Un passager seul conserve le véhicule garé, sans l'ancien simulateur de la population.
                 if let Some(f) = self.record(netid).filter(|f| f.kind == KIND_VEHICLE && f.owner != 0)
@@ -1087,6 +1101,7 @@ impl World {
                 {
                     let id = self.mirror_id();
                     self.create(id, kind, model, robot, instance, Some(pose), h);
+                    self.mark_population(id);
                 }
                 // Chaque jeu peuple les mêmes places : la première entité posée là reste, celle des autres s'efface.
                 if reads >= READS_SCENE && let Some(by) = self.holder(player, instance, &pose) {
@@ -1095,6 +1110,7 @@ impl World {
                     return;
                 }
                 self.create(netid, kind, model, player, instance, Some(pose), h);
+                self.mark_population(netid);
                 out.push((player, EntityMessage::Spawned { token, netid, epoch: 1 }));
             }
             Command::NpcSeat { ped, vehicle, seat } => {
@@ -1932,6 +1948,38 @@ impl World {
 
     // Chaque argument est un champ de la fiche.
     #[allow(clippy::too_many_arguments)]
+    fn mark_population(&mut self, netid: NetId) {
+        if let Some(f) = self.records.get_mut(netid.index as usize).and_then(Option::as_mut).filter(|f| f.netid == netid) {
+            f.population = true;
+        }
+    }
+
+    /// Un passant ou un véhicule de la population de `from` qu'il ne simule plus : le joueur le plus proche qui le voit le reprend,
+    /// sous un nouveau mandat. Personne : il part (un véhicule occupé attend sa dernière sortie).
+    fn bequeath(&mut self, netid: NetId, from: u32, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let Some(f) = alive(&self.records, netid).filter(|f| f.owner == from && f.population) else { return };
+        let (kind, instance, at) = (f.kind, f.instance, f.pose.as_ref().map(Pose::position));
+        let heir = at.and_then(|at| {
+            self.players.iter()
+                .filter(|&(&p, v)| p != from && v.instance == instance && v.reads >= READS_HEIR && v.sees(netid))
+                .filter_map(|(&p, v)| Some((p, distance2(live_mirror(&self.mirrors, v.ped)?.position, at))))
+                .min_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(p, _)| p)
+        });
+        match heir {
+            Some(p) => {
+                let Some(epoch) = self.set_owner(netid, p, h) else { return };
+                out.push((p, EntityMessage::Ownership { netid, epoch, owner: p, effective_tick: h.tick as u32 }));
+                self.handed.push((netid, p));
+            }
+            None if kind == KIND_VEHICLE => self.apply(Command::RetireVehicle { netid }, h, out),
+            None => {
+                self.destroy(netid);
+                self.retired.push(netid);
+            }
+        }
+    }
+
     /// L'entité d'un autre, posée à la place de `pose`.
     fn holder(&self, player: u32, instance: u32, pose: &Pose) -> Option<NetId> {
         if !posed(pose) {
@@ -1977,6 +2025,7 @@ impl World {
             cell: None,
             refresh_us: h.us.saturating_add(STILL_REFRESH_US),
             trip_us: h.us,
+            population: false,
         };
         let mut mirror = Mirror { generation: netid.generation, instance, owner, kind, ..Mirror::default() };
         if let Some(mut p) = pose.filter(|p| p.kind() == kind) {

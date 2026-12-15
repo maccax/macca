@@ -70,6 +70,12 @@ struct Local {
     records: HashMap<u32, LocalRecord>,
 }
 
+/// Ce que le monde rend au fil des scripts : un numéro libre, ou une entité de population passée à un autre joueur.
+pub(crate) enum Ended {
+    Retired(NetId),
+    Handed(NetId, u32),
+}
+
 /// Le monde cède directement les messages d'un battement au fil des scripts.
 type Deliveries = Vec<(u32, EntityMessage)>;
 
@@ -78,7 +84,7 @@ struct Link {
     commands: Sender<Command>,
     sent: Cell<u64>,
     leaving: Receiver<Deliveries>,
-    retired: Receiver<NetId>,
+    retired: Receiver<Ended>,
     stop: Arc<AtomicBool>,
     worker: Option<JoinHandle<()>>,
 }
@@ -166,11 +172,22 @@ impl Handle {
 
     fn collect_retired(&self) {
         let Some(link) = &self.link else { return };
-        for id in link.retired.try_iter() {
+        for ended in link.retired.try_iter() {
             let mut l = self.local.borrow_mut();
-            if l.ids.free(id) {
-                l.records.remove(&id.index);
-                l.spawned.values_mut().for_each(|all| all.retain(|&n| n != id));
+            match ended {
+                Ended::Retired(id) => {
+                    if l.ids.free(id) {
+                        l.records.remove(&id.index);
+                        l.spawned.values_mut().for_each(|all| all.retain(|&n| n != id));
+                    }
+                }
+                Ended::Handed(id, heir) => {
+                    l.spawned.values_mut().for_each(|all| all.retain(|&n| n != id));
+                    l.spawned.entry(heir).or_default().push(id);
+                    if let Some(f) = l.records.get_mut(&id.index).filter(|f| f.netid == id) {
+                        f.owner = heir;
+                    }
+                }
             }
         }
     }
@@ -184,9 +201,9 @@ impl Handle {
             l.requested.remove(&player);
             l.ids.free(netid);
             l.records.remove(&netid.index);
-            let mut created = l.vehicles.remove(&player).unwrap_or_default();
-            created.extend(l.spawned.remove(&player).unwrap_or_default());
-            created
+            // Sa population passe au plus proche qui la voit : le monde le dit, ou rend leurs numéros.
+            l.spawned.remove(&player);
+            l.vehicles.remove(&player).unwrap_or_default()
         };
         for netid in created {
             self.retire(netid);
@@ -490,13 +507,15 @@ impl Handle {
 
     /// Il ne partage plus cette entité de sa population (`EntityMessage::Despawn`) : elle part chez les autres.
     pub fn despawn(&self, player: u32, netid: NetId) {
+        // Une entité tout juste reçue d'un joueur parti peut être rendue aussitôt.
+        self.collect_retired();
         {
             let mut l = self.local.borrow_mut();
             let Some(list) = l.spawned.get_mut(&player) else { return };
             let Some(i) = list.iter().position(|&n| n == netid) else { return };
             list.swap_remove(i);
         }
-        self.retire(netid);
+        self.command(Command::Bequeath { player, netid });
     }
 
     /// La place ou la tenue d'un personnage de sa population (`Seat`, `Look` avec son NetId) : redite aux autres.
@@ -638,7 +657,7 @@ fn run(
     lane: Arc<dyn FastLane>,
     time: ClockSource,
     commands: Receiver<Command>,
-    (leaving, retired): (Sender<Deliveries>, Sender<NetId>),
+    (leaving, retired): (Sender<Deliveries>, Sender<Ended>),
     snapshot: Arc<Mutex<Arc<Snapshot>>>,
     stop: Arc<AtomicBool>,
 ) {
@@ -680,8 +699,8 @@ fn run(
             }
         }
         world.tick(h, &*lane, &mut out);
-        for id in world.retired.drain(..) {
-            if retired.send(id).is_err() {
+        for ended in world.retired.drain(..).map(Ended::Retired).chain(world.handed.drain(..).map(|(id, heir)| Ended::Handed(id, heir))) {
+            if retired.send(ended).is_err() {
                 return;
             }
         }

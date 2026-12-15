@@ -91,7 +91,7 @@ fn the_datagram_kind_is_paid_for_an_empty_announcement_and_a_car() {
 #[test]
 fn a_vehicle_fits_the_exact_credit_of_each_generation() {
     let mut s = Scene::new(Settings::default());
-    for (player, reads) in [(1, READS), (2, READS - 1), (3, 0), (4, READS)] {
+    for (player, reads) in [(1, READS), (2, macca_sync::READS_SCENE - 1), (3, 0), (4, READS)] {
         s.reads.insert(player, reads);
         s.arrival(player, 0);
         s.place_at(player, [0.0; 3]);

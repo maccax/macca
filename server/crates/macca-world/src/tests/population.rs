@@ -246,3 +246,41 @@ fn one_entity_per_place_in_the_street() {
     s.take();
     assert!(ask(&mut s, 2, 6, sits(10.1)).is_ok());
 }
+
+/// La population d'un joueur qui part passe au plus proche qui la voit ; seul, elle part avec lui.
+#[test]
+fn the_nearest_witness_inherits_the_street_of_a_departing_player() {
+    for heirs in [true, false] {
+        let mut s = Scene::new(Settings::default());
+        for player in 1..=3 {
+            s.reads.insert(player, READS);
+            s.arrival(player, 0);
+        }
+        s.place_at(1, [0.0; 3]);
+        s.place_at(2, if heirs { [20.0, 0.0, 0.0] } else { [900.0, 0.0, 0.0] });
+        s.place_at(3, if heirs { [60.0, 0.0, 0.0] } else { [950.0, 0.0, 0.0] });
+        let person = s.ids.allocate().unwrap();
+        let car = s.ids.allocate().unwrap();
+        s.command(Command::Spawn { player: 1, token: 1, netid: person, kind: KIND_PED, model: 7, pose: ped_pose(person, 1, 0, s.tick, [10.0, 0.0, 0.0]) });
+        s.command(Command::Spawn { player: 1, token: 2, netid: car, kind: KIND_VEHICLE, model: 5, pose: vehicle([12.0, 0.0, 0.0]) });
+        s.tick_n(8);
+        s.take();
+        s.command(Command::Departure { player: 1 });
+        s.tick();
+        let got = s.take();
+        let owned: Vec<_> = got.iter().filter_map(|(p, m)| match *m {
+            EntityMessage::Ownership { netid, owner, .. } if owner == *p => Some((*p, netid)),
+            _ => None,
+        }).collect();
+        if heirs {
+            assert_eq!(owned, [(2, person), (2, car)], "le plus proche des deux témoins");
+            assert_eq!(s.m.record(person).map(|f| f.owner), Some(2));
+            assert_eq!(s.m.handed, [(person, 2), (car, 2)]);
+            assert!(s.m.retired.is_empty());
+        } else {
+            assert!(owned.is_empty());
+            assert!(s.m.record(person).is_none(), "personne ne la voit : elle part");
+            assert!(s.m.retired.contains(&person));
+        }
+    }
+}
