@@ -105,6 +105,79 @@ fn timers() {
 }
 
 #[test]
+fn clear_timeout_in_a_mission_burst_keeps_the_first_and_last_step() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        local pending = {}
+        Received, Cancelled, Applied = 0, 0, {}
+        RegisterNetEvent('convoy:step', function(n)
+            Received += 1
+            pending[n] = SetTimeout(0, function()
+                if n == 70 then
+                    for i = 71, 82 do
+                        if ClearTimeout(pending[i]) then Cancelled += 1 end
+                        assert(not ClearTimeout(pending[i]))
+                    end
+                end
+                table.insert(Applied, tostring(n))
+            end)
+        end)
+        "#,
+        "",
+    );
+    b.launch();
+    // Les quatorze étapes observées ensemble au siège 0 du convoi 541.
+    b.server_side::<()>("sp-a", "for n = 70, 83 do TriggerClientEvent('convoy:step', 1, n) end");
+    b.round();
+    assert_eq!(b.client_side::<(i64, i64)>("sp-a", "return Received, #Applied"), (14, 0));
+    b.round();
+    assert_eq!(b.client_side::<(i64, String)>("sp-a", "return Cancelled, table.concat(Applied, ',')"), (12, "70,83".into()));
+    assert!(b.lines().is_empty());
+}
+
+#[test]
+fn clear_timeout_before_a_due_thread_starts_preserves_order_and_wait() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        local first, nextThread
+        first = SetTimeout(0, function()
+            print('départ', ClearTimeout(first), Macca.ClearTimeout(nextThread))
+            SetTimeout(0, function() print('nouvelle') end)
+            Wait(0)
+            print('suite')
+        end)
+        nextThread = CreateThread(function() print('annulée') end)
+        SetTimeout(0, function() print('après', ClearTimeout(first), ClearTimeout(0)) end)
+        "#,
+        "",
+    );
+    b.simple("sp-b", "CreateThread(function() print('autre') end)", "");
+    b.launch_client_alone();
+    assert_eq!(b.lines(), ["[sp-a] départ\tfalse\ttrue", "[sp-a] après\tfalse\tfalse", "[sp-b] autre"]);
+    b.round();
+    assert_eq!(b.lines(), ["[sp-a] nouvelle", "[sp-a] suite"]);
+}
+
+#[test]
+fn clear_timeout_only_affects_its_resource_and_unstarted_work() {
+    let mut b = Bench::new();
+    b.simple("sp-a", "", "Timer = SetTimeout(50, function() print('déjà partie') Wait(10) print('fin') end)");
+    b.simple("sp-b", "", "SetTimeout(50, function() print('autre') end)");
+    b.launch();
+    let id = b.server_side::<i64>("sp-a", "return Timer");
+    assert!(!b.server_side::<bool>("sp-b", &format!("return ClearTimeout({id})")));
+    b.advance(50);
+    assert_eq!(b.lines(), ["[sp-a/server] déjà partie", "[sp-b/server] autre"]);
+    assert!(!b.server_side::<bool>("sp-a", "return Citizen.ClearTimeout(Timer)"));
+    b.advance(10);
+    assert_eq!(b.lines(), ["[sp-a/server] fin"]);
+}
+
+#[test]
 fn wait_outside_thread_and_bad_arguments() {
     let mut b = Bench::new();
     b.simple(

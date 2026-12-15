@@ -309,6 +309,31 @@ fn offset_decoding_guard_refusal() {
 }
 
 #[test]
+fn network_time_status_in_lua_follows_the_shared_clock() {
+    type Status = (i64, i64, i64, i64, bool, i64);
+    let code = "return GetNetworkTimeStatus()";
+    let mut b = Bench::new();
+    b.simple("sp-t", "local t = GetNetworkTimeStatus()", "local t = GetNetworkTimeStatus()");
+    b.launch();
+    b.rounds(10);
+    b.advance(50);
+    assert_eq!(b.server_side::<Status>("sp-t", code), (50, 0, 0, 0, true, 0));
+    assert_eq!(b.client_side::<Status>("sp-t", code), (50, 50, 0, 0, true, 0));
+    // Sans nouveau tour du serveur, le client atteint la limite de la première réponse.
+    b.clock.advance(std::time::Duration::from_millis(2_000));
+    assert_eq!(b.client_side::<Status>("sp-t", code), (2_000, 2_050, 0, 50, false, 50));
+    assert_eq!(b.client_side::<i64>("sp-t", "return GetNetworkTime()"), 2_000);
+    assert_eq!(b.server_side::<Status>("sp-t", code), (2_050, 0, 0, 0, true, 0));
+    b.rounds(3);
+    assert_eq!(b.client_side::<Status>("sp-t", code), (2_050, 0, 0, 0, true, 0));
+
+    let mut alone = Bench::new();
+    alone.simple("sp-s", "local t = GetNetworkTimeStatus()", "");
+    alone.launch_client_alone();
+    assert!(alone.client_side::<bool>("sp-s", "return select('#', GetNetworkTimeStatus()) == 1 and GetNetworkTimeStatus() == nil"));
+}
+
+#[test]
 fn distinct_clock_rounds_lua() {
     let mut b = Bench::new();
     b.simple("sp-t", "local t = GetServerTick()", "local t = GetNetworkTime()");

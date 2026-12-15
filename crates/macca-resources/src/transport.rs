@@ -78,8 +78,30 @@ pub type Wake = Arc<dyn Fn() + Send + Sync>;
 
 /// Un bout du transport, vu par le moteur d'un côté.
 pub trait Transport: Send {
+    /// Côté serveur, aller-retour estimé de la connexion courante, sans sonde supplémentaire.
+    fn player_rtt(&self, _player: u32) -> Option<Duration> {
+        None
+    }
+
+    /// Dernier battement de lot daté par le serveur, si la voie rapide le publie.
+    fn world_tick(&self) -> Option<u32> {
+        None
+    }
+
     /// Envoie un message. Ne doit jamais attendre.
     fn send(&mut self, target: Target, message: Message) -> Result<(), String>;
+
+    /// Les messages du monde d'un battement, dans leur ordre de remise aux scripts.
+    /// Les transports peuvent regrouper les mises en file. Chaque trame reste indépendante.
+    fn send_entities(&mut self, messages: Vec<(u32, Arc<[u8]>)>) -> Vec<(u32, String)> {
+        let mut errors = Vec::new();
+        for (player, payload) in messages {
+            if let Err(e) = self.send(Target::Player(player), Message::Entity { payload }) {
+                errors.push((player, e));
+            }
+        }
+        errors
+    }
 
     /// Le message suivant, s'il y en a un. Ne doit jamais attendre.
     fn receive(&mut self) -> Option<(Origin, Message)>;

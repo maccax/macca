@@ -98,6 +98,7 @@ pub(crate) struct Sequence {
 }
 
 pub(crate) struct ScriptThread {
+    /// Numéro de ClearTimeout. Zéro dès que le fil a commencé.
     number: u64,
     co: Thread,
     /// L'heure de reprise, en microsecondes de l'horloge.
@@ -146,8 +147,8 @@ pub(crate) struct Resource {
     tools: OnceCell<Tools>,
     /// Les fils qui attendent une heure, dans l'ordre où ils se sont mis en attente.
     threads: RefCell<Vec<ScriptThread>>,
-    /// Deux listes vides gardées d'un tick à l'autre, pour ne rien réserver à chaque tick.
-    buffers: RefCell<(Vec<ScriptThread>, Vec<ScriptThread>)>,
+    /// Listes réutilisées à chaque tick. Un fil dû reste annulable jusqu'à son tour.
+    buffers: RefCell<(Vec<Option<ScriptThread>>, Vec<ScriptThread>)>,
     wake_next: Cell<u64>,
     /// Les fils qui attendent un résultat, par jeton.
     parked: RefCell<HashMap<u64, ScriptThread>>,
@@ -320,6 +321,7 @@ pub(crate) struct Engine {
     /// Leurs numéros dans l'ordre, partagés par les envois à tous ; `None` : à refaire après une arrivée ou un départ.
     numbers: RefCell<Option<Arc<[u32]>>>,
     groups: RefCell<crate::world::Groups>,
+    positions_tick: Cell<Option<u64>>,
     /// Côté serveur, la synchronisation des entités, si le programme serveur l'a branchée.
     sync: RefCell<Option<Rc<dyn crate::sync::EntitySync>>>,
     /// Côté serveur : à qui donner le catalogue refait par `refresh` (le client du même processus).
@@ -469,6 +471,7 @@ impl Engine {
             players: RefCell::new(BTreeMap::new()),
             numbers: RefCell::new(None),
             groups: RefCell::new(crate::world::Groups::default()),
+            positions_tick: Cell::new(None),
             sync: RefCell::new(None),
             on_catalog: RefCell::new(None),
             startups: RefCell::new(Vec::new()),
@@ -504,16 +507,25 @@ impl Engine {
         }
         // Les messages d'entité suivent la file des scripts ; ceux d'un joueur parti, non.
         if let Some(s) = self.sync() {
-            for (player, payload) in s.messages() {
-                if self.players.borrow().contains_key(&player) {
-                    self.send(Target::Player(player), Message::Entity { payload });
-                }
+            let mut messages = s.messages();
+            if messages.is_empty() { return; }
+            {
+                let players = self.players.borrow();
+                messages.retain(|(player, _)| players.contains_key(player));
+            }
+            let errors = match &mut *self.transport.borrow_mut() {
+                Some(t) => t.send_entities(messages),
+                None => return,
+            };
+            for (player, error) in errors {
+                self.rare_alert(&format!("envoi:Player({player})"), || format!("message not sent: {error}"));
             }
         }
     }
 
     /// Branchée par le programme serveur.
     pub(crate) fn attach_sync(&self, s: Rc<dyn crate::sync::EntitySync>) {
+        self.positions_tick.set(None);
         self.sync.replace(Some(s));
     }
 
@@ -542,12 +554,26 @@ impl Engine {
         self.estimation.borrow_mut().as_mut()?.read(self.clock.micros()).map(|(us,sv,_)| (us,sv))
     }
 
+    fn network_time_status(&self) -> Option<crate::time::ClockStatus> {
+        if self.ticks.borrow().is_some() {
+            return Some(crate::time::ClockStatus {
+                now_ms: self.us_session() / 1000,
+                age_ms: 0,
+                rtt_ms: 0,
+                uncertainty_ms: 0,
+                live: true,
+                correction_ms: 0,
+            });
+        }
+        self.estimation.borrow_mut().as_mut()?.status(self.clock.micros())
+    }
+
     fn probe_if_of(&self) {
         let local = self.clock.micros();
         if local < self.probe_next.get() { return; }
         let probe = self.estimation.borrow_mut().as_mut().map(|e| e.probe(local));
         if let Some(s) = probe {
-            self.probe_next.set(local.saturating_add(500_000));
+            self.probe_next.set(local.saturating_add(crate::time::PROBE_INTERVAL_US));
             self.send(Target::Server, Message::Probe(s));
         }
     }
@@ -557,10 +583,8 @@ impl Engine {
         let local = self.clock.micros();
         let mut e = self.estimation.borrow_mut();
         let Some(e) = e.as_mut() else { return };
-        if let (Some((us, _, _)), Some(grid)) = (e.read(local), e.grid()) {
-            let offset = (i128::from(us) - i128::from(local)).clamp(i128::from(i64::MIN), i128::from(i64::MAX));
-            self.server_clock.publish(offset as i64, grid);
-        }
+        let tick = self.transport.borrow().as_ref().and_then(|t| t.world_tick());
+        e.publish(local, tick, &self.server_clock);
     }
 
     fn server(&self) -> bool {
@@ -715,16 +739,20 @@ impl Engine {
 
     /// Retire un fil qui attend son heure (`ClearTimeout`). Faux s'il est déjà parti ou fini.
     pub(crate) fn cancel_thread(&self, res: &Resource, number: u64) -> bool {
-        let mut threads = res.threads.borrow_mut();
-        match threads.iter().position(|f| f.number == number) {
-            Some(i) => {
-                let thread = threads.remove(i);
-                drop(threads);
-                drop(thread);
-                true
-            }
-            None => false,
+        if number == 0 {
+            return false;
         }
+        let waiting = {
+            let mut threads = res.threads.borrow_mut();
+            threads.iter().position(|f| f.number == number).map(|i| threads.remove(i))
+        };
+        // Laisser un trou dans le lot en cours pour ne décaler aucun autre
+        // départ. Comme pour la file ordinaire, lâcher le fil hors emprunt.
+        let removed = waiting.or_else(|| {
+            let mut buffers = res.buffers.borrow_mut();
+            buffers.0.iter_mut().find(|slot| slot.as_ref().is_some_and(|f| f.number == number))?.take()
+        });
+        removed.is_some()
     }
 
     /// Lance tout de suite `f` dans un fil neuf de `res`.
@@ -771,6 +799,8 @@ impl Engine {
 
     /// Range un fil qui vient de rendre la main : `Wait(ms)` l'endort, la marque d'attente le gare sous un jeton.
     fn store(&self, res: &Rc<Resource>, mut thread: ScriptThread, returned: MultiValue, now: u64) {
+        // Un Wait suspend la suite d'un fil déjà lancé, même dans ce tick.
+        thread.number = 0;
         let mut returned = returned.into_iter();
         let micros = match returned.next() {
             Some(v @ Value::LightUserData(_)) if v == api::wait_mark() => {
@@ -882,7 +912,7 @@ impl Engine {
                 let mut next = u64::MAX;
                 for thread in threads.drain(..) {
                     if thread.wake <= now && thread.not_before <= tick {
-                        due.push(thread);
+                        due.push(Some(thread));
                     } else {
                         next = next.min(thread.wake);
                         remaining.push(thread);
@@ -891,12 +921,16 @@ impl Engine {
                 std::mem::swap(&mut *threads, &mut remaining);
                 res.wake_next.set(next);
             }
-            for thread in due.drain(..) {
+            let count = due.len();
+            *res.buffers.borrow_mut() = (due, remaining);
+            for i in 0..count {
+                // Rendre l'emprunt avant Lua, qui peut annuler une autre échéance.
+                let Some(thread) = res.buffers.borrow_mut().0[i].take() else { continue };
                 let what = thread.what.clone();
                 let issue = self.resume(&res, thread, MultiValue::new());
                 self.conclude(&res, &what, issue);
             }
-            *res.buffers.borrow_mut() = (due, remaining);
+            res.buffers.borrow_mut().0.clear();
         }
         let next = self.active_resources.borrow().iter().map(|r| r.wake_next.get()).min().unwrap_or(u64::MAX);
         self.wake_next.set(next);
@@ -2416,7 +2450,37 @@ impl Engine {
     }
 
     pub(crate) fn checked_position(&self, id: u32, p: crate::world::Position) -> bool {
-        self.connection(id).is_some_and(|j| self.groups.borrow_mut().placer(j,p))
+        let Some(j) = self.connection(id) else { return false };
+        let mut groups = self.groups.borrow_mut();
+        if self.sync.borrow().is_some() && groups.instance(j) != Some(p.instance) {
+            return false;
+        }
+        groups.placer(j, p)
+    }
+
+    fn set_instance(&self, j: crate::world::Player, instance: u32) {
+        if self.groups.borrow().instance(j) == Some(instance) {
+            return;
+        }
+        self.groups.borrow_mut().enter(j, instance);
+        if let Some(s) = self.sync() {
+            s.set_instance(j.0, instance);
+        }
+    }
+
+    /// À la demande seulement. Un relevé de l'ancienne instance peut encore être le dernier
+    /// publié quand le script a déjà basculé le joueur. Il ne doit pas le ramener dans l'ancienne.
+    fn refresh_positions(&self) {
+        let Some(s) = self.sync() else { return };
+        let mut groups = self.groups.borrow_mut();
+        let tick = s.positions(self.positions_tick.get(), &mut |id, position| {
+            let Some(j) = self.connection(id) else { return };
+            match position {
+                Some(p) if groups.instance(j) == Some(p.instance) => { groups.placer(j, p); }
+                _ => groups.forget_position(j),
+            }
+        });
+        self.positions_tick.set(tick);
     }
 
     /// Les numéros des joueurs admis, dans l'ordre (une liste partagée : la copier ne coûte rien).

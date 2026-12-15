@@ -61,13 +61,17 @@ fn repo_examples() {
         assert!(m.notes.is_empty(), "{} : {:?}", m.name, m.notes);
     }
     assert!(crate::scriptings::Configuration::read(&catalog).notes.is_empty());
-    // Aucune native n'est appelée tant qu'on ne le demande pas, sauf par la ressource de base macca-world : l'heure et
-    // la météo du serveur, posées dès qu'elles arrivent (PauseClock, SetClockTime, SetWeatherTypeNow,
-    // SetWeatherTypeFrozen).
+    // Le monde commun applique l'heure et la météo. Depuis l'ajout de applyWanted,
+    // il lit aussi les trois valeurs du jeu avant toute commande de l'utilisateur.
     b.rounds(5);
-    let world = [12554u32, 12739, 13106, 13105];
+    let table = b.table();
+    let world = [
+        "PauseClock", "SetClockTime", "SetWeatherTypeNow", "SetWeatherTypeFrozen",
+        "GetMaxWantedLevel", "PlayerPedId", "GetPlayerWantedLevel",
+    ].map(|name| table.find(name).unwrap_or_else(|| panic!("{name} absent")).id);
     let calls = b.host.calls();
     assert!(calls.iter().all(|c| world.contains(&c.id)), "{:x?}", calls.iter().map(|c| c.id).collect::<Vec<_>>());
+    assert!(world.iter().all(|id| calls.iter().any(|c| c.id == *id)));
     let lines = b.lines();
     assert!(lines.iter().all(|l| l.starts_with("[macca-world")), "{lines:#?}");
 

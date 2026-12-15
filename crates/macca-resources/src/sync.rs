@@ -15,6 +15,28 @@ pub struct EntityState {
     pub owner: u32,
 }
 
+/// Une seule lecture du véhicule effectivement conduit, de son mandat et de l'heure de sa pose.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DriverSample {
+    pub vehicle: i64,
+    pub position: [f32; 3],
+    pub time_us: u64,
+    pub epoch: u32,
+    pub sequence: u32,
+    pub instance: u32,
+}
+
+/// Le personnage du joueur, à l'heure de sa dernière pose acceptée dans l'instance.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlayerSample {
+    pub position: [f32; 3],
+    pub time_us: u64,
+    pub epoch: u32,
+    pub sequence: u32,
+    pub instance: u32,
+    pub alive: bool,
+}
+
 pub trait EntitySync {
     /// Crée son personnage et rend l'accueil à n'envoyer qu'à lui ; `None` quand la synchronisation dort.
     fn arrival(&self, player: u32, instance: u32) -> Option<Arc<[u8]>>;
@@ -22,6 +44,19 @@ pub trait EntitySync {
     fn departure(&self, player: u32);
     /// Retour d'une coupure : les entités de sa zone lui seront renvoyées.
     fn resume(&self, _player: u32) {}
+    /// Changement demandé par les scripts du serveur pour le joueur et les entités qu'il simule.
+    fn set_instance(&self, _player: u32, _instance: u32) {}
+    fn driver_sample(&self, _player: u32) -> Option<DriverSample> {
+        None
+    }
+    fn player_sample(&self, _player: u32) -> Option<PlayerSample> {
+        None
+    }
+    /// Positions des personnages du dernier relevé publié. Une absence de pose ne vaut pas l'origine.
+    /// Le numéro rendu permet de ne parcourir le même relevé qu'une fois pour tous les envois de proximité.
+    fn positions(&self, _previous: Option<u64>, _visit: &mut dyn FnMut(u32, Option<crate::world::Position>)) -> Option<u64> {
+        None
+    }
     /// À envoyer maintenant : (joueur, charge), dans leur ordre.
     fn messages(&self) -> Vec<(u32, Arc<[u8]>)>;
     /// Le numéro du personnage de ce joueur.

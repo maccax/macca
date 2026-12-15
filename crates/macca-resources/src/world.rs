@@ -126,6 +126,10 @@ pub struct Groups {
     subscriptions: BTreeMap<Player, BTreeSet<(Instance, String)>>,
 }
 impl Groups {
+    pub(crate) fn instance(&self, j: Player) -> Option<Instance> {
+        self.instances.get(&j).copied()
+    }
+
     pub fn enter(&mut self, j: Player, instance: Instance) {
         if self.instances.get(&j) == Some(&instance) {
             return;
@@ -161,9 +165,7 @@ impl Groups {
     }
     pub fn leave(&mut self, j: Player) {
         self.instances.remove(&j);
-        if let Some(p) = self.positions.remove(&j) {
-            self.remove_cell(j, p.cell());
-        }
+        self.forget_position(j);
         for key in self.subscriptions.remove(&j).unwrap_or_default() {
             if let Some(s) = self.channels.get_mut(&key) {
                 s.remove(&j);
@@ -171,6 +173,11 @@ impl Groups {
                     self.channels.remove(&key);
                 }
             }
+        }
+    }
+    pub(crate) fn forget_position(&mut self, j: Player) {
+        if let Some(p) = self.positions.remove(&j) {
+            self.remove_cell(j, p.cell());
         }
     }
     pub fn subscribe(&mut self, j: Player, name: &str) -> bool {

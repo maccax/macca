@@ -93,7 +93,8 @@ with the file and the line. A file with an error does not prevent the next files
 - At each tick, a resource's due threads run in the order they started waiting, resources in start order. A thread
   created or put to wait during a tick does not run again in the same tick.
 - Durations are real time: `Wait(1000)` lasts one second even if the game is paused.
-- `ClearTimeout` cancels a timer until the moment it fires.
+- `ClearTimeout` can cancel a timer in the same resource until the callback starts, including
+  when an earlier callback cancels it in the same tick. Once started, the callback can resume after `Wait`.
 
 **The guard.** A script that never yields (a loop without `Wait`) is stopped after 5 seconds instead of freezing the
 game. The faulty thread, handler, command or export is dropped, and the console says "script stopped" with the file
@@ -159,9 +160,56 @@ resource, not a crash.
 |---|---|---|
 | `GetServerTick()` | both | the number of the server's last tick (60 per second by default: `set scripting_serverTickRate` in `config_sv.cfg`, from 30 to 120); on the client, the one received, extended with the clock; `nil` before the first answer |
 | `GetNetworkTime()` | both | the session's shared time, in milliseconds (on the client: estimated with the server, monotonic); `nil` before the first answer |
+| `GetNetworkTimeStatus()` | both | returns `nowMs, ageMs, rttMs, uncertaintyMs, live, correctionMs` from one clock reading, or a single `nil` on a client without a session or a valid first reply |
+| `GetPlayerRoutingBucket(player)` | server | the player's current instance, or `0` for an unknown player |
+| `SetPlayerRoutingBucket(player, instance)` | server | moves a connected player and the entities they simulate to the given instance (an integer from 0 through 4294967295) |
 | `TriggerClientEventNear(name, instance, x, y, z, radius, ...)` | server | the event, only to the players of the instance within `radius` meters of the point (a grid of 64 m cells, no Lua loop) |
 | `JoinPlayerChannel(player, channel)`, `LeavePlayerChannel(player, channel)` | server | adds or removes a player from a named channel (for example `'police'`) |
 | `TriggerClientEventInChannel(name, instance, channel, ...)` | server | the event, only to the players of the channel |
+
+`GetNetworkTimeStatus()` reads the same session clock as `GetNetworkTime()` without sending
+a probe. The server returns its current session time in milliseconds followed by
+`0, 0, 0, true, 0`. The client rounds durations and error estimates up to whole milliseconds.
+
+| Result | Meaning on the client |
+| --- | --- |
+| `nowMs` | Estimated session time rounded down to milliseconds. It stays available when the estimate stops advancing. |
+| `ageMs` | Time since the last accepted clock reply reached this client. |
+| `rttMs` | Round trip of that same probe, excluding the time spent processing it on the server. A delayed reply can have a small age and a large round trip. |
+| `uncertaintyMs` | Maximum distance from the returned `nowMs` to either end of the time range compatible with the latest probes. This includes rounding, gradual clock correction and time lost during a freeze. |
+| `live` | True while the local clock remains strictly before the extrapolation limit. Recent world updates can extend that limit without refreshing the probe. |
+| `correctionMs` | Absolute difference between the clock before millisecond truncation and its current target. Includes any time lost during a freeze. A small value means the clock has nearly reached its estimate. It cannot detect a biased estimate. |
+
+The range assumes that the two clocks run at the same rate and each direction takes
+nonnegative time. It uses up to eight compatible replies from the eight seconds ending
+at the latest reply. Persistent asymmetry can bias the estimate. A live clock can still
+have substantial uncertainty.
+
+For a shared start, have the server send the same future session time to each participant.
+Check clock freshness and uncertainty against the activity's timing requirements before
+using that time on the client. Recheck after a connection outage and let the server decide
+what to do if the start has already passed. The server should validate results using its
+own records.
+
+Players start in instance 0. The server script can read a new assignment immediately. Entity visibility
+follows on the world thread. A change removes the player's previous channel memberships. Assign the team
+before subscribing it to a mission channel. Assigning the same instance again keeps those subscriptions.
+The setter raises an error for a disconnected player or an invalid instance.
+
+```lua
+-- Server resource. The server chooses the participants and the instance.
+local function startMission(players, instance)
+    for _, id in ipairs(players) do
+        SetPlayerRoutingBucket(id, instance)
+        JoinPlayerChannel(id, 'team')
+    end
+    TriggerClientEventInChannel('mission:ready', instance, 'team', instance)
+end
+```
+
+Nearby events use the last accepted character positions published for that instance. A player without
+a position in the current instance receives no nearby events. Direct sends, broadcasts to `-1` and
+`GlobalState` keep their existing scope. Only a server resource should decide who joins a mission.
 
 An event sent to several players is **encoded once** and shared. A player only decodes it if one of their resources
 declared it (`RegisterNetEvent`) and listens to it. `Wait` keeps its meaning: it counts client ticks (frames), not
@@ -363,7 +411,8 @@ the outside: `nil`, and the log says so). 64 MiB at most per file.
 | `GetNumPlayerIndices()`, `GetPlayerFromIndex(i)` | server | the older way |
 | `GetPlayerName(player)` | both | their name (on the client: the local player only) |
 | `GetNumPlayerIdentifiers`, `GetPlayerIdentifier(player, i)`, `GetPlayerIdentifiers(player)`, `GetPlayerIdentifierByType(player, kind)` | server | their address, `ip:<address>`, given by the connection |
-| `GetPlayerEndpoint(player)`, `GetPlayerPing(player)` | server | still `127.0.0.1` and `0` |
+| `GetPlayerEndpoint(player)` | server | still `127.0.0.1` |
+| `GetPlayerPing(player)` | server | Current QUIC round-trip estimate in milliseconds, rounded up to at least 1. Returns 0 for unknown players, local sessions and sessions waiting to resume. Reading it sends no probe. |
 | `DoesPlayerExist(player)` | server | |
 | `IsPlayerAceAllowed(player, right)` | server | whether the rights list allows `right` to the player, with no deny; `command.<name>` of an open command: yes, unless denied. An absent player: `false` |
 | `IsPrincipalAceAllowed(principal, right)` | server | whether the rights list allows `right` to this principal (and those it inherits from), with no deny |
@@ -379,10 +428,23 @@ A player number can be written as a number or a string (`GetPlayerName('1')`).
 | Function | Side | What it does |
 |---|---|---|
 | `GetPlayerPed(player)` | server | the number of the player's character, from `playerJoining` on; `0` if unknown |
+| `GetPlayerPoseSample(player)` | server | character position (`vector3`), capture time in session microseconds, ownership epoch, pose sequence and an alive flag, all from one world snapshot |
+| `GetPlayerDriverSample(player)` | server | the driven vehicle's entity number, position (`vector3`), capture time in session microseconds, ownership epoch and pose sequence, all from one world snapshot |
 | `DoesEntityExist(entity)` | server | whether the server knows this entity |
 | `GetEntityCoords(entity)` | server | its last accepted position (`vector3`), from the synchronization |
 | `GetEntityHeading(entity)` | server | its last accepted heading, in degrees |
 | `NetworkGetEntityOwner(entity)` | server | the player who simulates it; `-1` for none |
+
+`GetPlayerDriverSample` returns `nil` for passengers, unknown players and pending changes of seat or
+instance. After a transfer, the world waits for a pose from the current driver. A repeated query may
+return the same sample. Treat the capture time as an estimate of the shared clock. Check the sequence,
+elapsed time and distance between samples before interpolating a crossing. Start a new segment if the
+vehicle or ownership epoch changes.
+
+`GetPlayerPoseSample` reads the character even while driving. It returns `nil` until the server has
+accepted a pose in the current instance and epoch. A stopped player may have an old sample.
+Compare its time with `GetNetworkTime() * 1000` and choose a maximum age for your activity.
+The alive flag follows the reported gait.
 
 ### json and msgpack
 
@@ -495,6 +557,22 @@ A resource keeps values from one session to the next, its own and per side (clie
 `GetResourceKvpString` on an integer returns `nil`. Storage: on the player's PC, per server,
 `%LOCALAPPDATA%\macca\servers\<server key>\kvp\client\<resource>.json`; on the server,
 `data\kvp\server\<resource>.json`.
+
+Writes run in the background. `FlushResourceKvp()` waits for pending changes, retries a failed write
+and raises an error if it fails. On the server, `GetResourceKvpStatus()` reads the whole resource's
+storage status without waiting for the writer. The first access loads the file.
+
+| Status | Meaning |
+|---|---|
+| `saved` | All changes are saved, or the resource has no values yet. |
+| `pending` | A change or retry is queued or being written. |
+| `failed` | A write failed. Setting the same value again requests a retry. |
+| `unreadable` | The file could not be read in full. Check it before changing any value. |
+| `memory` | This host has no storage folder. Values last for this session only. |
+
+Reading a damaged file leaves it in place. On an explicit change, Macca first saves a copy with
+an `.illisible-…` suffix. If that copy fails, the change fails. A successful write covers one resource's
+file. It cannot commit an external payment or a change to another resource in the same operation.
 
 ### Promises
 

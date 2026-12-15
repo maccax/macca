@@ -32,8 +32,13 @@ struct Table {
     written: u64,
     /// Un ordre d'écriture de cette table est en route vers l'écrivain.
     in_flight: bool,
+    /// La copie est en cours d'écriture, y compris lors d'une nouvelle tentative.
+    writing: bool,
     /// La dernière écriture a échoué : pourquoi.
     failure: Option<String>,
+    /// Une lecture incomplète ne doit jamais passer pour une partie neuve après redémarrage.
+    unreadable: bool,
+    preserved: bool,
 }
 
 impl Table {
@@ -80,46 +85,50 @@ fn file(folder: &Path, resource: &str) -> PathBuf {
     folder.join(format!("{name}.json"))
 }
 
-/// Met de côté un fichier illisible (écriture coupée, disque plein, abîmé à la main) sous un autre nom, avant qu'il ne
-/// soit remplacé : rien de ce qu'il gardait ne se perd sans un mot.
-fn put_side(path: &Path, why: &str) {
-    let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+/// Une simple consultation ne déplace pas le fichier. Une ressource qui choisit de réécrire
+/// malgré l'erreur doit conserver l'original, même si le remplacement échoue ensuite.
+fn preserve(path: &Path) -> Result<(), String> {
+    let mut original = match std::fs::File::open(path) {
+        Ok(f) => f,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) => return Err(format!("{}: {e}", path.display())),
+    };
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
     let mut side = path.as_os_str().to_owned();
-    side.push(format!(".illisible-{seconds}"));
+    side.push(format!(".illisible-{stamp}"));
     let side = PathBuf::from(side);
-    match std::fs::rename(path, &side) {
-        Ok(()) => tracing::warn!("kvp : {} illisible ({why}) : mis de côté sous {}", path.display(), side.display()),
-        Err(e) => tracing::warn!("kvp : {} illisible ({why}), pas mis de côté : {e}", path.display()),
-    }
+    std::fs::File::create_new(&side).and_then(|mut copy| {
+        std::io::copy(&mut original, &mut copy)?;
+        copy.sync_all()
+    }).map_err(|e| format!("{}: {e}", side.display()))?;
+    tracing::warn!("kvp : original de {} conservé sous {}", path.display(), side.display());
+    Ok(())
 }
 
-fn read_file(path: &Path) -> BTreeMap<String, KvpValue> {
+fn read_file(path: &Path) -> Table {
+    let invalid = |why: &str| {
+        tracing::warn!("kvp : {} illisible ({why})", path.display());
+        Table { unreadable: true, ..Table::default() }
+    };
     let bytes = match std::fs::read(path) {
         Ok(o) => o,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return BTreeMap::new(),
-        Err(e) => {
-            put_side(path, &e.to_string());
-            return BTreeMap::new();
-        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Table::default(),
+        Err(e) => return invalid(&e.to_string()),
     };
     let pairs = match decode(&bytes) {
         Ok(ScriptValue::Table(pairs)) => pairs,
         // Un fichier vide de clés s'écrit `[]` : une liste vide.
-        Ok(ScriptValue::List(l)) if l.is_empty() => return BTreeMap::new(),
-        Ok(_) => {
-            put_side(path, "not a JSON object");
-            return BTreeMap::new();
-        }
-        Err(e) => {
-            put_side(path, &e);
-            return BTreeMap::new();
-        }
+        Ok(ScriptValue::List(l)) if l.is_empty() => return Table::default(),
+        Ok(_) => return invalid("not a JSON object"),
+        Err(e) => return invalid(&e),
     };
-    pairs
+    let count = pairs.len();
+    let keys: BTreeMap<_, _> = pairs
         .into_iter()
         .filter_map(|(key, v)| {
             let key = key.as_text()?.to_owned();
             let ScriptValue::List(l) = v else { return None };
+            if l.len() != 2 { return None; }
             let value = match (l.first().and_then(ScriptValue::as_text), l.get(1)) {
                 (Some("s"), Some(v)) => KvpValue::Text(v.as_text()?.to_owned()),
                 (Some("i"), Some(v)) => KvpValue::Integer(v.as_integer()?),
@@ -128,7 +137,11 @@ fn read_file(path: &Path) -> BTreeMap<String, KvpValue> {
             };
             Some((key, value))
         })
-        .collect()
+        .collect();
+    if keys.len() != count {
+        return Table { keys, ..invalid("invalid or duplicate key") };
+    }
+    Table { keys, ..Table::default() }
 }
 
 /// Le texte du fichier d'une table.
@@ -171,13 +184,16 @@ fn write_table(folder: &Path, resource: &str, table: &Shared) -> Result<(), Stri
         if !t.to_write() {
             return Ok(());
         }
+        t.writing = true;
         (t.keys.clone(), t.version)
     };
     let r = text_of(&keys).and_then(|text| write_file(folder, resource, &text));
     let mut t = lock(table);
+    t.writing = false;
     match &r {
         Ok(()) => {
             t.written = t.written.max(version);
+            t.unreadable = false;
             t.failure = None;
         }
         Err(e) => {
@@ -251,11 +267,11 @@ impl Kvp {
         if let Some(t) = self.tables.borrow().get(resource) {
             return t.clone();
         }
-        let keys = match &self.folder {
+        let table = match &self.folder {
             Some(d) => read_file(&file(d, resource)),
-            None => BTreeMap::new(),
+            None => Table::default(),
         };
-        let t = Arc::new(Mutex::new(Table { keys, ..Table::default() }));
+        let t = Arc::new(Mutex::new(table));
         self.tables.borrow_mut().insert(resource.to_owned(), t.clone());
         t
     }
@@ -318,6 +334,17 @@ impl Kvp {
         wait.recv().unwrap_or_else(|_| Err("kvp: the writer thread has stopped".to_owned()))
     }
 
+    /// Consultation sans attendre l'écrivain. La première lecture de la ressource charge sa table.
+    pub(crate) fn status(&self, resource: &str) -> &'static str {
+        if self.folder.is_none() { return "memory"; }
+        let table = self.table(resource);
+        let t = lock(&table);
+        if t.unreadable { "unreadable" }
+        else if t.failure.is_some() && !t.in_flight && !t.writing { "failed" }
+        else if t.version != t.written { "pending" }
+        else { "saved" }
+    }
+
     /// `FlushResourceKvp` : attend que le fichier de la ressource soit à jour sur le disque (réessaie une écriture
     /// restée en échec) ; rend l'échec.
     pub fn clear(&self, resource: &str) -> Result<(), String> {
@@ -334,6 +361,14 @@ impl Kvp {
         self.wait(tables)
     }
 
+    fn before_change(&self, resource: &str, t: &mut Table) -> Result<(), String> {
+        if t.unreadable && !t.preserved && let Some(folder) = &self.folder {
+            preserve(&file(folder, resource))?;
+            t.preserved = true;
+        }
+        Ok(())
+    }
+
     pub fn place(&self, resource: &str, key: &str, value: KvpValue) -> Result<(), String> {
         let table = self.table(resource);
         let change = {
@@ -341,6 +376,7 @@ impl Kvp {
             if t.keys.get(key) == Some(&value) {
                 false
             } else {
+                self.before_change(resource, &mut t)?;
                 t.keys.insert(key.to_owned(), value);
                 true
             }
@@ -355,7 +391,12 @@ impl Kvp {
 
     pub fn erase(&self, resource: &str, key: &str) -> Result<(), String> {
         let table = self.table(resource);
-        let change = lock(&table).keys.remove(key).is_some();
+        let mut t = lock(&table);
+        if t.keys.contains_key(key) {
+            self.before_change(resource, &mut t)?;
+        }
+        let change = t.keys.remove(key).is_some();
+        drop(t);
         self.note(resource, &table, change);
         Ok(())
     }
@@ -419,6 +460,50 @@ mod tests {
         fn in_failure(&self, resource: &str) -> bool {
             self.tables.borrow().get(resource).is_some_and(|t| lock(t).failure.is_some())
         }
+    }
+
+    #[test]
+    fn inspecting_a_damaged_mission_twice_never_makes_it_look_new() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join("mission.json");
+        for damaged in [b"{".as_slice(), br#"{"credit":["i",1],"progression":["s"]}"#, br#"{"credit":["i",1,0]}"#] {
+            std::fs::write(&path, damaged).unwrap();
+            for _ in 0..2 {
+                let kvp = Kvp::new(Some(d.path().to_path_buf()));
+                assert_eq!(kvp.status("mission"), "unreadable");
+                assert_eq!(kvp.status("independante"), "saved");
+                assert_eq!(std::fs::read(&path).unwrap(), damaged);
+            }
+        }
+        // Un script qui choisit explicitement d'écrire conserve le fichier précédent.
+        let before = std::fs::read(&path).unwrap();
+        let kvp = Kvp::new(Some(d.path().to_path_buf()));
+        kvp.place("mission", "credit", KvpValue::Integer(2)).unwrap();
+        kvp.clear("mission").unwrap();
+        let backup = std::fs::read_dir(d.path()).unwrap().flatten()
+            .find(|p| p.file_name().to_string_lossy().starts_with("mission.json.illisible-")).unwrap();
+        assert_eq!(std::fs::read(backup.path()).unwrap(), before);
+        assert_eq!(kvp.status("mission"), "saved");
+        assert_eq!(Kvp::new(Some(d.path().to_path_buf())).read("mission", "credit"), Some(KvpValue::Integer(2)));
+    }
+
+    #[test]
+    fn a_failed_save_and_a_memory_only_table_are_never_reported_as_saved() {
+        assert_eq!(Kvp::new(None).status("essai"), "memory");
+        let d = tempfile::tempdir().unwrap();
+        let kvp = Kvp::new(Some(d.path().to_path_buf()));
+        let blocked = d.path().join("essai.json.neuf");
+        std::fs::create_dir(&blocked).unwrap();
+        kvp.place("essai", "point", KvpValue::Integer(1)).unwrap();
+        assert!(matches!(kvp.status("essai"), "pending" | "failed"));
+        assert!(kvp.clear("essai").is_err());
+        assert_eq!(kvp.status("essai"), "failed");
+        std::fs::remove_dir(blocked).unwrap();
+        kvp.place("essai", "point", KvpValue::Integer(1)).unwrap();
+        assert!(matches!(kvp.status("essai"), "pending" | "saved"));
+        kvp.clear("essai").unwrap();
+        assert_eq!(kvp.status("essai"), "saved");
+        assert_eq!(Kvp::new(Some(d.path().to_path_buf())).read("essai", "point"), Some(KvpValue::Integer(1)));
     }
 
     #[test]

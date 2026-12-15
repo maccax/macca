@@ -433,6 +433,7 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
                         _ => Err(format!("argument {}: a finite number is expected",i+1)),
                     };
                     let point = crate::world::Position { instance, xyz:[float(2)?,float(3)?,float(4)?] };
+                    m.refresh_positions();
                     (m.groups.borrow().near(point,float(5)?)?,6)
                 };
                 let ids: Vec<_> = members.iter().map(|j|j.0).collect();
@@ -1294,7 +1295,18 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
             }])
         })?,
     )?;
-    p.set("GetPlayerPing", links.report(lua, |_, _, _, _| Ok(vec![Value::Integer(0)]))?)?;
+    p.set(
+        "GetPlayerPing",
+        links.report(lua, |_, m, _, a| {
+            let trip = player_number(&a).and_then(|id| {
+                m.connection(id)?;
+                m.transport.borrow().as_ref()?.player_rtt(id)
+            });
+            // Conserver zéro pour le solo, les inconnus et les sessions en reprise.
+            let ms = trip.map_or(0, |d| d.as_nanos().div_ceil(1_000_000).clamp(1, i64::MAX as u128) as i64);
+            Ok(vec![Value::Integer(ms)])
+        })?,
+    )?;
     p.set(
         "DoesPlayerExist",
         links.report(lua, |_, m, _, a| Ok(vec![Value::Boolean(player_of(m, &a).is_some())]))?,
@@ -1337,6 +1349,71 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
                 m.kick(n, &reason);
             }
             Ok(Vec::new())
+        })?,
+    )?;
+
+    // Une mission peut attendre la sauvegarde sans bloquer les autres scripts sur un accès disque.
+    p.set(
+        "GetResourceKvpStatus",
+        links.report(lua, |lua, m, r, _| Ok(vec![string(lua, m.kvp.status(&r.name))?]))?,
+    )?;
+
+    // L'instance appartient à la connexion. La lecture reflète la demande du script dès son retour.
+    p.set(
+        "GetPlayerRoutingBucket",
+        links.report(lua, |_, m, _, a| {
+            let instance = player_number(&a).and_then(|id| m.connection(id)).and_then(|j| m.groups.borrow().instance(j));
+            Ok(vec![Value::Integer(i64::from(instance.unwrap_or(0)))])
+        })?,
+    )?;
+    p.set(
+        "SetPlayerRoutingBucket",
+        links.report(lua, |_, m, _, a| {
+            let id = u32::try_from(integer(&a, 0, "player")?).map_err(|_| "player ID out of range")?;
+            let instance = u32::try_from(integer(&a, 1, "instance")?).map_err(|_| "instance out of range")?;
+            let j = m.connection(id).ok_or("player not connected")?;
+            m.set_instance(j, instance);
+            Ok(Vec::new())
+        })?,
+    )?;
+
+    // Une étape de mission vérifie la position, l'âge et l'état du même relevé.
+    p.set(
+        "GetPlayerPoseSample",
+        links.report(lua, |_, m, _, a| {
+            let sample = player_number(&a).and_then(|id| {
+                let instance = m.groups.borrow().instance(m.connection(id)?)?;
+                m.sync()?.player_sample(id).filter(|s| s.instance == instance)
+            });
+            let Some(s) = sample else { return Ok(vec![Value::Nil]) };
+            let [x, y, z] = s.position;
+            Ok(vec![
+                Value::Vector(mlua::Vector::new(x, y, z)),
+                Value::Integer(s.time_us as i64),
+                Value::Integer(i64::from(s.epoch)),
+                Value::Integer(i64::from(s.sequence)),
+                Value::Boolean(s.alive),
+            ])
+        })?,
+    )?;
+
+    // Pour les lignes de course, conserver l'heure de capture de la position et son mandat.
+    p.set(
+        "GetPlayerDriverSample",
+        links.report(lua, |_, m, _, a| {
+            let sample = player_number(&a).and_then(|id| {
+                let instance = m.groups.borrow().instance(m.connection(id)?)?;
+                m.sync()?.driver_sample(id).filter(|s| s.instance == instance)
+            });
+            let Some(s) = sample else { return Ok(vec![Value::Nil]) };
+            let [x, y, z] = s.position;
+            Ok(vec![
+                Value::Integer(s.vehicle),
+                Value::Vector(mlua::Vector::new(x, y, z)),
+                Value::Integer(s.time_us as i64),
+                Value::Integer(i64::from(s.epoch)),
+                Value::Integer(i64::from(s.sequence)),
+            ])
         })?,
     )?;
 
@@ -1412,6 +1489,19 @@ fn direct(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>) -> 
     )?;
     d.set("GetNetworkTime", links.direct(lua, |_, m, _, ()| {
         Ok(m.network_time().map(|(us,_)| (us / 1000) as i64))
+    })?)?;
+    d.set("GetNetworkTimeStatus", links.direct(lua, |_, m, _, ()| {
+        let Some(s) = m.network_time_status() else {
+            return Ok(MultiValue::from_vec(vec![Value::Nil]));
+        };
+        Ok(MultiValue::from_vec(vec![
+            Value::Integer(s.now_ms as i64),
+            Value::Integer(s.age_ms as i64),
+            Value::Integer(s.rtt_ms as i64),
+            Value::Integer(s.uncertainty_ms as i64),
+            Value::Boolean(s.live),
+            Value::Integer(s.correction_ms as i64),
+        ]))
     })?)?;
     d.set("GetServerTick", links.direct(lua, |_, m, _, ()| {
         Ok(m.network_time().map(|(_,sv)| sv as i64))

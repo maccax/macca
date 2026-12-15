@@ -49,6 +49,23 @@ fn values_kept_remain_at_their_resource() {
     assert!(lines.contains(&"[sp-b] nil".to_owned()), "chaque ressource a ses valeurs : {lines:?}");
 }
 
+#[test]
+fn server_can_observe_its_own_background_save() {
+    let mut b = Bench::new();
+    b.settings.kvp = Some(b.root().join("kvp"));
+    b.simple("mission", "", "N = 0");
+    b.launch();
+    assert!(b.client_side::<bool>("mission", "return GetResourceKvpStatus == nil"));
+    b.server_side::<()>("mission", r#"
+        assert(GetResourceKvpStatus() == "saved")
+        SetResourceKvpInt("credit", 1)
+        local etat = GetResourceKvpStatus()
+        assert(etat == "pending" or etat == "saved")
+        FlushResourceKvp()
+        assert(GetResourceKvpStatus() == "saved")
+    "#);
+}
+
 /// Une demande de modèle rend la main aussitôt ; le modèle se charge aux passages suivants.
 #[test]
 fn model_loaded_resource() {
