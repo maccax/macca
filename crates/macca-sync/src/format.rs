@@ -3,7 +3,9 @@
 /// Premier octet d'un lot et d'un message d'entité.
 pub const VERSION: u8 = 1;
 /// Capacités annoncées dans l'octet 2 des lots. Zéro pour les premiers clients qui ne lisent que la version 1.
-pub const READS: u8 = READS_PHONE_PALM;
+pub const READS: u8 = READS_TAKEN;
+/// Comprend qu'une place de la rue est déjà tenue par l'entité d'un autre joueur.
+pub const READS_TAKEN: u8 = 15;
 /// Reconnaît le téléphone attaché directement à la paume synchronisée.
 pub const READS_PHONE_PALM: u8 = 14;
 /// Les véhicules dont les identifiants tiennent au complet dans le préfixe court.
@@ -443,6 +445,9 @@ pub enum EntityMessage {
     Spawn { token: u32, kind: u8, model: u64, pose: Pose },
     /// Serveur → joueur : l'entité de son `Spawn` a ce NetId, sous ce mandat ; ses poses partent dans une case locale.
     Spawned { token: u32, netid: NetId, epoch: u32 },
+    /// Serveur → joueur : la place de son `Spawn` (une voiture garée, quelqu'un d'assis) est déjà tenue par `by`, d'un autre joueur. La sienne
+    /// s'efface devant la copie.
+    Taken { token: u32, by: NetId },
     /// Joueur → serveur : il ne partage plus cette entité (sortie de sa population, ou loin des autres joueurs).
     Despawn { netid: NetId },
     /// Le point que vise un personnage (le rayon de sa caméra), pendant sa visée et ses tirs : joueur → serveur (`ped`
@@ -822,6 +827,7 @@ const PARKED: u8 = 40;
 const HIT_AT: u8 = 41;
 const HELD_AT: u8 = 42;
 const PHONE_AT: u8 = 43;
+const TAKEN: u8 = 44;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
@@ -935,6 +941,11 @@ impl EntityMessage {
                 s.extend_from_slice(&token.to_le_bytes());
                 write_netid(&mut s, *netid);
                 s.extend_from_slice(&epoch.to_le_bytes());
+            }
+            EntityMessage::Taken { token, by } => {
+                s.push(TAKEN);
+                s.extend_from_slice(&token.to_le_bytes());
+                write_netid(&mut s, *by);
             }
             EntityMessage::Despawn { netid } => {
                 s.push(DESPAWN);
@@ -1235,6 +1246,10 @@ impl EntityMessage {
             SPAWNED => {
                 exact(16)?;
                 EntityMessage::Spawned { token: u32_at(c, 0), netid: netid_at(c, 4), epoch: u32_at(c, 12) }
+            }
+            TAKEN => {
+                exact(12)?;
+                EntityMessage::Taken { token: u32_at(c, 0), by: netid_at(c, 4) }
             }
             DESPAWN => {
                 exact(8)?;
@@ -2008,6 +2023,7 @@ mod tests {
             EntityMessage::Spawn { token: 8, kind: KIND_PED, model: 3, pose: Pose::Ped(PedPose::default()) },
             EntityMessage::Spawned { token: 7, netid: id, epoch: 1 },
             EntityMessage::Despawn { netid: id },
+            EntityMessage::Taken { token: 7, by: id },
             EntityMessage::Aim { ped: id, point: [-6170.5, 4754.25, 5.5] },
             EntityMessage::Strike { ped: id, target: NetId { index: 9, generation: 2 }, key: 0xf674_f890 },
             EntityMessage::Strike { ped: id, target: NetId::NONE, key: 1 },

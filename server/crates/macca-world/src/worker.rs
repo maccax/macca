@@ -170,6 +170,7 @@ impl Handle {
             let mut l = self.local.borrow_mut();
             if l.ids.free(id) {
                 l.records.remove(&id.index);
+                l.spawned.values_mut().for_each(|all| all.retain(|&n| n != id));
             }
         }
     }

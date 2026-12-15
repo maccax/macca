@@ -212,6 +212,7 @@ impl Poses {
             | EntityMessage::Body { .. }
             | EntityMessage::Spawn { .. }
             | EntityMessage::Spawned { .. }
+            | EntityMessage::Taken { .. }
             | EntityMessage::Despawn { .. }
             | EntityMessage::Strike { .. }
             | EntityMessage::Board { .. }

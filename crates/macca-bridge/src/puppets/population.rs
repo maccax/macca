@@ -35,6 +35,8 @@ const CAR_LOOK_MS: u64 = 5000;
 const FIRST_LOOK_MS: u64 = 250;
 const LOOK_MS: u64 = 10_000;
 const ASK_MS: u64 = 5000;
+/// Une copie attendue à ma place : modèle à charger compris.
+const YIELD_MS: u64 = 15_000;
 
 /// Ce que la population demande au réseau.
 pub trait Link {
@@ -46,6 +48,8 @@ pub trait Link {
 enum State {
     Asked { token: u32, since_ms: u64 },
     Live { netid: NetId, epoch: u32, slot: usize },
+    /// Sa place est tenue par `by`, d'un autre joueur : elle s'efface dès que sa copie est là.
+    Yields { by: NetId, since_ms: u64 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -125,6 +129,14 @@ pub struct Population {
     memory_positions: bool,
     /// Tués par un coup avant que le jeu ne les recomplète ([`Population::condemn`]).
     condemned: HashSet<Ref>,
+    /// Les oiseaux restent chez chacun : quatre entités sur dix en ville, ils prenaient la place des passants.
+    birds: HashSet<Ref>,
+}
+
+/// La part de mes alentours qu'un joueur à `d` mètres peuple aussi : l'intersection de deux disques de SHARE_M.
+pub(super) fn overlap(d: f32) -> f32 {
+    let x = (d / (2.0 * SHARE_M)).clamp(0.0, 1.0);
+    std::f32::consts::FRAC_2_PI * (x.acos() - x * (1.0 - x * x).sqrt())
 }
 
 fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -142,7 +154,7 @@ impl Default for Population {
             free_slots: (first..first + macca_link::table::POPULATION_SLOTS).rev().collect(),
             checked: false,
             memory_positions: false,
-            condemned: HashSet::new(),
+            condemned: HashSet::new(), birds: HashSet::new(),
         }
     }
 }
@@ -186,7 +198,7 @@ impl Population {
     pub fn netid_of(&self, e: Ref) -> Option<NetId> {
         match self.shared.get(&e)?.state {
             State::Live { netid, .. } => Some(netid),
-            State::Asked { .. } => None,
+            State::Asked { .. } | State::Yields { .. } => None,
         }
     }
 
@@ -228,6 +240,29 @@ impl Population {
             self.free_slots.push(slot);
         }
         Some(e)
+    }
+
+    /// La place demandée est déjà tenue par `by`.
+    pub fn place_taken(&mut self, token: u32, by: NetId, now_ms: u64) {
+        if let Some(s) = self.shared.values_mut().find(|s| matches!(s.state, State::Asked { token: t, .. } if t == token)) {
+            s.state = State::Yields { by, since_ms: now_ms };
+        }
+    }
+
+    /// Les miennes s'effacent devant les copies arrivées (`here`) ; si rien ne vient, elles redemandent.
+    pub fn make_way(&mut self, now_ms: u64, here: impl Fn(u8, NetId) -> bool) {
+        let mut gone = Vec::new();
+        self.shared.retain(|&e, s| {
+            let State::Yields { by, since_ms } = s.state else { return true };
+            if here(s.kind, by) {
+                gone.push((e, s.kind));
+                return false;
+            }
+            now_ms < since_ms + YIELD_MS
+        });
+        for (e, kind) in gone {
+            if kind == KIND_PED { game::delete_ped(e) } else { game::delete_vehicle(e) }
+        }
     }
 
     /// Une nouvelle session (le serveur a tout oublié) : les cases vidées, sans rien rendre.
@@ -314,6 +349,7 @@ impl Population {
         }
         // Les candidats : (référence, genre, distance).
         let mut wanted: Vec<(Ref, u8, f32)> = Vec::new();
+        let mut birds = HashSet::new();
         for (kind, k) in [(KIND_PED, PED_POOL), (KIND_VEHICLE, VEHICLE_POOL)] {
             for address in pools::alive(k) {
                 // Assez près d'abord (en mémoire, sans native) ; la référence et le reste, pour ceux-là seulement.
@@ -326,12 +362,17 @@ impl Population {
                     continue;
                 }
                 let Some(d) = near.or_else(|| game::coords(e).map(|at| distance(at, here))) else { continue };
-                let keep = if self.shared.contains_key(&e) { LEAVE_M } else { SHARE_M };
-                if d <= keep {
+                let known = self.shared.contains_key(&e);
+                if d <= if known { LEAVE_M } else { SHARE_M } {
+                    if kind == KIND_PED && !known && (self.birds.contains(&e) || game::crowd::bird(e)) {
+                        birds.insert(e);
+                        continue;
+                    }
                     wanted.push((e, kind, d));
                 }
             }
         }
+        self.birds = birds;
         wanted.sort_by(|a, b| a.2.total_cmp(&b.2));
         let (mut peds, mut cars) = (0, 0);
         wanted.retain(|&(_, kind, _)| {
@@ -363,7 +404,14 @@ impl Population {
             if self.shared.contains_key(&e) {
                 continue;
             }
-            let (Some(model), Some(pose)) = (game::model(e), pose_of(e, kind)) else { continue };
+            let (Some(model), Some(mut pose)) = (game::model(e), pose_of(e, kind)) else { continue };
+            // Le serveur ne garde qu'une entité par place : une voiture vide, quelqu'un sur un point du décor. Un conducteur au feu, un passant ou
+            // un animal arrêté en chemin n'en tiennent pas : dits en mouvement, leur pose suivante le corrige.
+            match &mut pose {
+                Pose::Vehicle(v) if (-1..4).any(|seat| !game::seat_free(e, seat)) => v.flags |= macca_sync::vehicle_flags::ENGINE,
+                Pose::Ped(p) if p.gait == Gait::Still && game::crowd::post(e).is_none() => p.gait = Gait::Walk,
+                _ => {}
+            }
             let token = self.next_token;
             self.next_token = self.next_token.wrapping_add(1).max(1);
             if link.send(&EntityMessage::Spawn { token, kind, model, pose }) {
@@ -387,7 +435,7 @@ impl Population {
             .iter()
             .filter_map(|(&e, s)| match s.state {
                 State::Live { netid, .. } => Some((e, netid)),
-                State::Asked { .. } => None,
+                State::Asked { .. } | State::Yields { .. } => None,
             })
             .collect();
         for (&e, s) in self.shared.iter_mut().filter(|(_, s)| s.kind == KIND_VEHICLE) {
@@ -515,6 +563,14 @@ fn header_mut(p: &mut Pose) -> &mut Header {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn two_streets_overlap_less_and_less_as_players_part() {
+        assert!((overlap(0.0) - 1.0).abs() < 1e-5);
+        assert!((overlap(SHARE_M) - 0.391).abs() < 0.001);
+        assert_eq!(overlap(2.0 * SHARE_M), 0.0);
+        assert_eq!(overlap(900.0), 0.0);
+    }
 
     #[test]
     fn a_stationary_population_keeps_gait_and_velocity_changes() {

@@ -320,9 +320,14 @@ macro_rules! contract {
         }
         mod crowd {
             fn animal(e: Ref) -> bool;
+            fn at_post(point: Ref) -> Option<Ref>;
             fn bird(e: Ref) -> bool;
+            fn height(e: Ref) -> Option<f32>;
             fn origin(e: Ref) -> Option<u32>;
+            fn post(e: Ref) -> Option<(Ref, [f32; 3], f32)>;
             fn share(mine: f32);
+            fn take_nearest_post(e: Ref, at: [f32; 3], radius: f32);
+            fn take_post(e: Ref, point: Ref);
         }
         mod melee {
             fn current(e: u64) -> Option<(u64, u32)>;

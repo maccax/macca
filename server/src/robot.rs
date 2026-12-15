@@ -98,6 +98,8 @@ pub struct RobotSettings {
     pub mirror: Option<[f32; 3]>,
     /// La population du joueur lui revient en double (`dev_robotPopulation 1`, avec le miroir).
     pub population: bool,
+    /// Il était là avant le joueur : il tient déjà chaque place de la rue (`dev_robotPopulation 2`).
+    pub first: bool,
     /// Le premier joue sa trace, les autres refont ce que fait le joueur (`dev_robotLead`).
     pub lead: bool,
     /// Combien ils sont (`dev_robotCount`) : en rangs de huit, à 2 m les uns des autres.
@@ -156,7 +158,8 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Option<RobotSettin
         doors,
         clip,
         mirror,
-        population: number("dev_robotPopulation")?.unwrap_or(0) != 0,
+        population: number("dev_robotPopulation")? == Some(1),
+        first: number("dev_robotPopulation")? == Some(2),
         lead: number("dev_robotLead")?.is_some_and(|n| n != 0),
         count: number("dev_robotCount")?.unwrap_or(1).clamp(1, 64) as u32,
         model: number("dev_robotModel")?.unwrap_or(LUCIA),
@@ -685,6 +688,6 @@ mod tests {
     }
 
     fn settings_with_weapon() -> RobotSettings {
-        RobotSettings { trace: parse(TRACE).unwrap(), model: LUCIA, vehicle: None, outfit: 0, weapon: 1, copy_clothes: false, vehicle_first: false, die: None, hit_npc: false, punch: false, turn: false, jack: 0, doors: Vec::new(), clip: None, mirror: None, population: false, lead: false, count: 1 }
+        RobotSettings { trace: parse(TRACE).unwrap(), model: LUCIA, vehicle: None, outfit: 0, weapon: 1, copy_clothes: false, vehicle_first: false, die: None, hit_npc: false, punch: false, turn: false, jack: 0, doors: Vec::new(), clip: None, mirror: None, population: false, first: false, lead: false, count: 1 }
     }
 }

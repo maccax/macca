@@ -8,7 +8,7 @@ use macca_sync::{
     BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, loose, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pieces, Pose, VehicleLook, VehiclePose, VehicleWear, BATCH_HEADER_SIZE,
     PED_SIZE, VEHICLE_SIZE, FastLane, angle_to_radians, heading_to_radians, write_batch, read_batch, CompactPed,
     COMPACT_PED_SIZE, CompactSpeed, READS_SCALED_PED, VERSION, VERSION_COMPACT, same_state,
-    COMPACT_VEHICLE_SIZE, READS_COMPACT_VEHICLE, compact_vehicle_prefix, write_compact_vehicle,
+    COMPACT_VEHICLE_SIZE, READS_COMPACT_VEHICLE, READS_TAKEN, compact_vehicle_prefix, write_compact_vehicle,
 };
 
 /// Rappel d'un personnage immobile, rapproché une seule fois à l'arrêt.
@@ -602,6 +602,18 @@ fn vehicle_in(mirrors: &[Mirror], id: NetId, instance: u32) -> bool {
     live_mirror(mirrors, id).is_some_and(|v| v.kind == KIND_VEHICLE && v.instance == instance)
 }
 
+/// Deux personnes à la même place du décor, deux voitures sur la même place de parking : les points sont les mêmes chez tous, au plus près.
+const SAME_SEAT_M: f32 = 0.4;
+const SAME_PARKING_M: f32 = 1.5;
+
+/// Posée : quelqu'un d'immobile, une voiture à l'arrêt sans conducteur.
+fn posed(pose: &Pose) -> bool {
+    match pose {
+        Pose::Ped(p) => p.gait == macca_sync::Gait::Still && norm_cm(p.velocity) < 20.0,
+        Pose::Vehicle(v) => norm_cm(v.velocity) < 20.0 && v.flags & macca_sync::vehicle_flags::ENGINE == 0,
+    }
+}
+
 fn dead(pose: Option<&Pose>) -> bool {
     matches!(pose, Some(Pose::Ped(p)) if p.gait == macca_sync::Gait::Dead)
 }
@@ -1069,7 +1081,19 @@ impl World {
             }
             Command::Hit { player, target, damage, weapon, stamp } => self.hit(player, target, (damage, weapon), stamp, h, out),
             Command::Spawn { player, token, netid, kind, model, pose } => {
-                let Some(instance) = self.players.get(&player).map(|v| v.instance) else { return };
+                let Some((instance, reads)) = self.players.get(&player).map(|v| (v.instance, v.reads)) else { return };
+                if let Some(&(robot, _)) = self.r.mirror.first().filter(|&&(robot, _)| self.r.robot_first && robot != player)
+                    && posed(&pose) && self.holder(player, instance, &pose).is_none()
+                {
+                    let id = self.mirror_id();
+                    self.create(id, kind, model, robot, instance, Some(pose), h);
+                }
+                // Chaque jeu peuple les mêmes places : la première entité posée là reste, celle des autres s'efface.
+                if reads >= READS_TAKEN && let Some(by) = self.holder(player, instance, &pose) {
+                    self.retired.push(netid);
+                    out.push((player, EntityMessage::Taken { token, by }));
+                    return;
+                }
                 self.create(netid, kind, model, player, instance, Some(pose), h);
                 out.push((player, EntityMessage::Spawned { token, netid, epoch: 1 }));
             }
@@ -1907,6 +1931,21 @@ impl World {
     }
 
     // Chaque argument est un champ de la fiche.
+    #[allow(clippy::too_many_arguments)]
+    /// L'entité d'un autre, posée à la place de `pose`.
+    fn holder(&self, player: u32, instance: u32, pose: &Pose) -> Option<NetId> {
+        if !posed(pose) {
+            return None;
+        }
+        let (kind, at) = (pose.kind(), pose.position());
+        let reach = if kind == KIND_PED { SAME_SEAT_M } else { SAME_PARKING_M };
+        self.mirrors.iter().zip(&self.records).find_map(|(m, f)| {
+            let near = m.generation != 0 && m.kind == kind && m.instance == instance && m.owner != player && !m.player && m.with_pose
+                && (m.position[2] - at[2]).abs() < 2.0 && (m.position[0] - at[0]).hypot(m.position[1] - at[1]) < reach;
+            f.as_ref().filter(|f| near && f.pose.as_ref().is_some_and(posed)).map(|f| f.netid)
+        })
+    }
+
     #[allow(clippy::too_many_arguments)]
     fn create(&mut self, netid: NetId, kind: u8, model: u64, owner: u32, instance: u32, pose: Option<Pose>, h: TickTime) {
         if netid.generation == 0 || netid.generation >= GENERATION_MAX || netid.index >= INDEX_MAX {

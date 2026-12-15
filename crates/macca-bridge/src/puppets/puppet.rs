@@ -72,6 +72,11 @@ enum SeatAction {
     Recreate,
 }
 const STUCK_M: f32 = 0.3;
+/// Un passant posé : immobile depuis POST_AFTER_MS, sa copie cherche le point du décor sous lui (un banc, un comptoir), et vérifie qu'elle l'a.
+const POST_AFTER_MS: u64 = 700;
+const POST_M: f32 = 0.4;
+const POST_CHECK_MS: u64 = 3000;
+const POST_TRIES: u8 = 2;
 const STUCK_MS: u64 = 2000;
 const STUCK_GAP_M: f32 = 1.5;
 /// En visée à l'arrêt, le point visé est redonné quand sa direction a tourné de REAIM_ANGLE (4°), REAIM_MS au plus vite.
@@ -116,6 +121,14 @@ impl Death {
     fn awaiting_confirmation(self, now_ms: u64) -> bool {
         matches!(self, Self::Local(since) if now_ms.saturating_sub(since) < DEATH_WAIT_MS)
     }
+}
+
+/// La place du décor qu'elle prend : où, la prochaine vérification, les essais, et si elle l'a (`None` : pas encore su).
+struct Post {
+    at: [f32; 3],
+    check_ms: u64,
+    tries: u8,
+    held: Option<bool>,
 }
 
 /// L'angle, vu de `from`, entre les directions de deux points.
@@ -252,6 +265,9 @@ pub struct Puppet {
     /// Le point que vise son joueur, s'il est frais (`EntityMessage::Aim`) ; le dernier donné au jeu, et quand.
     aim_target: Option<[f32; 3]>,
     aimed: Option<([f32; 3], u64)>,
+    ambient: bool,
+    post: Option<Post>,
+    still_since: Option<u64>,
     death_state: Option<Death>,
     respawn_ms: Option<u32>,
     /// Son adresse dans le jeu ; elle reçoit des ordres (la garde des parties, `body::takes_orders`).
@@ -348,6 +364,9 @@ impl Puppet {
             hurt: Hurt::default(),
             aim_target: None,
             aimed: None,
+            ambient: false,
+            post: None,
+            still_since: None,
             death_state: None,
             respawn_ms: None,
             object: None,
@@ -480,6 +499,55 @@ impl Puppet {
             tracing::info!(target: "macca_bridge", "marionnette : {}", if vehicle.is_some() { "debout sur un véhicule" } else { "plus sur un véhicule" });
             self.aboard = vehicle;
         }
+    }
+
+    /// Un passant, pas un joueur : il peut être posé.
+    pub fn set_ambient(&mut self, ambient: bool) {
+        self.ambient = ambient;
+    }
+
+    /// Posé (assis, au comptoir, sur sa serviette) : elle prend ici le même point du décor que chez son joueur. Le jeu lui fait le même geste, et tient
+    /// la place pour occupée : personne n'y renaît. Vrai : rien d'autre à faire.
+    fn posted(&mut self, e: Ref, wanted: &Pose, now_ms: u64) -> bool {
+        let still = self.ambient && wanted.gait == Gait::Still && wanted.flags == 0 && driver::ground_speed(wanted.velocity) < 0.1;
+        let Some(p) = self.post.as_mut().filter(|p| still && driver::flat_distance(p.at, wanted.position) < POST_M) else {
+            // Il se lève : elle reprend la marche.
+            if self.post.take().is_some_and(|p| p.held != Some(false)) {
+                game::clear_tasks(e);
+                self.driver.wake();
+            }
+            if !still {
+                self.still_since = None;
+                return false;
+            }
+            if now_ms < *self.still_since.get_or_insert(now_ms) + POST_AFTER_MS {
+                return false;
+            }
+            self.post = Some(Post { at: wanted.position, check_ms: now_ms + POST_CHECK_MS, tries: 1, held: None });
+            if let Some(rail) = &self.rail {
+                rail.set(None, false);
+            }
+            self.driver.forget_task();
+            (self.goal, self.ordered) = (None, None);
+            game::crowd::take_nearest_post(e, wanted.position, POST_M);
+            return true;
+        };
+        if now_ms >= p.check_ms && p.held != Some(false) {
+            p.check_ms = now_ms + POST_CHECK_MS;
+            let has = game::crowd::post(e).is_some_and(|(_, at, _)| driver::flat_distance(at, p.at) < 2.0 * POST_M);
+            if has {
+                p.held = Some(true);
+            } else if p.tries < POST_TRIES {
+                p.tries += 1;
+                game::crowd::take_nearest_post(e, p.at, POST_M);
+            } else {
+                // Pas de place du décor ici : il est seulement debout.
+                p.held = Some(false);
+                game::clear_tasks(e);
+                self.driver.wake();
+            }
+        }
+        p.held != Some(false)
     }
 
     /// Debout sur un véhicule : attachée à sa copie, à la place où son joueur est sur le sien. Elle ne glisse plus sur une benne, ni ne
@@ -973,6 +1041,9 @@ impl Puppet {
                     if let Some(rail) = &self.rail {
                         rail.set(None, false);
                     }
+                    return;
+                }
+                if self.posted(e, wanted, now_ms) {
                     return;
                 }
                 let Some(current) = game::coords(e) else { return };
@@ -1492,6 +1563,7 @@ impl Puppet {
         self.aiming = false;
         (self.flags, self.busy, self.posture_check_ms, self.rising_since, self.climb_at, self.moved) = (0, None, 0, None, None, None);
         (self.seat, self.seat_due_ms, self.seat_tries, self.leaving_since, self.death_state) = (None, 0, 0, None, None);
+        (self.post, self.still_since) = (None, None);
         self.seat_check_ms = 0;
         (self.seat_missing, self.contested, self.aboard, self.moored) = (None, false, None, None);
         self.boarding = None;

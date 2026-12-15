@@ -564,6 +564,7 @@ fn tick() {
         }
         // Un joueur à chaque image ; un passant lointain une sur deux ou trois, ses poses gardées.
         let person = players.contains(&r.netid);
+        r.puppet.set_ambient(!person);
         let every = if person { 1 } else { r.poses.back().map_or(1, |p| every_nth(driver::flat_distance(p.position, here))) };
         if !(frame + u32::from(slot)).is_multiple_of(every) {
             scratch.clear();
@@ -733,6 +734,12 @@ fn tick() {
         mine.iter().find(|&(_, &l)| l == v).map(|(&id, _)| id).or_else(|| vehicles.values().find(|o| o.entity() == Some(v)).map(|o| o.netid))
     };
     let inside = game::vehicle_of(me);
+    // À plusieurs au même endroit, chacun ne fait naître que sa part de la circulation, et ce qui est posé n'est gardé qu'une fois.
+    let overlap: f32 = remotes.values().filter(|r| person(r.netid)).filter_map(|r| r.poses.back()).map(|p| super::population::overlap(driver::flat_distance(p.position, here))).sum();
+    game::crowd::share(1.0 / (1.0 + overlap));
+    population.make_way(local_ms, |kind, by| {
+        if kind == KIND_PED { remotes.values().any(|r| r.netid == by && r.puppet.entity().is_some()) } else { vehicles.values().any(|v| v.netid == by) }
+    });
     population.update(&NetLink(&**net), me, &seen_by, &exclude, &netid_of_vehicle, inside, (now.tick, now.offset_us), local_ms);
     if local_ms >= lent.1 {
         lent.1 = local_ms + LEND_EVERY_MS;
@@ -1217,6 +1224,7 @@ impl State {
                     tracing::info!(target: "macca_bridge", "véhicules : on tire sur ma voiture {vehicle:?} : pneus {tyres:#b}, vitres {windows:#b}");
                 }
             }
+            EntityMessage::Taken { token, by } => self.population.place_taken(token, by, self.start.elapsed().as_millis() as u64),
             EntityMessage::Spawned { token, netid, epoch } => self.population.spawned(&NetLink(&*self.net), token, netid, epoch),
             // Changement d'instance déjà effectué par le serveur. Lui seul envoie ce
             // renouvellement au propriétaire, avant les prochaines poses locales.

@@ -72,6 +72,8 @@ pub struct Settings {
     pub mirror: &'static [(u32, [f32; 3])],
     /// Essais seulement (`dev_robotPopulation`) : la population de chacun lui revient en double, décalée de même.
     pub mirror_population: bool,
+    /// Essais seulement (`dev_robotPopulation 2`) : le joueur du miroir était là avant, il tient déjà chaque place de la rue.
+    pub robot_first: bool,
 }
 
 impl Default for Settings {
@@ -110,6 +112,7 @@ impl Default for Settings {
             body_bytes_per_second: 24_000,
             mirror: &[],
             mirror_population: false,
+            robot_first: false,
         }
     }
 }

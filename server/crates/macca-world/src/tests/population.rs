@@ -202,3 +202,47 @@ fn a_group_switch_gets_one_seat_per_ped_and_one_final_driving_epoch() {
         assert!(seats(&s.take(), 3, car).is_empty(), "pas de réapparition du passager de l'ancienne mission");
     }
 }
+
+/// Deux jeux peuplent les mêmes places : une seule entité par place, celle du premier ; une voiture qui roule ou une place voisine restent.
+#[test]
+fn one_entity_per_place_in_the_street() {
+    let mut s = Scene::new(Settings::default());
+    for player in 1..=2 {
+        s.reads.insert(player, READS);
+        s.arrival(player, 0);
+        s.place_at(player, [0.0; 3]);
+    }
+    let ask = |s: &mut Scene, player, token, pose: Pose| {
+        let netid = s.ids.allocate().unwrap();
+        s.command(Command::Spawn { player, token, netid, kind: pose.kind(), model: 5, pose });
+        s.tick();
+        let got: Vec<_> = s.take().into_iter().filter(|(p, _)| *p == player).filter_map(|(_, m)| match m {
+            EntityMessage::Spawned { token: t, netid, .. } if t == token => Some(Ok(netid)),
+            EntityMessage::Taken { token: t, by } if t == token => Some(Err(by)),
+            _ => None,
+        }).collect();
+        assert_eq!(got.len(), 1);
+        got[0]
+    };
+    let sits = |x: f32| match ped_pose(NetId::NONE, 1, 0, 1, [x, 0.0, 0.0]) {
+        Pose::Ped(p) => Pose::Ped(PedPose { gait: macca_sync::Gait::Still, velocity: [0; 3], ..p }),
+        p => p,
+    };
+    let parked = |x: f32, speed: i16| match vehicle([x, 0.0, 0.0]) {
+        Pose::Vehicle(v) => Pose::Vehicle(macca_sync::VehiclePose { velocity: [speed, 0, 0], flags: 0, ..v }),
+        p => p,
+    };
+    let person = ask(&mut s, 1, 1, sits(10.0)).unwrap();
+    let car = ask(&mut s, 1, 2, parked(20.0, 0)).unwrap();
+    assert_eq!(ask(&mut s, 2, 1, sits(10.1)), Err(person));
+    assert_eq!(ask(&mut s, 2, 2, parked(20.8, 0)), Err(car));
+    assert!(ask(&mut s, 2, 3, sits(11.3)).is_ok(), "la serviette d'à côté");
+    assert!(ask(&mut s, 2, 4, parked(20.0, 900)).is_ok(), "elle passe devant la voiture garée");
+    assert!(ask(&mut s, 1, 5, sits(10.0)).is_ok(), "les siennes, il les connaît");
+    // Un programme d'avant ne sait pas s'effacer : il garde la sienne.
+    s.reads.insert(2, macca_sync::READS_TAKEN - 1);
+    s.place_at(2, [0.5, 0.0, 0.0]);
+    s.tick();
+    s.take();
+    assert!(ask(&mut s, 2, 6, sits(10.1)).is_ok());
+}
