@@ -303,7 +303,7 @@ pub struct RemoteVehicle {
 
 /// Une copie attend son apparence au plus LOOK_WAIT_MS avant de naître : sa couleur ne change plus ensuite. Un changement est
 /// remis au plus toutes les DRESS_MS.
-const LOOK_WAIT_MS: u64 = 700;
+const LOOK_WAIT_MS: u64 = 1500;
 const DRESS_MS: u64 = 500;
 const WEAR_MS: u64 = 200;
 const ASLEEP_MAX_MS: u64 = 10_000;

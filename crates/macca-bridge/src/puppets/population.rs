@@ -29,7 +29,9 @@ const FARTHEST_MS: u64 = 4 * WRITE_MS;
 /// Les feux, le klaxon et la sirène d'un véhicule de ma population.
 const SIGNALS_MS: u64 = 500;
 const STILL_MS: u64 = 1000;
+/// L'état d'une voiture relu ; illisible à sa naissance, réessayé plus tôt.
 const CAR_LOOK_MS: u64 = 5000;
+const FIRST_LOOK_MS: u64 = 250;
 const LOOK_MS: u64 = 10_000;
 const ASK_MS: u64 = 5000;
 
@@ -61,6 +63,7 @@ struct Shared {
     car_wear: Option<VehicleWear>,
     /// Les signaux d'un véhicule (feux, klaxon…), relus toutes les SIGNALS_MS.
     signals: u16,
+    signals_ms: u64,
 }
 
 pub struct Population {
@@ -169,6 +172,13 @@ impl Population {
             self.scan_ms = now_ms;
             self.scan(link, me, others, exclude, vehicles, now_ms);
         }
+        // Sa couleur tout de suite après son numéro : dite au relevé suivant, elle arrivait après la naissance de la copie, refaite alors
+        // une seconde fois (801 voitures sur 1 239 dans une partie).
+        for (&e, s) in self.shared.iter_mut().filter(|(_, s)| s.kind == KIND_VEHICLE && s.car_look.is_none() && now_ms >= s.look_ms + FIRST_LOOK_MS) {
+            if let State::Live { netid, .. } = s.state {
+                tell_car(link, e, s, netid, now_ms);
+            }
+        }
         self.publish(link, others, inside, tick, now_ms);
     }
 
@@ -248,7 +258,7 @@ impl Population {
             self.next_token = self.next_token.wrapping_add(1).max(1);
             if link.send(&EntityMessage::Spawn { token, kind, model, pose }) {
                 asked += 1;
-                self.shared.insert(e, Shared { kind, state: State::Asked { token, since_ms: now_ms }, sequence: 0, written_ms: 0, last: None, seat: None, look: None, look_ms: 0, car_look: None, car_wear: None, signals: 0 });
+                self.shared.insert(e, Shared { kind, state: State::Asked { token, since_ms: now_ms }, sequence: 0, written_ms: 0, last: None, seat: None, look: None, look_ms: 0, car_look: None, car_wear: None, signals: 0, signals_ms: 0 });
             }
         }
         if asked > 0 {
@@ -276,17 +286,7 @@ impl Population {
             if s.car_look.is_some() && now_ms < s.look_ms + CAR_LOOK_MS {
                 continue;
             }
-            s.look_ms = now_ms;
-            if let Some(look) = super::vehicle_look::read(e)
-                && s.car_look.is_none_or(|t| super::vehicle_look::changed(&t, &look))
-                && link.send(&EntityMessage::VehicleLook { vehicle: netid, look })
-            {
-                s.car_look = Some(look);
-            }
-            let wear = super::vehicle_wear::read(e);
-            if s.car_wear.is_none_or(|t| super::vehicle_wear::changed(&t, &wear)) && link.send(&EntityMessage::VehicleWear { vehicle: netid, wear }) {
-                s.car_wear = Some(wear);
-            }
+            tell_car(link, e, s, netid, now_ms);
         }
         for (&e, s) in self.shared.iter_mut().filter(|(_, s)| s.kind == KIND_PED) {
             let State::Live { netid, .. } = s.state else { continue };
@@ -336,8 +336,8 @@ impl Population {
                 && let Some(c) = controls::read(e)
             {
                 super::api::put(v, &c);
-                if now_ms >= s.look_ms + SIGNALS_MS {
-                    (s.look_ms, s.signals) = (now_ms, super::signals::read(e));
+                if now_ms >= s.signals_ms + SIGNALS_MS {
+                    (s.signals_ms, s.signals) = (now_ms, super::signals::read(e));
                 }
                 v.flags |= s.signals;
             }
@@ -346,6 +346,21 @@ impl Population {
             link.write(slot, Some(&pose));
             (s.written_ms, s.last) = (now_ms, Some(here));
         }
+    }
+}
+
+/// L'apparence et l'état d'une voiture partagée, s'ils ont changé.
+fn tell_car(link: &dyn Link, e: Ref, s: &mut Shared, netid: NetId, now_ms: u64) {
+    s.look_ms = now_ms;
+    if let Some(look) = super::vehicle_look::read(e)
+        && s.car_look.is_none_or(|t| super::vehicle_look::changed(&t, &look))
+        && link.send(&EntityMessage::VehicleLook { vehicle: netid, look })
+    {
+        s.car_look = Some(look);
+    }
+    let wear = super::vehicle_wear::read(e);
+    if s.car_wear.is_none_or(|t| super::vehicle_wear::changed(&t, &wear)) && link.send(&EntityMessage::VehicleWear { vehicle: netid, wear }) {
+        s.car_wear = Some(wear);
     }
 }
 
