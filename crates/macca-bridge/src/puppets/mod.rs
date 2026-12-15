@@ -7,6 +7,7 @@
 //! la chaîne côté jeu, sans le réseau).
 
 pub mod clips;
+mod delay;
 pub mod driver;
 pub mod blasts;
 pub mod doors;

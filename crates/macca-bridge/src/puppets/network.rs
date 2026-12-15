@@ -1,6 +1,7 @@
 //! Les autres joueurs par le réseau : les messages d'entité de la couche, les poses de la table de la liaison.
 
-use super::driver::{self, DISPLAY_DELAY_MS, Pose, interpolate};
+use super::delay::Delay;
+use super::driver::{self, Pose, interpolate};
 use super::game::Ref;
 use super::puppet::Puppet;
 use super::doors::{Doors, Other};
@@ -102,6 +103,8 @@ struct Remote {
     /// Celles de son corps, tant que je suis assez près de lui.
     bodies: Arc<Mutex<Film>>,
     delay: Delay,
+    /// Ce qu'ont mis ses dernières poses à venir (ms) : le retard à prendre avant que son corps arrive.
+    transits: VecDeque<u16>,
     last: Option<(u32, u32)>,
     /// Celle du « Créer », prise au premier tick (il faut la cadence).
     first: Option<PedPose>,
@@ -116,31 +119,9 @@ struct Remote {
     seen: Option<Other>,
 }
 
-/// Le retard d'affichage d'un joueur : DISPLAY_DELAY_MS, ou ce que ses poses du corps mettent vraiment à arriver, s'il faut plus (elles ne
-/// s'extrapolent pas) ; sa place garde le même, pour que ses pieds ne glissent pas. Il change de DELAY_SLEW au plus, en part du temps.
-struct Delay {
-    ms: f32,
-    updated_ms: u64,
-}
-
-const DELAY_MAX_MS: u64 = 400;
-const DELAY_SLEW: f32 = 0.06;
-
-impl Default for Delay {
-    fn default() -> Delay {
-        Delay { ms: DISPLAY_DELAY_MS as f32, updated_ms: 0 }
-    }
-}
-
-impl Delay {
-    /// À chaque passage ; `late_ms` : ce que mettent les poses de son corps ([`skeleton::lateness`]).
-    fn ms(&mut self, late_ms: Option<u64>, local_ms: u64) -> u64 {
-        let step = local_ms.saturating_sub(std::mem::replace(&mut self.updated_ms, local_ms)).min(100) as f32 * DELAY_SLEW;
-        let wanted = late_ms.map_or(DISPLAY_DELAY_MS, |ms| (ms + 5).clamp(DISPLAY_DELAY_MS, DELAY_MAX_MS));
-        self.ms += (wanted as f32 - self.ms).clamp(-step, step);
-        self.ms.round() as u64
-    }
-}
+const TRANSITS_MAX: usize = 60;
+/// Une pose du corps part toutes les 33 ms, et se montre un peu après l'animation qui la prend.
+const BODY_EVERY_MS: u64 = 50;
 
 /// Un modèle inconnu est recherché de nouveau toutes les MODEL_RETRY_MS (le registre se relit à part en 0,4 s).
 const MODEL_RETRY_MS: u64 = 500;
@@ -426,16 +407,18 @@ fn tick() {
         let _c = super::cost::section("mon véhicule");
         s.drive(now, local_ms);
     }
-    let shown = now.ms().saturating_sub(DISPLAY_DELAY_MS);
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| m.netid);
     let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
     let me = game::player_ped();
     // Le conducteur de chaque copie : la marionnette assise à son volant (place −1).
-    let drivers: HashMap<NetId, (Ref, bool)> = seats
+    let drivers: HashMap<NetId, (Ref, Option<u64>)> = seats
         .iter()
         .filter(|(_, place)| place.1 == -1)
-        .filter_map(|(ped, place)| Some((place.0, (remotes.values().find(|r| r.netid == *ped)?.puppet.entity()?, players.contains(ped)))))
+        .filter_map(|(ped, place)| {
+            let r = remotes.values().find(|r| r.netid == *ped)?;
+            Some((place.0, (r.puppet.entity()?, players.contains(ped).then(|| r.delay.now()))))
+        })
         .collect();
     let cost = super::cost::section("véhicules des autres");
     let here = me.and_then(game::coords).unwrap_or_default();
@@ -456,8 +439,12 @@ fn tick() {
             v.set_wear(wear);
         }
         let driver = drivers.get(&v.netid).copied();
+        // Celle d'un joueur a le retard de son corps : devinée au-delà, elle sortait des virages, et ses mains quittaient le
+        // volant.
+        let by = driver.and_then(|d| d.1);
+        let shown = now.ms().saturating_sub(v.delay.towards(by, local_ms));
         v.update(shown, driver.map(|d| d.0));
-        v.keep_driver(driver.is_some_and(|d| d.1), here, local_ms);
+        v.keep_driver(by.is_some(), here, local_ms);
         if let Some((tyres, windows)) = me.filter(|_| local_ms < *shoot_until_ms + HIT_AFTER_MS).and_then(|m| v.hit_by(m, local_ms)) {
             net.send_message(&EntityMessage::VehicleHit { vehicle: v.netid, tyres, windows });
             tracing::info!(target: "macca_bridge", "véhicules : mes balles cassent sur {:?} : pneus {tyres:#b}, vitres {windows:#b}, dit au serveur", v.netid);
@@ -524,7 +511,9 @@ fn tick() {
             r.puppet.set_clothes(pieces.as_slice());
         }
         let part = super::cost::section("· leurs poses");
-        let shown = now.ms().saturating_sub(r.delay.ms(skeleton::lateness(&r.bodies), local_ms));
+        let late = skeleton::lateness(&r.bodies).or_else(|| r.lateness().filter(|_| person));
+        let shown = now.ms().saturating_sub(r.delay.ms(late, local_ms));
+        let newest = r.poses.back().map(|p| p.time_ms);
         scratch.clear();
         net.remote(slot, r.netid, scratch);
         if let Some(p) = r.first.take() {
@@ -532,6 +521,12 @@ fn tick() {
         }
         for p in scratch.iter() {
             r.take(p, now.hz);
+        }
+        if let Some(p) = r.poses.back().filter(|p| newest.is_some_and(|n| n != p.time_ms)) {
+            r.transits.push_back(now.ms().saturating_sub(p.time_ms).min(1000) as u16);
+            if r.transits.len() > TRANSITS_MAX {
+                r.transits.pop_front();
+            }
         }
         while r.poses.len() > 2 && r.poses[1].time_ms < shown {
             r.poses.pop_front();
@@ -616,10 +611,13 @@ fn tick() {
     if local_ms >= gaps.0 + GAPS_MS {
         let placed = remotes.values().map(|r| r.puppet.given().0).sum::<u32>();
         if gaps.3 > 0 {
-            let delay = remotes.values().map(|r| r.delay.ms).fold(0.0, f32::max);
-            tracing::info!(target: "macca_bridge", "marionnettes : écart à leur joueur {:.2} m en moyenne, {:.2} au plus, {} remises en place, montrées avec {delay:.0} ms de retard", gaps.1 / gaps.3 as f32, gaps.2, placed.saturating_sub(gaps.4));
+            let delay = remotes.values().map(|r| r.delay.now()).max().unwrap_or(0);
+            tracing::info!(target: "macca_bridge", "marionnettes : écart à leur joueur {:.2} m en moyenne, {:.2} au plus, {} remises en place, montrées avec {delay} ms de retard", gaps.1 / gaps.3 as f32, gaps.2, placed.saturating_sub(gaps.4));
         }
         *gaps = (local_ms, 0.0, 0.0, 0, placed);
+        if let Some((part, furthest)) = skeleton::report_waits() {
+            tracing::info!(target: "macca_bridge", "marionnettes : {:.1} % des poses du corps prolongées faute de la suivante, de {furthest} ms au plus", part * 100.0);
+        }
         if let Some((n, us, median, kept)) = skeleton::report() {
             tracing::info!(target: "macca_bridge", "marionnettes : {n} poses du corps mises en {:.0} s, {us:.0} µs chacune en moyenne, {median} µs pour une sur deux ; {kept} gardées au dessin", GAPS_MS as f32 / 1000.0);
         }
@@ -809,7 +807,7 @@ impl State {
                     macca_sync::Pose::Vehicle(_) => None,
                 };
                 let puppet = Puppet::new(joaat);
-                self.remotes.insert(slot, Remote { netid, puppet, poses: VecDeque::new(), bodies: skeleton::film_of(netid), delay: Delay::default(), last: None, first, unknown, armed: 0, substitute: false, seen: None });
+                self.remotes.insert(slot, Remote { netid, puppet, poses: VecDeque::new(), bodies: skeleton::film_of(netid), delay: Delay::default(), transits: VecDeque::new(), last: None, first, unknown, armed: 0, substitute: false, seen: None });
             }
             EntityMessage::Remove { netid } => self.drop_netid(netid),
             EntityMessage::Seat { ped, vehicle, seat } => {
@@ -1467,6 +1465,15 @@ fn vehicle_pose(v: Ref) -> Option<VehiclePose> {
 
 impl Remote {
     /// Une pose de la case, si elle est neuve (séquence plus haute dans le même mandat).
+    /// Le retard que demanderont ses poses du corps : le temps de venir (une sur vingt mise à part) et l'intervalle entre deux.
+    fn lateness(&self) -> Option<u64> {
+        let mut all: Vec<u16> = self.transits.iter().copied().collect();
+        (all.len() >= 10).then(|| {
+            let rank = (all.len() - 1) * 19 / 20;
+            u64::from(*all.select_nth_unstable(rank).1) + BODY_EVERY_MS
+        })
+    }
+
     fn take(&mut self, p: &PedPose, hz: u32) {
         let (epoch, sequence) = (p.header.epoch, p.header.sequence);
         if self.last.is_some_and(|(e, s)| e == epoch && sequence <= s) {
@@ -1512,17 +1519,6 @@ fn to_driver(p: &PedPose, hz: u32) -> Pose {
 mod tests {
     use super::*;
 
-    #[test]
-    fn a_late_player_is_shown_later_not_by_jumps() {
-        let mut d = Delay::default();
-        assert_eq!(d.ms(None, 0), DISPLAY_DELAY_MS);
-        assert_eq!(d.ms(Some(140), 50), DISPLAY_DELAY_MS + 3);
-        (1..=20).for_each(|k| { d.ms(Some(140), 50 + k * 50); });
-        assert_eq!(d.ms(Some(140), 1100), 145);
-        (1..=20).for_each(|k| { d.ms(Some(30), 1100 + k * 50); });
-        assert_eq!(d.ms(Some(30), 2200), DISPLAY_DELAY_MS, "jamais moins");
-    }
-
     fn ped(sequence: u32, tick: u32, x: f32) -> PedPose {
         PedPose {
             header: Header { netid: NetId { index: 1, generation: 1 }, epoch: 1, sequence, tick, offset_us: 0 },
@@ -1544,7 +1540,7 @@ mod tests {
 
     #[test]
     fn a_still_player_starts_on_time_after_a_gap() {
-        let mut r = Remote { netid: NetId::NONE, puppet: Puppet::new(1), poses: VecDeque::new(), bodies: Default::default(), delay: Delay::default(), last: None, first: None, unknown: None, armed: 0, substitute: false, seen: None };
+        let mut r = Remote { netid: NetId::NONE, puppet: Puppet::new(1), poses: VecDeque::new(), bodies: Default::default(), delay: Delay::default(), transits: VecDeque::new(), last: None, first: None, unknown: None, armed: 0, substitute: false, seen: None };
         let at = |sequence: u32, tick: u32, x: f32, gait: macca_sync::Gait, vx: i16| PedPose {
             header: Header { netid: NetId::NONE, epoch: 1, sequence, tick, offset_us: 0 },
             flags: 0,
@@ -1580,6 +1576,7 @@ mod tests {
             poses: VecDeque::new(),
             bodies: Default::default(),
             delay: Delay::default(),
+            transits: VecDeque::new(),
             last: None,
             first: None,
             unknown: None,

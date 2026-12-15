@@ -254,6 +254,8 @@ pub struct RemoteVehicle {
     state: State,
     /// Heure de scène en ms.
     poses: VecDeque<Pose>,
+    /// Son retard : celui du corps de son conducteur.
+    pub delay: super::delay::Delay,
     /// (mandat, séquence) de la dernière pose prise.
     last: Option<(u32, u32)>,
     /// Le relevé au journal toutes les 5 s, quand il roule : l'écart moyen et le plus grand, les remises en place, sa
@@ -337,6 +339,7 @@ impl RemoteVehicle {
             model,
             state: State::Loading,
             poses: first.into_iter().collect(),
+            delay: Default::default(),
             last: None,
             stats: (0, 0.0, 0.0, 0, 0),
             own_speed: 0.0,
@@ -857,7 +860,6 @@ impl RemoteVehicle {
         game::drive_to(d, v, target, cruise, DRIVING_STYLE);
     }
 
-    /// Une copie est supprimée ; un véhicule adopté reste dans le jeu, libre.
     /// Partie de chez son joueur : ôtée du jeu à son tour.
     pub fn leave(&mut self) {
         let ready = match self.state {
@@ -873,6 +875,7 @@ impl RemoteVehicle {
         self.remove();
     }
 
+    /// Une copie est supprimée ; un véhicule adopté reste dans le jeu, libre.
     pub fn remove(&mut self) {
         if let (Some(v), (Some(_), _)) = (self.entity(), self.kept) {
             super::boarding::keep_wheel(v, None);

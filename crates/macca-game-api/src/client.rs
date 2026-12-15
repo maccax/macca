@@ -430,7 +430,7 @@ pub mod game {
         use crate::shared::Ref;
         pub use crate::shared::skeleton::*;
         pub use crate::shared::turn::{Quat, conjugate, multiply};
-        pub use raw::{arrived, common_ms, install, report, set_armed, set_clock, stand_on};
+        pub use raw::{arrived, common_ms, install, report, report_waits, set_armed, set_clock, stand_on};
 
         /// Les poses du corps d'un joueur, rangées dès leur arrivée.
         pub struct Film(u64);
