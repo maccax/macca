@@ -197,6 +197,8 @@ struct State {
     players: std::collections::HashSet<NetId>,
     throw: super::flights::Teller,
     flights: HashMap<NetId, super::flights::Flight>,
+    /// Les objets du décor déplacés.
+    loose: super::loose::Loose,
     held_sent: macca_sync::Held,
     /// Mes armes telles que je les ai dites, par os (`EntityMessage::Weapon`).
     builds_sent: HashMap<u32, macca_sync::WeaponBuild>,
@@ -338,6 +340,7 @@ pub fn attach(net: Box<dyn Network>) {
         players: Default::default(),
         throw: super::flights::Teller::new(),
         flights: HashMap::new(),
+        loose: Default::default(),
         held_sent: macca_sync::Held::default(),
         builds_sent: HashMap::new(),
         held_ms: 0,
@@ -409,7 +412,7 @@ fn tick() {
     }
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| m.netid);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
     let me = game::player_ped();
     // Le conducteur de chaque copie : la marionnette assise à son volant (place −1).
     let drivers: HashMap<NetId, (Ref, Option<u64>)> = seats
@@ -598,6 +601,9 @@ fn tick() {
             false
         }
     });
+    if me.is_some() {
+        loose.follow(here, &mut PuppetHands { remotes, others: &others, shown: now.ms().saturating_sub(super::driver::DISPLAY_DELAY_MS) }, local_ms);
+    }
     if let (Some(me), Some(first)) = (me, others.first()) {
         super::doors::note(me, Some(first.puppet));
         super::mirror::arm_me(me, local_ms);
@@ -724,6 +730,27 @@ fn deck(v: Ref, at: [f32; 3], h: f32) -> Option<[f32; 3]> {
     let best = (0..SIDE * SIDE).filter(|&k| room(k) > 0).max_by_key(|&k| room(k))?;
     let [x, y] = local(best);
     Some([x, y, top[best as usize]? + 1.05])
+}
+
+/// Les mains des marionnettes, pour les objets du décor.
+struct PuppetHands<'a> {
+    remotes: &'a mut HashMap<u16, Remote>,
+    others: &'a [Other],
+    shown: u64,
+}
+
+impl super::loose::Holders for PuppetHands<'_> {
+    fn take(&mut self, by: NetId, model: u64) -> Option<Ref> {
+        self.remotes.values_mut().find(|r| r.netid == by)?.puppet.give(model)
+    }
+
+    fn holds(&self, by: NetId, model: u64) -> bool {
+        self.remotes.values().find(|r| r.netid == by).is_some_and(|r| r.puppet.holds(model))
+    }
+
+    fn shown(&self, by: NetId) -> u64 {
+        self.others.iter().find(|o| o.id == by).map_or(self.shown, |o| o.shown_ms)
+    }
 }
 
 /// Un passant à cette distance est suivi une image sur tant.
@@ -922,6 +949,12 @@ impl State {
                     if let Some(f) = self.flights.get_mut(&ped) {
                         f.arrived(when, p);
                     }
+                }
+            }
+            EntityMessage::Loose { ped, key, model, from, state, time_ms, at, turn } => {
+                if let Some(when) = skeleton::common_ms(time_ms) {
+                    let p = super::flights::Place { model, at, turn: turn.map(|a| f32::from(a) / 1000.0) };
+                    self.loose.arrived(ped, key, from, state, when, p, self.start.elapsed().as_millis() as u64);
                 }
             }
             EntityMessage::Door { ped, door, time_ms, ratio } => {
@@ -1231,6 +1264,9 @@ impl State {
             if let Some(f) = self.throw.tell(m, game::shooting(m), local_ms) {
                 let turn = f.turn.map(|a| (a * 1000.0).round() as i16);
                 self.net.send_message(&EntityMessage::Flight { ped: NetId::NONE, model: f.model, time_ms: now.ms() as u32, at: f.at, turn });
+            }
+            for said in self.loose.tell(m, now.ms(), local_ms) {
+                self.net.send_message(&said);
             }
             let (said, last) = game::heard::SPEECH.after(self.speech_ms);
             self.speech_ms = last;

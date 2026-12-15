@@ -84,13 +84,38 @@ pub struct Flight {
     /// De combien `SetEntityCoords` pose cet objet plus haut ou plus bas que demandé.
     lift: f32,
     over_ms: Option<u64>,
+    /// Il se pose à cette heure, là, et y reste ; puis s'il y est.
+    rest: Option<(u64, Place)>,
+    settled: bool,
+    /// Pris dans la main d'une marionnette : il y reste jusqu'à son départ.
+    in_hand: bool,
     /// Son écart à chaque passage, avant d'être remis à sa place : la somme, le nombre, le plus grand.
     gap: (f32, u32, f32),
 }
 
 impl Flight {
     pub fn new(model: u64) -> Flight {
-        Flight { model, course: VecDeque::new(), state: State::Loading(None), lift: 0.0, over_ms: None, gap: (0.0, 0, 0.0) }
+        Flight { model, course: VecDeque::new(), state: State::Loading(None), lift: 0.0, over_ms: None, rest: None, settled: false, in_hand: false, gap: (0.0, 0, 0.0) }
+    }
+
+    pub fn entity(&self) -> Option<Ref> {
+        match self.state {
+            State::Here(o) => Some(o),
+            _ => None,
+        }
+    }
+
+    /// Rien n'est encore demandé au jeu : l'objet que tenait sa marionnette ferait l'affaire.
+    pub fn wants_object(&self) -> bool {
+        matches!(self.state, State::Loading(_)) && self.rest.is_none()
+    }
+
+    pub fn hand_over(&mut self, o: Ref) {
+        (self.state, self.in_hand) = (State::Here(o), true);
+    }
+
+    pub fn settle(&mut self, at_ms: u64, p: Place) {
+        (self.rest, self.settled) = (Some((at_ms, p)), false);
     }
 
     pub fn arrived(&mut self, at_ms: u64, p: Place) {
@@ -125,7 +150,7 @@ impl Flight {
     /// À chaque passage, à l'heure que montre sa marionnette ; faux : fini.
     pub fn update(&mut self, shown_ms: u64) -> bool {
         let last = self.course.back().map_or(0, |(t, _)| *t);
-        if self.over_ms.is_some_and(|t| shown_ms >= t) || shown_ms > last + 2000 {
+        if self.over_ms.is_some_and(|t| shown_ms >= t) || (self.rest.is_none() && shown_ms > last + 2000) {
             self.remove();
             return false;
         }
@@ -149,7 +174,9 @@ impl Flight {
             State::Creating(task) => match tasks::status(task) {
                 Some(tasks::Status::Pending) => {}
                 Some(tasks::Status::Done(o)) => {
-                    game::no_collision(o);
+                    if self.rest.is_none_or(|(t, _)| shown_ms < t) {
+                        game::no_collision(o);
+                    }
                     self.state = State::Here(o);
                     self.carry(o, shown_ms);
                 }
@@ -162,7 +189,29 @@ impl Flight {
     }
 
     fn carry(&mut self, o: Ref, shown_ms: u64) {
+        if let Some((t, p)) = self.rest.filter(|(t, _)| shown_ms >= *t) {
+            if !self.settled {
+                if std::mem::take(&mut self.in_hand) {
+                    game::detach(o);
+                }
+                game::rest_object(o, p.at, p.turn);
+                // Le jeu pose un objet un peu à côté : corrigé d'autant, une fois.
+                if let Some(at) = game::coords(o) {
+                    let by = [0, 1, 2].map(|i| p.at[i] - at[i]);
+                    if by.iter().any(|v| v.abs() > 0.003) && by.iter().all(|v| v.abs() < 1.0) {
+                        game::rest_object(o, [0, 1, 2].map(|i| p.at[i] + by[i]), p.turn);
+                    }
+                }
+                self.settled = true;
+                tracing::info!(target: "macca_bridge", "décor : {:x} posé ici aussi, à {:.3} m de sa place, {} ms après", self.model, game::coords(o).map_or(-1.0, |at| (0..3).map(|i| (at[i] - p.at[i]).powi(2)).sum::<f32>().sqrt()), shown_ms - t);
+            }
+            return;
+        }
         let (Some(now), Some(next)) = (self.at(shown_ms), self.at(shown_ms + 40)) else { return };
+        if std::mem::take(&mut self.in_hand) {
+            game::detach(o);
+            game::no_collision(o);
+        }
         if let Some(was) = game::coords(o) {
             let gap = (0..3).map(|i| (was[i] - now.at[i]).powi(2)).sum::<f32>().sqrt();
             self.gap = (self.gap.0 + gap, self.gap.1 + 1, self.gap.2.max(gap));

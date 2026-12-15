@@ -37,7 +37,19 @@ struct Prop {
     /// Le jeu l'a refusée avec ses pièces : au moins sa silhouette.
     plain: bool,
     state: State,
+    /// Son modèle pas encore inscrit, ou pas chargé à temps : redemandé à cette heure, encore tant de fois.
+    wait_ms: u64,
+    tries: u8,
+    fresh_ms: u64,
 }
+
+/// Redemandé toutes les AGAIN_MS, TRIES fois : le jeu inscrit des modèles en cours de partie.
+const AGAIN_MS: u64 = 500;
+const TRIES: u8 = 20;
+/// L'attache de chaque objet est vérifiée à ce rythme, et à chaque image pendant FRESH_MS après sa création : la première ne
+/// tient pas toujours, et une bière tombait de la main d'un joueur.
+const VERIFY_MS: u64 = 500;
+const FRESH_MS: u64 = 1000;
 
 /// Les objets d'une marionnette.
 #[derive(Default)]
@@ -47,6 +59,7 @@ pub struct Props {
     wanted: Held,
     /// Rien n'a changé depuis que tout est en place : rien à refaire.
     settled: Option<bool>,
+    verify_ms: u64,
     /// Les armes rangées de son joueur, par os.
     builds: Vec<(u32, WeaponBuild)>,
     items: Vec<Prop>,
@@ -83,15 +96,23 @@ impl Props {
         self.wanted.as_slice().iter().any(|i| PHONE_BONES.contains(&i.bone))
     }
 
-    /// À chaque passage, `e` complète : les objets neufs chargés, créés et attachés ; les autres retirés. `copied` : elle montre le
-    /// corps de son joueur ; sinon son téléphone vient du jeu, avec son geste ([`super::phone::Phone`]).
-    pub fn update(&mut self, e: Ref, copied: bool) {
-        if self.settled == Some(copied) {
+    /// À chaque passage, `e` complète : les objets neufs chargés, créés et attachés ; les autres retirés. `its_phone` : le téléphone de son
+    /// joueur est sorti sans que son corps soit copié, il vient alors du jeu, avec son geste ([`super::phone::Phone`]) ; une bouteille se tient
+    /// par les mêmes os.
+    pub fn update(&mut self, e: Ref, its_phone: bool, now_ms: u64) {
+        let due = now_ms >= self.verify_ms + VERIFY_MS;
+        if due || self.items.iter().any(|p| now_ms < p.fresh_ms) {
+            if due {
+                self.verify_ms = now_ms;
+            }
+            self.verify(e);
+        }
+        if self.settled == Some(its_phone) {
             return;
         }
         let build = |bone: u32| self.builds.iter().find(|(had, _)| *had == bone).map(|(_, b)| *b);
         let wanted: Vec<(HeldItem, Option<WeaponBuild>)> =
-            self.wanted.as_slice().iter().filter(|i| copied || !PHONE_BONES.contains(&i.bone)).map(|i| (*i, build(i.bone))).collect();
+            self.wanted.as_slice().iter().filter(|i| !its_phone || !PHONE_BONES.contains(&i.bone)).map(|i| (*i, build(i.bone))).collect();
         let mut i = 0;
         while i < self.items.len() {
             // Le même objet ailleurs sur lui (changé de main, sorti du dos) : rattaché, pas recréé.
@@ -113,13 +134,42 @@ impl Props {
         }
         for (w, build) in wanted {
             if !self.items.iter().any(|p| p.item == w) {
-                self.items.push(Prop { item: w, build, plain: false, state: State::Loading(None) });
+                self.items.push(Prop { item: w, build, plain: false, state: State::Loading(None), wait_ms: 0, tries: TRIES, fresh_ms: 0 });
             }
         }
         for prop in &mut self.items {
-            step(e, prop);
+            step(e, prop, now_ms);
         }
-        self.settled = self.items.iter().all(|p| matches!(p.state, State::Here(_) | State::Failed)).then_some(copied);
+        self.settled = self.items.iter().all(|p| matches!(p.state, State::Here(_) | State::Failed)).then_some(its_phone);
+    }
+
+    /// Ce qu'elle tient y est-il encore ? Sinon rattaché, ou refait.
+    fn verify(&mut self, e: Ref) {
+        for prop in &mut self.items {
+            let State::Here(o) = prop.state else { continue };
+            if !game::exists(o) {
+                (prop.state, self.settled) = (State::Loading(None), None);
+                tracing::info!(target: "macca_bridge", "marionnette : {:x}, qu'elle tenait, n'existe plus : refait", prop.item.model);
+            } else if game::attached_to(o) != Some(e) {
+                attach(o, e, &prop.item);
+                tracing::info!(target: "macca_bridge", "marionnette : {:x} n'était plus dans sa main : rattaché", prop.item.model);
+            }
+        }
+    }
+
+    pub fn holds(&self, model: u64) -> bool {
+        self.items.iter().any(|p| p.item.model == model && matches!(p.state, State::Here(_)))
+    }
+
+    /// Il lâche l'objet de ce modèle : il change de main, sans disparaître.
+    pub fn give(&mut self, model: u64) -> Option<Ref> {
+        let i = self.items.iter().position(|p| p.item.model == model && matches!(p.state, State::Here(_)))?;
+        let Prop { item, state, .. } = self.items.remove(i);
+        self.wanted = Held::from_slice(&self.wanted.as_slice().iter().filter(|w| **w != item).copied().collect::<Vec<_>>());
+        match state {
+            State::Here(o) => Some(o),
+            _ => None,
+        }
     }
 
     pub fn clear(&mut self) {
@@ -136,8 +186,16 @@ fn drop_one(state: State) {
     }
 }
 
-fn step(e: Ref, prop: &mut Prop) {
-    let Prop { item, build, plain, state } = prop;
+fn step(e: Ref, prop: &mut Prop, now_ms: u64) {
+    let Prop { item, build, plain, state, wait_ms, tries, fresh_ms } = prop;
+    if now_ms < *wait_ms {
+        return;
+    }
+    let mut again = |state: &mut State| {
+        *state = if *tries == 0 { State::Failed } else { State::Loading(None) };
+        (*tries, *wait_ms) = (tries.saturating_sub(1), now_ms + AGAIN_MS);
+        *tries == 0
+    };
     match *state {
         State::Loading(_) if let Some(b) = build.filter(|_| !*plain) => {
             if super::may_create()
@@ -148,8 +206,9 @@ fn step(e: Ref, prop: &mut Prop) {
         }
         State::Loading(known) => {
             let Some(joaat) = known.or_else(|| models::joaat_of(item.model)) else {
-                tracing::info!(target: "macca_bridge", "marionnette : objet tenu {:#x} inconnu ici", item.model);
-                *state = State::Failed;
+                if again(state) {
+                    tracing::info!(target: "macca_bridge", "marionnette : objet tenu {:#x} inconnu ici", item.model);
+                }
                 return;
             };
             *state = State::Loading(Some(joaat));
@@ -161,8 +220,10 @@ fn step(e: Ref, prop: &mut Prop) {
                     }
                 }
                 models::Status::Failure(why) => {
-                    tracing::info!(target: "macca_bridge", "marionnette : objet tenu {joaat:#x} pas chargé ({why:?})");
-                    *state = State::Failed;
+                    models::ask(joaat);
+                    if again(state) {
+                        tracing::info!(target: "macca_bridge", "marionnette : objet tenu {joaat:#x} pas chargé ({why:?})");
+                    }
                 }
                 _ => {}
             }
@@ -173,7 +234,7 @@ fn step(e: Ref, prop: &mut Prop) {
                 attach(o, e, item);
                 tracing::info!(target: "macca_bridge", "marionnette : elle tient {:#x} (modèle {:#x}, os {:#x} de rang {:?})",
                     models::joaat_of(item.model).unwrap_or(0), item.model, item.bone, game::bone_index(e, item.bone));
-                *state = State::Here(o);
+                (*state, *fresh_ms) = (State::Here(o), now_ms + FRESH_MS);
             }
             other => {
                 tracing::info!(target: "macca_bridge", "marionnette : objet tenu pas créé ({other:?})");

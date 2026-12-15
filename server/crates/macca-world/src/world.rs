@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, HashMap};
 
 use macca_sync::{
-    BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pieces, Pose, VehicleLook, VehiclePose, VehicleWear, BATCH_HEADER_SIZE,
+    BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, loose, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pieces, Pose, VehicleLook, VehiclePose, VehicleWear, BATCH_HEADER_SIZE,
     PED_SIZE, VEHICLE_SIZE, FastLane, angle_to_radians, heading_to_radians, write_batch, read_batch, CompactPed,
     COMPACT_PED_SIZE, VERSION, VERSION_COMPACT, same_state,
 };
@@ -67,6 +67,8 @@ pub enum Command {
     /// Une vitre qu'il frappe (son `EntityMessage::Glass`), redite à ceux qui le voient.
     Glass { player: u32, at: [f32; 3], push: [f32; 3], profile: u8 },
     Flight { player: u32, model: u64, time_ms: u32, at: [f32; 3], turn: [i16; 3] },
+    /// Un objet du décor qu'il déplace (son `EntityMessage::Loose`).
+    Loose { player: u32, key: u64, object: Loose },
     /// Le véhicule sur lequel ce joueur est debout (son `EntityMessage::Aboard`).
     Aboard { player: u32, vehicle: NetId },
     /// Une réplique de ce joueur (son `EntityMessage::Speech`), redite à ceux qui le voient.
@@ -121,6 +123,7 @@ fn commander(c: &Command) -> Option<u32> {
         Command::Blast { player, .. }
         | Command::Glass { player, .. }
         | Command::Flight { player, .. }
+        | Command::Loose { player, .. }
         | Command::Speech { player, .. }
         | Command::Aboard { player, .. }
         | Command::Hands { player, .. }
@@ -151,6 +154,10 @@ fn mirrored(c: &Command, (robot, offset): (u32, [f32; 3])) -> Option<Command> {
         Command::Flight { player, model, time_ms, at, turn } if other(player) => {
             Command::Flight { player: robot, model, time_ms, at: [0, 1, 2].map(|i| at[i] + offset[i]), turn }
         }
+        Command::Loose { player, key, object } if other(player) => {
+            let aside = |p: [f32; 3]| [0, 1, 2].map(|i| p[i] + offset[i]);
+            Command::Loose { player: robot, key: !key, object: Loose { from: aside(object.from), at: aside(object.at), ..object } }
+        }
         Command::Aboard { player, vehicle } if other(player) => Command::Aboard { player: robot, vehicle },
         Command::Speech { player, voice, line, take } if other(player) => Command::Speech { player: robot, voice, line, take },
         Command::Hands { player, hands } if other(player) => Command::Hands { player: robot, hands },
@@ -160,6 +167,24 @@ fn mirrored(c: &Command, (robot, offset): (u32, [f32; 3])) -> Option<Command> {
         Command::PedModel { player, model } if other(player) => Command::PedModel { player: robot, model },
         _ => return None,
     })
+}
+
+/// Un objet du décor déplacé : son modèle, sa place d'origine, ce qu'il devient ([`macca_sync::loose`]), l'heure commune, sa place, sa rotation.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Loose {
+    pub model: u64,
+    pub from: [f32; 3],
+    pub state: u8,
+    pub time_ms: u32,
+    pub at: [f32; 3],
+    pub turn: [i16; 3],
+}
+
+impl Loose {
+    fn message(&self, ped: NetId, key: u64) -> EntityMessage {
+        let Loose { model, from, state, time_ms, at, turn } = *self;
+        EntityMessage::Loose { ped, key, model, from, state, time_ms, at, turn }
+    }
 }
 
 /// Une place prise à un autre joueur, en attente de sa réponse ; `at` : où était le véhicule.
@@ -196,6 +221,12 @@ const MIRROR_CARS: u32 = 60_000;
 
 /// Plus loin, des doigts ne se voient pas (au plus `sync_bodyMeters`).
 const HANDS_M: f32 = 20.0;
+/// Les objets du décor déplacés : tant à la fois, à cette portée de la main, jetés à cette distance, rendus au décor après ce temps.
+const LOOSE_MAX: usize = 256;
+const LOOSE_HAND_M: f32 = 6.0;
+const LOOSE_THROWN_M: f32 = 120.0;
+const LOOSE_US: u64 = 600_000_000;
+const LOOSE_PER_SECOND: u32 = 60;
 /// Une pose du corps plus vieille que la dernière de moins que ça l'a suivie en route ; de plus : son horloge a été remise.
 const BODY_RESTART_MS: u32 = 2000;
 
@@ -325,6 +356,8 @@ struct View {
     blasts: (u64, u32),
     /// Ses vitres frappées, de même.
     panes: (u64, u32),
+    /// Ses objets déplacés, de même.
+    loose: (u64, u32),
     /// Ses répliques de cette seconde.
     lines: (u64, u32),
     /// Les octets de corps qu'il peut encore recevoir.
@@ -464,6 +497,8 @@ pub struct World {
     bodies: HashMap<NetId, Body>,
     /// Les portes arrachées : par qui, et quand (µs).
     broken_doors: HashMap<u64, (NetId, u64)>,
+    /// Les objets du décor déplacés, par clé : l'objet, le joueur qui l'a touché en dernier et son personnage, l'heure.
+    loose: HashMap<u64, (Loose, u32, NetId, u64)>,
     /// La dernière version donnée à une pose acceptée.
     version: u64,
     /// Par index : la dernière passe de zone qui l'a vue visible.
@@ -566,6 +601,7 @@ impl World {
             players: BTreeMap::new(),
             bodies: HashMap::new(),
             broken_doors: HashMap::new(),
+            loose: HashMap::new(),
             version: 0,
             marks: Vec::new(),
             pass: 0,
@@ -664,6 +700,7 @@ impl World {
                     doors_told: false,
                     blasts: (0, 0),
                     panes: (0, 0),
+                    loose: (0, 0),
                     lines: (0, 0),
                     body_credit: 0.0,
                 };
@@ -674,6 +711,11 @@ impl World {
                     self.destroy(view.ped);
                 }
                 self.hit_rate.remove(&player);
+                // Ce qu'il avait en main part avec lui.
+                let held: Vec<u64> = self.loose.iter().filter(|(_, l)| l.1 == player && matches!(l.0.state, loose::HELD | loose::MOVING)).map(|(&k, _)| k).collect();
+                for key in held {
+                    self.end_loose(key, loose::GONE, h, out);
+                }
                 // Les véhicules qu'il a créés, le fil des scripts les détruit (`Destroy`, avant ce départ) ; celui
                 // d'un autre qu'il conduisait reste, garé.
                 let owned: Vec<NetId> =
@@ -781,6 +823,7 @@ impl World {
                     self.tell_viewers(ped, EntityMessage::Flight { ped, model, time_ms, at, turn }, out);
                 }
             }
+            Command::Loose { player, key, object } => self.move_loose(player, key, object, h, out),
             Command::VehicleHit { player, vehicle, tyres, windows } => self.hit_vehicle(player, vehicle, tyres, windows, h, out),
             Command::Aboard { player, vehicle } => {
                 if !vehicle.is_none() && alive(&self.records, vehicle).is_none_or(|f| f.kind != KIND_VEHICLE) {
@@ -1019,16 +1062,66 @@ impl World {
         Some(f.epoch)
     }
 
-    /// Les portes arrachées avant eux, aux nouveaux venus.
+    /// Un objet du décor qu'un joueur prend, lâche ou pose : sa place d'origine et son modèle ne changent plus ensuite.
+    fn move_loose(&mut self, player: u32, key: u64, mut object: Loose, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let Some(view) = self.players.get_mut(&player).filter(|_| self.r.loose_objects) else { return };
+        let ped = view.ped;
+        if too_many(&mut view.loose, h.us, LOOSE_PER_SECOND) {
+            return;
+        }
+        let Some(place) = live_mirror(&self.mirrors, ped).map(|p| p.position) else { return };
+        let within = |p: [f32; 3], m: f32| distance2(place, p) <= m * m;
+        match self.loose.get(&key) {
+            Some((had, by, ..)) => {
+                (object.model, object.from) = (had.model, had.from);
+                // Lâché par celui qui le tient, pris par qui l'a sous la main.
+                if object.state != loose::HELD && *by != player {
+                    return;
+                }
+            }
+            None if object.state != loose::HELD || !within(object.from, LOOSE_HAND_M) => return,
+            None if self.loose.len() >= LOOSE_MAX => {
+                let Some(oldest) = self.loose.iter().filter(|(_, l)| l.0.state != loose::HELD).min_by_key(|(_, l)| l.3).map(|(&k, _)| k) else { return };
+                self.end_loose(oldest, loose::BACK, h, out);
+            }
+            None => {}
+        }
+        if object.state > loose::GONE || !within(object.at, if object.state == loose::HELD { LOOSE_HAND_M } else { LOOSE_THROWN_M }) {
+            return;
+        }
+        self.loose.insert(key, (object, player, ped, h.us));
+        if object.state == loose::MOVING {
+            return self.tell_viewers(ped, object.message(ped, key), out);
+        }
+        out.extend(self.players.keys().filter(|&&p| p != player).map(|&p| (p, object.message(ped, key))));
+    }
+
+    /// Un objet déplacé disparaît ([`loose::GONE`]), ou revient à sa place ([`loose::BACK`]) et s'oublie.
+    fn end_loose(&mut self, key: u64, state: u8, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let Some((object, _, ped, at)) = self.loose.get_mut(&key) else { return };
+        (object.state, *at) = (state, h.us);
+        let m = object.message(*ped, key);
+        out.extend(self.players.keys().map(|&p| (p, m)));
+        if state == loose::BACK {
+            self.loose.remove(&key);
+        }
+    }
+
+    /// Les portes arrachées et les objets déplacés avant eux, aux nouveaux venus.
     fn tell_broken_doors(&mut self, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
         if h.tick < self.doors_told + DOORS_TOLD_S * u64::from(self.r.hz.max(1)) {
             return;
         }
         self.doors_told = h.tick;
         self.broken_doors.retain(|_, (_, at)| h.us < *at + DOOR_BROKEN_US);
+        let over: Vec<u64> = self.loose.iter().filter(|(_, l)| l.0.state != loose::HELD && h.us >= l.3 + LOOSE_US).map(|(&k, _)| k).collect();
+        for key in over {
+            self.end_loose(key, loose::BACK, h, out);
+        }
         for (&player, view) in &mut self.players {
             if !std::mem::replace(&mut view.doors_told, true) {
                 out.extend(self.broken_doors.iter().map(|(&door, &(ped, _))| (player, EntityMessage::Door { ped, door, time_ms: 0, ratio: DOOR_BROKEN })));
+                out.extend(self.loose.iter().map(|(&key, (object, _, ped, _))| (player, object.message(*ped, key))));
             }
         }
     }

@@ -345,6 +345,10 @@ pub enum EntityMessage {
     /// Ce qu'un joueur a lancé, en vol : son modèle (64 bits ; 0 : fini), l'heure commune (ses 32 bits bas, en ms), sa place, sa rotation
     /// (trois angles, en millièmes de radian, ordre 2) ; de lui (`ped` : rien), puis du serveur à ceux qui le voient.
     Flight { ped: NetId, model: u64, time_ms: u32, at: [f32; 3], turn: [i16; 3] },
+    /// Un objet du décor qu'un joueur déplace (une bouteille prise sur une table) : sa clé, la même chez tous, son modèle, sa place d'origine,
+    /// ce qu'il devient ([`loose`]), l'heure commune (ses 32 bits bas, en ms), sa place et sa rotation (trois angles, en millièmes de radian,
+    /// ordre 2) ; de lui (`ped` : rien), puis du serveur : en vol, à ceux qui voient le joueur ; sinon à tous, et à ceux qui arrivent.
+    Loose { ped: NetId, key: u64, model: u64, from: [f32; 3], state: u8, time_ms: u32, at: [f32; 3], turn: [i16; 3] },
     /// L'ouverture d'une porte que pousse un joueur : sa clé, tirée de son placement dans la carte (la même chez tous), l'heure commune
     /// (ses 32 bits bas, en ms), l'ouverture en centièmes, de −100 à 100, ou [`DOOR_BROKEN`] ; de lui (`ped` : rien), puis du serveur à ceux qui le voient. Une
     /// porte arrachée est redite à ceux qui arrivent.
@@ -467,6 +471,16 @@ impl VehicleLook {
         }
         words
     };
+}
+
+/// Ce que devient un objet du décor déplacé ([`EntityMessage::Loose`]).
+pub mod loose {
+    /// En main (la copie tenue vient par `Held`), lâché ou lancé, posé, disparu, rendu à sa place d'origine.
+    pub const HELD: u8 = 0;
+    pub const MOVING: u8 = 1;
+    pub const REST: u8 = 2;
+    pub const GONE: u8 = 3;
+    pub const BACK: u8 = 4;
 }
 
 /// Les gestes ponctuels de [`EntityMessage::Act`].
@@ -638,6 +652,7 @@ const WEAPON: u8 = 31;
 const GLASS: u8 = 32;
 const PLAYER: u8 = 33;
 const VEHICLE_HIT: u8 = 34;
+const LOOSE: u8 = 35;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
@@ -818,6 +833,16 @@ impl EntityMessage {
                 s.extend_from_slice(&model.to_le_bytes());
                 s.extend_from_slice(&time_ms.to_le_bytes());
                 s.extend(at.iter().flat_map(|v| v.to_le_bytes()));
+                s.extend(turn.iter().flat_map(|v| v.to_le_bytes()));
+            }
+            EntityMessage::Loose { ped, key, model, from, state, time_ms, at, turn } => {
+                s.push(LOOSE);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&key.to_le_bytes());
+                s.extend_from_slice(&model.to_le_bytes());
+                s.push(*state);
+                s.extend_from_slice(&time_ms.to_le_bytes());
+                s.extend(from.iter().chain(at).flat_map(|v| v.to_le_bytes()));
                 s.extend(turn.iter().flat_map(|v| v.to_le_bytes()));
             }
             EntityMessage::Door { ped, door, time_ms, ratio } => {
@@ -1045,6 +1070,21 @@ impl EntityMessage {
                     time_ms: u32_at(c, 16),
                     at: std::array::from_fn(|i| f32::from_bits(u32_at(c, 20 + 4 * i))),
                     turn: std::array::from_fn(|i| i16::from_le_bytes([c[32 + 2 * i], c[33 + 2 * i]])),
+                }
+            }
+            LOOSE => {
+                exact(59)?;
+                let long = |i: usize| u64::from(u32_at(c, i)) | u64::from(u32_at(c, i + 4)) << 32;
+                let three = |from: usize| std::array::from_fn(|i| f32::from_bits(u32_at(c, from + 4 * i)));
+                EntityMessage::Loose {
+                    ped: netid_at(c, 0),
+                    key: long(8),
+                    model: long(16),
+                    state: c[24],
+                    time_ms: u32_at(c, 25),
+                    from: three(29),
+                    at: three(41),
+                    turn: std::array::from_fn(|i| i16::from_le_bytes([c[53 + 2 * i], c[54 + 2 * i]])),
                 }
             }
             DOOR => {
@@ -1406,6 +1446,7 @@ mod tests {
             EntityMessage::Glass { ped: id, at: [1.0, -2.5, 3.0], push: [0.0, 4.0, -0.5], profile: 2 },
             EntityMessage::Player { ped: id, player: 7 },
             EntityMessage::VehicleHit { vehicle: id, tyres: 0b100, windows: 1 },
+            EntityMessage::Loose { ped: id, key: 0x1122_3344_5566_7788, model: 0x9e37_9010_eea1_e48c, from: [1.0, 2.0, -3.0], state: 2, time_ms: 0x0102_0304, at: [4.0, 5.0, 6.5], turn: [1, -2, 3] },
             EntityMessage::Flight { ped: id, model: 0x9e37_9010_eea1_e48c, time_ms: 0x0102_0304, at: [1.0, -2.0, 3.5], turn: [-3141, 0, 1570] },
             EntityMessage::Door { ped: id, door: 0x1122_3344_5566_7788, time_ms: 0x99aa_bbcc, ratio: -37 },
             EntityMessage::Hands { ped: id, hands: crate::Hands { time_ms: 0x0102_0304, angles: std::array::from_fn(|i| i as i8 - 60), grips: [None; 2] } },

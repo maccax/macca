@@ -819,7 +819,7 @@ impl Puppet {
                 self.look.update(e, hurry, now_ms);
                 drop(part);
                 let part = super::cost::section("· · c objets");
-                self.props.update(e, copied);
+                self.props.update(e, self.phone.out() && !copied, now_ms);
                 drop(part);
                 let part = super::cost::section("· · d assise, chute");
                 if self.riding_along(e, wanted) {
@@ -842,7 +842,7 @@ impl Puppet {
                 if self.falling(e, current, wanted, now_ms) {
                     return;
                 }
-                self.phone.update(e, copied && self.props.phone(), now_ms);
+                self.phone.update(e, copied && self.phone.out() && self.props.phone(), now_ms);
                 drop(part);
                 let part = super::cost::section("· · e rail");
                 self.ride(e, current, wanted, now_ms);
@@ -1271,6 +1271,15 @@ impl Puppet {
     }
 
     /// Le personnage retiré du jeu ; la marionnette repart de zéro au passage suivant.
+    /// L'objet de ce modèle qu'elle tient ; l'a-t-elle en main ?
+    pub fn give(&mut self, model: u64) -> Option<Ref> {
+        self.props.give(model)
+    }
+
+    pub fn holds(&self, model: u64) -> bool {
+        self.props.holds(model)
+    }
+
     /// Son joueur est parti : elle est ôtée du jeu à son tour.
     pub fn leave(&mut self) {
         if let State::Ready(e) = self.state {

@@ -54,6 +54,9 @@ pub struct Settings {
     pub doors: bool,
     /// Une vitre cassée à la main par un joueur casse aussi chez les autres (`sync_glass`, vrai par défaut).
     pub glass: bool,
+    /// Un objet du décor qu'un joueur prend, pose ou lance (une bouteille sur une table) se déplace aussi chez les autres (`sync_looseObjects`, vrai
+    /// par défaut).
+    pub loose_objects: bool,
     /// Les explosions d'un joueur et ce qu'il lance se voient chez les autres, avec leurs dégâts (`sync_explosions`, vrai par défaut ; jamais
     /// sans dégâts entre joueurs).
     pub blasts: bool,
@@ -97,6 +100,7 @@ impl Default for Settings {
             weapon_parts: true,
             doors: true,
             glass: true,
+            loose_objects: true,
             blasts: true,
             speech: true,
             body_m: 30.0,

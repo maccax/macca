@@ -8,11 +8,11 @@ use std::time::{Duration, Instant};
 use macca_sync::{
     BODY_BONES, BODY_SIZE, Body, VERSION_BODY, read_bodies, write_bodies, Clip, Gait, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pose, PedPose,
     VehiclePose, MemoryLane, FastLane, angle_from_radians, heading_from_radians, write_batch, read_batch,
-    read_any_batch, Entry, BATCH_HEADER_SIZE, COMPACT_PED_SIZE, PED_SIZE, READS,
+    read_any_batch, Entry, BATCH_HEADER_SIZE, COMPACT_PED_SIZE, PED_SIZE, READS, loose,
 };
 
 use crate::ids::Allocator;
-use crate::{Command, TickTime, World, Handle, Settings, PoseError, ClockSource};
+use crate::{Command, Loose, TickTime, World, Handle, Settings, PoseError, ClockSource};
 
 const HZ: u32 = 60;
 
@@ -659,6 +659,24 @@ fn a_blast_is_told_within_bounds() {
     assert_eq!(s.take(), [(2, EntityMessage::Glass { ped: a, at: [1.0, 0.0, 1.0], push: [0.0, 4.0, 0.0], profile: 1 })]);
     s.command(pane(40.0));
     assert_eq!(s.take(), [], "il n'y est pas");
+    // Une bouteille : prise près de lui, posée, reprise par l'autre ; celui qui ne la tient plus ne la pose plus.
+    let bottle = |player, state, at: f32| Command::Loose { player, key: 7, object: Loose { model: 9, from: [1.0, 0.0, 1.0], state, time_ms: 1, at: [at, 0.0, 1.0], turn: [0; 3] } };
+    let told = |m: Vec<(u32, EntityMessage)>| m.into_iter().map(|(p, m)| if let EntityMessage::Loose { state, .. } = m { (p, state) } else { (p, 99) }).collect::<Vec<_>>();
+    s.command(bottle(1, loose::REST, 1.0));
+    assert_eq!(told(s.take()), [], "jamais prise");
+    s.command(bottle(1, loose::HELD, 1.0));
+    s.command(bottle(1, loose::REST, 4.0));
+    assert_eq!(told(s.take()), [(2, loose::HELD), (2, loose::REST)]);
+    s.command(bottle(2, loose::REST, 5.0));
+    assert_eq!(told(s.take()), [], "ce n'est pas lui qui la tient");
+    s.command(bottle(2, loose::HELD, 4.0));
+    assert_eq!(told(s.take()), [(1, loose::HELD)]);
+    {
+        let (mut s, _) = scene(Settings::default());
+        s.command(bottle(1, loose::HELD, 1.0));
+        s.command(Command::Departure { player: 1 });
+        assert_eq!(told(s.take()).iter().filter(|m| m.1 == loose::GONE).count(), 1, "partie avec lui");
+    }
     let line = Command::Speech { player: 1, voice: 5, line: 6, take: 2 };
     s.command(line.clone());
     assert_eq!(s.take(), [(2, EntityMessage::Speech { ped: a, voice: 5, line: 6, take: 2 })]);

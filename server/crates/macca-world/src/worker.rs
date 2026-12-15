@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use macca_sync::{Clip, KIND_PED, KIND_VEHICLE, EntityMessage, NetId, FastLane, Hands, Held, Pieces, Pose, VehicleLook, VehicleWear, WeaponBuild};
 
-use crate::world::{Command, TickTime, World, Snapshot};
+use crate::world::{Command, Loose, TickTime, World, Snapshot};
 use crate::ids::Allocator;
 
 /// Les véhicules créés au nom d'un joueur, au plus (un jeu qui en demanderait sans fin) : le plus ancien part.
@@ -245,6 +245,13 @@ impl Handle {
     pub fn flight(&self, player: u32, model: u64, time_ms: u32, at: [f32; 3], turn: [i16; 3]) {
         if at.iter().all(|v| v.is_finite()) && self.local.borrow().peds.contains_key(&player) {
             self.command(Command::Flight { player, model, time_ms, at, turn });
+        }
+    }
+
+    /// Un objet du décor qu'il déplace (`EntityMessage::Loose`) ; une place qui n'est pas finie, écartée.
+    pub fn loose(&self, player: u32, key: u64, object: Loose) {
+        if object.from.iter().chain(&object.at).all(|v| v.is_finite()) && self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::Loose { player, key, object });
         }
     }
 

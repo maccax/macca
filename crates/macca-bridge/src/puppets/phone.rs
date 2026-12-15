@@ -63,6 +63,11 @@ impl Phone {
         }
     }
 
+    /// Son joueur l'a sorti.
+    pub fn out(&self) -> bool {
+        self.wanted.is_some()
+    }
+
     /// Sorti, ou à ranger : il y a quelque chose à suivre.
     pub fn busy(&self) -> bool {
         self.wanted.is_some() || self.given.is_some()

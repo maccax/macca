@@ -264,6 +264,12 @@ macro_rules! contract {
             fn projectile(e: Ref, weapon: u32, radius: f32) -> Option<Ref>;
             fn no_collision(o: Ref);
             fn place_object(o: Ref, at: [f32; 3], turn: [f32; 3]);
+            fn rest_object(o: Ref, at: [f32; 3], turn: [f32; 3]);
+            fn show_object(o: Ref, shown: bool);
+            fn attached_to(e: Ref) -> Option<Ref>;
+            fn pin(model: u64, at: [f32; 3]) -> Option<u32>;
+            fn pinned(pin: u32) -> Option<Ref>;
+            fn unpin(pin: u32);
             fn say(e: Ref, l: Line) -> bool;
             fn say_as(e: Ref, l: Line) -> bool;
             fn hush(e: Ref);
@@ -338,6 +344,10 @@ macro_rules! contract {
             fn mark();
         }
 
+        mod grab {
+            fn install();
+            fn taken() -> Vec<(Ref, [f32; 3])>;
+        }
         mod boarding {
             fn changed() -> u32;
             fn install();
