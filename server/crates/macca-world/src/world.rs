@@ -196,6 +196,8 @@ const MIRROR_CARS: u32 = 60_000;
 
 /// Plus loin, des doigts ne se voient pas (au plus `sync_bodyMeters`).
 const HANDS_M: f32 = 20.0;
+/// Une pose du corps plus vieille que la dernière de moins que ça l'a suivie en route ; de plus : son horloge a été remise.
+const BODY_RESTART_MS: u32 = 2000;
 
 /// Un coup n'est transmis qu'à cette distance au plus entre le tireur et sa cible, plafonné à HIT_DAMAGE_MAX, et au
 /// plus HITS_PER_SECOND par tireur et par seconde : au-delà, écarté sans sanction.
@@ -1433,7 +1435,9 @@ impl World {
         match read_bodies(batch) {
             Ok((_, bodies)) => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
-                if let Some((_, body)) = bodies.into_iter().rfind(|(id, _)| *id == ped) {
+                // Une pose doublée en route par la suivante ne prend pas sa place (32 bits, en ms).
+                let newer = |body: &Body| self.bodies.get(&ped).is_none_or(|b| (body.time_ms.wrapping_sub(b.time_ms) as i32) > 0 || b.time_ms.wrapping_sub(body.time_ms) > BODY_RESTART_MS);
+                if let Some((_, body)) = bodies.into_iter().rfind(|(id, _)| *id == ped).filter(|(_, b)| newer(b)) {
                     self.bodies.insert(ped, body);
                     for &(id, offset) in self.r.mirror {
                         let Some(robot) = self.players.get(&id) else { continue };
