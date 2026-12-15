@@ -90,6 +90,18 @@ CreateThread(function()
     end
 end)
 
+-- Sans police : revérifié à chaque image, une étoile ne s'affiche pas même un instant.
+CreateThread(function()
+    while true do
+        if world and world.wanted == 0 then
+            applyWanted()
+            Wait(0)
+        else
+            Wait(1000)
+        end
+    end
+end)
+
 -- La ressource arrêtée : le jeu reprend son heure, sa météo et sa police.
 AddEventHandler('onClientResourceStop', function(resource)
     if resource ~= GetCurrentResourceName() then return end
