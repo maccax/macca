@@ -414,6 +414,7 @@ macro_rules! contract {
             fn install();
             fn publish(me: Ref, ped: NetId, near: bool) -> bool;
             fn publish_by(ped: NetId, sender: Sender);
+            fn lend(which: u32, e: Option<Ref>, netid: NetId);
             fn report() -> Option<(u32, f32, u32, u32)>;
             fn report_waits() -> Option<(f32, u32)>;
             fn set_armed(which: usize, armed: bool);

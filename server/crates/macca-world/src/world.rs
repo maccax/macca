@@ -240,6 +240,8 @@ const DROPPED_M: f32 = 400.0;
 const DROPPED_HAND_M: f32 = 8.0;
 /// Une pose du corps plus vieille que la dernière de moins que ça l'a suivie en route ; de plus : son horloge a été remise.
 const BODY_RESTART_MS: u32 = 2000;
+/// Les corps de passants pris dans un lot.
+const BATCH_BODIES: usize = 8;
 
 /// Un coup n'est transmis qu'à cette distance au plus entre le tireur et sa cible, plafonné à HIT_DAMAGE_MAX, et au
 /// plus HITS_PER_SECOND par tireur et par seconde : au-delà, écarté sans sanction.
@@ -1585,6 +1587,17 @@ impl World {
         match read_bodies(batch) {
             Ok((_, bodies)) => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
+                // Les passants qu'il simule : ceux qu'il tient ou qui tombent près de lui.
+                for (id, body) in bodies.iter().filter(|(id, _)| *id != ped).take(BATCH_BODIES) {
+                    if alive(&self.records, *id).is_some_and(|f| f.kind == KIND_PED && f.owner == player) && body.frame == Frame::World {
+                        self.bodies.insert(*id, *body);
+                        for &(robot, offset) in self.r.mirror {
+                            if let Some(&copy) = self.mirror_cars.get(&(robot, *id)) {
+                                self.bodies.insert(copy, Body { root: [0, 1, 2].map(|i| body.root[i].saturating_add((offset[i] * 1000.0) as i32)), ..*body });
+                            }
+                        }
+                    }
+                }
                 // Une pose doublée en route par la suivante ne prend pas sa place (32 bits, en ms).
                 let newer = |body: &Body| self.bodies.get(&ped).is_none_or(|b| (body.time_ms.wrapping_sub(b.time_ms) as i32) > 0 || b.time_ms.wrapping_sub(body.time_ms) > BODY_RESTART_MS);
                 if let Some((_, body)) = bodies.into_iter().rfind(|(id, _)| *id == ped).filter(|(_, b)| newer(b)) {
@@ -1613,12 +1626,13 @@ impl World {
             return;
         }
         let Some(c) = self.center(view) else { return };
-        let mut due: Vec<(u64, usize)> = Vec::new();
+        // Les joueurs d'abord : les passants ont ce qui reste.
+        let mut due: Vec<(bool, u64, usize)> = Vec::new();
         for (k, v) in view.visible.iter().enumerate().filter(|(_, v)| v.kind == KIND_PED) {
             let Some(body) = self.bodies.get(&v.netid) else { continue };
             let near = live_mirror(&self.mirrors, v.netid).is_some_and(|p| distance2(c, p.position) <= self.r.body_m * self.r.body_m);
             if near && v.sent_body != Some(body.time_ms) {
-                due.push((v.body_tick, k));
+                due.push((!self.players.values().any(|p| p.ped == v.netid), v.body_tick, k));
             }
         }
         if due.is_empty() {
@@ -1627,12 +1641,12 @@ impl World {
         due.sort_unstable();
         // Les poses gardent la moitié du crédit de la voie.
         let max = batch_max_size(lane, player).min(view.body_credit as usize).min(lane.credit(player) / 2);
-        let bodies = due.iter().filter_map(|&(_, k)| Some((view.visible[k].netid, self.bodies.get(&view.visible[k].netid)?)));
+        let bodies = due.iter().filter_map(|&(_, _, k)| Some((view.visible[k].netid, self.bodies.get(&view.visible[k].netid)?)));
         let mut batch = std::mem::take(&mut self.batch);
         let count = write_bodies(h.tick as u32, bodies, max, &mut batch);
         if count > 0 && lane.send(player, &batch).is_ok() {
             view.body_credit -= batch.len() as f32;
-            for &(_, k) in due.iter().take(count) {
+            for &(_, _, k) in due.iter().take(count) {
                 let v = &mut view.visible[k];
                 (v.sent_body, v.body_tick) = (self.bodies.get(&v.netid).map(|b| b.time_ms), h.tick);
             }

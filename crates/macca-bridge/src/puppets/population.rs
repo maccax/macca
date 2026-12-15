@@ -121,6 +121,22 @@ impl Population {
         self.scan_ms = 0;
     }
 
+    /// Mes passants partagés à `reach` d'un de ces endroits, du plus proche au plus lointain.
+    pub fn around(&self, spots: &[[f32; 3]], reach: f32) -> Vec<(Ref, NetId)> {
+        let mut all: Vec<(f32, Ref, NetId)> = self
+            .shared
+            .iter()
+            .filter(|(_, s)| s.kind == KIND_PED)
+            .filter_map(|(&e, s)| match (&s.state, s.last) {
+                (State::Live { netid, .. }, Some((p, ..))) => Some((spots.iter().map(|&at| distance(p, at)).fold(f32::MAX, f32::min), e, *netid)),
+                _ => None,
+            })
+            .filter(|(d, ..)| *d <= reach)
+            .collect();
+        all.sort_by(|a, b| a.0.total_cmp(&b.0));
+        all.into_iter().map(|(_, e, id)| (e, id)).collect()
+    }
+
     pub fn netid_of(&self, e: Ref) -> Option<NetId> {
         match self.shared.get(&e)?.state {
             State::Live { netid, .. } => Some(netid),

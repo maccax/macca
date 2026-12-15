@@ -368,6 +368,8 @@ pub mod skeleton {
 
     /// La clé de la main gauche, pour ce qu'on y porte.
     pub const CARRY_KEY: u32 = 0x3c86_716d;
+    /// Autant de corps de passants que le mien peut accompagner.
+    pub const GUESTS: usize = 4;
 
     /// Envoie un message d'entité depuis n'importe quel fil, sans attendre.
     pub type Post = Box<dyn Fn(&EntityMessage) + Send>;

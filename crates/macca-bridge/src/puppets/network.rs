@@ -199,6 +199,8 @@ struct State {
     flights: HashMap<NetId, super::flights::Flight>,
     /// Les objets du décor déplacés.
     loose: super::loose::Loose,
+    /// Les passants dont le corps part aussi, jusqu'à quand ; et le prochain choix.
+    lent: (Vec<(Ref, NetId, u64)>, u64),
     held_sent: macca_sync::Held,
     /// Mes armes telles que je les ai dites, par os (`EntityMessage::Weapon`).
     builds_sent: HashMap<u32, macca_sync::WeaponBuild>,
@@ -341,6 +343,7 @@ pub fn attach(net: Box<dyn Network>) {
         throw: super::flights::Teller::new(),
         flights: HashMap::new(),
         loose: Default::default(),
+        lent: Default::default(),
         held_sent: macca_sync::Held::default(),
         builds_sent: HashMap::new(),
         held_ms: 0,
@@ -412,7 +415,7 @@ fn tick() {
     }
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| m.netid);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
     let me = game::player_ped();
     // Le conducteur de chaque copie : la marionnette assise à son volant (place −1).
     let drivers: HashMap<NetId, (Ref, Option<u64>)> = seats
@@ -548,7 +551,8 @@ fn tick() {
             }
             drop(part);
             let _part = super::cost::section("· relevés d'essai");
-            if let Some((puppet, at)) = r.puppet.entity().and_then(|e| Some((e, game::coords(e)?))) {
+            // Un passant est où le dit sa pose, à quelques centimètres : une native de moins pour chacun.
+            if let Some((puppet, at)) = r.puppet.entity().and_then(|e| Some((e, if person { game::coords(e)? } else { wanted.position }))) {
                 let other = Other { id: r.netid, puppet, at, shown_ms: shown };
                 r.seen = Some(other);
                 others.push(other);
@@ -631,7 +635,8 @@ fn tick() {
     // La population : partagée quand d'autres sont dans les parages (leurs marionnettes ; un passant d'un autre joueur
     // n'est là que si ce joueur est près de moi).
     let Some(me) = me else { return };
-    let players: Vec<[f32; 3]> = remotes.values().filter_map(|r| r.poses.back().map(|p| p.position)).collect();
+    let person = |id: NetId| players.contains(&id);
+    let seen_by: Vec<[f32; 3]> = remotes.values().filter_map(|r| r.poses.back().map(|p| p.position)).collect();
     let mut exclude: Vec<Ref> = remotes.values().filter_map(|r| r.puppet.entity()).collect();
     exclude.extend(vehicles.values().filter_map(RemoteVehicle::entity));
     exclude.extend(mine.values().copied());
@@ -640,7 +645,42 @@ fn tick() {
         mine.iter().find(|&(_, &l)| l == v).map(|(&id, _)| id).or_else(|| vehicles.values().find(|o| o.entity() == Some(v)).map(|o| o.netid))
     };
     let inside = game::vehicle_of(me);
-    population.update(&NetLink(&**net), me, &players, &exclude, &netid_of_vehicle, inside, (now.tick, now.offset_us), local_ms);
+    population.update(&NetLink(&**net), me, &seen_by, &exclude, &netid_of_vehicle, inside, (now.tick, now.offset_us), local_ms);
+    if local_ms >= lent.1 {
+        lent.1 = local_ms + LEND_EVERY_MS;
+        // Autour de moi et des autres joueurs : c'est peut-être l'un d'eux qui frappe un de mes passants.
+        let spots: Vec<[f32; 3]> = std::iter::once(here).chain(remotes.values().filter(|r| person(r.netid)).filter_map(|r| r.poses.back().map(|p| p.position))).collect();
+        lend(&mut lent.0, population, me, &spots, local_ms);
+    }
+}
+
+/// Le corps d'un passant part comme le mien quand il se bat, tombe ou que je le tiens, et encore LEND_MS après ; à cette distance d'un joueur.
+const LEND_EVERY_MS: u64 = 150;
+const LEND_MS: u64 = 4000;
+const LEND_M: f32 = 18.0;
+const HANDS_ON_M: f32 = 2.0;
+
+fn lend(lent: &mut Vec<(Ref, NetId, u64)>, population: &super::population::Population, me: Ref, spots: &[[f32; 3]], now_ms: u64) {
+    let around = population.around(spots, LEND_M);
+    let fighting = game::melee_action(me);
+    let close = if fighting { population.around(&spots[..1], HANDS_ON_M) } else { Vec::new() };
+    for &(e, id) in around.iter().take(12) {
+        if close.iter().any(|c| c.0 == e) || game::fallen(e) || game::melee_action(e) || game::attached_to(e) == Some(me) {
+            lent.retain(|l| l.0 != e);
+            lent.push((e, id, now_ms + LEND_MS));
+        }
+    }
+    lent.retain(|l| now_ms < l.2 && around.iter().any(|a| a.0 == l.0));
+    // Les derniers à bouger d'abord.
+    lent.sort_by_key(|l| std::cmp::Reverse(l.2));
+    static TOLD: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    if TOLD.swap(lent.len(), std::sync::atomic::Ordering::Relaxed) != lent.len() {
+        tracing::info!(target: "macca_bridge", "population : {} corps de passants partent avec le mien", lent.len().min(skeleton::GUESTS));
+    }
+    for which in 0..skeleton::GUESTS {
+        let guest = lent.get(which);
+        skeleton::lend(which as u32, guest.map(|g| g.0), guest.map_or(NetId::NONE, |g| g.1));
+    }
 }
 
 /// `MACCA_PUPPET_TRACE=<fichier>` : à chaque passage, la pose voulue de chaque marionnette du réseau et ce qu'elle fait.
