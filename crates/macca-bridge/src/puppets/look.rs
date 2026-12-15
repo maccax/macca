@@ -29,7 +29,20 @@ const AIM_SKIP_M: f32 = 0.6;
 /// Les montages d'armes gardés : ressortie, une arme est déjà la bonne.
 const BUILDS_MAX: usize = 8;
 /// Son arme est remontée tant de fois au plus : au-delà, le jeu refuse une pièce.
-const BUILD_TRIES: u8 = 2;
+const BUILD_TRIES: u8 = 1;
+/// Une arme montée qui n'est pas venue dans ce temps (une pièce que le jeu ne charge pas ici) : donnée nue, plutôt que de laisser l'ancienne en
+/// main. Celle-ci est rangée dès EMPTY_MS d'attente.
+const BUILD_WAIT_MS: u64 = 1500;
+const EMPTY_MS: u64 = 250;
+
+/// Une arme demandée au jeu.
+struct Giving {
+    task: u64,
+    weapon: u32,
+    built: bool,
+    since_ms: u64,
+    emptied: bool,
+}
 /// Les pièces de la marionnette relues au plus souvent que ça (une fois faites, pour réparer ce que le jeu change).
 const PIECES_CHECK_MS: u64 = 3000;
 
@@ -43,7 +56,7 @@ pub struct Look {
     outfit_task: Option<(u64, u32)>,
     outfit_retry_ms: u64,
     weapon_done: Option<u32>,
-    weapon_task: Option<(u64, u32)>,
+    weapon_task: Option<Giving>,
     weapon_retry_ms: u64,
     check_ms: u64,
     /// Ses armes telles que son joueur les a montées, et combien de fois la sienne l'a été ; celle qui est en main a été relue pareille ; l'arme
@@ -197,15 +210,40 @@ impl Look {
     }
 
     fn arm(&mut self, e: Ref, hurry: bool, now_ms: u64) {
-        if let Some((id, weapon)) = self.weapon_task {
-            match tasks::status(id) {
-                Some(tasks::Status::Pending) => return,
-                Some(tasks::Status::Done(_)) => tracing::info!(target: "macca_bridge", "marionnette : arme {weapon:#x} donnée"),
-                Some(tasks::Status::Failure(why)) => {
-                    tracing::warn!(target: "macca_bridge", "marionnette : arme {weapon:#x} pas donnée ({why})");
-                    self.weapon_retry_ms = now_ms + RETRY_MS;
+        if let Some(g) = &mut self.weapon_task {
+            let Giving { weapon, built, .. } = *g;
+            let why = match tasks::status(g.task) {
+                Some(tasks::Status::Pending) if weapon != self.weapon => {
+                    // Son joueur a déjà changé d'arme : celle-là ne sert plus.
+                    tasks::abandon(g.task, |_| {});
+                    None
                 }
-                None => self.weapon_retry_ms = now_ms + RETRY_MS,
+                Some(tasks::Status::Pending) if built && now_ms >= g.since_ms + BUILD_WAIT_MS => {
+                    tasks::abandon(g.task, |_| {});
+                    Some("trop longue à monter")
+                }
+                Some(tasks::Status::Pending) => {
+                    if !g.emptied && now_ms >= g.since_ms + EMPTY_MS && game::held_weapon(e).is_some_and(|w| w != 0 && w != weapon) {
+                        g.emptied = true;
+                        if let Some(bare) = game::unarmed_weapon(e) {
+                            game::equip_weapon(e, bare, true);
+                        }
+                    }
+                    return;
+                }
+                Some(tasks::Status::Done(_)) => {
+                    tracing::info!(target: "macca_bridge", "marionnette : arme {weapon:#x} donnée");
+                    None
+                }
+                Some(tasks::Status::Failure(why)) => Some(why),
+                None => Some("tâche perdue"),
+            };
+            if let Some(why) = why {
+                tracing::warn!(target: "macca_bridge", "marionnette : arme {weapon:#x} pas donnée ({why}){}", if built { ", redemandée sans ses pièces" } else { "" });
+                match self.builds.iter_mut().find(|(b, _)| built && b.weapon == weapon) {
+                    Some((_, tries)) => *tries = BUILD_TRIES + 1,
+                    None => self.weapon_retry_ms = now_ms + RETRY_MS,
+                }
             }
             self.weapon_task = None;
         }
@@ -240,8 +278,9 @@ impl Look {
             }
             self.weapon_done = Some(self.weapon);
         } else if now_ms >= self.weapon_retry_ms {
-            let build = self.builds.iter().find(|(b, _)| b.weapon == self.weapon).map(|(b, _)| *b);
-            self.weapon_task = Some((build.map_or_else(|| tasks::weapon(e, self.weapon), |b| tasks::weapon_like(e, b)), self.weapon));
+            let build = self.builds.iter().find(|(b, tries)| b.weapon == self.weapon && *tries <= BUILD_TRIES).map(|(b, _)| *b);
+            let task = build.map_or_else(|| tasks::weapon(e, self.weapon), |b| tasks::weapon_like(e, b));
+            self.weapon_task = Some(Giving { task, weapon: self.weapon, built: build.is_some(), since_ms: now_ms, emptied: false });
         }
     }
 
