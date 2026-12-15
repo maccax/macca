@@ -2,30 +2,12 @@
 
 /// Premier octet d'un lot et d'un message d'entité.
 pub const VERSION: u8 = 1;
-/// Capacités annoncées dans l'octet 2 des lots. Zéro pour les premiers clients qui ne lisent que la version 1.
-pub const READS: u8 = READS_TAKEN;
-/// Comprend qu'une place de la rue est déjà tenue par l'entité d'un autre joueur.
-pub const READS_TAKEN: u8 = 15;
-/// Reconnaît le téléphone attaché directement à la paume synchronisée.
-pub const READS_PHONE_PALM: u8 = 14;
-/// Les véhicules dont les identifiants tiennent au complet dans le préfixe court.
-pub const READS_COMPACT_VEHICLE: u8 = 13;
-/// Les trois composantes de vitesse d'une pose compacte peuvent partager une échelle.
-pub const READS_SCALED_PED: u8 = 12;
-/// Les objets portés et le mode du téléphone avec leur mandat et leur date de capture.
-pub const READS_CARRY_AT: u8 = 11;
-/// Comprend les interactions entre joueurs datées aux deux extrémités.
-pub const READS_HIT_AT: u8 = 10;
-/// La liaison complète la voie rapide par la position fiable d'un véhicule garé.
-pub const READS_PARKED: u8 = 9;
-/// Un rappel peut regrouper quatre arrêts et la réponse d'horloge précédente.
-pub const READS_CLOCK_STOP: u8 = 8;
-/// Accepte les demandes numérotées de création au volant.
-pub const READS_DRIVE: u8 = 7;
-/// Le transport du client peut recevoir une copie numérotée de l'arrêt des deux couches.
-pub const READS_STOP: u8 = 6;
-/// Comprend aussi le message fiable des deux couches datées. Les lots restent inchangés.
-pub const READS_CLIPS: u8 = 5;
+/// Ce que lit ce programme, annoncé dans l'octet 2 des lots. Zéro pour les premiers clients, qui ne lisent que la version 1.
+pub const READS: u8 = READS_SCENE;
+/// D'un bloc, depuis le client 0.0.6 et le serveur 0.0.7 : les deux couches d'animation datées, le rappel des arrêts, la création numérotée au volant, la
+/// voiture garée confirmée, les coups, objets tenus et téléphone datés, la prise dans la paume, les vitesses à l'échelle, les véhicules en 50 octets, et la
+/// place déjà tenue dans la rue. En dessous (3 en ligne avant eux), les anciens formats.
+pub const READS_SCENE: u8 = 5;
 /// La pose d'un personnage, en octets.
 pub const PED_SIZE: usize = 48;
 /// La pose d'un véhicule, en octets.
@@ -715,7 +697,7 @@ impl Held {
     /// Les anciens lecteurs choisissent le téléphone natif d'après le point
     /// auxiliaire. Leur rendre l'attache neutre d'origine évite un doublon.
     pub fn for_reader(mut self, reads: u8) -> Self {
-        if reads < READS_PHONE_PALM {
+        if reads < READS_SCENE {
             for item in self.items.iter_mut().take(self.count as usize) {
                 if item.model == PHONE_MODEL
                     && let Some(&(joint, _)) = PHONE_HANDS.iter().find(|&&(_, hand)| hand == item.bone)
@@ -1720,15 +1702,14 @@ mod tests {
 
     #[test]
     fn palm_attachment_downgrades_only_the_matching_phone() {
-        assert_eq!(READS_PHONE_PALM, 14);
-        assert!(write_batch(0, &[]).unwrap()[2] >= READS_PHONE_PALM);
+        assert!(write_batch(0, &[]).unwrap()[2] >= READS_SCENE);
         for (joint, bone) in PHONE_HANDS {
             let phone = HeldItem { model: PHONE_MODEL, bone, offset: [102, 22, 53], turn: 123 };
             let other = HeldItem { model: 7, ..phone };
             let native = HeldItem { bone: joint, ..phone };
             let held = Held::from_slice(&[other, phone, native]);
-            assert_eq!(held.for_reader(READS_PHONE_PALM), held);
-            let old = held.for_reader(READS_PHONE_PALM - 1);
+            assert_eq!(held.for_reader(READS_SCENE), held);
+            let old = held.for_reader(READS_SCENE - 1);
             assert_eq!(old.as_slice(), &[other, HeldItem { offset: [0; 3], turn: crate::pack_turn([0., 0., 0., 1.]), ..native }, native]);
             assert_eq!(old.for_reader(0), old);
         }
@@ -1736,8 +1717,7 @@ mod tests {
 
     #[test]
     fn dated_objects_keep_the_legacy_item_layout_and_a_strict_length() {
-        assert_eq!(READS_CARRY_AT, 11);
-        assert!(write_batch(0, &[]).unwrap()[2] >= READS_CARRY_AT);
+        assert!(write_batch(0, &[]).unwrap()[2] >= READS_SCENE);
         let ped = NetId { index: 0x1122, generation: 3 };
         let items: [HeldItem; MAX_HELD] = std::array::from_fn(|i| HeldItem {
             model: 0x1122_3344_5566_7788 + i as u64,

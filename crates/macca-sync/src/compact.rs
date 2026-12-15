@@ -2,18 +2,18 @@
 //! (jamais une différence d'une pose précédente : une pose perdue ne laisse rien de faux). Le serveur la code une fois
 //! par pose acceptée et la copie à chaque spectateur qui annonce la lire ([`BatchHeader::reads`]). Le joueur la remet en
 //! pose complète avec ce qu'il sait déjà : l'identifiant et le mandat de son `Create`, le battement du lot. Les
-//! véhicules gardent leur format de la version 1 ou, dès le niveau 13, un format court sans perte.
+//! véhicules gardent leur format de la version 1 ou, pour un lecteur à jour (`READS_SCENE`), un format court sans perte.
 
 use crate::format::{
     BATCH_HEADER_SIZE, BATCH_MAX, BatchHeader, DecodeError, Gait, Header, KIND_PED, KIND_VEHICLE, NetId, OFFSET_MAX_US,
-    PedPose, Pose, READS_COMPACT_VEHICLE, READS_SCALED_PED, VEHICLE_SIZE,
+    PedPose, Pose, READS_SCENE, VEHICLE_SIZE,
 };
 
 /// La version des lots compacts.
 pub const VERSION_COMPACT: u8 = 2;
 /// La pose compacte d'un personnage, en octets.
 pub const COMPACT_PED_SIZE: usize = 23;
-/// La pose courte d'un véhicule au niveau 13, en octets.
+/// La pose courte d'un véhicule, pour un lecteur à jour, en octets.
 pub const COMPACT_VEHICLE_SIZE: usize = 50;
 const COMPACT_VEHICLE: u8 = KIND_VEHICLE | 4;
 
@@ -70,7 +70,7 @@ const MAX_EXPONENT: u8 = 5;
 const DEAD: u8 = 1 << 4;
 
 /// Complément de la pose historique, calculé une fois à partir de la vitesse complète.
-/// Les lecteurs de niveau 12 et plus partagent le même pas entre les trois axes.
+/// Les lecteurs à jour partagent le même pas entre les trois axes.
 #[repr(C)]
 #[derive(Clone, Copy, Default, Debug, Eq, PartialEq)]
 pub struct CompactSpeed {
@@ -188,7 +188,7 @@ impl CompactPed {
         let exponent = o[0] >> 5;
         if o[0] & 0x03 != KIND_PED
             || exponent > MAX_EXPONENT
-            || (exponent != 0 && reads < READS_SCALED_PED)
+            || (exponent != 0 && reads < READS_SCENE)
         {
             return Err(DecodeError::Kind(o[0]));
         }
@@ -288,7 +288,7 @@ pub fn read_any_batch(batch: &[u8]) -> Result<(BatchHeader, Vec<Entry>), DecodeE
     for _ in 0..header.count {
         let first = *rest.first().ok_or(DecodeError::Truncated)?;
         let size = match first {
-            COMPACT_VEHICLE if header.reads >= READS_COMPACT_VEHICLE => {
+            COMPACT_VEHICLE if header.reads >= READS_SCENE => {
                 entries.push(Entry::Full(read_compact_vehicle(rest)?));
                 COMPACT_VEHICLE_SIZE
             }
@@ -362,7 +362,7 @@ mod tests {
 
     #[test]
     fn compact_vehicle_preserves_the_complete_pose_bit_for_bit() {
-        assert_eq!((READS_COMPACT_VEHICLE, COMPACT_VEHICLE_SIZE), (13, 50));
+        assert_eq!((READS_SCENE, COMPACT_VEHICLE_SIZE), (5, 50));
         let full = Pose::Vehicle(vehicle()).padded();
         let batch = vehicle_batch(&full);
         let short = &batch[BATCH_HEADER_SIZE..];
@@ -424,7 +424,7 @@ mod tests {
     }
 
     #[test]
-    fn compact_vehicle_requires_version_two_level_13_and_the_exact_marker() {
+    fn compact_vehicle_requires_version_two_the_announced_level_and_the_exact_marker() {
         let mut batch = vehicle_batch(&Pose::Vehicle(vehicle()).padded());
         for end in BATCH_HEADER_SIZE..batch.len() {
             assert_eq!(read_any_batch(&batch[..end]).unwrap_err(), DecodeError::Truncated);
@@ -435,11 +435,11 @@ mod tests {
         batch[0] = crate::format::VERSION;
         assert_eq!(read_any_batch(&batch).unwrap_err(), DecodeError::Kind(0x06));
         batch[0] = VERSION_COMPACT;
-        for reads in 0..13 {
+        for reads in 0..READS_SCENE {
             batch[2] = reads;
             assert_eq!(read_any_batch(&batch).unwrap_err(), DecodeError::Kind(0x06));
         }
-        for reads in [13, u8::MAX] {
+        for reads in [READS_SCENE, u8::MAX] {
             batch[2] = reads;
             assert!(read_any_batch(&batch).is_ok());
         }
@@ -510,7 +510,7 @@ mod tests {
                 assert_eq!(speed, CompactSpeed::default());
                 assert_eq!(out.as_slice(), &before[..]);
             }
-            let (read, size) = CompactPed::read_for(&out, READS_SCALED_PED).unwrap();
+            let (read, size) = CompactPed::read_for(&out, READS_SCENE).unwrap();
             assert_eq!(size, COMPACT_PED_SIZE);
             assert_eq!(read, CompactPed { velocity: read.velocity, ..historical });
             let step = 10u16 << expected;
@@ -523,8 +523,7 @@ mod tests {
     }
 
     #[test]
-    fn scaled_speed_requires_level_12_and_preserves_other_entries() {
-        assert_eq!(READS_SCALED_PED, 12);
+    fn scaled_speed_requires_the_announced_level_and_preserves_other_entries() {
         let mut p = ped(5, 2, 1, 10);
         p.velocity = [8_333, -8_333, 259];
         p.gait = Gait::Dead;
@@ -546,14 +545,14 @@ mod tests {
         assert_eq!(&batch[end..], &legacy[end..]);
         assert_eq!(first.velocity, [1_270, -1_270, 260]);
         assert!(CompactPed::read(&batch[BATCH_HEADER_SIZE..]).is_err());
-        for level in [0, 2, 11] {
+        for level in [0, 2, READS_SCENE - 1] {
             legacy[2] = level;
             batch[2] = level;
             assert_eq!(read_any_batch(&legacy).unwrap().1[0], Entry::CompactPed(first));
             assert_eq!(read_any_batch(&batch).unwrap_err(), DecodeError::Kind(batch[BATCH_HEADER_SIZE]));
         }
         let fast = CompactPed { velocity: [8_320, -8_320, 240], ..first };
-        for level in [12, u8::MAX] {
+        for level in [READS_SCENE, u8::MAX] {
             batch[2] = level;
             let (_, entries) = read_any_batch(&batch).unwrap();
             assert_eq!(entries, vec![Entry::CompactPed(fast), Entry::Full(vehicle), Entry::CompactPed(last)]);
@@ -579,7 +578,7 @@ mod tests {
             }
         }
         batch[start + 20..].fill(0);
-        for level in [12, u8::MAX] {
+        for level in [READS_SCENE, u8::MAX] {
             batch[2] = level;
             for reserved in [6, 7] {
                 batch[start] = kind | (reserved << 5);

@@ -306,7 +306,7 @@ fn population_and_mission_load() {
 #[test]
 #[ignore = "mesure comparative en release, sans autre banc en cours"]
 fn compare_compact_vehicle_load() {
-    let modern = macca_sync::READS_COMPACT_VEHICLE;
+    let modern = macca_sync::READS_SCENE;
     for dense in [false, true] {
         let mut totals = [Times::default(), Times::default()];
         // Une paire dans chaque sens pour ne pas confondre l'ordre et le format.

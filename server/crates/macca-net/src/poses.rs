@@ -328,7 +328,7 @@ impl Poses {
                 }
                 None
             }
-            Ok(EntityMessage::Clips { ped, clips, .. }) if self.server_reads < macca_sync::READS_CLIPS => {
+            Ok(EntityMessage::Clips { ped, clips, .. }) if self.server_reads < macca_sync::READS_SCENE => {
                 Some(EntityMessage::Clip { ped, clip: clips.first() }.to_bytes().into())
             }
             Ok(EntityMessage::Held { .. }) => {
@@ -338,19 +338,19 @@ impl Poses {
             Ok(EntityMessage::HeldAt { ped, held, epoch, time_ms }) => {
                 let translated = held.for_reader(self.server_reads);
                 self.first_grip = (self.counters.batches_received == 0 && translated != held).then(|| payload.clone());
-                if self.server_reads >= macca_sync::READS_CARRY_AT && translated == held { return Some(payload); }
+                if self.server_reads >= macca_sync::READS_SCENE && translated == held { return Some(payload); }
                 let held = translated;
-                let message = if self.server_reads < macca_sync::READS_CARRY_AT {
+                let message = if self.server_reads < macca_sync::READS_SCENE {
                     EntityMessage::Held { ped, held }
                 } else {
                     EntityMessage::HeldAt { ped, held, epoch, time_ms }
                 };
                 Some(message.to_bytes().into())
             }
-            Ok(EntityMessage::PhoneAt { ped, act, .. }) if self.server_reads < macca_sync::READS_CARRY_AT => {
+            Ok(EntityMessage::PhoneAt { ped, act, .. }) if self.server_reads < macca_sync::READS_SCENE => {
                 Some(EntityMessage::Act { ped, act }.to_bytes().into())
             }
-            Ok(EntityMessage::HitAt { ped, from, damage, weapon, .. }) if self.server_reads < macca_sync::READS_HIT_AT => {
+            Ok(EntityMessage::HitAt { ped, from, damage, weapon, .. }) if self.server_reads < macca_sync::READS_SCENE => {
                 Some(EntityMessage::Hit { ped, from, damage, weapon }.to_bytes().into())
             }
             Ok(EntityMessage::Drive { vehicle, seat: -1, .. }) if !vehicle.is_none() => {
@@ -362,7 +362,7 @@ impl Poses {
                 if self.legacy_drive == Some(token) || self.legacy_done == Some(token) {
                     return None;
                 }
-                if self.server_reads >= macca_sync::READS_DRIVE {
+                if self.server_reads >= macca_sync::READS_SCENE {
                     return Some(payload);
                 }
                 // Même après un long délai, le prochain Driving sans numéro reste celui de la première demande.
@@ -378,7 +378,7 @@ impl Poses {
     /// annonce compatible, rendre la précision perdue avant négociation.
     pub(crate) fn refine_grip(&mut self, queue: impl FnOnce(Arc<[u8]>) -> bool) {
         if self.counters.batches_received == 0 { return; }
-        if let Some(payload) = self.first_grip.take() && self.server_reads >= macca_sync::READS_PHONE_PALM
+        if let Some(payload) = self.first_grip.take() && self.server_reads >= macca_sync::READS_SCENE
             && !queue(payload.clone()) {
             self.first_grip = Some(payload);
         }
@@ -841,26 +841,26 @@ mod tests {
 
     #[test]
     fn palm_grip_is_translated_for_an_older_server_without_losing_the_date() {
-        use macca_sync::{Held, HeldItem, PHONE_HANDS, PHONE_MODEL, READS_CARRY_AT, READS_PHONE_PALM};
+        use macca_sync::{Held, HeldItem, PHONE_HANDS, PHONE_MODEL, READS_SCENE};
         let heap = HeapTable::new();
         let mut p = Poses::new(heap.table());
         let ped = NetId::NONE;
         let grip = Held::from_slice(&[HeldItem { model: PHONE_MODEL, bone: PHONE_HANDS[1].1, offset: [101, 22, 53], turn: 89 }]);
         let dated = |held| EntityMessage::HeldAt { ped, held, epoch: 7, time_ms: 4200 };
-        for level in [0, READS_CARRY_AT, READS_PHONE_PALM - 1, READS_PHONE_PALM] {
+        for level in [0, 3, READS_SCENE - 1, READS_SCENE] {
             let mut header = write_batch(71, &[]).unwrap();
             header[2] = level;
             p.batch(&header);
             let held = grip.for_reader(level);
             let sent = p.outgoing(dated(grip).to_bytes().into(), |_| panic!("voie fiable")).unwrap();
-            let expected = if level < READS_CARRY_AT { EntityMessage::Held { ped, held } } else { dated(held) };
+            let expected = if level < READS_SCENE { EntityMessage::Held { ped, held } } else { dated(held) };
             assert_eq!(sent.as_ref(), expected.to_bytes());
         }
     }
 
     #[test]
     fn carried_objects_and_phone_use_the_announced_server_format_in_order() {
-        use macca_sync::{Held, HeldItem, READS_CARRY_AT, acts};
+        use macca_sync::{Held, HeldItem, READS_SCENE, acts};
         let heap = HeapTable::new();
         let mut p = Poses::new(heap.table());
         let ped = NetId::NONE;
@@ -875,7 +875,7 @@ mod tests {
             phone(acts::phone(None), 1),
         ];
         // Le premier passage précède tout lot du serveur.
-        for reads in [None, Some(0), Some(READS_CARRY_AT - 1), Some(READS_CARRY_AT), Some(u8::MAX)] {
+        for reads in [None, Some(0), Some(READS_SCENE - 1), Some(READS_SCENE), Some(u8::MAX)] {
             if let Some(level) = reads {
                 let mut header = write_batch(71, &[]).unwrap();
                 header[2] = level;
@@ -890,7 +890,7 @@ mod tests {
             }
             assert_eq!(queued.len(), pairs.len());
             for (bytes, (dated, legacy)) in queued.iter().zip(pairs) {
-                let expected = if reads.unwrap_or(0) >= READS_CARRY_AT { dated } else { legacy };
+                let expected = if reads.unwrap_or(0) >= READS_SCENE { dated } else { legacy };
                 assert_eq!(&**bytes, expected.to_bytes().as_slice());
                 assert_eq!(p.message(bytes).as_ref(), Some(bytes));
                 // Un ancien pont n'a fourni ni mandat ni date. Ne rien inventer.
@@ -902,19 +902,19 @@ mod tests {
 
     #[test]
     fn only_an_announced_server_receives_the_two_interaction_times() {
-        use macca_sync::{HitStamp, READS_HIT_AT};
+        use macca_sync::{HitStamp, READS_SCENE};
         let heap = HeapTable::new();
         let mut p = Poses::new(heap.table());
         let ped = NetId { index: 12, generation: 4 };
         let from = NetId::NONE;
         let stamp = HitStamp { epoch: 3, time_ms: 99, target_epoch: 2, target_ms: 17 };
         let dated = EntityMessage::HitAt { ped, from, damage: 3, weapon: 0, stamp };
-        for reads in [0, READS_HIT_AT - 1, READS_HIT_AT] {
+        for reads in [0, READS_SCENE - 1, READS_SCENE] {
             let mut header = write_batch(71, &[]).unwrap();
             header[2] = reads;
             p.batch(&header);
             let sent = p.outgoing(dated.to_bytes().into(), |_| panic!("voie fiable")).unwrap();
-            let expected = if reads >= READS_HIT_AT { dated } else { EntityMessage::Hit { ped, from, damage: 3, weapon: 0 } };
+            let expected = if reads >= READS_SCENE { dated } else { EntityMessage::Hit { ped, from, damage: 3, weapon: 0 } };
             assert_eq!(EntityMessage::from_bytes(&sent), Ok(expected));
         }
     }
@@ -926,14 +926,14 @@ mod tests {
         let mut p = Poses::new(heap.table());
         let a = Clip { dict: 1, clip: 42, rate: 1.0, ..Clip::NONE };
         let b = Clip { clip: 43, flags: clip_flags::LAYER, ..a };
-        for reads in [0, 4, macca_sync::READS_CLIPS] {
+        for reads in [0, 4, macca_sync::READS_SCENE] {
             let mut header = write_batch(71, &[]).unwrap();
             header[2] = reads;
             p.batch(&header);
             for clips in [ClipPair([a, b]), ClipPair::single(b), ClipPair::NONE] {
                 let pair = EntityMessage::Clips { ped: NetId::NONE, time_ms: 88, clips };
                 let sent = p.outgoing(pair.to_bytes().into(), |_| panic!("voie fiable")).unwrap();
-                let expected = if reads >= macca_sync::READS_CLIPS { pair } else { EntityMessage::Clip { ped: NetId::NONE, clip: clips.first() } };
+                let expected = if reads >= macca_sync::READS_SCENE { pair } else { EntityMessage::Clip { ped: NetId::NONE, clip: clips.first() } };
                 assert_eq!(EntityMessage::from_bytes(&sent), Ok(expected));
             }
         }

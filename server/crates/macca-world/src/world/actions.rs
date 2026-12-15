@@ -1,7 +1,7 @@
 //! Seuls les gestes encore en cours accompagnent une arrivée. Un geste ponctuel n'est jamais rejoué.
 
 use super::{ABOARD_REACH_M, CLAIM_REACH_M, RiderDistance, TickTime, View, World, dead, seat_message};
-use macca_sync::{ClipPair, EntityMessage, NetId, READS_CLIPS, acts};
+use macca_sync::{ClipPair, EntityMessage, NetId, READS_SCENE, acts};
 
 /// Les clips sont renouvelés toutes les 2 s et le téléphone toutes les 5 s.
 const CLIP_MS: u64 = 6500;
@@ -66,7 +66,7 @@ impl View {
 /// de la première animation encore active, avec la principale en priorité.
 fn message(ped: NetId, reads: u8, at: u64, clips: ClipPair, now: u64) -> EntityMessage {
     let age = now.saturating_sub(at);
-    if reads < READS_CLIPS {
+    if reads < READS_SCENE {
         return EntityMessage::Clip { ped, clip: clips.advanced(age).first() };
     }
     let ongoing = clips.0.map(|c| if c.phase_at(age).is_some() { c } else { macca_sync::Clip::NONE });
@@ -121,7 +121,7 @@ impl World {
             return;
         }
         let min_reads = if previous.is_some_and(|old| old.for_reader(0) == held.for_reader(0)) {
-            macca_sync::READS_PHONE_PALM
+            macca_sync::READS_SCENE
         } else {
             0
         };
@@ -134,7 +134,7 @@ impl World {
         let Some(owner) = super::live_mirror(&self.mirrors, ped) else { return };
         for (&player, view) in &self.players {
             if view.reads >= min_reads && player != owner.owner && view.instance == owner.instance && view.sees(ped) {
-                let message = if view.reads >= macca_sync::READS_CARRY_AT { timed } else { plain };
+                let message = if view.reads >= macca_sync::READS_SCENE { timed } else { plain };
                 out.push((player, Self::carry_for(message, view.reads)));
             }
         }
@@ -159,10 +159,10 @@ impl World {
         }
         state.clips = Some((at, clips));
         let old = message(ped, 0, at, clips, now);
-        let new = message(ped, READS_CLIPS, at, clips, now);
+        let new = message(ped, READS_SCENE, at, clips, now);
         for (&p, v) in &self.players {
             if p != player && v.instance == view.instance && v.sees(ped) {
-                out.push((p, if v.reads < READS_CLIPS { old } else { new }));
+                out.push((p, if v.reads < READS_SCENE { old } else { new }));
             }
         }
     }

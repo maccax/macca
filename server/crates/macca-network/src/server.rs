@@ -502,7 +502,7 @@ impl Player {
             if !a.deliver(datagram, &self.fast) {
                 return;
             }
-            if self.reads_stop.load(Relaxed) < macca_sync::READS_CLOCK_STOP {
+            if self.reads_stop.load(Relaxed) < macca_sync::READS_SCENE {
                 let reads = stop::advertised(datagram);
                 if reads > 0 { self.reads_stop.fetch_max(reads, Relaxed); }
             }
@@ -1516,7 +1516,7 @@ async fn write(
                     #[cfg(debug_assertions)]
                     crate::convoy::stream("admitted", player.id, &connection, number, wire.len());
                     player.counters.sent(wire.len());
-                    if pending.is_none() && player.reads_stop.load(Relaxed) >= macca_sync::READS_STOP
+                    if pending.is_none() && player.reads_stop.load(Relaxed) >= macca_sync::READS_SCENE
                         && let Some(packet) = stop::packet(number, frame.original(), &shared.settings.limits)
                         && connection.rtt() >= stop::MIN_RTT
                     {

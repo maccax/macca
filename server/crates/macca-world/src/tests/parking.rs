@@ -1,11 +1,11 @@
 //! La fin d'un trajet reste connue si le dernier lot se perd.
 
 use super::*;
-use macca_sync::{READS_PARKED, vehicle_flags};
+use macca_sync::{READS_SCENE, vehicle_flags};
 
 fn drive() -> (Scene, NetId) {
     let mut s = Scene::new(Settings::default());
-    for (player, reads, instance) in [(1, READS, 0), (2, READS, 0), (3, READS_PARKED - 1, 0), (4, 0, 0), (5, READS, 1)] {
+    for (player, reads, instance) in [(1, READS, 0), (2, READS, 0), (3, READS_SCENE - 1, 0), (4, 0, 0), (5, READS, 1)] {
         s.arrival(player, instance);
         s.reads.insert(player, reads);
         s.place_at(player, [1.0; 3]);

@@ -3,7 +3,7 @@
 use super::*;
 use macca_network::{ClientEndpoint, PublicKey, Settings};
 use macca_resources::{time::ServerClock, transport::{Message, Target, Transport}};
-use macca_sync::{Held, HeldItem, READS_CARRY_AT};
+use macca_sync::{Held, HeldItem, READS_SCENE};
 
 fn clock(client: &Client) -> ServerClock {
     let start = Instant::now();
@@ -58,8 +58,8 @@ fn previous_level(address: SocketAddr, key: &str, actor: &Client) -> ClientEndpo
                 flags: 0, gait: Gait::Still, heading: 0, position: [14.0, 100.0, 30.0], velocity: [0; 3],
             });
             let mut batch = macca_sync::write_batch(0, &[pose]).unwrap();
-            batch[2] = READS_CARRY_AT - 1;
-            assert_eq!(macca_sync::read_batch(&batch).unwrap().0.reads, READS_CARRY_AT - 1);
+            batch[2] = READS_SCENE - 1;
+            assert_eq!(macca_sync::read_batch(&batch).unwrap().0.reads, READS_SCENE - 1);
             link.fast_lane().send(&batch).unwrap();
             next = Instant::now() + Duration::from_millis(50);
         }

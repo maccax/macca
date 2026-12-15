@@ -7,8 +7,8 @@ mod actions;
 use macca_sync::{
     BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, loose, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pieces, Pose, VehicleLook, VehiclePose, VehicleWear, BATCH_HEADER_SIZE,
     PED_SIZE, VEHICLE_SIZE, FastLane, angle_to_radians, heading_to_radians, write_batch, read_batch, CompactPed,
-    COMPACT_PED_SIZE, CompactSpeed, READS_SCALED_PED, VERSION, VERSION_COMPACT, same_state,
-    COMPACT_VEHICLE_SIZE, READS_COMPACT_VEHICLE, READS_TAKEN, compact_vehicle_prefix, write_compact_vehicle,
+    COMPACT_PED_SIZE, CompactSpeed, READS_SCENE, VERSION, VERSION_COMPACT, same_state,
+    COMPACT_VEHICLE_SIZE, compact_vehicle_prefix, write_compact_vehicle,
 };
 
 /// Rappel d'un personnage immobile, rapproché une seule fois à l'arrêt.
@@ -642,7 +642,7 @@ enum CompactPose {
 impl CompactPose {
     fn vehicle_prefix(&self, reads: u8) -> Option<[u8; 6]> {
         match self {
-            Self::Vehicle(prefix) if reads >= READS_COMPACT_VEHICLE => Some(*prefix),
+            Self::Vehicle(prefix) if reads >= READS_SCENE => Some(*prefix),
             _ => None,
         }
     }
@@ -1089,7 +1089,7 @@ impl World {
                     self.create(id, kind, model, robot, instance, Some(pose), h);
                 }
                 // Chaque jeu peuple les mêmes places : la première entité posée là reste, celle des autres s'efface.
-                if reads >= READS_TAKEN && let Some(by) = self.holder(player, instance, &pose) {
+                if reads >= READS_SCENE && let Some(by) = self.holder(player, instance, &pose) {
                     self.retired.push(netid);
                     out.push((player, EntityMessage::Taken { token, by }));
                     return;
@@ -1452,7 +1452,7 @@ impl World {
 
     /// La prise du téléphone doit aussi être adaptée à l'entrée en portée.
     fn carry_for(m: EntityMessage, reads: u8) -> EntityMessage {
-        if reads >= macca_sync::READS_PHONE_PALM { return m; }
+        if reads >= macca_sync::READS_SCENE { return m; }
         match m {
             EntityMessage::Held { ped, held } => EntityMessage::Held { ped, held: held.for_reader(reads) },
             EntityMessage::HeldAt { ped, held, epoch, time_ms } =>
@@ -1502,10 +1502,10 @@ impl World {
             {
                 return;
             }
-            if receiver.reads >= macca_sync::READS_HIT_AT {
+            if receiver.reads >= macca_sync::READS_SCENE {
                 message = EntityMessage::HitAt { ped: target, from: shooter, damage, weapon, stamp };
             }
-        } else if victim && source.reads >= macca_sync::READS_HIT_AT
+        } else if victim && source.reads >= macca_sync::READS_SCENE
             && (source.life_us.is_some() || receiver.life_us.is_some() || source.changed_ms.is_some() || receiver.changed_ms.is_some())
         {
             // Après une transition, un ancien message rejoué n'identifie plus la vie observée.
@@ -2626,7 +2626,7 @@ impl World {
             return;
         }
         for (&player, view) in &self.players {
-            if view.reads < macca_sync::READS_PARKED {
+            if view.reads < macca_sync::READS_SCENE {
                 continue;
             }
             for v in &view.visible {
@@ -2856,7 +2856,7 @@ impl World {
             view.index_visible();
         }
         if view.visible.is_empty() {
-            if !view.advertised && view.reads >= macca_sync::READS_DRIVE
+            if !view.advertised && view.reads >= macca_sync::READS_SCENE
                 && lane.credit(player).saturating_sub(lane.batch_overhead()) >= BATCH_HEADER_SIZE
             {
                 if lane.send(player, &self.batch_header).is_ok() {
@@ -2964,7 +2964,7 @@ impl World {
             if compact && let CompactPose::Ped { ordinary, speed } = &self.compact[i] {
                 let start = self.batch.len();
                 self.batch.extend_from_slice(ordinary);
-                if view.reads >= READS_SCALED_PED {
+                if view.reads >= READS_SCENE {
                     speed.apply(&mut self.batch[start..]);
                 }
             } else if let Some(prefix) = prefix {

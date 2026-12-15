@@ -45,11 +45,11 @@ fn timed_items_and_gesture_keep_separate_dates_and_downgrade_per_viewer() {
 
 #[test]
 fn phone_grip_follows_each_viewer_on_change_and_on_reentry() {
-    use macca_sync::{PHONE_HANDS, PHONE_MODEL, READS_PHONE_PALM};
+    use macca_sync::{PHONE_HANDS, PHONE_MODEL, READS_SCENE};
     let mut s = room();
     let ped = s.peds[&1];
     s.arrival(5, 0);
-    s.reads.insert(5, READS_PHONE_PALM - 1);
+    s.reads.insert(5, READS_SCENE - 1);
     s.place_at(5, [0.0; 3]);
     s.tick_n(8);
     s.take();
@@ -61,9 +61,9 @@ fn phone_grip_follows_each_viewer_on_change_and_on_reentry() {
     s.command(objects(time_ms, held));
     let got = s.take();
     assert!(got.contains(&(2, EntityMessage::HeldAt { ped, held, epoch: 1, time_ms })));
-    assert!(got.contains(&(5, EntityMessage::HeldAt { ped, held: legacy, epoch: 1, time_ms })));
+    assert!(got.contains(&(5, EntityMessage::Held { ped, held: legacy })));
     assert!(got.contains(&(3, EntityMessage::Held { ped, held: legacy })));
-    // La prise change sans changer la main. Seul le lecteur 14 peut voir cette correction.
+    // La prise change sans changer la main. Seul un lecteur à jour peut voir cette correction.
     let adjusted = Held::from_slice(&[HeldItem { offset: [108, 22, 53], turn: 456, ..hand }]);
     assert_eq!(adjusted.for_reader(0), legacy);
     s.command(objects(time_ms + 2, adjusted));

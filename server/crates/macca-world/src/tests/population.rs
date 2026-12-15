@@ -240,7 +240,7 @@ fn one_entity_per_place_in_the_street() {
     assert!(ask(&mut s, 2, 4, parked(20.0, 900)).is_ok(), "elle passe devant la voiture garée");
     assert!(ask(&mut s, 1, 5, sits(10.0)).is_ok(), "les siennes, il les connaît");
     // Un programme d'avant ne sait pas s'effacer : il garde la sienne.
-    s.reads.insert(2, macca_sync::READS_TAKEN - 1);
+    s.reads.insert(2, macca_sync::READS_SCENE - 1);
     s.place_at(2, [0.5, 0.0, 0.0]);
     s.tick();
     s.take();

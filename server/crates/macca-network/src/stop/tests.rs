@@ -58,11 +58,11 @@ fn the_copy_requires_support_and_spare_budget() {
     let mut d = vec![KIND_BATCH];
     d.extend_from_slice(&macca_sync::write_batch(11, &[]).unwrap());
     assert_eq!(advertised(&d), macca_sync::READS);
-    for version in macca_sync::READS_STOP..=macca_sync::READS {
+    for version in macca_sync::READS_SCENE..=macca_sync::READS {
         d[3] = version;
         assert_eq!(advertised(&d), version);
     }
-    for version in 0..macca_sync::READS_STOP {
+    for version in 0..macca_sync::READS_SCENE {
         d[3] = version;
         assert_eq!(advertised(&d), 0);
     }
@@ -89,7 +89,7 @@ fn the_only_extra_frame_is_the_previous_unacknowledged_clock() {
     let stop = framed(123);
     assert_eq!(seq.note(previous.clone()), 1);
     assert_eq!(seq.note(stop.clone()), 2);
-    let pair = macca_sync::READS_CLOCK_STOP;
+    let pair = macca_sync::READS_SCENE;
     for version in 0..pair {
         assert!(previous_clock(&seq, 2, version, limits).is_none());
     }
@@ -165,10 +165,10 @@ fn four_are_enough_and_the_reserve_and_previous_versions_are_respected() {
         assert!(c.take_fast(DATAGRAM_MAX));
         result.map(|r| r.bytes)
     };
-    let reads = macca_sync::READS_CLOCK_STOP;
+    let reads = macca_sync::READS_SCENE;
     assert_eq!(make(reads, SIZE - 1), None);
     assert_eq!(make(reads, SIZE).unwrap(), first);
-    for old in macca_sync::READS_STOP..reads {
+    for old in macca_sync::READS_SCENE..reads {
         assert_eq!(make(old, MAX_SIZE).unwrap(), first);
     }
     for n in 2..=COUNT {
@@ -189,7 +189,7 @@ fn an_intervening_message_stops_collection_and_a_received_prefix_is_not_repeated
     seq.note(stream::frame_message(&response(4), limits).unwrap());
     seq.note(framed(5));
     let first = packet(1, &framed(1), limits).unwrap();
-    let d = reminder(&first, &seq, macca_sync::READS_CLOCK_STOP, limits, &Credit::new(0, 0)).unwrap().bytes;
+    let d = reminder(&first, &seq, macca_sync::READS_SCENE, limits, &Credit::new(0, 0)).unwrap().bytes;
     assert_eq!(d[9], 3);
     let mut p = Pending::default();
     for size in 0..d.len() {

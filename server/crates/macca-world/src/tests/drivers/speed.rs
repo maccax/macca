@@ -371,7 +371,7 @@ fn a_passenger_cannot_validate_a_jump_after_a_broken_trip() {
 #[test]
 fn different_readers_share_one_fast_pose_even_when_only_its_speed_changes() {
     let mut s = Scene::new(Settings::default());
-    for (player, reads) in [(1, READS), (2, 12), (3, 11)] {
+    for (player, reads) in [(1, READS), (2, READS), (3, READS - 1)] {
         s.arrival(player, 0);
         s.reads.insert(player, reads);
         s.place_at(player, [0.0, 0.0, 30.0]);

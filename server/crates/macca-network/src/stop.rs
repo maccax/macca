@@ -28,7 +28,7 @@ pub(crate) const MIN_RTT: Duration = Duration::from_millis(120);
 /// Appelé après contrôle du genre, de la taille et du débit de ce lot de poses.
 pub(crate) fn advertised(datagram: &[u8]) -> u8 {
     match datagram {
-        [KIND_BATCH, macca_sync::VERSION, _, reads, 0, ..] if *reads >= macca_sync::READS_STOP => *reads,
+        [KIND_BATCH, macca_sync::VERSION, _, reads, 0, ..] if *reads >= macca_sync::READS_SCENE => *reads,
         _ => 0,
     }
 }
@@ -66,7 +66,7 @@ fn clock(bytes: &[u8], limits: &Limits) -> Option<Message> {
 pub(crate) fn previous_clock(
     sequence: &crate::sequence::Sequence, number: u64, reads: u8, limits: &Limits,
 ) -> Option<Arc<[u8]>> {
-    if reads < macca_sync::READS_CLOCK_STOP { return None; }
+    if reads < macca_sync::READS_SCENE { return None; }
     let previous = sequence.unacked(number.checked_sub(1)?)?;
     clock(previous.get(stream::HEADER..)?, limits)?;
     Some(previous)
@@ -82,7 +82,7 @@ pub(crate) struct Reminder {
 pub(crate) fn reminder(
     first: &[u8; SIZE], sequence: &crate::sequence::Sequence, reads: u8, limits: &Limits, credit: &crate::credit::Credit,
 ) -> Option<Reminder> {
-    if reads >= macca_sync::READS_CLOCK_STOP {
+    if reads >= macca_sync::READS_SCENE {
         let number = u64::from_le_bytes(first[1..9].try_into().ok()?);
         let previous = previous_clock(sequence, number, reads, limits);
         let prefix = previous.as_ref().map_or(&[][..], |f| &f[stream::HEADER..]);
