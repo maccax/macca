@@ -1,5 +1,12 @@
 //! Les essais du monde, conduit à la main battement par battement sur une voie rapide en mémoire, et du fil.
 
+mod drivers;
+mod instances;
+mod life;
+mod load;
+mod parking;
+mod population;
+
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
