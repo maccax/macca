@@ -14,6 +14,8 @@ use crate::launch::{convar, count};
 use crate::robot::{ROBOT_PLAYER, Robot, RobotSettings};
 
 mod diffusion;
+#[cfg(test)]
+mod diffusion_tests;
 
 pub const CONVAR_ENTER: &str = "sync_zoneEnterMeters";
 pub const CONVAR_EXIT: &str = "sync_zoneExitMeters";
