@@ -148,6 +148,7 @@ macro_rules! contract {
             fn stop(e: Ref, h: f32);
             fn enter_vehicle(e: Ref, v: Ref, seat: i8, ms: i32);
             fn door_angle(v: Ref, door: u32) -> Option<f32>;
+            fn at_the_door_of(e: Ref) -> Option<Ref>;
             fn entering(e: Ref) -> Option<(Ref, i8)>;
             fn place_taken(e: Ref) -> Option<(Ref, i8)>;
             fn vehicle_of(e: Ref) -> Option<Ref>;

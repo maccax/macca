@@ -470,7 +470,7 @@ fn tick() {
         let under = aboards.get(&r.netid).and_then(|id| {
             mine.get(id).copied().or_else(|| vehicles.values().find(|v| v.netid == *id).and_then(RemoteVehicle::entity)).or_else(|| population.entity_of(*id))
         });
-        r.puppet.stand_on(under.filter(|_| seat.is_none()));
+        r.puppet.stand_on(under.filter(|_| seat.is_none() && !r.puppet.boards()));
         r.puppet.contest(taken);
         if let Some(&(outfit, weapon)) = looks.get(&r.netid) {
             r.puppet.set_look(outfit, weapon);
@@ -813,8 +813,9 @@ impl State {
             EntityMessage::Strike { ped, target, key } => self.strikes.push((ped, target, key)),
             EntityMessage::Board { ped, vehicle, seat } => {
                 let local_ms = self.start.elapsed().as_millis() as u64;
-                // Ma place : le jeu joue la lutte à la portière, et me propose de résister.
-                if let Some(v) = self.vehicle_of(vehicle)
+                // Ma place : le jeu joue la lutte à la portière, et me propose de résister. Sinon son corps copié y monte (`Aboard`).
+                let mine = game::player_ped().and_then(game::place_taken);
+                if let Some(v) = self.vehicle_of(vehicle).filter(|&v| mine == Some((v, seat)))
                     && let Some(r) = self.remotes.values_mut().find(|r| r.netid == ped)
                 {
                     r.puppet.board(v, seat, local_ms);
@@ -1130,6 +1131,8 @@ impl State {
                 known.filter(|(_, v)| game::coords(*v).is_some_and(|c| driver::flat_distance(c, p.position) < ABOARD_M)).find(|(_, v)| here(v))
             })
         });
+        // J'y monte : la portière ouverte, la vitre cassée, le pied posé se voient à leur place exacte, quoi que dure le geste.
+        let touched = touched.or_else(|| on_foot.and_then(game::at_the_door_of).and_then(|v| Some((self.netid_of_vehicle(v)?, v))));
         if touched.is_some() {
             self.aboard_ms = local_ms;
         }

@@ -1308,6 +1308,12 @@ impl World {
                     self.drive(robot, id, model, seat, pose, h, out);
                 }
             }
+            // Debout sur ma voiture, ou en train d'y monter : lui, sur la sienne.
+            Command::Aboard { player, vehicle } if player != robot => {
+                if let Some(vehicle) = copy(&self.mirror_cars, vehicle) {
+                    self.apply(Command::Aboard { player: robot, vehicle }, h, out);
+                }
+            }
             Command::VehicleLook { player, vehicle, look } if player != robot => {
                 if let Some(vehicle) = copy(&self.mirror_cars, vehicle) {
                     self.apply(Command::VehicleLook { player: robot, vehicle, look }, h, out);
@@ -1339,9 +1345,11 @@ impl World {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
                 if let Some((_, body)) = bodies.into_iter().rfind(|(id, _)| *id == ped) {
                     self.bodies.insert(ped, body);
-                    for &(robot, offset) in self.r.mirror {
-                        let Some(robot) = self.players.get(&robot) else { continue };
-                        let by = offset.map(|v| if body.frame != Frame::Ped { (v * 1000.0) as i32 } else { 0 });
+                    for &(id, offset) in self.r.mirror {
+                        let Some(robot) = self.players.get(&id) else { continue };
+                        // Sur un véhicule : le même que le mien (un bateau), à côté ; sa copie du mien, à la même place.
+                        let copied = body.frame == Frame::Vehicle && self.mirror_cars.keys().any(|(r, _)| *r == id);
+                        let by = offset.map(|v| if body.frame == Frame::Ped || copied { 0 } else { (v * 1000.0) as i32 });
                         self.bodies.insert(robot.ped, Body { root: [0, 1, 2].map(|i| body.root[i].saturating_add(by[i])), ..body });
                     }
                 }

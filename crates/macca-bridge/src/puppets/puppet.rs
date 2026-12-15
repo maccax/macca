@@ -446,7 +446,10 @@ impl Puppet {
         let Some(vehicle) = self.aboard else {
             if self.moored.take().is_some() {
                 game::detach(e);
-                game::place(e, wanted.position, wanted.heading);
+                // Assise ensuite : sa place dans la voiture suffit.
+                if self.seat.is_none() {
+                    game::place(e, wanted.position, wanted.heading);
+                }
                 self.driver.forget_task();
             }
             return false;
@@ -625,6 +628,11 @@ impl Puppet {
         game::enter_vehicle(e, vehicle, seat, BOARD_MS as i32);
         self.boarding = Some((vehicle, now_ms));
         tracing::info!(target: "macca_bridge", "marionnette : elle monte dans un véhicule (place {seat})");
+    }
+
+    /// Elle prend ma place, par la tâche du jeu.
+    pub fn boards(&self) -> bool {
+        self.boarding.is_some()
     }
 
     /// Vrai tant qu'elle monte : pas de marche, et pas de place imposée. Le véhicule qui part, son joueur qui s'éloigne ou
@@ -1160,6 +1168,13 @@ impl Puppet {
         }
         if inside.is_none() {
             self.leaving_since = None;
+            return false;
+        }
+        // Son corps copié est déjà descendu : la tâche du jeu rejouait toute la sortie, en retard, et laissait la portière ouverte.
+        if self.leaving_since.is_none() && self.body.as_ref().is_some_and(Body::shown) {
+            game::place(e, wanted.position, wanted.heading);
+            self.maybe_inside = false;
+            self.driver.forget_task();
             return false;
         }
         let since = *self.leaving_since.get_or_insert_with(|| {
