@@ -160,7 +160,7 @@ impl Identity {
             .with_no_client_auth()
             .with_single_cert(vec![self.certificate.clone()], key)
             .map_err(|e| format!("TLS: the server certificate is refused ({e})"))?;
-        tls.alpn_protocols = vec![crate::ALPN.to_vec()];
+        tls.alpn_protocols = crate::broadcast::protocols("server");
         Ok(tls)
     }
 }
@@ -274,7 +274,7 @@ impl Checker {
             .dangerous()
             .with_custom_certificate_verifier(self)
             .with_no_client_auth();
-        tls.alpn_protocols = vec![crate::ALPN.to_vec()];
+        tls.alpn_protocols = crate::broadcast::protocols("client");
         Ok(tls)
     }
 }

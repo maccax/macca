@@ -10,12 +10,13 @@ use std::time::{Duration, Instant};
 use tokio::sync::Notify;
 
 use crate::Closing;
+use crate::broadcast::Frame;
 
 /// Ce qui attend dans une file sortante.
 #[derive(Clone, Debug)]
 pub(crate) enum OutgoingItem {
     /// Une trame cadrée, pour le flux des scripts.
-    Frame(Arc<[u8]>),
+    Frame(Frame),
     /// Le contenu de cette demande (ou un plus récent) doit être remis au joueur avant la suite.
     Content(u64),
 }
@@ -68,7 +69,28 @@ impl OutgoingQueue {
 
     /// Pose une trame, sans attendre. Une file vide prend toujours une trame, même plus grosse que sa borne.
     pub(crate) fn push(&self, frame: Arc<[u8]>) -> Result<(), QueueRefusal> {
+        self.push_frame(Frame::Plain(frame))
+    }
+
+    pub(crate) fn push_frame(&self, frame: Frame) -> Result<(), QueueRefusal> {
         self.place(OutgoingItem::Frame(frame))
+    }
+
+    /// Une seule prise du verrou et un réveil pour des trames consécutives. Si le lot
+    /// ne tient pas en entier, l'appelant conserve toutes les trames pour la voie habituelle.
+    pub(crate) fn try_frames(&self, frames: &mut Vec<Arc<[u8]>>) -> bool {
+        let bytes: usize = frames.iter().map(|f| f.len()).sum();
+        let mut e = self.state();
+        if e.end.is_some() || frames.len() > self.messages_max.saturating_sub(e.queue.len())
+            || bytes > self.max_bytes.saturating_sub(e.bytes)
+        {
+            return false;
+        }
+        e.bytes += bytes;
+        e.queue.extend(frames.drain(..).map(|f| OutgoingItem::Frame(Frame::Plain(f))));
+        drop(e);
+        self.signal.notify_one();
+        true
     }
 
     /// Pose une marque du contenu, sans attendre : elle compte comme un message, sans octets.
@@ -262,6 +284,33 @@ mod tests {
             OutgoingItem::Frame(t) => Some(t.len()),
             OutgoingItem::Content(_) => None,
         })
+    }
+
+    #[test]
+    fn grouped_frames_keep_order_and_do_not_consume_a_partial_batch() {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let queue = OutgoingQueue::new(3, 100);
+        queue.push_content(4).unwrap();
+        let mut frames = vec![frame(60), frame(41)];
+        assert!(!queue.try_frames(&mut frames));
+        assert_eq!((queue.bytes(), frames.len()), (0, 2));
+        frames[1] = frame(40);
+        assert!(queue.try_frames(&mut frames));
+        assert!(frames.is_empty());
+        assert_eq!(queue.bytes(), 100);
+        rt.block_on(async {
+            assert_eq!(next(&queue).await.unwrap(), None);
+            assert_eq!(next(&queue).await.unwrap(), Some(60));
+            assert_eq!(next(&queue).await.unwrap(), Some(40));
+        });
+        assert_eq!(queue.bytes(), 0);
+        let mut frames = vec![frame(1); 4];
+        assert!(!queue.try_frames(&mut frames));
+        assert_eq!(frames.len(), 4);
+        queue.finish(End { closing: Closing::End, reason: String::new(), clear: false });
+        frames.truncate(2);
+        assert!(!queue.try_frames(&mut frames));
+        assert_eq!((queue.bytes(), frames.len()), (0, 2));
     }
 
     #[test]

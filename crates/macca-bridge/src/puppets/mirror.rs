@@ -1,6 +1,7 @@
 //! Le miroir du joueur (`MACCA_PUPPET_MIRROR=<ms>`) : une marionnette à côté de lui le suit avec ce retard, par la même chaîne
 //! que le réseau (pose, arme, visée, recharge, coups). `MACCA_PUPPET_MIRROR_OUT=<fichier>` : les deux relevés à chaque
 //! passage, pour comparer ce que le joueur fait et ce que les autres en voient.
+//! `MACCA_PUPPET_MIRROR_ARMS=<fichier.tsv>` : écarts des deux bras avec la première copie, à pied.
 
 use std::collections::VecDeque;
 use std::fs::File;
@@ -77,11 +78,70 @@ const CLIPS: [macca_sync::Clip; 2] = [
     macca_sync::Clip { dict: 0x6ceb_9375, clip: 0xd8a0_fb22, phase: 0.0, speed: 0.0, rate: 1.0, filter: 0x35b1_d869, flags: macca_sync::clip_flags::LAYER },
 ];
 
-pub fn install(delay_ms: u64) {
-    tracing::info!(target: "macca_bridge", "marionnette : miroir du joueur, {delay_ms} ms de retard");
+/// Le miroir ordinaire peut déplacer le joueur. Ne jamais l'installer en repli d'une observation.
+fn observation(setting: Option<&str>, _input_script: bool) -> Result<bool, &'static str> {
+    match setting.map(str::trim) {
+        None | Some("" | "0") => Ok(false),
+        Some("1") => Err("observation indisponible sur ce pont"),
+        _ => Err("réglage d'observation inconnu"),
+    }
+}
+
+#[test]
+fn observing_never_falls_back_to_controlling_the_player() {
+    assert_eq!(observation(None, true), Ok(false));
+    assert_eq!(observation(Some("0"), false), Ok(false));
+    assert!(observation(Some("1"), true).is_err());
+    assert!(observation(Some("oui"), false).is_err());
+    assert!(observation(Some(" 1 "), false).is_err());
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Benches {
+    Regular(Option<u64>),
+    Observer(u64),
+    Disabled(&'static str),
+}
+
+fn select_benches(observe: Result<bool, &'static str>, delay: Option<u64>) -> Benches {
+    match (observe, delay) {
+        (Ok(false), _) => Benches::Regular(delay),
+        (Ok(true), Some(ms)) => Benches::Observer(ms),
+        (Ok(true), None) => Benches::Disabled("délai MACCA_PUPPET_MIRROR absent ou invalide"),
+        (Err(reason), _) => Benches::Disabled(reason),
+    }
+}
+
+#[test]
+fn an_incomplete_observation_never_enables_other_benches_or_network_recording() {
+    assert_eq!(select_benches(Ok(true), Some(100)), Benches::Observer(100));
+    assert!(matches!(select_benches(Ok(true), None), Benches::Disabled(_)));
+    assert!(matches!(select_benches(observation(Some("1"), true), Some(100)), Benches::Disabled(_)));
+    assert!(matches!(select_benches(observation(Some("?"), false), None), Benches::Disabled(_)));
+    for delay in [None, Some(100)] {
+        assert_eq!(select_benches(Ok(false), delay), Benches::Regular(delay));
+    }
+}
+
+// Les deux entrées indépendantes (installation et relevé du premier joueur du
+// réseau) doivent garder la même décision pendant toute la vie du pont.
+pub(super) fn benches() -> Benches {
+    static MODE: std::sync::OnceLock<Benches> = std::sync::OnceLock::new();
+    *MODE.get_or_init(|| {
+        let setting = std::env::var_os("MACCA_PUPPET_MIRROR_OBSERVER");
+        let value = setting.as_ref().map(|s| s.to_str().ok_or("réglage d'observation illisible")).transpose();
+        let input = std::env::var_os("MACCA_INPUT_SCRIPT").is_some_and(|s| !s.is_empty());
+        let delay = std::env::var("MACCA_PUPPET_MIRROR").ok().and_then(|v| v.trim().parse().ok());
+        select_benches(value.and_then(|setting| observation(setting, input)), delay)
+    })
+}
+
+pub(super) fn install(delay_ms: u64, observe: bool) {
+    let source = if observe { "deux marionnettes" } else { "miroir du joueur" };
+    tracing::info!(target: "macca_bridge", "marionnette : {source}, {delay_ms} ms de retard");
     let pair = std::env::var("MACCA_PUPPET_MIRROR_PAIR").is_ok_and(|v| v.trim() == "1");
     let car = std::env::var("MACCA_PUPPET_MIRROR_CAR").is_ok_and(|v| v.trim() == "1").then_some(Car::Wanted);
-    let out = std::env::var("MACCA_PUPPET_MIRROR_OUT").ok().filter(|p| !p.trim().is_empty()).and_then(|p| File::create(p.trim()).ok()).map(BufWriter::new);
+    let out = std::env::var("MACCA_PUPPET_MIRROR_OUT").ok().filter(|p| !observe && !p.trim().is_empty()).and_then(|p| File::create(p.trim()).ok()).map(BufWriter::new);
     *MIRROR.lock().unwrap_or_else(|e| e.into_inner()) = Some(Mirror {
         poses: VecDeque::new(),
         bodies: Default::default(),
@@ -280,10 +340,11 @@ impl Mirror {
             self.puppets.iter_mut().for_each(|p| p.act(macca_sync::acts::RELOAD));
         }
         self.reloading = reloading;
-        if let Some(clip) = self.clip.tell(me, now_ms) {
-            tracing::info!(target: "macca_bridge", "miroir : mon animation {clip:x?}");
-            self.puppets.iter_mut().for_each(|p| p.clip(clip, now_ms));
-        }
+        self.clip.tell(me, now_ms, |pair| {
+            tracing::info!(target: "macca_bridge", "miroir : mes animations {pair:x?}");
+            self.puppets.iter_mut().for_each(|p| p.schedule_clips(now_ms as u32, pair));
+            true
+        });
         if let Some(act) = self.phone.tell(me, now_ms) {
             self.puppets.iter_mut().for_each(|p| p.act(act));
         }
@@ -559,7 +620,12 @@ fn row(out: &mut impl Write, who: &str, e: Ref, crouched: bool) {
 /// `dev_robotMirror` sur le serveur, elle fait ce que je fais).
 pub fn record(puppet: Option<Ref>) {
     static OUT: std::sync::OnceLock<Option<Mutex<BufWriter<File>>>> = std::sync::OnceLock::new();
-    let out = OUT.get_or_init(|| std::env::var("MACCA_PUPPET_RECORD").ok().and_then(|p| File::create(p.trim()).ok()).map(|f| Mutex::new(BufWriter::new(f))));
+    let out = OUT.get_or_init(|| {
+        if !matches!(benches(), Benches::Regular(_)) {
+            return None;
+        }
+        std::env::var("MACCA_PUPPET_RECORD").ok().and_then(|p| File::create(p.trim()).ok()).map(|f| Mutex::new(BufWriter::new(f)))
+    });
     static PLACE: Mutex<StartPlace> = Mutex::new(StartPlace { moving: None, ready: false, at: None });
     let (Some(out), Some(her), Some(me)) = (out, puppet, game::player_ped()) else { return };
     if !PLACE.lock().unwrap_or_else(|e| e.into_inner()).prepare(me) {
@@ -582,7 +648,10 @@ fn tick() {
     let mut guard = MIRROR.lock().unwrap_or_else(|e| e.into_inner());
     let (Some(m), Some(me)) = (guard.as_mut(), game::player_ped()) else { return };
     let now = m.start.elapsed().as_millis() as u64;
-    if now < super::SETTLE_SECONDS * 1000 || !m.start_place.prepare(me) {
+    if now < super::SETTLE_SECONDS * 1000 {
+        return;
+    }
+    if !m.start_place.prepare(me) {
         return;
     }
     if m.puppets.is_empty() {
@@ -650,7 +719,8 @@ fn tick() {
         m.tell(me, &mut p, now);
         m.poses.push_back(p);
     }
-    skeleton::mirror(&m.bodies, me, now, m.delay_ms, [0, 1, 2].map(|i| m.offset[i] + shift()[i]));
+    let body_offset = [0, 1, 2].map(|i| m.offset[i] + shift()[i]);
+    skeleton::mirror(&m.bodies, me, now, m.delay_ms, body_offset);
     let shown = now.saturating_sub(m.delay_ms);
     if now >= m.report_ms + 10_000 {
         m.report_ms = now;
@@ -727,6 +797,7 @@ fn tick() {
         if let Some(copy) = copy {
             puppet.sit(game::seat(me).map(|seat| (copy, seat as i8)));
         }
+        puppet.present_clips(shown, now);
         puppet.update(&its, now);
         if i == 0 {
             puppet.set_body(&m.bodies, shown);

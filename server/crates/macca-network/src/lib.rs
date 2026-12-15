@@ -3,6 +3,7 @@
 //! la voie rapide. Le fil des scripts n'attend jamais le réseau ; un joueur lent ne bloque que lui.
 
 mod attempts;
+mod broadcast;
 mod client;
 mod content;
 mod credit;
@@ -11,6 +12,9 @@ mod stream;
 mod identity;
 pub mod player_identity;
 mod fast_lane;
+#[cfg(debug_assertions)]
+pub mod convoy;
+mod stop;
 mod reception;
 mod server;
 pub mod simulator;
@@ -39,6 +43,9 @@ pub(crate) const ALPN: &[u8] = b"macca/1";
 /// Le nom donné au serveur dans TLS : l'épinglage ne regarde que la clé, pas le nom.
 pub(crate) const TLS_NAME: &str = "macca";
 
+/// Une place pour un lot plein, son genre et la marge de Quinn au minimum.
+pub const SERVER_DATAGRAM_RANGE: std::ops::RangeInclusive<usize> = 1280..=fast_lane::SEND_BUFFER;
+
 /// Les réglages du réseau. Les mêmes servent aux deux bouts ; chacun prend ce qui le concerne.
 #[derive(Clone, Debug)]
 pub struct Settings {
@@ -66,6 +73,8 @@ pub struct Settings {
     pub threads: usize,
     /// Le contrôle de congestion de QUIC, pour ce qui part de ce bout.
     pub congestion: Congestion,
+    /// File d'envoi des datagrammes du serveur par connexion, marge de Quinn comprise.
+    pub server_datagram_bytes: usize,
     /// Le budget des fichiers de chaque joueur, à part de celui des scripts, en octets/s ; 0 : sans limite.
     pub files_per_second: u32,
     /// Ce que le budget des fichiers laisse passer d'un coup, en octets.
@@ -116,6 +125,7 @@ impl Default for Settings {
             window: 256 << 10,
             threads: 2,
             congestion: Congestion::Cubic,
+            server_datagram_bytes: fast_lane::SEND_BUFFER,
             files_per_second: 8 << 20,
             burst_files: 1 << 20,
             files_total_per_second: 16 << 20,

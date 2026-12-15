@@ -114,6 +114,19 @@ pub fn install() {
     vehicle_look::install();
     melee::install();
     let var = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
+    // Une observation ne démarre aucun autre banc, même si l'environnement
+    // d'un ancien essai comporte un déplacement initial ou une trace à rejouer.
+    let mirror_delay = match mirror::benches() {
+        mirror::Benches::Observer(delay) => {
+            mirror::install(delay, true);
+            return;
+        }
+        mirror::Benches::Disabled(reason) => {
+            tracing::warn!(target: "macca_bridge", "bancs de marionnettes désactivés, {reason}");
+            return;
+        }
+        mirror::Benches::Regular(delay) => delay,
+    };
     if var("MACCA_GESTURE_WATCH").is_some_and(|v| v.trim() == "1") {
         watch::install();
     }
@@ -179,8 +192,8 @@ pub fn install() {
             None => tracing::warn!(target: "macca_bridge", "marionnette : rien à rejouer dans {path}"),
         }
     }
-    if let Some(delay_ms) = var("MACCA_PUPPET_MIRROR").and_then(|v| v.trim().parse::<u64>().ok()) {
-        mirror::install(delay_ms);
+    if let Some(delay_ms) = mirror_delay {
+        mirror::install(delay_ms, false);
     }
 }
 

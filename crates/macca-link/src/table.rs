@@ -105,7 +105,7 @@ impl PoseTable {
         PoseTable { base }
     }
 
-    /// Le numéro dans la table de la case locale `slot` (0 à 3).
+    /// Le numéro dans la table de la case locale `slot`, population comprise.
     pub fn local(slot: usize) -> Result<usize, TableError> {
         if slot < LOCAL_SLOTS { Ok(slot) } else { Err(TableError::OutOfRange) }
     }
@@ -133,34 +133,68 @@ impl PoseTable {
         if index < LOCAL_SLOTS + REMOTE_SLOTS { Ok(()) } else { Err(TableError::OutOfRange) }
     }
 
-    /// N'attend jamais : [`TableError::BeingWritten`] après quelques lectures tombées sur une écriture.
-    pub fn read(&self, index: usize) -> Result<Slot, TableError> {
+    /// Toute la copie, même la décision de sauter une case libre, est protégée par la même paire de lectures.
+    fn snapshot<T>(&self, index: usize, mut copy: impl FnMut() -> T) -> Result<T, TableError> {
         PoseTable::check(index)?;
         let sequence = self.word(index, O_SEQUENCE);
-        let mut header = [0u32; HEADER_WORDS];
-        let mut slots = [[0u64; POSE_WORDS]; POSES_PER_SLOT];
         for _ in 0..TRIES {
             // Acquire, avec la séquence paire écrite en Release : la copie voit toute l'écriture précédente.
             let before = sequence.load(Acquire);
             if before & 1 == 0 {
-                for (i, m) in header.iter_mut().enumerate() {
-                    *m = self.word(index, i * 4).load(Relaxed);
-                }
-                for (p, place) in slots.iter_mut().enumerate() {
-                    for (k, m) in place.iter_mut().enumerate() {
-                        *m = self.pose_word(index, p, k).load(Relaxed);
-                    }
-                }
+                let result = copy();
                 // Avec le fence(Release) de `write` : si une copie a vu une écriture en cours, la relecture voit sa
                 // séquence impaire, donc changée.
                 fence(Acquire);
                 if sequence.load(Relaxed) == before {
-                    return Ok(Slot::since(&header, &slots));
+                    return Ok(result);
                 }
             }
             std::hint::spin_loop();
         }
         Err(TableError::BeingWritten)
+    }
+
+    fn copy_pose(&self, index: usize, place: usize, words: &mut [u64; POSE_WORDS]) {
+        for (k, m) in words.iter_mut().enumerate() {
+            *m = self.pose_word(index, place, k).load(Relaxed);
+        }
+    }
+
+    /// N'attend jamais : [`TableError::BeingWritten`] après quelques lectures tombées sur une écriture.
+    pub fn read(&self, index: usize) -> Result<Slot, TableError> {
+        let mut header = [0u32; HEADER_WORDS];
+        let mut slots = [[0u64; POSE_WORDS]; POSES_PER_SLOT];
+        self.snapshot(index, || {
+            for (i, m) in header.iter_mut().enumerate() {
+                *m = self.word(index, i * 4).load(Relaxed);
+            }
+            for (p, place) in slots.iter_mut().enumerate() {
+                self.copy_pose(index, p, place);
+            }
+        })?;
+        Ok(Slot::since(&header, &slots))
+    }
+
+    /// Dernière pose d'une case occupée, sans copier son historique. Une dernière pose illisible
+    /// donne `None` même si les précédentes sont valides. Même nombre d'essais que [`Self::read`].
+    pub fn read_latest(&self, index: usize) -> Result<Option<Pose>, TableError> {
+        let mut words = [0u64; POSE_WORDS];
+        let netid = self.snapshot(index, || {
+            if self.word(index, O_OCCUPIED).load(Relaxed) == 0 {
+                return None;
+            }
+            let count = self.word(index, O_POSES).load(Relaxed);
+            if count == 0 {
+                return None;
+            }
+            let id = NetId {
+                index: self.word(index, O_INDEX).load(Relaxed),
+                generation: self.word(index, O_GENERATION).load(Relaxed),
+            };
+            self.copy_pose(index, (count as usize - 1) % POSES_PER_SLOT, &mut words);
+            Some(id)
+        })?;
+        Ok(netid.and_then(|id| Slot::decode_pose(id, &words)))
     }
 
     /// `f` écrit entre les deux pas du verrou de séquence. Par le seul écrivain de la case.
@@ -188,17 +222,34 @@ impl PoseTable {
         self.write(index, |t| t.header(index, false, NetId::NONE, 0))
     }
 
-    /// La case garde son entité ; après une reprise, aucune vieille pose n'est rejouée.
+    /// La case garde son entité mais perd toutes ses poses.
     pub fn forget(&self, index: usize) -> Result<(), TableError> {
         self.write(index, |t| t.word(index, O_POSES).store(0, Relaxed))
+    }
+
+    /// À la reprise, garder seulement la dernière pose, horodatage et séquence inchangés.
+    /// Une seule écriture protégée : la case ne paraît jamais vide entre deux lectures.
+    pub fn keep_latest(&self, index: usize) -> Result<(), TableError> {
+        self.write(index, |t| {
+            let count = t.word(index, O_POSES).load(Relaxed);
+            if count <= 1 {
+                return;
+            }
+            let place = (count as usize - 1) % POSES_PER_SLOT;
+            if place != 0 {
+                for k in 0..POSE_WORDS {
+                    let word = t.pose_word(index, place, k).load(Relaxed);
+                    t.pose_word(index, 0, k).store(word, Relaxed);
+                }
+            }
+            t.word(index, O_POSES).store(1, Relaxed);
+        })
     }
 
     /// Remplace la plus vieille des quatre poses. Une pose d'une autre entité, ou une case libre, occupe d'abord la
     /// case pour elle, sans les poses d'avant. Par le seul écrivain de la case.
     pub fn put(&self, index: usize, pose: &Pose) -> Result<(), TableError> {
-        let mut bytes = Vec::with_capacity(POSE_STRIDE);
-        pose.write(&mut bytes);
-        bytes.resize(POSE_STRIDE, 0);
+        let bytes: [u8; POSE_STRIDE] = pose.padded();
         let netid = pose.header().netid;
         self.write(index, |t| {
             let same = t.word(index, O_OCCUPIED).load(Relaxed) != 0
@@ -227,6 +278,15 @@ impl PoseTable {
 }
 
 impl Slot {
+    fn decode_pose(netid: NetId, words: &[u64; POSE_WORDS]) -> Option<Pose> {
+        let mut bytes = [0u8; POSE_STRIDE];
+        for (i, word) in words.iter().enumerate() {
+            bytes[i * 8..i * 8 + 8].copy_from_slice(&word.to_le_bytes());
+        }
+        // Une pose d'une autre entité que la case vient d'octets faux : écartée.
+        Pose::read(&bytes).ok().map(|(p, _)| p).filter(|p| p.header().netid == netid)
+    }
+
     fn since(header: &[u32; HEADER_WORDS], slots: &[[u64; POSE_WORDS]; POSES_PER_SLOT]) -> Slot {
         let occupied = header[O_OCCUPIED / 4] != 0;
         let netid = NetId { index: header[O_INDEX / 4], generation: header[O_GENERATION / 4] };
@@ -235,12 +295,7 @@ impl Slot {
         let valid = (count as usize).min(POSES_PER_SLOT);
         for (k, pose) in poses.iter_mut().enumerate().take(valid) {
             let place = (count as usize + POSES_PER_SLOT - 1 - k) % POSES_PER_SLOT;
-            let mut bytes = [0u8; POSE_STRIDE];
-            for (i, word) in slots[place].iter().enumerate() {
-                bytes[i * 8..i * 8 + 8].copy_from_slice(&word.to_le_bytes());
-            }
-            // Une pose d'une autre entité que la case vient d'octets faux : écartée.
-            *pose = Pose::read(&bytes).ok().map(|(p, _)| p).filter(|p| p.header().netid == netid);
+            *pose = Self::decode_pose(netid, &slots[place]);
         }
         Slot { occupied, netid: if occupied { netid } else { NetId::NONE }, count, poses }
     }
@@ -331,6 +386,156 @@ mod tests {
     }
 
     #[test]
+    fn a_slot_is_the_network_pose_with_zero_padding() {
+        let id = NetId { index: 17, generation: 42 };
+        for sequence in [0, 1, 256, 65_535, u32::MAX] {
+            for pose in [ped(id, sequence), vehicle(id, sequence)] {
+                let mut wire = Vec::new();
+                pose.write(&mut wire);
+                assert_eq!(wire.len(), pose.size());
+                wire.resize(POSE_STRIDE, 0);
+                assert_eq!(pose.padded().as_slice(), wire);
+            }
+        }
+    }
+
+    #[test]
+    #[ignore = "mesure du coût de l'encodage des cases, à lancer en release"]
+    fn slot_encoding_cost() {
+        use std::hint::black_box;
+        let id = NetId { index: 17, generation: 42 };
+        let poses = [ped(id, 7), vehicle(id, 91)];
+        const N: usize = 500_000;
+        for round in 0..6 {
+            for heap in [round % 2 == 0, round % 2 != 0] {
+                let start = Instant::now();
+                for i in 0..N {
+                    let pose = black_box(&poses[i % 2]);
+                    if heap {
+                        let mut bytes = Vec::with_capacity(POSE_STRIDE);
+                        pose.write(&mut bytes);
+                        bytes.resize(POSE_STRIDE, 0);
+                        black_box(bytes.as_slice());
+                    } else {
+                        black_box(pose.padded().as_slice());
+                    }
+                }
+                eprintln!("encodage tour {round}, tas {heap}, {:.2} ns/pose", start.elapsed().as_nanos() as f64 / N as f64);
+            }
+        }
+    }
+
+    #[test]
+    fn read_latest_matches_the_occupied_slot_without_falling_back() {
+        let heap = HeapTable::new();
+        let t = heap.table();
+        let c = PoseTable::local(LOCAL_VEHICLE).unwrap();
+        let a = NetId { index: 19, generation: 1 };
+        let b = NetId { generation: 2, ..a };
+        let check = |expected| {
+            let slot = t.read(c).unwrap();
+            assert_eq!(slot.latest().copied().filter(|_| slot.occupied), expected);
+            assert_eq!(t.read_latest(c).unwrap(), expected);
+        };
+        check(None);
+        t.occupy(c, a).unwrap();
+        check(None);
+        for s in 1..=11 {
+            t.put(c, &vehicle(a, s)).unwrap();
+            check(Some(vehicle(a, s)));
+        }
+        // La troisième place contient la plus récente. Les autres restent valides.
+        t.pose_word(c, 2, 0).store(0, Relaxed);
+        assert!(t.read(c).unwrap().poses[1].is_some());
+        check(None);
+        t.put(c, &vehicle(a, 12)).unwrap();
+        t.word(c, O_GENERATION).store(b.generation, Relaxed);
+        check(None);
+        t.occupy(c, b).unwrap();
+        t.put(c, &ped(b, 1)).unwrap();
+        t.put(c, &ped(b, 2)).unwrap();
+        t.keep_latest(c).unwrap();
+        check(Some(ped(b, 2)));
+        t.forget(c).unwrap();
+        check(None);
+        t.put(c, &ped(b, 3)).unwrap();
+        t.word(c, O_OCCUPIED).store(0, Relaxed);
+        check(None);
+        t.free(c).unwrap();
+        check(None);
+        assert_eq!(t.read_latest(LOCAL_SLOTS + REMOTE_SLOTS), Err(TableError::OutOfRange));
+    }
+
+    /// Coût de la lecture des 100 cases locales d'un battement, sans encodage ni écriture concurrente.
+    #[test]
+    #[ignore = "comparaison des lectures de la grille locale à lancer en release"]
+    fn latest_local_scan_cost() {
+        fn scan(read: impl Fn(usize) -> Option<Pose>) -> f64 {
+            const N: usize = 5_000;
+            let start = Instant::now();
+            for _ in 0..N {
+                for i in 0..LOCAL_SLOTS {
+                    let _ = std::hint::black_box(read(i));
+                }
+            }
+            start.elapsed().as_secs_f64() * 1e6 / N as f64
+        }
+
+        let heap = HeapTable::new();
+        let t = heap.table();
+        let history = |i| {
+            let slot = t.read(i).unwrap();
+            slot.latest().copied().filter(|_| slot.occupied)
+        };
+        let latest = |i| t.read_latest(i).unwrap();
+        for full in [false, true] {
+            for i in 0..LOCAL_SLOTS {
+                if full {
+                    let id = NetId { index: i as u32 + 1, generation: 1 };
+                    for n in 1..=POSES_PER_SLOT as u32 {
+                        let pose = if i % 2 == 0 { ped(id, n) } else { vehicle(id, n) };
+                        t.put(i, &pose).unwrap();
+                    }
+                }
+                assert_eq!(history(i), latest(i));
+            }
+            for round in 0..6 {
+                let (before, after) = if round % 2 == 0 {
+                    (scan(history), scan(latest))
+                } else {
+                    let after = scan(latest);
+                    (scan(history), after)
+                };
+                eprintln!("pleine {full}, tour {round}, historique {before:.3} µs, dernière {after:.3} µs pour {LOCAL_SLOTS} cases");
+            }
+        }
+    }
+
+    #[test]
+    fn keep_latest_preserves_every_ring_position_without_replaying_history() {
+        let heap = HeapTable::new();
+        let t = heap.table();
+        let c = PoseTable::remote(7).unwrap();
+        let id = NetId { index: 3, generation: 1 };
+        t.keep_latest(c).unwrap();
+        assert!(!t.read(c).unwrap().occupied);
+        for n in 0..=2 * POSES_PER_SLOT as u32 {
+            t.occupy(c, id).unwrap();
+            for sequence in 1..=n {
+                t.put(c, &vehicle(id, sequence)).unwrap();
+            }
+            let latest = t.read(c).unwrap().poses[0];
+            t.keep_latest(c).unwrap();
+            t.keep_latest(c).unwrap();
+            let got = t.read(c).unwrap();
+            assert!(got.occupied && got.netid == id);
+            assert_eq!(got.poses, [latest, None, None, None]);
+            t.put(c, &vehicle(id, n + 1)).unwrap();
+            assert_eq!(t.read(c).unwrap().poses, [Some(vehicle(id, n + 1)), latest, None, None]);
+        }
+    }
+
+    #[test]
     fn slot_lifecycle() {
         let heap = HeapTable::new();
         let t = heap.table();
@@ -380,11 +585,13 @@ mod tests {
         t.word(c, O_SEQUENCE).store(41, Relaxed);
         let start = Instant::now();
         assert_eq!(t.read(c), Err(TableError::BeingWritten));
+        assert_eq!(t.read_latest(c), Err(TableError::BeingWritten));
         assert!(start.elapsed() < Duration::from_millis(5), "la lecture n'attend pas");
         let a = NetId { index: 1, generation: 1 };
         t.put(c, &ped(a, 1)).unwrap();
         assert_eq!(t.word(c, O_SEQUENCE).load(Relaxed), 42);
         assert_eq!(sequence(&t.read(c).unwrap().poses[0]), Some(1));
+        assert_eq!(t.read_latest(c), Ok(Some(ped(a, 1))));
     }
 
     #[test]
@@ -405,6 +612,7 @@ mod tests {
             t.word(c, O_POSES).store(x as u32, Relaxed);
             let got = t.read(c).unwrap();
             assert!(got.poses.iter().flatten().all(|p| p.header().netid == a));
+            assert_eq!(t.read_latest(c).unwrap(), got.latest().copied());
         }
     }
 
@@ -447,6 +655,16 @@ mod tests {
                         if let Some(before) = before {
                             assert_eq!(before.header().sequence + k as u32, s, "l'historique déchiré");
                         }
+                    }
+                    match t.read_latest(c) {
+                        Ok(Some(p)) => {
+                            let s = p.header().sequence;
+                            assert!(s >= latest, "la lecture seule a reculé de {latest} à {s}");
+                            assert_eq!(p, if s.is_multiple_of(3) { vehicle(a, s) } else { ped(a, s) });
+                            latest = s;
+                        }
+                        Err(TableError::BeingWritten) => refused += 1,
+                        other => panic!("la case ne se libère jamais pendant ce test, obtenu {other:?}"),
                     }
                 }
                 Err(TableError::BeingWritten) => refused += 1,

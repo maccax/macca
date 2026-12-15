@@ -106,6 +106,7 @@ macro_rules! contract {
             fn partner_ped() -> Option<Ref>;
             fn player_ped() -> Option<Ref>;
             fn exists(e: Ref) -> bool;
+            fn presence(e: Ref) -> Option<bool>;
             fn coords(e: Ref) -> Option<[f32; 3]>;
             fn heading(e: Ref) -> Option<f32>;
             fn velocity(e: Ref) -> Option<[f32; 3]>;
@@ -298,6 +299,8 @@ macro_rules! contract {
         }
         mod clips {
             fn read(e: Ref) -> Option<(Clip, u64)>;
+            // Extension facultative : le pont reprend read si l'ancienne DLL ne l'offre pas.
+            fn read_pair(e: Ref) -> (Option<(Clip, u64)>, Option<(Clip, u64)>);
         }
         mod clothes {
             fn worn(e: u64) -> Option<Vec<(u32, u32)>>;
@@ -422,6 +425,7 @@ macro_rules! contract {
             fn stand_on(vehicle: Option<u64>);
             fn film_new() -> u64;
             fn film_of(id: NetId) -> u64;
+            fn film_respawn(film: u64, at: u64);
             fn film_mirror(film: u64, me: Ref, now_ms: u64, delay_ms: u64, offset: [f32; 3]);
             fn film_hands(film: u64, time_ms: u32, angles: &[i8; HAND_ANGLES], right: Option<HandGrip>, left: Option<HandGrip>);
             fn film_lateness(film: u64) -> Option<u64>;

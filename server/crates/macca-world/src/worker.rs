@@ -2,7 +2,7 @@
 //! des deux n'attend l'autre : des files dans les deux sens et un état publié remplacé d'un coup. Sans voie rapide, la
 //! synchronisation dort : ni fil ni message, mais les fonctions des scripts répondent.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender, TryRecvError, channel};
@@ -12,7 +12,7 @@ use std::time::{Duration, Instant};
 
 use macca_sync::{Clip, KIND_PED, KIND_VEHICLE, EntityMessage, NetId, FastLane, Hands, Held, Pieces, Pose, VehicleLook, VehicleWear, WeaponBuild};
 
-use crate::world::{Command, Loose, TickTime, World, Snapshot};
+use crate::world::{Command, DriverSample, PlayerSample, Loose, TickTime, World, Snapshot};
 use crate::ids::Allocator;
 
 /// Les véhicules créés au nom d'un joueur, au plus (un jeu qui en demanderait sans fin) : le plus ancien part.
@@ -47,23 +47,38 @@ struct LocalRecord {
     instance: u32,
 }
 
+struct DriveRequest {
+    token: u32,
+    active: NetId,
+    awaiting: bool,
+}
+
 #[derive(Default)]
 struct Local {
     ids: Allocator,
     /// Le personnage de chaque joueur.
     peds: HashMap<u32, NetId>,
+    /// Rang de sa dernière demande de place ou de changement d'instance dans la file du monde.
+    sample_changes: HashMap<u32, u64>,
     /// Les véhicules créés au nom de chaque joueur, du plus ancien au plus récent (au plus MAX_OWN_VEHICLES).
     vehicles: HashMap<u32, Vec<NetId>>,
+    /// Dernière demande de création par joueur. NONE après une autre prise de place.
+    requested: HashMap<u32, DriveRequest>,
     /// Les entités de sa population que chaque joueur partage (au plus MAX_SPAWNED).
     spawned: HashMap<u32, Vec<NetId>>,
     /// Les entités vivantes, par index.
     records: HashMap<u32, LocalRecord>,
 }
 
+/// Le monde cède directement les messages d'un battement au fil des scripts.
+type Deliveries = Vec<(u32, EntityMessage)>;
+
 /// Quand la synchronisation est en marche.
 struct Link {
     commands: Sender<Command>,
-    leaving: Receiver<(u32, EntityMessage)>,
+    sent: Cell<u64>,
+    leaving: Receiver<Deliveries>,
+    retired: Receiver<NetId>,
     stop: Arc<AtomicBool>,
     worker: Option<JoinHandle<()>>,
 }
@@ -85,17 +100,18 @@ impl Handle {
         r.check()?;
         let (commands, got) = channel();
         let (outbox, leaving) = channel();
+        let (retire, retired) = channel();
         let stop = Arc::new(AtomicBool::new(false));
         let snapshot: Arc<Mutex<Arc<Snapshot>>> = Arc::default();
         let world = World::new(r);
         let (a, p) = (stop.clone(), snapshot.clone());
         let worker = std::thread::Builder::new()
             .name("macca-sync".into())
-            .spawn(move || run(world, lane, time, got, outbox, p, a))
+            .spawn(move || run(world, lane, time, got, (outbox, retire), p, a))
             .map_err(|e| format!("le fil de la synchronisation ne démarre pas : {e}"))?;
         Ok(Handle {
             local: RefCell::default(),
-            link: Some(Link { commands, leaving, stop, worker: Some(worker) }),
+            link: Some(Link { commands, sent: Cell::new(0), leaving, retired, stop, worker: Some(worker) }),
             snapshot,
         })
     }
@@ -106,6 +122,11 @@ impl Handle {
 
     fn command(&self, c: Command) {
         if let Some(link) = &self.link {
+            let next = link.sent.get() + 1;
+            if let Command::Drive { player, .. } | Command::Instance { player, .. } = &c {
+                self.local.borrow_mut().sample_changes.insert(*player, next);
+            }
+            link.sent.set(next);
             // Fil arrêté : plus personne à prévenir.
             let _ = link.commands.send(c);
         }
@@ -132,24 +153,42 @@ impl Handle {
         Some(EntityMessage::Welcome { netid, epoch: 1 })
     }
 
-    /// Son personnage part aussi, et les véhicules créés à son nom (détruits, même conduits par un autre) ; leurs
-    /// numéros ne visent plus rien, même réemployés.
+    /// Le monde seul connaît les places accordées. Il rend le numéro du véhicule une fois vide.
+    fn retire(&self, netid: NetId) {
+        let mut l = self.local.borrow_mut();
+        if self.awake() && l.records.get(&netid.index).is_some_and(|f| f.netid == netid && f.kind == KIND_VEHICLE) {
+            self.command(Command::RetireVehicle { netid });
+        } else if l.ids.free(netid) {
+            l.records.remove(&netid.index);
+            self.command(Command::Destroy { netid });
+        }
+    }
+
+    fn collect_retired(&self) {
+        let Some(link) = &self.link else { return };
+        for id in link.retired.try_iter() {
+            let mut l = self.local.borrow_mut();
+            if l.ids.free(id) {
+                l.records.remove(&id.index);
+            }
+        }
+    }
+
+    /// Son personnage et sa population partent. Un véhicule occupé reste jusqu'à la dernière sortie.
     pub fn departure(&self, player: u32) {
         let created = {
             let mut l = self.local.borrow_mut();
             let Some(netid) = l.peds.remove(&player) else { return };
+            l.sample_changes.remove(&player);
+            l.requested.remove(&player);
             l.ids.free(netid);
             l.records.remove(&netid.index);
             let mut created = l.vehicles.remove(&player).unwrap_or_default();
             created.extend(l.spawned.remove(&player).unwrap_or_default());
-            for v in &created {
-                l.ids.free(*v);
-                l.records.remove(&v.index);
-            }
             created
         };
         for netid in created {
-            self.command(Command::Destroy { netid });
+            self.retire(netid);
         }
         self.command(Command::Departure { player });
     }
@@ -158,7 +197,8 @@ impl Handle {
     pub fn set_instance(&self, player: u32, instance: u32) {
         {
             let mut l = self.local.borrow_mut();
-            if !l.peds.contains_key(&player) {
+            let Some(ped) = l.peds.get(&player) else { return };
+            if l.records.get(&ped.index).is_some_and(|f| f.netid == *ped && f.instance == instance) {
                 return;
             }
             for f in l.records.values_mut().filter(|f| f.owner == player) {
@@ -172,39 +212,70 @@ impl Handle {
     /// `NONE`, `seat` −1) est créé à son nom, le plus ancien retiré au-delà de MAX_OWN_VEHICLES ; un véhicule connu doit
     /// vivre. Le monde change les propriétaires et prévient les autres.
     pub fn drive(&self, player: u32, vehicle: NetId, model: u64, seat: i8, pose: Pose) {
+        if self.place(player, vehicle, model, seat, pose).is_some()
+            && let Some(r) = self.local.borrow_mut().requested.get_mut(&player)
+            && (seat != -1 || vehicle != r.active)
+        {
+            r.active = NetId::NONE;
+            r.awaiting = false;
+        }
+    }
+
+    /// Sur une relance, redonner le même mandat sans allouer une deuxième voiture.
+    /// Un ancien numéro ne doit jamais reprendre le volant après une sortie.
+    pub fn drive_new(&self, player: u32, token: u32, model: u64, pose: macca_sync::VehiclePose) {
+        if token == 0 || model == 0 { return; }
+        let mut known = NetId::NONE;
+        {
+            let l = self.local.borrow();
+            if let Some(r) = l.requested.get(&player) {
+                if token == r.token {
+                    let id = r.active;
+                    if id.is_none() || !l.records.get(&id.index).is_some_and(|r| r.netid == id && r.model == model) {
+                        return;
+                    }
+                    known = id;
+                } else if token.wrapping_sub(r.token) as i32 <= 0 {
+                    return;
+                }
+            }
+        }
+        if let Some(id) = self.place(player, known, model, -1, Pose::Vehicle(pose)) {
+            self.local.borrow_mut().requested.insert(player, DriveRequest { token, active: id, awaiting: true });
+        }
+    }
+
+    fn place(&self, player: u32, vehicle: NetId, model: u64, seat: i8, pose: Pose) -> Option<NetId> {
         let (vehicle, pose, retired) = {
             let mut l = self.local.borrow_mut();
-            let Some(&ped) = l.peds.get(&player) else { return };
+            let &ped = l.peds.get(&player)?;
             let instance = l.records.get(&ped.index).map_or(0, |f| f.instance);
             if vehicle.is_none() && seat == -1 {
                 if model == 0 || !matches!(pose, Pose::Vehicle(_)) {
-                    return;
+                    return None;
                 }
                 let Some(netid) = l.ids.allocate() else {
                     tracing::error!("synchro : plus aucun numéro d'entité libre pour le véhicule du joueur {player}");
-                    return;
+                    return None;
                 };
                 l.records.insert(netid.index, LocalRecord { netid, kind: KIND_VEHICLE, model, owner: player, instance });
                 let mine = l.vehicles.entry(player).or_default();
                 mine.push(netid);
                 let retired = (mine.len() > MAX_OWN_VEHICLES).then(|| mine.remove(0));
-                if let Some(old) = retired {
-                    l.ids.free(old);
-                    l.records.remove(&old.index);
-                }
                 (netid, Some(pose), retired)
             } else {
                 let known = vehicle.is_none() || l.records.get(&vehicle.index).is_some_and(|f| f.netid == vehicle && f.kind == KIND_VEHICLE);
                 if !known {
-                    return;
+                    return None;
                 }
                 (vehicle, None, None)
             }
         };
         if let Some(old) = retired {
-            self.command(Command::Destroy { netid: old });
+            self.retire(old);
         }
         self.command(Command::Drive { player, vehicle, model, seat, pose });
+        Some(vehicle)
     }
 
     /// Retire un véhicule créé à son nom (le robot d'essai, sa voiture d'avant).
@@ -214,10 +285,8 @@ impl Handle {
             let Some(mine) = l.vehicles.get_mut(&player) else { return };
             let Some(i) = mine.iter().position(|&n| n == netid) else { return };
             mine.remove(i);
-            l.ids.free(netid);
-            l.records.remove(&netid.index);
         }
-        self.command(Command::Destroy { netid });
+        self.retire(netid);
     }
 
     /// Sa tenue et son arme en main, dites par son jeu (`EntityMessage::Look`).
@@ -302,6 +371,18 @@ impl Handle {
         }
     }
 
+    pub fn held_at(&self, player: u32, held: Held, epoch: u32, time_ms: u32) {
+        if self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::HeldAt { player, held, epoch, time_ms });
+        }
+    }
+
+    pub fn phone_at(&self, player: u32, act: u8, epoch: u32, time_ms: u32) {
+        if self.local.borrow().peds.contains_key(&player) && macca_sync::acts::phone_mode(act).is_some() {
+            self.command(Command::PhoneAt { player, act, epoch, time_ms });
+        }
+    }
+
     /// Ses pièces de vêtement, dites par son jeu (`EntityMessage::Clothes`).
     pub fn clothes(&self, player: u32, pieces: Pieces) {
         if self.local.borrow().peds.contains_key(&player) {
@@ -311,8 +392,12 @@ impl Handle {
 
     /// Un coup qu'il porte au personnage `target` (`EntityMessage::Hit`), contrôlé par le monde.
     pub fn hit(&self, player: u32, target: NetId, damage: u16, weapon: u32) {
+        self.hit_at(player, target, damage, weapon, None);
+    }
+
+    pub fn hit_at(&self, player: u32, target: NetId, damage: u16, weapon: u32, stamp: Option<macca_sync::HitStamp>) {
         if self.local.borrow().peds.contains_key(&player) {
-            self.command(Command::Hit { player, target, damage, weapon });
+            self.command(Command::Hit { player, target, damage, weapon, stamp });
         }
     }
 
@@ -365,6 +450,12 @@ impl Handle {
         }
     }
 
+    pub fn clips(&self, player: u32, time_ms: u32, clips: macca_sync::ClipPair) {
+        if clips.is_valid() && self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::Clips { player, time_ms, clips });
+        }
+    }
+
     /// Un geste ponctuel (`EntityMessage::Act`), redit aux autres.
     pub fn act(&self, player: u32, act: u8) {
         if self.local.borrow().peds.contains_key(&player) {
@@ -403,10 +494,8 @@ impl Handle {
             let Some(list) = l.spawned.get_mut(&player) else { return };
             let Some(i) = list.iter().position(|&n| n == netid) else { return };
             list.swap_remove(i);
-            l.ids.free(netid);
-            l.records.remove(&netid.index);
         }
-        self.command(Command::Destroy { netid });
+        self.retire(netid);
     }
 
     /// La place ou la tenue d'un personnage de sa population (`Seat`, `Look` avec son NetId) : redite aux autres.
@@ -437,7 +526,9 @@ impl Handle {
 
     /// Depuis le dernier appel, dans leur ordre.
     pub fn messages(&self) -> Vec<(u32, EntityMessage)> {
-        self.link.as_ref().map(|l| l.leaving.try_iter().collect()).unwrap_or_default()
+        self.collect_retired();
+        let Some(link) = self.link.as_ref() else { return Vec::new() };
+        take_deliveries(&link.leaving, &mut self.local.borrow_mut())
     }
 
     /// Le modèle du personnage de ce joueur, envoyé par son jeu : ceux qui le voient le recréent.
@@ -458,15 +549,61 @@ impl Handle {
         self.local.borrow().peds.get(&player).copied()
     }
 
+    /// Un seul instantané, sans parcourir le parc. Attendre les commandes en vol, même en cas
+    /// d'aller-retour dans la même instance entre deux publications.
+    fn sample_snapshot(&self, player: u32) -> Option<(Arc<Snapshot>, NetId, u32)> {
+        let l = self.local.borrow();
+        let ped = *l.peds.get(&player)?;
+        let actor = l.records.get(&ped.index).filter(|f| f.netid == ped && f.owner == player && f.kind == KIND_PED)?;
+        let snapshot = self.snapshot();
+        if l.sample_changes.get(&player).is_some_and(|&sent| sent > snapshot.applied_commands) {
+            return None;
+        }
+        Some((snapshot, ped, actor.instance))
+    }
+
+    /// La pose du personnage, indépendante de celle de son éventuel véhicule.
+    pub fn player_sample(&self, player: u32) -> Option<PlayerSample> {
+        let (snapshot, ped, instance) = self.sample_snapshot(player)?;
+        snapshot.player_sample(player, ped).filter(|s| s.instance == instance)
+    }
+
+    /// La dernière pose reçue sous le mandat du conducteur.
+    pub fn driver_sample(&self, player: u32) -> Option<DriverSample> {
+        self.collect_retired();
+        let (snapshot, ped, instance) = self.sample_snapshot(player)?;
+        let sample = snapshot.driver_sample(player, ped).filter(|s| s.instance == instance)?;
+        let l = self.local.borrow();
+        let car = l.records.get(&sample.vehicle.index)?;
+        (car.netid == sample.vehicle && car.kind == KIND_VEHICLE).then_some(sample)
+    }
+
+    /// Un seul instantané pour tous les joueurs, sans parcourir les véhicules et la population.
+    pub fn player_positions(&self, previous: Option<u64>, mut visit: impl FnMut(u32, Option<(u32, [f32; 3])>)) -> u64 {
+        let snapshot = self.snapshot();
+        if previous != Some(snapshot.tick) {
+            for (&player, &ped) in &self.local.borrow().peds {
+                let pose = snapshot.entity(ped).filter(|r| r.owner == player).map(|r| (r.instance, r.position));
+                visit(player, pose);
+            }
+        }
+        snapshot.tick
+    }
+
     pub fn exists(&self, id: NetId) -> bool {
+        self.collect_retired();
         self.local.borrow().ids.alive(id)
     }
 
     pub fn state(&self, id: NetId) -> Option<State> {
+        self.collect_retired();
         let l = self.local.borrow();
         let f = l.records.get(&id.index).filter(|f| f.netid == id)?;
-        let pose = self.snapshot().entity(id).map(|r| (r.position, r.heading_degrees));
-        Some(State { kind: f.kind, model: f.model, owner: f.owner, instance: f.instance, pose })
+        let snapshot = self.snapshot();
+        let entity = snapshot.entity(id);
+        let pose = entity.map(|r| (r.position, r.heading_degrees));
+        let (owner, instance) = entity.filter(|_| f.kind == KIND_VEHICLE).map_or((f.owner, f.instance), |r| (r.owner, r.instance));
+        Some(State { kind: f.kind, model: f.model, owner, instance, pose })
     }
 
     /// Le dernier état publié par le fil ; vide quand la synchronisation dort.
@@ -500,7 +637,7 @@ fn run(
     lane: Arc<dyn FastLane>,
     time: ClockSource,
     commands: Receiver<Command>,
-    leaving: Sender<(u32, EntityMessage)>,
+    (leaving, retired): (Sender<Deliveries>, Sender<NetId>),
     snapshot: Arc<Mutex<Arc<Snapshot>>>,
     stop: Arc<AtomicBool>,
 ) {
@@ -508,7 +645,7 @@ fn run(
     let receive_max = Duration::from_micros(world.settings().receive_max_us);
     let mut out = Vec::new();
     let mut last: Option<u64> = None;
-    let (mut ticks, mut skipped) = (0u64, 0u64);
+    let (mut ticks, mut skipped, mut applied) = (0u64, 0u64, 0u64);
     while !stop.load(Ordering::Acquire) {
         let h = time();
         if last.is_some_and(|tick| h.tick <= tick) {
@@ -525,7 +662,10 @@ fn run(
         let start = Instant::now();
         loop {
             match commands.try_recv() {
-                Ok(c) => world.apply(c, h, &mut out),
+                Ok(c) => {
+                    world.apply(c, h, &mut out);
+                    applied += 1;
+                }
                 Err(TryRecvError::Empty) => break,
                 Err(TryRecvError::Disconnected) => return,
             }
@@ -539,16 +679,79 @@ fn run(
             }
         }
         world.tick(h, &*lane, &mut out);
-        for m in out.drain(..) {
-            if leaving.send(m).is_err() {
+        for id in world.retired.drain(..) {
+            if retired.send(id).is_err() {
                 return;
             }
         }
+        if !out.is_empty() && leaving.send(std::mem::take(&mut out)).is_err() {
+            return;
+        }
         let mut p = world.publish(h);
+        p.applied_commands = applied;
         p.duration_us = start.elapsed().as_micros() as u64;
         (p.ticks, p.skipped_ticks, p.wake_delay_us) = (ticks, skipped, h.us.saturating_sub(h.start_us));
         *snapshot.lock().unwrap_or_else(|e| e.into_inner()) = Arc::new(p);
         // Une échéance absolue, pas une suite de courts sommeils qui finissent chacun en retard.
         sleep_until(&time, h.start_us + period, period);
+    }
+}
+
+/// Le premier lot est déjà le résultat attendu. Si le fil de script a pris du retard,
+/// les battements suivants se placent après, sans interrompre une suite d'annonces.
+fn take_deliveries(queue: &Receiver<Deliveries>, local: &mut Local) -> Deliveries {
+    let mut batches = queue.try_iter();
+    let Some(mut all) = batches.next() else { return Vec::new() };
+    for mut next in batches {
+        all.append(&mut next);
+    }
+    if !local.requested.is_empty() {
+        for (player, message) in &mut all {
+            if let EntityMessage::Driving { vehicle, epoch } = *message
+                && let Some(r) = local.requested.get_mut(player)
+                && r.active == vehicle && r.awaiting
+            {
+                r.awaiting = false;
+                *message = EntityMessage::DrivingNew { token: r.token, vehicle, epoch };
+            }
+        }
+    }
+    all
+}
+
+#[cfg(test)]
+mod deliveries;
+
+#[cfg(test)]
+mod requests {
+    use super::*;
+
+    #[test]
+    fn a_token_names_one_car_until_exit_and_only_in_this_session() {
+        let h = Handle::asleep();
+        let pose = macca_sync::VehiclePose::default();
+        h.arrival(1, 0);
+        h.drive_new(1, 0, 42, pose);
+        h.drive_new(1, 1, 0, pose);
+        assert!(h.local.borrow().vehicles.is_empty());
+        h.drive_new(1, u32::MAX, 42, pose);
+        let first = h.local.borrow().requested[&1].active;
+        h.drive_new(1, u32::MAX, 42, pose);
+        h.drive_new(1, u32::MAX, 43, pose);
+        assert_eq!(h.local.borrow().vehicles[&1], vec![first]);
+        h.drive_new(1, 1, 43, pose);
+        let second = h.local.borrow().requested[&1].active;
+        assert_ne!(first, second);
+        h.drive_new(1, u32::MAX, 42, pose);
+        assert_eq!(h.local.borrow().requested[&1].active, second);
+        h.drive(1, NetId::NONE, 0, -3, Pose::Vehicle(pose));
+        h.drive_new(1, 1, 43, pose);
+        assert_eq!(h.local.borrow().vehicles[&1], vec![first, second]);
+        assert!(h.local.borrow().requested[&1].active.is_none());
+        assert!(!h.local.borrow().requested[&1].awaiting);
+        h.departure(1);
+        h.arrival(1, 0);
+        h.drive_new(1, 1, 43, pose);
+        assert_ne!(h.local.borrow().requested[&1].active, second);
     }
 }

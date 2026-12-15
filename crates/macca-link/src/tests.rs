@@ -185,6 +185,13 @@ fn game_receives_files_catalog_and_messages_in_order() {
     net.catalog(1, &list);
     net.l.tell(&Step::Ready { resources: 1, files: 4, bytes: 200_100 }).unwrap();
     let (catalog, mut t) = game.ready.recv_timeout(DELAY).unwrap();
+    assert_eq!(t.world_tick(), None);
+    net.l.confirm_world_tick(u32::MAX);
+    assert_eq!(t.world_tick(), Some(u32::MAX));
+    net.l.confirm_world_tick(0);
+    net.l.confirm_world_tick(0);
+    net.l.confirm_world_tick(u32::MAX - 1);
+    assert_eq!(t.world_tick(), Some(0));
     assert!(catalog.manifests.contains_key("essai"), "{:?}", catalog.errors);
     assert_eq!(read(&catalog.source, "essai", "CL.lua").unwrap(), b"print('version', 1)");
     assert_eq!(read(&catalog.source, "essai", "donnees/gros.bin").unwrap(), big);

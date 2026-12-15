@@ -65,6 +65,9 @@ struct Item {
     from: [f32; 3],
     by: NetId,
     state: u8,
+    /// Dates communes du dernier mouvement et de la première image du lâcher.
+    event_ms: Option<u64>,
+    release: Option<Release>,
     since_ms: u64,
     /// L'objet de mon jeu, quand c'est moi qui l'ai déplacé.
     own: Option<Ref>,
@@ -93,15 +96,32 @@ pub enum Whose {
     Nobody,
 }
 
-/// Ce que [`Loose`] demande aux marionnettes : prendre l'objet de ce modèle à ce joueur, ou savoir s'il le tient.
+/// Un seul lâcher d'un objet du décor. La clé survit à une reprise, la date change.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct Release {
+    pub(super) key: u64,
+    pub(super) model: u64,
+    pub(super) at_ms: u64,
+}
+
+/// Le décor et les mains se passent l'unique référence locale.
 pub trait Holders {
-    fn take(&mut self, by: NetId, model: u64) -> Option<Ref>;
+    fn take(&mut self, by: NetId, release: Release) -> Option<Ref>;
+    fn restore(&mut self, by: NetId, release: Release, object: Ref, now_ms: u64) -> bool;
     fn holds(&self, by: NetId, model: u64) -> bool;
     /// L'heure que montre sa marionnette.
     fn shown(&self, by: NetId) -> u64;
 }
 
 impl Loose {
+    /// Les copies et les trajectoires viennent de la scène quittée. Les originaux du jeu restent à lui.
+    pub fn leave_instance(&mut self) {
+        self.hands.clear();
+        for (_, mut item) in self.items.drain() {
+            item.back();
+        }
+    }
+
     /// À chaque passage : ce que deviennent les objets que je prends, et les armes qui tombent de moi ou de mes passants (`whose`).
     pub fn tell(&mut self, me: Ref, whose: &dyn Fn(Ref) -> Whose, common_ms: u64, now_ms: u64) -> Vec<EntityMessage> {
         for (object, at) in super::grab::taken() {
@@ -142,6 +162,7 @@ impl Loose {
                 if items.len() < ITEMS_MAX || items.contains_key(&h.key) {
                     let item = items.entry(h.key).or_insert_with(|| Item::new(h.model, h.from));
                     (item.by, item.state, item.since_ms) = (NetId::NONE, state, now_ms);
+                    (item.event_ms, item.release) = (None, None);
                     item.own = Some(h.object);
                     item.copy = None;
                     item.rest = (state == loose::REST).then_some((common_ms, p));
@@ -264,6 +285,20 @@ impl Loose {
             return;
         }
         let item = self.items.entry(key).or_insert_with(|| Item::new(p.model, from));
+        if item.build.is_none() {
+            if ped == item.by && matches!(state, loose::HELD | loose::MOVING)
+                && item.event_ms.is_some_and(|last| at_ms <= last)
+            {
+                return;
+            }
+            if item.by != ped || p.model != item.model || !matches!(state, loose::HELD | loose::MOVING) {
+                item.release = None;
+            }
+            if state == loose::MOVING && item.state != loose::MOVING && p.model == item.model {
+                item.release = Some(Release { key, model: item.model, at_ms });
+            }
+            item.event_ms = Some(at_ms);
+        }
         if let Some(own) = item.own.take() {
             // Pris là où je l'avais laissé : le mien disparaît, sa copie le remplace.
             self.hands.retain(|h| h.object != own);
@@ -325,13 +360,9 @@ impl Loose {
                     copy.remove();
                 }
             }
-            if let Some(copy) = &mut item.copy {
-                if copy.wants_object() && let Some(o) = holders.take(item.by, item.model) {
-                    copy.hand_over(o);
-                }
-                if !copy.update(holders.shown(item.by)) {
-                    item.copy = None;
-                }
+            item.exchange(holders, now_ms);
+            if let Some(copy) = &mut item.copy && !copy.update(holders.shown(item.by)) {
+                item.copy = None;
             }
             if item.build.is_none() && now_ms >= item.check_ms && swapped {
                 item.check_ms = now_ms + CHECK_MS;
@@ -345,8 +376,30 @@ impl Loose {
 }
 
 impl Item {
+    fn exchange(&mut self, holders: &mut dyn Holders, now_ms: u64) {
+        let (Some(copy), Some(release)) = (&mut self.copy, self.release) else { return };
+        if self.state == loose::MOVING && copy.wants_object()
+            && let Some(o) = holders.take(self.by, release) {
+            copy.hand_over(o);
+        } else if self.state == loose::HELD && let Some(at) = self.event_ms {
+            let shown = holders.shown(self.by);
+            if shown < at { return; }
+            // Une reprise entre deux lectures des mains peut n'être dite que
+            // par le décor. Ni une autre copie ni une ancienne prise ne suffit.
+            self.release = None;
+            if at > release.at_ms && at - release.at_ms <= SWAP_MS && shown - at <= SWAP_MS
+                && now_ms.saturating_sub(self.since_ms) < SWAP_MS
+                && let Some(o) = copy.entity()
+                && holders.restore(self.by, release, o, now_ms)
+            {
+                copy.forget();
+                self.copy = None;
+            }
+        }
+    }
+
     fn new(model: u64, from: [f32; 3]) -> Item {
-        Item { model, from, by: NetId::NONE, state: loose::HELD, since_ms: 0, own: None, copy: None, rest: None, pin: None, hidden: None, check_ms: 0, build: None, had: false, expired: false }
+        Item { model, from, by: NetId::NONE, state: loose::HELD, event_ms: None, release: None, since_ms: 0, own: None, copy: None, rest: None, pin: None, hidden: None, check_ms: 0, build: None, had: false, expired: false }
     }
 
     fn new_copy(&self) -> Flight {
@@ -402,6 +455,123 @@ impl Item {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use super::super::{held::phone_and_other_prop, puppet::Puppet};
+
+    const PLAYER: NetId = NetId { index: 8, generation: 2 };
+    const BOTTLE: Place = Place { model: 7, at: [1.0; 3], turn: [0.0; 3] };
+
+    struct Hands {
+        puppet: Puppet,
+        shown: u64,
+    }
+
+    impl Hands {
+        fn new() -> Self {
+            let mut puppet = Puppet::new(1);
+            *puppet.test_props() = phone_and_other_prop(true);
+            Self { puppet, shown: 100 }
+        }
+    }
+
+    impl Holders for Hands {
+        fn take(&mut self, by: NetId, release: Release) -> Option<Ref> {
+            assert_eq!(by, PLAYER);
+            self.puppet.give(release)
+        }
+        fn restore(&mut self, by: NetId, release: Release, object: Ref, now_ms: u64) -> bool {
+            assert_eq!(by, PLAYER);
+            self.puppet.restore_held(release, object, now_ms)
+        }
+        fn holds(&self, by: NetId, model: u64) -> bool {
+            by == PLAYER && self.puppet.holds(model)
+        }
+        fn shown(&self, _: NetId) -> u64 { self.shown }
+    }
+
+    #[test]
+    fn quick_retake_returns_one_bottle_without_an_intermediate_held_snapshot() {
+        let mut scene = Loose::default();
+        let mut hands = Hands::new();
+        scene.arrived(PLAYER, 42, BOTTLE.at, loose::HELD, 100, BOTTLE, 100);
+        scene.arrived(PLAYER, 42, BOTTLE.at, loose::MOVING, 130, BOTTLE, 130);
+        hands.shown = 130;
+        let item = scene.items.get_mut(&42).unwrap();
+        item.exchange(&mut hands, 130);
+        assert_eq!(item.copy.as_ref().and_then(Flight::entity), Some([3, 4]));
+        assert!(!hands.holds(PLAYER, 7));
+        // Les deux lectures des attaches à 100 et 200 ms sont identiques.
+        // Seul le décor connaît cette reprise effective à 165 ms.
+        scene.arrived(PLAYER, 42, BOTTLE.at, loose::HELD, 165, BOTTLE, 165);
+        let item = scene.items.get_mut(&42).unwrap();
+        hands.shown = 164;
+        item.exchange(&mut hands, 200);
+        assert!(!hands.holds(PLAYER, 7));
+        hands.shown = 165;
+        item.exchange(&mut hands, 201);
+        assert!(hands.holds(PLAYER, 7), "la bouteille revient à la main");
+        assert!(item.copy.is_none());
+        hands.shown += SWAP_MS;
+        item.exchange(&mut hands, 201 + SWAP_MS);
+        let next = Release { key: 42, model: 7, at_ms: 2000 };
+        assert_eq!(hands.puppet.give(next), Some([3, 4]));
+        assert_eq!(hands.puppet.give(next), None);
+    }
+
+    #[test]
+    fn quick_retake_rejects_an_old_or_different_owner_even_if_the_slot_is_reused() {
+        let mut scene = Loose::default();
+        let mut hands = Hands::new();
+        scene.arrived(PLAYER, 42, BOTTLE.at, loose::HELD, 100, BOTTLE, 100);
+        scene.arrived(PLAYER, 42, BOTTLE.at, loose::MOVING, 130, BOTTLE, 130);
+        scene.items.get_mut(&42).unwrap().exchange(&mut hands, 130);
+        hands.shown = 300;
+        for at in [100, 120, 130] {
+            scene.arrived(PLAYER, 42, BOTTLE.at, loose::HELD, at, BOTTLE, 170);
+            let item = scene.items.get_mut(&42).unwrap();
+            assert_eq!(item.state, loose::MOVING);
+            item.exchange(&mut hands, 170);
+            assert!(!hands.holds(PLAYER, 7));
+        }
+        let other = NetId { generation: 3, ..PLAYER };
+        for (by, at) in [(other, 180), (PLAYER, 200)] {
+            scene.arrived(by, 42, BOTTLE.at, loose::HELD, at, BOTTLE, at);
+            let item = scene.items.get_mut(&42).unwrap();
+            item.exchange(&mut hands, at);
+            assert!(!hands.holds(PLAYER, 7));
+            assert_eq!(item.copy.as_ref().and_then(Flight::entity), Some([3, 4]));
+        }
+    }
+
+    #[test]
+    fn quick_retake_obeys_both_clocks_and_the_swap_timeout() {
+        for (gap, age, wait, expected) in [
+            (SWAP_MS, 0, 0, true), (SWAP_MS + 1, 0, 0, false),
+            (35, SWAP_MS + 1, 0, false), (35, 0, SWAP_MS, false),
+        ] {
+            let mut scene = Loose::default();
+            let mut hands = Hands::new();
+            scene.arrived(PLAYER, 42, BOTTLE.at, loose::MOVING, 130, BOTTLE, 130);
+            scene.items.get_mut(&42).unwrap().exchange(&mut hands, 130);
+            scene.arrived(PLAYER, 42, BOTTLE.at, loose::HELD, 130 + gap, BOTTLE, 200);
+            hands.shown = 130 + gap + age;
+            let item = scene.items.get_mut(&42).unwrap();
+            item.exchange(&mut hands, 200 + wait);
+            assert_eq!(hands.holds(PLAYER, 7), expected);
+            assert_eq!(item.copy.is_none(), expected);
+            assert!(item.release.is_none());
+        }
+    }
+
+    #[test]
+    fn an_old_hand_cannot_republish_a_scenery_item_after_a_switch() {
+        let mut scene = Loose::default();
+        scene.items.insert(42, Item::new(7, [0.0; 3]));
+        scene.hands.push(Hand { key: 42, object: [1, 2], model: 7, from: [0.0; 3],
+            held: true, since_ms: 5, said: None, still_ms: 5 });
+        scene.leave_instance();
+        scene.leave_instance();
+        assert!(scene.hands.is_empty() && scene.items.is_empty());
+    }
 
     #[test]
     fn a_place_gives_the_same_key_everywhere() {

@@ -29,6 +29,7 @@ const FARTHEST_MS: u64 = 4 * WRITE_MS;
 /// Les feux, le klaxon et la sirène d'un véhicule de ma population.
 const SIGNALS_MS: u64 = 500;
 const STILL_MS: u64 = 1000;
+const STOP_MS: u64 = 200;
 /// L'état d'une voiture relu ; illisible à sa naissance, réessayé plus tôt.
 const CAR_LOOK_MS: u64 = 5000;
 const FIRST_LOOK_MS: u64 = 250;
@@ -47,15 +48,60 @@ enum State {
     Live { netid: NetId, epoch: u32, slot: usize },
 }
 
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct Motion {
+    position: [f32; 3],
+    rotation: [i16; 3],
+    velocity: [i16; 3],
+    gait: Option<Gait>,
+}
+
+impl Motion {
+    fn refresh_after(&self, previous: Option<Self>) -> u64 {
+        let Some(before) = previous else { return STILL_MS };
+        let stopped = match (before.gait, self.gait) {
+            (Some(a), Some(b)) => b.stopped_after(a),
+            (None, None) => {
+                let moving = |v: [i16; 3]| v.iter().any(|c| c.unsigned_abs() >= 30);
+                moving(before.velocity) && !moving(self.velocity)
+            }
+            _ => false,
+        };
+        if stopped { STOP_MS } else { STILL_MS }
+    }
+
+    fn of(pose: &Pose) -> Self {
+        match pose {
+            Pose::Ped(p) => Self {
+                position: p.position, rotation: [0, 0, p.heading as i16], velocity: p.velocity, gait: Some(p.gait),
+            },
+            Pose::Vehicle(v) => Self {
+                position: v.position, rotation: v.rotation, velocity: v.velocity, gait: None,
+            },
+        }
+    }
+
+    fn unchanged(&self, next: &Self) -> bool {
+        // Le cap et les rotations emploient un tour sur 16 bits. Comparer le
+        // petit arc en radians et les vitesses au pas de 10 cm/s du personnage.
+        self.gait == next.gait
+            && distance(self.position, next.position) < 0.02
+            && self.velocity.iter().zip(next.velocity).all(|(&a, b)| a.abs_diff(b) < 10)
+            && self.rotation.iter().zip(next.rotation).all(|(&a, b)| {
+                macca_sync::angle_to_radians(a.wrapping_sub(b)).abs() < 0.01
+            })
+    }
+}
+
 struct Shared {
     kind: u8,
     state: State,
     sequence: u32,
-    /// Dernière lecture de sa pose, dernier envoi.
+    /// Dernière lecture et prochaine confirmation si la pose reste inchangée.
     read_ms: u64,
-    written_ms: u64,
-    /// La dernière pose publiée (position, cap) : immobile, elle n'est redite que toutes les STILL_MS.
-    last: Option<([f32; 3], f32, bool)>,
+    refresh_ms: u64,
+    /// Dernière pose publiée, conservée jusqu'au prochain envoi.
+    last: Option<Motion>,
     /// La place dite (le véhicule et la place), la tenue dite, et quand elle a été relue.
     seat: Option<(NetId, i8)>,
     look: Option<(u32, u32)>,
@@ -128,7 +174,7 @@ impl Population {
             .iter()
             .filter(|(_, s)| s.kind == KIND_PED)
             .filter_map(|(&e, s)| match (&s.state, s.last) {
-                (State::Live { netid, .. }, Some((p, ..))) => Some((spots.iter().map(|&at| distance(p, at)).fold(f32::MAX, f32::min), e, *netid)),
+                (State::Live { netid, .. }, Some(p)) => Some((spots.iter().map(|&at| distance(p.position, at)).fold(f32::MAX, f32::min), e, *netid)),
                 _ => None,
             })
             .filter(|(d, ..)| *d <= reach)
@@ -141,6 +187,35 @@ impl Population {
         match self.shared.get(&e)?.state {
             State::Live { netid, .. } => Some(netid),
             State::Asked { .. } => None,
+        }
+    }
+
+    /// Un Spawn déjà en vol reste l'unique création, même si le joueur vient de prendre le volant.
+    /// Une réponse après expiration sera rendue au serveur par spawned.
+    pub fn awaiting_vehicle(&mut self, e: Ref, now_ms: u64) -> bool {
+        let Some(Shared { kind: KIND_VEHICLE, state: State::Asked { since_ms, .. }, .. }) = self.shared.get(&e) else {
+            return false;
+        };
+        if now_ms.saturating_sub(*since_ms) <= ASK_MS {
+            return true;
+        }
+        self.shared.remove(&e);
+        false
+    }
+
+    /// Même entité et même case dans une nouvelle instance. La prochaine lecture
+    /// doit pouvoir repartir même si le personnage ou la voiture est immobile.
+    pub fn renew(&mut self, netid: NetId, epoch: u32) {
+        for s in self.shared.values_mut() {
+            if let State::Live { netid: id, epoch: current, .. } = &mut s.state
+                && *id == netid
+            {
+                if super::network::renew_epoch(current, &mut s.sequence, epoch) {
+                    s.last = None;
+                    s.read_ms = 0;
+                }
+                return;
+            }
         }
     }
 
@@ -293,7 +368,7 @@ impl Population {
             self.next_token = self.next_token.wrapping_add(1).max(1);
             if link.send(&EntityMessage::Spawn { token, kind, model, pose }) {
                 asked += 1;
-                self.shared.insert(e, Shared { kind, state: State::Asked { token, since_ms: now_ms }, sequence: 0, read_ms: 0, written_ms: 0, last: None, seat: None, look: None, look_ms: 0, car_look: None, car_wear: None, signals: 0, signals_ms: 0 });
+                self.shared.insert(e, Shared { kind, state: State::Asked { token, since_ms: now_ms }, sequence: 0, read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0, car_look: None, car_wear: None, signals: 0, signals_ms: 0 });
             }
         }
         if asked > 0 {
@@ -350,7 +425,7 @@ impl Population {
         for (&e, s) in self.shared.iter_mut() {
             let State::Live { netid, epoch, slot } = s.state else { continue };
             let every_frame = inside == Some(e);
-            let near = s.last.map_or(0.0, |(at, ..)| others.iter().map(|&o| distance(o, at)).fold(f32::MAX, f32::min));
+            let near = s.last.map_or(0.0, |p| others.iter().map(|&o| distance(o, p.position)).fold(f32::MAX, f32::min));
             // Depuis la dernière lecture, pas le dernier envoi : immobile, il était relu à chaque image (220 natives en ville).
             if !every_frame && now_ms < s.read_ms + pace(near) {
                 continue;
@@ -362,10 +437,9 @@ impl Population {
             {
                 p.gait = Gait::Dead;
             }
-            let here = (pose.position(), heading_of(&pose), matches!(pose, Pose::Ped(PedPose { gait: Gait::Dead, .. })));
-            // Une mort part tout de suite, sans attendre le rythme des immobiles.
-            let still = s.last.is_some_and(|(p, h, dead)| distance(p, here.0) < 0.02 && (h - here.1).abs() < 0.01 && dead == here.2);
-            if still && !every_frame && now_ms < s.written_ms + STILL_MS {
+            let here = Motion::of(&pose);
+            let still = s.last.is_some_and(|last| last.unchanged(&here));
+            if still && !every_frame && now_ms < s.refresh_ms {
                 continue;
             }
             if let Pose::Vehicle(v) = &mut pose
@@ -380,7 +454,8 @@ impl Population {
             s.sequence = s.sequence.wrapping_add(1);
             *header_mut(&mut pose) = Header { netid, epoch, sequence: s.sequence, tick, offset_us };
             link.write(slot, Some(&pose));
-            (s.written_ms, s.last) = (now_ms, Some(here));
+            s.refresh_ms = now_ms.saturating_add(here.refresh_after(s.last));
+            s.last = Some(here);
         }
     }
 }
@@ -430,13 +505,6 @@ fn pose_of(e: Ref, kind: u8) -> Option<Pose> {
     }))
 }
 
-fn heading_of(p: &Pose) -> f32 {
-    match p {
-        Pose::Ped(p) => f32::from(p.heading),
-        Pose::Vehicle(v) => f32::from(v.rotation[2]),
-    }
-}
-
 fn header_mut(p: &mut Pose) -> &mut Header {
     match p {
         Pose::Ped(p) => &mut p.header,
@@ -449,6 +517,64 @@ mod tests {
     use super::*;
 
     #[test]
+    fn a_stationary_population_keeps_gait_and_velocity_changes() {
+        let person = |gait| Motion::of(&Pose::Ped(PedPose { gait, ..PedPose::default() }));
+        let still = person(Gait::Still);
+        for gait in [Gait::Walk, Gait::Run, Gait::Sprint, Gait::Dead] {
+            assert!(!still.unchanged(&person(gait)), "{gait:?}");
+            assert!(!person(gait).unchanged(&still));
+        }
+        let car = Motion::of(&Pose::Vehicle(VehiclePose::default()));
+        for next in [Motion { velocity: [0, 25, 0], ..car }, Motion { rotation: [300, 0, 0], ..car }] {
+            assert!(!car.unchanged(&next));
+            assert!(!next.unchanged(&car));
+        }
+    }
+
+    #[test]
+    fn a_population_stop_brings_forward_only_the_next_capture() {
+        let walk = Motion::of(&Pose::Ped(PedPose { gait: Gait::Walk, ..PedPose::default() }));
+        let parked = Motion::of(&Pose::Vehicle(VehiclePose::default()));
+        let driving = Motion { velocity: [0, -300, 0], ..parked };
+        let idle = Motion { gait: Some(Gait::Still), ..walk };
+        let dead = Motion { gait: Some(Gait::Dead), ..walk };
+        for (before, after) in [(driving, parked), (walk, idle), (walk, dead), (idle, dead)] {
+            assert_eq!(after.refresh_after(None), 1000);
+            assert_eq!(after.refresh_after(Some(before)), 200);
+            assert_eq!(after.refresh_after(Some(after)), 1000);
+            assert_eq!(before.refresh_after(Some(after)), 1000);
+        }
+    }
+
+    #[test]
+    fn a_stationary_population_ignores_small_turns_across_zero() {
+        let person = |angle| Motion::of(&Pose::Ped(PedPose {
+            heading: heading_from_radians(angle), ..PedPose::default()
+        }));
+        let mut last = None;
+        let mut count = 0;
+        for n in 0u64..100 {
+            let at = n * WRITE_MS;
+            let reading = person(if n.is_multiple_of(2) { 0.003 } else { -0.003 });
+            if last.is_none_or(|(sent, p): (u64, Motion)| at >= sent + STILL_MS || !p.unchanged(&reading)) {
+                count += 1;
+                last = Some((at, reading));
+            }
+        }
+        println!("Population immobile, cap alterné, {count} poses en dix secondes");
+        assert_eq!(count, 10);
+        assert!(!person(0.003).unchanged(&person(-0.008)));
+        let edge = std::f32::consts::PI - 0.002;
+        assert!(person(edge).unchanged(&person(-edge)));
+        let car = Motion::of(&Pose::Vehicle(VehiclePose::default()));
+        let tilted = |angle| Motion { rotation: [macca_sync::angle_from_radians(angle), 0, 0], ..car };
+        assert!(tilted(edge).unchanged(&tilted(-edge)));
+        assert!(car.unchanged(&Motion { velocity: [9, 0, 0], ..car }));
+        assert!(!car.unchanged(&Motion { velocity: [10, 0, 0], ..car }));
+        assert!(!car.unchanged(&Motion { position: [0.02, 0.0, 0.0], ..car }));
+    }
+
+    #[test]
     fn far_from_everyone_is_told_less_often() {
         assert_eq!([0.0, 40.0, 41.0, 200.0].map(pace), [100, 100, 200, 400]);
     }
@@ -459,5 +585,42 @@ mod tests {
         assert_eq!(p.free_slots.len(), macca_link::table::POPULATION_SLOTS);
         assert!(p.free_slots.iter().all(|s| (macca_link::table::POPULATION_FIRST..macca_link::table::LOCAL_SLOTS).contains(s)));
         assert_eq!(*p.free_slots.last().unwrap(), macca_link::table::POPULATION_FIRST, "la première case sort d'abord");
+    }
+
+    #[test]
+    fn a_spawn_already_sent_takes_priority_until_expiry() {
+        let mut p = Population::default();
+        let e = [1, 2];
+        p.shared.insert(e, Shared {
+            kind: KIND_VEHICLE, state: State::Asked { token: 3, since_ms: 10 }, sequence: 0,
+            read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0,
+            car_look: None, car_wear: None, signals: 0, signals_ms: 0,
+        });
+        assert!(!p.awaiting_vehicle([1, 3], 12));
+        assert!(p.awaiting_vehicle(e, 10 + ASK_MS));
+        assert!(!p.awaiting_vehicle(e, 11 + ASK_MS));
+        assert_eq!(p.asked(), 0);
+    }
+
+    #[test]
+    fn a_new_instance_keeps_the_local_slot_and_refreshes_a_stationary_vehicle() {
+        let mut p = Population::default();
+        let e = [1, 2];
+        let id = NetId { index: 2, generation: 3 };
+        let slot = p.free_slots.pop().unwrap();
+        let last = Some(Motion::of(&Pose::Vehicle(VehiclePose::default())));
+        p.shared.insert(e, Shared {
+            kind: KIND_VEHICLE, state: State::Live { netid: id, epoch: 3, slot }, sequence: 25,
+            read_ms: 450, refresh_ms: 1450, last, seat: None, look: None, look_ms: 0,
+            car_look: None, car_wear: None, signals: 0, signals_ms: 0,
+        });
+        p.renew(NetId { generation: 2, ..id }, 4);
+        p.renew(id, 3);
+        assert_eq!((p.shared[&e].sequence, p.shared[&e].last), (25, last));
+        p.renew(id, 4);
+        let s = &p.shared[&e];
+        assert!(matches!(s.state, State::Live { netid, epoch: 4, slot: n } if netid == id && n == slot));
+        assert_eq!((s.sequence, s.read_ms, s.last), (0, 0, None));
+        assert!(!p.free_slots.contains(&slot));
     }
 }

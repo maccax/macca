@@ -9,6 +9,8 @@ use std::time::Duration;
 
 use tokio::sync::Notify;
 
+use crate::broadcast::Frame;
+
 /// Un accusé de réception part au plus tous les tant, quand quelque chose est arrivé : assez souvent pour que la
 /// mémoire de l'autre côté reste petite, assez peu pour ne pas doubler le nombre de trames d'un échange.
 pub(crate) const ACK_DELAY: Duration = Duration::from_millis(50);
@@ -73,6 +75,8 @@ pub(crate) struct Sequence {
     /// Une trame est arrivée depuis le dernier accusé envoyé : l'écrivain doit en envoyer un.
     to_ack: AtomicBool,
     pub(crate) ack_signal: Notify,
+    #[cfg(test)]
+    postpone_once: Mutex<Option<Arc<AtomicBool>>>,
     /// Le dernier compte accusé à l'autre côté.
     sent_ack: AtomicU64,
     messages_max: usize,
@@ -85,7 +89,8 @@ struct Send {
     /// Le dernier compte accusé par l'autre côté : les trames jusque-là sont arrivées.
     acked: u64,
     /// Les trames envoyées après `acked`, dans l'ordre : la première est la `acked + 1`.
-    memory: VecDeque<Arc<[u8]>>,
+    memory: VecDeque<Frame>,
+    /// Poids des originaux, indépendant du format négocié sur chaque connexion.
     bytes: usize,
 }
 
@@ -98,6 +103,8 @@ impl Sequence {
             received_count: AtomicU64::new(0),
             to_ack: AtomicBool::new(false),
             ack_signal: Notify::new(),
+            #[cfg(test)]
+            postpone_once: Mutex::new(None),
             sent_ack: AtomicU64::new(0),
             messages_max: messages_max.max(1),
             max_bytes,
@@ -114,13 +121,43 @@ impl Sequence {
         e.memory.is_empty() || (e.memory.len() < self.messages_max && e.bytes < self.max_bytes)
     }
 
+    #[cfg(debug_assertions)]
+    pub(crate) fn pending_bytes(&self) -> usize {
+        self.send().bytes
+    }
+
+    #[cfg(debug_assertions)]
+    pub(crate) fn first_pending(&self) -> Option<u64> {
+        let e = self.send();
+        (!e.memory.is_empty()).then(|| e.acked + 1)
+    }
+
     /// Une trame part : elle est gardée jusqu'à son accusé. Rend son numéro.
     pub(crate) fn note(&self, frame: Arc<[u8]>) -> u64 {
+        self.note_frame(Frame::Plain(frame))
+    }
+
+    /// Une diffusion garde aussi son encodage partagé. La dernière trame admise peut faire dépasser
+    /// la limite (même seule). Dans ce cas seul son original reste en mémoire. Les encodages gardés
+    /// coûtent ainsi au plus 3/4 de `max_bytes` supplémentaires, sans déplacer le seuil de blocage.
+    pub(crate) fn note_frame(&self, frame: Frame) -> u64 {
         let mut e = self.send();
         e.sent += 1;
         e.bytes += frame.len();
+        let frame = if e.bytes > self.max_bytes && matches!(&frame, Frame::Shared(_)) {
+            Frame::Plain(frame.original().clone())
+        } else {
+            frame
+        };
         e.memory.push_back(frame);
         e.sent
+    }
+
+    /// Prendre une copie déjà présente dans la mémoire de reprise, sans la déplacer ni l'acquitter.
+    pub(crate) fn unacked(&self, number: u64) -> Option<Arc<[u8]>> {
+        let e = self.send();
+        let index = number.checked_sub(e.acked)?.checked_sub(1)?;
+        Some(e.memory.get(usize::try_from(index).ok()?)?.original().clone())
     }
 
     /// L'autre côté a reçu `n` trames : celles-là quittent la mémoire. Un compte qui recule, ou qui dépasse ce qui a été
@@ -149,7 +186,7 @@ impl Sequence {
 
     /// À la reprise : l'autre côté a reçu `n` trames ; rend celles qui suivent, dans l'ordre, à renvoyer avant tout le
     /// reste. Elles restent en mémoire jusqu'à leur accusé. Un compte hors de la mémoire est une faute de protocole.
-    pub(crate) fn to_resend(&self, n: u64) -> Result<Vec<Arc<[u8]>>, String> {
+    pub(crate) fn to_resend(&self, n: u64) -> Result<Vec<Frame>, String> {
         self.ack(n)?;
         Ok(self.send().memory.iter().cloned().collect())
     }
@@ -173,11 +210,42 @@ impl Sequence {
         self.received_count.load(SeqCst)
     }
 
-    /// Le compte à accuser maintenant, s'il a avancé depuis le dernier accusé.
-    pub(crate) fn ack_to_send(&self) -> Option<u64> {
+    /// Le précédent écrivain a pu consommer le signal et perdre son minuteur à la
+    /// coupure. L'accusé obligatoire de la nouvelle liaison couvre ce reçu et réarme
+    /// le signal. Même si l'accusé se perd, l'essai suivant redonne le compte entier.
+    pub(crate) fn initial_ack(&self) -> u64 {
+        self.take_ack().0
+    }
+
+    fn take_ack(&self) -> (u64, bool) {
+        // Réarmer avant la lecture pour qu'un reçu concurrent soit compris dans le
+        // compte ou réveille l'écrivain (éventuellement les deux).
         self.to_ack.store(false, SeqCst);
         let n = self.received_count.load(SeqCst);
-        (n > self.sent_ack.fetch_max(n, SeqCst)).then_some(n)
+        (n, n > self.sent_ack.fetch_max(n, SeqCst))
+    }
+
+    /// Le compte à accuser maintenant, s'il a avancé depuis le dernier accusé.
+    pub(crate) fn ack_to_send(&self) -> Option<u64> {
+        let (n, advanced) = self.take_ack();
+        advanced.then_some(n)
+    }
+
+    pub(crate) fn ack_delay(&self) -> Duration {
+        #[cfg(test)]
+        if let Some(armed) = self.postpone_once.lock().unwrap().take() {
+            armed.store(true, SeqCst);
+            return Duration::from_secs(60);
+        }
+        ACK_DELAY
+    }
+
+    /// Pour couper de façon reproductible entre le signal reçu et le départ de l'accusé.
+    #[cfg(test)]
+    pub(crate) fn postpone_next_ack(&self) -> Arc<AtomicBool> {
+        let armed = Arc::new(AtomicBool::new(false));
+        *self.postpone_once.lock().unwrap() = Some(armed.clone());
+        armed
     }
 
     /// Les trames envoyées, et ce qui attend son accusé (trames, octets).
@@ -211,7 +279,7 @@ mod tests {
         assert!(s.can_resume(2) && !s.can_resume(0) && !s.can_resume(4));
         let r = s.to_resend(2).unwrap();
         assert_eq!(r.len(), 1);
-        assert_eq!(r[0][0], 3);
+        assert_eq!(r[0].original()[0], 3);
         assert_eq!(s.in_memory(), (3, 1, 10));
         // Un compte qui recule, ou qui dépasse ce qui est parti : refusé.
         assert!(s.ack(1).is_err() && s.ack(4).is_err() && s.to_resend(9).is_err());
@@ -220,6 +288,25 @@ mod tests {
         // Une mémoire vide prend toujours une trame, même plus grosse que sa borne.
         s.note(frame(4, 500));
         assert!(!s.has_room());
+    }
+
+    #[test]
+    fn initial_ack_rearms_a_consumed_signal_even_if_the_first_resume_is_lost() {
+        let s = Sequence::new(1, 100);
+        let consume_signal = || {
+            let mut cx = std::task::Context::from_waker(std::task::Waker::noop());
+            std::pin::pin!(s.ack_signal.notified()).poll(&mut cx).is_ready()
+        };
+        s.mark_received();
+        assert!(consume_signal());
+        s.mark_received();
+        assert!(!consume_signal(), "l'ancien écrivain a déjà armé son minuteur");
+        assert_eq!(s.initial_ack(), 2);
+        assert_eq!(s.initial_ack(), 2, "un nouvel essai renvoie le compte même sans progression");
+        s.mark_received();
+        assert!(consume_signal());
+        assert_eq!(s.ack_to_send(), Some(3));
+        assert_eq!(s.ack_to_send(), None, "aucun doublon ordinaire");
     }
 
     #[test]

@@ -67,6 +67,15 @@ impl std::fmt::Display for Refusal {
     }
 }
 
+/// Une extension facultative peut manquer. Une forme différente reste une erreur.
+fn address(slot: &Slot, entry: Option<&Entry>) -> Option<usize> {
+    match entry {
+        None if matches!(slot.name, "clips::read_pair" | "skeleton::film_respawn" | "game::presence") => Some(0),
+        Some(e) if e.shape == slot.shape => Some(e.call as usize),
+        _ => None,
+    }
+}
+
 /// Branche tout ce que la liste demande sur ce que la DLL offre, ou rien du tout.
 ///
 /// # Safety
@@ -78,7 +87,7 @@ pub unsafe fn connect(offer: &Offer) -> Result<(), Refusal> {
     // SAFETY : la promesse de l'appelant.
     let offered: std::collections::HashMap<&[u8], &Entry> =
         unsafe { std::slice::from_raw_parts(offer.entries, offer.count as usize).iter().map(|e| (std::slice::from_raw_parts(e.name, e.len), e)).collect() };
-    let found: Vec<_> = wanted().into_iter().map(|s| (offered.get(s.name.as_bytes()).filter(|e| e.shape == s.shape).map(|e| e.call as usize), s)).collect();
+    let found: Vec<_> = wanted().into_iter().map(|s| (address(&s, offered.get(s.name.as_bytes()).copied()), s)).collect();
     let missing: Vec<_> = found.iter().filter(|(call, _)| call.is_none()).map(|(_, s)| s.name).collect();
     if !missing.is_empty() {
         return Err(Refusal::Missing(missing));
@@ -177,7 +186,54 @@ pub mod game {
     }
 
     pub mod clips {
-        pub use super::super::raw::clips::*;
+        use macca_sync::{Clip, clip_flags};
+        use super::Ref;
+        use super::super::{Relaxed, raw, slots};
+        pub use raw::clips::read;
+
+        /// L'ancienne DLL ne donne qu'un clip, qui peut être la couche supérieure.
+        pub fn read_pair(e: Ref) -> (Option<(Clip, u64)>, Option<(Clip, u64)>) {
+            if slots::clips::read_pair.load(Relaxed) != 0 {
+                return raw::clips::read_pair(e);
+            }
+            single(read(e))
+        }
+
+        fn single(one: Option<(Clip, u64)>) -> (Option<(Clip, u64)>, Option<(Clip, u64)>) {
+            if one.is_some_and(|(clip, _)| clip.flags & clip_flags::LAYER != 0) { (None, one) } else { (one, None) }
+        }
+
+        #[cfg(test)]
+        mod tests {
+            use super::*;
+            use crate::client::{Entry, address, wanted};
+
+            #[test]
+            fn only_the_absent_extension_falls_back() {
+                let slots = wanted();
+                let pair = slots.iter().find(|s| s.name == "clips::read_pair").unwrap();
+                let respawn = slots.iter().find(|s| s.name == "skeleton::film_respawn").unwrap();
+                let presence = slots.iter().find(|s| s.name == "game::presence").unwrap();
+                let old = slots.iter().find(|s| s.name == "clips::read").unwrap();
+                assert_eq!(address(pair, None), Some(0));
+                assert_eq!(address(respawn, None), Some(0));
+                assert_eq!(address(presence, None), Some(0));
+                assert_eq!(address(old, None), None);
+                let wrong = Entry { name: &pair.name.as_bytes()[0], len: pair.name.len(), shape: old.shape, call: std::ptr::null() };
+                assert_eq!(address(pair, Some(&wrong)), None);
+                assert_eq!(address(respawn, Some(&wrong)), None);
+                assert_eq!(address(presence, Some(&wrong)), None);
+            }
+
+            #[test]
+            fn a_legacy_overlay_does_not_take_over_the_body() {
+                let main = Some((Clip { dict: 1, clip: 2, ..Clip::NONE }, 9));
+                let overlay = Some((Clip { dict: 1, clip: 3, flags: clip_flags::LAYER, ..Clip::NONE }, 8));
+                assert_eq!(single(None), (None, None));
+                assert_eq!(single(main), (main, None));
+                assert_eq!(single(overlay), (None, overlay));
+            }
+        }
     }
 
     pub mod clothes {
@@ -462,6 +518,11 @@ pub mod game {
         /// Celui de ce joueur, oublié quand plus personne ne le garde.
         pub fn film_of(id: NetId) -> Arc<Mutex<Film>> {
             Arc::new(Mutex::new(Film(raw::film_of(id))))
+        }
+
+        /// Avec une ancienne DLL, le film garde son comportement initial.
+        pub fn respawn(film: &Mutex<Film>, at: u64) {
+            raw::film_respawn(number(film), at);
         }
 
         /// Ce que mettent ses poses à arriver (ms) ; `None` : trop peu pour le dire.

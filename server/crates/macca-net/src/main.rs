@@ -34,7 +34,7 @@ mod program {
     use std::net::{SocketAddr, ToSocketAddrs};
     use std::path::PathBuf;
     use std::sync::Arc;
-    use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+    use std::sync::atomic::{AtomicBool, Ordering::{Acquire, Relaxed, Release}};
     use std::sync::mpsc::{RecvTimeoutError, channel};
     use std::time::{Duration, Instant};
 
@@ -127,7 +127,7 @@ mod program {
             while watcher.beat() {
                 std::thread::sleep(watcher.pulse());
             }
-            gone.store(true, Relaxed);
+            gone.store(true, Release);
         });
         if lance.is_err() {
             return refuse(&mut l, Kind::Link, "cannot start the watch thread".to_owned());
@@ -309,7 +309,7 @@ mod program {
                 Ok(Ok(c)) => break c,
                 Ok(Err(reason)) => return refuse(l, classify(&reason), reason),
                 Err(RecvTimeoutError::Timeout) => {
-                    if gone_game.load(Relaxed) {
+                    if gone_game.load(Acquire) {
                         // Le jeu n'est plus là : rien à dire à personne.
                         return 0;
                     }
@@ -423,9 +423,11 @@ mod program {
         // Les poses.
         let lane = endpoint.fast_lane();
         let mut poses = Poses::new(l.table());
+        #[cfg(debug_assertions)]
+        { poses.trace_player = monitor.player(); }
         let mut next_tick = Instant::now();
         let mut resumes = monitor.resumes();
-        loop {
+        'relay: loop {
             let mut work = false;
             // « Reconnexion… » au jeu quand le serveur ne répond plus depuis un
             // moment, ou que la connexion se reprend ; « Reprise » quand il répond de nouveau.
@@ -445,7 +447,11 @@ mod program {
                         match frame::decode(&input, &limits, Direction::ToServer) {
                             // Un envoi refusé (la file pleine, la connexion fermée) : la couche l'apprendra par la
                             // fermeture.
-                            Ok(Message::Entity { payload }) if poses.send_body(&payload, |b| lane.send(b).is_ok()) => {}
+                            Ok(Message::Entity { payload }) => {
+                                poses.forward(payload, |b| lane.send(b).is_ok(), |payload| {
+                                    endpoint.send(Target::Server, Message::Entity { payload }).is_ok()
+                                });
+                            }
                             Ok(m) => {
                                 let m = with_proof(m, endpoint, player_key, &limits);
                                 let _ = endpoint.send(Target::Server, m);
@@ -476,6 +482,7 @@ mod program {
                 if let Some(c) = endpoint.catalog() {
                     *number += 1;
                     if let Err(e) = send_catalog(l, &c, *number, sent) {
+                        if l.has_final_frames() { continue 'relay; }
                         return broken_link(l, endpoint, e);
                     }
                     work = true;
@@ -484,12 +491,16 @@ mod program {
                 work = true;
                 // Un `Create` reçoit sa case de la table avant de passer au jeu.
                 let m = match m {
-                    Message::Entity { payload } => Message::Entity { payload: poses.message(&payload) },
+                    Message::Entity { payload } => {
+                        let Some(payload) = poses.message(&payload) else { continue };
+                        Message::Entity { payload }
+                    }
                     other => other,
                 };
                 output.clear();
                 let code = frame::encode(&m, &limits, &mut output).is_ok();
                 if code && l.write(frames::MESSAGE, &[&output]).is_err() {
+                    if l.has_final_frames() { continue 'relay; }
                     endpoint.close("the game closed");
                     return 0;
                 }
@@ -503,14 +514,19 @@ mod program {
             while let Some(batch) = lane.receive() {
                 for m in poses.batch(&batch) {
                     if l.write(frames::BODY, &[&m.to_bytes()]).is_err() {
+                        if l.has_final_frames() { continue 'relay; }
                         endpoint.close("the game closed");
                         return 0;
                     }
                 }
             }
+            if let Some(tick) = poses.take_world_tick() {
+                l.confirm_world_tick(tick);
+                poses.refine_grip(|payload| endpoint.send(Target::Server, Message::Entity { payload }).is_ok());
+            }
             let now = Instant::now();
             if now >= next_tick {
-                poses.tick(|| lane.credit(), |batch| lane.send(batch).is_ok());
+                poses.tick(|| (lane.credit(), lane.batch_max()), |batch| lane.send(batch).is_ok());
                 next_tick += TICK;
                 if next_tick <= now {
                     next_tick = now + TICK;
@@ -527,7 +543,9 @@ mod program {
                     return 0;
                 }
             }
-            if gone_game.load(Relaxed) || !l.alive_game() {
+            if gone_game.load(Acquire) || !l.alive_game() {
+                // END peut avoir été publié juste après la dernière lecture.
+                if l.has_final_frames() { continue; }
                 endpoint.close("the game closed");
                 return 0;
             }

@@ -151,6 +151,57 @@ fn cut_and_resume_on(r: Settings, profile: Profile, duration: Duration, total: u
     after
 }
 
+/// Une mission de groupe continue chez un témoin direct pendant que le second
+/// joueur perd sa connexion. Vérifier aussi les octets et la frontière de reprise.
+#[test]
+fn a_group_mission_survives_a_single_passenger_reconnecting() {
+    let config = settings(Duration::from_secs(1), Duration::from_secs(20));
+    let mut server = listen(config.clone());
+    let relay = Relay::launch(server.address(), Profile::PERFECT, Profile::PERFECT, 691).unwrap();
+    let mut direct = ClientEndpoint::connect(server.address(), server.public_key().pinned(), config.clone()).unwrap();
+    let mut passenger = ClientEndpoint::connect(relay.address(), server.public_key().pinned(), config).unwrap();
+    let a = admit(&mut server, &mut direct);
+    let b = admit(&mut server, &mut passenger);
+    let group = Target::Group(vec![a, b].into());
+    let step = |n: u8| Message::Event { name: "mission".into(), payload: vec![n; 960].into() };
+    let monitor = passenger.monitor();
+    let expect = |client: &mut ClientEndpoint, n: u8| {
+        let start = Instant::now();
+        loop {
+            if let Some((origin, message)) = client.receive() {
+                assert_eq!(origin, Origin::Server);
+                assert!(matches!(message, Message::Event { name, payload }
+                    if name.as_ref() == "mission" && payload.as_ref() == [n; 960]), "étape attendue {n}");
+                break;
+            }
+            assert!(start.elapsed() < Duration::from_secs(10), "étape absente {n}");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    };
+    server.send(group.clone(), step(0)).unwrap();
+    expect(&mut direct, 0);
+    expect(&mut passenger, 0);
+    relay.cut(true);
+    for n in 1..=8 {
+        server.send(group.clone(), step(n)).unwrap();
+        expect(&mut direct, n);
+    }
+    let start = Instant::now();
+    while monitor.in_resume().is_none() || !server.monitor().measures().iter().any(|m| m.player == b && m.in_resume.is_some()) {
+        assert!(start.elapsed() < Duration::from_secs(8), "session encore active");
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    server.send(group.clone(), step(9)).unwrap();
+    expect(&mut direct, 9);
+    relay.cut(false);
+    for n in 1..=9 { expect(&mut passenger, n); }
+    assert!(monitor.resumes() > 0);
+    assert_eq!(monitor.player(), b);
+    server.send(group, step(10)).unwrap();
+    expect(&mut passenger, 10);
+    expect(&mut direct, 10);
+}
+
 /// Plus longue que le délai d'inactivité (1 s) : la connexion meurt, la session se reprend par une nouvelle.
 #[test]
 fn outage_2_resumes_session_losing_nothing() {

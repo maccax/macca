@@ -130,6 +130,8 @@ mod shared_link {
     const NET_LIFE_O: usize = 40;
     const GAME_END_O: usize = 48;
     const NET_END_O: usize = 52;
+    // Champ réservé de l'en-tête v3. Zéro si la voie rapide ne le renseigne pas.
+    const WORLD_TICK_O: usize = 56;
 
     pub struct SharedLink {
         region: Region,
@@ -204,6 +206,18 @@ mod shared_link {
         fn counter(&self, offset: usize) -> &AtomicU64 {
             // SAFETY: la même raison, un compteur aligné sur 8.
             unsafe { AtomicU64::from_ptr(self.region.base().add(offset).cast()) }
+        }
+
+        pub(crate) fn world_tick(&self) -> Option<u32> {
+            let value = self.counter(WORLD_TICK_O).load(Acquire);
+            u32::try_from(value.checked_sub(1)?).ok()
+        }
+
+        pub(crate) fn confirm_world_tick(&self, tick: u32) {
+            // Un seul écrivain. Un lot retardé ne doit pas cacher le plus récent.
+            if self.world_tick().is_none_or(|prior| (tick.wrapping_sub(prior) as i32) > 0) {
+                self.counter(WORLD_TICK_O).store(u64::from(tick) + 1, Release);
+            }
         }
 
         /// L'anneau du jeu à `macca-net`.

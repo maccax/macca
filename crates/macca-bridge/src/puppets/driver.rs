@@ -5,6 +5,9 @@ use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
 pub use super::api::{Gait, Pace, Pose, STANDING, angle_to, flat_distance, ground_speed};
 
+mod jump;
+mod turn;
+
 pub const DISPLAY_DELAY_MS: u64 = 100;
 /// Prolongement après la dernière pose, puis gel.
 pub const EXTRAPOLATION_MS: u64 = 250;
@@ -67,50 +70,117 @@ pub fn interpolate(poses: &[Pose], time_ms: u64) -> Option<Pose> {
     for pair in poses.windows(2) {
         let (a, b) = (pair[0], pair[1]);
         if time_ms <= b.time_ms {
+            // La réapparition peut changer de lieu. Ne pas tirer le corps vers le départ.
+            if a.dead && !b.dead {
+                return Some(if time_ms == b.time_ms { b } else { Pose { time_ms, ..a } });
+            }
             let span = (b.time_ms - a.time_ms).max(1) as f32;
             let k = (time_ms - a.time_ms) as f32 / span;
-            return Some(Pose {
+            let mut p = Pose {
                 time_ms,
                 position: lerp(a.position, b.position, k),
                 heading: lerp_angle(a.heading, b.heading, k),
                 velocity: lerp(a.velocity, b.velocity, k),
                 gait: if k < 0.5 { a.gait } else { b.gait },
-                dead: if k < 0.5 { a.dead } else { b.dead },
+                dead: if time_ms == b.time_ms { b.dead } else { a.dead },
                 flags: if k < 0.5 { a.flags } else { b.flags },
-            });
+            };
+            if let Some(bend) = turn::sample(&a, &b, time_ms) {
+                p.position[..2].copy_from_slice(&bend.position[..2]);
+            } else if let Some(flight) = jump::sample(&a, &b, time_ms) {
+                p.position[2] += flight.lift;
+            }
+            return Some(p);
         }
     }
     let last = *poses.last()?;
     let beyond = time_ms - last.time_ms;
-    let elapsed_s = if stopped(&last, beyond) { 0.0 } else { beyond.min(EXTRAPOLATION_MS) as f32 / 1000.0 };
     let mut p = last;
     p.time_ms = time_ms;
-    let v = pace(poses, last.time_ms).map_or(last.velocity, |p| p.velocity);
+    if let [.., a, b] = poses && let Some(bend) = turn::sample(a, b, time_ms) {
+        p.position = bend.position;
+        p.heading = bend.heading;
+        return Some(p);
+    }
+    let v = if let [.., a, b] = poses && let Some(flight) = jump::sample(a, b, time_ms) {
+        flight.velocity
+    } else {
+        pace(poses, last.time_ms).map_or(last.velocity, |p| p.velocity)
+    };
+    let (elapsed_s, _) = coast(&last, beyond, v);
     for i in 0..3 {
         p.position[i] += v[i] * elapsed_s;
     }
     Some(p)
 }
 
-/// Plus rien depuis `beyond` ms après une pose qui ne demande plus à bouger : il est arrêté là (elle glissait encore de 6 cm jusqu'à
-/// la redite d'une seconde plus tard).
-fn stopped(last: &Pose, beyond: u64) -> bool {
-    const SETTLED_MS: u64 = 70;
-    last.gait == Gait::Still && ground_speed(last.velocity) < 0.1 && beyond > SETTLED_MS
+fn braking(last: &Pose) -> bool {
+    use macca_sync::flags::{CLIMB, FALL, JUMP, RAGDOLL, SWIM};
+    last.gait == Gait::Still && !last.dead && last.flags & (JUMP | FALL | SWIM | CLIMB | RAGDOLL) == 0
+        && ground_speed(last.velocity) < 0.1 && last.velocity[2].abs() < 0.1
 }
 
-/// La pente du chemin entre deux poses. La vitesse d'une pose, elle, est celle que son joueur demande. Au-delà de
-/// la dernière pose : immobile (un joueur arrêté n'est relayé qu'une fois par seconde). `None` : rien de sûr (une seule pose, un bond).
+/// Durée à prolonger (s) et pente de cette durée, pour donner la même trajectoire au rail.
+/// À pied, le stick relâché précède l'arrêt réel. Sans nouvelle pose, on amortit l'élan puis
+/// on rejoint le dernier point reçu sans le saut qu'une coupure à 70 ms provoquait.
+fn coast(last: &Pose, beyond: u64, velocity: [f32; 3]) -> (f32, f32) {
+    const HOLD_MS: u64 = 60;
+    const RETURN_MS: u64 = 80;
+    const FREE_M: f32 = 0.04;
+    const BRAKE_M: f32 = 0.02;
+    if !braking(last) {
+        return (beyond.min(EXTRAPOLATION_MS) as f32 / 1000.0, if beyond > EXTRAPOLATION_MS { 0.0 } else { 1.0 });
+    }
+    if beyond >= HOLD_MS + RETURN_MS {
+        return (0.0, 0.0);
+    }
+    // Les 4 premiers cm à la vitesse mesurée. Sur les 2 cm de course qui suivent,
+    // la vitesse décroît linéairement jusqu'à zéro : encore 1 cm au plus.
+    let t = beyond as f32 / 1000.0;
+    let speed = ground_speed(velocity);
+    let (elapsed, rate) = if t * speed <= FREE_M {
+        (t, 1.0)
+    } else {
+        let k = ((t * speed - FREE_M) / BRAKE_M).min(1.0);
+        ((FREE_M + BRAKE_M * k * (1.0 - 0.5 * k)) / speed, 1.0 - k)
+    };
+    // Retour progressif au point reçu, pente nulle aux deux bouts du fondu.
+    let u = beyond.saturating_sub(HOLD_MS) as f32 / RETURN_MS as f32;
+    let fade = 1.0 - u * u * (3.0 - 2.0 * u);
+    let slope = -6.0 * u * (1.0 - u) * 1000.0 / RETURN_MS as f32;
+    (elapsed * fade, rate * fade + elapsed * slope)
+}
+
+/// La pente du chemin affiché, extrapolation comprise. La vitesse d'une pose, elle, est celle que son joueur demande.
+/// `None` : rien de sûr (une seule pose, un bond).
 pub fn pace(poses: &[Pose], time_ms: u64) -> Option<Pace> {
     let i = poses.windows(2).position(|w| time_ms <= w[1].time_ms).unwrap_or(poses.len().checked_sub(2)?);
     let (a, b) = (&poses[i], &poses[i + 1]);
+    if a.dead && !b.dead {
+        return None;
+    }
     let ms = b.time_ms.saturating_sub(a.time_ms);
     let beyond = time_ms.saturating_sub(b.time_ms);
-    if ms == 0 || beyond > EXTRAPOLATION_MS || stopped(b, beyond) {
+    if ms == 0 || beyond > EXTRAPOLATION_MS {
         return Some(Pace { velocity: [0.0; 3], turn: 0.0 });
     }
-    let v = [0, 1, 2].map(|i| (b.position[i] - a.position[i]) * 1000.0 / ms as f32);
-    (ground_speed(v) <= PACE_MAX).then(|| Pace { velocity: v, turn: angle_to(a.heading, b.heading) * 1000.0 / ms as f32 })
+    if let Some(bend) = turn::sample(a, b, time_ms) {
+        return Some(bend.pace);
+    }
+    let v = if let Some(flight) = jump::sample(a, b, time_ms) {
+        flight.velocity
+    } else {
+        [0, 1, 2].map(|i| (b.position[i] - a.position[i]) * 1000.0 / ms as f32)
+    };
+    let rate = if beyond == 0 { 1.0 } else { coast(b, beyond, v).1 };
+    (ground_speed(v) <= PACE_MAX).then(|| {
+        // Hors de l'arc, la cible du coureur garde son dernier cap. Une rotation
+        // prolongée après un pivot la faisait dépasser ce cap à chaque pas du rail.
+        let held = beyond > 0 && a.flags == 0 && b.flags == 0 && !a.dead && !b.dead
+            && (matches!(a.gait, Gait::Run | Gait::Sprint) || matches!(b.gait, Gait::Run | Gait::Sprint));
+        let turn = if held { 0.0 } else { angle_to(a.heading, b.heading) * 1000.0 / ms as f32 * rate.max(0.0) };
+        Pace { velocity: v.map(|s| s * rate), turn }
+    })
 }
 
 const PACE_MAX: f32 = 15.0;
@@ -211,6 +281,33 @@ fn ahead(from: [f32; 3], heading: f32) -> [f32; 3] {
 }
 
 impl Driver {
+    /// Le rail s'immobilise à la fin de la prédiction. Éteindre la course
+    /// de la copie arrivée, sans déduire un arrêt de son joueur.
+    pub(super) fn foot_target(&self, current: [f32; 3], wanted: &Pose, latest_ms: u64) -> Pose {
+        const FADE_MS: u64 = 150;
+        let age = wanted.time_ms.saturating_sub(latest_ms);
+        if age <= EXTRAPOLATION_MS || wanted.dead || wanted.flags != 0
+            || !matches!(wanted.gait, Gait::Run | Gait::Sprint) || wanted.velocity[2].abs() > 1.5
+        {
+            return *wanted;
+        }
+        // Garder une marge de reprise quand elle freine déjà. Une petite
+        // oscillation de distance ne doit pas relancer la marche à chaque image.
+        let reach = if self.stopped || self.braking() { ARRIVAL_DISTANCE } else { 0.75 * ARRIVAL_DISTANCE };
+        let gap = flat_distance(current, wanted.position);
+        if gap >= reach {
+            return *wanted;
+        }
+        let ease = |k: f32| k * k * (3.0 - 2.0 * k);
+        let elapsed = (age - EXTRAPOLATION_MS).min(FADE_MS);
+        let near = ((reach - gap) / (0.25 * ARRIVAL_DISTANCE)).min(1.0);
+        let scale = 1.0 - ease(elapsed as f32 / FADE_MS as f32) * ease(near);
+        let [x, y, z] = wanted.velocity;
+        let velocity = [x * scale, y * scale, z];
+        let gait = if elapsed == FADE_MS && ground_speed(velocity) < STANDING { Gait::Still } else { wanted.gait };
+        Pose { velocity, gait, ..*wanted }
+    }
+
     /// Comme si elle venait d'arriver : la prochaine décision redonne un arrêt ou une marche.
     pub fn wake(&mut self) {
         (self.task, self.stopped) = (None, false);
@@ -389,6 +486,36 @@ mod tests {
     }
 
     #[test]
+    fn death_waits_for_the_dated_pose_as_the_player_moves() {
+        let moving = pose(100, 0.0, 5.0, Gait::Run);
+        let fallen = Pose { dead: true, ..pose(200, 0.5, 0.0, Gait::Still) };
+        let before = interpolate(&[moving, fallen], 180).unwrap();
+        assert!(!before.dead);
+        assert!(close(before.position, [0.4, 0.0, 0.0]));
+        assert!(interpolate(&[moving, fallen], 200).unwrap().dead);
+    }
+
+    #[test]
+    fn respawn_changes_scene_at_its_own_time_even_when_nearby() {
+        let fallen = Pose { dead: true, ..pose(100, 0.0, 0.0, Gait::Still) };
+        for x in [0.8, 200.0] {
+            let back = pose(200, x, 2.0, Gait::Walk);
+            let poses = [fallen, back];
+            for ms in [101, 150, 199] {
+                let before = interpolate(&poses, ms).unwrap();
+                assert!(before.dead);
+                assert_eq!(before.position, fallen.position);
+                assert_eq!(before.time_ms, ms);
+            }
+            let now = interpolate(&poses, 200).unwrap();
+            assert!(!now.dead);
+            assert_eq!(now.position, back.position);
+            assert!(pace(&poses, 200).is_none());
+            assert!(close(interpolate(&poses, 250).unwrap().position, [x + 0.1, 0.0, 0.0]));
+        }
+    }
+
+    #[test]
     fn turning_on_the_spot_gives_the_new_heading() {
         let mut d = Driver::default();
         let still = |heading: f32| Pose { heading, ..pose(0, 0.0, 0.0, Gait::Still) };
@@ -442,6 +569,187 @@ mod tests {
         assert_eq!(pace(&poses, 1200), Some(Pace { velocity: [0.0; 3], turn: 0.0 }));
         assert_eq!(pace(&poses, 9000), Some(Pace { velocity: [0.0; 3], turn: 0.0 }), "le rail la tient encore");
         assert_eq!(pace(&poses[..1], 1200), None);
+    }
+
+    #[test]
+    fn sprint_silence_424_brakes_the_copy_without_inventing_the_missing_stop() {
+        // Deux dernières positions reçues du sprint 424. La dernière arrive
+        // à 22 841 ms. Même avec 500 ms de retard, le rail est déjà immobile.
+        let poses = [
+            Pose { time_ms: 21_711, position: [0.31, 107.82, 30.0], velocity: [-6.8, -1.5, 0.0], heading: 1.7841156, gait: Gait::Sprint, flags: 0, dead: false },
+            Pose { time_ms: 21_744, position: [0.08, 107.77, 30.0], velocity: [-6.8, -1.7, 0.0], heading: 1.8129736, gait: Gait::Sprint, flags: 0, dead: false },
+        ];
+        let last = poses[1];
+        let end = interpolate(&poses, last.time_ms + EXTRAPOLATION_MS).unwrap();
+        let mut d = Driver { smooth: true, ..Driver::default() };
+        assert!(matches!(d.decide(end.position, &end, 1000), Command::GoTo(..)));
+        for ms in [22_341, 23_044] {
+            let target = interpolate(&poses, ms).unwrap();
+            assert_eq!(pace(&poses, ms).unwrap().velocity, [0.0; 3]);
+            assert_eq!((target.position, target.heading), (end.position, end.heading));
+            let foot = d.foot_target(end.position, &target, last.time_ms);
+            assert_eq!(foot, Pose { velocity: [0.0; 3], gait: Gait::Still, ..target });
+            assert_eq!((target.gait, target.velocity), (Gait::Sprint, last.velocity));
+            assert_eq!(d.decide(end.position, &foot, ms), Command::None);
+            assert!(d.braking());
+        }
+        let resumed = Pose { time_ms: 23_060, ..end };
+        let foot = d.foot_target(end.position, &resumed, resumed.time_ms);
+        assert_eq!(foot, resumed);
+        assert_eq!(d.decide(end.position, &foot, 23_060), Command::None);
+        assert!(!d.braking());
+        assert!(d.starting(23_060));
+    }
+
+    #[test]
+    fn sprint_silence_slows_only_after_the_prediction_limit() {
+        let d = Driver::default();
+        for gait in [Gait::Run, Gait::Sprint] {
+            let last = pose(1000, 0.0, 7.0, gait);
+            let mut speed = 7.0;
+            for elapsed in 0..=400 {
+                let target = interpolate(&[last], last.time_ms + elapsed).unwrap();
+                let foot = d.foot_target(target.position, &target, last.time_ms);
+                assert_eq!((foot.position, foot.time_ms, foot.heading), (target.position, target.time_ms, target.heading));
+                if elapsed <= EXTRAPOLATION_MS {
+                    assert_eq!(foot, target);
+                }
+                let next = ground_speed(foot.velocity);
+                assert!((0.0..=speed).contains(&next) && speed - next < 0.08, "{elapsed} ms, {speed} -> {next}");
+                speed = next;
+            }
+            assert_eq!(speed, 0.0);
+        }
+    }
+
+    #[test]
+    fn sprint_silence_does_not_toggle_at_the_edge_of_catchup() {
+        let run = pose(3000, 0.0, 7.0, Gait::Sprint);
+        let stop = pose(3000, 0.0, 0.0, Gait::Still);
+        for smooth in [true, false] {
+            for start in [run, stop] {
+                // Même cible figée. La distance mesurée varie d'un centimètre
+                // entre deux images, tout autour des deux seuils.
+                for mm in 200..=520 {
+                    let mut d = Driver { smooth, ..Driver::default() };
+                    d.decide(start.position, &start, 1000);
+                    let mut idle = d.braking() || d.stopped;
+                    let mut changes = 0;
+                    for i in 1..=24 {
+                        let gap = (mm as f32 + if i % 2 == 0 { 5.0 } else { -5.0 }) / 1000.0;
+                        let current = [gap, 0.0, 0.0];
+                        let target = d.foot_target(current, &run, 1000);
+                        d.decide(current, &target, 1000 + i * 16);
+                        let next = d.braking() || d.stopped;
+                        changes += usize::from(next != idle);
+                        idle = next;
+                    }
+                    assert!(changes <= 1, "{mm} mm, marche tenue {smooth}, départ {:?}, {changes} changements", start.gait);
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn sprint_silence_preserves_catchup_actions_and_other_gaits() {
+        let d = Driver::default();
+        let run = pose(3000, 0.0, 7.0, Gait::Sprint);
+        for gap in [ARRIVAL_DISTANCE, 2.5, 6.0] {
+            assert_eq!(d.foot_target([gap, 0.0, 0.0], &run, 1000), run);
+        }
+        for p in [
+            Pose { dead: true, ..run },
+            Pose { gait: Gait::Still, ..run },
+            Pose { gait: Gait::Walk, ..run },
+            Pose { velocity: [7.0, 0.0, 4.0], ..run },
+        ] {
+            assert_eq!(d.foot_target(p.position, &p, 1000), p);
+        }
+        for bit in 0..8 {
+            let action = Pose { flags: 1 << bit, ..run };
+            assert_eq!(d.foot_target(action.position, &action, 1000), action);
+        }
+        assert_eq!(d.foot_target(run.position, &run, 3050), run);
+    }
+
+    #[test]
+    fn a_sprint_stop_after_a_lost_pose_has_no_snap() {
+        let poses = [pose(1000, 0.0, 8.0, Gait::Sprint), pose(1050, 0.4, 0.0, Gait::Still)];
+        let x = |dt| interpolate(&poses, 1050 + dt).unwrap().position[0];
+        let step = (0..250).map(|dt| (x(dt + 1) - x(dt)).abs()).fold(0.0, f32::max);
+        assert!(step <= 0.0081, "plus vite que le sprint en une milliseconde : {step} m");
+        assert!(x(10) > 0.44, "il a lâché le stick, le corps court encore");
+        assert!((0..250).all(|dt| (0.4..=0.45001).contains(&x(dt))), "glissement de 5 cm au plus");
+        assert!((0..250).all(|dt| x(dt) - x(dt + 1) < 0.001), "retour à moins de 1 m/s");
+        assert_eq!(x(250), 0.4);
+        for dt in [10, 50, 70, 71, 100, 149, 200] {
+            let measured = (x(dt + 1) - x(dt - 1)) * 500.0;
+            let predicted = pace(&poses, 1050 + dt).unwrap().velocity[0];
+            assert!((measured - predicted).abs() < 0.02, "à {dt} ms : {measured} et {predicted}");
+        }
+    }
+
+    #[test]
+    fn a_braking_ped_keeps_the_measured_slide_then_slows_down() {
+        let poses = [pose(1000, 0.0, 1.0, Gait::Walk), pose(1050, 0.05, 0.0, Gait::Still)];
+        for (dt, distance, speed) in [(30, 0.03, 1.0), (50, 0.0475, 0.5), (60, 0.05, 0.0), (100, 0.025, -0.9375), (140, 0.0, 0.0)] {
+            assert!((interpolate(&poses, 1050 + dt).unwrap().position[0] - 0.05 - distance).abs() < 0.0001);
+            assert!((pace(&poses, 1050 + dt).unwrap().velocity[0] - speed).abs() < 0.0001);
+        }
+    }
+
+    /// Masquer une pose après une demande d'arrêt et la comparer à la prévision, au même instant.
+    #[test]
+    #[ignore = "mesure hors jeu sur la trace de MACCA_PUPPET_REPLAY"]
+    fn stops_on_recorded_run() {
+        let trace = super::super::load(&std::env::var("MACCA_PUPPET_REPLAY").unwrap()).unwrap();
+        let mut errors = [Vec::new(), Vec::new()];
+        for w in trace.windows(3) {
+            let (last, next) = (w[1], w[2]);
+            let dt = next.time_ms.saturating_sub(last.time_ms);
+            if !braking(&last) || !(1..=140).contains(&dt) || w[0].time_ms >= last.time_ms {
+                continue;
+            }
+            let Some(p) = pace(&w[..2], last.time_ms) else { continue };
+            if ground_speed(p.velocity) == 0.0 {
+                continue;
+            }
+            let old_s = if dt <= 70 { dt as f32 / 1000.0 } else { 0.0 };
+            let old = [0, 1, 2].map(|i| last.position[i] + p.velocity[i] * old_s);
+            let now = interpolate(&w[..2], next.time_ms).unwrap().position;
+            errors[0].push(flat_distance(old, next.position) * 1000.0);
+            errors[1].push(flat_distance(now, next.position) * 1000.0);
+        }
+        assert!(!errors[0].is_empty(), "aucun arrêt mesurable avec une pose suivante à 140 ms ou moins");
+        for (mode, samples) in ["coupure à 70 ms", "freinage"].into_iter().zip(&mut errors) {
+            samples.sort_by(f32::total_cmp);
+            let n = samples.len();
+            let mean = samples.iter().sum::<f32>() / n as f32;
+            eprintln!("{mode}, {n} prévisions (mm) : moyenne {mean:.2}, p95 {:.2}, max {:.2}", samples[n * 95 / 100], samples[n - 1]);
+        }
+    }
+
+    #[test]
+    fn a_released_stick_does_not_brake_known_motion() {
+        let poses = [pose(1000, 0.0, 8.0, Gait::Sprint), pose(1050, 0.4, 0.0, Gait::Still), pose(1100, 0.8, 0.0, Gait::Still)];
+        for ms in 1051..=1100 {
+            assert!((interpolate(&poses, ms).unwrap().position[0] - (ms - 1000) as f32 * 0.008).abs() < 0.0001);
+            assert_eq!(pace(&poses, ms).unwrap().velocity[0], 8.0);
+        }
+    }
+
+    #[test]
+    fn a_still_gait_does_not_cancel_a_fall_or_a_jump() {
+        use macca_sync::flags::{FALL, JUMP};
+        for (flag, vz) in [(JUMP, 4.0), (FALL, -4.0)] {
+            let mut last = pose(1050, 0.0, 0.0, Gait::Still);
+            last.flags = flag;
+            last.velocity[2] = vz;
+            last.position[2] = vz * 0.05;
+            let poses = [pose(1000, 0.0, 0.0, Gait::Still), last];
+            assert!(close(interpolate(&poses, 1150).unwrap().position, [0.0, 0.0, vz * 0.15]));
+            assert!(close(pace(&poses, 1150).unwrap().velocity, last.velocity));
+        }
     }
 
     #[test]

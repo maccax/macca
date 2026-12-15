@@ -113,6 +113,7 @@ fn batches_both_ways() {
 
     // `BATCH_MAX` au plus ; le chemin peut dire moins avant la mesure du MTU.
     let max = lane.batch_max(ia);
+    assert_eq!(lane.batch_overhead(), 1);
     println!("lot le plus grand vers le joueur : {max} octets (LOT_MAX {BATCH_MAX}) ; du joueur : {}", lane_a.batch_max());
     assert!((1_100..=BATCH_MAX).contains(&max), "{max}");
     assert_eq!(lane.send(ia, &vec![0; BATCH_MAX + 1]), Err(SendError::TooLarge));
@@ -135,6 +136,7 @@ fn batches_both_ways() {
     let m = s.monitor().measures().into_iter().find(|m| m.player == ia).unwrap();
     println!("mesures du joueur {ia} : {:?}", m.fast_lane);
     assert_eq!((m.fast_lane.batches_received, m.fast_lane.batches_sent, m.fast_lane.dropped_malformed), (4, 1, 0));
+    assert_eq!(m.fast_lane.bytes_sent, (batch(300, full).len() + lane.batch_overhead()) as u64);
 }
 
 /// Des lots de 600 octets toutes les 5 ms pendant `duration` ; rend les octets partis.

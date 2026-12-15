@@ -19,6 +19,38 @@ fn server() -> ServerEndpoint {
     ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), Settings::default()).unwrap()
 }
 
+fn until<T>(what: &str, mut poll: impl FnMut() -> Option<T>) -> T {
+    let start = Instant::now();
+    loop {
+        if let Some(value) = poll() {
+            return value;
+        }
+        assert!(start.elapsed() < Duration::from_secs(10), "{what}");
+        std::thread::sleep(Duration::from_millis(2));
+    }
+}
+
+#[test]
+fn server_datagram_buffer_changes_only_the_server_queue() {
+    for bytes in [1279, 8193] {
+        let settings = Settings { server_datagram_bytes: bytes, ..Settings::default() };
+        assert!(crate::server::transport(&settings, 3).is_err());
+        assert!(crate::server::transport(&settings, 0).is_ok());
+    }
+    for bytes in [1280, 2560, 8192] {
+        let settings = Settings { server_datagram_bytes: bytes, ..Settings::default() };
+        let s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), settings.clone()).unwrap();
+        let c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), settings).unwrap();
+        let client = c.monitor();
+        let room = client.datagram_space();
+        let server = s.monitor();
+        let free = until("joueur absent", || server.datagram_space(client.player()));
+        // La marge interne de Quinn est la même pour les deux files à vide.
+        assert_eq!(room - free, 8192 - bytes);
+        assert!(free >= crate::fast_lane::DATAGRAM_MAX);
+    }
+}
+
 /// Le message suivant du serveur, en l'attendant un peu.
 fn wait(s: &mut ServerEndpoint, delay: Duration) -> Option<(Origin, Message)> {
     let start = Instant::now();
@@ -31,6 +63,56 @@ fn wait(s: &mut ServerEndpoint, delay: Duration) -> Option<(Origin, Message)> {
         }
         std::thread::sleep(Duration::from_millis(2));
     }
+}
+
+/// Les deux écrivains sont coupés après consommation du signal d'accusé et avant
+/// leur échéance. Une fenêtre d'une trame exige un nouvel accusé à chaque échange.
+#[test]
+fn resumed_writers_rearm_both_ack_timers_after_an_interrupted_delay() {
+    use crate::simulator::{Profile, Relay};
+    use std::sync::atomic::Ordering::SeqCst;
+
+    let settings = Settings {
+        messages_queue: 1,
+        inactivity_delay: Duration::from_secs(1),
+        heartbeat: Duration::from_millis(200),
+        resume_delay: Duration::from_secs(20),
+        ..Settings::default()
+    };
+    let mut s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), settings.clone()).unwrap();
+    let relay = Relay::launch(s.address(), Profile::PERFECT, Profile::PERFECT, 193).unwrap();
+    let mut c = ClientEndpoint::connect(relay.address(), s.public_key().pinned(), settings).unwrap();
+    let server = s.monitor();
+    let client = c.monitor();
+    let id = client.player();
+    until("joueur absent", || server.players().contains(&id).then_some(()));
+    let server_armed = server.postpone_next_ack(id);
+    let client_armed = client.postpone_next_ack();
+    c.send(Target::Server, Message::Arrival { name: "essai".into(), identifiers: Vec::new() }).unwrap();
+    assert!(matches!(until("arrivée", || s.receive()), (Origin::Player(p), Message::Arrival { .. }) if p == id));
+    s.send(Target::Player(id), Message::Welcome { id }).unwrap();
+    assert!(matches!(until("accueil", || c.receive()), (Origin::Server, Message::Welcome { id: p }) if p == id));
+    until("signaux non consommés", || (server_armed.load(SeqCst) && client_armed.load(SeqCst)).then_some(()));
+    assert!(s.player_rtt(id).is_some());
+    assert_eq!(s.player_rtt(u32::MAX), None);
+    relay.cut(true);
+    until("coupure non détectée", || {
+        (client.in_resume().is_some() && server.measures().iter().any(|p| p.in_resume.is_some())).then_some(())
+    });
+    assert_eq!(s.player_rtt(id), None);
+    relay.cut(false);
+    until("session non reprise", || (client.resumes() > 0).then_some(()));
+    until("mesure de la nouvelle connexion", || s.player_rtt(id));
+    let event = |n: u8| Message::Event { name: "tour".into(), payload: vec![n].into() };
+    for n in 1..=3 {
+        c.send(Target::Server, event(n)).unwrap();
+        s.send(Target::Player(id), event(n)).unwrap();
+        let to_server = until("fenêtre du joueur bloquée", || s.receive());
+        assert!(matches!(to_server, (Origin::Player(p), Message::Event { payload, .. }) if p == id && payload[..] == [n]));
+        let to_client = until("fenêtre du serveur bloquée", || c.receive());
+        assert!(matches!(to_client, (Origin::Server, Message::Event { payload, .. }) if payload[..] == [n]));
+    }
+    assert_eq!(server.players(), [id]);
 }
 
 /// Un client brut : la poignée de main TLS, puis ce que l'essai veut bien écrire.
@@ -68,8 +150,14 @@ impl Raw {
     }
 
     fn connect(&self, address: SocketAddr, key: PublicKey) -> quinn::Connection {
+        self.connect_with_protocols(address, key, crate::broadcast::protocols("client"))
+    }
+
+    fn connect_with_protocols(&self, address: SocketAddr, key: PublicKey, protocols: Vec<Vec<u8>>) -> quinn::Connection {
         let checker = Arc::new(Checker::new(key.pinned()));
-        let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.config_tls().unwrap()).unwrap();
+        let mut config = checker.config_tls().unwrap();
+        config.alpn_protocols = protocols;
+        let quic = quinn::crypto::rustls::QuicClientConfig::try_from(config).unwrap();
         let config = quinn::ClientConfig::new(Arc::new(quic));
         self.runtime.block_on(async { self.point.connect_with(config, address, crate::TLS_NAME).unwrap().await.unwrap() })
     }
@@ -161,6 +249,166 @@ impl Raw {
         let error = self.runtime.block_on(async { tokio::time::timeout(Duration::from_secs(5), c.closed()).await.unwrap() });
         stream::reason_of(&error)
     }
+}
+
+/// Deux négociations différentes sur un même serveur, pour une seule diffusion.
+#[test]
+fn broadcast_mixed_clients_get_the_same_event_then_the_next_small_frame() {
+    let mut server = server();
+    let raw = Raw::new();
+    let connect = |protocols| raw.connect_with_protocols(server.address(), server.public_key(), protocols);
+    let old = connect(vec![crate::ALPN.to_vec()]);
+    let new = connect(crate::broadcast::protocols("client"));
+    assert!(!crate::broadcast::negotiated(&old));
+    assert!(crate::broadcast::negotiated(&new));
+    raw.runtime.block_on(async {
+        tokio::time::timeout(Duration::from_secs(5), async {
+            let mut readers = Vec::new();
+            let mut ids = Vec::new();
+            for c in [&old, &new] {
+                let (mut hello, mut welcome) = c.open_bi().await.unwrap();
+                hello.write_all(&stream::bonjour()).await.unwrap();
+                let mut body = Vec::new();
+                stream::read(&mut welcome, &mut body, stream::MAX_HANDLE).await.unwrap();
+                ids.push(stream::read_welcome(&body).unwrap().player);
+                let (mut send, receive) = c.open_bi().await.unwrap();
+                send.write_all(&[stream::SCRIPTS_STREAM]).await.unwrap();
+                readers.push((hello, welcome, send, receive));
+            }
+            let ids: Arc<[u32]> = ids.into();
+            // Le bonjour précède l'inscription. Attendre l'admission du second
+            // flux avant de prendre les destinataires de cette diffusion.
+            let monitor = server.monitor();
+            while monitor.players().len() < ids.len() {
+                tokio::time::sleep(Duration::from_millis(1)).await;
+            }
+            let mut expected = Vec::new();
+            for n in [960, 32] {
+                let message = Message::Event { name: "mission".into(), payload: vec![42; n].into() };
+                expected.push(stream::frame_message(&message, &crate::Limits::DEFAULT).unwrap());
+                server.send(Target::Group(ids.clone()), message).unwrap();
+            }
+            for (index, (_, _, send, recv)) in readers.iter_mut().enumerate() {
+                for (i, frame) in expected.iter().enumerate() {
+                    let mut bytes = Vec::new();
+                    stream::read(recv, &mut bytes, 4096).await.unwrap();
+                    assert_eq!(crate::broadcast::expand(&mut bytes, index == 1, 4096), Ok(index == 1 && i == 0));
+                    assert_eq!(&bytes, &frame[stream::HEADER..]);
+                    send.write_all(&stream::ack(i as u64 + 1)).await.unwrap();
+                }
+            }
+        }).await.unwrap();
+    });
+}
+
+/// Le client brut observe les octets sans valider leur remise à la couche. La reprise
+/// présente le dernier compte effectivement remis, indépendamment des accusés QUIC.
+#[test]
+fn broadcast_resume_renegotiates_the_same_event_and_keeps_order() {
+    struct Reader {
+        _control: (quinn::SendStream, quinn::RecvStream),
+        ack: quinn::SendStream,
+        events: quinn::RecvStream,
+        player: u32,
+        token: crate::sequence::Token,
+    }
+
+    async fn open(c: &quinn::Connection, prior: Option<(&Reader, u64)>) -> Reader {
+        let (mut send, mut recv) = c.open_bi().await.unwrap();
+        if let Some((old, received_count)) = prior {
+            send.write_all(&stream::bonjour_with(stream::RESUME_OPTION)).await.unwrap();
+            let request = stream::Resume { player: old.player, token: old.token.clone(), received_count, content: 0 };
+            let mut bytes = stream::resume(&request);
+            send.write_all(&bytes).await.unwrap();
+            macca_resources::source::erase(&mut bytes);
+        } else {
+            send.write_all(&stream::bonjour()).await.unwrap();
+        }
+        let (mut ack, events) = c.open_bi().await.unwrap();
+        ack.write_all(&[stream::SCRIPTS_STREAM]).await.unwrap();
+        let mut bytes = Vec::new();
+        stream::read(&mut recv, &mut bytes, stream::MAX_HANDLE).await.unwrap();
+        let (player, token) = if let Some((old, count)) = prior {
+            let reply = stream::read_resume_accepted(&bytes).unwrap();
+            assert_eq!((reply.player, reply.received_count), (old.player, 0));
+            assert_ne!(reply.token, old.token);
+            ack.write_all(&stream::ack(count)).await.unwrap();
+            (reply.player, reply.token)
+        } else {
+            let reply = stream::read_welcome(&bytes).unwrap();
+            (reply.player, reply.token)
+        };
+        macca_resources::source::erase(&mut bytes);
+        Reader { _control: (send, recv), ack, events, player, token }
+    }
+
+    let mut server = server();
+    let raw = Raw::new();
+    let [witness, first, next, legacy, last] = [true, false, true, false, true].map(|packed| {
+        let protocols = if packed { crate::broadcast::protocols("client") } else { vec![crate::ALPN.to_vec()] };
+        let c = raw.connect_with_protocols(server.address(), server.public_key(), protocols);
+        assert_eq!(crate::broadcast::negotiated(&c), packed);
+        c
+    });
+    raw.runtime.block_on(async {
+        tokio::time::timeout(Duration::from_secs(5), async {
+            let mut observer = open(&witness, None).await;
+            let mut reader = open(&first, None).await;
+            let monitor = server.monitor();
+            while monitor.players().len() < 2 {
+                tokio::time::sleep(Duration::from_millis(1)).await;
+            }
+            let event = |n: u8| Message::Event {
+                name: "mission".into(), payload: vec![n; if n == 1 || n == 4 { 960 } else { 32 }].into(),
+            };
+            let original = |m: &Message| stream::frame_message(m, &crate::Limits::DEFAULT).unwrap();
+            let mut expected = vec![original(&event(1))];
+            let ids: Arc<[u32]> = vec![reader.player, observer.player].into();
+            server.send(Target::Group(ids), event(1)).unwrap();
+            let mut packed = Vec::new();
+            stream::read(&mut observer.events, &mut packed, 4096).await.unwrap();
+            assert!((packed.len() + stream::HEADER) * 4 <= expected[0].len() * 3);
+            let mut decoded = packed.clone();
+            assert_eq!(crate::broadcast::expand(&mut decoded, true, 4096), Ok(true));
+            assert_eq!(decoded, &expected[0][stream::HEADER..]);
+            observer.ack.write_all(&stream::ack(1)).await.unwrap();
+
+            let (mut messages, mut bytes) = (0u64, 0u64);
+            for (i, (connection, received)) in [(&first, 0), (&next, 0), (&legacy, 0), (&last, 1)].into_iter().enumerate() {
+                if i != 0 {
+                    reader = open(connection, Some((&reader, received))).await;
+                }
+                // La trame neuve délimite la fin des renvois. La quatrième, même compressible,
+                // reste privée et doit donc rester en clair à la dernière reprise.
+                let marker = event(2 + i as u8);
+                expected.push(original(&marker));
+                server.send(Target::Player(reader.player), marker).unwrap();
+                for (n, plain) in expected.iter().enumerate().skip(received as usize) {
+                    let mut body = Vec::new();
+                    stream::read(&mut reader.events, &mut body, 4096).await.unwrap();
+                    messages += 1;
+                    bytes += (body.len() + stream::HEADER) as u64;
+                    let negotiated = crate::broadcast::negotiated(connection);
+                    let compressed = n == 0 && negotiated;
+                    if compressed {
+                        assert_eq!(body, packed, "même encodage que celui du témoin");
+                    }
+                    assert_eq!(crate::broadcast::expand(&mut body, negotiated, 4096), Ok(compressed));
+                    assert_eq!(body, &plain[stream::HEADER..], "connexion {i}, trame {}", n + 1);
+                }
+            }
+            reader.ack.write_all(&stream::ack(expected.len() as u64)).await.unwrap();
+            // Le fil serveur incrémente les compteurs juste après l'écriture sur le flux.
+            let stats = loop {
+                let m = monitor.measures().into_iter().find(|m| m.player == reader.player).unwrap();
+                if m.sent_messages >= messages && m.sent_bytes >= bytes {
+                    break m;
+                }
+                tokio::time::sleep(Duration::from_millis(1)).await;
+            };
+            assert_eq!((stats.resumes, stats.sent_messages, stats.sent_bytes), (3, messages, bytes));
+        }).await.unwrap();
+    });
 }
 
 fn wrap_frame(frame: &[u8]) -> Vec<u8> {

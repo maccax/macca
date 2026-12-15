@@ -300,12 +300,45 @@ fn launch_net(program: &std::path::Path, l: &Launch, name: &str) -> Result<(Chil
     Ok((child, work))
 }
 
+#[cfg(test)]
+#[test]
+fn the_departure_flag_waits_for_the_last_writer() {
+    let launch = Launch {
+        program: None, address: "127.0.0.1:30130".into(), key: "00".repeat(32),
+        reserve: PathBuf::new(), settings: Settings::default(), return_path: None,
+    };
+    let game = Link::launch(launch, Box::new(|_, _| {}), None).unwrap();
+    let mut net = crate::net::NetLink::open(game.name(), Settings::default()).unwrap();
+    let mut payload = Vec::new();
+    assert_eq!(net.read(&mut payload).unwrap(), None);
+    let mut writer = lock(&game.shared.writer);
+    let shared = game.shared.clone();
+    let closing = std::thread::spawn(move || send_end(&shared, "Exiting"));
+    let start = Instant::now();
+    while !game.shared.sent_end.load(Acquire) {
+        assert!(start.elapsed() < Duration::from_secs(2));
+        std::thread::yield_now();
+    }
+    writer.write(frames::MESSAGE, &[b"last"]).unwrap();
+    let premature = game.shared.shared_link.finished_game();
+    drop(writer);
+    closing.join().unwrap();
+    assert!(!premature);
+    assert!(!net.alive_game());
+    assert!(net.has_final_frames());
+    assert_eq!(net.read(&mut payload).unwrap(), Some(frames::MESSAGE));
+    assert_eq!(payload, b"last");
+    assert!(net.has_final_frames());
+    assert_eq!(net.read(&mut payload).unwrap(), Some(frames::END));
+    assert_eq!(frames::read_end(&payload).unwrap(), "Exiting");
+    assert!(!net.has_final_frames());
+}
+
 /// La trame `END` vers `macca-net`, une seule fois (la place peut manquer un instant : macca-net lit).
 fn send_end(p: &GameShared, reason: &str) {
     if p.sent_end.swap(true, AcqRel) {
         return;
     }
-    p.shared_link.finish_game();
     let payload = frames::end(reason);
     let start = Instant::now();
     let mut e = lock(&p.writer);
@@ -316,6 +349,9 @@ fn send_end(p: &GameShared, reason: &str) {
         p.evt_net.signal();
         std::thread::sleep(Duration::from_millis(1));
     }
+    // Le veilleur peut réveiller le lecteur dès le drapeau. Publier la
+    // dernière trame avant lui, tant que nous tenons encore l'écrivain.
+    p.shared_link.finish_game();
     drop(e);
     p.evt_net.signal();
 }
@@ -400,6 +436,9 @@ impl GamePoses {
         let Ok(mut e) = p.writer.try_lock() else {
             return Err("the link to the network program is busy".to_owned());
         };
+        if p.sent_end.load(Acquire) {
+            return Err("the connection to the server is closed".to_owned());
+        }
         e.write(frames::MESSAGE, &[&frame]).map_err(|_| "the queue to the network program is full".to_owned())?;
         p.to_wake.store(true, Relaxed);
         Ok(())
@@ -424,6 +463,9 @@ fn flush_releases(p: &GameShared) {
         p.release_pending.store(true, Release);
         return;
     };
+    if p.sent_end.load(Acquire) {
+        return;
+    }
     for (w, word) in p.to_release.iter().enumerate() {
         let mut bits = word.swap(0, AcqRel);
         while bits != 0 {
@@ -462,6 +504,10 @@ impl LinkTransport {
 }
 
 impl Transport for LinkTransport {
+    fn world_tick(&self) -> Option<u32> {
+        self.shared.shared_link.world_tick()
+    }
+
     fn send(&mut self, target: Target, message: Message) -> Result<(), String> {
         if target != Target::Server {
             return Err(format!("a client can only send to the server, got {target:?}"));
@@ -478,6 +524,9 @@ impl Transport for LinkTransport {
         let Ok(mut e) = p.writer.try_lock() else {
             return Err("the link to the network program is busy: message dropped".to_owned());
         };
+        if p.sent_end.load(Acquire) {
+            return Err("the connection to the server is closed".to_owned());
+        }
         match e.write(frames::MESSAGE, &[&self.buffer]) {
             Ok(()) => {
                 p.to_wake.store(true, Relaxed);

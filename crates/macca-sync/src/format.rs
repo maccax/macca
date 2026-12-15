@@ -2,9 +2,28 @@
 
 /// Premier octet d'un lot et d'un message d'entité.
 pub const VERSION: u8 = 1;
-/// La plus haute version de lot que ce programme lit (2 : compacte, `compact.rs` ; 3 : les corps, `body.rs`), annoncée dans l'octet 2 de
-/// l'en-tête de ses lots ; 0 chez un programme d'avant (11/12/2026), qui ne lit que la version 1.
-pub const READS: u8 = 4;
+/// Capacités annoncées dans l'octet 2 des lots. Zéro pour les premiers clients qui ne lisent que la version 1.
+pub const READS: u8 = READS_PHONE_PALM;
+/// Reconnaît le téléphone attaché directement à la paume synchronisée.
+pub const READS_PHONE_PALM: u8 = 14;
+/// Les véhicules dont les identifiants tiennent au complet dans le préfixe court.
+pub const READS_COMPACT_VEHICLE: u8 = 13;
+/// Les trois composantes de vitesse d'une pose compacte peuvent partager une échelle.
+pub const READS_SCALED_PED: u8 = 12;
+/// Les objets portés et le mode du téléphone avec leur mandat et leur date de capture.
+pub const READS_CARRY_AT: u8 = 11;
+/// Comprend les interactions entre joueurs datées aux deux extrémités.
+pub const READS_HIT_AT: u8 = 10;
+/// La liaison complète la voie rapide par la position fiable d'un véhicule garé.
+pub const READS_PARKED: u8 = 9;
+/// Un rappel peut regrouper quatre arrêts et la réponse d'horloge précédente.
+pub const READS_CLOCK_STOP: u8 = 8;
+/// Accepte les demandes numérotées de création au volant.
+pub const READS_DRIVE: u8 = 7;
+/// Le transport du client peut recevoir une copie numérotée de l'arrêt des deux couches.
+pub const READS_STOP: u8 = 6;
+/// Comprend aussi le message fiable des deux couches datées. Les lots restent inchangés.
+pub const READS_CLIPS: u8 = 5;
 /// La pose d'un personnage, en octets.
 pub const PED_SIZE: usize = 48;
 /// La pose d'un véhicule, en octets.
@@ -63,6 +82,15 @@ pub enum Gait {
 }
 
 impl Gait {
+    /// Une transition dont la perte peut laisser la copie continuer sa course.
+    pub fn stopped_after(self, previous: Self) -> bool {
+        match self {
+            Self::Still => matches!(previous, Self::Walk | Self::Run | Self::Sprint),
+            Self::Dead => previous != Self::Dead,
+            _ => false,
+        }
+    }
+
     pub fn from_speed(meters_per_second: f32) -> Gait {
         match meters_per_second {
             v if v < 0.3 => Gait::Still,
@@ -157,6 +185,18 @@ impl Pose {
 
     /// Ajoute exactement [`Pose::size`] octets à `out`.
     pub fn write(&self, out: &mut Vec<u8>) {
+        self.encode(out);
+    }
+
+    /// Une place entière dans la table de liaison. Même encodage que sur le fil,
+    /// avec des zéros en fin de place pour un personnage. Aucune allocation.
+    pub fn padded(&self) -> [u8; VEHICLE_SIZE] {
+        let mut bytes = [0; VEHICLE_SIZE];
+        self.encode(&mut bytes.as_mut_slice());
+        bytes
+    }
+
+    fn encode(&self, out: &mut impl Bytes) {
         match self {
             Pose::Ped(p) => {
                 out.extend_from_slice(&[KIND_PED, p.flags, p.gait as u8, 0]);
@@ -280,6 +320,25 @@ pub fn read_batch(batch: &[u8]) -> Result<(BatchHeader, Vec<Pose>), DecodeError>
 }
 
 // --------------------------------------------------------------------------- la voie fiable
+/// Mandats et horloge commune en millisecondes, à la saisie et sur la copie observée.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct HitStamp {
+    pub epoch: u32,
+    pub time_ms: u32,
+    pub target_epoch: u32,
+    pub target_ms: u32,
+}
+
+impl HitStamp {
+    /// À la réception puis à l'application. Même sans annonce du serveur, le
+    /// propriétaire connaît le début de la nouvelle vie et son mandat actuel.
+    pub fn targets(self, epoch: u32, returned_ms: Option<u32>) -> bool {
+        self.target_epoch == epoch
+            && self.time_ms.wrapping_sub(self.target_ms) as i32 >= 0
+            && returned_ms.is_none_or(|at| self.target_ms.wrapping_sub(at) as i32 > 0)
+    }
+}
+
 /// La charge de `Message::Entity` (la voie fiable), dans l'ordre des scripts.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum EntityMessage {
@@ -315,6 +374,12 @@ pub enum EntityMessage {
     Drive { vehicle: NetId, model: u64, seat: i8, pose: Pose },
     /// Serveur → joueur : il simule ce véhicule ; ses poses partent sous ce mandat.
     Driving { vehicle: NetId, epoch: u32 },
+    /// Le joueur prend le volant d'une voiture inconnue. Même demande à chaque relance.
+    DriveNew { token: u32, model: u64, pose: VehiclePose },
+    /// La première confirmation reprend le numéro de demande de ce joueur.
+    DrivingNew { token: u32, vehicle: NetId, epoch: u32 },
+    /// Serveur → liaison. Position finale sans vitesse, commande ni séquence de conducteur.
+    Parked { vehicle: NetId, epoch: u32, tick: u32, flags: u16, position: [f32; 3], rotation: [i16; 3] },
     /// Ce qui se voit d'un personnage et ne bouge pas à chaque image : l'empreinte de sa tenue et celle de l'arme en
     /// main (0 : aucune). Joueur → serveur à chaque changement (`ped` sans importance : le serveur met le sien) ;
     /// serveur → joueurs à chaque changement et régulièrement.
@@ -325,6 +390,8 @@ pub enum EntityMessage {
     Clothes { ped: NetId, pieces: Pieces },
     /// Les objets que tient ou porte un joueur ; du joueur (`ped` : rien), puis du serveur aux autres, à chaque changement.
     Held { ped: NetId, held: Held },
+    /// Comme `Held`, avec le mandat du personnage et l'heure de capture sur la grille commune.
+    HeldAt { ped: NetId, held: Held, epoch: u32, time_ms: u32 },
     /// Une arme d'un joueur telle qu'elle est montée : celle qu'il tient (`bone` 0), ou celle qu'il porte rangée sur cet os (l'objet du même os dans
     /// `Held`) ; `build` vide : cet objet-là n'est pas une arme. De lui (`ped` : rien), puis du serveur aux autres, à chaque changement.
     Weapon { ped: NetId, bone: u32, build: WeaponBuild },
@@ -363,9 +430,13 @@ pub enum EntityMessage {
     /// `from` sans importance ; serveur → le joueur de la cible, après contrôle, `from` le personnage du tireur. `damage`
     /// en points de santé du jeu, `weapon` l'arme (`weaponspec_…`, 0 inconnue).
     Hit { ped: NetId, from: NetId, damage: u16, weapon: u32 },
+    /// Même événement pour les deux joueurs au niveau 10. La reprise garde les dates originales.
+    HitAt { ped: NetId, from: NetId, damage: u16, weapon: u32, stamp: HitStamp },
     /// Un geste ponctuel d'un personnage ([`acts`] : la recharge…) : joueur → serveur (`ped` sans importance), serveur
     /// → les autres joueurs.
     Act { ped: NetId, act: u8 },
+    /// Le mode ou l'arrêt du téléphone, daté dans le mandat du personnage.
+    PhoneAt { ped: NetId, act: u8, epoch: u32, time_ms: u32 },
     /// Joueur → serveur : un personnage ou un véhicule de son jeu (la population) qu'il partage, de genre `kind`
     /// ([`KIND_PED`], [`KIND_VEHICLE`]), de modèle `model`, à sa pose ; le serveur le crée à son nom et répond
     /// [`EntityMessage::Spawned`] avec le même `token`.
@@ -395,13 +466,15 @@ pub enum EntityMessage {
     /// L'animation qu'un script fait jouer à un personnage, ou [`Clip::NONE`] : joueur → serveur (`ped` sans importance) à chaque
     /// changement et régulièrement tant qu'elle dure ; serveur → les autres joueurs qui le voient.
     Clip { ped: NetId, clip: Clip },
+    /// Les deux couches à la même heure de scène. Une case absente interrompt cette couche seulement.
+    Clips { ped: NetId, time_ms: u32, clips: ClipPair },
     /// La pose du corps d'un joueur proche. Entre le jeu et `macca-net` seulement : sur le réseau, elle prend la voie rapide
     /// ([`crate::body`]).
     Body { ped: NetId, body: crate::body::Body },
 }
 
 /// Une animation de script : les empreintes de son dictionnaire et de son clip, sa phase (0 à 1) quand elle est dite, ce que la phase
-/// gagne par seconde (0 : pas encore mesuré), sa cadence, son filtre d'os (0 : aucun), ses [`clip_flags`].
+/// gagne ou perd par seconde (0 : immobile ou pas encore mesuré), sa cadence signée, son filtre d'os (0 : aucun), ses [`clip_flags`].
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Clip {
@@ -433,6 +506,65 @@ impl Clip {
     /// Des réels finis et plausibles.
     pub fn is_valid(&self) -> bool {
         (0.0..=1.0).contains(&self.phase) && self.speed.abs() <= 100.0 && self.rate.abs() <= 20.0
+    }
+
+    /// Phase vue après le délai. Même règle pour une arrivée en zone et pour un dictionnaire en chargement.
+    pub fn phase_at(&self, ms: u64) -> Option<f32> {
+        let phase = self.phase + self.speed * ms as f32 / 1000.0;
+        match self.flags & (clip_flags::LOOP | clip_flags::HOLD) {
+            f if f & clip_flags::LOOP != 0 => Some(phase.rem_euclid(1.0)),
+            clip_flags::HOLD => Some(phase.clamp(0.0, 1.0)),
+            _ if self.speed == 0.0 && self.rate == 0.0 => (0.0..=1.0).contains(&phase).then_some(phase),
+            // Les derniers 3 % ne valent plus une relance. Avant la première
+            // mesure de vitesse, seule la cadence donne le sens de lecture.
+            _ if self.speed < 0.0 || (self.speed == 0.0 && self.rate < 0.0) =>
+                (phase > 0.03 && phase <= 1.0).then_some(phase),
+            _ => (0.0..0.97).contains(&phase).then_some(phase),
+        }
+    }
+
+    fn write(&self, out: &mut Vec<u8>) {
+        for word in [self.dict, self.clip, self.phase.to_bits(), self.speed.to_bits(), self.rate.to_bits(), self.filter] {
+            out.extend_from_slice(&word.to_le_bytes());
+        }
+        out.push(self.flags);
+    }
+
+    fn read(bytes: &[u8]) -> Self {
+        let real = |i| f32::from_bits(u32_at(bytes, i));
+        Self { dict: u32_at(bytes, 0), clip: u32_at(bytes, 4), phase: real(8), speed: real(12), rate: real(16), filter: u32_at(bytes, 20), flags: bytes[24] }
+    }
+}
+
+/// Corps puis surcouche. Les appels du jeu identifient un arrêt par le couple dictionnaire et clip.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ClipPair(pub [Clip; 2]);
+
+impl ClipPair {
+    pub const NONE: Self = Self([Clip::NONE; 2]);
+
+    pub fn single(clip: Clip) -> Self {
+        let mut pair = Self::NONE;
+        pair.0[usize::from(clip.flags & clip_flags::LAYER != 0)] = clip;
+        pair
+    }
+
+    pub fn first(self) -> Clip {
+        if self.0[0] == Clip::NONE { self.0[1] } else { self.0[0] }
+    }
+
+    pub fn is_valid(&self) -> bool {
+        let [a, b] = self.0;
+        let distinct = a == Clip::NONE || (a.dict, a.clip) != (b.dict, b.clip);
+        distinct && self.0.iter().enumerate().all(|(i, c)| {
+            *c == Clip::NONE || (c.is_valid() && c.dict != 0 && c.clip != 0
+                && (c.flags & clip_flags::LAYER != 0) == (i == 1)
+                && c.flags & !(clip_flags::LOOP | clip_flags::HOLD | clip_flags::LAYER) == 0)
+        })
+    }
+
+    pub fn advanced(self, ms: u64) -> Self {
+        Self(self.0.map(|c| c.phase_at(ms).map_or(Clip::NONE, |phase| Clip { phase, ..c })))
     }
 }
 
@@ -563,6 +695,11 @@ pub struct HeldItem {
 
 const HELD_ITEM_SIZE: usize = 22;
 
+/// Téléphone observé dans ce build. Pour chaque côté, point animé du jeu
+/// puis main du corps transmis. Ne pas assimiler les autres objets au téléphone.
+pub const PHONE_MODEL: u64 = 0x27ff_07a6_69b1_98f4;
+pub const PHONE_HANDS: [(u32, u32); 2] = [(0x81d2_d8be, 0xb35a_ba83), (0x3331_f5d7, 0xa49b_bd43)];
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Held {
     count: u8,
@@ -570,6 +707,23 @@ pub struct Held {
 }
 
 impl Held {
+    /// Les anciens lecteurs choisissent le téléphone natif d'après le point
+    /// auxiliaire. Leur rendre l'attache neutre d'origine évite un doublon.
+    pub fn for_reader(mut self, reads: u8) -> Self {
+        if reads < READS_PHONE_PALM {
+            for item in self.items.iter_mut().take(self.count as usize) {
+                if item.model == PHONE_MODEL
+                    && let Some(&(joint, _)) = PHONE_HANDS.iter().find(|&&(_, hand)| hand == item.bone)
+                {
+                    item.bone = joint;
+                    item.offset = [0; 3];
+                    item.turn = crate::pack_turn([0.0, 0.0, 0.0, 1.0]);
+                }
+            }
+        }
+        self
+    }
+
     /// Les MAX_HELD premiers.
     pub fn from_slice(items: &[HeldItem]) -> Held {
         let mut h = Held::default();
@@ -661,11 +815,37 @@ const PLAYER: u8 = 33;
 const VEHICLE_HIT: u8 = 34;
 const LOOSE: u8 = 35;
 const DROPPED: u8 = 36;
+const CLIPS: u8 = 37;
+const DRIVE_NEW: u8 = 38;
+const DRIVING_NEW: u8 = 39;
+const PARKED: u8 = 40;
+const HIT_AT: u8 = 41;
+const HELD_AT: u8 = 42;
+const PHONE_AT: u8 = 43;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
     pub fn to_bytes(&self) -> Vec<u8> {
-        let mut s = vec![VERSION];
+        // Un départ d'instance peut produire des milliers de trames dans le même battement.
+        // Réserver d'emblée leur longueur évite de faire grandir chaque tampon depuis un octet.
+        let size = match self {
+            Self::Create { pose, .. } => 33 + pose.size(),
+            Self::Remove { .. } => 10,
+            Self::Ownership { .. } => 22,
+            Self::Seat { .. } => 19,
+            Self::DriveNew { .. } => 14 + VEHICLE_SIZE,
+            Self::Parked { .. } => 38,
+            Self::HitAt { .. } => 40,
+            Self::Held { held, .. } => 11 + held.as_slice().len() * HELD_ITEM_SIZE,
+            Self::HeldAt { held, .. } => 19 + held.as_slice().len() * HELD_ITEM_SIZE,
+            Self::PhoneAt { .. } => 19,
+            Self::Body { .. } => 2 + crate::body::BODY_SIZE,
+            Self::Clip { .. } => 35,
+            Self::Clips { clips, .. } => 15 + 25 * clips.0.iter().filter(|c| **c != Clip::NONE).count(),
+            _ => 32,
+        };
+        let mut s = Vec::with_capacity(size);
+        s.push(VERSION);
         match self {
             EntityMessage::Welcome { netid, epoch } => {
                 s.push(WELCOME);
@@ -710,6 +890,27 @@ impl EntityMessage {
                 s.extend_from_slice(&model.to_le_bytes());
                 s.push(*seat as u8);
                 pose.write(&mut s);
+            }
+            EntityMessage::Parked { vehicle, epoch, tick, flags, position, rotation } => {
+                s.push(PARKED);
+                write_netid(&mut s, *vehicle);
+                s.extend_from_slice(&epoch.to_le_bytes());
+                s.extend_from_slice(&tick.to_le_bytes());
+                s.extend_from_slice(&flags.to_le_bytes());
+                write_f32(&mut s, position);
+                write_i16(&mut s, rotation);
+            }
+            EntityMessage::DriveNew { token, model, pose } => {
+                s.push(DRIVE_NEW);
+                s.extend_from_slice(&token.to_le_bytes());
+                s.extend_from_slice(&model.to_le_bytes());
+                Pose::Vehicle(*pose).write(&mut s);
+            }
+            EntityMessage::DrivingNew { token, vehicle, epoch } => {
+                s.push(DRIVING_NEW);
+                s.extend_from_slice(&token.to_le_bytes());
+                write_netid(&mut s, *vehicle);
+                s.extend_from_slice(&epoch.to_le_bytes());
             }
             EntityMessage::Driving { vehicle, epoch } => {
                 s.push(DRIVING);
@@ -780,27 +981,43 @@ impl EntityMessage {
             EntityMessage::Clip { ped, clip } => {
                 s.push(CLIP);
                 write_netid(&mut s, *ped);
-                for word in [clip.dict, clip.clip, clip.phase.to_bits(), clip.speed.to_bits(), clip.rate.to_bits(), clip.filter] {
-                    s.extend_from_slice(&word.to_le_bytes());
+                clip.write(&mut s);
+            }
+            EntityMessage::Clips { ped, time_ms, clips } => {
+                s.push(CLIPS);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&time_ms.to_le_bytes());
+                let [a, b] = clips.0;
+                s.push(u8::from(a != Clip::NONE) | (u8::from(b != Clip::NONE) << 1));
+                for c in clips.0.iter().filter(|c| **c != Clip::NONE) {
+                    c.write(&mut s);
                 }
-                s.push(clip.flags);
             }
             EntityMessage::Body { ped, body } => {
                 s.push(BODY);
                 write_netid(&mut s, *ped);
                 body.write(&mut s);
             }
-            EntityMessage::Act { ped, act } => {
-                s.push(ACT);
+            EntityMessage::Act { ped, act } | EntityMessage::PhoneAt { ped, act, .. } => {
+                s.push(if matches!(self, Self::PhoneAt { .. }) { PHONE_AT } else { ACT });
                 write_netid(&mut s, *ped);
                 s.push(*act);
+                if let Self::PhoneAt { epoch, time_ms, .. } = self {
+                    s.extend_from_slice(&epoch.to_le_bytes());
+                    s.extend_from_slice(&time_ms.to_le_bytes());
+                }
             }
-            EntityMessage::Hit { ped, from, damage, weapon } => {
-                s.push(HIT);
+            EntityMessage::Hit { ped, from, damage, weapon } | EntityMessage::HitAt { ped, from, damage, weapon, .. } => {
+                s.push(if matches!(self, Self::HitAt { .. }) { HIT_AT } else { HIT });
                 write_netid(&mut s, *ped);
                 write_netid(&mut s, *from);
                 s.extend_from_slice(&damage.to_le_bytes());
                 s.extend_from_slice(&weapon.to_le_bytes());
+                if let Self::HitAt { stamp, .. } = self {
+                    for value in [stamp.epoch, stamp.time_ms, stamp.target_epoch, stamp.target_ms] {
+                        s.extend_from_slice(&value.to_le_bytes());
+                    }
+                }
             }
             EntityMessage::Aboard { ped, vehicle } => {
                 s.push(ABOARD);
@@ -882,8 +1099,8 @@ impl EntityMessage {
                     s.extend_from_slice(&g.turn.to_le_bytes());
                 }
             }
-            EntityMessage::Held { ped, held } => {
-                s.push(HELD);
+            EntityMessage::Held { ped, held } | EntityMessage::HeldAt { ped, held, .. } => {
+                s.push(if matches!(self, Self::HeldAt { .. }) { HELD_AT } else { HELD });
                 write_netid(&mut s, *ped);
                 s.push(held.as_slice().len() as u8);
                 for i in held.as_slice() {
@@ -891,6 +1108,10 @@ impl EntityMessage {
                     s.extend_from_slice(&i.bone.to_le_bytes());
                     s.extend(i.offset.iter().flat_map(|v| v.to_le_bytes()));
                     s.extend_from_slice(&i.turn.to_le_bytes());
+                }
+                if let Self::HeldAt { epoch, time_ms, .. } = self {
+                    s.extend_from_slice(&epoch.to_le_bytes());
+                    s.extend_from_slice(&time_ms.to_le_bytes());
                 }
             }
             EntityMessage::Weapon { ped, bone, build } => {
@@ -972,6 +1193,27 @@ impl EntityMessage {
                     pose,
                 }
             }
+            PARKED => {
+                exact(36)?;
+                let position = f32x3_at(c, 18);
+                if !position.iter().all(|x| x.is_finite()) {
+                    return Err(DecodeError::Position);
+                }
+                let (vehicle, epoch, flags) = (netid_at(c, 0), u32_at(c, 8), u16_at(c, 16));
+                if vehicle.is_none() || epoch == 0 || flags & vehicle_flags::CONTROLS != 0 {
+                    return Err(DecodeError::Parked);
+                }
+                EntityMessage::Parked { vehicle, epoch, tick: u32_at(c, 12), flags, position, rotation: i16x3_at(c, 30) }
+            }
+            DRIVE_NEW => {
+                exact(12 + VEHICLE_SIZE)?;
+                let (Pose::Vehicle(pose), _) = Pose::read(&c[12..])? else { return Err(DecodeError::Kind(c[12])) };
+                EntityMessage::DriveNew { token: u32_at(c, 0), model: u64::from_le_bytes(c[4..12].try_into().unwrap_or_default()), pose }
+            }
+            DRIVING_NEW => {
+                exact(16)?;
+                EntityMessage::DrivingNew { token: u32_at(c, 0), vehicle: netid_at(c, 4), epoch: u32_at(c, 12) }
+            }
             DRIVING => {
                 exact(12)?;
                 EntityMessage::Driving { vehicle: netid_at(c, 0), epoch: u32_at(c, 8) }
@@ -1034,9 +1276,29 @@ impl EntityMessage {
             }
             CLIP => {
                 exact(33)?;
-                let real = |i: usize| f32::from_bits(u32_at(c, i));
-                let clip = Clip { dict: u32_at(c, 8), clip: u32_at(c, 12), phase: real(16), speed: real(20), rate: real(24), filter: u32_at(c, 28), flags: c[32] };
-                EntityMessage::Clip { ped: netid_at(c, 0), clip }
+                EntityMessage::Clip { ped: netid_at(c, 0), clip: Clip::read(&c[8..]) }
+            }
+            CLIPS => {
+                let mask = *c.get(12).ok_or(DecodeError::Truncated)?;
+                if mask > 3 {
+                    return Err(DecodeError::Clips);
+                }
+                exact(13 + 25 * mask.count_ones() as usize)?;
+                let mut clips = ClipPair::NONE;
+                let mut at = 13;
+                for (i, clip) in clips.0.iter_mut().enumerate() {
+                    if mask & (1 << i) != 0 {
+                        *clip = Clip::read(&c[at..]);
+                        if *clip == Clip::NONE {
+                            return Err(DecodeError::Clips);
+                        }
+                        at += 25;
+                    }
+                }
+                if !clips.is_valid() {
+                    return Err(DecodeError::Clips);
+                }
+                EntityMessage::Clips { ped: netid_at(c, 0), time_ms: u32_at(c, 8), clips }
             }
             BODY => {
                 exact(crate::body::BODY_SIZE)?;
@@ -1046,13 +1308,29 @@ impl EntityMessage {
                 exact(9)?;
                 EntityMessage::Act { ped: netid_at(c, 0), act: c[8] }
             }
-            HIT => {
-                exact(22)?;
-                EntityMessage::Hit {
-                    ped: netid_at(c, 0),
-                    from: netid_at(c, 8),
-                    damage: u16::from_le_bytes([c[16], c[17]]),
-                    weapon: u32_at(c, 18),
+            PHONE_AT => {
+                exact(17)?;
+                let (act, epoch) = (c[8], u32_at(c, 9));
+                if acts::phone_mode(act).is_none() {
+                    return Err(DecodeError::PhoneMode(act));
+                }
+                if epoch == 0 {
+                    return Err(DecodeError::CarryEpoch);
+                }
+                EntityMessage::PhoneAt { ped: netid_at(c, 0), act, epoch, time_ms: u32_at(c, 13) }
+            }
+            HIT | HIT_AT => {
+                exact(if kind == HIT { 22 } else { 38 })?;
+                let (ped, from) = (netid_at(c, 0), netid_at(c, 8));
+                let (damage, weapon) = (u16::from_le_bytes([c[16], c[17]]), u32_at(c, 18));
+                if kind == HIT {
+                    EntityMessage::Hit { ped, from, damage, weapon }
+                } else {
+                    let stamp = HitStamp {
+                        epoch: u32_at(c, 22), time_ms: u32_at(c, 26),
+                        target_epoch: u32_at(c, 30), target_ms: u32_at(c, 34),
+                    };
+                    EntityMessage::HitAt { ped, from, damage, weapon, stamp }
                 }
             }
             ABOARD => {
@@ -1138,21 +1416,30 @@ impl EntityMessage {
                 });
                 EntityMessage::Hands { ped: netid_at(c, 0), hands: crate::Hands { time_ms: u32_at(c, 8), angles: std::array::from_fn(|i| c[12 + i] as i8), grips } }
             }
-            HELD => {
+            HELD | HELD_AT => {
                 let count = usize::from(*c.get(8).ok_or(DecodeError::Truncated)?);
                 if count > MAX_HELD {
                     return Err(DecodeError::Trailing(count - MAX_HELD));
                 }
-                exact(9 + count * HELD_ITEM_SIZE)?;
-                let items: Vec<HeldItem> = (0..count)
-                    .map(|i| {
-                        let at = 9 + i * HELD_ITEM_SIZE;
-                        let half = |k: usize| i16::from_le_bytes([c[at + 12 + 2 * k], c[at + 13 + 2 * k]]);
-                        let model = u64::from(u32_at(c, at)) | u64::from(u32_at(c, at + 4)) << 32;
-                        HeldItem { model, bone: u32_at(c, at + 8), offset: [half(0), half(1), half(2)], turn: u32_at(c, at + 18) }
-                    })
-                    .collect();
-                EntityMessage::Held { ped: netid_at(c, 0), held: Held::from_slice(&items) }
+                let end = 9 + count * HELD_ITEM_SIZE;
+                exact(if kind == HELD { end } else { end + 8 })?;
+                let ped = netid_at(c, 0);
+                let mut held = Held { count: count as u8, ..Held::default() };
+                for (i, item) in held.items[..count].iter_mut().enumerate() {
+                    let at = 9 + i * HELD_ITEM_SIZE;
+                    let half = |k: usize| i16::from_le_bytes([c[at + 12 + 2 * k], c[at + 13 + 2 * k]]);
+                    let model = u64::from(u32_at(c, at)) | u64::from(u32_at(c, at + 4)) << 32;
+                    *item = HeldItem { model, bone: u32_at(c, at + 8), offset: [half(0), half(1), half(2)], turn: u32_at(c, at + 18) };
+                }
+                if kind == HELD {
+                    EntityMessage::Held { ped, held }
+                } else {
+                    let epoch = u32_at(c, end);
+                    if epoch == 0 {
+                        return Err(DecodeError::CarryEpoch);
+                    }
+                    EntityMessage::HeldAt { ped, held, epoch, time_ms: u32_at(c, end + 4) }
+                }
             }
             WEAPON => {
                 let count = usize::from(*c.get(17).ok_or(DecodeError::Truncated)?);
@@ -1254,6 +1541,11 @@ pub fn mrad_per_second(rad_per_s: f32) -> i16 {
 /// Pourquoi des octets ne se lisent pas.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DecodeError {
+    ScaledSpeed,
+    CarryEpoch,
+    PhoneMode(u8),
+    Parked,
+    Clips,
     Truncated,
     Version(u8),
     Kind(u8),
@@ -1269,6 +1561,11 @@ pub enum DecodeError {
 impl std::fmt::Display for DecodeError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            DecodeError::ScaledSpeed => write!(f, "compact velocity exceeds the full pose range"),
+            DecodeError::CarryEpoch => write!(f, "missing epoch for a dated carried object or phone"),
+            DecodeError::PhoneMode(act) => write!(f, "invalid phone mode {act}"),
+            DecodeError::Parked => write!(f, "invalid parked vehicle"),
+            DecodeError::Clips => write!(f, "invalid animation layers"),
             DecodeError::Truncated => write!(f, "truncated"),
             DecodeError::Version(v) => write!(f, "unknown sync format version {v} (this side reads version {VERSION})"),
             DecodeError::Kind(g) => write!(f, "unknown sync kind {g}"),
@@ -1283,12 +1580,31 @@ impl std::fmt::Display for DecodeError {
 
 impl std::error::Error for DecodeError {}
 
-fn write_netid(s: &mut Vec<u8>, n: NetId) {
+/// Le lot réseau s'allonge au fil des poses. Une place a déjà sa taille définitive.
+trait Bytes {
+    fn extend_from_slice(&mut self, bytes: &[u8]);
+}
+
+impl Bytes for Vec<u8> {
+    fn extend_from_slice(&mut self, bytes: &[u8]) {
+        Vec::extend_from_slice(self, bytes);
+    }
+}
+
+impl Bytes for &mut [u8] {
+    fn extend_from_slice(&mut self, bytes: &[u8]) {
+        let (here, rest) = std::mem::take(self).split_at_mut(bytes.len());
+        here.copy_from_slice(bytes);
+        *self = rest;
+    }
+}
+
+fn write_netid(s: &mut impl Bytes, n: NetId) {
     s.extend_from_slice(&n.index.to_le_bytes());
     s.extend_from_slice(&n.generation.to_le_bytes());
 }
 
-fn write_header(s: &mut Vec<u8>, e: &Header) {
+fn write_header(s: &mut impl Bytes, e: &Header) {
     write_netid(s, e.netid);
     s.extend_from_slice(&e.epoch.to_le_bytes());
     s.extend_from_slice(&e.sequence.to_le_bytes());
@@ -1296,13 +1612,13 @@ fn write_header(s: &mut Vec<u8>, e: &Header) {
     s.extend_from_slice(&e.offset_us.min(OFFSET_MAX_US).to_le_bytes());
 }
 
-fn write_f32(s: &mut Vec<u8>, v: &[f32; 3]) {
+fn write_f32(s: &mut impl Bytes, v: &[f32; 3]) {
     for c in v {
         s.extend_from_slice(&c.to_le_bytes());
     }
 }
 
-fn write_i16(s: &mut Vec<u8>, v: &[i16; 3]) {
+fn write_i16(s: &mut impl Bytes, v: &[i16; 3]) {
     for c in v {
         s.extend_from_slice(&c.to_le_bytes());
     }
@@ -1388,6 +1704,154 @@ mod tests {
     }
 
     #[test]
+    fn palm_attachment_downgrades_only_the_matching_phone() {
+        assert_eq!(READS_PHONE_PALM, 14);
+        assert!(write_batch(0, &[]).unwrap()[2] >= READS_PHONE_PALM);
+        for (joint, bone) in PHONE_HANDS {
+            let phone = HeldItem { model: PHONE_MODEL, bone, offset: [102, 22, 53], turn: 123 };
+            let other = HeldItem { model: 7, ..phone };
+            let native = HeldItem { bone: joint, ..phone };
+            let held = Held::from_slice(&[other, phone, native]);
+            assert_eq!(held.for_reader(READS_PHONE_PALM), held);
+            let old = held.for_reader(READS_PHONE_PALM - 1);
+            assert_eq!(old.as_slice(), &[other, HeldItem { offset: [0; 3], turn: crate::pack_turn([0., 0., 0., 1.]), ..native }, native]);
+            assert_eq!(old.for_reader(0), old);
+        }
+    }
+
+    #[test]
+    fn dated_objects_keep_the_legacy_item_layout_and_a_strict_length() {
+        assert_eq!(READS_CARRY_AT, 11);
+        assert!(write_batch(0, &[]).unwrap()[2] >= READS_CARRY_AT);
+        let ped = NetId { index: 0x1122, generation: 3 };
+        let items: [HeldItem; MAX_HELD] = std::array::from_fn(|i| HeldItem {
+            model: 0x1122_3344_5566_7788 + i as u64,
+            bone: 0x1234_5678,
+            offset: [i16::MIN, i as i16, i16::MAX],
+            turn: 0x89ab_cdef,
+        });
+        for n in 0..=MAX_HELD {
+            let held = Held::from_slice(&items[..n]);
+            let epoch = 0x1234_5678;
+            let time_ms = if n == 0 { 0 } else { u32::MAX };
+            let old = EntityMessage::Held { ped, held };
+            let legacy = old.to_bytes();
+            assert_eq!((legacy[1], legacy[10], legacy.len()), (24, n as u8, 11 + 22 * n));
+            assert_eq!(EntityMessage::from_bytes(&legacy), Ok(old));
+            let message = EntityMessage::HeldAt { ped, held, epoch, time_ms };
+            let bytes = message.to_bytes();
+            let end = legacy.len();
+            assert_eq!((bytes[1], bytes.len()), (42, end + 8));
+            assert_eq!(&bytes[2..end], &legacy[2..]);
+            assert_eq!(&bytes[end..end + 4], &epoch.to_le_bytes());
+            assert_eq!(&bytes[end + 4..], &time_ms.to_le_bytes());
+            assert_eq!(EntityMessage::from_bytes(&bytes), Ok(message));
+            for cut in 0..bytes.len() {
+                assert!(EntityMessage::from_bytes(&bytes[..cut]).is_err(), "taille {cut}, objets {n}");
+            }
+            let mut bad = bytes.clone();
+            bad.push(0);
+            assert_eq!(EntityMessage::from_bytes(&bad), Err(DecodeError::Trailing(1)));
+            let mut bad = bytes.clone();
+            bad[1] = HELD;
+            assert_eq!(EntityMessage::from_bytes(&bad), Err(DecodeError::Trailing(8)));
+            let mut bad = bytes;
+            bad[end..end + 4].fill(0);
+            assert_eq!(EntityMessage::from_bytes(&bad), Err(DecodeError::CarryEpoch));
+        }
+        // La longueur correspond à cinq objets. Le plafond reste de quatre.
+        let mut too_many = vec![0; 19 + 5 * 22];
+        too_many[..2].copy_from_slice(&[VERSION, HELD_AT]);
+        too_many[10] = 5;
+        too_many[11 + 5 * 22] = 1;
+        assert_eq!(EntityMessage::from_bytes(&too_many), Err(DecodeError::Trailing(1)));
+    }
+
+    #[test]
+    fn dated_phone_accepts_only_phone_modes_and_putting_it_away() {
+        let (ped, epoch, time_ms) = (NetId::NONE, 0x1020_3040u32, 0x90ab_cdefu32);
+        for act in 0..=u8::MAX {
+            let old = EntityMessage::Act { ped, act };
+            let legacy = old.to_bytes();
+            assert_eq!((legacy[1], legacy.len()), (13, 11));
+            assert_eq!(EntityMessage::from_bytes(&legacy), Ok(old));
+            let message = EntityMessage::PhoneAt { ped, act, epoch, time_ms };
+            let bytes = message.to_bytes();
+            assert_eq!((bytes[1], bytes.len()), (43, 19));
+            assert_eq!(&bytes[2..11], &legacy[2..]);
+            assert_eq!(&bytes[11..15], &epoch.to_le_bytes());
+            assert_eq!(&bytes[15..], &time_ms.to_le_bytes());
+            if (64..=96).contains(&act) {
+                assert_eq!(EntityMessage::from_bytes(&bytes), Ok(message));
+            } else {
+                assert_eq!(EntityMessage::from_bytes(&bytes), Err(DecodeError::PhoneMode(act)));
+            }
+        }
+        let stop = EntityMessage::PhoneAt { ped, act: acts::phone(None), epoch, time_ms: 0 };
+        let mut bytes = stop.to_bytes();
+        assert_eq!(EntityMessage::from_bytes(&bytes), Ok(stop));
+        for cut in 0..bytes.len() {
+            assert_eq!(EntityMessage::from_bytes(&bytes[..cut]), Err(DecodeError::Truncated));
+        }
+        bytes.push(0);
+        assert_eq!(EntityMessage::from_bytes(&bytes), Err(DecodeError::Trailing(1)));
+        bytes.truncate(19);
+        bytes[1] = ACT;
+        assert_eq!(EntityMessage::from_bytes(&bytes), Err(DecodeError::Trailing(8)));
+        bytes[1] = PHONE_AT;
+        bytes[11..15].fill(0);
+        assert_eq!(EntityMessage::from_bytes(&bytes), Err(DecodeError::CarryEpoch));
+    }
+
+    #[test]
+    fn dated_points_use_a_distinct_kind_without_extending_the_legacy_message() {
+        let ped = NetId { index: 5, generation: 9 };
+        let from = NetId::NONE;
+        let stamp = HitStamp { epoch: 2, time_ms: 11, target_epoch: 4, target_ms: u32::MAX - 2 };
+        let legacy = EntityMessage::Hit { ped, from, damage: 3, weapon: 0 }.to_bytes();
+        let event = EntityMessage::HitAt { ped, from, damage: 3, weapon: 0, stamp };
+        let mut bytes = event.to_bytes();
+        assert_eq!((legacy.len(), legacy[1]), (24, 12));
+        assert_eq!((bytes.len(), bytes[1]), (40, 41));
+        assert_eq!(&bytes[2..24], &legacy[2..]);
+        assert_eq!(EntityMessage::from_bytes(&bytes), Ok(event));
+        for n in 0..bytes.len() {
+            assert!(EntityMessage::from_bytes(&bytes[..n]).is_err());
+        }
+        bytes.push(0);
+        assert!(EntityMessage::from_bytes(&bytes).is_err());
+        bytes[1] = HIT;
+        assert!(EntityMessage::from_bytes(&bytes).is_err());
+    }
+
+    #[test]
+    fn parking_preserves_orientation_and_lights_without_a_driving_order() {
+        let parked = EntityMessage::Parked {
+            vehicle: NetId { index: 12, generation: 3 }, epoch: 17, tick: u32::MAX,
+            flags: vehicle_flags::LIGHTS | vehicle_flags::FULL_BEAM,
+            position: [19.5, -320.85, 10.0], rotation: [-1687, 321, -7950],
+        };
+        let bytes = parked.to_bytes();
+        assert_eq!(bytes.len(), 38);
+        assert_eq!(EntityMessage::from_bytes(&bytes), Ok(parked));
+        for i in 0..bytes.len() {
+            assert!(EntityMessage::from_bytes(&bytes[..i]).is_err());
+        }
+        let mut bad = bytes.clone();
+        bad[10..14].fill(0);
+        assert_eq!(EntityMessage::from_bytes(&bad), Err(DecodeError::Parked));
+        bad = bytes.clone();
+        bad[18] |= vehicle_flags::CONTROLS as u8;
+        assert_eq!(EntityMessage::from_bytes(&bad), Err(DecodeError::Parked));
+        bad = bytes.clone();
+        bad[20..24].copy_from_slice(&f32::INFINITY.to_le_bytes());
+        assert_eq!(EntityMessage::from_bytes(&bad), Err(DecodeError::Position));
+        bad = bytes;
+        bad.push(0);
+        assert_eq!(EntityMessage::from_bytes(&bad), Err(DecodeError::Trailing(1)));
+    }
+
+    #[test]
     fn batch_round_trip() {
         let poses = [ped(1), vehicle(2), ped(3)];
         let batch = write_batch(77, &poses).unwrap();
@@ -1436,6 +1900,55 @@ mod tests {
     }
 
     #[test]
+    fn reverse_clips_finish_at_the_low_end_even_before_the_speed_is_measured() {
+        let start = Clip { dict: 1, clip: 2, phase: 1.0, rate: -0.5, ..Clip::NONE };
+        assert_eq!(start.phase_at(250), Some(1.0));
+        assert_eq!(Clip { rate: 0.0, ..start }.phase_at(1000), Some(1.0), "en pause sur la première image");
+        assert_eq!(Clip { phase: 0.03, ..start }.phase_at(0), None);
+        assert_eq!(Clip { phase: 0.031, ..start }.phase_at(0), Some(0.031));
+        let moving = Clip { speed: -0.25, ..start };
+        assert_eq!(moving.phase_at(1000), Some(0.75));
+        assert_eq!(moving.phase_at(3900), None);
+        assert_eq!(Clip { flags: clip_flags::HOLD, ..moving }.phase_at(5000), Some(0.0));
+        assert_eq!(Clip { flags: clip_flags::LOOP, ..moving }.phase_at(5000), Some(0.75));
+        let forward = Clip { clip: 3, phase: 0.97, rate: 1.0, flags: clip_flags::LAYER, ..start };
+        assert_eq!(ClipPair([moving, forward]).advanced(0), ClipPair::single(moving));
+        for message in [
+            EntityMessage::Clip { ped: NetId::NONE, clip: moving },
+            EntityMessage::Clips { ped: NetId::NONE, time_ms: 1000, clips: ClipPair([moving, forward]) },
+        ] {
+            assert_eq!(EntityMessage::from_bytes(&message.to_bytes()), Ok(message));
+        }
+    }
+
+    #[test]
+    fn layered_clips_preserve_interruptions_and_reject_ambiguous_pairs() {
+        let a = Clip { dict: 1, clip: 2, phase: 0.8, speed: 0.5, rate: 1.0, filter: 0, flags: clip_flags::LOOP };
+        let b = Clip { clip: 3, phase: 0.6, flags: clip_flags::LAYER, ..a };
+        let bytes = |clips| EntityMessage::Clips { ped: NetId::NONE, time_ms: u32::MAX, clips }.to_bytes();
+        for (pair, len) in [(ClipPair::NONE, 15), (ClipPair::single(a), 40), (ClipPair::single(b), 40), (ClipPair([a, b]), 65)] {
+            let mut wire = bytes(pair);
+            assert_eq!(wire.len(), len);
+            for n in 0..len {
+                assert!(EntityMessage::from_bytes(&wire[..n]).is_err());
+            }
+            assert_eq!(EntityMessage::from_bytes(&wire), Ok(EntityMessage::Clips { ped: NetId::NONE, time_ms: u32::MAX, clips: pair }));
+            wire.push(7);
+            assert!(EntityMessage::from_bytes(&wire).is_err());
+        }
+        let mut wire = bytes(ClipPair::NONE);
+        wire[14] = 4;
+        assert_eq!(EntityMessage::from_bytes(&wire), Err(DecodeError::Clips));
+        for wrong in [a, Clip { clip: 2, ..b }, Clip { phase: f32::NAN, ..b }, Clip { flags: 255, ..b }] {
+            assert_eq!(EntityMessage::from_bytes(&bytes(ClipPair([a, wrong]))), Err(DecodeError::Clips));
+        }
+        let later = ClipPair([a, b]).advanced(1000);
+        assert!((later.0[0].phase - 0.3).abs() < 0.001);
+        assert_eq!(later.0[1], Clip::NONE);
+        assert_eq!(ClipPair::single(b).first(), b);
+    }
+
+    #[test]
     fn entity_messages_round_trip() {
         let id = NetId { index: 42, generation: 3 };
         for m in [
@@ -1467,6 +1980,8 @@ mod tests {
             EntityMessage::Drive { vehicle: NetId::NONE, model: 0xc39f_87f8_ecbd_a3fb, seat: -1, pose: vehicle(0) },
             EntityMessage::Drive { vehicle: id, model: 0, seat: 2, pose: vehicle(42) },
             EntityMessage::Driving { vehicle: id, epoch: 7 },
+            EntityMessage::DriveNew { token: 123, model: 0xabcdef88, pose: VehiclePose::default() },
+            EntityMessage::DrivingNew { token: 123, vehicle: id, epoch: 7 },
             EntityMessage::Look { ped: id, outfit: 0x1234_5678, weapon: 0 },
             EntityMessage::Clothes { ped: id, pieces: Pieces::from_slice(&[(0x11, 0x22), (0x33, 0x44)]) },
             EntityMessage::Clothes { ped: id, pieces: Pieces::default() },

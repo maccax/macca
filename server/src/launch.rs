@@ -73,6 +73,12 @@ fn network_settings(convars: &[(String, String, bool)]) -> Result<(SocketAddr, N
     if let Some(n) = count::<u64>(convars, "network_resumeSeconds")? {
         r.resume_delay = std::time::Duration::from_secs(n.min(3600));
     }
+    if let Some(n) = count::<usize>(convars, "network_datagramBufferBytes")? {
+        if !macca_network::SERVER_DATAGRAM_RANGE.contains(&n) {
+            return Err(texts::tf("invalid_convar", &[&"network_datagramBufferBytes", &n.to_string()]));
+        }
+        r.server_datagram_bytes = n;
+    }
     match convar(convars, "network_congestionControl").map(str::to_lowercase).as_deref() {
         None | Some("cubic") => r.congestion = Congestion::Cubic,
         Some("bbr") => r.congestion = Congestion::Bbr,
@@ -450,6 +456,20 @@ mod tests {
         let b = Arguments { lines: vec!["set server_devMode \"1\"".to_owned()], ..Arguments::default() };
         assert_eq!(launch_text(&b), "set server_devMode \"1\"\nexec server.cfg\n");
         assert!(is_true(" On ") && is_true("1") && !is_true("0") && !is_true("non"));
+    }
+
+    #[test]
+    fn server_datagram_buffer_bounds_and_last_value() {
+        let c = |v: &[(&str, &str)]| v.iter().map(|(n, x)| ((*n).to_owned(), (*x).to_owned(), false)).collect::<Vec<_>>();
+        let read = |pairs: &[(&str, &str)]| network_settings(&c(pairs)).map(|(_, n)| n.server_datagram_bytes);
+        assert_eq!(read(&[]).unwrap(), 8192);
+        for value in ["1279", "8193", "0", "-1", "illisible"] {
+            assert!(read(&[("network_datagramBufferBytes", value)]).is_err(), "{value}");
+        }
+        for value in [1280, 2560, 8192] {
+            assert_eq!(read(&[("network_datagramBufferBytes", "4096"),
+                ("NETWORK_DATAGRAMBUFFERBYTES", &value.to_string())]).unwrap(), value);
+        }
     }
 
     #[test]

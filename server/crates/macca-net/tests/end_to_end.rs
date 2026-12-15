@@ -121,7 +121,7 @@ fn fake_game_plays_on_real_macca_server() {
     let (copy, output) = (lines.clone(), server.stdout.take().unwrap());
     std::thread::spawn(move || {
         for l in BufReader::new(output).lines().map_while(Result::ok) {
-            copy.0.lock().unwrap().push(l);
+            copy.record(l);
         }
     });
     // « Réseau : à l'écoute sur 127.0.0.1:<port> (QUIC). Clé publique du serveur, à donner aux joueurs : <clé> »

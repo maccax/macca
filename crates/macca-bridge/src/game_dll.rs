@@ -39,6 +39,7 @@ mod tests {
         let _ = tracing_subscriber::fmt().with_writer(std::io::stderr).try_init();
         super::load().unwrap();
         assert_eq!(game::coords([1, 2]), None, "pas de jeu : du vide");
+        assert_eq!(game::presence([1, 2]), None, "aucune réponse du moteur hors jeu");
         assert_eq!(memory::read_memory((&7u32 as *const u32) as u64, 4), Some(vec![7, 0, 0, 0]));
         // SAFETY : ce processus n'est pas le jeu : rien n'est posé.
         assert!(!unsafe { macca_game_api::client::attach(0x1000, 0x1000, None) });

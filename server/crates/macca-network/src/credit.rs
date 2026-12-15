@@ -92,6 +92,21 @@ impl Credit {
         }
     }
 
+    /// Un rappel facultatif laisse la réserve des scripts et de quoi envoyer un lot plein.
+    pub(crate) fn take_spare(&self, n: usize) -> bool {
+        if self.unlimited() {
+            return true;
+        }
+        let mut s = self.buckets();
+        let need = (n + DATAGRAM_MAX) as f64;
+        if s.fast_lane < need || s.shared < self.reserve + need {
+            return false;
+        }
+        s.shared -= n as f64;
+        s.fast_lane -= n as f64;
+        true
+    }
+
     /// Tout de suite ou pas du tout.
     pub(crate) fn take_fast(&self, n: usize) -> bool {
         if self.unlimited() {

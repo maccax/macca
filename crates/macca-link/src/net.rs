@@ -27,6 +27,11 @@ pub struct NetLink {
 }
 
 impl NetLink {
+    /// Battement de l'en-tête serveur, indépendant des dates proposées par les joueurs.
+    pub fn confirm_world_tick(&self, tick: u32) {
+        self.shared_link.confirm_world_tick(tick);
+    }
+
     /// Ouvre la liaison `name` (`--link`), faite par le jeu : seulement un nom tel que le jeu les tire au sort.
     pub fn open(name: &str, settings: Settings) -> Result<NetLink, String> {
         if !memory::valid_name(name) {
@@ -113,6 +118,12 @@ impl NetLink {
     /// La trame suivante du jeu (son genre, sa charge dans `payload`) ; `Ok(None)` : rien.
     pub fn read(&mut self, payload: &mut Vec<u8>) -> Result<Option<u8>, String> {
         self.reader.read(payload).map_err(|e| e.to_string())
+    }
+
+    /// Le jeu a fini d'écrire depuis la dernière lecture. Lire sa fin et
+    /// les messages qui la précèdent avant de conclure à une disparition.
+    pub fn has_final_frames(&mut self) -> bool {
+        self.shared_link.finished_game() && !self.reader.empty()
     }
 
     /// Dort jusqu'à ce que le jeu écrive (ou que le réseau réveille), que le jeu finisse, ou au plus `delay`.

@@ -23,7 +23,7 @@ use crate::identity::{PublicKey, Checker, Verification};
 use crate::player_identity::{self, PlayerKey};
 use crate::fast_lane::{self, Arrivals, FastLaneCounters, FastLaneStats};
 use crate::reception::{self, ClientContent, ReceivedContent, Tracked};
-use crate::sequence::{ACK_DELAY, Token, Sequence};
+use crate::sequence::{Token, Sequence};
 use crate::{Closing, Measures, Settings};
 
 /// Le temps laissé à ce qui attend pour partir, quand le joueur quitte.
@@ -119,11 +119,42 @@ enum Arrive {
 struct ClientIncoming {
     queue: VecDeque<(Arrive, usize)>,
     bytes: usize,
+    pending: crate::stop::Pending,
     /// Le serveur a renvoyé le joueur (ou la connexion est tombée) : la couche le sait déjà.
     kicked: bool,
 }
 
 impl ClientShared {
+    fn room(&self, e: &ClientIncoming, weight: usize) -> bool {
+        e.queue.is_empty() || (e.queue.len() < self.messages_queue && e.bytes + weight <= self.bytes_queue)
+    }
+
+    fn advance_stop(&self, packet: &[u8]) -> bool {
+        if !self.arrivals().allow_stop(packet.len(), &self.fast) {
+            return false;
+        }
+        let weight = crate::stop::FRAME + stream::HEADER;
+        let mut e = self.input();
+        if e.kicked || !self.room(&e, weight) {
+            return false;
+        }
+        let slots = self.messages_queue.saturating_sub(e.queue.len());
+        let bytes = self.bytes_queue.saturating_sub(e.bytes);
+        let room = |n, size| n == 1 || (n <= slots && size <= bytes);
+        let Some(preview) = e.pending.accept(packet, &self.limits, self.sequence.received_count(), room) else { return false };
+        if let Some(response) = preview.clock {
+            e.queue.push_back((Arrive::Message(response), preview.clock_weight));
+            e.bytes += preview.clock_weight;
+            self.fast.clocks_advanced.fetch_add(1, Relaxed);
+        }
+        self.fast.stops_advanced.fetch_add(preview.stops.len() as u64, Relaxed);
+        for stop in preview.stops {
+            e.queue.push_back((Arrive::Message(stop), weight));
+            e.bytes += weight;
+        }
+        true
+    }
+
     fn input(&self) -> MutexGuard<'_, ClientIncoming> {
         self.input.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -297,7 +328,7 @@ impl ClientEndpoint {
             messages_queue: settings.messages_queue,
             bytes_queue: settings.bytes_queue,
             output: OutgoingQueue::new(settings.messages_queue, settings.bytes_queue),
-            input: Mutex::new(ClientIncoming { queue: VecDeque::new(), bytes: 0, kicked: false }),
+            input: Mutex::new(ClientIncoming { queue: VecDeque::new(), bytes: 0, pending: Default::default(), kicked: false }),
             place: Notify::new(),
             counters: Counters::default(),
             closing: Mutex::new(None),
@@ -421,6 +452,16 @@ impl Drop for ClientEndpoint {
 }
 
 impl Monitor {
+    #[cfg(test)]
+    pub(crate) fn datagram_space(&self) -> usize {
+        self.0.connection().datagram_send_buffer_space()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn postpone_next_ack(&self) -> Arc<AtomicBool> {
+        self.0.sequence.postpone_next_ack()
+    }
+
     pub fn player(&self) -> u32 {
         self.0.player
     }
@@ -664,7 +705,7 @@ fn start_link(
     control: Stream,
     scripts: Stream,
     files: Option<Stream>,
-    resend: Vec<Arc<[u8]>>,
+    resend: Vec<crate::broadcast::Frame>,
 ) {
     let number = p.link().number;
     let writer = tokio::spawn(write(p.clone(), connection.clone(), scripts.0, resend));
@@ -692,14 +733,14 @@ fn start_link(
 
 /// L'écrivain d'une connexion : d'abord ce que le serveur n'a pas reçu, puis la file sortante au rythme du budget ;
 /// chaque trame est gardée jusqu'à son accusé. La connexion tombée, il s'arrête sans toucher à la file.
-async fn write(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_stream: SendStream, resend: Vec<Arc<[u8]>>) {
+async fn write(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_stream: SendStream, resend: Vec<crate::broadcast::Frame>) {
     let credit = &p.credit;
     // D'abord un accusé de ce qui est reçu : le serveur sait ainsi, après une reprise, que le joueur a son nouveau jeton.
-    if stream::write(&mut scripts_stream, &stream::ack(p.sequence.received_count()), credit).await.is_err() {
+    if stream::write(&mut scripts_stream, &stream::ack(p.sequence.initial_ack()), credit).await.is_err() {
         return;
     }
     for frame in resend {
-        if stream::write(&mut scripts_stream, &frame, credit).await.is_err() {
+        if stream::write(&mut scripts_stream, frame.original(), credit).await.is_err() {
             return;
         }
         p.counters.sent(frame.len());
@@ -724,12 +765,13 @@ async fn write(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_
             }
             () = p.sequence.ack_signal.notified(), if !planned_ack => {
                 planned_ack = true;
-                timer.as_mut().reset(tokio::time::Instant::now() + ACK_DELAY);
+                timer.as_mut().reset(tokio::time::Instant::now() + p.sequence.ack_delay());
             }
             outgoing = p.output.next(), if place => match outgoing {
                 Ok(OutgoingItem::Frame(frame)) => {
+                    let frame = frame.original();
                     p.sequence.note(frame.clone());
-                    if stream::write(&mut scripts_stream, &frame, credit).await.is_err() {
+                    if stream::write(&mut scripts_stream, frame, credit).await.is_err() {
                         return;
                     }
                     p.counters.sent(frame.len());
@@ -752,6 +794,7 @@ async fn write(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_
 /// joueur qui ne lit plus freine le serveur). Un accusé du serveur libère la mémoire de l'écrivain.
 async fn read(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_stream: RecvStream) {
     let mut buffer = Vec::new();
+    let compressed_events = crate::broadcast::negotiated(&connection);
     loop {
         match stream::read(&mut scripts_stream, &mut buffer, p.limits.max_frame).await {
             Ok(()) => {}
@@ -762,8 +805,17 @@ async fn read(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_s
                 return;
             }
         }
+        p.counters.received(buffer.len() + stream::HEADER);
+        #[cfg(debug_assertions)]
+        let wire_len = buffer.len() + stream::HEADER;
+        let packed = match crate::broadcast::expand(&mut buffer, compressed_events, p.limits.max_frame) {
+            Ok(value) => value,
+            Err(e) => {
+                p.close_here(&connection, Closing::Protocol, e);
+                return;
+            }
+        };
         let weight = buffer.len() + stream::HEADER;
-        p.counters.received(weight);
         // Une trame du réseau (son premier octet à 0, jamais une version de trame) : l'accusé du serveur, ou la marque
         // du contenu, qui prend sa place dans la file comme un message, bornée de même.
         let arrive = if buffer.first() == Some(&stream::NETWORK) {
@@ -776,10 +828,6 @@ async fn read(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_s
                     }
                     continue;
                 }
-                Ok(Network::Mark(_)) if p.content.is_none() => {
-                    p.sequence.mark_received();
-                    continue;
-                }
                 Ok(Network::Mark(number)) => Arrive::Content(number),
                 Err(e) => {
                     tracing::warn!("réseau : trame du réseau refusée ({e}) : connexion fermée");
@@ -789,6 +837,10 @@ async fn read(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_s
             }
         } else {
             match frame::decode(&buffer, &p.limits, Direction::ToClient) {
+                Ok(m) if packed && !matches!(m, Message::Event { .. }) => {
+                    p.close_here(&connection, Closing::Protocol, "expected an event in a compressed broadcast");
+                    return;
+                }
                 Ok(m) => Arrive::Message(m),
                 Err(refusal) => {
                     tracing::warn!("réseau : trame refusée du serveur ({refusal}) : connexion fermée");
@@ -798,6 +850,11 @@ async fn read(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_s
             }
         };
         let kick = matches!(arrive, Arrive::Message(Message::Kick { .. }));
+        #[cfg(debug_assertions)]
+        if matches!(&arrive, Arrive::Message(Message::Event { name, .. }) if &**name == "convoy:step") {
+            crate::convoy::stream("decoded", p.player, &connection, p.sequence.received_count() + 1, wire_len);
+        }
+        let skip = matches!(arrive, Arrive::Content(_)) && p.content.is_none();
         let mut message = Some(arrive);
         loop {
             let wait = p.place.notified();
@@ -806,16 +863,30 @@ async fn read(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_s
                 if e.kicked {
                     return;
                 }
-                if e.queue.is_empty() || (e.queue.len() < p.messages_queue && e.bytes + weight <= p.bytes_queue) {
+                // Test du numéro dans advance_stop et confirmation ici sous le même verrou.
+                // La trame fiable peut aussi arriver par reprise de la session.
+                let advanced = match e.pending.confirm(&buffer) {
+                    Ok(value) => value,
+                    Err(()) => {
+                        drop(e);
+                        p.close_here(&connection, Closing::Protocol, "protocol error: inconsistent animation stop");
+                        return;
+                    }
+                };
+                if advanced || skip {
+                    p.sequence.mark_received();
+                    break;
+                }
+                if p.room(&e, weight) {
                     e.queue.extend(message.take().map(|m| (m, weight)));
                     e.bytes += weight;
                     e.kicked = kick;
+                    p.sequence.mark_received();
                     break;
                 }
             }
             wait.await;
         }
-        p.sequence.mark_received();
         p.wake();
         if kick {
             return;
@@ -829,7 +900,16 @@ async fn read_datagrams(p: Arc<ClientShared>, number: u64, connection: quinn::Co
         if p.link().number != number {
             return;
         }
-        if p.arrivals().deliver(&datagram, &p.fast) {
+        #[cfg(debug_assertions)]
+        if let Some((&fast_lane::KIND_BATCH, bytes)) = datagram.split_first() {
+            crate::convoy::batch("receive", p.player, &connection, bytes);
+        }
+        let kept = if matches!(datagram.first(), Some(&crate::stop::KIND | &crate::stop::GROUP)) {
+            p.advance_stop(&datagram)
+        } else {
+            p.arrivals().deliver(&datagram, &p.fast)
+        };
+        if kept {
             p.wake();
         }
     }

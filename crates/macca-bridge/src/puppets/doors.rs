@@ -112,6 +112,10 @@ pub struct Doors {
     sides: HashMap<u64, Side>,
     /// Les portes arrachées ici ou chez un autre ; arrachées aussi ici dès qu'elles sont là.
     broken: HashSet<u64>,
+    /// Le jeu peut encore montrer la porte arrachée dans l'ancienne instance. Ne pas
+    /// l'annoncer à la nouvelle avant d'avoir revu une porte intacte à cet endroit.
+    previous: HashSet<u64>,
+    cut_us: Option<u64>,
 }
 
 fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -119,10 +123,45 @@ fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
 }
 
 impl Doors {
+    pub fn leave_instance(&mut self) {
+        for (&key, t) in &self.theirs {
+            if t.given.is_some() && let Some(side) = self.sides.get(&key) {
+                side.open(key, t.home);
+            }
+        }
+        self.previous.extend(self.broken.drain());
+        self.mine.clear();
+        self.theirs.clear();
+        self.sides.clear();
+        self.places.clear();
+        // Le prochain relevé peut encore contenir les 300 dernières ms de physique.
+        self.cut_us = Some(0);
+    }
+
+    fn current(&mut self, key: u64, at_us: u64, broken: bool) -> bool {
+        if self.cut_us.is_some_and(|cut| at_us <= cut) {
+            if broken {
+                self.previous.insert(key);
+            }
+            return false;
+        }
+        if broken {
+            return !self.previous.contains(&key);
+        }
+        self.previous.remove(&key);
+        true
+    }
+
     /// Les portes à dire maintenant : (clé, ouverture en centièmes). Chacune est à celui qui en est le plus près.
     pub fn tell(&mut self, me: [f32; 3], others: &[Other], now_ms: u64) -> Vec<(u64, i8)> {
         let mut out = Vec::new();
+        if self.cut_us == Some(0) {
+            self.cut_us = Some(now_us());
+        }
         for s in recent(300) {
+            if !self.current(s.key, s.at_us, s.broken()) {
+                continue;
+            }
             let place = match self.places.get(&s.key) {
                 Some(p) => *p,
                 None => {
@@ -171,6 +210,7 @@ impl Doors {
     /// Ce qu'un autre joueur dit d'une porte, mesuré à `at_ms` (heure commune).
     pub fn arrived(&mut self, by: NetId, key: u64, at_ms: u64, ratio: i8) {
         if ratio == DOOR_BROKEN {
+            self.previous.remove(&key);
             self.broken.insert(key);
             self.theirs.remove(&key);
             return;
@@ -354,6 +394,25 @@ fn tick() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_door_from_the_previous_instance_is_neither_replayed_nor_announced_again() {
+        let mut doors = Doors::default();
+        doors.arrived(NetId::NONE, 7, 12, DOOR_BROKEN);
+        doors.leave_instance();
+        doors.cut_us = Some(1_000);
+        assert!(doors.broken.is_empty());
+        assert!(!doors.current(7, 999, false));
+        assert!(!doors.current(7, 1001, true));
+        // Même le dernier relevé d'une autre porte, pas encore traité au départ.
+        assert!(!doors.current(8, 1000, true));
+        assert!(!doors.current(8, 1002, true));
+        assert!(doors.current(7, 1003, false));
+        assert!(doors.current(7, 1004, true));
+        doors.arrived(NetId::NONE, 8, 14, DOOR_BROKEN);
+        assert!(doors.broken.contains(&8));
+        assert!(!doors.previous.contains(&8));
+    }
 
     #[test]
     fn a_course_goes_on_then_stops() {

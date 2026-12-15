@@ -58,6 +58,19 @@ const CLIMB_RETRY_MS: u64 = 500;
 const SEAT_RETRY_MS: u64 = 1000;
 const SEAT_TRIES: u8 = 3;
 const LEAVE_MS: u64 = 3000;
+/// Laisser à un véhicule déjà occupé une courte reprise locale avant de
+/// retirer sa copie de personnage. La place reste annoncée par le serveur.
+const SEAT_GRACE_MS: u64 = 250;
+
+#[derive(Debug, PartialEq, Eq)]
+enum SeatAction {
+    Walk,
+    Wait,
+    Sit(Ref, i8),
+    Leave,
+    Place,
+    Recreate,
+}
 const STUCK_M: f32 = 0.3;
 const STUCK_MS: u64 = 2000;
 const STUCK_GAP_M: f32 = 1.5;
@@ -92,6 +105,18 @@ const KICK_LATE: f32 = 0.7;
 /// Morte chez moi sans que sa pose le dise : elle reste à terre DEATH_WAIT_MS (le temps que son propriétaire reçoive le
 /// coup et la dise morte), puis renaît à sa pose.
 const DEATH_WAIT_MS: u64 = 3000;
+
+#[derive(Clone, Copy)]
+enum Death {
+    Local(u64),
+    Confirmed,
+}
+
+impl Death {
+    fn awaiting_confirmation(self, now_ms: u64) -> bool {
+        matches!(self, Self::Local(since) if now_ms.saturating_sub(since) < DEATH_WAIT_MS)
+    }
+}
 
 /// L'angle, vu de `from`, entre les directions de deux points.
 fn angle_between(from: [f32; 3], a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -192,7 +217,7 @@ pub struct Puppet {
     /// Les demandes de son modèle restées sans réponse.
     model_tries: u8,
     /// Le véhicule où elle monte, et depuis quand.
-    boarding: Option<(Ref, u64)>,
+    boarding: Option<(Ref, i8, u64)>,
     phone: Phone,
     clips: Clips,
     gaze: Gaze,
@@ -213,10 +238,11 @@ pub struct Puppet {
     climb_try_ms: u64,
     /// Le dernier endroit où la marionnette a bougé, et quand.
     moved: Option<([f32; 3], u64)>,
-    /// Sa place voulue (le véhicule et la place, −1 conducteur) ; la dernière remise en place ; depuis quand elle doit
-    /// descendre.
+    /// Sa place voulue (−1 conducteur), le prochain ordre, la prochaine lecture de place et l'attente du véhicule.
     seat: Option<(Ref, i8)>,
-    seated_ms: u64,
+    seat_due_ms: u64,
+    seat_check_ms: u64,
+    seat_missing: Option<u64>,
     seat_tries: u8,
     leaving_since: Option<u64>,
     /// Sa tenue et son arme ; en visée (arme en main) à la pose précédente.
@@ -226,8 +252,8 @@ pub struct Puppet {
     /// Le point que vise son joueur, s'il est frais (`EntityMessage::Aim`) ; le dernier donné au jeu, et quand.
     aim_target: Option<[f32; 3]>,
     aimed: Option<([f32; 3], u64)>,
-    /// Morte chez moi, depuis quand.
-    dead_since: Option<u64>,
+    death_state: Option<Death>,
+    respawn_ms: Option<u32>,
     /// Son adresse dans le jeu ; elle reçoit des ordres (la garde des parties, `body::takes_orders`).
     object: Option<u64>,
     orders: bool,
@@ -240,7 +266,7 @@ pub struct Puppet {
     props: Props,
     /// Le véhicule sur lequel son joueur est debout, sa copie ici ; où elle y est attachée (vue de lui : place, cap).
     aboard: Option<Ref>,
-    moored: Option<([f32; 3], f32)>,
+    moored: Option<(Ref, [f32; 3], f32)>,
     /// Son allure donnée à chaque image (`gait`) : permise, la prise, la dernière demande de prise, les vitesses du modèle.
     smooth: bool,
     grip: Option<Grip>,
@@ -312,7 +338,9 @@ impl Puppet {
             climb_try_ms: 0,
             moved: None,
             seat: None,
-            seated_ms: 0,
+            seat_due_ms: 0,
+            seat_check_ms: 0,
+            seat_missing: None,
             seat_tries: 0,
             leaving_since: None,
             look: Look::default(),
@@ -320,7 +348,8 @@ impl Puppet {
             hurt: Hurt::default(),
             aim_target: None,
             aimed: None,
-            dead_since: None,
+            death_state: None,
+            respawn_ms: None,
             object: None,
             orders: true,
             exists_ms: 0,
@@ -367,7 +396,7 @@ impl Puppet {
     /// Les points qu'elle a perdus par mes coups depuis le passage d'avant (prête seulement).
     pub fn hurt(&mut self, me: Option<Ref>, now_ms: u64) -> Option<u16> {
         let State::Ready(e) = self.state else { return None };
-        if self.dead_since.is_some() || !self.orders {
+        if self.death_state.is_some() || !self.orders {
             return None;
         }
         let health = game::health(e)?;
@@ -380,7 +409,7 @@ impl Puppet {
         // Un coup plus fort que sa santé l'a tuée chez moi : le coup part à son propriétaire, elle attend sa pose.
         if health <= 0 {
             tracing::info!(target: "macca_bridge", "marionnette : morte chez moi");
-            self.dead_since = Some(now_ms);
+            self.death_state = Some(Death::Local(now_ms));
             let damage = self.hurt.full().map(|f| f.clamp(1, i32::from(u16::MAX)) as u16);
             let mine = me.is_some_and(|m| game::damaged_by(e, m));
             return damage.filter(|_| mine);
@@ -391,21 +420,22 @@ impl Puppet {
     /// Morte par sa pose : elle meurt et reste à terre. Morte chez moi seulement : à terre DEATH_WAIT_MS, puis renaît.
     /// Vivante de nouveau (son joueur réapparaît) : renaît. Vrai : rien d'autre à faire à ce passage.
     fn death(&mut self, e: Ref, wanted: &Pose, now_ms: u64) -> bool {
-        match (wanted.dead, self.dead_since) {
+        match (wanted.dead, self.death_state) {
             (false, None) => false,
             (true, None) if !self.object.is_some_and(body::takes_damage) => true,
             (true, None) => {
                 game::set_health(e, 0, [0; 2]);
-                self.dead_since = Some(now_ms);
+                self.death_state = Some(Death::Confirmed);
                 tracing::info!(target: "macca_bridge", "marionnette : morte, sa pose le dit");
                 true
             }
             (true, Some(_)) => {
+                self.death_state = Some(Death::Confirmed);
                 self.carry(e, wanted);
                 self.look.disarm(e, now_ms);
                 true
             }
-            (false, Some(since)) if now_ms < since + DEATH_WAIT_MS => true,
+            (false, Some(state)) if state.awaiting_confirmation(now_ms) => true,
             (false, Some(_)) => {
                 tracing::info!(target: "macca_bridge", "marionnette : vivante pour son joueur, recréée");
                 self.remove();
@@ -455,27 +485,32 @@ impl Puppet {
     /// Debout sur un véhicule : attachée à sa copie, à la place où son joueur est sur le sien. Elle ne glisse plus sur une benne, ni ne
     /// flotte au-dessus d'un pont que d'autres vagues portent. Vrai : rien d'autre à faire.
     fn riding_along(&mut self, e: Ref, wanted: &Pose) -> bool {
-        let Some(vehicle) = self.aboard else {
+        let standing = self.aboard.and_then(|v| Some((v, self.body.as_ref()?.standing()?)));
+        let Some((vehicle, (at, turn))) = standing else {
             if self.moored.take().is_some() {
                 game::detach(e);
                 // Assise ensuite : sa place dans la voiture suffit.
-                if self.seat.is_none() {
+                if self.seat.is_none() && self.aboard.is_none() {
                     game::place(e, wanted.position, wanted.heading);
                 }
                 self.driver.forget_task();
             }
             return false;
         };
-        let Some((at, turn)) = self.body.as_ref().and_then(Body::standing) else { return false };
-        let far = self.moored.is_none_or(|(had, yaw)| (0..3).map(|i| (had[i] - at[i]).powi(2)).sum::<f32>().sqrt() > 0.03 || (yaw - turn).abs() > 0.05);
-        if far {
-            self.moored = Some((at, turn));
+        if self.needs_attachment(vehicle, at, turn) {
+            self.moored = Some((vehicle, at, turn));
             game::attach(e, vehicle, -1, at, [0.0, 0.0, turn]);
         }
         if let Some(rail) = &self.rail {
             rail.set(None, false);
         }
         true
+    }
+
+    fn needs_attachment(&self, vehicle: Ref, at: [f32; 3], turn: f32) -> bool {
+        self.moored.is_none_or(|(old, had, yaw)| old != vehicle
+            || (0..3).map(|i| (had[i] - at[i]).powi(2)).sum::<f32>() > 0.03 * 0.03
+            || driver::angle_to(yaw, turn).abs() > 0.05)
     }
 
     /// Une arme de son joueur, telle qu'elle est montée : en main, ou rangée sur cet os (`EntityMessage::Weapon`).
@@ -490,7 +525,12 @@ impl Puppet {
     /// Ce que porte un autre personnage, lu ici même (les bancs).
     pub fn set_carried(&mut self, all: &[(macca_sync::HeldItem, macca_sync::WeaponBuild)]) {
         all.iter().for_each(|(item, build)| self.set_build(item.bone, *build));
-        self.set_held(macca_sync::Held::from_slice(&all.iter().map(|(item, _)| *item).collect::<Vec<_>>()));
+        self.set_held(super::held::pack(all));
+    }
+
+    /// Annonce datée reçue en avance. Aucune création ni attache avant `set_held`.
+    pub(super) fn prepare_held(&self, held: macca_sync::Held) {
+        self.props.prepare(&held);
     }
 
     /// Les objets que tient son joueur (`EntityMessage::Held`).
@@ -498,9 +538,42 @@ impl Puppet {
         self.props.want(held);
     }
 
+    pub(super) fn present_held(&mut self, held: macca_sync::Held, announced: bool, at_ms: Option<u32>) {
+        if announced { self.props.announce(held, at_ms); } else { self.props.want(held); }
+    }
+
+    #[cfg(test)]
+    pub(super) fn test_props(&mut self) -> &mut Props {
+        &mut self.props
+    }
+
     /// L'animation qu'un script fait jouer à son joueur (`EntityMessage::Clip`).
     pub fn clip(&mut self, clip: macca_sync::Clip, now_ms: u64) {
         self.clips.want(clip, now_ms);
+    }
+
+    pub fn schedule_clips(&mut self, at: u32, pair: macca_sync::ClipPair) {
+        if self.respawn_ms.is_none_or(|since| at.wrapping_sub(since) as i32 >= 0) {
+            self.clips.schedule(at, pair);
+        }
+    }
+
+    pub(super) fn respawn(&mut self, since: u32) {
+        let clips = self.clips.after_respawn(since);
+        self.remove();
+        self.clips = clips;
+        self.respawn_ms = Some(since);
+        self.body_ms = 0;
+        self.phone.recreate();
+    }
+
+    pub fn present_clips(&mut self, shown: u64, now_ms: u64) {
+        self.clips.present(shown, now_ms);
+    }
+
+    #[cfg(test)]
+    pub(super) fn pending_actions(&self) -> (bool, bool) {
+        (self.phone.out(), self.clips.pending())
     }
 
     /// Un geste ponctuel de son joueur (`EntityMessage::Act`).
@@ -583,7 +656,7 @@ impl Puppet {
     pub fn strike(&mut self, target: Ref, key: u32, now_ms: u64) -> bool {
         let State::Ready(e) = self.state else { return false };
         let near = game::coords(e).zip(game::coords(target)).is_some_and(|(a, b)| driver::flat_distance(a, b) <= STRIKE_REACH_M);
-        if !self.orders || self.dead_since.is_some() || self.seat.is_some() || !near {
+        if !self.orders || self.death_state.is_some() || self.seat.is_some() || !near {
             tracing::info!(target: "macca_bridge", "marionnette : coup de mêlée laissé (ordres {}, proche {near})", self.orders);
             return false;
         }
@@ -633,13 +706,19 @@ impl Puppet {
     /// Son joueur commence à monter dans `vehicle` : elle y monte aussi, avec l'animation du jeu.
     pub fn board(&mut self, vehicle: Ref, seat: i8, now_ms: u64) {
         let State::Ready(e) = self.state else { return };
-        let near = game::coords(e).zip(game::coords(vehicle)).is_some_and(|(a, b)| driver::flat_distance(a, b) <= BOARD_REACH_M);
-        if !self.orders || self.dead_since.is_some() || self.seat.is_some() || !near {
+        let near = || game::coords(e).zip(game::coords(vehicle)).is_some_and(|(a, b)| driver::flat_distance(a, b) <= BOARD_REACH_M);
+        if !self.can_board(near, || game::vehicle_of(e).is_some()) {
             return;
         }
         game::enter_vehicle(e, vehicle, seat, BOARD_MS as i32);
-        self.boarding = Some((vehicle, now_ms));
+        self.boarding = Some((vehicle, seat, now_ms));
         tracing::info!(target: "macca_bridge", "marionnette : elle monte dans un véhicule (place {seat})");
+    }
+
+    fn can_board(&self, near: impl FnOnce() -> bool, still_inside: impl FnOnce() -> bool) -> bool {
+        // Une sortie et la demande suivante peuvent être lues ensemble. Ne pas
+        // donner une tâche de montée à une copie encore dans l'ancien véhicule.
+        self.orders && self.death_state.is_none() && self.seat.is_none() && near() && (!self.maybe_inside || !still_inside())
     }
 
     /// Elle prend ma place, par la tâche du jeu.
@@ -647,26 +726,45 @@ impl Puppet {
         self.boarding.is_some()
     }
 
+    /// Une sortie explicitement confirmée met fin à l'attente du siège, même
+    /// si le jeu a déjà commencé la montée. Vérifier ensuite l'occupation réelle.
+    pub(super) fn cancel_boarding(&mut self) {
+        // Clore la place dès la sortie fiable. À la fin du lot reçu, la même
+        // place peut déjà être redemandée. La sortie physique reste à vérifier.
+        self.sit(None);
+        if self.boards() {
+            self.finish_boarding(true);
+        }
+    }
+
     /// Vrai tant qu'elle monte : pas de marche, et pas de place imposée. Le véhicule qui part, son joueur qui s'éloigne ou
     /// BOARD_MS y mettent fin.
     fn boarding(&mut self, e: Ref, wanted: &Pose, now_ms: u64) -> bool {
-        let Some((vehicle, since)) = self.boarding else { return false };
+        let Some((vehicle, _, since)) = self.boarding else { return false };
         let gone = || match (game::coords(vehicle), game::velocity(vehicle)) {
             (Some(at), Some(v)) => driver::ground_speed(v) > BOARD_SPEED || (self.seat.is_none() && driver::flat_distance(at, wanted.position) > BOARD_REACH_M),
             _ => true,
         };
         // Assise avant que la place de son joueur soit dite : elle attend là, sinon elle redescendrait.
-        let there = game::vehicle_of(e) == Some(vehicle);
+        let inside = game::vehicle_of(e);
+        let there = inside == Some(vehicle);
         let wait = if there { self.seat.is_none() && now_ms < since + BOARD_MS + BOARD_GRACE_MS } else { now_ms < since + BOARD_MS };
         if wait && !gone() {
             return true;
         }
+        self.finish_boarding(inside.is_some());
+        false
+    }
+
+    fn finish_boarding(&mut self, there: bool) {
         self.boarding = None;
+        // La tâche du jeu peut avoir réussi avant que la place soit refusée.
+        // Passer par seated pour en descendre avant de redonner la marche.
+        self.maybe_inside |= there;
         if self.seat.is_none() {
             // Son joueur y a renoncé, ou sa place n'est pas encore dite : la marche reprend.
             self.driver.wake();
         }
-        false
     }
 
     /// Les pièces de vêtement de son joueur (`EntityMessage::Clothes`).
@@ -676,7 +774,13 @@ impl Puppet {
 
     /// Pas encore créée dans le jeu.
     pub fn waiting(&self) -> bool {
-        matches!(self.state, State::Loading)
+        matches!(self.state, State::Loading) && self.seat_missing.is_none()
+    }
+
+    /// Pas encore créée. Elle peut déjà avoir reçu le téléphone et des clips.
+    pub(super) fn resolve_model(&mut self, model: u32) {
+        debug_assert!(self.waiting());
+        self.model = model;
     }
 
     /// Son allure donnée à chaque image, ou les trois allures des tâches (les essais comparent).
@@ -726,12 +830,32 @@ impl Puppet {
         self
     }
 
+    /// La place est connue mais le véhicule n'a pas de copie. Ne pas créer
+    /// l'occupant à pied ni rejouer une descente pendant cette attente.
+    pub(super) fn wait_for_vehicle(&mut self, now_ms: u64) {
+        self.turn = false;
+        let since = *self.seat_missing.get_or_insert(now_ms);
+        if self.retire_unseated(now_ms.saturating_sub(since)) {
+            self.recreate_copy();
+            self.seat_missing = Some(since);
+        }
+    }
+
+    fn retire_unseated(&self, elapsed: u64) -> bool {
+        matches!(self.state, State::Creating(_)) || (matches!(self.state, State::Ready(_))
+            && (self.seat.is_none() || elapsed >= SEAT_GRACE_MS))
+    }
+
     /// Sa place dans un véhicule d'ici (`EntityMessage::Seat`) ; `None` : à pied.
     pub fn sit(&mut self, seat: Option<(Ref, i8)>) {
-        if seat.is_none() && self.seat.is_some() {
-            self.leaving_since = None;
+        if self.seat_missing.take().is_some() {
+            self.seat_check_ms = 0;
         }
-        if seat.map(|(_, s)| s) != self.seat.map(|(_, s)| s) || seat.is_some() != self.seat.is_some() {
+        if self.seat != seat {
+            (self.seat_due_ms, self.seat_check_ms, self.seat_tries, self.leaving_since, self.contested) = (0, 0, 0, None, false);
+            if let Some(place) = seat && self.boarding.is_some_and(|(v, s, _)| (v, s) != place) {
+                self.boarding = None;
+            }
             match seat {
                 Some((_, place)) => tracing::info!(target: "macca_bridge", "marionnette : assise dans un véhicule (place {place})"),
                 None => tracing::info!(target: "macca_bridge", "marionnette : elle descend de son véhicule"),
@@ -749,6 +873,11 @@ impl Puppet {
 
     /// Un passage : avance la création, puis applique l'ordre du pilote pour `wanted`.
     pub fn update(&mut self, wanted: &Pose, now_ms: u64) {
+        self.update_from(wanted, now_ms, wanted.time_ms);
+    }
+
+    /// `latest_ms` date la dernière pose reçue sur l'horloge de scène.
+    pub(super) fn update_from(&mut self, wanted: &Pose, now_ms: u64, latest_ms: u64) {
         match self.state {
             State::Loading => match models::status(self.model) {
                 models::Status::Nothing => models::ask(self.model),
@@ -789,7 +918,7 @@ impl Puppet {
                     self.exists_ms = now_ms;
                     if !game::exists(e) {
                         tracing::info!(target: "macca_bridge", "marionnette : plus là dans le jeu, recréée");
-                        self.remove();
+                        self.recreate_copy();
                         return;
                     }
                 }
@@ -799,6 +928,10 @@ impl Puppet {
                 let orders = self.object.is_some_and(body::takes_orders);
                 if orders != self.orders {
                     self.orders = orders;
+                    if !orders {
+                        self.clips.suspend();
+                        self.body_ms = 0;
+                    }
                     tracing::info!(target: "macca_bridge", "marionnette : {}", if orders { "reçoit de nouveau des ordres" } else { "simplifiée par le jeu (loin ?) : plus aucun ordre" });
                 }
                 if !orders {
@@ -827,7 +960,11 @@ impl Puppet {
                     return;
                 }
                 let boarding = self.boarding(e, wanted, now_ms);
-                if boarding || self.seated(e, wanted, now_ms) {
+                if boarding || self.seated(e, wanted, copied, now_ms) {
+                    // Le dernier essai peut venir de retirer l'ancienne copie.
+                    if self.entity() != Some(e) {
+                        return;
+                    }
                     // De son siège, son corps copié vise déjà : il ne manque que les coups.
                     if !boarding {
                         let aim = self.aim_target.unwrap_or_else(|| look::aim_point(wanted.position, wanted.heading));
@@ -843,13 +980,14 @@ impl Puppet {
                 if self.falling(e, current, wanted, now_ms) {
                     return;
                 }
-                self.phone.update(e, copied && self.phone.out() && self.props.phone(), now_ms);
+                let carried = copied && self.phone.out() && self.props.phone();
+                self.phone.update(e, copied, carried, now_ms);
                 drop(part);
                 let part = super::cost::section("· · e rail");
                 self.ride(e, current, wanted, now_ms);
                 drop(part);
                 let part = super::cost::section("· · f clips, mêlée");
-                self.clips.update(e, now_ms);
+                self.clips.update(e, copied, now_ms);
                 if self.clips.holds_body() {
                     // Une marche redonnée couperait le clip ; son rail la tient à sa place.
                     self.driver.forget_task();
@@ -861,6 +999,13 @@ impl Puppet {
                 }
                 drop(part);
                 let _part = super::cost::section("· · g marche");
+                let foot;
+                let wanted = if self.busy.is_none() && self.climb_at.is_none() {
+                    foot = self.driver.foot_target(current, wanted, latest_ms);
+                    &foot
+                } else {
+                    wanted
+                };
                 let on_ground;
                 let wanted = if self.on_ground {
                     on_ground = Pose { position: [wanted.position[0], wanted.position[1], current[2]], ..*wanted };
@@ -1151,55 +1296,80 @@ impl Puppet {
         self.contested = taken.is_some() && taken == self.seat;
     }
 
-    fn seated(&mut self, e: Ref, wanted: &Pose, now_ms: u64) -> bool {
+    fn seated(&mut self, e: Ref, wanted: &Pose, copied: bool, now_ms: u64) -> bool {
         // À pied et sortie de rien : la question ne se pose pas.
         if self.seat.is_none() && !self.maybe_inside {
             return false;
         }
-        let inside = game::vehicle_of(e);
+        match self.seat_action(game::vehicle_of(e), || game::seat(e), copied, now_ms) {
+            SeatAction::Walk => return false,
+            SeatAction::Wait => {}
+            SeatAction::Sit(vehicle, seat) => game::into_vehicle(e, vehicle, seat),
+            SeatAction::Leave => game::leave_vehicle(e),
+            SeatAction::Place => {
+                game::place(e, wanted.position, wanted.heading);
+                return false;
+            }
+            SeatAction::Recreate => {
+                tracing::info!(target: "macca_bridge", "marionnette : pas assise après {SEAT_TRIES} essais, recréée");
+                let seat = self.seat;
+                self.recreate_copy();
+                self.seat = seat;
+            }
+        }
+        true
+    }
+
+    fn seat_action(&mut self, inside: Option<Ref>, read_seat: impl FnOnce() -> Option<i32>, copied: bool, now_ms: u64) -> SeatAction {
         self.maybe_inside = inside.is_some() || self.seat.is_some();
         if let Some((vehicle, seat)) = self.seat {
-            if inside == Some(vehicle) {
-                self.seat_tries = 0;
-            } else if self.contested {
+            if self.contested {
                 // Je l'en ai sortie : remise aussitôt, elle me reprenait le volant sans fin.
-                self.seated_ms = now_ms;
-            } else if now_ms >= self.seated_ms + SEAT_RETRY_MS {
-                // Une fois sur trois au banc, le jeu ne l'asseyait jamais : sa copie roulait sans conducteur.
-                if self.seat_tries >= SEAT_TRIES {
-                    tracing::info!(target: "macca_bridge", "marionnette : pas assise après {SEAT_TRIES} essais, recréée");
-                    let seat = self.seat;
-                    self.remove();
-                    self.seat = seat;
-                    return true;
-                }
-                game::into_vehicle(e, vehicle, seat);
-                (self.seated_ms, self.seat_tries) = (now_ms, self.seat_tries + 1);
+                self.seat_due_ms = now_ms + SEAT_RETRY_MS;
+                return SeatAction::Wait;
             }
-            return true;
+            if now_ms < self.seat_due_ms {
+                return SeatAction::Wait;
+            }
+            // Même véhicule, autre place après transfert. Une place illisible
+            // ou la demande « n'importe laquelle » ne prouvent aucun désaccord.
+            if inside == Some(vehicle) {
+                if now_ms < self.seat_check_ms {
+                    return SeatAction::Wait;
+                }
+                self.seat_check_ms = now_ms + SEAT_RETRY_MS;
+                if seat < -1 || !read_seat().is_some_and(|s| (-1..=15).contains(&s) && s != i32::from(seat)) {
+                    self.seat_tries = 0;
+                    return SeatAction::Wait;
+                }
+            }
+            if self.seat_tries >= SEAT_TRIES {
+                return SeatAction::Recreate;
+            }
+            self.seat_due_ms = now_ms + SEAT_RETRY_MS;
+            self.seat_tries += 1;
+            return SeatAction::Sit(vehicle, seat);
         }
         if inside.is_none() {
             self.leaving_since = None;
-            return false;
+            self.driver.forget_task();
+            return SeatAction::Walk;
         }
         // Son corps copié est déjà descendu : la tâche du jeu rejouait toute la sortie, en retard, et laissait la portière ouverte.
-        if self.leaving_since.is_none() && self.body.as_ref().is_some_and(Body::shown) {
-            game::place(e, wanted.position, wanted.heading);
+        if (self.leaving_since.is_none() && copied)
+            || self.leaving_since.is_some_and(|since| now_ms.saturating_sub(since) >= LEAVE_MS)
+        {
             self.maybe_inside = false;
-            self.driver.forget_task();
-            return false;
-        }
-        let since = *self.leaving_since.get_or_insert_with(|| {
-            game::leave_vehicle(e);
-            now_ms
-        });
-        if now_ms.saturating_sub(since) >= LEAVE_MS {
-            game::place(e, wanted.position, wanted.heading);
             self.leaving_since = None;
             self.driver.forget_task();
-            return false;
+            return SeatAction::Place;
         }
-        true
+        if self.leaving_since.is_none() {
+            self.leaving_since = Some(now_ms);
+            SeatAction::Leave
+        } else {
+            SeatAction::Wait
+        }
     }
 
     /// Bloquée : elle n'a pas bougé de STUCK_M depuis STUCK_MS, sa pose à plus de STUCK_GAP_M, aucun geste en cours.
@@ -1273,8 +1443,12 @@ impl Puppet {
 
     /// Le personnage retiré du jeu ; la marionnette repart de zéro au passage suivant.
     /// L'objet de ce modèle qu'elle tient ; l'a-t-elle en main ?
-    pub fn give(&mut self, model: u64) -> Option<Ref> {
-        self.props.give(model)
+    pub fn give(&mut self, release: super::loose::Release) -> Option<Ref> {
+        self.props.give(release)
+    }
+
+    pub(super) fn restore_held(&mut self, release: super::loose::Release, object: Ref, now_ms: u64) -> bool {
+        self.props.restore(release, object, now_ms)
     }
 
     pub fn holds(&self, model: u64) -> bool {
@@ -1288,6 +1462,15 @@ impl Puppet {
             self.state = State::Failed;
         }
         self.remove();
+    }
+
+    fn recreate_copy(&mut self) {
+        let mut clips = std::mem::take(&mut self.clips);
+        self.remove();
+        clips.recreate();
+        self.clips = clips;
+        self.body_ms = 0;
+        self.phone.recreate();
     }
 
     pub fn remove(&mut self) {
@@ -1308,18 +1491,233 @@ impl Puppet {
         self.hurt.reset();
         self.aiming = false;
         (self.flags, self.busy, self.posture_check_ms, self.rising_since, self.climb_at, self.moved) = (0, None, 0, None, None, None);
-        (self.seat, self.seated_ms, self.seat_tries, self.leaving_since, self.dead_since) = (None, 0, 0, None, None);
+        (self.seat, self.seat_due_ms, self.seat_tries, self.leaving_since, self.death_state) = (None, 0, 0, None, None);
+        self.seat_check_ms = 0;
+        (self.seat_missing, self.contested, self.aboard, self.moored) = (None, false, None, None);
         self.boarding = None;
         (self.object, self.orders, self.aimed, self.exists_ms) = (None, true, None, 0);
         (self.rate, self.maybe_inside) = (1.0, false);
         (self.grip, self.grip_ms, self.goal, self.ordered, self.rail, self.body) = (None, 0, None, None, None, None);
-        (self.gaze, self.clips) = (Gaze::default(), Clips::default());
+        self.gaze = Gaze::default();
+        self.clips.clear();
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn occupant_transfer_gets_a_fresh_retry_budget_even_at_the_same_seat_number() {
+        let mut p = Puppet::new(1);
+        p.sit(Some(([1, 1], -1)));
+        p.seat_tries = SEAT_TRIES;
+        p.seat_due_ms = 5500;
+        p.sit(Some(([1, 1], -1)));
+        assert_eq!(p.seat_tries, SEAT_TRIES, "un rappel ne doit pas effacer les essais");
+        p.sit(Some(([1, 2], -1)));
+        assert_eq!((p.seat_tries, p.seat_due_ms), (0, 0));
+    }
+
+    #[test]
+    fn occupant_grouped_exit_then_same_seat_starts_a_new_attempt() {
+        let v = [7, 3];
+        for seat in [-1, 0, 2] {
+            for exit in [true, false] {
+                let mut p = Puppet::new(1);
+                p.sit(Some((v, seat)));
+                for t in [100, 1100, 2100] {
+                    assert_eq!(p.seat_action(None, || unreachable!(), false, t), SeatAction::Sit(v, seat));
+                }
+                // Après une coupure les deux Seat sont lus avant la mise à jour du personnage.
+                if exit {
+                    p.cancel_boarding();
+                }
+                p.sit(Some((v, seat)));
+                let action = p.seat_action(None, || unreachable!(), false, 3100);
+                if exit {
+                    assert_eq!(action, SeatAction::Sit(v, seat));
+                    assert_eq!(p.seat_tries, 1);
+                } else {
+                    assert_eq!(action, SeatAction::Recreate, "un rappel ne donne pas d'essai supplémentaire");
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn occupant_grouped_exit_clears_only_the_previous_contest_delay() {
+        let (v, seat) = ([7, 3], 0);
+        let mut p = Puppet::new(1);
+        p.sit(Some((v, seat)));
+        p.contest(Some((v, seat)));
+        assert_eq!(p.seat_action(None, || unreachable!(), false, 100), SeatAction::Wait);
+        p.cancel_boarding();
+        p.sit(Some((v, seat)));
+        p.contest(None);
+        assert_eq!(p.seat_action(None, || unreachable!(), false, 200), SeatAction::Sit(v, seat));
+        p.cancel_boarding();
+        p.sit(Some((v, seat)));
+        p.contest(Some((v, seat)));
+        assert_eq!(p.seat_action(None, || unreachable!(), false, 300), SeatAction::Wait);
+        assert_eq!(p.seat_tries, 0);
+    }
+
+    #[test]
+    fn occupant_grouped_exit_reopens_the_door_and_keeps_the_physical_exit_check() {
+        let v = [7, 3];
+        let mut p = Puppet::new(1);
+        assert!(p.can_board(|| true, || unreachable!()));
+        p.sit(Some((v, 0)));
+        assert_eq!(p.seat_action(Some(v), || Some(0), false, 100), SeatAction::Wait);
+        assert!(!p.can_board(|| unreachable!(), || unreachable!()));
+        p.cancel_boarding();
+        assert!(!p.can_board(|| true, || true), "la copie est encore dans la voiture");
+        assert!(p.can_board(|| true, || false), "la copie est sortie avant la nouvelle demande");
+        assert!(!p.can_board(|| false, || unreachable!()));
+        assert!(p.maybe_inside);
+        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 200), SeatAction::Leave);
+        p.cancel_boarding();
+        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 300), SeatAction::Wait);
+        assert_eq!(p.seat_action(None, || unreachable!(), false, 400), SeatAction::Walk);
+        assert!(p.can_board(|| true, || unreachable!()));
+    }
+
+    #[test]
+    fn occupant_unconfirmed_boarding_still_checks_that_the_character_gets_out() {
+        let mut p = Puppet::new(1);
+        let v = [7, 9];
+        p.boarding = Some((v, 0, 100));
+        p.finish_boarding(true);
+        assert!(p.maybe_inside);
+        assert!(!p.boards());
+        let start = 100 + BOARD_MS + BOARD_GRACE_MS;
+        let exit = |p: &mut Puppet, t| p.seat_action(Some(v), || unreachable!(), false, start + t);
+        assert_eq!(exit(&mut p, 0), SeatAction::Leave);
+        assert_eq!(exit(&mut p, LEAVE_MS - 1), SeatAction::Wait);
+        assert_eq!(exit(&mut p, LEAVE_MS), SeatAction::Place);
+        assert!(!p.maybe_inside);
+        assert!(p.leaving_since.is_none());
+    }
+
+    #[test]
+    fn occupant_confirmed_exit_ends_boarding_without_waiting_for_the_timeout() {
+        let mut p = Puppet::new(1);
+        p.boarding = Some(([2, 2], 1, 100));
+        p.cancel_boarding();
+        assert!(!p.boards());
+        assert!(p.maybe_inside);
+        assert_eq!(p.seat_action(None, || unreachable!(), false, 110), SeatAction::Walk);
+        assert!(!p.maybe_inside);
+        p.cancel_boarding();
+        assert!(!p.maybe_inside);
+    }
+
+    #[test]
+    fn occupant_local_recreation_forgets_the_old_attachment() {
+        let mut p = Puppet::new(1);
+        p.stand_on(Some([1, 1]));
+        p.moored = Some(([1, 1], [0.0; 3], 0.0));
+        assert!(!p.needs_attachment([1, 1], [0.0; 3], std::f32::consts::TAU));
+        assert!(p.needs_attachment([1, 2], [0.0; 3], 0.0));
+        p.recreate_copy();
+        assert!(p.moored.is_none());
+        assert!(p.needs_attachment([1, 1], [0.0; 3], 0.0));
+    }
+
+    #[test]
+    fn occupant_switches_from_passenger_to_driver_and_respects_a_contested_seat() {
+        let v = [77, 3];
+        let mut p = Puppet::new(1);
+        p.sit(Some((v, 0)));
+        assert_eq!(p.seat_action(Some(v), || Some(0), false, 100), SeatAction::Wait);
+        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 120), SeatAction::Wait);
+        p.sit(Some((v, -1)));
+        p.contest(Some((v, -1)));
+        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 140), SeatAction::Wait);
+        p.contest(None);
+        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 1139), SeatAction::Wait);
+        assert_eq!(p.seat_action(Some(v), || Some(0), false, 1140), SeatAction::Sit(v, -1));
+        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 1200), SeatAction::Wait);
+        assert_eq!(p.seat_action(Some(v), || Some(-1), false, 2140), SeatAction::Wait);
+        assert_eq!(p.seat_tries, 0);
+        // Éjectée juste après la confirmation. Ne pas attendre la prochaine relecture du numéro.
+        assert_eq!(p.seat_action(None, || unreachable!(), false, 2150), SeatAction::Sit(v, -1));
+    }
+
+    #[test]
+    fn occupant_unreadable_seat_is_not_a_disagreement_and_attempts_are_bounded() {
+        let v = [7, 8];
+        let mut p = Puppet::new(1);
+        p.sit(Some((v, 1)));
+        for (t, seat) in [(0, None), (1000, Some(-3)), (2000, Some(-2)), (3000, Some(20))] {
+            assert_eq!(p.seat_action(Some(v), || seat, false, t), SeatAction::Wait);
+        }
+        for t in [4000, 5000, 6000] {
+            assert_eq!(p.seat_action(Some(v), || Some(-1), false, t), SeatAction::Sit(v, 1));
+            assert_eq!(p.seat_action(Some(v), || unreachable!(), false, t + 500), SeatAction::Wait);
+        }
+        assert_eq!(p.seat_action(Some(v), || Some(-1), false, 7000), SeatAction::Recreate);
+    }
+
+    #[test]
+    fn occupant_exit_is_not_replayed_after_reentry_or_when_the_body_is_copied() {
+        let mut p = Puppet::new(1);
+        let v = [1, 4];
+        p.sit(Some((v, 0)));
+        assert_eq!(p.seat_action(Some(v), || Some(0), false, 100), SeatAction::Wait);
+        p.sit(None);
+        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 200), SeatAction::Leave);
+        p.sit(Some((v, 1)));
+        assert_eq!(p.seat_action(Some(v), || Some(1), false, 300), SeatAction::Wait);
+        assert!(p.leaving_since.is_none());
+        p.sit(None);
+        assert_eq!(p.seat_action(Some(v), || unreachable!(), true, 400), SeatAction::Place);
+        assert!(!p.maybe_inside);
+    }
+
+    #[test]
+    fn occupant_hidden_car_waits_briefly_only_for_an_existing_rider() {
+        let mut p = Puppet::new(1);
+        assert!(!p.retire_unseated(0));
+        p.state = State::Creating(44);
+        assert!(p.retire_unseated(0));
+        p.state = State::Ready([5, 9]);
+        assert!(p.retire_unseated(0));
+        p.boarding = Some(([1, 2], -1, 50));
+        p.sit(Some(([1, 3], 0)));
+        assert!(!p.boards());
+        assert!(!p.retire_unseated(SEAT_GRACE_MS - 1));
+        assert!(p.retire_unseated(SEAT_GRACE_MS));
+        p.wait_for_vehicle(800);
+        assert_eq!(p.seat_missing, Some(800));
+        p.sit(Some(([1, 3], 0)));
+        assert!(p.seat_missing.is_none());
+        assert_eq!(p.entity(), Some([5, 9]));
+    }
+
+    #[test]
+    fn body_range_local_recreation_keeps_queued_actions_of_the_same_life() {
+        let mut p = Puppet::new(1);
+        let main = macca_sync::Clip { dict: 1, clip: 2, rate: 1.0, ..macca_sync::Clip::NONE };
+        p.act(macca_sync::acts::phone(Some(9)));
+        p.schedule_clips(1100, macca_sync::ClipPair::single(main));
+        p.body_ms = 2000;
+        p.recreate_copy();
+        assert_eq!(p.pending_actions(), (true, true));
+        assert_eq!(p.body_ms, 0);
+        p.respawn(1200);
+        assert!(!p.pending_actions().1, "la photographie appartient à l'ancienne vie");
+    }
+
+    #[test]
+    fn only_local_death_can_delay_a_live_respawn() {
+        let local = Death::Local(500);
+        assert!(local.awaiting_confirmation(501));
+        assert!(local.awaiting_confirmation(500 + DEATH_WAIT_MS - 1));
+        assert!(!local.awaiting_confirmation(500 + DEATH_WAIT_MS));
+        assert!(!Death::Confirmed.awaiting_confirmation(501));
+    }
 
     #[test]
     fn the_angle_between_two_aimed_points() {

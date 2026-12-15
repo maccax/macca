@@ -13,6 +13,8 @@ use macca_sync::{EntityMessage, FastLane};
 use crate::launch::{convar, count};
 use crate::robot::{ROBOT_PLAYER, Robot, RobotSettings};
 
+mod diffusion;
+
 pub const CONVAR_ENTER: &str = "sync_zoneEnterMeters";
 pub const CONVAR_EXIT: &str = "sync_zoneExitMeters";
 pub const CONVAR_PEDS: &str = "sync_maxVisiblePeds";
@@ -123,6 +125,43 @@ impl EntitySync for Bridge {
         self.0.resume(player);
     }
 
+    fn set_instance(&self, player: u32, instance: u32) {
+        self.0.set_instance(player, instance);
+    }
+
+    fn player_sample(&self, player: u32) -> Option<macca_resources::sync::PlayerSample> {
+        let s = self.0.player_sample(player)?;
+        Some(macca_resources::sync::PlayerSample {
+            position: s.position,
+            time_us: s.time_us,
+            epoch: s.epoch,
+            sequence: s.sequence,
+            instance: s.instance,
+            alive: s.alive,
+        })
+    }
+
+    fn driver_sample(&self, player: u32) -> Option<macca_resources::sync::DriverSample> {
+        let s = self.0.driver_sample(player)?;
+        Some(macca_resources::sync::DriverSample {
+            vehicle: ids::script_id(s.vehicle),
+            position: s.position,
+            time_us: s.time_us,
+            epoch: s.epoch,
+            sequence: s.sequence,
+            instance: s.instance,
+        })
+    }
+
+    fn positions(&self, previous: Option<u64>, visit: &mut dyn FnMut(u32, Option<macca_resources::world::Position>)) -> Option<u64> {
+        if !self.0.awake() {
+            return None;
+        }
+        Some(self.0.player_positions(previous, |player, pose| {
+            visit(player, pose.map(|(instance, xyz)| macca_resources::world::Position { instance, xyz: xyz.map(f64::from) }));
+        }))
+    }
+
     fn messages(&self) -> Vec<(u32, Arc<[u8]>)> {
         let mut all = self.0.messages();
         if let Some((robots, time)) = &self.1 {
@@ -137,7 +176,7 @@ impl EntitySync for Bridge {
             });
             robots.iter_mut().for_each(|r| r.beat(&self.0, time()));
         }
-        all.into_iter().map(|(j, m)| (j, Arc::from(m.to_bytes()))).collect()
+        diffusion::encode(all)
     }
 
     fn ped(&self, player: u32) -> Option<i64> {
@@ -148,6 +187,7 @@ impl EntitySync for Bridge {
         match EntityMessage::from_bytes(payload) {
             Ok(EntityMessage::PedModel { model }) => self.0.set_ped_model(player, model),
             Ok(EntityMessage::Drive { vehicle, model, seat, pose }) => self.0.drive(player, vehicle, model, seat, pose),
+            Ok(EntityMessage::DriveNew { token, model, pose }) => self.0.drive_new(player, token, model, pose),
             Ok(EntityMessage::Look { ped, outfit, weapon }) if ped.is_none() => self.0.look(player, outfit, weapon),
             Ok(EntityMessage::Look { ped, outfit, weapon }) => self.0.population_state(player, Command::NpcLook { ped, outfit, weapon }),
             Ok(EntityMessage::Seat { ped, vehicle, seat }) => self.0.population_state(player, Command::NpcSeat { ped, vehicle, seat }),
@@ -163,11 +203,15 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::Door { door, time_ms, ratio, .. }) => self.0.door(player, door, time_ms, ratio),
             Ok(EntityMessage::Hands { hands, .. }) => self.0.hands(player, hands),
             Ok(EntityMessage::Held { held, .. }) => self.0.held(player, held),
+            Ok(EntityMessage::HeldAt { held, epoch, time_ms, .. }) => self.0.held_at(player, held, epoch, time_ms),
             Ok(EntityMessage::Weapon { bone, build, .. }) => self.0.weapon(player, bone, build),
             Ok(EntityMessage::Clothes { pieces, .. }) => self.0.clothes(player, pieces),
             Ok(EntityMessage::Hit { ped, damage, weapon, .. }) => self.0.hit(player, ped, damage, weapon),
+            Ok(EntityMessage::HitAt { ped, damage, weapon, stamp, .. }) => self.0.hit_at(player, ped, damage, weapon, Some(stamp)),
             Ok(EntityMessage::Clip { clip, .. }) => self.0.clip(player, clip),
+            Ok(EntityMessage::Clips { time_ms, clips, .. }) => self.0.clips(player, time_ms, clips),
             Ok(EntityMessage::Act { act, .. }) => self.0.act(player, act),
+            Ok(EntityMessage::PhoneAt { act, epoch, time_ms, .. }) => self.0.phone_at(player, act, epoch, time_ms),
             Ok(EntityMessage::Aim { point, .. }) => self.0.aim(player, point),
             Ok(EntityMessage::Board { vehicle, seat, .. }) => self.0.board(player, vehicle, seat),
             Ok(EntityMessage::VehicleLook { vehicle, look }) => self.0.vehicle_look(player, vehicle, look),

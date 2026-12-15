@@ -14,6 +14,7 @@ enum SlotState {
     Free,
     Occupied {
         netid: NetId,
+        kind: u8,
         /// Celui du `Create`, puis du dernier `Ownership`.
         min_epoch: u32,
         /// (mandat, séquence) de la dernière pose écrite.
@@ -65,7 +66,21 @@ pub(crate) struct Poses {
     next_population: usize,
     /// La plus haute version de lot que le serveur lit (ses propres lots le disent).
     server_reads: u8,
+    /// Dernière prise rabattue avant le premier lot. Seule la déclaration
+    /// d'origine fait foi pour son heure et son mandat.
+    first_grip: Option<Arc<[u8]>>,
+    pending_tick: Option<u32>,
+    /// Un seul départ sans numéro sur la voie fiable avant négociation ou avec un ancien serveur.
+    legacy_drive: Option<u32>,
+    legacy_done: Option<u32>,
+    // Une confirmation de place sur une voiture connue ne répond pas à une création.
+    explicit_driver: Option<NetId>,
+    /// Seul le changement de mandat de mon personnage marque une transition d'instance.
+    local_ped: Option<(NetId, u32)>,
+    body_since: Option<u32>,
     pub counters: PoseCounters,
+    #[cfg(debug_assertions)]
+    pub(crate) trace_player: u32,
 }
 
 impl Poses {
@@ -79,7 +94,16 @@ impl Poses {
             sent: [None; LOCAL_SLOTS],
             next_population: 0,
             server_reads: 0,
+            first_grip: None,
+            pending_tick: None,
+            legacy_drive: None,
+            legacy_done: None,
+            explicit_driver: None,
+            local_ped: None,
+            body_since: None,
             counters: PoseCounters::default(),
+            #[cfg(debug_assertions)]
+            trace_player: 0,
         }
     }
 
@@ -89,15 +113,26 @@ impl Poses {
     }
 
     /// Avant qu'il passe au jeu : un `Create` y prend sa case. Un message illisible passe tel quel, le jeu le refusera.
-    pub(crate) fn message(&mut self, payload: &Arc<[u8]>) -> Arc<[u8]> {
+    /// La confirmation d'un stationnement s'arrête dans la table des poses.
+    pub(crate) fn message(&mut self, payload: &Arc<[u8]>) -> Option<Arc<[u8]>> {
         let m = match EntityMessage::from_bytes(payload) {
             Ok(m) => m,
             Err(_) => {
                 self.counters.unreadable_messages += 1;
-                return payload.clone();
+                return Some(payload.clone());
             }
         };
-        match m {
+        Some(match m {
+            EntityMessage::Parked { vehicle, epoch, tick, flags, position, rotation } => {
+                if let Some(&slot) = self.by_netid.get(&vehicle) {
+                    let header = macca_sync::Header { netid: vehicle, epoch, tick, ..Default::default() };
+                    let pose = macca_sync::VehiclePose { header, flags, position, rotation, ..Default::default() };
+                    self.apply(slot, &Pose::Vehicle(pose));
+                } else {
+                    self.counters.poses_without_slot += 1;
+                }
+                return None;
+            }
             EntityMessage::Create { netid, epoch, kind, model, owner, instance, pose, .. } => {
                 let slot = self.create(netid, epoch, &pose);
                 EntityMessage::Create { netid, epoch, kind, model, owner, instance, slot, pose }.to_bytes().into()
@@ -111,7 +146,14 @@ impl Poses {
                 }
                 payload.clone()
             }
-            EntityMessage::Ownership { netid, epoch, .. } => {
+            EntityMessage::Ownership { netid, epoch, owner, effective_tick } => {
+                if let Some((id, old)) = self.local_ped
+                    && netid == id && owner != 0 && epoch != 0 && (epoch.wrapping_sub(old) as i32) > 0
+                {
+                    self.local_ped = Some((netid, epoch));
+                    self.first_grip = None;
+                    self.body_since = Some(effective_tick);
+                }
                 if let Some(&slot) = self.by_netid.get(&netid)
                     && let SlotState::Occupied { min_epoch, .. } = &mut self.slots[usize::from(slot)]
                 {
@@ -119,14 +161,37 @@ impl Poses {
                 }
                 payload.clone()
             }
-            EntityMessage::Welcome { .. }
-            | EntityMessage::Seat { .. }
+            EntityMessage::Welcome { netid, epoch } => {
+                self.first_grip = None;
+                if self.local_ped.is_some_and(|(id, _)| id != netid) {
+                    self.body_since = None;
+                    self.legacy_drive = None;
+                    self.legacy_done = None;
+                    self.explicit_driver = None;
+                }
+                self.local_ped = Some((netid, epoch));
+                payload.clone()
+            }
+            EntityMessage::Driving { vehicle, .. } if self.explicit_driver == Some(vehicle) => {
+                self.explicit_driver = None;
+                payload.clone()
+            }
+            EntityMessage::Driving { vehicle, epoch } if !self.by_netid.contains_key(&vehicle)
+                && let Some(token) = self.legacy_drive.take() =>
+            {
+                self.legacy_done = Some(token);
+                EntityMessage::DrivingNew { vehicle, epoch, token }.to_bytes().into()
+            }
+            EntityMessage::Seat { .. }
             | EntityMessage::PedModel { .. }
             | EntityMessage::Drive { .. }
+            | EntityMessage::DriveNew { .. }
+            | EntityMessage::DrivingNew { .. }
             | EntityMessage::Driving { .. }
             | EntityMessage::Look { .. }
             | EntityMessage::Clothes { .. }
             | EntityMessage::Held { .. }
+            | EntityMessage::HeldAt { .. }
             | EntityMessage::Weapon { .. }
             | EntityMessage::Hands { .. }
             | EntityMessage::Door { .. }
@@ -139,8 +204,11 @@ impl Poses {
             | EntityMessage::Loose { .. }
             | EntityMessage::Dropped { .. }
             | EntityMessage::Hit { .. }
+            | EntityMessage::HitAt { .. }
             | EntityMessage::Act { .. }
+            | EntityMessage::PhoneAt { .. }
             | EntityMessage::Clip { .. }
+            | EntityMessage::Clips { .. }
             | EntityMessage::Body { .. }
             | EntityMessage::Spawn { .. }
             | EntityMessage::Spawned { .. }
@@ -151,7 +219,7 @@ impl Poses {
             | EntityMessage::VehicleWear { .. }
             | EntityMessage::VehicleHit { .. }
             | EntityMessage::Aim { .. } => payload.clone(),
-        }
+        })
     }
 
     /// Une entité qui revient après une reprise garde sa case et repart de zéro ; sa première pose y est écrite.
@@ -173,7 +241,7 @@ impl Poses {
         if let Some(i) = Poses::index(slot) {
             let _ = self.table.occupy(i, netid);
         }
-        self.slots[usize::from(slot)] = SlotState::Occupied { netid, min_epoch: epoch, latest: None, capture: None };
+        self.slots[usize::from(slot)] = SlotState::Occupied { netid, kind: pose.kind(), min_epoch: epoch, latest: None, capture: None };
         self.apply(slot, pose);
         slot
     }
@@ -181,21 +249,23 @@ impl Poses {
     /// Écrit une pose dans sa case, si elle est plus récente que la dernière écrite.
     fn apply(&mut self, slot: u16, pose: &Pose) {
         let e = *pose.header();
-        let SlotState::Occupied { netid, min_epoch, latest, capture } = &mut self.slots[usize::from(slot)] else {
+        let SlotState::Occupied { netid, kind, min_epoch, latest, capture } = &mut self.slots[usize::from(slot)] else {
             self.counters.poses_without_slot += 1;
             return;
         };
-        if e.netid != *netid {
+        if e.netid != *netid || pose.kind() != *kind {
             self.counters.poses_without_slot += 1;
             return;
         }
-        let stale = e.epoch < *min_epoch
+        let stale = e.epoch == 0 || e.epoch < *min_epoch
             || latest.is_some_and(|(m, s)| e.epoch < m || (e.epoch == m && e.sequence <= s));
         if stale {
             self.counters.stale_poses += 1;
             return;
         }
         if Poses::index(slot).is_some_and(|i| self.table.put(i, pose).is_ok()) {
+            #[cfg(debug_assertions)]
+            macca_network::convoy::published(self.trace_player, pose);
             *latest = Some((e.epoch, e.sequence));
             *capture = Some((e.tick, e.offset_us));
             self.counters.poses_written += 1;
@@ -205,7 +275,7 @@ impl Poses {
     /// Une pose compacte, remise en pose complète : écrite si elle est capturée après la dernière écrite, avec la
     /// séquence qui suit la dernière (le jeu ne lit que des séquences qui montent).
     fn apply_compact(&mut self, slot: u16, c: &CompactPed, batch_tick: u32) {
-        let SlotState::Occupied { netid, min_epoch, latest, capture } = &mut self.slots[usize::from(slot)] else {
+        let SlotState::Occupied { netid, kind: macca_sync::KIND_PED, min_epoch, latest, capture } = &mut self.slots[usize::from(slot)] else {
             self.counters.poses_without_slot += 1;
             return;
         };
@@ -221,7 +291,7 @@ impl Poses {
             let d = e.tick.wrapping_sub(t) as i32;
             d < 0 || (d == 0 && e.offset_us <= o)
         });
-        if e.epoch < *min_epoch || latest.is_some_and(|(m, _)| e.epoch < m) || (same_epoch && not_after) {
+        if e.epoch == 0 || e.epoch < known || (same_epoch && not_after) {
             self.counters.stale_poses += 1;
             return;
         }
@@ -237,35 +307,115 @@ impl Poses {
         }
     }
 
-    /// Du jeu : la pose de mon corps prend la voie rapide tout de suite (un battement d'attente de plus se verrait), vers un serveur
-    /// qui lit ces lots. Faux : un autre message, à envoyer tel quel.
-    pub(crate) fn send_body(&mut self, payload: &[u8], send: impl FnOnce(&[u8]) -> bool) -> bool {
-        let Ok(EntityMessage::Body { ped, body }) = EntityMessage::from_bytes(payload) else { return false };
-        if self.server_reads >= VERSION_BODY {
-            let mut batch = Vec::new();
-            write_bodies(0, [(ped, &body)].into_iter(), BATCH_MAX, &mut batch);
-            self.counters.batches_sent += u64::from(send(&batch));
+    /// Ne retenir une demande qu'après acceptation dans la file fiable.
+    pub(crate) fn forward(&mut self, payload: Arc<[u8]>, fast: impl FnOnce(&[u8]) -> bool, queue: impl FnOnce(Arc<[u8]>) -> bool) {
+        let previous = (self.legacy_drive, self.explicit_driver);
+        if let Some(message) = self.outgoing(payload, fast) && !queue(message) {
+            (self.legacy_drive, self.explicit_driver) = previous;
         }
-        true
     }
 
-    /// Les corps d'un lot, à donner au jeu ; les poses d'un autre vont dans leurs cases.
+    /// Du jeu vers le serveur. Le corps emprunte la voie rapide, le reste la voie fiable.
+    /// Avant la première annonce de capacités, un seul clip suffit à un ancien serveur.
+    fn outgoing(&mut self, payload: Arc<[u8]>, send: impl FnOnce(&[u8]) -> bool) -> Option<Arc<[u8]>> {
+        match EntityMessage::from_bytes(&payload) {
+            Ok(EntityMessage::Body { ped, body }) => {
+                if self.server_reads >= VERSION_BODY {
+                    let mut batch = Vec::new();
+                    write_bodies(0, [(ped, &body)].into_iter(), BATCH_MAX, &mut batch);
+                    self.counters.batches_sent += u64::from(send(&batch));
+                }
+                None
+            }
+            Ok(EntityMessage::Clips { ped, clips, .. }) if self.server_reads < macca_sync::READS_CLIPS => {
+                Some(EntityMessage::Clip { ped, clip: clips.first() }.to_bytes().into())
+            }
+            Ok(EntityMessage::Held { .. }) => {
+                self.first_grip = None;
+                Some(payload)
+            }
+            Ok(EntityMessage::HeldAt { ped, held, epoch, time_ms }) => {
+                let translated = held.for_reader(self.server_reads);
+                self.first_grip = (self.counters.batches_received == 0 && translated != held).then(|| payload.clone());
+                if self.server_reads >= macca_sync::READS_CARRY_AT && translated == held { return Some(payload); }
+                let held = translated;
+                let message = if self.server_reads < macca_sync::READS_CARRY_AT {
+                    EntityMessage::Held { ped, held }
+                } else {
+                    EntityMessage::HeldAt { ped, held, epoch, time_ms }
+                };
+                Some(message.to_bytes().into())
+            }
+            Ok(EntityMessage::PhoneAt { ped, act, .. }) if self.server_reads < macca_sync::READS_CARRY_AT => {
+                Some(EntityMessage::Act { ped, act }.to_bytes().into())
+            }
+            Ok(EntityMessage::HitAt { ped, from, damage, weapon, .. }) if self.server_reads < macca_sync::READS_HIT_AT => {
+                Some(EntityMessage::Hit { ped, from, damage, weapon }.to_bytes().into())
+            }
+            Ok(EntityMessage::Drive { vehicle, seat: -1, .. }) if !vehicle.is_none() => {
+                self.explicit_driver = Some(vehicle);
+                Some(payload)
+            }
+            Ok(EntityMessage::DriveNew { token, model, pose }) => {
+                // Ne pas rejouer comme une nouvelle création une relance déjà partie au format ancien.
+                if self.legacy_drive == Some(token) || self.legacy_done == Some(token) {
+                    return None;
+                }
+                if self.server_reads >= macca_sync::READS_DRIVE {
+                    return Some(payload);
+                }
+                // Même après un long délai, le prochain Driving sans numéro reste celui de la première demande.
+                if self.legacy_drive.is_some() { return None; }
+                self.legacy_drive = Some(token);
+                Some(EntityMessage::Drive { vehicle: NetId::NONE, model, seat: -1, pose: Pose::Vehicle(pose) }.to_bytes().into())
+            }
+            _ => Some(payload),
+        }
+    }
+
+    /// Une main stable ne sera pas répétée par le pont. À la première
+    /// annonce compatible, rendre la précision perdue avant négociation.
+    pub(crate) fn refine_grip(&mut self, queue: impl FnOnce(Arc<[u8]>) -> bool) {
+        if self.counters.batches_received == 0 { return; }
+        if let Some(payload) = self.first_grip.take() && self.server_reads >= macca_sync::READS_PHONE_PALM
+            && !queue(payload.clone()) {
+            self.first_grip = Some(payload);
+        }
+    }
+
+    /// Le battement serveur le plus récent depuis la dernière relève.
+    pub(crate) fn take_world_tick(&mut self) -> Option<u32> {
+        self.pending_tick.take()
+    }
+
+    fn received_batch(&mut self, reads: u8, tick: u32) {
+        self.server_reads = reads;
+        self.counters.batches_received += 1;
+        if self.pending_tick.is_none_or(|prior| (tick.wrapping_sub(prior) as i32) > 0) {
+            self.pending_tick = Some(tick);
+        }
+    }
+
+    /// Les corps d'un lot, à donner au jeu. Les poses d'un autre vont dans leurs cases.
     pub(crate) fn batch(&mut self, batch: &[u8]) -> Vec<EntityMessage> {
         if batch.first() == Some(&VERSION_BODY) {
             let Ok((header, bodies)) = read_bodies(batch) else {
                 self.counters.unreadable_batches += 1;
                 return Vec::new();
             };
-            self.server_reads = header.reads;
-            self.counters.batches_received += 1;
+            self.received_batch(header.reads, header.tick);
+            // Un datagramme peut être doublé par le changement d'instance sur la voie
+            // fiable. Même NetId et même case après un transfert en groupe.
+            if self.body_since.is_some_and(|start| (header.tick.wrapping_sub(start) as i32) < 0) {
+                return Vec::new();
+            }
             return bodies.into_iter().filter(|(id, _)| self.by_netid.contains_key(id)).map(|(ped, body)| EntityMessage::Body { ped, body }).collect();
         }
         let Ok((header, entries)) = read_any_batch(batch) else {
             self.counters.unreadable_batches += 1;
             return Vec::new();
         };
-        self.server_reads = header.reads;
-        self.counters.batches_received += 1;
+        self.received_batch(header.reads, header.tick);
         for entry in &entries {
             match entry {
                 Entry::Full(pose) => match self.by_netid.get(&pose.header().netid) {
@@ -298,17 +448,16 @@ impl Poses {
 
     /// La pose de la case locale `k`, si elle a changé depuis le dernier envoi.
     fn changed(&self, k: usize) -> Option<(Pose, (NetId, u32, u32))> {
-        let slot = self.table.read(PoseTable::local(k).ok()?).ok()?;
-        let pose = *slot.latest().filter(|_| slot.occupied)?;
+        let pose = self.table.read_latest(PoseTable::local(k).ok()?).ok()??;
         let e = pose.header();
         let c = (e.netid, e.epoch, e.sequence);
         (Some(c) != self.sent[k]).then_some((pose, c))
     }
 
     /// Les cases locales changées depuis le dernier envoi. Les miennes d'abord, dans leur propre lot ; puis la population partagée, en
-    /// autant de lots qu'il faut, tant qu'il reste MINE_RESERVE au budget (`credit`) pour mon personnage et son corps : les cases qui
+    /// autant de lots qu'il faut, tant qu'il reste MINE_RESERVE au budget pour mon personnage et son corps : les cases qui
     /// n'ont pas pu partir passent les premières au battement d'après. `send` rend faux si un lot est refusé : il repart de même.
-    pub(crate) fn tick(&mut self, credit: impl Fn() -> usize, mut send: impl FnMut(&[u8]) -> bool) {
+    pub(crate) fn tick(&mut self, limits: impl Fn() -> (usize, usize), mut send: impl FnMut(&[u8]) -> bool) {
         let mut poses: Vec<Pose> = Vec::new();
         let mut keys: Vec<(usize, (NetId, u32, u32))> = Vec::new();
         for k in 0..POPULATION_FIRST {
@@ -323,10 +472,16 @@ impl Poses {
         let first = self.next_population;
         let mut waiting = (0..POPULATION_SLOTS).map(|i| POPULATION_FIRST + (first + i) % POPULATION_SLOTS).peekable();
         while waiting.peek().is_some() {
-            let max = credit().saturating_sub(MINE_RESERVE).min(BATCH_MAX);
+            let mut limit = None;
             let mut size = BATCH_HEADER_SIZE;
             while let Some(&k) = waiting.peek() {
                 if let Some((pose, c)) = self.changed(k) {
+                    // La découverte du MTU peut encore être en cours. Le crédit
+                    // paie le genre du datagramme en plus de la taille du lot.
+                    let max = *limit.get_or_insert_with(|| {
+                        let (credit, path) = limits();
+                        credit.saturating_sub(MINE_RESERVE + 1).min(path).min(BATCH_MAX)
+                    });
                     if size + pose.size() > max {
                         self.next_population = k - POPULATION_FIRST;
                         break;
@@ -337,7 +492,9 @@ impl Poses {
                 }
                 waiting.next();
             }
-            if poses.is_empty() || !self.flush(&mut poses, &mut keys, &mut send) {
+            let Some(&(start, _)) = keys.first() else { return };
+            if !self.flush(&mut poses, &mut keys, &mut send) {
+                self.next_population = start - POPULATION_FIRST;
                 return;
             }
         }
@@ -366,15 +523,23 @@ impl Poses {
         true
     }
 
-    /// Les cases gardent leur entité et oublient leurs poses ; ma dernière pose locale repart au prochain battement.
+    /// Garder la dernière pose encore valide, même celle d'un Create reçu à la reprise.
+    /// Le serveur peut ne redire que celle-là, que les compteurs écartent comme doublon.
     pub(crate) fn resume(&mut self) {
+        self.first_grip = None;
         for (slot, state) in self.slots.iter().enumerate() {
-            if matches!(state, SlotState::Occupied { .. })
-                && let Some(i) = Poses::index(slot as u16)
-            {
-                let _ = self.table.forget(i);
+            let Some(i) = Poses::index(slot as u16) else { continue };
+            match state {
+                SlotState::Occupied { min_epoch, latest: Some((epoch, _)), .. } if epoch >= min_epoch => {
+                    let _ = self.table.keep_latest(i);
+                }
+                SlotState::Occupied { .. } | SlotState::ToRelease { .. } => {
+                    let _ = self.table.forget(i);
+                }
+                SlotState::Free => {}
             }
         }
+        // Ma dernière pose locale repart au prochain battement.
         self.sent = [None; LOCAL_SLOTS];
     }
 
@@ -450,7 +615,7 @@ mod tests {
         let t = heap.table();
         let mut p = Poses::new(t);
         let a = NetId { index: 10, generation: 1 };
-        let relayed = p.message(&create(a, 1));
+        let relayed = p.message(&create(a, 1)).unwrap();
         let slot = slot_of(&relayed);
         assert_eq!(slot, 0);
         let got = t.read(PoseTable::remote(slot).unwrap()).unwrap();
@@ -461,12 +626,12 @@ mod tests {
         assert_eq!(sequences(&t, slot), [6, 5, 4, 3]);
         // `Remove` : la case attend d'être rendue, ses poses ne bougent plus, un autre `Create` prend une autre case.
         let remove: Arc<[u8]> = EntityMessage::Remove { netid: a }.to_bytes().into();
-        assert_eq!(&*p.message(&remove), &*remove, "le Retirer passe tel quel");
+        assert_eq!(&*p.message(&remove).unwrap(), &*remove, "le Retirer passe tel quel");
         p.batch(&write_batch(5, &[ped(a, 1, 7)]).unwrap());
         assert_eq!(sequences(&t, slot), [6, 5, 4, 3]);
         assert_eq!(p.to_release(), 1);
         let b = NetId { index: 11, generation: 1 };
-        assert_eq!(slot_of(&p.message(&create(b, 1))), 1);
+        assert_eq!(slot_of(&p.message(&create(b, 1)).unwrap()), 1);
         // Un RELEASE faux (autre entité, autre case) ne libère rien ; le bon la libère.
         p.released(slot, b);
         p.released(5, a);
@@ -476,7 +641,7 @@ mod tests {
         assert_eq!(p.to_release(), 0);
         // La case rendue ne resert qu'après les 510 autres.
         let c = NetId { index: 12, generation: 1 };
-        assert_eq!(slot_of(&p.message(&create(c, 1))), 2);
+        assert_eq!(slot_of(&p.message(&create(c, 1)).unwrap()), 2);
     }
 
     /// Mon corps ne part que vers un serveur qui lit ces lots ; celui d'un joueur connu va au jeu.
@@ -485,18 +650,152 @@ mod tests {
         let heap = HeapTable::new();
         let mut p = Poses::new(heap.table());
         let a = NetId { index: 10, generation: 1 };
-        p.message(&create(a, 1));
+        p.message(&create(a, 1)).unwrap();
         let body = macca_sync::Body { time_ms: 5, frame: macca_sync::Frame::Ped, root: [0, 0, -900], turns: [7; macca_sync::BODY_BONES], grip: None };
         let mine = EntityMessage::Body { ped: NetId { index: 1, generation: 1 }, body };
-        assert!(p.send_body(&mine.to_bytes(), |_| panic!("un serveur d'avant, ou inconnu")));
-        assert!(!p.send_body(&EntityMessage::Remove { netid: a }.to_bytes(), |_| true), "un autre message part tel quel");
-        // Un lot du serveur dit qu'il lit la version 3.
+        assert!(p.outgoing(mine.to_bytes().into(), |_| panic!("un serveur d'avant, ou inconnu")).is_none());
+        assert!(p.outgoing(EntityMessage::Remove { netid: a }.to_bytes().into(), |_| true).is_some(), "un autre message part tel quel");
+        // Le serveur annonce la capacité de lire les corps.
         let mut batch = Vec::new();
         write_bodies(9, [(a, &body), (NetId { index: 99, generation: 1 }, &body)].into_iter(), BATCH_MAX, &mut batch);
         assert_eq!(p.batch(&batch), [EntityMessage::Body { ped: a, body }], "l'inconnu est laissé");
+        assert_eq!(p.take_world_tick(), Some(9));
+        p.batch(&batch[..batch.len() - 1]);
+        assert_eq!(p.take_world_tick(), None);
+        p.batch(&write_batch(15, &[ped(a, 1, 600)]).unwrap());
+        p.batch(&batch);
+        assert_eq!(p.take_world_tick(), Some(15));
+        assert_eq!(p.take_world_tick(), None);
         let mut sent = Vec::new();
-        assert!(p.send_body(&mine.to_bytes(), |b| { sent = b.to_vec(); true }));
+        assert!(p.outgoing(mine.to_bytes().into(), |b| { sent = b.to_vec(); true }).is_none());
         assert_eq!(read_bodies(&sent).unwrap().1, [(NetId { index: 1, generation: 1 }, body)]);
+    }
+
+    #[test]
+    fn delayed_bodies_from_a_previous_instance_do_not_reach_a_reused_slot() {
+        let heap = HeapTable::new();
+        let mut p = Poses::new(heap.table());
+        let me = NetId { index: 2, generation: 3 };
+        let other = NetId { index: 10, generation: 1 };
+        let welcome = |epoch| EntityMessage::Welcome { netid: me, epoch }.to_bytes().into();
+        let change = |netid, epoch, effective_tick| EntityMessage::Ownership { netid, epoch, owner: 1, effective_tick }.to_bytes().into();
+        let body = macca_sync::Body { time_ms: 5, frame: macca_sync::Frame::World, root: [0; 3], turns: [7; macca_sync::BODY_BONES], grip: None };
+        let batch = |tick| {
+            let mut b = Vec::new();
+            write_bodies(tick, [(other, &body)].into_iter(), BATCH_MAX, &mut b);
+            b
+        };
+        p.message(&welcome(1)).unwrap();
+        let slot = slot_of(&p.message(&create(other, 1)).unwrap());
+        p.message(&change(other, 2, 15)).unwrap();
+        assert_eq!(p.batch(&batch(14)).len(), 1, "le conducteur change ailleurs");
+        p.message(&change(me, 2, u32::MAX)).unwrap();
+        assert_eq!(slot_of(&p.message(&create(other, 2)).unwrap()), slot);
+        p.message(&welcome(2)).unwrap();
+        p.message(&change(me, 2, 0)).unwrap();
+        p.resume();
+        assert!(p.batch(&batch(u32::MAX - 1)).is_empty());
+        assert_eq!(p.batch(&batch(u32::MAX)).len(), 1);
+        assert_eq!(p.batch(&batch(0)).len(), 1);
+        p.message(&change(me, 3, 5)).unwrap();
+        assert!(p.batch(&batch(4)).is_empty());
+        assert_eq!(p.batch(&batch(5)).len(), 1);
+    }
+
+    #[test]
+    fn parked_and_fast_samples_converge_once_and_never_overwrite_a_new_driver() {
+        let id = NetId { index: 11, generation: 3 };
+        let parked = VehiclePose {
+            header: Header { netid: id, epoch: 2, tick: 890, ..Default::default() },
+            position: [15.0, -8.0, 3.0], rotation: [-420, 937, 17],
+            flags: macca_sync::vehicle_flags::FULL_BEAM, ..Default::default()
+        };
+        let ack = |vehicle| Arc::<[u8]>::from(EntityMessage::Parked {
+            vehicle, epoch: 2, tick: 890, flags: parked.flags, position: parked.position, rotation: parked.rotation,
+        }.to_bytes());
+        for fast_first in [false, true] {
+            let heap = HeapTable::new();
+            let t = heap.table();
+            let mut p = Poses::new(t);
+            let initial = EntityMessage::Create {
+                netid: id, epoch: 1, kind: macca_sync::KIND_VEHICLE, model: 7, owner: 1,
+                instance: 0, slot: NO_SLOT, pose: vehicle(id, 45),
+            };
+            let slot = slot_of(&p.message(&initial.to_bytes().into()).unwrap());
+            let read = || t.read(PoseTable::remote(slot).unwrap()).unwrap();
+            let fast = write_batch(891, &[Pose::Vehicle(parked)]).unwrap();
+            if fast_first {
+                p.batch(&fast);
+            }
+            assert!(p.message(&ack(id)).is_none());
+            assert_eq!(read().latest(), Some(&Pose::Vehicle(parked)));
+            if !fast_first {
+                p.batch(&fast);
+            }
+            assert_eq!(p.counters.poses_written, 2);
+            let driven = Pose::Vehicle(VehiclePose {
+                header: Header { epoch: 3, sequence: 1, tick: 892, ..parked.header },
+                velocity: [8333, 0, 0], ..parked
+            });
+            p.batch(&write_batch(892, &[driven]).unwrap());
+            assert!(p.message(&ack(id)).is_none());
+            assert_eq!(read().latest(), Some(&driven));
+            p.message(&EntityMessage::Remove { netid: id }.to_bytes().into()).unwrap();
+            let ped_id = NetId { generation: 4, ..id };
+            let ped_slot = slot_of(&p.message(&create(ped_id, 1)).unwrap());
+            assert!(p.message(&ack(id)).is_none());
+            assert!(p.message(&ack(ped_id)).is_none());
+            assert_eq!(p.counters.poses_written, 4);
+            assert_eq!(sequences(&t, ped_slot), [1]);
+        }
+    }
+
+    #[test]
+    fn a_parked_vehicle_created_during_resume_keeps_its_only_pose() {
+        let heap = HeapTable::new();
+        let t = heap.table();
+        let mut p = Poses::new(t);
+        let id = NetId { index: 11, generation: 3 };
+        let parked = Pose::Vehicle(VehiclePose {
+            header: Header { netid: id, epoch: 2, sequence: 0, tick: 890, offset_us: 0 },
+            position: [15.0, -8.0, 3.0],
+            ..Default::default()
+        });
+        let message = EntityMessage::Create {
+            netid: id, epoch: 2, kind: macca_sync::KIND_VEHICLE, model: 7, owner: 0, instance: 0, slot: NO_SLOT, pose: parked,
+        };
+        let slot = slot_of(&p.message(&message.to_bytes().into()).unwrap());
+        let read = || t.read(PoseTable::remote(slot).unwrap()).unwrap();
+        assert_eq!(read().latest(), Some(&parked));
+        // Le Create fiable peut être lu avant le compteur de reprises. Le lot qui suit est identique.
+        p.resume();
+        p.batch(&write_batch(1000, &[parked, vehicle(id, 56)]).unwrap());
+        assert_eq!(read().latest(), Some(&parked));
+        assert_eq!(read().count, 1);
+        assert_eq!(p.counters.stale_poses, 2);
+        p.resume();
+        assert_eq!(read().latest(), Some(&parked), "même si le lot de reprise se perd");
+    }
+
+    #[test]
+    fn resume_does_not_restore_a_removed_entity_or_a_closed_epoch() {
+        let heap = HeapTable::new();
+        let t = heap.table();
+        let mut p = Poses::new(t);
+        let a = NetId { index: 3, generation: 1 };
+        let b = NetId { generation: 2, ..a };
+        let old = slot_of(&p.message(&create(a, 1)).unwrap());
+        p.message(&EntityMessage::Remove { netid: a }.to_bytes().into()).unwrap();
+        let slot = slot_of(&p.message(&create(b, 1)).unwrap());
+        p.message(&EntityMessage::Ownership { netid: b, epoch: 2, owner: 4, effective_tick: 1002 }.to_bytes().into()).unwrap();
+        p.resume();
+        p.batch(&write_batch(1004, &[ped(a, 1, 3), ped(b, 1, 3)]).unwrap());
+        assert!(sequences(&t, old).is_empty());
+        assert!(sequences(&t, slot).is_empty());
+        assert_eq!(p.to_release(), 1, "le jeu doit toujours rendre l'ancienne case");
+        p.released(old, a);
+        p.batch(&compact(1006, &[ped(b, 2, 5)]));
+        assert_eq!(sequences(&t, slot), [1]);
     }
 
     /// Un nouveau mandat repart de sa propre séquence.
@@ -506,7 +805,7 @@ mod tests {
         let t = heap.table();
         let mut p = Poses::new(t);
         let a = NetId { index: 3, generation: 2 };
-        let slot = slot_of(&p.message(&create(a, 1)));
+        let slot = slot_of(&p.message(&create(a, 1)).unwrap());
         p.batch(&write_batch(0, &[ped(a, 1, 10)]).unwrap());
         p.batch(&write_batch(0, &[ped(a, 1, 9), ped(a, 1, 10)]).unwrap());
         assert_eq!(p.counters.stale_poses, 2, "une séquence plus vieille, ou la même");
@@ -515,47 +814,224 @@ mod tests {
         // Un nouveau mandat (le volant change de main) : sa séquence repart de 1 ; l'ancien n'écrit plus.
         let epoch: Arc<[u8]> =
             EntityMessage::Ownership { netid: a, epoch: 2, owner: 4, effective_tick: 0 }.to_bytes().into();
-        p.message(&epoch);
+        p.message(&epoch).unwrap();
         p.batch(&write_batch(0, &[ped(a, 1, 11)]).unwrap());
         p.batch(&write_batch(0, &[ped(a, 2, 1)]).unwrap());
         assert_eq!(sequences(&t, slot)[0], 1);
         assert_eq!(p.counters.stale_poses, 3);
-        // Une reprise : les poses sont oubliées, l'entité reste ; une pose plus vieille que la dernière reste écartée.
+        // Une reprise : la seule dernière pose reste, sans y ajouter son doublon ni les précédentes.
         p.resume();
         let got = t.read(PoseTable::remote(slot).unwrap()).unwrap();
-        assert!(got.occupied && got.netid == a && got.latest().is_none());
+        assert!(got.occupied && got.netid == a && got.count == 1);
+        assert_eq!(got.latest(), Some(&ped(a, 2, 1)));
         p.batch(&write_batch(0, &[ped(a, 2, 1)]).unwrap());
         assert_eq!(p.counters.stale_poses, 4);
         p.batch(&write_batch(0, &[ped(a, 2, 2)]).unwrap());
-        assert_eq!(sequences(&t, slot), [2]);
+        assert_eq!(sequences(&t, slot), [2, 1]);
         // La base initiale renvoyée : la même case, repartie de zéro avec la pose du `Create`.
-        assert_eq!(slot_of(&p.message(&create(a, 2))), slot);
+        assert_eq!(slot_of(&p.message(&create(a, 2)).unwrap()), slot);
         assert_eq!(sequences(&t, slot), [1]);
         // Un lot illisible, un message illisible : comptés, sans panique.
         p.batch(&[1, 2, 3]);
         let unreadable: Arc<[u8]> = vec![9u8; 4].into();
-        assert_eq!(&*p.message(&unreadable), &*unreadable);
+        assert_eq!(&*p.message(&unreadable).unwrap(), &*unreadable);
         assert_eq!((p.counters.unreadable_batches, p.counters.unreadable_messages), (1, 1));
+    }
+
+    #[test]
+    fn palm_grip_is_translated_for_an_older_server_without_losing_the_date() {
+        use macca_sync::{Held, HeldItem, PHONE_HANDS, PHONE_MODEL, READS_CARRY_AT, READS_PHONE_PALM};
+        let heap = HeapTable::new();
+        let mut p = Poses::new(heap.table());
+        let ped = NetId::NONE;
+        let grip = Held::from_slice(&[HeldItem { model: PHONE_MODEL, bone: PHONE_HANDS[1].1, offset: [101, 22, 53], turn: 89 }]);
+        let dated = |held| EntityMessage::HeldAt { ped, held, epoch: 7, time_ms: 4200 };
+        for level in [0, READS_CARRY_AT, READS_PHONE_PALM - 1, READS_PHONE_PALM] {
+            let mut header = write_batch(71, &[]).unwrap();
+            header[2] = level;
+            p.batch(&header);
+            let held = grip.for_reader(level);
+            let sent = p.outgoing(dated(grip).to_bytes().into(), |_| panic!("voie fiable")).unwrap();
+            let expected = if level < READS_CARRY_AT { EntityMessage::Held { ped, held } } else { dated(held) };
+            assert_eq!(sent.as_ref(), expected.to_bytes());
+        }
+    }
+
+    #[test]
+    fn carried_objects_and_phone_use_the_announced_server_format_in_order() {
+        use macca_sync::{Held, HeldItem, READS_CARRY_AT, acts};
+        let heap = HeapTable::new();
+        let mut p = Poses::new(heap.table());
+        let ped = NetId::NONE;
+        let epoch = 7;
+        let held = Held::from_slice(&[HeldItem { model: 123, offset: [-3, 8, 9], ..HeldItem::default() }]);
+        let phone = |act, time_ms| (EntityMessage::PhoneAt { ped, act, epoch, time_ms }, EntityMessage::Act { ped, act });
+        let hands = |held, time_ms| (EntityMessage::HeldAt { ped, held, epoch, time_ms }, EntityMessage::Held { ped, held });
+        let pairs = [
+            hands(held, u32::MAX - 1),
+            phone(acts::phone(Some(0)), u32::MAX),
+            hands(Held::default(), 0),
+            phone(acts::phone(None), 1),
+        ];
+        // Le premier passage précède tout lot du serveur.
+        for reads in [None, Some(0), Some(READS_CARRY_AT - 1), Some(READS_CARRY_AT), Some(u8::MAX)] {
+            if let Some(level) = reads {
+                let mut header = write_batch(71, &[]).unwrap();
+                header[2] = level;
+                p.batch(&header);
+            }
+            let mut queued = Vec::new();
+            for (dated, _) in pairs {
+                p.forward(dated.to_bytes().into(), |_| panic!("voie fiable"), |payload| {
+                    queued.push(payload);
+                    true
+                });
+            }
+            assert_eq!(queued.len(), pairs.len());
+            for (bytes, (dated, legacy)) in queued.iter().zip(pairs) {
+                let expected = if reads.unwrap_or(0) >= READS_CARRY_AT { dated } else { legacy };
+                assert_eq!(&**bytes, expected.to_bytes().as_slice());
+                assert_eq!(p.message(bytes).as_ref(), Some(bytes));
+                // Un ancien pont n'a fourni ni mandat ni date. Ne rien inventer.
+                let old: Arc<[u8]> = legacy.to_bytes().into();
+                assert_eq!(p.outgoing(old.clone(), |_| panic!("voie fiable")), Some(old));
+            }
+        }
+    }
+
+    #[test]
+    fn only_an_announced_server_receives_the_two_interaction_times() {
+        use macca_sync::{HitStamp, READS_HIT_AT};
+        let heap = HeapTable::new();
+        let mut p = Poses::new(heap.table());
+        let ped = NetId { index: 12, generation: 4 };
+        let from = NetId::NONE;
+        let stamp = HitStamp { epoch: 3, time_ms: 99, target_epoch: 2, target_ms: 17 };
+        let dated = EntityMessage::HitAt { ped, from, damage: 3, weapon: 0, stamp };
+        for reads in [0, READS_HIT_AT - 1, READS_HIT_AT] {
+            let mut header = write_batch(71, &[]).unwrap();
+            header[2] = reads;
+            p.batch(&header);
+            let sent = p.outgoing(dated.to_bytes().into(), |_| panic!("voie fiable")).unwrap();
+            let expected = if reads >= READS_HIT_AT { dated } else { EntityMessage::Hit { ped, from, damage: 3, weapon: 0 } };
+            assert_eq!(EntityMessage::from_bytes(&sent), Ok(expected));
+        }
+    }
+
+    #[test]
+    fn the_server_must_announce_layered_clips_before_the_first_pair() {
+        use macca_sync::{Clip, ClipPair, clip_flags};
+        let heap = HeapTable::new();
+        let mut p = Poses::new(heap.table());
+        let a = Clip { dict: 1, clip: 42, rate: 1.0, ..Clip::NONE };
+        let b = Clip { clip: 43, flags: clip_flags::LAYER, ..a };
+        for reads in [0, 4, macca_sync::READS_CLIPS] {
+            let mut header = write_batch(71, &[]).unwrap();
+            header[2] = reads;
+            p.batch(&header);
+            for clips in [ClipPair([a, b]), ClipPair::single(b), ClipPair::NONE] {
+                let pair = EntityMessage::Clips { ped: NetId::NONE, time_ms: 88, clips };
+                let sent = p.outgoing(pair.to_bytes().into(), |_| panic!("voie fiable")).unwrap();
+                let expected = if reads >= macca_sync::READS_CLIPS { pair } else { EntityMessage::Clip { ped: NetId::NONE, clip: clips.first() } };
+                assert_eq!(EntityMessage::from_bytes(&sent), Ok(expected));
+            }
+        }
+    }
+
+    #[test]
+    fn a_drive_started_before_negotiation_cannot_be_created_again_afterwards() {
+        let heap = HeapTable::new();
+        let mut p = Poses::new(heap.table());
+        let pose = VehiclePose::default();
+        let ask = |token| EntityMessage::DriveNew { token, model: 55, pose };
+        p.forward(ask(7).to_bytes().into(), |_| unreachable!(), |_| false);
+        assert_eq!(p.legacy_drive, None);
+        let known = NetId { index: 4, generation: 1 };
+        let take = EntityMessage::Drive { vehicle: known, model: 0, seat: -1, pose: Pose::Vehicle(pose) };
+        p.forward(take.to_bytes().into(), |_| unreachable!(), |_| true);
+        let first = p.outgoing(ask(7).to_bytes().into(), |_| unreachable!()).unwrap();
+        assert_eq!(EntityMessage::from_bytes(&first), Ok(EntityMessage::Drive {
+            vehicle: NetId::NONE, model: 55, seat: -1, pose: Pose::Vehicle(pose),
+        }));
+        assert!(p.outgoing(ask(8).to_bytes().into(), |_| unreachable!()).is_none());
+        let old = EntityMessage::Driving { vehicle: known, epoch: 2 };
+        assert_eq!(EntityMessage::from_bytes(&p.message(&old.to_bytes().into()).unwrap()), Ok(old));
+        p.batch(&write_batch(71, &[]).unwrap());
+        assert!(p.outgoing(ask(7).to_bytes().into(), |_| unreachable!()).is_none());
+        let next = p.outgoing(ask(8).to_bytes().into(), |_| unreachable!()).unwrap();
+        assert_eq!(EntityMessage::from_bytes(&next), Ok(ask(8)));
+        let vehicle = NetId { index: 18, generation: 2 };
+        let answer = EntityMessage::Driving { vehicle, epoch: 1 };
+        let tagged = p.message(&answer.to_bytes().into()).unwrap();
+        assert_eq!(EntityMessage::from_bytes(&tagged), Ok(EntityMessage::DrivingNew { vehicle, epoch: 1, token: 7 }));
+        assert_eq!(EntityMessage::from_bytes(&p.message(&answer.to_bytes().into()).unwrap()), Ok(answer));
+        assert!(p.outgoing(ask(7).to_bytes().into(), |_| unreachable!()).is_none());
+    }
+
+    fn compact(tick: u32, poses: &[Pose]) -> Vec<u8> {
+        use macca_sync::{VERSION_COMPACT, batch_header};
+        let mut b = batch_header(VERSION_COMPACT, poses.len() as u8, tick).to_vec();
+        for pose in poses {
+            let Pose::Ped(x) = pose else { unreachable!() };
+            CompactPed::from_pose(x).write(&mut b);
+        }
+        b
+    }
+
+    #[test]
+    fn an_invalid_epoch_never_seeds_a_slot() {
+        let heap = HeapTable::new();
+        let t = heap.table();
+        let mut p = Poses::new(t);
+        let id = NetId { index: 4, generation: 1 };
+        let slot = slot_of(&p.message(&create(id, 0)).unwrap());
+        p.batch(&compact(1010, &[ped(id, 0, 9)]));
+        assert!(sequences(&t, slot).is_empty());
+        assert_eq!(p.counters.stale_poses, 2);
+        p.batch(&compact(1011, &[ped(id, 1, 10)]));
+        assert_eq!(sequences(&t, slot), [1]);
+    }
+
+    #[test]
+    fn a_late_compact_batch_cannot_revive_an_old_epoch() {
+        for epoch in [2, 256, 257] {
+            let heap = HeapTable::new();
+            let t = heap.table();
+            let mut p = Poses::new(t);
+            let id = NetId { index: 4, generation: 1 };
+            let slot = slot_of(&p.message(&create(id, epoch - 1)).unwrap());
+            let read = || t.read(PoseTable::remote(slot).unwrap()).unwrap();
+            let late = compact(1010, &[ped(id, epoch - 1, 9)]);
+            let change = EntityMessage::Ownership { netid: id, epoch, owner: 4, effective_tick: 1010 };
+            p.message(&change.to_bytes().into()).unwrap();
+            p.batch(&late);
+            assert_eq!(read().count, 1, "l'ancien mandat est clos dès Ownership");
+            p.batch(&compact(1012, &[ped(id, epoch, 11)]));
+            p.batch(&late);
+            let got = read();
+            assert_eq!(got.count, 2);
+            assert_eq!(got.latest().unwrap().header().epoch, epoch);
+            assert_eq!(got.latest().unwrap().header().tick, 1011);
+            p.resume();
+            p.batch(&late);
+            assert_eq!(read().count, 1);
+            assert_eq!(read().latest(), got.latest());
+            let next = ped(id, epoch, 13);
+            p.batch(&write_batch(1014, &[next]).unwrap());
+            assert_eq!(read().latest(), Some(&next), "la pose complète du bon mandat passe encore");
+            assert_eq!(p.counters.stale_poses, 3);
+        }
     }
 
     /// Un lot compact (serveur 0.0.4) : remis en poses complètes, dans l'ordre des heures de capture, la séquence
     /// à la suite de la dernière.
     #[test]
     fn compact_poses_are_expanded_in_capture_order() {
-        use macca_sync::{VERSION_COMPACT, batch_header};
-        let compact = |tick: u32, poses: &[Pose]| {
-            let mut b = batch_header(VERSION_COMPACT, poses.len() as u8, tick).to_vec();
-            for pose in poses {
-                let Pose::Ped(x) = pose else { unreachable!() };
-                CompactPed::from_pose(x).write(&mut b);
-            }
-            b
-        };
         let heap = HeapTable::new();
         let t = heap.table();
         let mut p = Poses::new(t);
         let a = NetId { index: 70_000, generation: 300 };
-        let slot = slot_of(&p.message(&create(a, 1)));
+        let slot = slot_of(&p.message(&create(a, 1)).unwrap());
         assert_eq!(sequences(&t, slot), [1]);
         // Capturée au battement 1 012 (la pose de test prend 1 000 + sa séquence), le lot part au battement 1 015.
         p.batch(&compact(1015, &[ped(a, 1, 12)]));
@@ -582,13 +1058,78 @@ mod tests {
         let heap = HeapTable::new();
         let mut p = Poses::new(heap.table());
         for i in 0..REMOTE_SLOTS as u32 {
-            assert_ne!(slot_of(&p.message(&create(NetId { index: i + 1, generation: 1 }, 1))), NO_SLOT);
+            assert_ne!(slot_of(&p.message(&create(NetId { index: i + 1, generation: 1 }, 1)).unwrap()), NO_SLOT);
         }
-        assert_eq!(slot_of(&p.message(&create(NetId { index: 9999, generation: 1 }, 1))), NO_SLOT);
+        assert_eq!(slot_of(&p.message(&create(NetId { index: 9999, generation: 1 }, 1)).unwrap()), NO_SLOT);
         assert_eq!(p.counters.slots_exhausted, 1);
     }
 
-    /// Refusé, le lot repart au battement suivant.
+    #[test]
+    fn population_uses_the_current_path_limit() {
+        let heap = HeapTable::new();
+        let t = heap.table();
+        let mut p = Poses::new(t);
+        for i in 0..23u32 {
+            let id = NetId { index: i + 1, generation: 1 };
+            let pose = if i < 5 { vehicle(id, 1) } else { ped(id, 1, 1) };
+            t.put(PoseTable::local(POPULATION_FIRST + i as usize).unwrap(), &pose).unwrap();
+        }
+        let mut sizes = Vec::new();
+        let mut delivered = Vec::new();
+        for _ in 0..3 {
+            p.tick(|| (usize::MAX, 1160), |batch| {
+                sizes.push(batch.len());
+                if batch.len() > 1160 { return false; }
+                delivered.extend(read_batch(batch).unwrap().1.iter().map(|p| p.header().netid.index));
+                true
+            });
+        }
+        println!("Population, limite 1160, essais {sizes:?}, poses {} refus {}", delivered.len(), p.counters.sends_refused);
+        assert_eq!(delivered, (1..=23).collect::<Vec<_>>());
+        assert_eq!(sizes, [1144, 56]);
+        assert_eq!(p.counters.sends_refused, 0);
+    }
+
+    #[test]
+    fn population_retries_the_first_refused_slot_after_a_path_change() {
+        let heap = HeapTable::new();
+        let t = heap.table();
+        let mut p = Poses::new(t);
+        let put = |i: u32, seq| {
+            let pose = ped(NetId { index: i, generation: 1 }, 1, seq);
+            t.put(PoseTable::local(POPULATION_FIRST + i as usize).unwrap(), &pose).unwrap();
+        };
+        for i in 1..=50 { put(i, 1); }
+        let mut sent = Vec::new();
+        p.tick(|| (usize::MAX, BATCH_MAX), |l| {
+            if !sent.is_empty() { return false; }
+            sent.extend(read_batch(l).unwrap().1);
+            true
+        });
+        assert_eq!(sent.len(), 24);
+        put(25, 2);
+        let left = std::cell::Cell::new(MINE_RESERVE + 56);
+        let tick = |p: &mut Poses, sent: &mut Vec<Pose>| {
+            p.tick(|| (left.get(), 1160), |l| {
+                assert!(l.len() <= 1160);
+                left.set(left.get() - l.len() - 1);
+                sent.extend(read_batch(l).unwrap().1);
+                true
+            });
+        };
+        tick(&mut p, &mut sent);
+        assert_eq!(sent.len(), 24, "il manque l'octet du genre");
+        left.set(MINE_RESERVE + 57);
+        tick(&mut p, &mut sent);
+        assert_eq!(left.get(), MINE_RESERVE);
+        assert_eq!(sent[24], ped(NetId { index: 25, generation: 1 }, 1, 2));
+        left.set(10_000);
+        tick(&mut p, &mut sent);
+        assert_eq!(sent.iter().map(|p| p.header().netid.index).collect::<Vec<_>>(), (1..=50).collect::<Vec<_>>());
+        assert_eq!(p.counters.sends_refused, 1);
+    }
+
+    /// Plusieurs lots de population sur un même battement.
     #[test]
     fn a_shared_population_goes_in_several_batches() {
         let heap = HeapTable::new();
@@ -599,13 +1140,13 @@ mod tests {
             t.put(PoseTable::local(slot).unwrap(), &ped(NetId { index: 10 + i, generation: 1 }, 1, 1)).unwrap();
         }
         let mut batches = Vec::new();
-        p.tick(|| usize::MAX, |l| {
+        p.tick(|| (usize::MAX, BATCH_MAX), |l| {
             batches.push(read_batch(l).unwrap().1.len());
             true
         });
         assert_eq!(batches.iter().sum::<usize>(), 40);
         assert!(batches.len() >= 2 && batches.iter().all(|&n| n <= 24), "{batches:?}");
-        p.tick(|| usize::MAX, |_| panic!("rien n'a changé"));
+        p.tick(|| panic!("aucune population à envoyer"), |_| panic!("rien n'a changé"));
     }
 
     /// Un budget presque vide : ma pose part, la population attend, puis reprend où elle s'était arrêtée.
@@ -624,8 +1165,8 @@ mod tests {
         let tick = |p: &mut Poses, budget: usize| {
             let left = std::cell::Cell::new(budget);
             let mut sent = Vec::new();
-            p.tick(|| left.get(), |l| {
-                left.set(left.get().saturating_sub(l.len()));
+            p.tick(|| (left.get(), BATCH_MAX), |l| {
+                left.set(left.get().saturating_sub(l.len() + 1));
                 sent.extend(read_batch(l).unwrap().1.iter().map(|p| p.header().netid.index));
                 true
             });
@@ -642,12 +1183,48 @@ mod tests {
     }
 
     #[test]
+    fn tick_uses_the_newest_local_pose_after_a_refusal_and_resume() {
+        let heap = HeapTable::new();
+        let t = heap.table();
+        let mut p = Poses::new(t);
+        let local = PoseTable::local(LOCAL_VEHICLE).unwrap();
+        let crowd = PoseTable::local(LOCAL_SLOTS - 1).unwrap();
+        let car = NetId { index: 2, generation: 1 };
+        let actor = NetId { index: 9, generation: 2 };
+        let capture = |sequence| {
+            t.put(local, &vehicle(car, sequence)).unwrap();
+            t.put(crowd, &ped(actor, 3, sequence)).unwrap();
+        };
+        let tick = |p: &mut Poses| {
+            let mut sent = Vec::new();
+            p.tick(|| (usize::MAX, BATCH_MAX), |bytes| {
+                sent.extend(read_batch(bytes).unwrap().1);
+                true
+            });
+            sent
+        };
+        capture(1);
+        p.tick(|| (usize::MAX, BATCH_MAX), |_| false);
+        for n in 2..=11 {
+            capture(n);
+        }
+        assert_eq!(tick(&mut p), [vehicle(car, 11), ped(actor, 3, 11)]);
+        assert!(tick(&mut p).is_empty());
+        t.free(local).unwrap();
+        p.resume();
+        assert_eq!(tick(&mut p), [ped(actor, 3, 11)]);
+        let next = NetId { generation: 3, ..actor };
+        t.put(crowd, &ped(next, 3, 11)).unwrap();
+        assert_eq!(tick(&mut p), [ped(next, 3, 11)]);
+    }
+
+    #[test]
     fn tick_sends_only_changes() {
         let heap = HeapTable::new();
         let t = heap.table();
         let mut p = Poses::new(t);
         let mut sends: Vec<Vec<u8>> = Vec::new();
-        p.tick(|| usize::MAX, |l| {
+        p.tick(|| (usize::MAX, BATCH_MAX), |l| {
             sends.push(l.to_vec());
             true
         });
@@ -658,7 +1235,7 @@ mod tests {
         t.put(PoseTable::local(LOCAL_VEHICLE).unwrap(), &vehicle(car, 1)).unwrap();
         let send = |p: &mut Poses| {
             let mut batch = None;
-            p.tick(|| usize::MAX, |l| {
+            p.tick(|| (usize::MAX, BATCH_MAX), |l| {
                 batch = Some(read_batch(l).unwrap().1);
                 true
             });
@@ -670,7 +1247,7 @@ mod tests {
         assert_eq!(send(&mut p), Some(vec![ped(me, 1, 2)]));
         // Refusé (le crédit) : la pose repart au battement suivant.
         t.put(PoseTable::local(LOCAL_PED).unwrap(), &ped(me, 1, 3)).unwrap();
-        p.tick(|| usize::MAX, |_| false);
+        p.tick(|| (usize::MAX, BATCH_MAX), |_| false);
         assert_eq!(p.counters.sends_refused, 1);
         assert_eq!(send(&mut p), Some(vec![ped(me, 1, 3)]));
         // Je ne conduis plus : la case du véhicule est libérée, rien ne part pour elle.

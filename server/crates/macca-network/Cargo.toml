@@ -38,6 +38,8 @@ tracing = "0.1.44"
 # Macca Games (9/12/2026) : le code des ressources envoyé aux joueurs par la connexion : la préparation du serveur (le
 # manifeste signé, les objets chiffrés), la réserve du joueur. Rien de nouveau dans le Cargo.lock du serveur.
 macca-content = { path = "../macca-content" }
+# Même version que les ressources, pour les événements diffusés au groupe entier.
+zstd = { version = "0.13", default-features = false }
 # L'identité vérifiée du joueur (11/12/2026) : sa clé, son identifiant, la preuve. Déjà dans le Cargo.lock.
 ed25519-dalek = "3.0.0"
 blake3 = "1.8.7"

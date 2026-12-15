@@ -2,9 +2,9 @@
 //! identifiants viennent de ce que la connexion prouve, jamais du joueur. La diffusion se fait hors du fil des scripts,
 //! et une connexion perdue n'est pas un départ : la session attend son joueur [`Settings::resume_delay`].
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, HashMap, VecDeque};
 use std::net::SocketAddr;
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, AtomicUsize, Ordering, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
@@ -24,7 +24,8 @@ use crate::stream::{self, StreamReadError, Network};
 use crate::identity::{PublicKey, Identity};
 use crate::player_identity::{self, Verdict};
 use crate::fast_lane::{self, Arrivals, FastLaneCounters};
-use crate::sequence::{ACK_DELAY, Token, Sequence};
+use crate::sequence::{Token, Sequence};
+use crate::stop;
 use crate::{Closing, Measures, Settings};
 
 /// Le temps laissé à une expulsion pour partir avant que la connexion se ferme.
@@ -104,6 +105,8 @@ struct Shared {
     ready: Mutex<VecDeque<u32>>,
     /// Les joueurs qui ont des lots de poses à remettre au relais, à tour de rôle.
     fast_ready: Mutex<VecDeque<u32>>,
+    #[cfg(debug_assertions)]
+    fast_reads: AtomicU64,
     /// Les retours de coupure à dire à la couche (le joueur, le temps sans nouvelles), avant ses messages
     /// ([`Transport::resume`]) ; leur nombre, lu sans verrou ; et si quelqu'un les demande.
     resumes: Mutex<VecDeque<(u32, Duration)>>,
@@ -181,12 +184,17 @@ struct Player {
     /// Les lots de poses arrivés de ce joueur, en attente du relais.
     arrivals: Mutex<Arrivals>,
     fast: FastLaneCounters,
+    reads_stop: AtomicU8,
 }
 
 /// Une connexion de la session : son numéro (un de plus à chaque reprise), la connexion QUIC, l'adresse du joueur, et
 /// ses tâches d'écriture et de lecture, finies avant qu'une reprise en lance d'autres.
 struct Link {
     number: u64,
+    #[cfg(debug_assertions)]
+    spacing: crate::convoy::Spacing,
+    #[cfg(debug_assertions)]
+    progress: crate::convoy::Progress,
     connection: quinn::Connection,
     address: SocketAddr,
     tasks: Vec<tokio::task::JoinHandle<()>>,
@@ -240,7 +248,7 @@ impl Shared {
             Target::Player(id) => {
                 let player = self.players().get(id).cloned();
                 match player {
-                    Some(j) => j.deliver(self, message, frame.clone(), content),
+                    Some(j) => j.deliver(self, message, crate::broadcast::Frame::Plain(frame.clone()), content),
                     None => Err(format!("player {id} is not connected")),
                 }
             }
@@ -251,6 +259,11 @@ impl Shared {
                         Target::Group(ids) => ids.iter().filter_map(|id| players.get(id).cloned()).collect(),
                         _ => players.values().filter(|j| j.welcomed.load(Relaxed)).cloned().collect(),
                     }
+                };
+                let frame = if targets.len() > 1 && matches!(message, Message::Event { .. }) {
+                    crate::broadcast::Frame::event(frame.clone())
+                } else {
+                    crate::broadcast::Frame::Plain(frame.clone())
                 };
                 for j in targets {
                     let _ = j.deliver(self, message, frame.clone(), content);
@@ -385,12 +398,12 @@ impl Player {
         &self,
         shared: &Shared,
         message: &Message,
-        frame: Arc<[u8]>,
+        frame: crate::broadcast::Frame,
         content: Option<u64>,
     ) -> Result<(), String> {
         let pose = match content.filter(|_| self.with_content) {
-            Some(generation) => self.output.push_content(generation).and_then(|()| self.output.push(frame)),
-            None => self.output.push(frame),
+            Some(generation) => self.output.push_content(generation).and_then(|()| self.output.push_frame(frame)),
+            None => self.output.push_frame(frame),
         };
         match pose {
             Ok(()) => {
@@ -486,7 +499,14 @@ impl Player {
         }
         {
             let mut a = self.arrivals();
-            if !a.deliver(datagram, &self.fast) || a.listed {
+            if !a.deliver(datagram, &self.fast) {
+                return;
+            }
+            if self.reads_stop.load(Relaxed) < macca_sync::READS_CLOCK_STOP {
+                let reads = stop::advertised(datagram);
+                if reads > 0 { self.reads_stop.fetch_max(reads, Relaxed); }
+            }
+            if a.listed {
                 return;
             }
             a.listed = true;
@@ -544,6 +564,8 @@ impl ServerEndpoint {
             players: Mutex::new(BTreeMap::new()),
             ready: Mutex::new(VecDeque::new()),
             fast_ready: Mutex::new(VecDeque::new()),
+            #[cfg(debug_assertions)]
+            fast_reads: AtomicU64::new(0),
             resumes: Mutex::new(VecDeque::new()),
             pending_resumes: AtomicUsize::new(0),
             tracked_resumes: AtomicBool::new(false),
@@ -619,6 +641,16 @@ impl Drop for ServerEndpoint {
 }
 
 impl ServerMonitor {
+    #[cfg(test)]
+    pub(crate) fn datagram_space(&self, id: u32) -> Option<usize> {
+        Some(self.0.player(id)?.connection().datagram_send_buffer_space())
+    }
+
+    #[cfg(test)]
+    pub(crate) fn postpone_next_ack(&self, id: u32) -> Arc<AtomicBool> {
+        self.0.player(id).unwrap().sequence.postpone_next_ack()
+    }
+
     pub fn address(&self) -> SocketAddr {
         self.0.address
     }
@@ -646,10 +678,67 @@ impl Shared {
 }
 
 impl Transport for ServerEndpoint {
+    fn player_rtt(&self, player: u32) -> Option<Duration> {
+        let player = self.shared.player(player)?;
+        if player.gone() || player.wait().is_some() {
+            return None;
+        }
+        let connection = player.connection();
+        connection.close_reason().is_none().then(|| connection.rtt())
+    }
+
     fn banned_addresses(&mut self, list: Vec<(std::net::IpAddr, u64, String)>) {
         let mut banned = self.shared.banned.lock().unwrap_or_else(|e| e.into_inner());
         banned.clear();
         banned.extend(list.into_iter().map(|(ip, expires, message)| (ip, (expires, message))));
+    }
+
+    fn send_entities(&mut self, messages: Vec<(u32, Arc<[u8]>)>) -> Vec<(u32, String)> {
+        let mut errors = Vec::new();
+        let mut frames = Vec::new();
+        // Tous les Arc d'entrée restent vivants dans messages pendant l'appel. Deux clés
+        // identiques désignent donc les mêmes octets immuables. Aucune adresse n'est déréférencée.
+        let mut shared: HashMap<*const [u8], Arc<[u8]>> = HashMap::new();
+        let limits = self.shared.settings.limits;
+        let mut encode = |payload: &Arc<[u8]>| {
+            let repeat = messages.len() >= 32 && Arc::strong_count(payload) > 1;
+            let key = Arc::as_ptr(payload);
+            if repeat && let Some(frame) = shared.get(&key) {
+                return Ok(frame.clone());
+            }
+            let message = Message::Entity { payload: payload.clone() };
+            let frame = stream::frame_message(&message, &limits)?;
+            if repeat && shared.len() < 512 {
+                shared.insert(key, frame.clone());
+            }
+            Ok::<_, frame::Refusal>(frame)
+        };
+        for run in messages.chunk_by(|a, b| a.0 == b.0) {
+            let id = run[0].0;
+            // Borne le travail avant le premier départ. Une diffusion déjà en file garde sa priorité.
+            for batch in run.chunks(128) {
+                if (batch.len() > 1 || (messages.len() >= 32 && Arc::strong_count(&batch[0].1) > 1))
+                    && self.diffusion.as_ref().is_none_or(|d| d.pending.load(Ordering::Acquire) == 0)
+                    && let Some(peer) = self.shared.player(id)
+                {
+                    frames.clear();
+                    for (_, payload) in batch {
+                        let Ok(frame) = encode(payload) else { break };
+                        frames.push(frame);
+                    }
+                    if frames.len() == batch.len() && peer.output.try_frames(&mut frames) {
+                        continue;
+                    }
+                }
+                // Une erreur de taille ou une file proche du plafond suit les mêmes règles qu'un message seul.
+                for (_, payload) in batch {
+                    if let Err(e) = self.send(Target::Player(id), Message::Entity { payload: payload.clone() }) {
+                        errors.push((id, e));
+                    }
+                }
+            }
+        }
+        errors
     }
 
     fn send(&mut self, target: Target, message: Message) -> Result<(), String> {
@@ -755,6 +844,10 @@ impl Transport for ServerEndpoint {
 struct ServerLane(Arc<Shared>);
 
 impl FastLane for ServerLane {
+    fn batch_overhead(&self) -> usize {
+        std::mem::size_of_val(&fast_lane::KIND_BATCH)
+    }
+
     /// [`SendError::Credit`] pendant une reprise ; [`SendError::Unknown`] pour un joueur parti ou sur le départ.
     fn send(&self, player: u32, batch: &[u8]) -> Result<(), SendError> {
         let j = self.0.player(player).filter(|j| !j.gone()).ok_or(SendError::Unknown)?;
@@ -765,11 +858,33 @@ impl FastLane for ServerLane {
             j.fast.refused_credit.fetch_add(1, Relaxed);
             return Err(SendError::Credit);
         }
-        fast_lane::send(&j.connection(), &j.credit, &j.fast, batch)
+        let connection = j.connection();
+        #[cfg(debug_assertions)]
+        crate::convoy::queue(player, &connection, batch);
+        let sent = fast_lane::send(&connection, &j.credit, &j.fast, batch);
+        #[cfg(debug_assertions)]
+        if sent.is_err() {
+            crate::convoy::batch("refused", player, &connection, batch);
+        } else if *crate::convoy::SPACING {
+            let round = self.0.fast_reads.load(Relaxed);
+            let mut link = j.link();
+            if link.connection.stable_id() == connection.stable_id() && link.spacing.sent(round, Instant::now()) {
+                let number = link.number;
+                drop(link);
+                println!("macca-convoy-spacing {player} {number} {round} sent");
+            }
+        }
+        sent
     }
 
     /// Un lot par joueur à tour de rôle : un joueur qui en envoie beaucoup ne fait pas attendre les autres.
     fn receive(&self) -> Option<(u32, Vec<u8>)> {
+        // Le worker lit au moins une fois avant chaque relais, y compris à vide. La dernière
+        // lecture identifie toute la phase d'envoi, même si le budget d'entrée a écourté la boucle.
+        #[cfg(debug_assertions)]
+        if *crate::convoy::SPACING {
+            self.0.fast_reads.fetch_add(1, Relaxed);
+        }
         loop {
             let id = self.0.fast_ready().pop_front()?;
             let Some(j) = self.0.player(id) else { continue };
@@ -790,9 +905,59 @@ impl FastLane for ServerLane {
 
     fn credit(&self, player: u32) -> usize {
         match self.0.player(player) {
-            Some(j) if !j.gone() && j.wait().is_none() => j.credit.fast_available(),
+            Some(j) if !j.gone() && j.wait().is_none() => {
+                #[cfg(debug_assertions)]
+                if let Some(capacity) = *crate::convoy::STREAM_BUFFER {
+                    let head = j.sequence.first_pending();
+                    let mut link = j.link();
+                    let rtt = link.connection.rtt();
+                    if link.progress.stalled(head, Instant::now(), rtt) {
+                        let used = capacity.saturating_sub(link.connection.datagram_send_buffer_space());
+                        let room = link.connection.max_datagram_size().unwrap_or_default().saturating_sub(400 + used);
+                        drop(link);
+                        let credit = j.credit.fast_available();
+                        if room < credit {
+                            println!("macca-stream-room {player} {used} {room}");
+                        }
+                        return credit.min(room);
+                    }
+                }
+                #[cfg(debug_assertions)]
+                if let Some(limit) = *crate::convoy::RESERVE {
+                    if *crate::convoy::SPACING {
+                        let round = self.0.fast_reads.load(Relaxed);
+                        let mut link = j.link();
+                        let free = link.connection.datagram_send_buffer_space();
+                        let (allowed, event) = link.spacing.check(round, Instant::now(), free, limit);
+                        let number = link.number;
+                        drop(link);
+                        if let Some(event) = event {
+                            println!("macca-convoy-spacing {player} {number} {round} {event} {free}");
+                        }
+                        if !allowed {
+                            return 0;
+                        }
+                    } else if j.connection().datagram_send_buffer_space() < limit {
+                        return 0;
+                    }
+                }
+                j.credit.fast_available()
+            }
             _ => 0,
         }
+    }
+
+    #[cfg(debug_assertions)]
+    fn congested(&self, player: u32) -> bool {
+        let Some(capacity) = *crate::convoy::BODY_RATE_BUFFER else { return false };
+        let Some(j) = self.0.player(player) else { return false };
+        let connection = j.connection();
+        let free = connection.datagram_send_buffer_space();
+        let slow = fast_lane::congested(capacity, free, || connection.min_rtt());
+        if slow {
+            println!("macca-body-pressure {player} {free}");
+        }
+        slow
     }
 
     fn batch_max(&self, player: u32) -> usize {
@@ -816,7 +981,18 @@ pub(crate) fn transport(r: &Settings, allowed_stream: u32) -> Result<quinn::Tran
     t.keep_alive_interval(Some(r.heartbeat));
     // Les datagrammes portent la voie rapide ; sous congestion, QUIC jette les plus vieux.
     t.datagram_receive_buffer_size(Some(64 << 10));
-    t.datagram_send_buffer_size(fast_lane::SEND_BUFFER);
+    let capacity = if allowed_stream == 0 {
+        fast_lane::SEND_BUFFER
+    } else if crate::SERVER_DATAGRAM_RANGE.contains(&r.server_datagram_bytes) {
+        r.server_datagram_bytes
+    } else {
+        return Err(format!("invalid server datagram buffer size: {}", r.server_datagram_bytes));
+    };
+    t.datagram_send_buffer_size(capacity);
+    #[cfg(debug_assertions)]
+    if allowed_stream != 0 {
+        crate::convoy::configure(&mut t);
+    }
     if r.congestion == crate::Congestion::Bbr {
         t.congestion_controller_factory(Arc::new(quinn::congestion::BbrConfig::default()));
     }
@@ -914,7 +1090,7 @@ enum Start {
     /// La première connexion de la session : le premier contenu, complet, avant tout message.
     First,
     /// Une reprise : le contenu remis de nouveau si le joueur ne l'a pas prêt, puis les trames qu'il n'a pas reçues.
-    Resume { resend: Vec<Arc<[u8]>>, ready: u64 },
+    Resume { resend: Vec<crate::broadcast::Frame>, ready: u64 },
 }
 
 /// Lance les tâches d'une connexion de la session : son écrivain et son lecteur (gardés dans le lien), le service des
@@ -1027,6 +1203,10 @@ async fn resume(
         let mut link = player.link();
         let new = Link {
             number: link.number + 1,
+            #[cfg(debug_assertions)]
+            spacing: crate::convoy::Spacing::default(),
+            #[cfg(debug_assertions)]
+            progress: crate::convoy::Progress::default(),
             connection: connection.clone(),
             address: connection.remote_address(),
             tasks: Vec::new(),
@@ -1055,7 +1235,7 @@ async fn resume(
     let resend = player.sequence.to_resend(request.received_count).unwrap_or_default();
     let response = stream::AcceptedResume {
         player: id,
-        received_count: player.sequence.received_count(),
+        received_count: player.sequence.initial_ack(),
         token,
         ms_delay: shared.ms_resume_delay(),
     };
@@ -1174,10 +1354,17 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
         macca_resources::source::erase(&mut wrap_frame);
         written.map_err(|e| e.to_string())?;
         let (scripts, files) = accept_stream(&connection, with_content, &refuse).await?;
+        let reliable_bytes = r.bytes_queue;
+        #[cfg(debug_assertions)]
+        let reliable_bytes = crate::convoy::reliable_limit(reliable_bytes);
         let player = Arc::new(Player {
             id,
             link: Mutex::new(Link {
                 number: 1,
+                #[cfg(debug_assertions)]
+                spacing: crate::convoy::Spacing::default(),
+                #[cfg(debug_assertions)]
+                progress: crate::convoy::Progress::default(),
                 connection: connection.clone(),
                 address: connection.remote_address(),
                 tasks: Vec::new(),
@@ -1196,7 +1383,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
             counters: Counters::default(),
             with_content,
             restored: Mutex::new(None),
-            sequence: Sequence::new(r.messages_queue, r.bytes_queue),
+            sequence: Sequence::new(r.messages_queue, reliable_bytes),
             token: Mutex::new(token.hash()),
             token_before: Mutex::new(None),
             wait: Mutex::new(None),
@@ -1207,6 +1394,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
             credit: Credit::new(r.bytes_per_second, r.burst),
             arrivals: Mutex::new(Arrivals::new(r.bytes_per_second, fast_lane::SERVER_QUEUE)),
             fast: FastLaneCounters::default(),
+            reads_stop: AtomicU8::new(0),
         });
         shared.players().insert(id, player.clone());
         Ok(Admission::New { player, connection: connection.clone(), control: (send, reception), scripts, files })
@@ -1254,6 +1442,7 @@ async fn write(
 ) {
     let mut outputs = Outputs { control, scripts };
     let credit = &player.credit;
+    let compressed_events = crate::broadcast::negotiated(&connection);
     let content = shared.content.clone().filter(|_| player.with_content);
     match start {
         Start::First => {
@@ -1270,10 +1459,12 @@ async fn write(
                 return;
             }
             for frame in resend {
-                if stream::write(&mut outputs.scripts, &frame, credit).await.is_err() {
+                // La reprise peut avoir négocié un autre format que la connexion précédente.
+                let wire = frame.wire(compressed_events);
+                if stream::write(&mut outputs.scripts, wire, credit).await.is_err() {
                     return;
                 }
-                player.counters.sent(frame.len());
+                player.counters.sent(wire.len());
             }
         }
     }
@@ -1282,6 +1473,10 @@ async fn write(
     let timer = tokio::time::sleep(Duration::ZERO);
     tokio::pin!(timer);
     let mut planned_ack = false;
+    // Un seul rappel en attente par destinataire. Les autres arrêts restent fiables.
+    let echo = tokio::time::sleep(Duration::ZERO);
+    tokio::pin!(echo);
+    let mut pending = None;
     let end = loop {
         let place = player.sequence.has_room();
         tokio::select! {
@@ -1298,15 +1493,36 @@ async fn write(
             }
             () = player.sequence.ack_signal.notified(), if !planned_ack => {
                 planned_ack = true;
-                timer.as_mut().reset(tokio::time::Instant::now() + ACK_DELAY);
+                timer.as_mut().reset(tokio::time::Instant::now() + player.sequence.ack_delay());
+            }
+            () = &mut echo, if pending.is_some() => {
+                if let Some(packet) = pending.take()
+                    && let Some(reminder) = stop::reminder(&packet, &player.sequence, player.reads_stop.load(Relaxed), &shared.settings.limits, credit)
+                {
+                    fast_lane::send_stop(&connection, &player.fast, reminder);
+                }
             }
             outgoing = player.output.next(), if place => match outgoing {
                 Ok(OutgoingItem::Frame(frame)) => {
-                    player.sequence.note(frame.clone());
-                    if stream::write(&mut outputs.scripts, &frame, credit).await.is_err() {
+                    let number = player.sequence.note_frame(frame.clone());
+                    let wire = frame.wire(compressed_events);
+                    #[cfg(debug_assertions)]
+                    crate::convoy::reliable(player.id, &player.sequence, &player.output, frame.len() - wire.len());
+                    #[cfg(debug_assertions)]
+                    crate::convoy::stream("write", player.id, &connection, number, wire.len());
+                    if stream::write(&mut outputs.scripts, wire, credit).await.is_err() {
                         return;
                     }
-                    player.counters.sent(frame.len());
+                    #[cfg(debug_assertions)]
+                    crate::convoy::stream("admitted", player.id, &connection, number, wire.len());
+                    player.counters.sent(wire.len());
+                    if pending.is_none() && player.reads_stop.load(Relaxed) >= macca_sync::READS_STOP
+                        && let Some(packet) = stop::packet(number, frame.original(), &shared.settings.limits)
+                        && connection.rtt() >= stop::MIN_RTT
+                    {
+                        pending = Some(packet);
+                        echo.as_mut().reset(tokio::time::Instant::now() + stop::WAIT);
+                    }
                 }
                 Ok(OutgoingItem::Content(generation)) => {
                     if let Some(c) = &content

@@ -1,17 +1,19 @@
 //! Le registre des entités, l'acceptation des poses, les zones d'intérêt et le relais. Sans fil ni horloge :
 //! [`crate::worker`] le fait battre, les essais et le banc le conduisent à la main.
 
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
+mod actions;
 
 use macca_sync::{
     BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, loose, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pieces, Pose, VehicleLook, VehiclePose, VehicleWear, BATCH_HEADER_SIZE,
     PED_SIZE, VEHICLE_SIZE, FastLane, angle_to_radians, heading_to_radians, write_batch, read_batch, CompactPed,
-    COMPACT_PED_SIZE, VERSION, VERSION_COMPACT, same_state,
+    COMPACT_PED_SIZE, CompactSpeed, READS_SCALED_PED, VERSION, VERSION_COMPACT, same_state,
+    COMPACT_VEHICLE_SIZE, READS_COMPACT_VEHICLE, compact_vehicle_prefix, write_compact_vehicle,
 };
 
-/// Un personnage immobile (le même état au centimètre près, l'heure mise à part) n'est relayé qu'une fois par
-/// seconde : ce renvoi répare seul une pose perdue (docs/sync-work.md, étape 3.3).
+/// Rappel d'un personnage immobile, rapproché une seule fois à l'arrêt.
 const STILL_REFRESH_US: u64 = 1_000_000;
+const STOP_REFRESH_US: u64 = 100_000;
 
 use crate::grid::{Cell, Grid};
 use crate::alert_log::{AlertLog, Reason};
@@ -47,6 +49,8 @@ pub enum Command {
     /// Mandat 1 ; visible tout de suite avec une pose de départ.
     Create { netid: NetId, kind: u8, model: u64, owner: u32, instance: u32, pose: Option<Pose> },
     Destroy { netid: NetId },
+    /// Le créateur le retire. Le numéro ne revient au fil des scripts qu'une fois le véhicule vide.
+    RetireVehicle { netid: NetId },
     /// Ses entités le suivent sous un nouveau mandat, chacune avec un `Ownership`.
     Instance { player: u32, instance: u32 },
     /// Après une coupure : l'accueil et les `Create` de sa zone sont renvoyés, sans rejouer de vieille pose.
@@ -81,14 +85,19 @@ pub enum Command {
     Hands { player: u32, hands: Hands },
     /// Les objets que tient ce joueur (son `EntityMessage::Held`).
     Held { player: u32, held: Held },
+    /// Objet et mode sont deux états indépendants, chacun daté sur l'horloge des poses.
+    HeldAt { player: u32, held: Held, epoch: u32, time_ms: u32 },
+    PhoneAt { player: u32, act: u8, epoch: u32, time_ms: u32 },
     /// Une arme de ce joueur, telle qu'elle est montée (son `EntityMessage::Weapon`).
     Weapon { player: u32, bone: u32, build: WeaponBuild },
     /// Un coup porté par ce joueur au personnage `target` (son `EntityMessage::Hit`).
-    Hit { player: u32, target: NetId, damage: u16, weapon: u32 },
+    Hit { player: u32, target: NetId, damage: u16, weapon: u32, stamp: Option<macca_sync::HitStamp> },
     /// Un geste ponctuel de ce joueur (son `EntityMessage::Act`), redit aux autres.
     Act { player: u32, act: u8 },
     /// L'animation de script de ce joueur (son `EntityMessage::Clip`), redite à ceux qui le voient.
     Clip { player: u32, clip: Clip },
+    /// La tâche principale et celle du haut du corps, à l'heure de la même lecture.
+    Clips { player: u32, time_ms: u32, clips: macca_sync::ClipPair },
     /// Une entité de la population de ce joueur, déjà numérotée : créée à son nom, il reçoit `Spawned`.
     Spawn { player: u32, token: u32, netid: NetId, kind: u8, model: u64, pose: Pose },
     /// La place d'un personnage de la population d'un joueur (−3 : à pied), redite aux autres.
@@ -133,9 +142,12 @@ fn commander(c: &Command) -> Option<u32> {
         | Command::Aim { player, .. }
         | Command::Act { player, .. }
         | Command::Clip { player, .. }
+        | Command::Clips { player, .. }
         | Command::Strike { player, .. }
         | Command::Look { player, .. }
         | Command::Held { player, .. }
+        | Command::HeldAt { player, .. }
+        | Command::PhoneAt { player, .. }
         | Command::Weapon { player, .. }
         | Command::Clothes { player, .. }
         | Command::PedModel { player, .. } => Some(player),
@@ -148,8 +160,10 @@ fn mirrored(c: &Command, (robot, offset): (u32, [f32; 3])) -> Option<Command> {
     let other = |player: u32| player != robot;
     Some(match *c {
         Command::Aim { player, point } if other(player) => Command::Aim { player: robot, point: [0, 1, 2].map(|i| point[i] + offset[i]) },
-        Command::Act { player, act } if other(player) => Command::Act { player: robot, act },
+        // Le robot a son propre mandat.
+        Command::Act { player, act } | Command::PhoneAt { player, act, .. } if other(player) => Command::Act { player: robot, act },
         Command::Clip { player, clip } if other(player) => Command::Clip { player: robot, clip },
+        Command::Clips { player, time_ms, clips } if other(player) => Command::Clips { player: robot, time_ms, clips },
         Command::Strike { player, target, key } if other(player) => Command::Strike { player: robot, target, key },
         Command::Look { player, outfit, weapon } if other(player) => Command::Look { player: robot, outfit, weapon },
         Command::Blast { player, kind, power, at } if other(player) => Command::Blast { player: robot, kind, power, at: [0, 1, 2].map(|i| at[i] + offset[i]) },
@@ -168,7 +182,7 @@ fn mirrored(c: &Command, (robot, offset): (u32, [f32; 3])) -> Option<Command> {
         Command::Aboard { player, vehicle } if other(player) => Command::Aboard { player: robot, vehicle },
         Command::Speech { player, voice, line, take } if other(player) => Command::Speech { player: robot, voice, line, take },
         Command::Hands { player, hands } if other(player) => Command::Hands { player: robot, hands },
-        Command::Held { player, held } if other(player) => Command::Held { player: robot, held },
+        Command::Held { player, held } | Command::HeldAt { player, held, .. } if other(player) => Command::Held { player: robot, held },
         Command::Weapon { player, bone, build } if other(player) => Command::Weapon { player: robot, bone, build },
         Command::Clothes { player, pieces } if other(player) => Command::Clothes { player: robot, pieces },
         Command::PedModel { player, model } if other(player) => Command::PedModel { player: robot, model },
@@ -194,6 +208,9 @@ impl Loose {
     }
 }
 
+/// L'instance du décor et la clé locale, même après le départ de l'auteur.
+type SceneryKey = (u32, u64);
+
 /// Une place prise à un autre joueur, en attente de sa réponse ; `at` : où était le véhicule.
 struct Claim {
     player: u32,
@@ -206,8 +223,17 @@ struct Claim {
 /// Il doit être à la portière ; l'occupant a ce temps pour être sorti chez lui (la lutte dure 4 à 7 s dans le jeu) ; s'il a roulé
 /// plus loin que ça, il est parti.
 const CLAIM_REACH_M: f32 = 15.0;
+/// Même portée que le pont pour les personnages debout sur un bateau ou une autre grande plateforme.
+const ABOARD_REACH_M: f32 = 40.0;
 const CLAIM_US: u64 = 9_000_000;
 const CLAIM_AWAY_M: f32 = 8.0;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum RiderDistance {
+    Near,
+    Uncertain,
+    Far,
+}
 
 /// Les explosions d'un joueur : au plus tant par seconde, de cette puissance (centièmes), à la portée d'un coup ; au-delà, écartées sans
 /// sanction.
@@ -238,8 +264,6 @@ const LOOSE_PER_SECOND: u32 = 60;
 const DROPPED_US: u64 = 170_000_000;
 const DROPPED_M: f32 = 400.0;
 const DROPPED_HAND_M: f32 = 8.0;
-/// Une pose du corps plus vieille que la dernière de moins que ça l'a suivie en route ; de plus : son horloge a été remise.
-const BODY_RESTART_MS: u32 = 2000;
 /// Les corps de passants pris dans un lot.
 const BATCH_BODIES: usize = 8;
 
@@ -270,7 +294,7 @@ pub enum PoseError {
     Sequence,
     /// Datée trop loin dans le futur.
     Future,
-    /// Trop vieille.
+    /// Trop vieille pour la fenêtre réseau ou incompatible avec la chronologie du véhicule ou du personnage.
     Stale,
     /// Hors du monde : plus loin que [`WORLD_LIMIT_M`] du centre, ou hors de [`WORLD_FLOOR_M`] à [`WORLD_CEILING_M`].
     OutOfWorld,
@@ -346,23 +370,44 @@ pub struct Record {
     /// envoyée ».
     pub version: u64,
     cell: Option<Cell>,
-    /// L'heure de la dernière montée de `version`, en µs de la session.
-    relayed_us: u64,
+    /// À partir de quand relayer aussi une capture inchangée, en µs de la session.
+    refresh_us: u64,
+    /// Début de la série continue de captures du véhicule dans ce mandat.
+    trip_us: u64,
 }
 
 /// Ce qu'un joueur voit.
 struct View {
     instance: u32,
+    /// L'heure d'entrée dans une nouvelle instance. Les corps datés d'avant ne doivent pas y apparaître.
+    changed_ms: Option<u64>,
+    /// Dernière transition entre vie et mort du personnage du joueur.
+    life_us: Option<u64>,
+    carry: actions::CarryClock,
+    /// Une correction d'horloge pendant la marche n'efface pas la date la plus récente du personnage.
+    last_pose_us: u64,
     ped: NetId,
     visible: Vec<Visible>,
+    /// Index trié des grandes zones. L'ordre des poses et des créations ne change pas.
+    visible_keys: Vec<u64>,
     /// À refaire au prochain battement : arrivée, première pose, instance, reprise.
     zone_due: bool,
+    /// Les personnages qui suivent dans la nouvelle instance ont encore leur ancienne copie.
+    refresh_peds: bool,
     /// Sinon, le battement où la refaire : une échéance, pas un modulo, qu'un battement sauté ne fait pas rater.
     next_zone: u64,
     /// La plus haute version de lot qu'il annonce lire (ses propres lots) ; 0 : un programme d'avant.
     reads: u8,
+    /// Même un conducteur isolé doit pouvoir négocier les créations numérotées.
+    advertised: bool,
     /// Sa place dans un véhicule (−1 : il le conduit) ; `None` : à pied.
     seat: Option<(NetId, i8)>,
+    /// Mandat de la voiture qui corrobore la dernière pose du passager. Zéro à la sortie.
+    passenger_epoch: u32,
+    /// Deux captures ordinaires consécutives à la même place, en mouvement.
+    steady_passenger: bool,
+    /// Mandat et séquence d'une voiture qu'il simulait déjà avant de prendre le volant.
+    before_driving: Option<(u32, u32)>,
     /// Les portes arrachées avant lui lui ont été dites.
     doors_told: bool,
     /// Ses explosions de cette seconde.
@@ -375,6 +420,30 @@ struct View {
     lines: (u64, u32),
     /// Les octets de corps qu'il peut encore recevoir.
     body_credit: f32,
+    /// Dernier petit crédit laissé à la voie pour atteindre les 72 octets d'une voiture.
+    vehicle_hold: u8,
+}
+
+impl View {
+    fn key(id: NetId) -> u64 {
+        u64::from(id.index) << 32 | u64::from(id.generation)
+    }
+
+    fn index_visible(&mut self) {
+        self.visible_keys.clear();
+        if self.visible.len() >= 32 {
+            self.visible_keys.extend(self.visible.iter().map(|v| Self::key(v.netid)));
+            self.visible_keys.sort_unstable();
+        }
+    }
+
+    fn sees(&self, id: NetId) -> bool {
+        if self.visible_keys.is_empty() {
+            self.visible.iter().any(|v| v.netid == id)
+        } else {
+            self.visible_keys.binary_search(&Self::key(id)).is_ok()
+        }
+    }
 }
 
 /// La place d'un personnage ; à pied : −3, sans véhicule.
@@ -385,7 +454,7 @@ fn seat_message(ped: NetId, seat: Option<(NetId, i8)>) -> EntityMessage {
     }
 }
 
-/// Les portes arrachées se disent aux nouveaux venus toutes les DOORS_TOLD_S.
+/// Délai maximal du rattrapage du décor à l'arrivée.
 const DOORS_TOLD_S: u64 = 5;
 /// Au plus tant d'états gardés par personnage : sa place, sa tenue, ses vêtements, ses objets, ses armes.
 const SHOWN_MAX: usize = 16;
@@ -438,6 +507,32 @@ pub struct Summary {
     /// Le cap en degrés, de 0 à 360.
     pub heading_degrees: f32,
     pub owner: u32,
+    pub instance: u32,
+}
+
+/// Dernière pose réelle du personnage, même lorsqu'il est dans un véhicule.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PlayerSample {
+    pub position: [f32; 3],
+    /// Heure de capture en microsecondes de la session. Vérifier son âge à l'utilisation.
+    pub time_us: u64,
+    pub epoch: u32,
+    pub sequence: u32,
+    pub instance: u32,
+    /// Vrai si la dernière pose du personnage ne porte pas l'allure `Dead`.
+    pub alive: bool,
+}
+
+/// Dernière pose du véhicule reçue sous le mandat du conducteur, après sa prise de place.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct DriverSample {
+    pub vehicle: NetId,
+    pub position: [f32; 3],
+    /// Heure commune de capture en microsecondes, indépendante du battement de publication.
+    pub time_us: u64,
+    pub epoch: u32,
+    pub sequence: u32,
+    pub instance: u32,
 }
 
 /// Publié à chaque battement pour le fil des scripts.
@@ -446,6 +541,10 @@ pub struct Snapshot {
     pub tick: u64,
     /// Par index d'entité : son résumé, si elle a une pose.
     entities: Vec<Option<Summary>>,
+    /// Triés par numéro de joueur. Son personnage distingue deux sessions du même numéro.
+    characters: Vec<(u32, NetId, PlayerSample)>,
+    drivers: Vec<(u32, NetId, DriverSample)>,
+    pub(crate) applied_commands: u64,
     pub counters: Counters,
     pub players: usize,
     /// Durée du dernier battement, en µs ; posée par le fil, comme les trois suivants.
@@ -457,6 +556,20 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
+    fn sample<T: Copy>(rows: &[(u32, NetId, T)], player: u32, ped: NetId) -> Option<T> {
+        let i = rows.binary_search_by_key(&player, |row| row.0).ok()?;
+        let (_, current, sample) = rows[i];
+        (ped == current).then_some(sample)
+    }
+
+    pub(crate) fn player_sample(&self, player: u32, ped: NetId) -> Option<PlayerSample> {
+        Self::sample(&self.characters, player, ped)
+    }
+
+    pub(crate) fn driver_sample(&self, player: u32, ped: NetId) -> Option<DriverSample> {
+        Self::sample(&self.drivers, player, ped)
+    }
+
     /// Si elle existe et a une pose.
     pub fn entity(&self, id: NetId) -> Option<&Summary> {
         self.entities.get(id.index as usize)?.as_ref().filter(|r| r.generation == id.generation)
@@ -472,6 +585,10 @@ struct Mirror {
     owner: u32,
     kind: u8,
     with_pose: bool,
+    player: bool,
+    /// La présence et l'heure du corps tiennent dans les octets d'alignement du miroir.
+    with_body: bool,
+    body_ms: u32,
     position: [f32; 3],
     version: u64,
 }
@@ -481,16 +598,41 @@ fn live_mirror(mirrors: &[Mirror], id: NetId) -> Option<&Mirror> {
     mirrors.get(id.index as usize).filter(|p| p.generation == id.generation && p.generation != 0)
 }
 
+fn vehicle_in(mirrors: &[Mirror], id: NetId, instance: u32) -> bool {
+    live_mirror(mirrors, id).is_some_and(|v| v.kind == KIND_VEHICLE && v.instance == instance)
+}
+
+fn dead(pose: Option<&Pose>) -> bool {
+    matches!(pose, Some(Pose::Ped(p)) if p.gait == macca_sync::Gait::Dead)
+}
+
+/// Le relais ne consultera la table des corps que pour les poses effectivement retenues.
+fn keep_body(mirrors: &mut [Mirror], bodies: &mut HashMap<NetId, Body>, id: NetId, body: Body) {
+    if let Some(p) = mirrors.get_mut(id.index as usize).filter(|p| p.generation == id.generation && p.generation != 0) {
+        (p.with_body, p.body_ms) = (true, body.time_ms);
+        bodies.insert(id, body);
+    }
+}
+
 /// Celle du datagramme du chemin vers ce joueur, jamais plus que `BATCH_MAX`.
 fn batch_max_size(lane: &dyn FastLane, player: u32) -> usize {
     lane.batch_max(player).min(BATCH_MAX)
 }
 
-fn size_of_kind(kind: u8, compact: bool) -> usize {
-    match (kind == KIND_PED, compact) {
-        (true, true) => COMPACT_PED_SIZE,
-        (true, false) => PED_SIZE,
-        (false, _) => VEHICLE_SIZE,
+#[derive(Clone, Copy, Default)]
+enum CompactPose {
+    #[default]
+    Full,
+    Ped { ordinary: [u8; COMPACT_PED_SIZE], speed: CompactSpeed },
+    Vehicle([u8; 6]),
+}
+
+impl CompactPose {
+    fn vehicle_prefix(&self, reads: u8) -> Option<[u8; 6]> {
+        match self {
+            Self::Vehicle(prefix) if reads >= READS_COMPACT_VEHICLE => Some(*prefix),
+            _ => None,
+        }
     }
 }
 
@@ -498,25 +640,29 @@ pub struct World {
     r: Settings,
     /// Par index.
     records: Vec<Option<Record>>,
+    /// Les seuls index simulés par chaque joueur, dans l'ordre du registre.
+    by_owner: HashMap<u32, Vec<u32>>,
     /// Par index, le miroir serré des fiches.
     mirrors: Vec<Mirror>,
     /// Par index, la dernière pose acceptée déjà au format figé : le relais ne fait que la copier.
     bytes: Vec<[u8; VEHICLE_SIZE]>,
-    /// Par index, celle d'un personnage au format compact, pour les joueurs qui le lisent.
-    compact: Vec<[u8; COMPACT_PED_SIZE]>,
+    /// Par index, la pose courte du personnage ou le préfixe du véhicule.
+    compact: Vec<CompactPose>,
     grid: Grid,
     players: BTreeMap<u32, View>,
     /// La dernière pose du corps de chaque joueur qui l'envoie.
     bodies: HashMap<NetId, Body>,
+    /// Passagers dont le trajet est confirmé par le conducteur, pour ce relais seulement.
+    riders: HashMap<NetId, Rider>,
     /// Les portes arrachées : par qui, et quand (µs).
-    broken_doors: HashMap<u64, (NetId, u64)>,
+    broken_doors: HashMap<SceneryKey, (NetId, u64)>,
     /// Les objets du décor déplacés, par clé : l'objet, le joueur qui l'a touché en dernier et son personnage, l'heure.
-    loose: HashMap<u64, (Loose, u32, NetId, u64)>,
+    loose: HashMap<SceneryKey, (Loose, u32, NetId, u64)>,
     /// Parmi eux, les armes tombées.
-    dropped: HashMap<u64, WeaponBuild>,
+    dropped: HashMap<SceneryKey, WeaponBuild>,
     /// La dernière version donnée à une pose acceptée.
     version: u64,
-    /// Par index : la dernière passe de zone qui l'a vue visible.
+    /// Par index, la dernière passe qui l'a marqué. Chaque zone et chaque relais ont leur propre passe.
     marks: Vec<u64>,
     pass: u64,
     alert_log: AlertLog,
@@ -532,10 +678,19 @@ pub struct World {
     /// L'en-tête des lots de ce battement.
     batch_header: [u8; BATCH_HEADER_SIZE],
     buffer: Vec<u8>,
-    /// Le battement où les portes arrachées ont été dites.
-    doors_told: u64,
+    /// Prochain rattrapage du décor, avancé au premier battement lors d'un changement d'instance.
+    next_scenery_tick: u64,
     /// Ce qui dure d'un personnage (sa place, sa tenue, ce qu'il porte) : dit à qui le voit à chaque changement, et avec son `Create`.
     shown: HashMap<NetId, Vec<EntityMessage>>,
+    /// Places annoncées par la population. Une confirmation de joueur libère uniquement sa place.
+    npc_seats: HashMap<(NetId, i8), NetId>,
+    /// Dernière confirmation de volant à vérifier à la clôture du battement.
+    driving_due: HashMap<u32, NetId>,
+    actions: HashMap<NetId, actions::Active>,
+    life_resets: HashMap<NetId, actions::Reset>,
+    /// Échéance du contrôle de position, uniquement pour les retours en véhicule ambigus.
+    return_checks: HashMap<NetId, u64>,
+    next_expiry_ms: u64,
     /// Par tireur : la seconde en cours et ses coups transmis.
     hit_rate: HashMap<u32, (u64, u32)>,
     claims: Vec<Claim>,
@@ -544,6 +699,14 @@ pub struct World {
     vehicle_wears: HashMap<NetId, VehicleWear>,
     /// Le dernier à avoir simulé chaque véhicule garé.
     last_drivers: HashMap<NetId, u32>,
+    /// Position définitive à confirmer si la voiture reste garée à la fin du battement.
+    parked: HashSet<NetId>,
+    /// Véhicules à retirer dès la dernière sortie. Le booléen marque ceux encore occupés lors du contrôle.
+    retiring: HashMap<NetId, bool>,
+    seats_changed: bool,
+    /// Vérifier les liens après le dernier déplacement du groupe, avant les zones.
+    check_vehicle_links: bool,
+    pub(super) retired: Vec<NetId>,
     /// Essais : la voiture d'un joueur du miroir, par celle qu'elle copie.
     mirror_cars: HashMap<(u32, NetId), NetId>,
     mirror_next: u32,
@@ -573,8 +736,19 @@ fn alive(records: &[Option<Record>], id: NetId) -> Option<&Record> {
 /// L'heure de capture d'une pose, en µs de la session : le début de son battement (compté depuis celui en cours) et
 /// son décalage.
 fn capture_us(hz: u32, e: &Header, h: TickTime) -> i64 {
-    let gap = i64::from(e.tick) - h.tick as i64;
-    h.start_us as i64 + gap * 1_000_000 / i64::from(hz.max(1)) + i64::from(e.offset_us)
+    // Seuls les 32 bits bas voyagent. La fenêtre d'admission est beaucoup plus courte qu'un demi-tour.
+    let gap = i64::from(e.tick.wrapping_sub(h.tick as u32) as i32);
+    let base = h.start_us as i64 + i64::from(e.offset_us);
+    if gap == 0 {
+        return base;
+    }
+    // Comme Grid::date, arrondir chaque borne vers le haut. Tronquer la durée entre les deux
+    // avançait parfois une capture identique de 1 µs selon l'heure de réception. Une seconde
+    // suffit pour retrouver la phase, même quand le battement reçu précède le retour à zéro.
+    let hz = i64::from(hz.max(1));
+    let phase = (h.tick % hz as u64) as i64;
+    let date = |tick: i64| -(-tick * 1_000_000).div_euclid(hz);
+    base + date(phase + gap) - date(phase)
 }
 
 /// La pose dépasse-t-elle les plafonds de l'anti-triche, par rapport à la précédente ?
@@ -594,27 +768,134 @@ fn cap(r: &Settings, before: &Pose, before_us: u64, pose: &Pose, capture: i64) -
     Some(if d > r.teleport_m { Alert::Teleport { meters: d, seconds } } else { Alert::Speed { m_s, cap } })
 }
 
+const RIDE_SKEW_US: u64 = 250_000;
+
+enum Rider {
+    /// Les positions se taisent mais la voiture confirme encore la portée des gestes.
+    Following([f32; 3]),
+    /// La position peut accompagner celle de la voiture au battement suivant.
+    Steady(NetId),
+}
+
+fn steady_ride(before: Option<&Pose>, now: &Pose) -> bool {
+    let (Some(Pose::Ped(a)), Pose::Ped(b)) = (before, now) else { return false };
+    a.gait == macca_sync::Gait::Still && b.gait == a.gait && a.flags == 0 && b.flags == 0
+        && norm_cm(a.velocity) >= 100.0 && norm_cm(b.velocity) >= 100.0
+        && a.velocity.iter().zip(b.velocity).all(|(&old, new)| old.abs_diff(new) <= 200)
+}
+
+/// La dernière position du passager et la voiture actuelle appartiennent
+/// au même trajet, sans interruption ni changement de pilote.
+fn passenger_car<'a>(records: &'a [Option<Record>], view: &View, previous_us: u64) -> Option<&'a Record> {
+    let (id, seat) = view.seat?;
+    if seat < 0 || view.passenger_epoch == 0 { return None; }
+    alive(records, id).filter(|car| car.kind == KIND_VEHICLE && car.instance == view.instance
+        && car.epoch == view.passenger_epoch && car.owner != 0 && car.sequence.is_some()
+        && car.trip_us <= previous_us && car.time_us > previous_us)
+}
+
+fn passenger_scope(records: &[Option<Record>], view: &View) -> Option<[f32; 3]> {
+    if view.passenger_epoch == 0 { return None; }
+    let car = passenger_car(records, view, view.last_pose_us)?;
+    if car.time_us - view.last_pose_us <= RIDE_SKEW_US { return None; }
+    car.pose.as_ref().map(Pose::position)
+}
+
+/// Le déplacement rapide d'un occupant doit être corroboré par la voiture.
+fn riding_fast(r: &Settings, records: &[Option<Record>], view: &View, player: u32, ped: &PedPose, at: u64, speed: f32) -> bool {
+    const PASSENGER_DELAY: f32 = 0.5;
+    const BRAKING_SEAT_M: f32 = 3.0;
+    let Some((id, seat)) = view.seat else { return false };
+    if seat < -1 || speed > r.max_vehicle_speed || view.ped != ped.header.netid {
+        return false;
+    }
+    let Some(car) = alive(records, id) else { return false };
+    if car.instance != view.instance || car.owner == 0 || (seat == -1) != (car.owner == player)
+        || car.sequence.is_none() || at.abs_diff(car.time_us) > RIDE_SKEW_US.min(r.age_max_us)
+    {
+        return false;
+    }
+    let Some(Pose::Vehicle(v)) = car.pose.as_ref() else { return false };
+    let velocity = v.velocity.map(|c| f32::from(c) / 100.0);
+    let speed2 = velocity.iter().map(|c| c * c).sum::<f32>();
+    // Au plus 20 m/s² de variation sur les 750 ms de décalage possibles et
+    // 6 m/s de correction du rail. Réduire cette marge si le serveur a
+    // choisi un plafond à pied très bas et que la voiture roule au pas.
+    let pace = speed2.sqrt();
+    let margin = (pace * 0.5).min(21.0);
+    if pace > r.max_vehicle_speed {
+        return false;
+    }
+    // À la reprise après freinage, la moyenne sur tout le trajet peut
+    // dépasser la vitesse actuelle. Garder le plafond absolu et exiger
+    // une place proche, confirmée avant et après le silence.
+    let braking = speed > pace + margin;
+    if braking && (at.saturating_sub(view.last_pose_us) <= RIDE_SKEW_US
+        || passenger_car(records, view, view.last_pose_us).is_none())
+    {
+        return false;
+    }
+    if pace < 1.0 {
+        return seat >= 0 && norm_cm(ped.velocity) < 100.0
+            && distance2(ped.position, v.position) <= BRAKING_SEAT_M * BRAKING_SEAT_M;
+    }
+    if ped.velocity == [0; 3] {
+        // Certains sièges donnent une vitesse relative nulle. Le déplacement
+        // qui a déclenché l'alerte doit alors aller dans le sens de la voiture.
+        let Some(last) = alive(records, view.ped).and_then(|p| p.pose.as_ref()) else { return false };
+        let before = last.position();
+        if (0..3).map(|i| (ped.position[i] - before[i]) * velocity[i]).sum::<f32>() <= 0.0 {
+            return false;
+        }
+    } else if distance2(velocity, ped.velocity.map(|c| f32::from(c) / 100.0)) > margin * margin {
+        return false;
+    }
+    // Ramener la voiture à la date du personnage. Le passager peut encore
+    // se trouver en arrière sur la trajectoire affichée de son conducteur.
+    let dt = (at as i64 - car.time_us as i64) as f32 / 1e6;
+    let delta = [0, 1, 2].map(|i| ped.position[i] - v.position[i] - velocity[i] * dt);
+    let behind = if seat == -1 { 0.0 } else {
+        let along = (0..3).map(|i| velocity[i] * delta[i]).sum::<f32>() / speed2;
+        along.clamp(-PASSENGER_DELAY, 0.0)
+    };
+    let reach = if braking { BRAKING_SEAT_M } else { CLAIM_REACH_M };
+    distance2(delta, velocity.map(|c| c * behind)) <= reach * reach
+}
+
 impl World {
     pub fn new(r: Settings) -> World {
         World {
-            doors_told: 0,
+            next_scenery_tick: DOORS_TOLD_S * u64::from(r.hz.max(1)),
             hit_rate: HashMap::new(),
             shown: HashMap::new(),
+            npc_seats: HashMap::new(),
+            driving_due: HashMap::new(),
+            actions: HashMap::new(),
+            life_resets: HashMap::new(),
+            return_checks: HashMap::new(),
+            next_expiry_ms: 0,
             claims: Vec::new(),
             vehicle_looks: HashMap::new(),
             vehicle_wears: HashMap::new(),
             last_drivers: HashMap::new(),
+            parked: HashSet::new(),
+            retiring: HashMap::new(),
+            seats_changed: false,
+            check_vehicle_links: false,
+            retired: Vec::new(),
             mirror_cars: HashMap::new(),
             mirror_next: 0,
             grid: Grid::new(r.cell_m),
             alert_log: AlertLog::new(r.log_period_us),
             r,
             records: Vec::new(),
+            by_owner: HashMap::new(),
             mirrors: Vec::new(),
             bytes: Vec::new(),
             compact: Vec::new(),
             players: BTreeMap::new(),
             bodies: HashMap::new(),
+            riders: HashMap::new(),
             broken_doors: HashMap::new(),
             loose: HashMap::new(),
             dropped: HashMap::new(),
@@ -639,12 +920,17 @@ impl World {
         self.buffer.clear();
         pose.write(&mut self.buffer);
         self.bytes[i][..self.buffer.len()].copy_from_slice(&self.buffer);
-        let Pose::Ped(p) = pose else { return true };
+        let Pose::Ped(p) = pose else {
+            self.compact[i] = compact_vehicle_prefix(&self.bytes[i]).map_or(CompactPose::Full, CompactPose::Vehicle);
+            return true;
+        };
         self.buffer.clear();
         CompactPed::from_pose(p).write(&mut self.buffer);
         let Ok(new) = <[u8; COMPACT_PED_SIZE]>::try_from(&self.buffer[..]) else { return true };
-        let changed = !same_state(&self.compact[i], &new);
-        self.compact[i] = new;
+        let speed = CompactSpeed::from_velocity(p.velocity);
+        let changed = !matches!(&self.compact[i], CompactPose::Ped { ordinary, speed: old }
+            if *old == speed && same_state(ordinary, &new));
+        self.compact[i] = CompactPose::Ped { ordinary: new, speed };
         changed
     }
 
@@ -685,6 +971,14 @@ impl World {
 
     /// Les messages d'entité produits vont dans `out` : (joueur, message).
     pub fn apply(&mut self, c: Command, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        // Valider avant de recopier la commande sur un éventuel joueur d'essai.
+        match c {
+            Command::HeldAt { player, epoch, time_ms, .. } if !self.r.held_objects
+                || !self.accept_carry(player, epoch, time_ms, false, h) => return,
+            Command::PhoneAt { player, epoch, time_ms, act } if macca_sync::acts::phone_mode(act).is_none()
+                || !self.accept_carry(player, epoch, time_ms, true, h) => return,
+            _ => {}
+        }
         for &m in self.r.mirror {
             if self.r.mirror.iter().any(|(robot, _)| commander(&c) == Some(*robot)) {
                 break;
@@ -701,50 +995,68 @@ impl World {
             Command::Arrival { player, instance, ped, model } => {
                 // Une seconde arrivée du même numéro repart de zéro.
                 if let Some(old) = self.players.remove(&player) {
+                    self.seats_changed |= old.seat.is_some();
                     self.destroy(old.ped);
+                    self.leave_scene(player, old.instance, h, out);
+                    self.release_vehicles(player, h);
                 }
                 self.create(ped, KIND_PED, model, player, instance, None, h);
+                if let Some(m) = self.mirrors.get_mut(ped.index as usize).filter(|m| m.generation == ped.generation) {
+                    m.player = true;
+                }
                 self.shown.insert(ped, vec![EntityMessage::Player { ped, player }]);
                 let view = View {
                     instance,
+                    changed_ms: None,
+                    life_us: None,
+                    carry: Default::default(),
+                    last_pose_us: 0,
                     ped,
                     visible: Vec::new(),
+                    visible_keys: Vec::new(),
                     zone_due: true,
+                    refresh_peds: false,
                     next_zone: 0,
                     reads: 0,
+                    advertised: false,
                     seat: None,
+                    passenger_epoch: 0,
+                    steady_passenger: false,
+                    before_driving: None,
                     doors_told: false,
                     blasts: (0, 0),
                     panes: (0, 0),
                     loose: (0, 0),
                     lines: (0, 0),
                     body_credit: 0.0,
+                    vehicle_hold: 0,
                 };
                 self.players.insert(player, view);
             }
             Command::Departure { player } => {
                 if let Some(view) = self.players.remove(&player) {
+                    self.seats_changed |= view.seat.is_some();
                     self.destroy(view.ped);
+                    self.leave_scene(player, view.instance, h, out);
                 }
                 self.hit_rate.remove(&player);
-                // Ce qu'il avait en main part avec lui.
-                let held: Vec<u64> = self.loose.iter().filter(|(_, l)| l.1 == player && matches!(l.0.state, loose::HELD | loose::MOVING)).map(|(&k, _)| k).collect();
-                for key in held {
-                    self.end_loose(key, loose::GONE, h, out);
-                }
-                // Les véhicules qu'il a créés, le fil des scripts les détruit (`Destroy`, avant ce départ) ; celui
-                // d'un autre qu'il conduisait reste, garé.
-                let owned: Vec<NetId> =
-                    self.records.iter().flatten().filter(|f| f.owner == player && f.kind == KIND_VEHICLE).map(|f| f.netid).collect();
-                for v in owned {
-                    self.set_owner(v, 0);
-                }
+                self.release_vehicles(player, h);
                 self.alert_log.forget(player);
             }
             Command::Create { netid, kind, model, owner, instance, pose } => {
                 self.create(netid, kind, model, owner, instance, pose, h)
             }
             Command::Destroy { netid } => self.destroy(netid),
+            Command::RetireVehicle { netid } => {
+                // Un passager seul conserve le véhicule garé, sans l'ancien simulateur de la population.
+                if let Some(f) = self.record(netid).filter(|f| f.kind == KIND_VEHICLE && f.owner != 0)
+                    && self.players.get(&f.owner).and_then(|v| v.seat) != Some((netid, -1))
+                {
+                    self.set_owner(netid, 0, h);
+                }
+                self.retiring.insert(netid, false);
+                self.seats_changed = true;
+            }
             Command::Instance { player, instance } => self.set_instance(player, instance, h, out),
             Command::PedModel { player, model } => self.set_ped_model(player, model, out),
             Command::Drive { player, vehicle, model, seat, pose } => self.drive(player, vehicle, model, seat, pose, h, out),
@@ -755,16 +1067,22 @@ impl World {
             Command::Pose { player, pose } => {
                 let _ = self.accept(player, pose, h);
             }
-            Command::Hit { player, target, damage, weapon } => self.hit(player, target, damage, weapon, h, out),
+            Command::Hit { player, target, damage, weapon, stamp } => self.hit(player, target, (damage, weapon), stamp, h, out),
             Command::Spawn { player, token, netid, kind, model, pose } => {
                 let Some(instance) = self.players.get(&player).map(|v| v.instance) else { return };
                 self.create(netid, kind, model, player, instance, Some(pose), h);
                 out.push((player, EntityMessage::Spawned { token, netid, epoch: 1 }));
             }
             Command::NpcSeat { ped, vehicle, seat } => {
-                if alive(&self.records, ped).is_some() {
-                    self.show(ped, seat_message(ped, (seat != -3 && !vehicle.is_none()).then_some((vehicle, seat))), out);
+                let Some(p) = live_mirror(&self.mirrors, ped).filter(|p| p.kind == KIND_PED && !p.player) else { return };
+                let seated = seat != -3 && !vehicle.is_none();
+                if seated && (!vehicle_in(&self.mirrors, vehicle, p.instance)
+                    || self.occupant(vehicle, seat, 0).is_some()
+                    || self.npc_seats.get(&(vehicle, seat)).is_some_and(|&other| other != ped))
+                {
+                    return;
                 }
+                self.show(ped, seat_message(ped, seated.then_some((vehicle, seat))), out);
             }
             Command::NpcLook { ped, outfit, weapon } => {
                 if alive(&self.records, ped).is_some() {
@@ -778,13 +1096,20 @@ impl World {
             }
             Command::Strike { player, target, key } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
+                if !self.can_exchange(ped, target, out) {
+                    return;
+                }
                 let m = EntityMessage::Strike { ped, target, key };
                 self.tell_viewers(ped, m, out);
             }
             Command::Board { player, vehicle, seat } => {
-                let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
+                let Some(view) = self.players.get(&player).filter(|v| vehicle_in(&self.mirrors, vehicle, v.instance)) else { return };
+                if self.late_vehicle_link(view, vehicle, CLAIM_REACH_M, h) {
+                    return;
+                }
+                let ped = view.ped;
                 // La place d'un autre, là où elle ne se prend pas : il n'en saura rien.
-                if !self.r.carjack && self.occupant(vehicle, seat, player).is_some() {
+                if (!self.r.carjack && self.occupant(vehicle, seat, player).is_some()) || !self.can_interact(ped, out) {
                     return;
                 }
                 let m = EntityMessage::Board { ped, vehicle, seat };
@@ -801,13 +1126,26 @@ impl World {
                 }
             }
             Command::Clip { player, clip } => {
-                let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
-                self.tell_viewers(ped, EntityMessage::Clip { ped, clip }, out);
+                self.set_clips(player, (h.us / 1000) as u32, macca_sync::ClipPair::single(clip), h, out);
             }
-            Command::Act { player, act } => {
+            Command::Clips { player, time_ms, clips } => {
+                self.set_clips(player, time_ms, clips, h, out);
+            }
+            Command::Act { player, act } | Command::PhoneAt { player, act, .. } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
+                let stamp = match c {
+                    Command::PhoneAt { epoch, time_ms, .. } => Some(EntityMessage::PhoneAt { ped, epoch, time_ms, act }),
+                    _ => None,
+                };
+                if let Some(mode) = macca_sync::acts::phone_mode(act) {
+                    if mode.is_some() && self.record(ped).is_some_and(|f| dead(f.pose.as_ref())) {
+                        return;
+                    }
+                    let at = stamp.and_then(|_| self.players[&player].carry.phone).unwrap_or(h.us / 1000);
+                    self.actions.entry(ped).or_default().phone = mode.map(|_| (at, act));
+                }
                 let m = EntityMessage::Act { ped, act };
-                self.tell_viewers(ped, m, out);
+                self.tell_carry(ped, m, stamp, 0, out);
             }
             Command::Blast { player, kind, power, at } => {
                 // Sans dégâts entre joueurs, une explosion refaite en ferait quand même : elle ne se redit pas.
@@ -843,10 +1181,16 @@ impl World {
             Command::Dropped { player, key, build, time_ms, at } => self.drop_weapon(player, key, build, time_ms, at, h, out),
             Command::VehicleHit { player, vehicle, tyres, windows } => self.hit_vehicle(player, vehicle, tyres, windows, h, out),
             Command::Aboard { player, vehicle } => {
-                if !vehicle.is_none() && alive(&self.records, vehicle).is_none_or(|f| f.kind != KIND_VEHICLE) {
+                let Some(view) = self.players.get(&player) else { return };
+                if !vehicle.is_none() && (!vehicle_in(&self.mirrors, vehicle, view.instance)
+                    || self.late_vehicle_link(view, vehicle, ABOARD_REACH_M, h))
+                {
                     return;
                 }
-                let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
+                let ped = view.ped;
+                if !vehicle.is_none() {
+                    self.watch_late_link(player, h);
+                }
                 self.show(ped, EntityMessage::Aboard { ped, vehicle }, out);
             }
             Command::Speech { player, voice, line, take } => {
@@ -857,38 +1201,49 @@ impl World {
                     view.lines = (second, 0);
                 }
                 view.lines.1 += 1;
-                if self.r.speech && view.lines.1 <= LINES_PER_SECOND {
+                if self.r.speech && view.lines.1 <= LINES_PER_SECOND && self.can_interact(ped, out) {
                     self.tell_viewers(ped, EntityMessage::Speech { ped, voice, line, take }, out);
                 }
             }
             Command::Door { player, door, time_ms, ratio } => {
-                let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
+                let Some(view) = self.players.get(&player).filter(|v| v.current(h, time_ms)) else { return };
+                let (ped, instance) = (view.ped, view.instance);
                 if !self.r.doors {
                     return;
                 }
                 if ratio == DOOR_BROKEN {
-                    // Au-delà, la plus vieille est oubliée : elle l'est aussi d'elle-même au bout de DOOR_BROKEN_US.
-                    if self.broken_doors.len() >= DOORS_MAX
-                        && let Some(old) = self.broken_doors.iter().min_by_key(|(_, (_, at))| *at).map(|(&k, _)| k)
+                    // Le plafond reste global. Seule une porte de cette instance peut céder sa place.
+                    let id = (instance, door);
+                    if self.broken_doors.len() >= DOORS_MAX && !self.broken_doors.contains_key(&id)
+                        && let Some(old) = self.broken_doors.iter().filter(|(k, _)| k.0 == instance)
+                            .min_by_key(|(_, (_, at))| *at).map(|(&k, _)| k)
                     {
                         self.broken_doors.remove(&old);
                     }
-                    self.broken_doors.insert(door, (ped, h.us));
+                    if self.broken_doors.len() < DOORS_MAX || self.broken_doors.contains_key(&id) {
+                        self.broken_doors.insert(id, (ped, h.us));
+                    }
                 }
                 self.tell_viewers(ped, EntityMessage::Door { ped, door, time_ms, ratio }, out);
             }
             Command::Hands { player, hands } => {
-                let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
-                let Some(at) = live_mirror(&self.mirrors, ped).map(|p| p.position) else { return };
+                let Some(view) = self.players.get(&player).filter(|v| v.current_life(h, hands.time_ms)) else { return };
+                let ped = view.ped;
+                let Some(at) = self.center(view) else { return };
                 let m = EntityMessage::Hands { ped, hands };
                 // Une arme se voit d'aussi loin que le corps copié ; des doigts, non.
                 let reach = if hands.grips.iter().any(Option::is_some) { self.r.body_m } else { self.r.body_m.min(HANDS_M) };
-                let near = |v: &View| self.center(v).is_some_and(|c| distance2(c, at) <= reach * reach) && v.visible.iter().any(|x| x.netid == ped);
+                if reach <= 0.0 { return; }
+                let near = |v: &View| v.instance == view.instance && self.center(v).is_some_and(|c| distance2(c, at) <= reach * reach) && v.sees(ped);
                 out.extend(self.players.iter().filter(|(_, v)| near(v)).map(|(&p, _)| (p, m)));
             }
             Command::Held { player, held } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped).filter(|_| self.r.held_objects) else { return };
-                self.show(ped, EntityMessage::Held { ped, held }, out);
+                self.show_held(ped, held, None, out);
+            }
+            Command::HeldAt { player, held, epoch, time_ms } => {
+                let ped = self.players[&player].ped;
+                self.show_held(ped, held, Some((epoch, time_ms)), out);
             }
             Command::Weapon { player, bone, build } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped).filter(|_| self.r.weapon_parts) else { return };
@@ -899,15 +1254,22 @@ impl World {
                 self.show(ped, EntityMessage::Clothes { ped, pieces }, out);
             }
             Command::Resume { player } => {
-                // Sa liste, la voie fiable la lui a gardée : seules les dernières poses repartent (`macca-net` les a
-                // oubliées). Vidée, elle recréait tous ses voisins et figeait ceux de 150 à 180 m.
+                // La voie fiable a gardé sa liste. Recaler les gestes encore actifs sans recréer les voisins.
                 if let Some(view) = self.players.get_mut(&player) {
+                    view.advertised = false;
                     for v in &mut view.visible {
                         (v.sent_version, v.send_tick) = (0, 0);
                     }
                     view.zone_due = true;
                     if let Some(f) = alive(&self.records, view.ped) {
                         out.push((player, EntityMessage::Welcome { netid: f.netid, epoch: f.epoch }));
+                    }
+                    for v in &view.visible {
+                        if let Some(active) = self.actions.get(&v.netid)
+                            && live_mirror(&self.mirrors, v.netid).is_some_and(|m| m.instance == view.instance && m.owner != player)
+                        {
+                            active.replay(player, view.reads, v.netid, h.us / 1000, out);
+                        }
                     }
                 }
             }
@@ -920,9 +1282,30 @@ impl World {
     fn drive(&mut self, player: u32, vehicle: NetId, model: u64, seat: i8, pose: Option<Pose>, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
         let Some(view) = self.players.get(&player) else { return };
         let (ped, instance, before) = (view.ped, view.instance, view.seat);
+        // Une confirmation peut tomber entre les deux transferts. Le bilan du battement tranchera.
+        let missing = pose.is_none() && seat != -3 && !vehicle.is_none() && !vehicle_in(&self.mirrors, vehicle, instance);
+        // Un doublon n'ouvre pas neuf nouvelles secondes et ne court-circuite pas la vérification finale.
+        if (missing && before == Some((vehicle, seat)))
+            || self.claims.iter().any(|c| c.player == player && c.vehicle == vehicle && c.seat == seat)
+        {
+            return;
+        }
+        if pose.is_none() && seat != -3 && !vehicle.is_none() && before != Some((vehicle, seat))
+            && self.late_vehicle_link(view, vehicle, CLAIM_REACH_M, h)
+        {
+            return;
+        }
         self.claims.retain(|c| c.player != player);
+        // L'ordre peut croiser le retrait du véhicule avant que le fil des scripts le sache.
+        if missing {
+            out.push((player, EntityMessage::Seat { ped, vehicle, seat: -3 }));
+            return;
+        }
         // La place d'un autre : celui qui y est décide. Sorti chez lui, il le dira et elle sera donnée ([`World::settle_claims`]).
         if seat != -3 && pose.is_none() && self.occupant(vehicle, seat, player).is_some() {
+            if dead(self.record(ped).and_then(|p| p.pose.as_ref())) {
+                return;
+            }
             let place = |id: NetId| live_mirror(&self.mirrors, id).filter(|m| m.with_pose).map(|m| m.position);
             let near = place(ped).zip(place(vehicle)).is_some_and(|(a, b)| distance2(a, b) <= CLAIM_REACH_M * CLAIM_REACH_M);
             if self.r.carjack && near {
@@ -939,16 +1322,31 @@ impl World {
         if let Some((old, -1)) = before
             && (on_foot || old != vehicle || seat != -1)
         {
-            self.set_owner(old, 0);
+            self.set_owner(old, 0, h);
         }
-        if !on_foot && seat == -1 && let Some(epoch) = self.set_owner(vehicle, player) {
+        if !on_foot && seat == -1 && let Some(epoch) = self.set_owner(vehicle, player, h) {
+            self.driving_due.insert(player, vehicle);
             out.push((player, EntityMessage::Driving { vehicle, epoch }));
         }
         let now = (!on_foot).then_some((vehicle, seat));
-        if let Some(view) = self.players.get_mut(&player) {
-            view.seat = now;
-        }
         if now != before {
+            if let Some(&other) = now.as_ref().and_then(|place| self.npc_seats.get(place)) {
+                // Un passant de la circulation a pu être annoncé dans le même lot.
+                out.retain(|(_, m)| !matches!(m, EntityMessage::Seat { ped, .. } if *ped == other));
+                self.show(other, seat_message(other, None), out);
+            }
+            if let Some(view) = self.players.get_mut(&player) {
+                view.seat = now;
+                view.passenger_epoch = 0;
+                view.before_driving = match now {
+                    Some((id, -1)) => alive(&self.records, id).and_then(|f| Some((f.epoch, f.sequence?))),
+                    _ => None,
+                };
+            }
+            self.seats_changed = true;
+            if !on_foot && pose.is_none() {
+                self.watch_late_link(player, h);
+            }
             self.show(ped, seat_message(ped, now), out);
         }
     }
@@ -956,7 +1354,9 @@ impl World {
     /// Ce joueur simule ce véhicule, ou vient de le quitter et personne ne l'a repris (sa portière se referme après lui).
     fn drives(&self, player: u32, vehicle: NetId) -> bool {
         let last = || self.last_drivers.get(&vehicle) == Some(&player);
-        alive(&self.records, vehicle).is_some_and(|f| f.kind == KIND_VEHICLE && (f.owner == player || (f.owner == 0 && last())))
+        let Some(view) = self.players.get(&player) else { return false };
+        alive(&self.records, vehicle).is_some_and(|f| f.kind == KIND_VEHICLE && f.instance == view.instance
+            && (f.owner == player || (f.owner == 0 && last())))
     }
 
     /// Les pneus et les vitres qu'un joueur a cassés en tirant : celui qui simule la voiture les casse chez lui et redit son état ; garée,
@@ -995,38 +1395,99 @@ impl World {
 
     /// Ce qui dure d'un personnage : gardé ; dit à ceux qui le voient s'il change, et à chacun avec son `Create` ([`World::bring_in`]).
     fn show(&mut self, ped: NetId, m: EntityMessage, out: &mut Vec<(u32, EntityMessage)>) {
-        let kept = self.shown.entry(ped).or_default();
-        match kept.iter().position(|had| same_subject(had, &m)) {
-            Some(i) if kept[i] == m => return,
-            Some(i) if is_plain(&m) => drop(kept.swap_remove(i)),
-            Some(i) => kept[i] = m,
-            None if is_plain(&m) || kept.len() == SHOWN_MAX => return,
-            None => kept.push(m),
+        if self.remember(ped, m) {
+            self.tell_viewers(ped, m, out);
         }
-        self.tell_viewers(ped, m, out);
+    }
+
+    /// À l'entrée en portée, annoncer l'état actuel sans rejouer son changement passé.
+    fn remember(&mut self, ped: NetId, m: EntityMessage) -> bool {
+        let kept = self.shown.entry(ped).or_default();
+        let old = match kept.iter().position(|had| same_subject(had, &m)) {
+            Some(i) if kept[i] == m => return false,
+            Some(i) if is_plain(&m) => Some(kept.swap_remove(i)),
+            Some(i) => Some(std::mem::replace(&mut kept[i], m)),
+            None if is_plain(&m) || kept.len() == SHOWN_MAX => return false,
+            None => {
+                kept.push(m);
+                None
+            }
+        };
+        if let EntityMessage::Seat { vehicle, seat, .. } = m
+            && live_mirror(&self.mirrors, ped).is_some_and(|p| !p.player)
+        {
+            if let Some(EntityMessage::Seat { vehicle, seat, .. }) = old {
+                self.npc_seats.remove(&(vehicle, seat));
+            }
+            if !vehicle.is_none() {
+                self.npc_seats.insert((vehicle, seat), ped);
+            }
+        }
+        true
+    }
+
+    /// La prise du téléphone doit aussi être adaptée à l'entrée en portée.
+    fn carry_for(m: EntityMessage, reads: u8) -> EntityMessage {
+        if reads >= macca_sync::READS_PHONE_PALM { return m; }
+        match m {
+            EntityMessage::Held { ped, held } => EntityMessage::Held { ped, held: held.for_reader(reads) },
+            EntityMessage::HeldAt { ped, held, epoch, time_ms } =>
+                EntityMessage::HeldAt { ped, held: held.for_reader(reads), epoch, time_ms },
+            _ => m,
+        }
     }
 
     /// À ceux qui voient cette entité.
     fn tell_viewers(&self, netid: NetId, m: EntityMessage, out: &mut Vec<(u32, EntityMessage)>) {
-        out.extend(self.players.iter().filter(|(_, v)| v.visible.iter().any(|x| x.netid == netid)).map(|(&p, _)| (p, m)));
+        let Some(entity) = live_mirror(&self.mirrors, netid) else { return };
+        out.extend(self.players.iter().filter(|(p, v)| **p != entity.owner && v.instance == entity.instance
+            && v.sees(netid)).map(|(&p, v)| (p, Self::carry_for(m, v.reads))));
     }
 
     /// Un coup au personnage d'un autre joueur, ou à un passant de sa population, transmis à celui-ci après contrôle :
     /// la même instance, à portée, dans les plafonds (`sync_playerDamage 0` : aucun coup entre joueurs).
-    fn hit(&mut self, player: u32, target: NetId, damage: u16, weapon: u32, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
-        let Some(shooter) = self.players.get(&player).map(|v| v.ped) else { return };
-        let victim = self.players.iter().find(|(_, v)| v.ped == target).map(|(&p, _)| p);
-        if victim.is_some() && !self.r.player_damage {
+    fn hit(&mut self, player: u32, target: NetId, (damage, weapon): (u16, u32), stamp: Option<macca_sync::HitStamp>,
+           h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let Some(source) = self.players.get(&player) else { return };
+        let shooter = source.ped;
+        let (Some(a), Some(b)) = (alive(&self.records, shooter), alive(&self.records, target)) else { return };
+        let owner = b.owner;
+        let Some(receiver) = self.players.get(&owner) else { return };
+        if owner == player || b.kind != KIND_PED || a.instance != b.instance {
             return;
         }
-        let npc_owner = || alive(&self.records, target).filter(|f| f.kind == KIND_PED).map(|f| f.owner).filter(|o| self.players.contains_key(o));
-        let Some(owner) = victim.or_else(npc_owner).filter(|&p| p != player) else { return };
-        let (Some(a), Some(b)) = (alive(&self.records, shooter), alive(&self.records, target)) else { return };
-        if a.instance != b.instance {
+        let victim = receiver.ped == target;
+        if victim && !self.r.player_damage {
             return;
         }
         let (Some(pa), Some(pb)) = (a.pose.map(|p| p.position()), b.pose.map(|p| p.position())) else { return };
         if distance2(pa, pb) > HIT_RANGE_M * HIT_RANGE_M {
+            return;
+        }
+        let damage = damage.min(HIT_DAMAGE_MAX);
+        let mut message = EntityMessage::Hit { ped: target, from: shooter, damage, weapon };
+        if let Some(stamp) = stamp {
+            let now_ms = (h.us / 1000) as u32;
+            let age = i64::from(now_ms.wrapping_sub(stamp.time_ms) as i32) * 1000;
+            if !victim || a.epoch != stamp.epoch || !stamp.targets(b.epoch, None)
+                || a.sequence.is_none() || b.sequence.is_none()
+                || age > self.r.age_max_us as i64 || age < -(self.r.future_max_us as i64)
+                || !source.after_return(h, stamp.time_ms) || !receiver.after_return(h, stamp.target_ms)
+                // L'arrondi du décalage compact peut franchir la milliseconde suivante.
+                || stamp.target_ms.wrapping_sub((receiver.last_pose_us / 1000) as u32) as i32 > 1
+            {
+                return;
+            }
+            if receiver.reads >= macca_sync::READS_HIT_AT {
+                message = EntityMessage::HitAt { ped: target, from: shooter, damage, weapon, stamp };
+            }
+        } else if victim && source.reads >= macca_sync::READS_HIT_AT
+            && (source.life_us.is_some() || receiver.life_us.is_some() || source.changed_ms.is_some() || receiver.changed_ms.is_some())
+        {
+            // Après une transition, un ancien message rejoué n'identifie plus la vie observée.
+            return;
+        }
+        if !self.can_exchange(shooter, target, out) {
             return;
         }
         let second = h.us / 1_000_000;
@@ -1038,74 +1499,270 @@ impl World {
             return;
         }
         rate.1 += 1;
-        out.push((owner, EntityMessage::Hit { ped: target, from: shooter, damage: damage.min(HIT_DAMAGE_MAX), weapon }));
+        out.push((owner, message));
     }
 
-    /// Un nouveau propriétaire sous un nouveau mandat (ses poses d'avant ne valent plus) ; rend le mandat, s'il vit.
     /// Le joueur, autre que `except`, assis à cette place.
     fn occupant(&self, vehicle: NetId, seat: i8, except: u32) -> Option<u32> {
         self.players.iter().find(|&(&p, v)| p != except && v.seat == Some((vehicle, seat))).map(|(&p, _)| p)
     }
 
-    /// Les places demandées à leur occupant : données dès qu'il n'y est plus ; refusées s'il résiste, ou s'il a démarré.
+    /// La session se termine. Les voitures passent au serveur en attendant l'attribution des places.
+    fn release_vehicles(&mut self, player: u32, h: TickTime) {
+        self.claims.retain(|c| c.player != player);
+        let owned: Vec<NetId> = self.by_owner.get(&player).into_iter().flatten()
+            .filter_map(|&i| self.records[i as usize].as_ref())
+            .filter(|f| f.owner == player && f.kind == KIND_VEHICLE).map(|f| f.netid).collect();
+        for v in owned {
+            self.set_owner(v, 0, h);
+        }
+        self.last_drivers.retain(|_, p| *p != player);
+        self.check_vehicle_links = true;
+    }
+
+    /// Seul le joueur concerné a besoin de l'ancienne clé pour descendre avant le retrait de sa copie.
+    fn release_separated_riders(&mut self, out: &mut Vec<(u32, EntityMessage)>) {
+        for (&player, view) in &mut self.players {
+            if let Some((vehicle, _)) = view.seat
+                && !vehicle_in(&self.mirrors, vehicle, view.instance)
+            {
+                view.seat = None;
+                view.passenger_epoch = 0;
+                view.before_driving = None;
+                self.seats_changed = true;
+                out.push((player, EntityMessage::Seat { ped: view.ped, vehicle, seat: -3 }));
+            }
+        }
+    }
+
+    /// Le retrait vient de se décider. Nettoyer les états rejoués au Create, y compris les passants.
+    fn clean_vehicle_links(&mut self, out: &mut Vec<(u32, EntityMessage)>) {
+        let mut clear = Vec::new();
+        for (&ped, shown) in &self.shown {
+            let Some(p) = live_mirror(&self.mirrors, ped) else { continue };
+            for m in shown {
+                let reset = match *m {
+                    EntityMessage::Seat { vehicle, .. } if !vehicle_in(&self.mirrors, vehicle, p.instance) => seat_message(ped, None),
+                    EntityMessage::Aboard { vehicle, .. } if !vehicle_in(&self.mirrors, vehicle, p.instance) =>
+                        EntityMessage::Aboard { ped, vehicle: NetId::NONE },
+                    _ => continue,
+                };
+                clear.push((ped, reset));
+            }
+        }
+        for (ped, m) in clear {
+            self.show(ped, m, out);
+        }
+        // Une annonce peut être en attente depuis le début du battement, avant le changement du témoin.
+        out.retain(|(player, m)| match *m {
+            EntityMessage::Seat { ped, vehicle, .. } | EntityMessage::Aboard { ped, vehicle } | EntityMessage::Board { ped, vehicle, .. } => {
+                let Some(v) = self.players.get(player) else { return false };
+                if v.ped == ped && matches!(m, EntityMessage::Seat { seat: -3, .. }) {
+                    return true;
+                }
+                // Les personnages qui suivent seront recréés avec leur seule place de fin de battement.
+                if v.refresh_peds && matches!(m, EntityMessage::Seat { .. } | EntityMessage::Aboard { .. }) {
+                    return false;
+                }
+                live_mirror(&self.mirrors, ped).is_some_and(|p| p.instance == v.instance)
+                    && (vehicle.is_none() || vehicle_in(&self.mirrors, vehicle, v.instance))
+            }
+            EntityMessage::VehicleLook { vehicle, .. } | EntityMessage::VehicleWear { vehicle, .. } =>
+                self.players.get(player).is_some_and(|v| vehicle_in(&self.mirrors, vehicle, v.instance)),
+            EntityMessage::Ownership { netid, epoch, .. } => self.record(netid).is_some_and(|f| f.owner == *player && f.epoch == epoch),
+            _ => true,
+        });
+    }
+
+    /// Le conducteur peut descendre, changer de véhicule ou de mandat avant la publication.
+    fn confirm_drivers(&mut self, out: &mut Vec<(u32, EntityMessage)>) {
+        if self.driving_due.is_empty() {
+            return;
+        }
+        out.retain_mut(|(player, m)| {
+            let EntityMessage::Driving { vehicle, epoch } = m else { return true };
+            if self.driving_due.get(player) != Some(vehicle)
+                || self.players.get(player).and_then(|v| v.seat) != Some((*vehicle, -1))
+            {
+                return false;
+            }
+            let Some(car) = alive(&self.records, *vehicle).filter(|f| f.owner == *player) else { return false };
+            *epoch = car.epoch;
+            self.driving_due.remove(player);
+            true
+        });
+        self.driving_due.clear();
+    }
+
+    /// Les liens fiables n'ont pas d'horodatage. Durant la fenêtre des poses en retard, ne pas
+    /// rattacher un joueur revenu manifestement ailleurs. Une vraie approche reste possible.
+    fn late_vehicle_link(&self, view: &View, vehicle: NetId, reach: f32, h: TickTime) -> bool {
+        view.life_us.is_some_and(|start| h.us.saturating_sub(start) <= self.r.age_max_us)
+            && self.record(view.ped).is_some_and(|f| f.sequence.is_some() && !dead(f.pose.as_ref()))
+            && self.rider_distance(view.ped, vehicle, reach) == RiderDistance::Far
+    }
+
+    /// Comparer deux captures prises à des instants différents. Un passager en retard de 500 ms
+    /// peut encore être à bord d'une voiture qui a parcouru 60 m entre les deux poses.
+    fn rider_distance(&self, ped: NetId, vehicle: NetId, reach: f32) -> RiderDistance {
+        let (Some(actor), Some(car)) = (self.record(ped), self.record(vehicle)) else { return RiderDistance::Uncertain };
+        if actor.instance != car.instance {
+            return RiderDistance::Uncertain; // Une séparation de mission suit le chemin de sortie forcée.
+        }
+        let (Some(p), Some(Pose::Vehicle(v))) = (actor.pose.as_ref(), car.pose.as_ref()) else { return RiderDistance::Uncertain };
+        let distance = distance2(p.position(), v.position);
+        if distance <= reach * reach {
+            return RiderDistance::Near;
+        }
+        let skew = actor.time_us.abs_diff(car.time_us).min(self.r.age_max_us);
+        // Le stationnement remet la vitesse à zéro. Le passager peut encore dater d'avant l'arrêt.
+        let parked_before = car.owner == 0 && car.time_us <= actor.time_us;
+        let speed = if parked_before { 0.0 } else { self.r.max_vehicle_speed.max(norm_cm(v.velocity) / 100.0) };
+        let limit = reach + speed * (skew as f32 / 1e6);
+        if distance > limit * limit { RiderDistance::Far } else { RiderDistance::Uncertain }
+    }
+
+    /// Les places demandées à leur occupant : les limites s'appliquent aussi au battement où il descend.
     fn settle_claims(&mut self, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
         for c in std::mem::take(&mut self.claims) {
-            let Some(ped) = self.players.get(&c.player).map(|v| v.ped) else { continue };
-            if self.occupant(c.vehicle, c.seat, c.player).is_none() {
-                self.drive(c.player, c.vehicle, 0, c.seat, None, h, out);
+            let Some(view) = self.players.get(&c.player) else { continue };
+            let ped = view.ped;
+            let left = live_mirror(&self.mirrors, c.vehicle).is_none_or(|m| distance2(m.position, c.at) > CLAIM_AWAY_M * CLAIM_AWAY_M);
+            if !vehicle_in(&self.mirrors, c.vehicle, view.instance) || left || h.us >= c.since_us + CLAIM_US
+                || self.rider_distance(ped, c.vehicle, CLAIM_REACH_M) == RiderDistance::Far
+            {
+                out.push((c.player, EntityMessage::Seat { ped, vehicle: c.vehicle, seat: -3 }));
                 continue;
             }
-            let left = live_mirror(&self.mirrors, c.vehicle).is_none_or(|m| distance2(m.position, c.at) > CLAIM_AWAY_M * CLAIM_AWAY_M);
-            if left || h.us >= c.since_us + CLAIM_US {
-                out.push((c.player, EntityMessage::Seat { ped, vehicle: c.vehicle, seat: -3 }));
+            if self.occupant(c.vehicle, c.seat, c.player).is_none() {
+                self.drive(c.player, c.vehicle, 0, c.seat, None, h, out);
             } else {
                 self.claims.push(c);
             }
         }
     }
 
-    fn set_owner(&mut self, netid: NetId, owner: u32) -> Option<u32> {
-        let f = self.records.get_mut(netid.index as usize)?.as_mut().filter(|f| f.netid == netid)?;
-        if f.owner != owner {
-            if owner == 0 {
-                self.last_drivers.insert(netid, f.owner);
-            }
-            f.owner = owner;
-            f.epoch = f.epoch.wrapping_add(1).max(1);
-            f.sequence = None;
-            self.mirrors[netid.index as usize].owner = owner;
-            self.counters.ownership_changes += 1;
+    /// Après les changements de place du battement, conducteur et passagers compris.
+    fn retire_empty(&mut self, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        if !std::mem::take(&mut self.seats_changed) || self.retiring.is_empty() {
+            return;
         }
-        Some(f.epoch)
+        for view in self.players.values() {
+            if let Some((vehicle, _)) = view.seat
+                && let Some(occupied) = self.retiring.get_mut(&vehicle)
+            {
+                *occupied = true;
+            }
+        }
+        let first = self.retired.len();
+        self.retiring.retain(|&id, occupied| {
+            if std::mem::take(occupied) {
+                return true;
+            }
+            self.retired.push(id);
+            false
+        });
+        for i in first..self.retired.len() {
+            self.apply(Command::Destroy { netid: self.retired[i] }, h, out);
+        }
     }
 
-    /// Une arme tombe : elle prend sa clé, et tous la voient.
+    /// Création, changement de conducteur ou destruction. Le serveur (0) ne change pas d'instance.
+    fn index_owner(&mut self, index: u32, previous: u32, next: u32) {
+        if previous != 0 && let Some(ids) = self.by_owner.get_mut(&previous) {
+            if let Ok(i) = ids.binary_search(&index) {
+                ids.remove(i);
+            }
+            if ids.is_empty() {
+                self.by_owner.remove(&previous);
+            }
+        }
+        if next != 0 {
+            let ids = self.by_owner.entry(next).or_default();
+            if let Err(i) = ids.binary_search(&index) {
+                ids.insert(i, index);
+            }
+        }
+    }
+
+    /// Un nouveau propriétaire sous un nouveau mandat, ses poses d'avant ne valent plus.
+    fn set_owner(&mut self, netid: NetId, owner: u32, h: TickTime) -> Option<u32> {
+        let i = netid.index as usize;
+        let f = self.records.get_mut(i)?.as_mut().filter(|f| f.netid == netid)?;
+        if f.owner == owner {
+            return Some(f.epoch);
+        }
+        if owner == 0 {
+            self.last_drivers.insert(netid, f.owner);
+        }
+        let previous = std::mem::replace(&mut f.owner, owner);
+        self.mirrors[i].owner = owner;
+        self.index_owner(netid.index, previous, owner);
+        self.renew_epoch(i, h)
+    }
+
+    /// La dernière pose sert de départ au nouveau mandat, pour le Create et le relais.
+    /// Sinon la liaison la refuse et une voiture garée n'en envoie plus jamais d'autre.
+    fn renew_epoch(&mut self, i: usize, h: TickTime) -> Option<u32> {
+        let f = self.records[i].as_mut()?;
+        f.epoch = f.epoch.wrapping_add(1).max(1);
+        f.sequence = None;
+        self.counters.ownership_changes += 1;
+        let epoch = f.epoch;
+        if let Some(mut pose) = f.pose {
+            let header = header_mut(&mut pose);
+            (header.epoch, header.sequence) = (epoch, 0);
+            if f.owner == 0 && let Pose::Vehicle(v) = &mut pose {
+                // Garée ici : le dernier élan du conducteur ne doit plus la faire avancer.
+                (v.header.tick, v.header.offset_us) = (h.tick as u32, 0);
+                (v.velocity, v.angular_velocity) = ([0; 3], [0; 3]);
+                v.flags &= !macca_sync::vehicle_flags::CONTROLS;
+                (v.steering, v.throttle, v.brake) = (0, 0, 0);
+                f.time_us = h.start_us;
+                self.parked.insert(f.netid);
+            }
+            self.version += 1;
+            (f.pose, f.version, f.refresh_us) = (Some(pose), self.version, h.us.saturating_add(STILL_REFRESH_US));
+            self.mirrors[i].version = self.version;
+            self.write_bytes(i, &pose);
+        }
+        Some(epoch)
+    }
+
+    /// Un changement durable du décor concerne toute l'instance, même hors de la zone de l'auteur.
+    fn tell_instance(&self, instance: u32, except: Option<u32>, m: EntityMessage, out: &mut Vec<(u32, EntityMessage)>) {
+        out.extend(self.players.iter().filter(|(p, v)| v.instance == instance && Some(**p) != except).map(|(&p, _)| (p, m)));
+    }
+
+    /// Une arme tombe dans cette instance.
     #[allow(clippy::too_many_arguments)]
     fn drop_weapon(&mut self, player: u32, key: u64, build: WeaponBuild, time_ms: u32, at: [f32; 3], h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
-        let Some(view) = self.players.get_mut(&player).filter(|_| self.r.dropped_weapons) else { return };
+        let Some(view) = self.players.get_mut(&player).filter(|v| self.r.dropped_weapons && v.current(h, time_ms)) else { return };
         let ped = view.ped;
-        if too_many(&mut view.loose, h.us, LOOSE_PER_SECOND) || self.loose.contains_key(&key) || self.loose.len() >= LOOSE_MAX {
+        let id = (view.instance, key);
+        if too_many(&mut view.loose, h.us, LOOSE_PER_SECOND) || self.loose.contains_key(&id) || self.loose.len() >= LOOSE_MAX {
             return;
         }
         if live_mirror(&self.mirrors, ped).is_none_or(|p| distance2(p.position, at) > DROPPED_M * DROPPED_M) {
             return;
         }
         let object = Loose { model: u64::from(build.weapon), from: at, state: loose::MOVING, time_ms, at, turn: [0; 3] };
-        self.loose.insert(key, (object, player, ped, h.us));
-        self.dropped.insert(key, build);
-        out.extend(self.players.keys().filter(|&&p| p != player).map(|&p| (p, EntityMessage::Dropped { ped, key, build, time_ms, at })));
+        self.loose.insert(id, (object, player, ped, h.us));
+        self.dropped.insert(id, build);
+        self.tell_instance(id.0, Some(player), EntityMessage::Dropped { ped, key, build, time_ms, at }, out);
     }
 
     /// Un joueur ramasse une arme tombée : le premier l'a ; le second l'apprend.
-    fn take_weapon(&mut self, player: u32, key: u64, object: Loose, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+    fn take_weapon(&mut self, player: u32, id: SceneryKey, object: Loose, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let key = id.1;
         let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
         let here = live_mirror(&self.mirrors, ped).map(|p| p.position);
         let near = |at: [f32; 3]| here.is_some_and(|p| distance2(p, at) <= DROPPED_HAND_M * DROPPED_HAND_M);
-        if self.dropped.contains_key(&key) && self.loose.get(&key).is_some_and(|l| near(l.0.at)) {
-            self.end_loose(key, loose::GONE, h, out);
+        if self.dropped.contains_key(&id) && self.loose.get(&id).is_some_and(|l| near(l.0.at)) {
+            self.end_loose(id, loose::GONE, h, out);
             out.retain(|(p, m)| *p != player || !matches!(m, EntityMessage::Loose { key: k, state: loose::GONE, .. } if *k == key));
-            self.loose.remove(&key);
-            self.dropped.remove(&key);
+            self.loose.remove(&id);
+            self.dropped.remove(&id);
         } else {
             out.push((player, Loose { state: loose::LOST, ..object }.message(ped, key)));
         }
@@ -1113,18 +1770,25 @@ impl World {
 
     /// Un objet du décor qu'un joueur prend, lâche ou pose : sa place d'origine et son modèle ne changent plus ensuite.
     fn move_loose(&mut self, player: u32, key: u64, mut object: Loose, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
-        let weapon = self.dropped.contains_key(&key);
+        let Some(view) = self.players.get_mut(&player).filter(|v| v.current(h, object.time_ms)) else { return };
+        let id = (view.instance, key);
         if object.state == loose::TAKEN {
-            return self.take_weapon(player, key, object, h, out);
+            return self.take_weapon(player, id, object, h, out);
         }
-        let Some(view) = self.players.get_mut(&player).filter(|_| self.r.loose_objects || weapon) else { return };
+        let weapon = self.dropped.contains_key(&id);
+        if !self.r.loose_objects && !weapon {
+            return;
+        }
         let ped = view.ped;
         if too_many(&mut view.loose, h.us, LOOSE_PER_SECOND) {
             return;
         }
         let Some(place) = live_mirror(&self.mirrors, ped).map(|p| p.position) else { return };
         let within = |p: [f32; 3], m: f32| distance2(place, p) <= m * m;
-        match self.loose.get(&key) {
+        if object.state > loose::GONE || !within(object.at, if object.state == loose::HELD { LOOSE_HAND_M } else if weapon { DROPPED_M } else { LOOSE_THROWN_M }) {
+            return;
+        }
+        match self.loose.get(&id) {
             Some((had, by, ..)) => {
                 (object.model, object.from) = (had.model, had.from);
                 // Lâché par celui qui le tient, pris par qui l'a sous la main.
@@ -1134,49 +1798,86 @@ impl World {
             }
             None if object.state != loose::HELD || !within(object.from, LOOSE_HAND_M) => return,
             None if self.loose.len() >= LOOSE_MAX => {
-                let Some(oldest) = self.loose.iter().filter(|(_, l)| l.0.state != loose::HELD).min_by_key(|(_, l)| l.3).map(|(&k, _)| k) else { return };
+                let Some(oldest) = self.loose.iter().filter(|(k, l)| k.0 == id.0 && l.0.state != loose::HELD)
+                    .min_by_key(|(_, l)| l.3).map(|(&k, _)| k) else { return };
                 self.end_loose(oldest, loose::BACK, h, out);
             }
             None => {}
         }
-        if object.state > loose::GONE || !within(object.at, if object.state == loose::HELD { LOOSE_HAND_M } else if weapon { DROPPED_M } else { LOOSE_THROWN_M }) {
-            return;
-        }
-        self.loose.insert(key, (object, player, ped, h.us));
+        self.loose.insert(id, (object, player, ped, h.us));
         if object.state == loose::MOVING {
             return self.tell_viewers(ped, object.message(ped, key), out);
         }
-        out.extend(self.players.keys().filter(|&&p| p != player).map(|&p| (p, object.message(ped, key))));
+        self.tell_instance(id.0, Some(player), object.message(ped, key), out);
     }
 
     /// Un objet déplacé disparaît ([`loose::GONE`]), ou revient à sa place ([`loose::BACK`]) et s'oublie.
-    fn end_loose(&mut self, key: u64, state: u8, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
-        let Some((object, _, ped, at)) = self.loose.get_mut(&key) else { return };
+    fn end_loose(&mut self, id: SceneryKey, state: u8, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let Some((object, _, ped, at)) = self.loose.get_mut(&id) else { return };
         (object.state, *at) = (state, h.us);
-        let m = object.message(*ped, key);
-        out.extend(self.players.keys().map(|&p| (p, m)));
+        let m = object.message(*ped, id.1);
+        self.tell_instance(id.0, None, m, out);
         if state == loose::BACK {
-            self.loose.remove(&key);
-            self.dropped.remove(&key);
+            self.loose.remove(&id);
+            self.dropped.remove(&id);
+        }
+    }
+
+    /// Le joueur a déjà quitté cette instance. Les objets posés restent, ceux qu'il animait disparaissent.
+    fn leave_scene(&mut self, player: u32, instance: u32, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        // Un seul parcours du lot de sortie pour les gestes et le décor. Garder les rappels de nettoyage.
+        let switched = self.players.contains_key(&player);
+        out.retain(|(to, m)| match *m {
+            EntityMessage::Act { ped, .. } | EntityMessage::Clip { ped, .. } | EntityMessage::Clips { ped, .. }
+            | EntityMessage::Held { ped, .. } | EntityMessage::HeldAt { ped, .. } | EntityMessage::PhoneAt { ped, .. }
+            | EntityMessage::Hands { ped, .. } | EntityMessage::Board { ped, .. }
+            | EntityMessage::Speech { ped, .. } =>
+                *to != player && live_mirror(&self.mirrors, ped).is_some_and(|p| p.owner != player),
+            EntityMessage::Door { .. } | EntityMessage::Dropped { .. } => *to != player,
+            EntityMessage::Loose { state, .. } => *to != player || (switched && state == loose::BACK),
+            _ => actions::participants(m).is_none_or(|pair| *to != player
+                && pair.into_iter().all(|id| id.is_none() || live_mirror(&self.mirrors, id).is_some_and(|p| p.owner != player))),
+        });
+        let mut held = Vec::new();
+        for (&id, (object, by, _, _)) in &self.loose {
+            if id.0 != instance {
+                continue;
+            }
+            if switched {
+                // La clé suffit au pont. Ne pas transmettre la dernière pose de l'ancien décor.
+                let back = Loose { model: 0, from: [0.0; 3], state: loose::BACK, time_ms: (h.us / 1000) as u32, at: [0.0; 3], turn: [0; 3] };
+                out.push((player, back.message(NetId::NONE, id.1)));
+            }
+            if *by == player && matches!(object.state, loose::HELD | loose::MOVING) {
+                held.push(id);
+            }
+        }
+        for id in held {
+            self.end_loose(id, loose::GONE, h, out);
         }
     }
 
     /// Les portes arrachées et les objets déplacés avant eux, aux nouveaux venus.
     fn tell_broken_doors(&mut self, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
-        if h.tick < self.doors_told + DOORS_TOLD_S * u64::from(self.r.hz.max(1)) {
+        if h.tick < self.next_scenery_tick {
             return;
         }
-        self.doors_told = h.tick;
+        self.next_scenery_tick = h.tick + DOORS_TOLD_S * u64::from(self.r.hz.max(1));
         self.broken_doors.retain(|_, (_, at)| h.us < *at + DOOR_BROKEN_US);
-        let over: Vec<u64> = self.loose.iter().filter(|(k, l)| l.0.state != loose::HELD && h.us >= l.3 + if self.dropped.contains_key(k) { DROPPED_US } else { LOOSE_US }).map(|(&k, _)| k).collect();
+        let over: Vec<SceneryKey> = self.loose.iter().filter(|(k, l)| l.0.state != loose::HELD && h.us >= l.3 + if self.dropped.contains_key(k) { DROPPED_US } else { LOOSE_US }).map(|(&k, _)| k).collect();
         for key in over {
             self.end_loose(key, loose::BACK, h, out);
         }
         for (&player, view) in &mut self.players {
             if !std::mem::replace(&mut view.doors_told, true) {
-                out.extend(self.broken_doors.iter().map(|(&door, &(ped, _))| (player, EntityMessage::Door { ped, door, time_ms: 0, ratio: DOOR_BROKEN })));
-                for (&key, (object, _, ped, _)) in &self.loose {
-                    if let Some(&build) = self.dropped.get(&key) {
+                out.extend(self.broken_doors.iter().filter(|(k, _)| k.0 == view.instance)
+                    .map(|(&(_, door), &(ped, _))| (player, EntityMessage::Door { ped, door, time_ms: 0, ratio: DOOR_BROKEN })));
+                for (&id, (object, _, ped, _)) in &self.loose {
+                    if id.0 != view.instance {
+                        continue;
+                    }
+                    let key = id.1;
+                    if let Some(&build) = self.dropped.get(&id) {
                         out.push((player, EntityMessage::Dropped { ped: *ped, key, build, time_ms: object.time_ms, at: object.at }));
                     }
                     out.push((player, object.message(*ped, key)));
@@ -1198,6 +1899,7 @@ impl World {
             let before = view.visible.len();
             view.visible.retain(|v| v.netid != ped);
             if view.visible.len() != before {
+                view.index_visible();
                 view.zone_due = true;
                 out.push((p, EntityMessage::Remove { netid: ped }));
             }
@@ -1215,12 +1917,12 @@ impl World {
             self.records.resize_with(i + 1, || None);
             self.mirrors.resize(i + 1, Mirror::default());
             self.bytes.resize(i + 1, [0; VEHICLE_SIZE]);
-            self.compact.resize(i + 1, [0; COMPACT_PED_SIZE]);
+            self.compact.resize(i + 1, CompactPose::Full);
             self.marks.resize(i + 1, 0);
         }
         // Dans l'ordre des commandes, l'entité d'avant sur cet index est déjà détruite ; sinon, elle part.
-        if let Some(c) = self.records[i].take().and_then(|a| a.cell) {
-            self.grid.remove(c, netid.index);
+        if let Some(old) = self.records[i].as_ref().map(|f| f.netid) {
+            self.destroy(old);
         }
         let mut f = Record {
             netid,
@@ -1234,7 +1936,8 @@ impl World {
             time_us: h.us,
             version: 0,
             cell: None,
-            relayed_us: h.us,
+            refresh_us: h.us.saturating_add(STILL_REFRESH_US),
+            trip_us: h.us,
         };
         let mut mirror = Mirror { generation: netid.generation, instance, owner, kind, ..Mirror::default() };
         if let Some(mut p) = pose.filter(|p| p.kind() == kind) {
@@ -1251,19 +1954,34 @@ impl World {
         }
         self.records[i] = Some(f);
         self.mirrors[i] = mirror;
+        self.index_owner(netid.index, 0, owner);
     }
 
     /// Ceux qui la voient reçoivent leur `Remove` à leur prochain relais.
     fn destroy(&mut self, netid: NetId) {
         let Some(entry) = self.records.get_mut(netid.index as usize) else { return };
-        if !entry.as_ref().is_some_and(|f| f.netid == netid) {
-            return;
-        }
-        if let Some(c) = entry.take().and_then(|f| f.cell) {
+        let Some(record) = entry.take_if(|f| f.netid == netid) else { return };
+        self.index_owner(netid.index, record.owner, 0);
+        self.check_vehicle_links |= record.kind == KIND_VEHICLE;
+        if let Some(c) = record.cell {
             self.grid.remove(c, netid.index);
         }
         self.mirrors[netid.index as usize] = Mirror::default();
-        self.shown.remove(&netid);
+        if let Some(shown) = self.shown.remove(&netid) {
+            for m in shown {
+                if let EntityMessage::Seat { vehicle, seat, .. } = m {
+                    if self.npc_seats.get(&(vehicle, seat)) == Some(&netid) {
+                        self.npc_seats.remove(&(vehicle, seat));
+                    }
+                    self.check_vehicle_links = true;
+                } else if matches!(m, EntityMessage::Aboard { .. }) {
+                    self.check_vehicle_links = true;
+                }
+            }
+        }
+        self.actions.remove(&netid);
+        self.life_resets.remove(&netid);
+        self.return_checks.remove(&netid);
         self.vehicle_looks.remove(&netid);
         self.vehicle_wears.remove(&netid);
         self.last_drivers.remove(&netid);
@@ -1275,23 +1993,40 @@ impl World {
         if view.instance == instance {
             return;
         }
-        view.instance = instance;
+        let previous = std::mem::replace(&mut view.instance, instance);
+        self.return_checks.remove(&view.ped);
+        view.changed_ms = Some(h.us / 1000);
+        view.passenger_epoch = 0;
+        view.carry = Default::default();
         view.zone_due = true;
-        for f in self.records.iter_mut().flatten().filter(|f| f.owner == player) {
+        view.refresh_peds = true;
+        view.before_driving = None;
+        view.doors_told = false;
+        self.next_scenery_tick = h.tick;
+        self.check_vehicle_links = true;
+        self.last_drivers.retain(|_, p| *p != player);
+        self.leave_scene(player, previous, h, out);
+        let Some(owned) = self.by_owner.remove(&player) else { return };
+        for &index in &owned {
+            let i = index as usize;
+            let Some(f) = self.records[i].as_mut().filter(|f| f.owner == player) else { continue };
             f.instance = instance;
-            self.mirrors[f.netid.index as usize].instance = instance;
-            f.epoch = f.epoch.wrapping_add(1).max(1);
-            f.sequence = None;
+            self.mirrors[i].instance = instance;
             if let (Some(c), Some(p)) = (f.cell, f.pose) {
                 self.grid.remove(c, f.netid.index);
                 let n = self.grid.cell(instance, p.position());
                 self.grid.add(n, f.netid.index);
                 f.cell = Some(n);
             }
-            let m = EntityMessage::Ownership { netid: f.netid, epoch: f.epoch, owner: player, effective_tick: h.tick as u32 };
+            let netid = f.netid;
+            self.bodies.remove(&netid);
+            self.mirrors[i].with_body = false;
+            self.actions.remove(&netid);
+            let Some(epoch) = self.renew_epoch(i, h) else { continue };
+            let m = EntityMessage::Ownership { netid, epoch, owner: player, effective_tick: h.tick as u32 };
             out.push((player, m));
-            self.counters.ownership_changes += 1;
         }
+        self.by_owner.insert(player, owned);
     }
 
     // -----------------------------------------------------------------------------------------------------------
@@ -1346,7 +2081,8 @@ impl World {
             Err(refused) => {
                 self.counters.refused[refused as usize] += 1;
                 let e = *pose.header();
-                let gap_ms = (capture_us(self.r.hz, &e, h) - h.us as i64) / 1000;
+                let gap_us = capture_us(self.r.hz, &e, h) - h.us as i64;
+                let gap_ms = gap_us / 1000;
                 let (future, age) = (self.r.future_max_us / 1000, self.r.age_max_us / 1000);
                 let (index, generation) = (e.netid.index, e.netid.generation);
                 let j = &mut self.alert_log;
@@ -1356,6 +2092,12 @@ impl World {
                     }),
                     PoseError::Future => j.note(h.us, player, Reason::Future, || {
                         format!("synchro : le joueur {player} date une pose de {gap_ms} ms dans le futur (écartée ; tolérance {future} ms)")
+                    }),
+                    PoseError::Stale if -gap_us <= self.r.age_max_us as i64 && pose.kind() == KIND_VEHICLE => j.note(h.us, player, Reason::Stale, || {
+                        format!("synchro : capture du véhicule {index}:{generation} déjà atteinte sous ce mandat, pose ignorée")
+                    }),
+                    PoseError::Stale if -gap_us <= self.r.age_max_us as i64 => j.note(h.us, player, Reason::Stale, || {
+                        format!("synchro : pose du joueur {player} écartée, date incompatible avec un changement de vie")
                     }),
                     PoseError::Stale => j.note(h.us, player, Reason::Stale, || {
                         format!("synchro : le joueur {player} envoie une pose vieille de {} ms (écartée ; {age} ms au plus)", -gap_ms)
@@ -1379,10 +2121,11 @@ impl World {
     }
 
     fn accept_uncounted(&mut self, player: u32, pose: Pose, h: TickTime) -> Result<(), PoseError> {
-        let instance = self.players.get(&player).ok_or(PoseError::UnknownPlayer)?.instance;
+        let view = self.players.get_mut(&player).ok_or(PoseError::UnknownPlayer)?;
+        let instance = view.instance;
         let e = *pose.header();
         let i = e.netid.index;
-        let f = self.records.get_mut(i as usize).and_then(Option::as_mut).ok_or(PoseError::Unknown)?;
+        let f = self.records.get(i as usize).and_then(Option::as_ref).ok_or(PoseError::Unknown)?;
         if f.netid.generation != e.netid.generation {
             return Err(PoseError::Generation);
         }
@@ -1401,12 +2144,23 @@ impl World {
         if f.sequence.is_some_and(|s| e.sequence <= s) {
             return Err(PoseError::Sequence);
         }
-        let capture = capture_us(self.r.hz, &e, h);
+        let capture = match &f.pose {
+            // À l'intérieur d'un même battement du véhicule, seul le décalage change. Garder
+            // cette origine exacte, même après un recalage de la grille en cours de session.
+            Some(Pose::Vehicle(v)) if f.sequence.is_some() && e.tick == v.header.tick =>
+                f.time_us as i64 + i64::from(e.offset_us) - i64::from(v.header.offset_us),
+            _ => capture_us(self.r.hz, &e, h),
+        };
         let now = h.us as i64;
         if capture > now + self.r.future_max_us as i64 {
             return Err(PoseError::Future);
         }
         if now - capture > self.r.age_max_us as i64 {
+            return Err(PoseError::Stale);
+        }
+        // Dans un mandat de véhicule, le temps du trajet et la séquence doivent tous deux avancer.
+        // Ni la pose de création ni celle héritée au transfert n'ont de séquence admise.
+        if f.kind == KIND_VEHICLE && f.sequence.is_some() && capture <= f.time_us as i64 {
             return Err(PoseError::Stale);
         }
         // L'impossible est écarté, sans sanction : la dernière pose admise reste celle que les autres voient.
@@ -1421,16 +2175,65 @@ impl World {
         if declared > IMPOSSIBLE_SPEED {
             return Err(PoseError::ImpossibleSpeed);
         }
-        let alert = f.pose.as_ref().and_then(|before| cap(&self.r, before, f.time_us, &pose, capture));
+        let captured_us = capture.max(0) as u64;
+        let mut alert = f.pose.as_ref().and_then(|before| cap(&self.r, before, f.time_us, &pose, capture));
+        let mut passenger_epoch = 0;
+        if let Pose::Ped(p) = &pose && view.ped == e.netid && let Some((id, seat)) = view.seat {
+            let speed = match &alert {
+                Some(Alert::Speed { m_s, .. }) => Some(*m_s),
+                // Un trou sur la seule liaison du passager peut dépasser le seuil
+                // de téléportation. Exiger les deux extrémités du même trajet et
+                // toute la série du conducteur entre les deux.
+                Some(Alert::Teleport { meters, seconds }) => passenger_car(&self.records, view, f.time_us)
+                    .map(|_| declared.max(meters / seconds)),
+                None if seat >= 0 => Some(declared),
+                None => None,
+            };
+            if let Some(speed) = speed
+                && riding_fast(&self.r, &self.records, view, player, p, captured_us, speed)
+            {
+                alert = None;
+                if seat >= 0 {
+                    passenger_epoch = alive(&self.records, id).map_or(0, |car| car.epoch);
+                }
+            }
+        }
         // La zone grise : notée et acceptée, sauf si le serveur la corrige (`sync_speedCheck correct`).
         if alert.is_some() && self.r.speed_check == SpeedCheck::Correct {
             return Err(PoseError::TooFast);
         }
         let first = f.version == 0;
-        let refresh = h.us.saturating_sub(f.relayed_us) >= STILL_REFRESH_US;
+        let actor = view.ped == e.netid;
+        let life_changed = actor && dead(f.pose.as_ref()) != dead(Some(&pose));
+        // La date exacte du retour est ambiguë. Donner aussi la première capture
+        // strictement postérieure, même si le joueur reste immobile.
+        let after_return = actor && !life_changed && !dead(Some(&pose)) && view.life_us.is_some_and(|start| {
+            view.last_pose_us / 1000 == start / 1000 && captured_us / 1000 > start / 1000
+        });
+        if actor {
+            // Une transition doit suivre les captures de la vie précédente, même si la séquence avance.
+            if (life_changed && captured_us < view.last_pose_us) || view.life_us.is_some_and(|start| captured_us < start) {
+                return Err(PoseError::Stale);
+            }
+            view.steady_passenger = passenger_epoch != 0 && view.passenger_epoch == passenger_epoch
+                && captured_us > view.last_pose_us && captured_us - view.last_pose_us <= 100_000
+                && steady_ride(f.pose.as_ref(), &pose);
+            view.last_pose_us = view.last_pose_us.max(captured_us);
+            view.passenger_epoch = if life_changed || dead(Some(&pose)) { 0 } else { passenger_epoch };
+            view.zone_due |= first;
+        }
+        let refresh = after_return || h.us >= f.refresh_us;
+        let stopped = matches!((&f.pose, &pose), (Some(Pose::Ped(before)), Pose::Ped(now))
+            if f.sequence.is_some() && now.gait.stopped_after(before.gait));
+        let f = self.records[i as usize].as_mut().ok_or(PoseError::Unknown)?;
+        if f.kind == KIND_VEHICLE && (f.sequence.is_none() || alert.is_some()
+            || captured_us.saturating_sub(f.time_us) > RIDE_SKEW_US.min(self.r.age_max_us))
+        {
+            f.trip_us = captured_us;
+        }
         f.pose = Some(pose);
         f.sequence = Some(e.sequence);
-        f.time_us = capture.max(0) as u64;
+        f.time_us = captured_us;
         let cell = self.grid.cell(f.instance, pose.position());
         if f.cell != Some(cell) {
             if let Some(old) = f.cell {
@@ -1442,18 +2245,19 @@ impl World {
         let changed = self.write_bytes(i as usize, &pose);
         let mirror = &mut self.mirrors[i as usize];
         (mirror.with_pose, mirror.position) = (true, pose.position());
-        // Relayée si elle change quelque chose, une fois par seconde sinon (le même état : un joueur immobile).
+        // La confirmation exige une nouvelle capture. Aucune pose mémorisée
+        // n'est rejouée pendant une coupure ou après un changement de mandat.
         if first || changed || refresh {
             self.version += 1;
             mirror.version = self.version;
             if let Some(f) = self.records[i as usize].as_mut() {
-                (f.version, f.relayed_us) = (self.version, h.us);
+                f.version = self.version;
+                f.refresh_us = h.us.saturating_add(if stopped { STOP_REFRESH_US } else { STILL_REFRESH_US });
             }
             self.counters.poses_relayable += 1;
         }
-        // La première pose du personnage d'un joueur : sa zone se fait au battement qui suit.
-        if first && let Some(view) = self.players.get_mut(&player) && view.ped == e.netid {
-            view.zone_due = true;
+        if life_changed {
+            self.change_life(player, e.netid, captured_us, h);
         }
         match alert {
             Some(Alert::Speed { m_s, cap }) => {
@@ -1582,32 +2386,51 @@ impl World {
         let _ = self.accept(robot, Pose::Vehicle(p), h);
     }
 
-    /// La pose de son propre corps ; une autre est laissée.
+    /// Même fenêtre de capture que les déplacements. L'heure des corps est en millisecondes
+    /// sur 32 bits, commune à toute la session, y compris après une reprise.
+    fn body_in_window(&self, h: TickTime, time_ms: u32) -> bool {
+        let delta = time_ms.wrapping_sub((h.us / 1000) as u32) as i32;
+        let gap = u64::from(delta.unsigned_abs()) * 1000;
+        gap <= if delta > 0 { self.r.future_max_us } else { self.r.age_max_us }
+    }
+
+    fn new_body(&self, view: &View, h: TickTime, id: NetId, time_ms: u32) -> bool {
+        let current = if id == view.ped { view.current_life(h, time_ms) } else { view.current(h, time_ms) };
+        self.body_in_window(h, time_ms) && current
+            && self.bodies.get(&id).is_none_or(|old| (time_ms.wrapping_sub(old.time_ms) as i32) > 0
+                || !self.body_in_window(h, old.time_ms))
+    }
+
+    /// Le corps du joueur et ceux des passants qu'il simule.
     fn receive_body(&mut self, player: u32, batch: &[u8], h: TickTime) {
         match read_bodies(batch) {
             Ok((_, bodies)) => {
-                let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
+                let Some(view) = self.players.get(&player) else { return };
+                let ped = view.ped;
                 // Les passants qu'il simule : ceux qu'il tient ou qui tombent près de lui.
                 for (id, body) in bodies.iter().filter(|(id, _)| *id != ped).take(BATCH_BODIES) {
-                    if alive(&self.records, *id).is_some_and(|f| f.kind == KIND_PED && f.owner == player) && body.frame == Frame::World {
-                        self.bodies.insert(*id, *body);
+                    if alive(&self.records, *id).is_some_and(|f| f.kind == KIND_PED && f.owner == player && f.instance == view.instance)
+                        && body.frame == Frame::World && self.new_body(view, h, *id, body.time_ms)
+                    {
+                        keep_body(&mut self.mirrors, &mut self.bodies, *id, *body);
                         for &(robot, offset) in self.r.mirror {
                             if let Some(&copy) = self.mirror_cars.get(&(robot, *id)) {
-                                self.bodies.insert(copy, Body { root: [0, 1, 2].map(|i| body.root[i].saturating_add((offset[i] * 1000.0) as i32)), ..*body });
+                                let root = [0, 1, 2].map(|i| body.root[i].saturating_add((offset[i] * 1000.0) as i32));
+                                keep_body(&mut self.mirrors, &mut self.bodies, copy, Body { root, ..*body });
                             }
                         }
                     }
                 }
                 // Une pose doublée en route par la suivante ne prend pas sa place (32 bits, en ms).
-                let newer = |body: &Body| self.bodies.get(&ped).is_none_or(|b| (body.time_ms.wrapping_sub(b.time_ms) as i32) > 0 || b.time_ms.wrapping_sub(body.time_ms) > BODY_RESTART_MS);
-                if let Some((_, body)) = bodies.into_iter().rfind(|(id, _)| *id == ped).filter(|(_, b)| newer(b)) {
-                    self.bodies.insert(ped, body);
+                if let Some((_, body)) = bodies.into_iter().rfind(|(id, b)| *id == ped && self.new_body(view, h, ped, b.time_ms)) {
+                    keep_body(&mut self.mirrors, &mut self.bodies, ped, body);
                     for &(id, offset) in self.r.mirror {
                         let Some(robot) = self.players.get(&id) else { continue };
                         // Sur un véhicule : le même que le mien (un bateau), à côté ; sa copie du mien, à la même place.
                         let copied = body.frame == Frame::Vehicle && self.mirror_cars.keys().any(|(r, _)| *r == id);
                         let by = offset.map(|v| if body.frame == Frame::Ped || copied { 0 } else { (v * 1000.0) as i32 });
-                        self.bodies.insert(robot.ped, Body { root: [0, 1, 2].map(|i| body.root[i].saturating_add(by[i])), ..body });
+                        let root = [0, 1, 2].map(|i| body.root[i].saturating_add(by[i]));
+                        keep_body(&mut self.mirrors, &mut self.bodies, robot.ped, Body { root, ..body });
                     }
                 }
             }
@@ -1626,21 +2449,57 @@ impl World {
             return;
         }
         let Some(c) = self.center(view) else { return };
-        // Les joueurs d'abord : les passants ont ce qui reste.
-        let mut due: Vec<(bool, u64, usize)> = Vec::new();
+        // Même ordre que le tri complet, en gardant seulement les premiers, joueurs avant passants.
+        let mut due = [(false, 0, 0); (BATCH_MAX - BATCH_HEADER_SIZE) / BODY_SIZE];
+        let (mut len, mut limit, mut max) = (0, 0, 0);
+        let mut interval = None;
         for (k, v) in view.visible.iter().enumerate().filter(|(_, v)| v.kind == KIND_PED) {
-            let Some(body) = self.bodies.get(&v.netid) else { continue };
-            let near = live_mirror(&self.mirrors, v.netid).is_some_and(|p| distance2(c, p.position) <= self.r.body_m * self.r.body_m);
-            if near && v.sent_body != Some(body.time_ms) {
-                due.push((!self.players.values().any(|p| p.ped == v.netid), v.body_tick, k));
+            if let Some(p) = live_mirror(&self.mirrors, v.netid)
+                && p.with_body && v.sent_body != Some(p.body_ms) && p.instance == view.instance
+                && self.body_in_window(h, p.body_ms)
+            {
+                // Le repère d'un corps assis suit la voiture. Une racine absolue
+                // antérieure au trajet ne doit pas replacer le joueur au départ.
+                let mut at = p.position;
+                if self.marks[v.netid.index as usize] == self.pass
+                    && let Some(&Rider::Following(seat)) = self.riders.get(&v.netid)
+                {
+                    if self.bodies.get(&v.netid).is_none_or(|b| b.frame != Frame::Ped) { continue; }
+                    at = seat;
+                }
+                if distance2(c, at) > self.r.body_m * self.r.body_m { continue; }
+                // Les positions sont déjà parties. Sur un chemin lent et encombré,
+                // espacer les corps à 15 Hz sans file supplémentaire. Un corps
+                // différé sera remplacé par le plus récent au battement suivant.
+                if cfg!(any(debug_assertions, test)) && v.sent_body.is_some() {
+                    let step = *interval.get_or_insert_with(|| {
+                        if lane.congested(player) { u64::from(self.r.hz.div_ceil(15)) } else { 0 }
+                    });
+                    if h.tick.saturating_sub(v.body_tick) < step { continue; }
+                }
+                // Consulter la voie seulement au premier corps. Les autres poses gardent la moitié du crédit.
+                if len == 0 {
+                    let room = (lane.credit(player) / 2).saturating_sub(lane.batch_overhead());
+                    max = batch_max_size(lane, player).min(view.body_credit as usize).min(room);
+                    limit = max.saturating_sub(BATCH_HEADER_SIZE) / BODY_SIZE;
+                    if limit == 0 {
+                        return;
+                    }
+                }
+                let rank = (!p.player, v.body_tick, k);
+                if len == limit && rank >= due[len - 1] {
+                    continue;
+                }
+                let at = due[..len].partition_point(|x| *x < rank);
+                len = (len + 1).min(limit);
+                due.copy_within(at..len - 1, at + 1);
+                due[at] = rank;
             }
         }
+        let due = &due[..len];
         if due.is_empty() {
             return;
         }
-        due.sort_unstable();
-        // Les poses gardent la moitié du crédit de la voie.
-        let max = batch_max_size(lane, player).min(view.body_credit as usize).min(lane.credit(player) / 2);
         let bodies = due.iter().filter_map(|&(_, _, k)| Some((view.visible[k].netid, self.bodies.get(&view.visible[k].netid)?)));
         let mut batch = std::mem::take(&mut self.batch);
         let count = write_bodies(h.tick as u32, bodies, max, &mut batch);
@@ -1648,7 +2507,7 @@ impl World {
             view.body_credit -= batch.len() as f32;
             for &(_, _, k) in due.iter().take(count) {
                 let v = &mut view.visible[k];
-                (v.sent_body, v.body_tick) = (self.bodies.get(&v.netid).map(|b| b.time_ms), h.tick);
+                (v.sent_body, v.body_tick) = (Some(self.mirrors[v.netid.index as usize].body_ms), h.tick);
             }
             self.counters.batches_sent += 1;
             self.counters.bodies_sent += count as u64;
@@ -1664,28 +2523,118 @@ impl World {
 
     /// La première moitié d'un battement : les zones dues.
     pub fn tick_zones(&mut self, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        self.expire_actions(h, out);
         self.tell_broken_doors(h, out);
+        if self.check_vehicle_links {
+            self.release_separated_riders(out);
+        }
         self.settle_claims(h, out);
+        self.retire_empty(h, out);
+        if std::mem::take(&mut self.check_vehicle_links) {
+            self.clean_vehicle_links(out);
+        }
+        self.confirm_drivers(out);
         let mut players = std::mem::take(&mut self.players);
+        // Les témoins déjà proches doivent garder le passager. Ceux qui entrent
+        // en zone pendant la coupure le trouvent avec sa voiture, y compris si
+        // elle a changé de case. Seul l'index de visibilité suit le siège.
+        let mut displaced = Vec::new();
+        for view in players.values() {
+            let Some(position) = passenger_scope(&self.records, view) else { continue };
+            let Some(cell) = alive(&self.records, view.ped).and_then(|f| f.cell) else { continue };
+            let i = view.ped.index;
+            let target = self.grid.cell(view.instance, position);
+            if cell != target {
+                self.grid.remove(cell, i);
+                self.grid.add(target, i);
+            }
+            let initial = std::mem::replace(&mut self.mirrors[i as usize].position, position);
+            displaced.push((i, initial, cell, target));
+        }
         let step = self.r.zone_step;
         for (&player, view) in players.iter_mut() {
             if view.zone_due || h.tick >= view.next_zone {
                 // Après une zone demandée, un battement propre au joueur : ceux arrivés ensemble se répartissent.
                 view.next_zone = if view.zone_due { h.tick + 1 + u64::from(player) % step } else { h.tick + step };
                 view.zone_due = false;
-                self.rebuild_zone(player, view, h, out);
+                if self.rebuild_zone(player, view, h, out) {
+                    view.index_visible();
+                }
+                if std::mem::take(&mut view.refresh_peds) {
+                    // Create remplace la marionnette et son historique sans changer de case. Garder la voiture.
+                    for v in view.visible.iter_mut().filter(|v| v.kind == KIND_PED && v.send_tick != h.tick) {
+                        if let Some(new) = self.announce(player, view.reads, v.netid.index, h, out) {
+                            *v = new;
+                        }
+                    }
+                }
+            }
+        }
+        for (i, initial, cell, target) in displaced {
+            self.mirrors[i as usize].position = initial;
+            if cell != target {
+                self.grid.remove(target, i);
+                self.grid.add(cell, i);
             }
         }
         self.players = players;
     }
 
+    /// Après les transferts et les créations. La voie rapide garde la priorité à l'écran,
+    /// mais un véhicule garé n'aura plus de conducteur pour renouveler sa dernière pose.
+    fn confirm_parking(&mut self, out: &mut Vec<(u32, EntityMessage)>) {
+        if self.parked.is_empty() {
+            return;
+        }
+        for (&player, view) in &self.players {
+            if view.reads < macca_sync::READS_PARKED {
+                continue;
+            }
+            for v in &view.visible {
+                if v.kind != KIND_VEHICLE || !self.parked.contains(&v.netid) {
+                    continue;
+                }
+                let Some(f) = self.record(v.netid) else { continue };
+                // Le Create d'une nouvelle visibilité porte déjà la bonne position.
+                if f.owner != 0 || f.instance != view.instance || v.sent_version >= f.version {
+                    continue;
+                }
+                let Some(Pose::Vehicle(car)) = f.pose else { continue };
+                out.push((player, EntityMessage::Parked {
+                    vehicle: v.netid, epoch: f.epoch, tick: car.header.tick,
+                    flags: car.flags, position: car.position, rotation: car.rotation,
+                }));
+            }
+        }
+        self.parked.clear();
+    }
+
     /// La seconde moitié : le relais de chaque joueur.
     pub fn tick_relay(&mut self, h: TickTime, lane: &dyn FastLane, out: &mut Vec<(u32, EntityMessage)>) {
+        self.confirm_parking(out);
         // Le nombre de poses se pose à l'envoi.
         if let Ok(header) = write_batch(h.tick as u32, &[]) {
             self.batch_header.copy_from_slice(&header);
         }
         let mut players = std::mem::take(&mut self.players);
+        // Une seule passe pour tous les témoins. Les marques des zones sont déjà consommées.
+        self.pass += 1;
+        self.riders.clear();
+        for view in players.values() {
+            if let Some((car, _)) = view.seat && vehicle_in(&self.mirrors, car, view.instance) {
+                self.marks[car.index as usize] = self.pass;
+                if view.passenger_epoch == 0 { continue; }
+                if let Some(at) = passenger_scope(&self.records, view) {
+                    // Les marques des personnages évitent de consulter la table pour les autres corps.
+                    self.marks[view.ped.index as usize] = self.pass;
+                    self.riders.insert(view.ped, Rider::Following(at));
+                } else if view.steady_passenger && h.us.abs_diff(view.last_pose_us) <= RIDE_SKEW_US
+                    && alive(&self.records, car).is_some_and(|v| v.epoch == view.passenger_epoch)
+                {
+                    self.riders.insert(view.ped, Rider::Steady(car));
+                }
+            }
+        }
         for (&player, view) in players.iter_mut() {
             self.relay_to(player, view, h, lane, out);
             self.relay_bodies(player, view, h, lane);
@@ -1693,13 +2642,16 @@ impl World {
         self.players = players;
     }
 
-    /// La position d'un joueur : celle de son personnage, s'il a une pose.
+    /// Pendant une coupure du passager seul, la zone reste sur son trajet
+    /// confirmé. Ne jamais déplacer sa pose publiée ni lui prêter une commande.
     fn center(&self, view: &View) -> Option<[f32; 3]> {
+        if let Some(position) = passenger_scope(&self.records, view) { return Some(position); }
         let p = live_mirror(&self.mirrors, view.ped)?;
         (p.instance == view.instance && p.with_pose).then_some(p.position)
     }
 
-    fn rebuild_zone(&mut self, player: u32, view: &mut View, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+    /// Vrai si la liste des visibles a pu changer, y compris à effectif constant.
+    fn rebuild_zone(&mut self, player: u32, view: &mut View, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) -> bool {
         let center = self.center(view);
         self.pass += 1;
         let pass = self.pass;
@@ -1736,7 +2688,7 @@ impl World {
             }
         });
         self.counters.remove += removed;
-        let Some(c) = center else { return };
+        let Some(c) = center else { return removed != 0 };
 
         // 2. Les candidats dans la zone d'entrée ; au plafond, seuls ceux plus proches que le pire visible.
         let full = [true, kept[1] >= self.r.max_peds, kept[2] >= self.r.max_vehicles];
@@ -1756,7 +2708,7 @@ impl World {
             }
         });
         if self.candidates.is_empty() {
-            return;
+            return removed != 0;
         }
 
         // 3. Les plafonds, genre par genre : les plus proches d'abord (au carré, les visibles réduits).
@@ -1807,12 +2759,19 @@ impl World {
                 self.counters.remove += to_remove.len() as u64;
             }
         }
+        true
     }
 
-    /// Son `Create`, avec sa dernière pose.
     fn bring_in(&mut self, player: u32, view: &mut View, i: u32, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
-        let Some(Some(f)) = self.records.get(i as usize) else { return };
-        let Some(pose) = f.pose else { return };
+        if let Some(v) = self.announce(player, view.reads, i, h, out) {
+            view.visible.push(v);
+        }
+    }
+
+    /// Son `Create`, avec sa dernière pose et tous ses états encore valides.
+    fn announce(&mut self, player: u32, reads: u8, i: u32, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) -> Option<Visible> {
+        let f = self.records.get(i as usize)?.as_ref()?;
+        let pose = f.pose?;
         out.push((
             player,
             EntityMessage::Create {
@@ -1832,12 +2791,16 @@ impl World {
         if let Some(&wear) = self.vehicle_wears.get(&f.netid) {
             out.push((player, EntityMessage::VehicleWear { vehicle: f.netid, wear }));
         }
-        out.extend(self.shown.get(&f.netid).into_iter().flatten().map(|&m| (player, m)));
-        view.visible.push(Visible { netid: f.netid, kind: f.kind, sent_version: f.version, send_tick: h.tick, sent_body: None, body_tick: 0 });
+        out.extend(self.shown.get(&f.netid).into_iter().flatten().map(|&m| (player, Self::carry_for(m, reads))));
+        if let Some(active) = self.actions.get(&f.netid) {
+            active.replay(player, reads, f.netid, h.us / 1000, out);
+        }
         self.counters.create += 1;
+        Some(Visible { netid: f.netid, kind: f.kind, sent_version: f.version, send_tick: h.tick, sent_body: None, body_tick: 0 })
     }
 
     fn relay_to(&mut self, player: u32, view: &mut View, h: TickTime, lane: &dyn FastLane, out: &mut Vec<(u32, EntityMessage)>) {
+        let held = std::mem::take(&mut view.vehicle_hold);
         // Les visibles détruits, réemployés, changés d'instance ou passés à lui : retirés sans attendre sa zone.
         let mirrors = &self.mirrors;
         let mut removed = 0;
@@ -1850,15 +2813,32 @@ impl World {
             present
         });
         self.counters.remove += removed;
+        if removed != 0 {
+            view.index_visible();
+        }
         if view.visible.is_empty() {
+            if !view.advertised && view.reads >= macca_sync::READS_DRIVE
+                && lane.credit(player).saturating_sub(lane.batch_overhead()) >= BATCH_HEADER_SIZE
+            {
+                if lane.send(player, &self.batch_header).is_ok() {
+                    view.advertised = true;
+                    self.counters.batches_sent += 1;
+                    self.counters.bytes_sent += BATCH_HEADER_SIZE as u64;
+                } else {
+                    self.counters.sends_refused += 1;
+                }
+            }
             return;
         }
         let Some(c) = self.center(view) else { return };
-        let credit = lane.credit(player);
+        // Le genre consomme le crédit à chaque datagramme. Le premier
+        // est réservé ici et les suivants à chaque fermeture de lot.
+        let overhead = lane.batch_overhead();
+        let credit = lane.credit(player).saturating_sub(overhead);
         let max_batch = batch_max_size(lane, player);
         // La pose compacte des personnages pour qui la lit (docs/sync-work.md, étape 3.2).
         let compact = view.reads >= VERSION_COMPACT;
-        let ped_size = size_of_kind(KIND_PED, compact);
+        let ped_size = if compact { COMPACT_PED_SIZE } else { PED_SIZE };
         if credit < BATCH_HEADER_SIZE + ped_size || max_batch < BATCH_HEADER_SIZE + ped_size {
             return;
         }
@@ -1881,11 +2861,14 @@ impl World {
             };
             let gap = h.tick.saturating_sub(v.send_tick);
             if gap >= step {
-                // La priorité : le retard sur sa fréquence (en 64e de pas).
-                self.outbox.push((gap * 64 / step, d2, k));
+                // Retard en 64es de pas. Un joueur ou sa voiture compte triple en concurrence
+                // avec la population. Un passant qui attend peut toujours reprendre la tête.
+                let occupied = p.kind == KIND_VEHICLE && self.marks[v.netid.index as usize] == self.pass;
+                let weight = if p.player || occupied { 3 } else { 1 };
+                self.outbox.push((gap * (64 * weight) / step, d2, k));
             }
         }
-        if self.outbox.is_empty() {
+        if self.outbox.is_empty() || self.wait_for_car(view, h, credit.min(max_batch), ped_size) {
             return;
         }
         // Par priorité, puis la plus proche ; seules celles que le crédit laisse passer sont triées.
@@ -1898,33 +2881,55 @@ impl World {
             self.outbox.sort_unstable_by(order);
         }
 
+        // Si chaque recharge paie juste un personnage, la voiture la plus en retard risque
+        // de ne jamais partir. Laisser le solde grossir uniquement tant que la voie le reporte.
+        let first = &view.visible[self.outbox[0].2];
+        if first.kind == KIND_VEHICLE && credit < BATCH_HEADER_SIZE + VEHICLE_SIZE
+        {
+            let short = self.compact[first.netid.index as usize].vehicle_prefix(view.reads).is_some();
+            let need = BATCH_HEADER_SIZE + if short { COMPACT_VEHICLE_SIZE } else { VEHICLE_SIZE };
+            if credit < need && max_batch >= need {
+                view.vehicle_hold = credit as u8;
+                if credit > usize::from(held) {
+                    return;
+                }
+            }
+        }
+
         // Des lots de `max_batch` octets au plus, tous dans le crédit ; les poses déjà écrites sont copiées.
         self.batch.clear();
         self.batch.extend_from_slice(&self.batch_header);
         self.batch[0] = if compact { VERSION_COMPACT } else { VERSION };
         self.members.clear();
-        let mut used = 0;
+        let mut remaining = credit;
         for n in 0..self.outbox.len() {
             let k = self.outbox[n].2;
             let i = view.visible[k].netid.index as usize;
             let kind = self.mirrors[i].kind;
-            let t = size_of_kind(kind, compact);
+            let prefix = self.compact[i].vehicle_prefix(view.reads);
+            let t = if kind == KIND_PED { ped_size } else if prefix.is_some() { COMPACT_VEHICLE_SIZE } else { VEHICLE_SIZE };
             if BATCH_HEADER_SIZE + t > max_batch {
                 // Un véhicule trop grand pour ce datagramme : un personnage passera peut-être.
                 continue;
             }
             if self.batch.len() + t > max_batch {
                 match self.send_batch(player, view, h, lane) {
-                    Some(bytes) => used += bytes,
+                    Some(bytes) => remaining = remaining.saturating_sub(bytes).saturating_sub(overhead),
                     None => return,
                 }
             }
-            if used + self.batch.len() + t > credit {
+            if self.batch.len() + t > remaining {
                 // Elle ne tient plus : une plus petite, peut-être.
                 continue;
             }
-            if compact && kind == KIND_PED {
-                self.batch.extend_from_slice(&self.compact[i]);
+            if compact && let CompactPose::Ped { ordinary, speed } = &self.compact[i] {
+                let start = self.batch.len();
+                self.batch.extend_from_slice(ordinary);
+                if view.reads >= READS_SCALED_PED {
+                    speed.apply(&mut self.batch[start..]);
+                }
+            } else if let Some(prefix) = prefix {
+                write_compact_vehicle(&mut self.batch, prefix, &self.bytes[i]);
             } else {
                 self.batch.extend_from_slice(&self.bytes[i][..t]);
             }
@@ -1935,6 +2940,25 @@ impl World {
         }
     }
 
+    /// Si seuls les autres passagers stables de la même voiture attendent,
+    /// essayer de les grouper avec elle. La voiture vient de partir au battement
+    /// précédent. Sans nouvelle pose à relayer, ce test sera faux au suivant.
+    fn wait_for_car(&self, view: &View, h: TickTime, room: usize, ped_size: usize) -> bool {
+        let Some((car, 0..)) = view.seat else { return false };
+        // En cas de petit crédit, ne pas créer de concurrence avec le pilote et sa voiture.
+        if self.r.hz < 60 || self.riders.is_empty()
+            || BATCH_HEADER_SIZE + VEHICLE_SIZE + (1 + self.outbox.len()) * ped_size > room
+            || !matches!(self.riders.get(&view.ped), Some(Rider::Steady(id)) if *id == car)
+        {
+            return false;
+        }
+        self.outbox.iter().all(|&(_, _, k)| {
+            let v = &view.visible[k];
+            v.sent_version != 0 && h.tick.saturating_sub(v.send_tick) <= 2
+                && matches!(self.riders.get(&v.netid), Some(Rider::Steady(id)) if *id == car)
+        }) && view.visible.iter().any(|v| v.netid == car && h.tick.saturating_sub(v.send_tick) == 1)
+    }
+
     /// Rend les octets envoyés ; `None` si la voie refuse le lot, et plus rien ne part ce battement.
     fn send_batch(&mut self, player: u32, view: &mut View, h: TickTime, lane: &dyn FastLane) -> Option<usize> {
         // L'octet 1 de l'en-tête : le nombre de poses, au plus 24 dans un lot.
@@ -1942,6 +2966,7 @@ impl World {
         let sent_one = lane.send(player, &self.batch).is_ok();
         let bytes = self.batch.len();
         if sent_one {
+            view.advertised = true;
             for &k in &self.members {
                 let v = &mut view.visible[k];
                 if let Some(p) = live_mirror(&self.mirrors, v.netid) {
@@ -1963,6 +2988,24 @@ impl World {
     // -----------------------------------------------------------------------------------------------------------
     // La publication.
 
+    fn driver_sample(&self, player: u32, view: &View) -> Option<DriverSample> {
+        let (vehicle, -1) = view.seat? else { return None };
+        let car = self.record(vehicle)?;
+        if car.kind != KIND_VEHICLE || car.owner != player || car.instance != view.instance {
+            return None;
+        }
+        if view.life_us.is_some_and(|start| car.time_us < start) {
+            return None;
+        }
+        // La création et le transfert conservent une pose de départ sans séquence acceptée.
+        let sequence = car.sequence?;
+        let Pose::Vehicle(pose) = car.pose? else { return None };
+        if view.before_driving == Some((car.epoch, sequence)) || !pose.position.iter().all(|x| x.is_finite()) {
+            return None;
+        }
+        Some(DriverSample { vehicle, position: pose.position, time_us: car.time_us, epoch: car.epoch, sequence, instance: car.instance })
+    }
+
     /// La dernière pose acceptée de chaque entité, et les compteurs.
     pub fn publish(&self, h: TickTime) -> Snapshot {
         let entities = self
@@ -1975,9 +3018,27 @@ impl World {
                     Pose::Ped(p) => (p.position, heading_to_radians(p.heading).to_degrees()),
                     Pose::Vehicle(v) => (v.position, angle_to_radians(v.rotation[2]).to_degrees().rem_euclid(360.0)),
                 };
-                Some(Summary { generation: f.netid.generation, position, heading_degrees, owner: f.owner })
+                Some(Summary { generation: f.netid.generation, position, heading_degrees, owner: f.owner, instance: f.instance })
             })
             .collect();
-        Snapshot { tick: h.tick, entities, counters: self.counters.clone(), players: self.players.len(), ..Snapshot::default() }
+        let mut characters = Vec::with_capacity(self.players.len());
+        let mut drivers = Vec::new();
+        for (&player, view) in &self.players {
+            let Some(ped) = self.record(view.ped) else { continue };
+            if ped.kind != KIND_PED || ped.owner != player || ped.instance != view.instance {
+                continue;
+            }
+            if let (Some(Pose::Ped(p)), Some(sequence)) = (ped.pose.as_ref(), ped.sequence)
+                && p.position.iter().all(|x| x.is_finite())
+            {
+                let sample = PlayerSample { position: p.position, time_us: ped.time_us, epoch: ped.epoch, sequence,
+                    instance: ped.instance, alive: !dead(ped.pose.as_ref()) };
+                characters.push((player, view.ped, sample));
+            }
+            if !dead(ped.pose.as_ref()) && let Some(sample) = self.driver_sample(player, view) {
+                drivers.push((player, view.ped, sample));
+            }
+        }
+        Snapshot { tick: h.tick, entities, characters, drivers, counters: self.counters.clone(), players: self.players.len(), ..Snapshot::default() }
     }
 }

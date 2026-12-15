@@ -20,12 +20,22 @@ use super::{vehicle_look, vehicle_rail, vehicle_wear};
 use crate::{models, tasks};
 use macca_sync::{NetId, VehicleLook, VehiclePose, VehicleWear};
 
+#[cfg(test)]
+mod coast;
+
 /// Au-delà, le véhicule est replacé ; en deçà, sa vitesse corrige l'écart en 1/GAIN s, au plus CORRECTION_MAX m/s.
 const PLACE_M: f32 = 8.0;
 const GAIN: f32 = 3.0;
 const CORRECTION_MAX: f32 = 15.0;
 /// Prolongement après la dernière pose, puis gel.
 const EXTRAPOLATION_MS: u64 = 250;
+/// Des émissions distantes de 80 à 300 ms, jusqu'à cinq pertes consécutives à 20 Hz.
+const SPACED_MS: std::ops::RangeInclusive<u64> = 80..=300;
+/// Pour une reprise sur arrêt confirmé, devancer sa position au plus d'une émission à 20 Hz.
+const STOP_LEAD_MS: u64 = 50;
+const REST_M: f32 = 0.12;
+/// Durée minimale de reprise après un stationnement.
+const MIN_DEPARTURE_MS: u64 = 50;
 /// Sous FROZEN_SPEED alors que la pose dit plus de MOVING_SPEED : la copie est figée par le jeu. Arrêtée, elle l'est aussi un
 /// instant en démarrant : il faut FROZEN_PASSES passages de suite ; et poser une copie la fige (un hélicoptère le restait tout
 /// son vol) : tous les FROZEN_AGAIN, elle est réveillée et menée de nouveau.
@@ -39,7 +49,35 @@ const MOVING_SPEED: f32 = 1.0;
 /// Posé un peu au-dessus de sa pose, il retombe sur ses roues : à la hauteur exacte, ses roues partent dans la route.
 const PLACE_LIFT_M: f32 = 0.3;
 
-/// Entre deux poses ; la dernière prolongée EXTRAPOLATION_MS à sa vitesse, puis figée.
+/// Pendant un trou, prolonger le virage seulement si le cap et la vitesse tournent ensemble.
+/// Un choc, une glissade ou deux poses trop espacées ne donnent pas un arc fiable.
+fn bend(poses: &[Pose]) -> Option<f32> {
+    const MIN_SPEED: f32 = 4.0;
+    const MAX_ACCEL: f32 = 20.0;
+    const MAX_TURN: f32 = 1.5;
+    let [.., a, b] = poses else { return None };
+    let ms = b.time_ms.saturating_sub(a.time_ms);
+    if ms == 0 || ms > EXTRAPOLATION_MS || a.rotation[2] == b.rotation[2] {
+        return None;
+    }
+    let dt = ms as f32 / 1000.0;
+    let [x, y, _] = a.velocity;
+    let [u, v, _] = b.velocity;
+    let dot = x * u + y * v;
+    // Au pas (< 4 m/s) ou au-delà de 20 m/s², garder la tangente.
+    if dot < MIN_SPEED * MIN_SPEED || (u - x).powi(2) + (v - y).powi(2) > (MAX_ACCEL * dt).powi(2) {
+        return None;
+    }
+    let yaw = signed_gap(a.rotation[2], b.rotation[2]);
+    if yaw == 0.0 || yaw.abs() > MAX_TURN * dt {
+        return None;
+    }
+    let path = (x * v - y * u).atan2(dot);
+    // Au plus un quart d'écart entre les deux angles.
+    ((path - yaw).abs() <= 0.25 * yaw.abs()).then_some(yaw / dt)
+}
+
+/// Entre deux poses ; la dernière prolongée EXTRAPOLATION_MS sur son arc ou tout droit, puis figée.
 pub fn interpolate(poses: &[Pose], time_ms: u64) -> Option<Pose> {
     let first = *poses.first()?;
     if time_ms <= first.time_ms {
@@ -69,15 +107,124 @@ pub fn interpolate(poses: &[Pose], time_ms: u64) -> Option<Pose> {
     }
     let mut p = *poses.last()?;
     let s = (time_ms - p.time_ms).min(EXTRAPOLATION_MS) as f32 / 1000.0;
-    for i in 0..3 {
-        p.position[i] += p.velocity[i] * s;
+    if let Some(turn) = bend(poses) {
+        let angle = turn * s;
+        let (sin, cos) = angle.sin_cos();
+        let [x, y, _] = p.velocity;
+        let along = sin / turn;
+        // (1 − cos) / turn sans perte de précision dans les courbes légères.
+        let side = along * sin / (1.0 + cos);
+        p.position[0] += along * x - side * y;
+        p.position[1] += side * x + along * y;
+        p.rotation[2] += angle;
+        p.velocity[0] = cos * x - sin * y;
+        p.velocity[1] = sin * x + cos * y;
+    } else {
+        p.position[0] += p.velocity[0] * s;
+        p.position[1] += p.velocity[1] * s;
     }
+    p.position[2] += p.velocity[2] * s;
     // Figé : à l'arrêt (sa dernière vitesse, imposée sans fin, le ferait partir seul), sans commandes.
     if time_ms - p.time_ms > EXTRAPOLATION_MS {
         (p.velocity, p.controls) = ([0.0; 3], None);
     }
     p.time_ms = time_ms;
     Some(p)
+}
+
+/// Sur le rail au sol, prolonger brièvement une variation de vitesse déjà mesurée.
+/// Pas de commande supplémentaire. La direction reste celle de l'arc ou de la tangente.
+fn continue_speed(poses: &[Pose], target: &mut Pose) {
+    const ACCEL_MS: u64 = 100;
+    const MAX_ACCEL: f32 = 12.0;
+    let [.., a, b] = poses else { return };
+    if target.time_ms <= b.time_ms {
+        return;
+    }
+    let dt = b.time_ms.saturating_sub(a.time_ms);
+    let (Some(before), Some(now)) = (a.controls, b.controls) else { return };
+    if !(20..=2 * ACCEL_MS).contains(&dt) || before.handbrake > 0.05 || now.handbrake > 0.05
+        || before.throttle < 0.0 || now.throttle < 0.0 || (now.throttle - before.throttle).abs() > 0.2
+        || (now.brake - before.brake).abs() > 0.2 || a.velocity[2].abs() > 4.0 || b.velocity[2].abs() > 4.0
+    {
+        return;
+    }
+    let [x, y, _] = a.velocity;
+    let [u, v, _] = b.velocity;
+    let interval = dt as f32 / 1000.0;
+    let speed2 = u * u + v * v;
+    if speed2 < 10.0 * 10.0 || (u - x).powi(2) + (v - y).powi(2) > (20.0 * interval).powi(2) {
+        return;
+    }
+    let speed = speed2.sqrt();
+    let previous = (x * x + y * y).sqrt();
+    let delta = speed - previous;
+    // Écarter le bruit de quantification, les chocs et les poses incompatibles avec le trajet.
+    if delta.abs() < 0.02 || !(previous - MAX_ACCEL * interval..=previous + MAX_ACCEL * interval).contains(&speed)
+        || (delta > 0.0 && now.brake > 0.05)
+        || (0..2).any(|i| (b.position[i] - a.position[i] - 0.5 * interval * (a.velocity[i] + b.velocity[i])).abs() > 0.5)
+    {
+        return;
+    }
+    // Accélération constante pendant h, puis vitesse constante jusqu'au gel.
+    // Au maximum 1,2 m/s de variation et 24 cm de déplacement supplémentaire en 250 ms.
+    let t = (target.time_ms - b.time_ms).min(EXTRAPOLATION_MS) as f32 / 1000.0;
+    let h = t.min(ACCEL_MS as f32 / 1000.0);
+    let ratio = (delta / interval).clamp(-MAX_ACCEL, MAX_ACCEL) * h / speed;
+    let travel = ratio * (1.0 - 0.5 * h / t);
+    for i in 0..2 {
+        target.position[i] += (target.position[i] - b.position[i]) * travel;
+        target.velocity[i] *= 1.0 + ratio;
+    }
+}
+
+/// Entre deux relevés espacés, intégrer la variation de vitesse plutôt que
+/// couper le virage en ligne droite. La correction s'annule aux deux extrémités.
+fn between_samples(a: &Pose, b: &Pose, target: &mut Pose) {
+    if target.time_ms <= a.time_ms || target.time_ms >= b.time_ms {
+        return;
+    }
+    let gap = b.time_ms - a.time_ms;
+    if !SPACED_MS.contains(&gap) {
+        return;
+    }
+    let dt = gap as f32 / 1000.0;
+    let delta = [0, 1].map(|i| a.velocity[i] - b.velocity[i]);
+    let size = delta[0] * delta[0] + delta[1] * delta[1];
+    // Écarter le bruit de quantification, les chocs et les changements de route.
+    if !(0.05_f32.powi(2)..=(16.0 * dt).powi(2)).contains(&size) {
+        return;
+    }
+    let tolerance = (dt * size.sqrt() * 0.2).clamp(0.01, 0.1);
+    if (0..3).any(|i| (b.position[i] - a.position[i] - (a.velocity[i] + b.velocity[i]) * (0.5 * dt)).abs() > tolerance) {
+        return;
+    }
+    for p in [a, b] {
+        let Some(c) = p.controls else { return };
+        let [x, y, z] = p.velocity;
+        if c.handbrake > 0.05 || c.throttle < 0.0 || z.abs() > 4.0 {
+            return;
+        }
+        let (sin, cos) = p.rotation[2].sin_cos();
+        let forward = y * cos - x * sin;
+        if forward < 10.0 || (x * cos + y * sin).abs() > 0.05 * forward {
+            return;
+        }
+    }
+    let [x, y, _] = a.velocity;
+    let [u, v, _] = b.velocity;
+    let turn = (x * v - y * u).atan2(x * u + y * v);
+    let yaw = signed_gap(a.rotation[2], b.rotation[2]);
+    if (turn - yaw).abs() > (0.25 * yaw.abs()).max(0.002) {
+        return;
+    }
+    // À accélération constante, l'écart à la corde vaut (v0 - v1) × dt × k(1 - k)/2.
+    // À 16 m/s² et 300 ms, il atteint au plus 18 cm au milieu. Garder la hauteur.
+    let k = (target.time_ms - a.time_ms) as f32 / gap as f32;
+    let amount = 0.5 * dt * k * (1.0 - k);
+    for i in [0, 1] {
+        target.position[i] += amount * delta[i];
+    }
 }
 
 /// Ce que reçoit le véhicule cette image.
@@ -122,6 +269,8 @@ const PARK_TRIES: u8 = 2;
 const PARK_RETRY_MS: u64 = 3000;
 /// Le jeu a-t-il encore la copie ? Demandé toutes les EXISTS_EVERY_MS.
 const EXISTS_EVERY_MS: u64 = 1000;
+/// Vérifier une seconde fois sur une autre image avant de remplacer une voiture du jeu.
+const RECHECK_MS: u64 = 250;
 /// Son lacet n'est réécrit qu'au-delà de 2° d'écart : à chaque image, la rotation cogne ses ressorts.
 const YAW_SLACK: f32 = 0.035;
 /// Une voiture sans corps physique, au loin, inclinée de moins que ça (1,5°) : posée à plat.
@@ -196,7 +345,7 @@ fn corrected(c: &Controls, current: [f32; 3], yaw: f32, velocity: [f32; 3], want
 /// À l'arrêt sur sa pose, rien ne la mène plus que ses commandes ; elle repart dès qu'il accélère, ou si elle s'est écartée. `was` : elle
 /// l'était déjà.
 fn rests(c: &Controls, speed: f32, gap: f32, yaw: f32, was: bool) -> bool {
-    let (near, straight) = if was { (0.4, 0.1) } else { (0.12, YAW_SLACK) };
+    let (near, straight) = if was { (0.4, 0.1) } else { (REST_M, YAW_SLACK) };
     let pulls = c.throttle.abs() > 0.05 && c.brake < 0.1 && c.handbrake < 0.1;
     speed < 0.1 && gap < near && yaw < straight && !pulls
 }
@@ -204,6 +353,11 @@ fn rests(c: &Controls, speed: f32, gap: f32, yaw: f32, was: bool) -> bool {
 /// Son volant, ses pédales (les pneus qui patinent sur place), et le frein à main pour qu'elle ne glisse pas.
 fn at_rest(c: &Controls) -> Controls {
     Controls { handbrake: 1.0, ..*c }
+}
+
+fn braked_stop(p: &Pose) -> bool {
+    p.velocity == [0.0; 3]
+        && p.controls.is_some_and(|c| c.throttle.abs() <= 0.05 && (c.brake >= 0.1 || c.handbrake >= 0.1))
 }
 
 /// Le relevé depuis le dernier journal : sa hauteur au-dessus du sol (somme, plus basse, plus haute) et ses quatre roues
@@ -238,13 +392,49 @@ fn turn_rate(before: f32, a: &Pose, b: &Pose) -> f32 {
     before + (signed_gap(a.rotation[2], b.rotation[2]) / dt - before) * (dt / TURN_SMOOTH_S).min(1.0)
 }
 
+/// Une nouvelle instance peut amener la voiture ailleurs avant son prochain Create.
+/// Au changement de mandat seulement, garder le trajet si la plus grande des deux
+/// vitesses couvre la distance, avec la marge habituelle de replacement.
+fn separate_routes(a: &Pose, b: &Pose) -> bool {
+    let squared = |v: [f32; 3]| v[0] * v[0] + v[1] * v[1] + v[2] * v[2];
+    let dt = b.time_ms.saturating_sub(a.time_ms) as f32 / 1000.0;
+    let reach = PLACE_M + dt * squared(a.velocity).max(squared(b.velocity)).sqrt();
+    squared([0, 1, 2].map(|i| b.position[i] - a.position[i])) > reach * reach
+}
+
+/// Quand le retard augmente vite, la cible avance moins vite que la voiture d'origine.
+/// Seul le rail au sol en tient compte. Conserver la vitesse verticale et les commandes.
+fn rail_target(mut wanted: Pose, rate: f32) -> Pose {
+    wanted.velocity[0] *= rate;
+    wanted.velocity[1] *= rate;
+    wanted
+}
+
 enum State {
     /// Son modèle pas encore connu ici (le registre du jeu lu trop tôt) : son identité, et les essais restants.
     Unknown(u64, u8),
     Loading,
     Creating(u64),
     Ready(Ref),
+    Missing { local: Ref, fresh: bool },
     Failed,
+}
+
+/// La prise disparaît au retrait de la valeur. Les essais peuvent en suivre
+/// la durée de vie sans fabriquer une référence vers la physique du jeu.
+enum WheelHold {
+    Game(controls::Hold),
+    #[cfg(test)]
+    Witness,
+}
+
+/// Gel effectivement observé au repos. La première capture de freinage en
+/// fixe la fin, même si une remise des gaz interdit ensuite d'avancer le frein.
+struct FrozenRest {
+    position: [f32; 3],
+    rotation: [f32; 3],
+    flags: u16,
+    until_ms: u64,
 }
 
 pub struct RemoteVehicle {
@@ -255,15 +445,26 @@ pub struct RemoteVehicle {
     /// Heure de scène en ms.
     poses: VecDeque<Pose>,
     /// Son retard : celui du corps de son conducteur.
-    pub delay: super::delay::Delay,
-    /// (mandat, séquence) de la dernière pose prise.
+    delay: super::delay::Delay,
+    /// Sans conducteur connu, le retard mesuré sur la dernière pose en mouvement.
+    fallback_ms: u16,
+    /// Heure de réception de la première pose trop tardive d'une série en mouvement.
+    late_since_ms: u64,
+    /// Heure du premier arrêt freiné confirmé après le gel. Zéro si aucun (un gel dépasse 250 ms).
+    stop_after_gap_ms: u64,
+    frozen_rest: Option<FrozenRest>,
+    /// Deux poses espacées du même conducteur peuvent infléchir la cible du rail.
+    spaced: bool,
+    /// (mandat, séquence) de la dernière pose prise. Le mandat local est entièrement consommé.
     last: Option<(u32, u32)>,
+    /// Première capture du conducteur courant. Le trajet précédent peut encore être à l'écran.
+    driver_from_ms: u64,
     /// Le relevé au journal toutes les 5 s, quand il roule : l'écart moyen et le plus grand, les remises en place, sa
     /// propre vitesse la plus haute.
     stats: (u64, f32, f32, u32, u32),
     own_speed: f32,
-    /// Le vrai véhicule du jeu, pas une copie : jamais supprimé par le pont (la voiture de la partie, par exemple).
-    adopted: bool,
+    /// Modèle annoncé pour une voiture du jeu. Le pont ne supprime jamais celle-ci.
+    adopted: Option<u64>,
     /// `MACCA_VEHICLE_PROBE=1` : les images depuis la création, pendant le sondage des façons de le faire bouger.
     probe: Option<u32>,
     /// Sa vitesse de virage (rad/s), par ses poses.
@@ -296,7 +497,7 @@ pub struct RemoteVehicle {
     /// La dernière fois que le jeu l'a dite là.
     exists_ms: u64,
     /// Les commandes tenues ; les remises en place depuis sa création.
-    hold: Option<controls::Hold>,
+    hold: Option<WheelHold>,
     placed: u32,
     signals: Signals,
     /// Les créations refaites, et pas avant quand.
@@ -340,10 +541,16 @@ impl RemoteVehicle {
             state: State::Loading,
             poses: first.into_iter().collect(),
             delay: Default::default(),
+            fallback_ms: 0,
+            late_since_ms: 0,
+            stop_after_gap_ms: 0,
+            frozen_rest: None,
+            spaced: false,
             last: None,
+            driver_from_ms: 0,
             stats: (0, 0.0, 0.0, 0, 0),
             own_speed: 0.0,
-            adopted: false,
+            adopted: None,
             probe: None,
             unknown_retry_ms: 0,
             turn: 0.0,
@@ -412,14 +619,14 @@ impl RemoteVehicle {
         let Some(wear) = self.wear.map(|w| vehicle_wear::for_model(&w, self.born.as_ref())).filter(|w| self.worn != Some(*w) && now_ms >= self.wear_ms + WEAR_MS) else { return };
         self.wear_ms = now_ms;
         let given = *self.worn.get_or_insert_with(|| vehicle_wear::read(v));
-        if !self.adopted && self.remade != self.wear && !vehicle_wear::apply(v, &given, &wear) {
+        if self.adopted.is_none() && self.remade != self.wear && !vehicle_wear::apply(v, &given, &wear) {
             tracing::info!(target: "macca_bridge", "véhicules : {:?} réparée, recréée", self.netid);
             self.remade = self.wear;
             self.remove();
             self.state = State::Loading;
             return;
         }
-        if self.adopted || self.remade == self.wear {
+        if self.adopted.is_some() || self.remade == self.wear {
             vehicle_wear::put(v, &given, &wear);
         }
         self.worn = Some(wear);
@@ -427,7 +634,7 @@ impl RemoteVehicle {
 
     /// L'apparence reçue, remise à la copie ; née sans elle (d'une autre couleur), elle est recréée une fois.
     fn dress(&mut self, v: Ref, now_ms: u64) {
-        let Some(look) = self.look.filter(|l| !self.adopted && self.dressed != Some(*l) && now_ms >= self.dressed_ms + DRESS_MS) else { return };
+        let Some(look) = self.look.filter(|l| self.adopted.is_none() && self.dressed != Some(*l) && now_ms >= self.dressed_ms + DRESS_MS) else { return };
         self.dressed_ms = now_ms;
         let Some(had) = vehicle_look::apply(v, &look) else { return };
         self.dressed = Some(look);
@@ -452,12 +659,91 @@ impl RemoteVehicle {
 
     /// Les passes de simulation vues et les commandes remplacées depuis le dernier appel (mode `Wheels`).
     pub fn hold_counts(&self) -> Option<(u32, [u32; 4])> {
-        self.hold.as_ref().map(controls::Hold::counts)
+        let Some(WheelHold::Game(input)) = &self.hold else { return None };
+        Some(input.counts())
     }
 
     /// La pose affichée à cette heure (les essais la comparent).
     pub fn shown(&mut self, shown_ms: u64) -> Option<Pose> {
-        interpolate(self.poses.make_contiguous(), shown_ms)
+        self.target(shown_ms, true)
+    }
+
+    fn target(&mut self, shown_ms: u64, driven: bool) -> Option<Pose> {
+        let samples = self.poses.make_contiguous();
+        let mut wanted = interpolate(samples, shown_ms)?;
+        if driven && self.mode == Mode::Rail && self.family == Some(Family::Ground) {
+            continue_speed(samples, &mut wanted);
+        }
+        Some(wanted)
+    }
+
+    /// Après la décision de replacement. Un choc sur la copie, un dérapage marqué
+    /// ou une voiture encore immobile doivent garder la correction ordinaire.
+    fn ground_target(&self, mut wanted: Pose, current: [f32; 3], own: [f32; 3]) -> Pose {
+        if self.spaced && self.poses.len() == 2 && self.mode == Mode::Rail && self.family == Some(Family::Ground)
+            && api::flat_distance(own, wanted.velocity) <= 0.1 * api::ground_speed(wanted.velocity)
+            && api::flat_distance(current, wanted.position) <= PLACE_M - 0.2
+        {
+            between_samples(&self.poses[0], &self.poses[1], &mut wanted);
+        }
+        wanted
+    }
+
+    /// Une copie déjà immobile au point d'arrêt reçu ne doit pas repartir sur la vitesse
+    /// interpolée. En cas de replacement inévitable, ne pas l'envoyer plus loin que ce point.
+    fn confirm_stop(&mut self, wanted: &mut Pose, current: [f32; 3], velocity: Option<[f32; 3]>, driven: bool) {
+        if !driven || self.mode != Mode::Rail || self.family != Some(Family::Ground) {
+            self.frozen_rest = None;
+            return;
+        }
+        let squared = |a: [f32; 3], b: [f32; 3]| (0..3).map(|i| (a[i] - b[i]).powi(2)).sum::<f32>();
+        let still = || velocity.is_some_and(|v| v.iter().all(|x| x.abs() < FROZEN_SPEED));
+        let stop_ms = self.frozen_rest.as_ref().map_or(self.stop_after_gap_ms, |rest| rest.until_ms);
+        if stop_ms == 0 {
+            self.frozen_rest = (wanted.controls.is_none()
+                && self.poses.back().is_some_and(|p| p.controls.is_some() && wanted.time_ms.saturating_sub(p.time_ms) > EXTRAPOLATION_MS)
+                && still() && squared(current, wanted.position) < REST_M.powi(2)).then_some(FrozenRest {
+                    position: wanted.position, rotation: wanted.rotation, flags: wanted.flags, until_ms: 0,
+                });
+            return;
+        }
+        let frozen = self.frozen_rest.take();
+        if wanted.time_ms >= stop_ms {
+            self.stop_after_gap_ms = 0;
+            return;
+        }
+        let (Some(a), Some(b)) = (self.poses.front(), self.poses.get(1)) else { return };
+        // Après élagage, l'intervalle affiché finit au premier arrêt, même si d'autres
+        // poses le confirment déjà. Ne pas avancer l'arrêt de plus d'une émission.
+        if b.time_ms != stop_ms || wanted.time_ms.saturating_sub(a.time_ms) <= EXTRAPOLATION_MS {
+            return;
+        }
+        let gap = squared(current, b.position);
+        if self.stop_after_gap_ms == 0 || b.time_ms - wanted.time_ms > STOP_LEAD_MS {
+            // Ne pas reculer une copie déjà au repos vers la corde interpolée.
+            // Avec un départ en file, aucune pédale avant la date de l'arrêt.
+            if let Some(rest) = frozen && still() && gap < REST_M.powi(2)
+                && squared(current, rest.position) < REST_M.powi(2) && squared(rest.position, b.position) < REST_M.powi(2)
+            {
+                (wanted.position, wanted.rotation, wanted.flags) = (rest.position, rest.rotation, rest.flags);
+                (wanted.velocity, wanted.controls) = ([0.0; 3], None);
+                self.frozen_rest = Some(rest);
+            }
+            return;
+        }
+        let confirmed = match order(current, wanted) {
+            Order::Drive(..) => gap < REST_M.powi(2) && still(),
+            Order::Place(..) => gap < squared(current, wanted.position) && matches!(order(current, b), Order::Place(..))
+                && matches!(order(wanted.position, b), Order::Drive(..)),
+        };
+        if confirmed {
+            // Garder le cap et les signaux à l'heure affichée. Remplacer le début déjà
+            // consommé de l'intervalle pour ne pas relancer la copie à l'image suivante,
+            // même quand ses roues retombent après un replacement.
+            (wanted.position, wanted.velocity, wanted.controls) = (b.position, b.velocity, b.controls);
+            self.poses[0] = *wanted;
+            self.stop_after_gap_ms = 0;
+        }
     }
 
     /// Une pose locale (les essais), sans paquet.
@@ -467,7 +753,10 @@ impl RemoteVehicle {
                 return;
             }
             self.turn = turn_rate(self.turn, b, &new);
+            self.spaced = SPACED_MS.contains(&(new.time_ms - b.time_ms));
         }
+        self.stop_after_gap_ms = 0;
+        self.frozen_rest = None;
         self.poses.push_back(new);
     }
 
@@ -479,8 +768,66 @@ impl RemoteVehicle {
 
     /// Un véhicule qui est déjà là, le vrai (je l'ai créé en le conduisant, puis quitté) : il suit les poses de celui qui
     /// le conduit maintenant, sans copie.
-    pub fn adopt(netid: NetId, model: u32, local: Ref) -> RemoteVehicle {
-        RemoteVehicle { state: State::Ready(local), adopted: true, ..RemoteVehicle::new(netid, model, None) }
+    pub fn adopt(netid: NetId, model: u64, local: Ref) -> RemoteVehicle {
+        RemoteVehicle { state: State::Ready(local), adopted: Some(model), ..RemoteVehicle::new(netid, 0, None) }
+    }
+
+    /// Un Create de reprise peut arriver après que la population a cédé cette voiture.
+    pub(super) fn original(&self) -> Option<Ref> {
+        self.adopted?;
+        match self.state {
+            State::Ready(local) | State::Missing { local, .. } => Some(local),
+            _ => None,
+        }
+    }
+
+    /// La réservation appartient à cette référence du jeu. La rendre même si l'objet
+    /// n'est plus résolu, avant que la copie suivante ne prenne sa place.
+    fn missing(&mut self, local: Ref, keep_wheel: impl FnOnce(Ref, Option<i8>)) {
+        if self.kept.0.is_some() {
+            keep_wheel(local, None);
+        }
+        self.kept = (None, 0);
+        self.hold = None;
+        self.frozen_rest = None;
+        self.state = if self.adopted.is_some() { State::Missing { local, fresh: false } } else { State::Loading };
+    }
+
+    /// Appelée avant la lecture des poses et uniquement hors du mandat local. Une absence
+    /// doit être confirmée, et une nouvelle pose doit encore désigner cette voiture.
+    pub(super) fn check_original(&mut self, now: u64, presence: impl FnOnce(Ref) -> Option<bool>, known: impl FnOnce() -> Option<Ref>) -> Option<Ref> {
+        let model = self.adopted?;
+        let local = self.original()?;
+        let interval = if matches!(self.state, State::Missing { .. }) { RECHECK_MS } else { EXISTS_EVERY_MS };
+        if self.exists_ms != 0 && now.saturating_sub(self.exists_ms) < interval {
+            return None;
+        }
+        self.exists_ms = now.max(1);
+        match presence(local) {
+            None => return None,
+            Some(true) => {
+                self.state = State::Ready(local);
+                return None;
+            }
+            Some(false) => {}
+        }
+        let State::Missing { fresh, .. } = self.state else {
+            self.missing(local, super::boarding::keep_wheel);
+            return Some(local);
+        };
+        if !fresh || self.poses.is_empty() || model == 0 || known().is_some() {
+            return None;
+        }
+        let mut copy = match u32::try_from(model) {
+            Ok(hash) => Self::new(self.netid, hash, None),
+            Err(_) => Self::unknown(self.netid, model),
+        };
+        // Seules les données du réseau suivent la nouvelle copie, aucune commande de l'ancien objet.
+        copy.poses = std::mem::take(&mut self.poses);
+        (copy.last, copy.look, copy.wear, copy.mode) = (self.last, self.look, self.wear, self.mode);
+        *self = copy;
+        tracing::info!(target: "macca_bridge", "véhicules : {:?}, voiture locale disparue, reprise sur pose distante", self.netid);
+        None
     }
 
     pub fn entity(&self) -> Option<Ref> {
@@ -490,42 +837,328 @@ impl RemoteVehicle {
         }
     }
 
-    /// Je l'ai conduit : c'est maintenant un véhicule de mon jeu, gardé comme un adopté (en le quittant, le serveur me
-    /// le renvoie : il ne doit pas disparaître puis revenir).
-    pub fn keep(&mut self) {
-        self.adopted = true;
+    /// Le conducteur local a reçu son mandat pendant la recherche du modèle ou la création.
+    /// Une tâche déjà terminée peut avoir produit précisément le véhicule dans lequel il est monté.
+    pub(super) fn keep_local(&mut self, local: Ref, epoch: u32) {
+        if let State::Creating(task) = self.state && let Some(tasks::Status::Done(other)) = tasks::status(task) {
+            // status a consommé la tâche. remove abandonne uniquement une création encore en cours.
+            self.state = State::Failed;
+            if other != local { game::delete_vehicle(other); }
+        }
+        if let State::Unknown(id, _) = self.state {
+            self.adopted = Some(id);
+        }
+        if self.entity() != Some(local) {
+            self.remove();
+            self.state = State::Ready(local);
+            self.exists_ms = 0;
+        }
+        self.keep(epoch);
     }
 
-    /// Je le conduis : je le simule, aucune pose reçue ne le tire ; celles d'avant sont oubliées (en le quittant, il ne
-    /// doit pas revenir où il était).
+    /// Je l'ai conduit : c'est maintenant un véhicule de mon jeu, gardé comme un adopté (en le quittant, le serveur me
+    /// le renvoie : il ne doit pas disparaître puis revenir).
+    pub fn keep(&mut self, epoch: u32) {
+        // Même une confirmation locale répétée a priorité sur la prise distante.
+        self.hold = None;
+        if self.adopted.is_none() {
+            self.adopted = Some(u64::from(self.model));
+            // Une copie est vérifiée à l'heure de scène, l'original à l'heure locale du client.
+            self.exists_ms = 0;
+        }
+        // La case distante peut encore contenir des poses jamais lues de l'ancien conducteur.
+        // À la sortie du joueur local, attendre le mandat suivant, y compris la pose garée.
+        let local = (epoch, u32::MAX);
+        if self.last.is_some_and(|last| last >= local) {
+            return;
+        }
+        self.last = Some(local);
+        self.reset_drive();
+    }
+
+    /// Le jeu a confirmé ma place au volant dans State::drive. Un passager conserve
+    /// la redirection des entrées vers une place libre, même à la réception de Driving.
+    pub(super) fn driven_here(&mut self, driving: Option<(NetId, u32)>) -> bool {
+        let Some((_, epoch)) = driving.filter(|(id, _)| *id == self.netid) else { return false };
+        // La copie peut avoir été créée après la confirmation du mandat.
+        self.keep(epoch);
+        if self.kept.0.is_some() && let Some(v) = self.entity() {
+            super::boarding::keep_wheel(v, None);
+        }
+        self.kept = (None, 0);
+        true
+    }
+
+    fn reset_drive(&mut self) {
+        self.hold();
+        // Libérer la prise qui réécrit les commandes à chaque pas de physique.
+        self.hold = None;
+        self.delay = Default::default();
+        self.turn = 0.0;
+        self.frozen = 0;
+        (self.task_ms, self.braking) = (0, false);
+        (self.stopped_since, self.parked, self.park_tries, self.park_ms) = (None, false, 0, 0);
+    }
+
+    /// Vider le trajet, également entre les tours du banc en miroir.
     pub fn hold(&mut self) {
         self.poses.clear();
+        self.driver_from_ms = 0;
+        self.fallback_ms = 0;
+        self.late_since_ms = 0;
+        self.stop_after_gap_ms = 0;
+        self.frozen_rest = None;
+        self.spaced = false;
+    }
+
+    /// Une séquence peut avancer malgré une capture trop ancienne. Seule une pose
+    /// effectivement retenue justifie de remplacer la voiture disparue.
+    fn received_pose(&mut self) {
+        // Seule la première capture après le gel peut justifier son maintien.
+        if let Some(rest) = &mut self.frozen_rest && rest.until_ms == 0 {
+            if self.stop_after_gap_ms == 0 {
+                self.frozen_rest = None;
+            } else {
+                rest.until_ms = self.stop_after_gap_ms;
+            }
+        }
+        if let State::Missing { fresh, .. } = &mut self.state {
+            *fresh = true;
+        }
+    }
+
+    /// Le serveur redate le point d'arrêt. Sur le palier, ni vitesse ni pédales.
+    /// Conserver le virage encore à afficher jusqu'à la milliseconde précédente.
+    fn finish_route(&mut self, stop: &Pose, replaced: Option<Pose>) {
+        let mut index = self.poses.len();
+        let mut end = replaced.filter(|p| p.position == stop.position);
+        for prior in self.poses.iter_mut().rev().take_while(|p| p.position == stop.position) {
+            end = Some(*prior);
+            index -= 1;
+            prior.velocity = [0.0; 3];
+            prior.controls = None;
+        }
+        if index > 0 && let Some(mut last) = end && last.velocity != [0.0; 3] {
+            let before = self.poses[index - 1];
+            // Le battement de stationnement peut précéder la dernière capture.
+            last.time_ms = last.time_ms.min(stop.time_ms);
+            if last.time_ms.saturating_sub(before.time_ms) > 1
+                && let Some(edge) = interpolate(&[before, last], last.time_ms - 1)
+            {
+                self.poses.insert(index, edge);
+            }
+        }
     }
 
     /// Une pose de sa case, si elle est neuve.
-    pub fn take(&mut self, p: &VehiclePose, time_ms: u64) {
+    pub fn take(&mut self, p: &VehiclePose, time_ms: u64, received_ms: u64) {
         let key = (p.header.epoch, p.header.sequence);
-        if self.last.is_some_and(|(e, s)| e == key.0 && key.1 <= s) {
+        // Les quatre poses de la case peuvent encore contenir l'ancien conducteur.
+        if self.last.is_some_and(|last| key <= last) {
             return;
         }
-        self.last = Some(key);
+        let changed = self.last.is_some_and(|(epoch, _)| epoch != key.0);
+        let from_server = self.last.is_some_and(|(_, sequence)| sequence == 0);
+        let same_driver = self.last.is_some() && !changed && !from_server;
+        // Une pose capturée avant le point de départ ne consomme pas la reprise.
+        if from_server && !changed && self.poses.back().is_some_and(|b| time_ms < b.time_ms) {
+            return;
+        }
         let new = Pose::from_sync(p, time_ms);
-        if let Some(b) = self.poses.back() {
+        // Le nouveau conducteur peut devancer le stationnement fiable et sa copie
+        // rapide. Si le mandat intermédiaire manque, exiger le frein au même point
+        // après le gel. Conserver le dernier instant de conduite, encore à afficher.
+        if changed && key.1 != 0 && !from_server
+            && self.last.is_some_and(|(epoch, _)| key.0.saturating_sub(epoch) > 1)
+            && self.family == Some(Family::Ground) && self.mode == Mode::Rail && braked_stop(&new)
+            && let Some(&last) = self.poses.back()
+            && last.position == new.position && last.controls.is_some() && api::ground_speed(last.velocity) > MOVING_SPEED
+            && time_ms.saturating_sub(last.time_ms) > EXTRAPOLATION_MS
+        {
+            // Entre deux points identiques, aucun élan à interpoler. Séparer la
+            // dernière mesure du palier dès la milliseconde suivante.
+            self.poses.push_back(Pose { time_ms: last.time_ms + 1, velocity: [0.0; 3], controls: None, ..last });
+        }
+        self.last = Some(key);
+        // Le serveur peut ouvrir le mandat avec une copie de la dernière pose
+        // (séquence zéro). Vérifier aussi le premier trajet à partir de cette copie.
+        if (changed || from_server) && self.poses.back().is_some_and(|b| separate_routes(b, &new)) {
+            self.reset_drive();
+        }
+        if !same_driver {
+            self.driver_from_ms = time_ms;
+            // Le dernier arrêt appartient au pilote précédent, même si les
+            // deux mandats se rejoignent au même point et gardent le trajet.
+            (self.stopped_since, self.park_tries, self.park_ms) = (None, 0, 0);
+        }
+        if changed {
+            // La prochaine commande doit venir de la pose affichée, même si le
+            // nouveau mandat commence par un replacement ou un stationnement.
+            self.hold = None;
+            (self.task_ms, self.braking, self.parked) = (0, false, false);
+            self.stop_after_gap_ms = 0;
+            self.frozen_rest = None;
+            self.spaced = false;
+            // La pose garée du serveur est datée au début du battement, éventuellement
+            // juste avant le dernier échantillon du conducteur. Elle doit le remplacer.
+            let mut replaced = None;
+            while self.poses.back().is_some_and(|b| b.time_ms >= time_ms) {
+                replaced = self.poses.pop_back();
+            }
+            if key.1 == 0 && new.controls.is_none() && new.velocity == [0.0; 3] {
+                self.finish_route(&new, replaced);
+            }
+            self.turn = 0.0;
+            self.fallback_ms = 0;
+            self.late_since_ms = 0;
+        }
+        if !changed && let Some(b) = self.poses.back_mut() {
             if time_ms <= b.time_ms {
+                // Deux captures peuvent tomber dans la même milliseconde. La pose
+                // du conducteur remplace alors celle de séquence zéro.
+                if from_server && time_ms == b.time_ms {
+                    *b = new;
+                    self.received_pose();
+                }
                 return;
             }
             self.turn = turn_rate(self.turn, b, &new);
+            let gap = time_ms - b.time_ms;
+            self.spaced = same_driver && SPACED_MS.contains(&gap);
+            // Plusieurs captures peuvent arriver ensemble dans la case. Garder la date
+            // du premier arrêt seulement si le même conducteur le confirme au même point.
+            if gap > EXTRAPOLATION_MS || self.stop_after_gap_ms != 0 {
+                let braked = same_driver && braked_stop(&new);
+                if braked && gap > EXTRAPOLATION_MS && b.controls.is_some() && api::ground_speed(b.velocity) > MOVING_SPEED {
+                    if self.frozen_rest.as_ref().is_some_and(|r| r.until_ms != 0) {
+                        self.frozen_rest = None;
+                    }
+                    self.stop_after_gap_ms = time_ms;
+                } else if !braked || gap > EXTRAPOLATION_MS || b.position != new.position {
+                    self.stop_after_gap_ms = 0;
+                }
+            }
+            // Ne compter ni le stationnement ni une interruption comme un trajet réseau.
+            // Réserver au plus 50 ms pour la pose suivante, même si un paquet a manqué.
+            self.fallback_ms = if gap <= EXTRAPOLATION_MS && new.velocity.iter().any(|v| v.abs() > MOVING_SPEED) {
+                (received_ms.saturating_sub(time_ms).min(1000) + gap.min(50)) as u16
+            } else {
+                0
+            };
+            if u64::from(self.fallback_ms) <= DISPLAY_DELAY_MS + EXTRAPOLATION_MS
+                || !same_driver || new.controls.is_none()
+            {
+                self.late_since_ms = 0;
+            } else if self.late_since_ms == 0 {
+                self.late_since_ms = received_ms;
+            }
+        }
+        if from_server && let Some(&rest) = self.poses.back()
+            && rest.controls.is_none() && rest.velocity == [0.0; 3]
+            && time_ms.saturating_sub(rest.time_ms) > EXTRAPOLATION_MS && new.velocity != [0.0; 3]
+        {
+            // La voiture ne roule pas pendant toute l'attente du nouveau conducteur.
+            // Réserver le temps de parcourir l'écart en accélérant depuis le repos.
+            let norm = |v: [f32; 3]| v.iter().map(|x| x * x).sum::<f32>().sqrt();
+            let distance = norm([0, 1, 2].map(|i| new.position[i] - rest.position[i]));
+            let run_ms = (2000.0 * distance / norm(new.velocity)).ceil() as u64;
+            let edge = time_ms.saturating_sub(run_ms.max(MIN_DEPARTURE_MS));
+            if edge > rest.time_ms {
+                self.poses.push_back(Pose { time_ms: edge, ..rest });
+            }
         }
         self.poses.push_back(new);
+        self.received_pose();
+    }
+
+    /// Une suite de captures peut arriver régulièrement, mais derrière le corps du
+    /// conducteur. Attendre une capture *postérieure* à la première réception tardive
+    /// pour ne pas réagir à une rafale, à un arrêt du jeu ou à un seul paquet en retard.
+    /// Garder exactement la fenêtre de prévision habituelle et les deux horloges ensemble.
+    pub(super) fn moving_delay_ms(&self, scene_ms: u64) -> u64 {
+        if self.late_since_ms == 0 || self.family != Some(Family::Ground) || self.mode != Mode::Rail {
+            return 0;
+        }
+        let Some(last) = self.poses.back() else { return 0 };
+        let budget = u64::from(self.fallback_ms);
+        if last.time_ms <= self.late_since_ms || scene_ms.saturating_sub(last.time_ms) > budget
+            || budget > super::delay::DELAY_MAX_MS + EXTRAPOLATION_MS
+        {
+            return 0;
+        }
+        budget.saturating_sub(EXTRAPOLATION_MS)
+    }
+
+    /// Le retard du conducteur prime. Un silence ne prolonge pas indéfiniment la dernière mesure.
+    pub fn display_time(&mut self, scene_ms: u64, local_ms: u64, driver_ms: Option<u64>) -> (u64, f32) {
+        let by = driver_ms.or_else(|| {
+            let delay = u64::from(self.fallback_ms);
+            (delay > DISPLAY_DELAY_MS && scene_ms.saturating_sub(self.poses.back()?.time_ms) <= delay + EXTRAPOLATION_MS).then_some(delay)
+        });
+        let (delay, rate) = self.delay.towards(by, local_ms);
+        (scene_ms.saturating_sub(delay), rate)
+    }
+
+    /// Les bancs locaux avancent à vitesse normale.
+    pub fn update(&mut self, shown_ms: u64, driver: Option<Ref>) {
+        self.update_at_rate(shown_ms, driver, 1.0);
+    }
+
+    /// Les sorties avant le pilotage ne passent pas par drive_with. La prise
+    /// continue de réécrire les pédales tant qu'elle existe, même après un gel.
+    /// Une embarcation, elle, reçoit sa barre sans attendre son conducteur.
+    fn release_stale_controls(&mut self, wanted: &Pose, seated: impl FnOnce() -> Option<Ref>) {
+        if self.hold.is_some() && (wanted.controls.is_none()
+            || self.family != Some(Family::Water) && (self.mode == Mode::Task || seated().is_none()))
+        {
+            self.hold = None;
+        }
+    }
+
+    /// Après un placement intégral, l'écart mesuré avant le déplacement n'a
+    /// plus de sens. Reprendre les commandes affichées sans corriger cet écart.
+    fn placement_controls(&mut self, wanted: &Pose, seated: impl FnOnce() -> Option<Ref>, complete: bool) -> Option<Controls> {
+        if !complete || self.family != Some(Family::Ground) {
+            self.release_stale_controls(wanted, seated);
+            return None;
+        }
+        let Some(c) = wanted.controls.filter(|_| self.mode != Mode::Task && seated().is_some()) else {
+            self.hold = None;
+            return None;
+        };
+        self.parked = rests(&c, api::ground_speed(wanted.velocity), 0.0, 0.0, self.parked);
+        Some(if self.parked { at_rest(&c) } else { c })
+    }
+
+    /// Une pose d'ouverture de mandat (séquence zéro) peut encore porter les
+    /// commandes de l'ancien pilote. Garder sa trajectoire sans prêter ses pédales.
+    fn displayed_driver(&self, driver: Option<Ref>, shown_ms: u64) -> Option<Ref> {
+        driver.filter(|_| shown_ms >= self.driver_from_ms && !matches!(self.last, Some((_, 0))))
+    }
+
+    /// L'ancien trajet peut rester visible jusqu'à la première pose du nouveau pilote.
+    fn stopped_ms(&mut self, speed: f32, shown_ms: u64) -> u64 {
+        if shown_ms < self.driver_from_ms {
+            return 0;
+        }
+        if speed >= STOP_SPEED {
+            (self.stopped_since, self.park_tries) = (None, 0);
+            return 0;
+        }
+        shown_ms.saturating_sub(*self.stopped_since.get_or_insert(shown_ms))
     }
 
     /// Une image : la création avance (espacée avec celles des personnages), puis le véhicule suit sa pose affichée ;
     /// `driver` : la marionnette assise à son volant.
-    pub fn update(&mut self, shown_ms: u64, driver: Option<Ref>) {
+    pub fn update_at_rate(&mut self, shown_ms: u64, driver: Option<Ref>, rate: f32) {
+        let driver = self.displayed_driver(driver, shown_ms);
         while self.poses.len() > 2 && self.poses[1].time_ms < shown_ms {
             self.poses.pop_front();
         }
-        let Some(wanted) = interpolate(self.poses.make_contiguous(), shown_ms) else { return };
+        let Some(mut wanted) = self.target(shown_ms, driver.is_some()) else {
+            self.hold = None;
+            return;
+        };
         match self.state {
             State::Unknown(id, tries) => {
                 if shown_ms < self.unknown_retry_ms {
@@ -579,12 +1212,22 @@ impl RemoteVehicle {
                 None => self.try_again("tâche de création perdue", shown_ms),
             },
             State::Ready(v) => {
-                if shown_ms >= self.exists_ms + EXISTS_EVERY_MS {
+                // Un conducteur simplifié par le jeu ne reçoit aucun ordre.
+                let seated = || driver.filter(|&d| super::body::ped_of(d).is_some_and(super::body::takes_orders)
+                    && game::vehicle_of(d) == Some(v));
+                if self.adopted.is_none() && shown_ms >= self.exists_ms + EXISTS_EVERY_MS {
                     self.exists_ms = shown_ms;
-                    if !game::exists(v) {
-                        tracing::info!(target: "macca_bridge", "véhicules : {:?} plus là dans le jeu{}", self.netid, if self.adopted { "" } else { ", recréé" });
-                        self.state = if self.adopted { State::Failed } else { State::Loading };
-                        return;
+                    match game::presence(v) {
+                        None => {
+                            self.release_stale_controls(&wanted, seated);
+                            return;
+                        }
+                        Some(false) => {
+                            tracing::info!(target: "macca_bridge", "véhicules : {:?} plus là dans le jeu, recréé", self.netid);
+                            self.missing(v, super::boarding::keep_wheel);
+                            return;
+                        }
+                        Some(true) => {}
                     }
                 }
                 self.dress(v, shown_ms);
@@ -594,7 +1237,10 @@ impl RemoteVehicle {
                 if self.entity() != Some(v) {
                     return;
                 }
-                let Some(current) = game::coords(v) else { return };
+                let Some(current) = game::coords(v) else {
+                    self.release_stale_controls(&wanted, seated);
+                    return;
+                };
                 // Réveillée seulement quand le sol est là : près d'un bâtiment, elle tombait à travers.
                 if let Some(since) = self.asleep_since
                     && (game::ground_ready(v) || shown_ms >= since + ASLEEP_MAX_MS)
@@ -602,18 +1248,21 @@ impl RemoteVehicle {
                     game::wake_physics(v);
                     self.asleep_since = None;
                 }
+                let velocity = game::velocity(v);
+                self.confirm_stop(&mut wanted, current, velocity, driver.is_some());
                 // Une pose sans commandes ne dit rien de ses signaux.
                 if let Some(c) = wanted.controls {
                     let speed = wanted.velocity[0].hypot(wanted.velocity[1]);
                     self.signals.apply(v, signals::with_engine(wanted.flags, speed, c.throttle), shown_ms);
                 }
                 if let Some(frame) = self.probe {
+                    self.release_stale_controls(&wanted, seated);
                     self.probe = probe(v, frame, current);
                     return;
                 }
                 let gap = ((current[0] - wanted.position[0]).powi(2) + (current[1] - wanted.position[1]).powi(2)).sqrt();
                 let speed = (wanted.velocity[0].powi(2) + wanted.velocity[1].powi(2)).sqrt();
-                let own = game::velocity(v).map_or(0.0, |v| (v[0] * v[0] + v[1] * v[1]).sqrt());
+                let own = velocity.map_or(0.0, |v| (v[0] * v[0] + v[1] * v[1]).sqrt());
                 self.own_speed = self.own_speed.max(own);
                 let own_speed = self.own_speed;
                 let (since, sum, max, frames, places) = &mut self.stats;
@@ -635,14 +1284,18 @@ impl RemoteVehicle {
                 // plutôt que des sauts. De même si son corps ne bouge pas alors qu'elle doit rouler (ses premières secondes ; la
                 // poser la fige aussi : réveillée tous les FROZEN_AGAIN). La vitesse en dernier : la physique réveillée la reprend.
                 let wanted_speed = wanted.velocity.iter().map(|v| v * v).sum::<f32>().sqrt();
-                let still = game::velocity(v).is_none_or(|v| v.iter().all(|x| x.abs() < FROZEN_SPEED));
+                let still = velocity.is_none_or(|v| v.iter().all(|x| x.abs() < FROZEN_SPEED));
                 self.frozen = if still && wanted_speed > MOVING_SPEED { self.frozen + 1 } else { 0 };
                 let bodiless = still && vehicle_rail::bodiless(v);
+                let physical_driver = || seated().filter(|_| still || !vehicle_rail::bodiless(v));
+                // Une reprise du mouvement met aussi fin à l'arrêt sur les images de placement.
+                let stopped_ms = self.stopped_ms(speed, shown_ms);
                 if self.frozen > 0 && self.frozen.is_multiple_of(FROZEN_AGAIN) && !bodiless {
                     game::wake_physics(v);
                 }
                 let adrift = gap > BODILESS_M || (current[2] - wanted.position[2]).abs() > BODILESS_HEIGHT_M || wanted_speed > AIR_STILL;
                 if (bodiless && adrift) || self.frozen % FROZEN_AGAIN >= FROZEN_PASSES {
+                    self.release_stale_controls(&wanted, seated);
                     game::place(v, wanted.position, wanted.rotation[2]);
                     // À plat, son cap suffit : l'incliner coûte la moitié de la pose.
                     if wanted.rotation[0].abs().max(wanted.rotation[1].abs()) > FLAT {
@@ -653,11 +1306,15 @@ impl RemoteVehicle {
                 }
                 let order = order(current, &wanted);
                 if let Order::Place(p, r) = order {
+                    let complete = p == wanted.position && !bodiless;
                     self.placed += 1;
                     game::place(v, [p[0], p[1], p[2] + PLACE_LIFT_M], r[2]);
                     game::set_rotation(v, r);
                     game::set_velocity(v, wanted.velocity);
                     (self.task_ms, self.braking) = (0, false);
+                    if let Some(c) = self.placement_controls(&wanted, physical_driver, complete) {
+                        self.hold_controls(v, &c, shown_ms);
+                    }
                     return;
                 }
                 // Un aéronef en marche : rien que l'air ne le tient, il est mené en trois dimensions.
@@ -682,24 +1339,19 @@ impl RemoteVehicle {
                     }
                     return;
                 }
-                let stopped_ms = if speed < STOP_SPEED {
-                    shown_ms - *self.stopped_since.get_or_insert(shown_ms)
-                } else {
-                    (self.stopped_since, self.park_tries) = (None, 0);
-                    0
-                };
                 if stopped_ms >= PARK_RETRY_MS && gap >= SETTLE_M && self.park_tries < PARK_TRIES && shown_ms >= self.park_ms + PARK_RETRY_MS {
                     let p = wanted.position;
                     game::place(v, [p[0], p[1], p[2] + PLACE_LIFT_M], wanted.rotation[2]);
                     game::set_rotation(v, wanted.rotation);
                     game::set_velocity(v, [0.0; 3]);
                     (self.park_tries, self.park_ms, self.task_ms, self.braking) = (self.park_tries + 1, shown_ms, 0, false);
+                    if let Some(c) = self.placement_controls(&wanted, physical_driver, !bodiless) {
+                        self.hold_controls(v, &c, shown_ms);
+                    }
                     tracing::info!(target: "macca_bridge", "véhicules : {:?} à l'arrêt à {gap:.1} m de sa pose : replacé ({}/{PARK_TRIES})", self.netid, self.park_tries);
                     return;
                 }
-                // Un conducteur simplifié par le jeu ne reçoit aucun ordre (il fermerait le jeu) : la copie roule sans lui.
-                let driver = driver.filter(|&d| super::body::ped_of(d).is_some_and(super::body::takes_orders));
-                if let Some(d) = driver.filter(|&d| game::vehicle_of(d) == Some(v)) {
+                if let Some(d) = seated() {
                     match wanted.controls {
                         Some(c) if self.mode != Mode::Task => {
                             let yaw = game::rotation(v).map_or(0.0, |r| angle_gap(r[2], wanted.rotation[2]));
@@ -708,7 +1360,7 @@ impl RemoteVehicle {
                                 (self.task_ms, self.braking) = (0, false);
                                 self.hold_controls(v, &at_rest(&c), shown_ms);
                             } else {
-                                self.hold_wheels(v, current, &wanted, &c, shown_ms);
+                                self.hold_wheels(v, current, &wanted, &c, shown_ms, rate);
                             }
                         }
                         _ => {
@@ -735,7 +1387,7 @@ impl RemoteVehicle {
                     game::set_forward_speed(v, velocity[0] * ahead[0] + velocity[1] * ahead[1]);
                 }
             }
-            State::Failed => {}
+            State::Missing { .. } | State::Failed => {}
         }
     }
 
@@ -814,20 +1466,21 @@ impl RemoteVehicle {
     }
 
     /// Ses commandes tenues à chaque passe, corrigées vers sa pose ; la tâche de conduite sera redonnée à l'arrêt.
-    fn hold_wheels(&mut self, v: Ref, current: [f32; 3], wanted: &Pose, c: &Controls, now_ms: u64) {
+    fn hold_wheels(&mut self, v: Ref, current: [f32; 3], wanted: &Pose, c: &Controls, now_ms: u64, rate: f32) {
         (self.task_ms, self.braking) = (0, false);
         let (Some(rotation), Some(velocity)) = (game::rotation(v), game::velocity(v)) else { return };
         if self.mode == Mode::Rail {
-            vehicle_rail::lead(v, current, rotation, velocity, wanted, self.turn);
+            let target = self.ground_target(*wanted, current, velocity);
+            vehicle_rail::lead(v, current, rotation, velocity, &rail_target(target, rate), self.turn * rate);
         }
         self.hold_controls(v, &corrected(c, current, rotation[2], velocity, wanted), now_ms);
     }
 
     fn hold_controls(&mut self, v: Ref, c: &Controls, now_ms: u64) {
         if self.hold.is_none() {
-            self.hold = controls::Hold::take(v);
+            self.hold = controls::Hold::take(v).map(WheelHold::Game);
         }
-        if self.hold.as_mut().is_some_and(|h| !h.set(v, c, now_ms)) {
+        if let Some(WheelHold::Game(h)) = self.hold.as_mut() && !h.set(v, c, now_ms) {
             self.hold = None;
         }
     }
@@ -836,7 +1489,8 @@ impl RemoteVehicle {
     /// pose, ou au pas jusqu'à elle s'il s'est arrêté avant.
     #[allow(clippy::too_many_arguments)]
     fn drive_with(&mut self, d: Ref, v: Ref, current: [f32; 3], wanted: &Pose, speed: f32, gap: f32, stopped_ms: u64, now_ms: u64) {
-        if speed < STOP_SPEED && (gap < SETTLE_M || stopped_ms >= PARK_RETRY_MS) {
+        let stop = gap < SETTLE_M || stopped_ms >= PARK_RETRY_MS;
+        if speed < STOP_SPEED && stop {
             if !self.braking {
                 game::vehicle_action(d, v, 27, 3000);
                 self.braking = true;
@@ -863,7 +1517,7 @@ impl RemoteVehicle {
     /// Partie de chez son joueur : ôtée du jeu à son tour.
     pub fn leave(&mut self) {
         let ready = match self.state {
-            State::Ready(v) if !self.adopted => Some(v),
+            State::Ready(v) if self.adopted.is_none() => Some(v),
             _ => None,
         };
         if let Some(v) = ready {
@@ -882,7 +1536,7 @@ impl RemoteVehicle {
             self.kept = (None, 0);
         }
         match self.state {
-            State::Ready(v) if !self.adopted => game::delete_vehicle(v),
+            State::Ready(v) if self.adopted.is_none() => game::delete_vehicle(v),
             State::Creating(task) => tasks::abandon(task, game::delete_vehicle),
             _ => {}
         }
@@ -932,11 +1586,560 @@ pub fn shown(now_ms: u64) -> u64 {
 }
 
 #[cfg(test)]
+mod control_tests;
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
     fn pose(time_ms: u64, x: f32, vx: f32, yaw: f32) -> Pose {
         Pose { time_ms, position: [x, 0.0, 0.0], rotation: [0.0, 0.0, yaw], velocity: [vx, 0.0, 0.0], controls: None, flags: 0 }
+    }
+
+    fn racing(ms: u64) -> VehiclePose {
+        VehiclePose {
+            header: macca_sync::Header { sequence: ms as u32 + 1, ..Default::default() },
+            position: [83.33 * ms as f32 / 1000.0, 0.0, 0.0],
+            rotation: [0, 0, macca_sync::angle_from_radians(-std::f32::consts::FRAC_PI_2)],
+            velocity: [8333, 0, 0],
+            flags: macca_sync::vehicle_flags::CONTROLS,
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn adopted_vehicle_needs_two_absences_and_a_fresh_remote_sample() {
+        let id = NetId { index: 4, generation: 7 };
+        let local = [20, 9];
+        for model in [0, 0x6789, 0x1_0000_6789] {
+            let mut car = RemoteVehicle::adopt(id, model, local);
+            let mut packet = racing(1000);
+            packet.header.netid = id;
+            packet.header.epoch = 2;
+            car.take(&packet, 1000, 1100);
+            assert_eq!(car.check_original(1100, |_| None, || unreachable!()), None);
+            assert_eq!(car.entity(), Some(local));
+            assert_eq!(car.check_original(2100, |_| Some(false), || unreachable!()), Some(local));
+            assert_eq!(car.entity(), None);
+            assert_eq!(car.check_original(2349, |_| unreachable!(), || unreachable!()), None);
+            car.take(&packet, 1000, 2110);
+            car.check_original(2350, |_| Some(false), || unreachable!());
+            assert!(matches!(car.state, State::Missing { .. }));
+            packet.header.sequence += 1;
+            packet.position[0] += 4.0;
+            car.take(&packet, 1050, 2370);
+            car.check_original(2600, |_| Some(false), || Some([1, 4]));
+            assert!(matches!(car.state, State::Missing { .. }), "une autre référence existe");
+            car.check_original(2850, |_| Some(false), || None);
+            if model == 0 {
+                assert!(matches!(car.state, State::Missing { .. }));
+                continue;
+            }
+            assert!(car.adopted.is_none());
+            assert_eq!(car.poses.back().unwrap().position, packet.position);
+            assert_eq!(car.last, Some((2, packet.header.sequence)));
+            if model <= u64::from(u32::MAX) {
+                assert!(matches!(car.state, State::Loading));
+                assert_eq!(u64::from(car.model), model);
+            } else {
+                assert!(matches!(car.state, State::Unknown(m, UNKNOWN_TRIES) if m == model));
+            }
+            car.check_original(4000, |_| unreachable!(), || unreachable!());
+            car.keep_local(local, 3);
+            assert_eq!(car.original(), Some(local));
+            assert!(car.poses.is_empty());
+            assert_eq!(car.adopted, Some(model));
+        }
+    }
+
+    #[test]
+    fn an_ignored_capture_cannot_replace_a_missing_original() {
+        let local = [11, 7];
+        for stamp in [999, 1000] {
+            let mut car = RemoteVehicle::adopt(NetId::NONE, 17, local);
+            let mut packet = racing(1000);
+            packet.header.epoch = 2;
+            car.take(&packet, 1000, 1100);
+            assert_eq!(car.check_original(1200, |_| Some(false), || None), Some(local));
+            packet.header.sequence += 1;
+            car.take(&packet, stamp, 1300);
+            car.check_original(1450, |_| Some(false), || None);
+            assert_eq!(car.original(), Some(local), "capture refusée à {stamp} ms");
+            assert_eq!(car.entity(), None);
+            let mut fresh = racing(1050);
+            fresh.header.epoch = 2;
+            car.take(&fresh, 1050, 1500);
+            packet.header.sequence += 100;
+            car.take(&packet, stamp, 1550);
+            car.check_original(1700, |_| Some(false), || None);
+            assert!(matches!(car.state, State::Loading));
+            assert_eq!(car.poses.back().unwrap().time_ms, 1050);
+        }
+    }
+
+    #[test]
+    fn the_first_driving_capture_can_replace_a_missing_seed_in_the_same_millisecond() {
+        let local = [11, 7];
+        let mut car = RemoteVehicle::adopt(NetId::NONE, 17, local);
+        let mut first = racing(1000);
+        first.header.epoch = 2;
+        let seed = VehiclePose { header: macca_sync::Header { sequence: 0, ..first.header }, velocity: [0; 3], flags: 0, ..first };
+        car.take(&seed, 1000, 1100);
+        car.check_original(1200, |_| Some(false), || None);
+        car.take(&first, 999, 1220);
+        car.check_original(1450, |_| Some(false), || None);
+        assert_eq!(car.original(), Some(local));
+        car.take(&first, 1000, 1490);
+        car.check_original(1700, |_| Some(false), || None);
+        assert!(matches!(car.state, State::Loading));
+        assert_eq!(car.shown(1000), Some(Pose::from_sync(&first, 1000)));
+    }
+
+    #[test]
+    fn a_missing_vehicle_releases_its_own_reservation_before_replacement() {
+        let local = [11, 7];
+        for adopted in [false, true] {
+            for seat in [Some(0), Some(2), None] {
+                let mut car = RemoteVehicle::new(NetId::NONE, 17, None);
+                car.state = State::Ready(local);
+                car.adopted = adopted.then_some(17);
+                car.kept = (seat, 1050);
+                let mut release = None;
+                car.missing(local, |v, seat| release = Some((v, seat)));
+                assert_eq!(release, seat.map(|_| (local, None)));
+                assert_eq!(car.kept, (None, 0));
+                assert_eq!(car.entity(), None);
+                assert_eq!(car.original(), adopted.then_some(local));
+                assert_eq!(matches!(car.state, State::Loading), !adopted);
+            }
+        }
+    }
+
+    #[test]
+    fn adopted_vehicle_switches_from_the_server_clock_to_the_local_clock() {
+        let local = [1, 2];
+        let mut car = RemoteVehicle::new(NetId::NONE, 47, None);
+        car.state = State::Ready(local);
+        car.exists_ms = 86_400_000;
+        car.keep_local(local, 1);
+        assert_eq!(car.check_original(2000, |_| Some(false), || None), Some(local));
+        // Une place locale confirmée pendant le contrôle interrompt le remplacement.
+        car.keep_local(local, 3);
+        assert_eq!(car.entity(), Some(local));
+        assert_eq!(car.last, Some((3, u32::MAX)));
+    }
+
+    #[test]
+    fn adopted_vehicle_can_return_or_leave_while_the_original_is_being_checked() {
+        let local = [9, 2];
+        let mut car = RemoteVehicle::adopt(NetId::NONE, 17, local);
+        car.check_original(100, |_| Some(false), || None);
+        car.take(&racing(50), 50, 120);
+        car.check_original(350, |_| None, || None);
+        assert_eq!(car.entity(), None);
+        car.check_original(600, |_| Some(true), || unreachable!());
+        assert_eq!(car.entity(), Some(local));
+        assert_eq!(car.original(), Some(local));
+        car.check_original(1600, |_| Some(false), || None);
+        car.remove();
+        car.check_original(1900, |_| unreachable!(), || unreachable!());
+        assert!(matches!(car.state, State::Failed));
+    }
+
+    #[test]
+    fn only_consistent_spaced_motion_can_bend_the_rail_target() {
+        let a = racing(0);
+        let b = VehiclePose { position: [16.506, 0.0, 0.0], velocity: [8173, 0, 0], brake: 200, ..racing(200) };
+        let received = |first: &VehiclePose, last: &VehiclePose| {
+            let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+            car.mode = Mode::Rail;
+            car.family = Some(Family::Ground);
+            car.take(first, 0, 70);
+            car.take(last, 200, 270);
+            car
+        };
+        let mut car = received(&a, &b);
+        let old = car.shown(100).unwrap();
+        let new = car.ground_target(old, old.position, old.velocity);
+        assert!((new.position[0] - old.position[0] - 0.04).abs() < 0.00001);
+        assert_eq!(new, Pose { position: new.position, ..old });
+        for t in [0, 200, 210, 451] {
+            let p = car.shown(t).unwrap();
+            assert_eq!(car.ground_target(p, p.position, p.velocity), p);
+        }
+        assert_eq!(car.ground_target(old, old.position, [0.0; 3]), old);
+        assert_eq!(car.ground_target(old, old.position, [81.0, 25.0, 0.0]), old);
+        assert_eq!(car.ground_target(old, [old.position[0] + 8.01, 0.0, 0.0], old.velocity), old);
+        car.mode = Mode::Wheels;
+        assert_eq!(car.ground_target(old, old.position, old.velocity), old);
+        car.mode = Mode::Rail;
+        car.family = Some(Family::Water);
+        assert_eq!(car.ground_target(old, old.position, old.velocity), old);
+        for last in [
+            VehiclePose { velocity: [0; 3], ..b },
+            VehiclePose { velocity: [8100, 0, 0], position: [50.0, 0.0, 0.0], ..b },
+            // Changement de direction sans lacet, malgré une distance cohérente.
+            VehiclePose { velocity: [8173, 100, 0], position: [16.506, 0.1, 0.0], ..b },
+            VehiclePose { flags: b.flags | macca_sync::vehicle_flags::HANDBRAKE, ..b },
+            VehiclePose { throttle: 255, ..b },
+            VehiclePose { flags: 0, ..b },
+            VehiclePose { header: macca_sync::Header { epoch: 1, ..b.header }, ..b },
+        ] {
+            let mut car = received(&a, &last);
+            let p = car.shown(100).unwrap();
+            assert_eq!(car.ground_target(p, p.position, p.velocity), p);
+        }
+        let seed = VehiclePose { header: Default::default(), ..a };
+        let car = received(&seed, &b);
+        assert_eq!(car.ground_target(old, old.position, old.velocity), old);
+    }
+
+    #[test]
+    fn after_a_gap_only_confirm_an_observed_stop_by_the_same_driver() {
+        let first = racing(0);
+        let stopped = VehiclePose { velocity: [0; 3], brake: 255, position: racing(250).position, ..racing(400) };
+        let copy = |a: &VehiclePose, b: &VehiclePose| {
+            let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+            car.family = Some(Family::Ground);
+            car.mode = Mode::Rail;
+            car.take(a, 0, 70);
+            car.take(b, 400, 470);
+            car
+        };
+        let point = stopped.position;
+        let still = Some([0.0; 3]);
+        let probe = |car: &mut RemoteVehicle, when, position, speed, driven| {
+            let old = car.shown(when).unwrap();
+            let mut target = old;
+            car.confirm_stop(&mut target, position, speed, driven);
+            old != target
+        };
+        let mut car = copy(&first, &stopped);
+        assert!(car.shown(370).unwrap().velocity[0] > 6.0);
+        assert!(!probe(&mut car, 349, point, still, true));
+        assert!(!probe(&mut car, 370, point, still, false));
+        assert!(!probe(&mut car, 370, point, None, true));
+        assert!(!probe(&mut car, 370, point, Some([0.1, 0.0, 0.0]), true));
+        assert!(!probe(&mut car, 370, [point[0], 0.0, 0.2], still, true));
+        assert!(!probe(&mut car, 370, [point[0] - 10.0, 0.0, 0.0], still, true));
+        assert!(!probe(&mut car, 370, [point[0] + 7.0, 0.0, 0.0], still, true));
+        car.mode = Mode::Task;
+        assert!(!probe(&mut car, 370, point, still, true));
+        car.mode = Mode::Rail;
+        car.family = Some(Family::Air);
+        assert!(!probe(&mut car, 370, point, still, true));
+        car.family = Some(Family::Ground);
+        car.take(&racing(300), 300, 471);
+        assert!(probe(&mut car, 370, point, still, true));
+        assert_eq!(car.shown(380).unwrap().velocity, [0.0; 3]);
+        let mut next = racing(450);
+        next.position = point;
+        next.velocity = [50, 0, 0];
+        car.take(&next, 450, 480);
+        assert_eq!(car.shown(390).unwrap().velocity, [0.0; 3]);
+        assert_eq!(car.shown(450).unwrap().velocity[0], 0.5);
+        for b in [
+            VehiclePose { brake: 0, ..stopped },
+            VehiclePose { flags: 0, ..stopped },
+            VehiclePose { throttle: 50, ..stopped },
+            VehiclePose { velocity: [1, 0, 0], ..stopped },
+            VehiclePose { header: macca_sync::Header { epoch: 1, ..stopped.header }, ..stopped },
+        ] {
+            assert!(!probe(&mut copy(&first, &b), 370, point, still, true));
+        }
+        let seed = VehiclePose { header: Default::default(), ..first };
+        assert!(!probe(&mut copy(&seed, &stopped), 370, point, still, true));
+        let mut car = copy(&first, &stopped);
+        car.keep(1);
+        assert_eq!(car.stop_after_gap_ms, 0);
+        assert!(car.shown(380).is_none());
+    }
+
+    #[test]
+    fn only_the_same_stop_confirms_braking_in_a_group_of_poses() {
+        let send = |time| {
+            let mut p = racing(time);
+            p.header.epoch = 2;
+            p
+        };
+        let stopped = VehiclePose { velocity: [0; 3], brake: 255, position: racing(250).position, ..send(400) };
+        let next = VehiclePose { header: send(450).header, ..stopped };
+        for (p, expected) in [
+            (next, true),
+            (VehiclePose { velocity: [1, 0, 0], ..next }, false),
+            (VehiclePose { position: racing(251).position, ..next }, false),
+            (VehiclePose { brake: 0, ..next }, false),
+            (VehiclePose { flags: 0, ..next }, false),
+            (VehiclePose { throttle: 127, ..next }, false),
+            (VehiclePose { throttle: 129, ..next }, false),
+            (VehiclePose { header: macca_sync::Header { epoch: 3, ..next.header }, ..next }, false),
+        ] {
+            let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+            car.family = Some(Family::Ground);
+            car.mode = Mode::Rail;
+            car.take(&send(0), 0, 70);
+            car.take(&stopped, 400, 490);
+            car.take(&p, 450, 490);
+            let old = car.shown(370).unwrap();
+            let mut target = old;
+            car.confirm_stop(&mut target, stopped.position, Some([0.0; 3]), true);
+            assert_eq!(target != old, expected);
+            assert_eq!(car.shown(450).unwrap().velocity, Pose::from_sync(&p, 450).velocity);
+        }
+    }
+
+    #[test]
+    fn taking_the_wheel_retires_unread_packets_and_the_passenger_reservation() {
+        for seen in [true, false] {
+            let id = NetId { index: 7, generation: 2 };
+            let mut car = RemoteVehicle::new(id, 0, None);
+            let mut old = racing(1000);
+            old.header.netid = id;
+            old.header.epoch = 7;
+            if seen {
+                car.take(&old, 1000, 1100);
+            }
+            car.kept = (Some(0), 1100);
+            car.turn = 0.3;
+            car.braking = true;
+            car.stopped_since = Some(1000);
+            if seen {
+                car.keep(8);
+            }
+            assert!(!car.driven_here(None));
+            assert!(!car.driven_here(Some((NetId { generation: 1, ..id }, 8))));
+            assert_eq!(car.kept.0, Some(0), "la place d'un passager reste réservée");
+            assert!(car.driven_here(Some((id, 8))));
+            assert!(car.driven_here(Some((id, 8))));
+            // Au retour comme passager, la case contient une séquence encore jamais lue.
+            old.header.sequence += 1;
+            old.position[0] += 4.17;
+            car.take(&old, 1050, 3100);
+            let stale = car.shown(3000);
+            eprintln!("après changement de volant, ordre résiduel {:?}", stale.map(|p| order([250.0, 0.0, 0.0], &p)));
+            assert!(stale.is_none());
+            assert_eq!((car.kept.0, car.turn, car.braking, car.stopped_since), (None, 0.0, false, None));
+            // Ni une répétition du mandat local ni ses propres poses ne relancent le rail.
+            old.header.epoch = 8;
+            car.take(&old, 3050, 3150);
+            assert!(car.shown(3050).is_none());
+            let mut next = racing(3100);
+            next.header.netid = id;
+            next.header.epoch = 9;
+            car.take(&next, 3100, 3200);
+            assert_eq!(car.shown(3100).unwrap().position, next.position);
+        }
+    }
+
+    #[test]
+    fn after_local_driving_the_new_driver_has_a_fresh_display_clock() {
+        let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+        let mut fresh = RemoteVehicle::new(NetId::NONE, 0, None);
+        for now in (0..5000).step_by(50) {
+            car.display_time(now, now, Some(430));
+        }
+        assert!(car.driven_here(Some((car.netid, 8))));
+        let mut worst = 0.0_f32;
+        for now in (10070..10800).step_by(10) {
+            let stamp = (now - 70) / 50 * 50;
+            let mut packet = racing(stamp);
+            packet.header.epoch = 9;
+            let read = |v: &mut RemoteVehicle| {
+                v.take(&packet, stamp, now);
+                let (shown, _) = v.display_time(now, now, Some(100));
+                v.shown(shown).unwrap().position[0]
+            };
+            worst = worst.max((read(&mut car) - read(&mut fresh)).abs());
+        }
+        eprintln!("à 300 km/h, écart maximal à une copie neuve après la reprise {worst:.3} m");
+        assert!(worst < 0.01);
+    }
+
+    #[test]
+    fn a_new_mandate_does_not_draw_a_route_between_unrelated_positions() {
+        for server_seed in [false, true] {
+            for shift in [0.0, 200.0] {
+                let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+                let mut old = racing(1000);
+                old.header.epoch = 7;
+                car.take(&old, 1000, 1100);
+                if server_seed {
+                    let mut seed = old;
+                    (seed.header.epoch, seed.header.sequence) = (8, 0);
+                    car.take(&seed, 1000, 1120);
+                }
+                let mut next = racing(1200);
+                (next.header.epoch, next.header.sequence) = (8, 1);
+                next.position[0] += shift;
+                car.take(&next, 1200, 1250);
+                car.take(&old, 1000, 1250);
+                let mut previous = old.position;
+                let mut places = 0;
+                for t in (1010..=1200).step_by(10) {
+                    let p = car.shown(t).unwrap();
+                    places += usize::from(matches!(order(previous, &p), Order::Place(..)));
+                    if shift == 0.0 {
+                        assert!((p.position[0] - racing(t).position[0]).abs() < 0.001);
+                    }
+                    previous = p.position;
+                }
+                eprintln!("pose initiale serveur {server_seed}, décalage {shift} m, replacements {places}");
+                assert_eq!(places, usize::from(shift > 0.0));
+                assert_eq!(previous, next.position);
+            }
+        }
+    }
+
+    #[test]
+    fn a_first_driving_sample_supersedes_the_server_seed_in_the_same_millisecond() {
+        for shift in [0.0, 200.0] {
+            let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+            let mut seed = racing(1000);
+            (seed.header.epoch, seed.header.sequence) = (8, 0);
+            (seed.velocity, seed.flags) = ([0; 3], 0);
+            car.take(&seed, 1000, 1100);
+            let mut next = racing(1000);
+            (next.header.epoch, next.header.sequence) = (8, 1);
+            next.position[0] += shift;
+            car.take(&next, 999, 1102);
+            assert_eq!(car.shown(1000), Some(Pose::from_sync(&seed, 1000)));
+            next.header.sequence += 1;
+            car.take(&next, 1000, 1105);
+            car.take(&seed, 1000, 1110);
+            assert_eq!(car.shown(1000), Some(Pose::from_sync(&next, 1000)));
+            assert_eq!(car.poses.len(), 1);
+        }
+    }
+
+    #[test]
+    fn parked_at_the_start_of_a_tick_replaces_the_last_driving_sample() {
+        for stop in [995, 1000, 1005] {
+            let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+            let mut fast = racing(1000);
+            fast.header.epoch = 7;
+            let mut parked = fast;
+            (parked.header.epoch, parked.header.sequence) = (8, 0);
+            (parked.velocity, parked.flags) = ([0; 3], 0);
+            car.take(&fast, 1000, 1100);
+            car.take(&parked, stop, 1120);
+            // Une nouvelle lecture de la même case puis l'arrivée tardive d'une pose de l'ancien mandat.
+            car.take(&fast, 1000, 1140);
+            fast.header.sequence += 1;
+            car.take(&fast, 1010, 1140);
+            let p = car.shown(1200).unwrap();
+            assert_eq!(p.position, parked.position);
+            assert_eq!(p.velocity, [0.0; 3]);
+            assert!(p.controls.is_none());
+            assert_eq!(car.last, Some((8, 0)));
+            car.hold();
+            car.take(&fast, 1010, 1160);
+            assert!(car.shown(1200).is_none());
+        }
+    }
+
+    #[test]
+    fn a_parked_epoch_does_not_drive_between_two_identical_positions() {
+        let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+        for ms in [900, 950, 1000] {
+            let mut packet = racing(ms);
+            packet.header.epoch = 7;
+            car.take(&packet, ms, ms + 110);
+        }
+        let mut parked = racing(1000);
+        (parked.header.epoch, parked.header.sequence) = (8, 0);
+        (parked.velocity, parked.flags) = ([0; 3], 0);
+        car.take(&parked, 1200, 1320);
+        assert_eq!(car.shown(950).unwrap().position, racing(950).position, "la fin du trajet reste visible");
+        for shown in [1000, 1050, 1100, 1200, 1600] {
+            let p = car.shown(shown).unwrap();
+            assert_eq!(p.position, parked.position);
+            assert_eq!(p.velocity, [0.0; 3], "à {shown} ms");
+            assert!(p.controls.is_none());
+        }
+        let mut next = racing(1050);
+        (next.header.epoch, next.header.sequence) = (9, 1);
+        car.take(&next, 2050, 2160);
+        car.take(&parked, 1200, 2160);
+        let still = car.shown(1900).unwrap();
+        assert_eq!(still.position, parked.position);
+        assert_eq!(still.velocity, [0.0; 3]);
+        assert_eq!(car.shown(2050).unwrap().velocity, Pose::from_sync(&next, 2050).velocity);
+    }
+
+    #[test]
+    fn departure_from_a_parked_epoch_leaves_time_to_cover_the_gap() {
+        let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+        let mut packet = VehiclePose::default();
+        packet.header.epoch = 1;
+        car.take(&packet, 1000, 1100);
+        packet.header.epoch = 2;
+        packet.header.sequence = 1;
+        packet.position[0] = 10.0;
+        packet.velocity[0] = 2000;
+        car.take(&packet, 5000, 5100);
+        assert_eq!(car.shown(4000).unwrap().position[0], 0.0);
+        assert_eq!(car.shown(4500).unwrap().position[0], 5.0);
+        assert_eq!(car.shown(5000).unwrap().position[0], 10.0);
+    }
+
+    #[test]
+    fn a_late_driver_does_not_stop_a_racing_car() {
+        let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+        let mut frozen = 0;
+        let mut worst = 0.0_f32;
+        let mut before = 0;
+        // Une pose toutes les 50 ms, 330 ms de trajet. Une sur dix arrive après la suivante.
+        for ms in (0..6000).step_by(10) {
+            let now = ms + 330;
+            if ms % 50 == 0 && ms % 500 != 250 {
+                car.take(&racing(ms), ms, now);
+                if ms >= 50 {
+                    car.take(&racing(ms - 50), ms - 50, now);
+                }
+            }
+            let (shown, _) = car.display_time(now, ms, (ms >= 4000).then_some(355));
+            assert!(shown > before);
+            before = shown;
+            if (2000..4000).contains(&ms) {
+                let p = car.shown(shown).unwrap();
+                frozen += u32::from(p.velocity[0] == 0.0 || p.controls.is_none());
+                worst = worst.max((p.position[0] - racing(shown).position[0]).abs());
+            }
+        }
+        assert_eq!(car.delay.now(), 355, "le retard du conducteur reprend la main");
+        assert_eq!(frozen, 0, "sur 200 images, écart maximal {worst:.3} m");
+        assert!(worst < 0.001, "{worst}");
+    }
+
+    #[test]
+    fn a_parked_or_silent_car_does_not_build_up_delay() {
+        let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+        for ms in (0..=2000).step_by(50) {
+            let parked = VehiclePose { velocity: [0; 3], position: [0.0; 3], ..racing(ms) };
+            car.take(&parked, ms, ms + 330);
+            assert_eq!(car.display_time(ms + 330, ms, None).0, ms + 330 - DISPLAY_DELAY_MS);
+        }
+        for ms in (4000..=6000).step_by(50) {
+            car.take(&racing(ms), ms, ms + 330);
+            car.display_time(ms + 330, ms, None);
+        }
+        assert_eq!(car.delay.now(), 380);
+        for ms in (6050..=12000).step_by(50) {
+            car.take(&racing(6000), 6000, ms + 330);
+            car.display_time(ms + 330, ms, None);
+        }
+        assert_eq!(car.delay.now(), DISPLAY_DELAY_MS);
+        car.take(&racing(12000), 12000, 12025);
+        assert_eq!(car.display_time(12025, 12000, None).0, 12025 - DISPLAY_DELAY_MS);
+    }
+
+    #[test]
+    fn the_ground_rail_preserves_reverse_vertical_motion_and_brakes() {
+        let mut p = pose(500, 0.0, -16.0, 0.3);
+        p.velocity = [-16.0, 4.0, -2.0];
+        p.controls = Some(Controls { brake: 1.0, ..Controls::default() });
+        assert_eq!(rail_target(p, 1.0), p);
+        assert_eq!(rail_target(p, 0.75), Pose { velocity: [-12.0, 3.0, -2.0], ..p });
     }
 
     #[test]
@@ -960,6 +2163,179 @@ mod tests {
         assert!((interpolate(&poses, 1000).unwrap().position[0] - 3.5).abs() < 1e-4);
         assert_eq!(interpolate(&poses, 1000).unwrap().velocity, [0.0; 3]);
         assert_eq!(interpolate(&poses, 200).unwrap().velocity[0], 10.0);
+    }
+
+    /// Cercle de référence, avec passage de ±π entre les deux premières poses. Cap nul vers le nord.
+    fn circle(ms: u64, speed: f64, turn: f64) -> VehiclePose {
+        let start = (std::f64::consts::PI - 0.003).copysign(turn);
+        let yaw = start + turn * ms as f64 / 1000.0;
+        let radius = speed / turn;
+        VehiclePose {
+            header: macca_sync::Header { sequence: ms as u32 + 1, ..Default::default() },
+            position: [(radius * (yaw.cos() - start.cos())) as f32, (radius * (yaw.sin() - start.sin())) as f32, 0.0],
+            rotation: [0, 0, macca_sync::angle_from_radians(yaw as f32)],
+            velocity: [(-speed * yaw.sin()) as f32, (speed * yaw.cos()) as f32, 0.0].map(macca_sync::cm_per_second),
+            ..Default::default()
+        }
+    }
+
+    #[test]
+    fn a_missing_packet_keeps_the_bend_at_speed() {
+        let distance = |a: [f32; 3], b: [f32; 3]| (a[0] - b[0]).hypot(a[1] - b[1]);
+        for (speed, rate) in [(300.0 / 3.6, 0.15), (40.0, 0.35)] {
+            for turn in [rate, -rate] {
+                let at = |ms| circle(ms, speed, turn);
+                let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+                car.take(&at(0), 0, 0);
+                car.take(&at(40), 40, 40);
+                for ms in [80, 170, 290] {
+                    let p = car.shown(ms).unwrap();
+                    let actual = Pose::from_sync(&at(ms), ms);
+                    let gap = distance(p.position, actual.position);
+                    let heading = angle_gap(p.rotation[2], actual.rotation[2]);
+                    let velocity = distance(p.velocity, actual.velocity);
+                    eprintln!("{speed:.1} m/s, {turn} rad/s, +{} ms : {gap:.4} m, {:.3}°, {velocity:.3} m/s", ms - 40, heading.to_degrees());
+                    assert!(gap < 0.01 && heading < 0.001 && velocity < 0.08);
+                }
+                let end = car.shown(290).unwrap();
+                let frozen = car.shown(500).unwrap();
+                assert_eq!(frozen.position, end.position);
+                assert_eq!(frozen.rotation, end.rotation);
+                assert_eq!(frozen.velocity, [0.0; 3]);
+                car.take(&at(290), 290, 290);
+                assert!(distance(car.shown(290).unwrap().position, at(290).position) < 1e-5);
+            }
+        }
+    }
+
+    #[test]
+    fn a_bend_needs_recent_consistent_motion() {
+        for (speed, turn, dt) in [(3.0, 0.3, 50), (10.0, 1.8, 50), (40.0, 0.7, 50), (40.0, 0.3, 300)] {
+            let poses = [0, dt].map(|ms| Pose::from_sync(&circle(ms, speed, turn), ms));
+            assert!(bend(&poses).is_none(), "{speed} m/s, {turn} rad/s, {dt} ms");
+        }
+    }
+
+    #[test]
+    fn a_straight_run_or_a_skid_keeps_its_tangent() {
+        let a = pose(0, 0.0, 80.0, 0.0);
+        let b = Pose { velocity: [80.0, 0.0, -2.0], ..pose(50, 4.0, 80.0, 0.0) };
+        for poses in [&[b][..], &[a, b], &[pose(0, 0.0, 80.0, 0.05), b]] {
+            let p = interpolate(poses, 300).unwrap();
+            assert_eq!(p.position, [24.0, 0.0, -0.5]);
+            assert_eq!(p.velocity, b.velocity);
+            assert_eq!(p.rotation, b.rotation);
+        }
+    }
+
+    #[test]
+    fn the_ground_rail_caps_a_speed_change_even_if_the_driver_changes_their_mind() {
+        let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+        car.family = Some(Family::Ground);
+        car.mode = Mode::Rail;
+        let controls = Some(Controls { throttle: 0.5, ..Default::default() });
+        let a = Pose { velocity: [40.0, 0.0, 1.0], controls, ..pose(0, 0.0, 0.0, -std::f32::consts::FRAC_PI_2) };
+        let b = Pose { time_ms: 100, position: [4.06, 0.0, 0.1], velocity: [41.2, 0.0, 1.0], ..a };
+        car.feed(a);
+        car.feed(b);
+        for ms in [0, 50, 100] {
+            assert_eq!(car.target(ms, true), car.target(ms, false));
+        }
+        for ms in [120, 180, 200, 250, 350] {
+            let p = car.shown(ms).unwrap();
+            let before = car.target(ms, false).unwrap();
+            let dt = ((ms - 100) as f32 / 1000.0).min(0.1);
+            assert!((p.velocity[0] - b.velocity[0] - 12.0 * dt).abs() < 0.001);
+            assert!((p.position[0] - before.position[0]).abs() <= 0.241);
+            assert_eq!((p.velocity[2], p.position[2], p.controls), (1.0, before.position[2], controls));
+        }
+        let frozen = car.shown(351).unwrap();
+        assert_eq!(frozen.position, car.shown(350).unwrap().position);
+        assert_eq!((frozen.velocity, frozen.controls), ([0.0; 3], None));
+        let next = Pose { time_ms: 360, controls: Some(Controls { brake: 1.0, ..Default::default() }), ..b };
+        car.feed(next);
+        assert_eq!(car.shown(360).unwrap(), next);
+    }
+
+    #[test]
+    fn speed_prediction_requires_a_driver_and_consistent_ground_motion() {
+        let mut car = RemoteVehicle::new(NetId::NONE, 0, None);
+        let a = Pose { controls: Some(Controls::default()), ..pose(0, 0.0, 20.0, -std::f32::consts::FRAC_PI_2) };
+        let b = Pose { time_ms: 100, position: [2.04, 0.0, 0.0], velocity: [20.8, 0.0, 0.0], ..a };
+        car.feed(a);
+        car.feed(b);
+        let original = car.target(200, false);
+        for family in [None, Some(Family::Ground), Some(Family::Water), Some(Family::Air)] {
+            for mode in [Mode::Task, Mode::Wheels, Mode::Rail] {
+                (car.family, car.mode) = (family, mode);
+                assert_eq!(car.target(200, false), original);
+                assert_eq!(car.shown(200) != original, family == Some(Family::Ground) && mode == Mode::Rail);
+            }
+        }
+        for next in [
+            Pose { time_ms: 10, ..b },
+            Pose { time_ms: 300, ..b },
+            Pose { controls: None, ..b },
+            Pose { position: [80.0, 0.0, 0.0], ..b },
+            Pose { velocity: [22.0, 0.0, 0.0], ..b },
+            Pose { velocity: [20.8, 0.0, 8.0], ..b },
+            Pose { velocity: [20.0, 3.0, 0.0], ..b },
+            Pose { controls: Some(Controls { throttle: -0.2, ..Default::default() }), ..b },
+            Pose { controls: Some(Controls { brake: 1.0, ..Default::default() }), ..b },
+            Pose { controls: Some(Controls { handbrake: 1.0, ..Default::default() }), ..b },
+        ] {
+            let pair = [a, next];
+            let old = interpolate(&pair, next.time_ms + 100).unwrap();
+            let mut new = old;
+            continue_speed(&pair, &mut new);
+            assert_eq!(old, new);
+        }
+    }
+
+    /// Compare les prévisions aux échantillons suivants d'un trajet enregistré par MACCA_POSE_RECORD.
+    #[test]
+    #[ignore = "mesure hors jeu sur la trace de MACCA_VEHICLE_MIRROR"]
+    fn bends_on_recorded_run() {
+        let trace = super::super::load(&std::env::var("MACCA_VEHICLE_MIRROR").unwrap()).unwrap();
+        let path: Vec<_> = trace.iter().map(|p| Pose::from_sync(&VehiclePose {
+            position: p.position,
+            rotation: [0, 0, macca_sync::angle_from_radians(p.heading)],
+            velocity: p.velocity.map(macca_sync::cm_per_second),
+            ..Default::default()
+        }, p.time_ms)).collect();
+        let mut errors = [Vec::new(), Vec::new()];
+        let mut turns = 0;
+        for (i, w) in path.windows(2).enumerate() {
+            if w[1].velocity[0].hypot(w[1].velocity[1]) < 10.0 {
+                continue;
+            }
+            for next in &path[i + 2..] {
+                if next.time_ms > w[1].time_ms + EXTRAPOLATION_MS {
+                    break;
+                }
+                if next.time_ms <= w[1].time_ms {
+                    continue;
+                }
+                turns += usize::from(bend(w).is_some());
+                for (set, input) in errors.iter_mut().zip([&w[1..], w]) {
+                    let p = interpolate(input, next.time_ms).unwrap();
+                    let d = (p.position[0] - next.position[0]).hypot(p.position[1] - next.position[1]);
+                    let yaw = angle_gap(p.rotation[2], next.rotation[2]).to_degrees();
+                    let speed = (p.velocity[0] - next.velocity[0]).hypot(p.velocity[1] - next.velocity[1]);
+                    set.push([d, yaw, speed]);
+                }
+            }
+        }
+        assert!(!errors[0].is_empty(), "la trace ne contient aucun passage à 10 m/s ou plus avec un échantillon suivant à moins de 250 ms");
+        eprintln!("{turns} arcs sur {} prévisions", errors[0].len());
+        for (mode, set) in ["tangente", "arc"].into_iter().zip(&mut errors) {
+            let n = set.len();
+            for (i, unit) in ["m", "°", "m/s"].into_iter().enumerate() {
+                set.sort_by(|a, b| a[i].total_cmp(&b[i]));
+                let mean = set.iter().map(|s| s[i]).sum::<f32>() / n as f32;
+                eprintln!("{mode} ({unit}) : moyenne {mean:.4}, p95 {:.4}, max {:.4}", set[n * 95 / 100][i], set[n - 1][i]);
+            }
+        }
     }
 
     #[test]

@@ -4,11 +4,9 @@
 
 mod shared;
 
-use std::io::{BufRead, BufReader, Write};
-use std::net::SocketAddr;
-use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
-use std::sync::{Arc, Mutex};
+use std::io::Write;
+use std::path::Path;
+use shared::program::Program;
 use std::time::{Duration, Instant};
 
 use shared::{FakeGame, Lines, TestServer, write};
@@ -40,6 +38,9 @@ fn folder(data: &Path) {
             local total = tonumber(args[1]) or 100\n\
             for n = 1, total do TriggerServerEvent('essai-reprise:numero', n, total) end\n\
           end)\n\
+          RegisterCommand('horloge', function(_, args)\n\
+            TriggerServerEvent('essai-reprise:heure', args[1], GetNetworkTime() or -1)\n\
+          end)\n\
           CreateThread(function() TriggerServerEvent('essai-reprise:bonjour') end)\n",
     );
     write(
@@ -57,6 +58,9 @@ fn folder(data: &Path) {
           RegisterCommand('rafale', function(_, args)\n\
             local total = tonumber(args[1]) or 100\n\
             for n = 1, total do TriggerClientEvent('essai-reprise:numero', -1, n, total) end\n\
+          end)\n\
+          RegisterNetEvent('essai-reprise:heure', function(ref, ms)\n\
+            print('horloge-' .. ref .. '=' .. (GetNetworkTime() - ms))\n\
           end)\n\
           RegisterCommand('dehors', function(_, args) DropPlayer(args[1], args[2] or 'dehors') end)\n",
     );
@@ -130,6 +134,26 @@ fn cut(server: &mut dyn Console, game: &FakeGame, relay: &Relay, duration: Durat
     assert_eq!(server.lines().count("desordre"), 0, "{:#?}", server.lines().all());
     assert_eq!(game.lines.count("desordre"), 0, "{:#?}", game.lines.all());
     assert_eq!(server.lines().count("part\t"), 0, "pas de playerDropped : {:#?}", server.lines().all());
+}
+
+/// La différence inclut le transport local de la commande jusqu'au serveur.
+fn clock_after_resume(server: &Lines, game: &FakeGame, seconds: u32) {
+    let mut gaps = Vec::new();
+    let start = Instant::now();
+    for i in 0..10 {
+        let tag = format!("{seconds}-{i}");
+        let prefix = format!("horloge-{tag}=");
+        game.command(&format!("horloge {tag}"));
+        let line = server.wait(&prefix);
+        let gap = line.split_once(&prefix).unwrap().1.trim().parse::<i64>().unwrap();
+        gaps.push(gap);
+        if gap.unsigned_abs() <= 100 {
+            println!("Horloge après {seconds} s de coupure, serveur moins client en ms {gaps:?}, contrôle en {} ms", start.elapsed().as_millis());
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    panic!("horloge non recalée après une coupure de {seconds} s, écarts en ms {gaps:?}");
 }
 
 #[test]
@@ -213,52 +237,6 @@ fn closed_kick_session_without_reconnect() {
 
 // --------------------------------------------------------------------------- le vrai programme serveur
 
-/// Le vrai `macca-server.exe`, lancé comme dans `first_test` (sans surveillant), sa console tenue par l'essai.
-struct Program {
-    child: Child,
-    console: ChildStdin,
-    lines: Lines,
-    address: SocketAddr,
-    key: String,
-}
-
-impl Program {
-    fn launch(data: &Path, settings: &[&str]) -> Program {
-        let program = PathBuf::from(env!("CARGO_BIN_EXE_macca-net")).with_file_name("macca-server.exe");
-        let missing = format!("le programme serveur manque : cargo build --offline -p macca-server ({})", program.display());
-        assert!(program.is_file(), "{missing}");
-        let mut c = Command::new(&program);
-        c.args(["--no-watchdog", "--data"]).arg(data).args(["+exec", "server.cfg", "+set", "network_port", "0"]);
-        for r in settings {
-            c.args(r.split(' '));
-        }
-        let mut child = c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
-        let console = child.stdin.take().unwrap();
-        let lines = Lines(Arc::new(Mutex::new(Vec::new())));
-        let (copy, output) = (lines.clone(), child.stdout.take().unwrap());
-        std::thread::spawn(move || {
-            for l in BufReader::new(output).lines().map_while(Result::ok) {
-                copy.0.lock().unwrap().push(l);
-            }
-        });
-        // « Réseau : à l'écoute sur 127.0.0.1:<port> (QUIC). Clé publique du serveur, à donner aux joueurs : <clé> »
-        let listen = lines.wait("(QUIC)");
-        let address = listen.split_whitespace().find(|m| m.starts_with("127.0.0.1:")).unwrap().parse().unwrap();
-        let key = listen.split(|c: char| !c.is_ascii_hexdigit()).find(|m| m.len() == 64).unwrap().to_owned();
-        Program { child, console, lines, address, key }
-    }
-
-    /// `quit` à sa console, puis la fin du programme.
-    fn quit(&mut self) {
-        writeln!(self.console, "quit").unwrap();
-        let end = Instant::now();
-        while self.child.try_wait().unwrap().is_none() {
-            assert!(end.elapsed() < Duration::from_secs(20), "macca-server ne s'arrête pas");
-            std::thread::sleep(Duration::from_millis(20));
-        }
-    }
-}
-
 impl Console for Program {
     fn command(&mut self, line: &str) {
         writeln!(self.console, "{line}").unwrap();
@@ -266,16 +244,6 @@ impl Console for Program {
 
     fn lines(&self) -> &Lines {
         &self.lines
-    }
-}
-
-impl Drop for Program {
-    fn drop(&mut self) {
-        if self.child.try_wait().ok().flatten().is_none() {
-            let _ = writeln!(self.console, "quit");
-            std::thread::sleep(Duration::from_secs(2));
-            let _ = self.child.kill();
-        }
     }
 }
 
@@ -292,7 +260,9 @@ fn on_real_macca_server_outages_then_quit() {
     let game = FakeGame::launch_with(&relay.address().to_string(), &s.key, &reserve, Some(return_file.clone()));
     s.lines.wait("bonjour de\t1");
     cut(&mut s, &game, &relay, Duration::from_secs(2), 150);
+    clock_after_resume(&s.lines, &game, 2);
     cut(&mut s, &game, &relay, Duration::from_secs(10), 400);
+    clock_after_resume(&s.lines, &game, 10);
     // `status` pendant que tout va bien : une reprise comptée.
     s.command("status");
     println!("status : {}", s.lines.wait_any(&["reprise(s)", "resume(s)"]));

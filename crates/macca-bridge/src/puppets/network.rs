@@ -16,6 +16,11 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
+mod carry;
+mod interactions;
+pub(super) use carry::Carry;
+use interactions::LocalLife;
+
 /// L'heure de scène du serveur, estimée maintenant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SceneTime {
@@ -31,7 +36,10 @@ impl SceneTime {
 }
 
 fn scene_ms(tick: u32, offset_us: u16, hz: u32) -> u64 {
-    u64::from(tick) * 1000 / u64::from(hz.max(1)) + u64::from(offset_us) / 1000
+    // Même début de battement que Grid::date. Tronquer séparément les deux termes
+    // retirait parfois 1 ms, soit plus de 8 cm à 300 km/h.
+    let start_us = (u64::from(tick) * 1_000_000).div_ceil(u64::from(hz.max(1)));
+    (start_us + u64::from(offset_us)) / 1000
 }
 
 /// Ce que le jeu donne au pont : la table des poses de la liaison et l'horloge commune.
@@ -95,6 +103,37 @@ struct MyVehicle {
 /// Une création de véhicule redemandée au plus souvent que ça, faute de réponse.
 const DRIVE_RETRY_MS: u64 = 3000;
 
+#[derive(Default)]
+struct DriveRequests {
+    token: u32,
+    pending: Option<(Ref, u64)>,
+}
+
+impl DriveRequests {
+    fn request(&mut self, local: Ref, now: u64, send: impl FnOnce(u32) -> bool) -> bool {
+        if let Some((v, at)) = self.pending && v == local {
+            if now.saturating_sub(at) < DRIVE_RETRY_MS {
+                return false;
+            }
+        } else {
+            self.pending = None;
+            self.token = self.token.wrapping_add(1).max(1);
+        }
+        if !send(self.token) {
+            return false;
+        }
+        self.pending = Some((local, now));
+        true
+    }
+
+    fn accepts(&self, token: Option<u32>, local: Ref, known: Option<NetId>, vehicle: NetId) -> bool {
+        match token {
+            Some(t) => t == self.token && known.is_none() && self.pending.is_some_and(|(v, _)| v == local),
+            None => known == Some(vehicle),
+        }
+    }
+}
+
 struct Remote {
     netid: NetId,
     puppet: Puppet,
@@ -131,6 +170,7 @@ struct State {
     net: Box<dyn Network>,
     /// Mon personnage : NetId et mandat (l'accueil).
     me: Option<(NetId, u32)>,
+    life: LocalLife,
     sequence: u32,
     /// Le modèle de mon personnage dit au serveur, et quand il a été relu.
     model_sent: Option<u64>,
@@ -145,7 +185,8 @@ struct State {
     /// moi : le vrai est là) ; ma place dite au serveur, et quand.
     my_vehicle: Option<MyVehicle>,
     mine: HashMap<NetId, Ref>,
-    seat_sent: Option<((NetId, i8), u64)>,
+    seat_sent: Option<(NetId, i8)>,
+    drive_requests: DriveRequests,
     /// La place de chaque personnage, par son NetId (`Seat`).
     seats: HashMap<NetId, (NetId, i8)>,
     /// La tenue et l'arme en main de chaque personnage, par son NetId (`Look`) : à appliquer aux marionnettes.
@@ -178,7 +219,7 @@ struct State {
     /// Mes pièces de vêtement dites au serveur.
     clothes_sent: Option<Vec<(u32, u32)>>,
     /// Les objets tenus : par personnage, et les miens tels que dits (heure locale de la dernière lecture).
-    held: HashMap<NetId, macca_sync::Held>,
+    held: HashMap<NetId, Carry>,
     /// Leurs armes telles qu'elles sont montées, par os (0 : en main), et combien de fois elles ont changé.
     builds: HashMap<NetId, (u32, HashMap<u32, macca_sync::WeaponBuild>)>,
     doors: Doors,
@@ -201,7 +242,8 @@ struct State {
     loose: super::loose::Loose,
     /// Les passants dont le corps part aussi, jusqu'à quand ; et le prochain choix.
     lent: (Vec<(Ref, NetId, u64)>, u64),
-    held_sent: macca_sync::Held,
+    /// Après une reprise, les mains vides doivent elles aussi être annoncées.
+    held_sent: Option<macca_sync::Held>,
     /// Mes armes telles que je les ai dites, par os (`EntityMessage::Weapon`).
     builds_sent: HashMap<u32, macca_sync::WeaponBuild>,
     held_ms: u64,
@@ -230,6 +272,7 @@ struct PendingHit {
     from: NetId,
     damage: u16,
     weapon: u32,
+    stamp: Option<macca_sync::HitStamp>,
     /// Heure locale d'arrivée.
     since_ms: u64,
 }
@@ -241,7 +284,6 @@ const DEADLY_WAIT_MS: u64 = 120_000;
 /// Le point visé : redit au plus toutes les AIM_EVERY_MS s'il bouge de plus de AIM_MOVE_M, toutes les AIM_STILL_MS
 /// sinon ; chez les autres, oublié après AIM_FRESH_MS.
 const AIM_EVERY_MS: u64 = 100;
-const HELD_EVERY_MS: u64 = 100;
 /// Un véhicule n'a pas de pont plus loin que ça de son centre.
 const ABOARD_M: f32 = 40.0;
 /// Le temps qu'un pied peut décoller d'un véhicule sans l'avoir quitté.
@@ -295,9 +337,15 @@ static INBOX: Mutex<Vec<EntityMessage>> = Mutex::new(Vec::new());
 
 /// Au lancement de la liaison (Mode Multiplayer).
 pub fn attach(net: Box<dyn Network>) {
-    *STATE.lock().unwrap_or_else(|e| e.into_inner()) = Some(State {
+    *STATE.lock().unwrap_or_else(|e| e.into_inner()) = Some(session(net));
+    crate::script::every_turn(tick);
+}
+
+fn session(net: Box<dyn Network>) -> State {
+    State {
         net,
         me: None,
+        life: LocalLife::default(),
         sequence: 0,
         model_sent: None,
         model_read_ms: 0,
@@ -309,6 +357,7 @@ pub fn attach(net: Box<dyn Network>) {
         my_vehicle: None,
         mine: HashMap::new(),
         seat_sent: None,
+        drive_requests: DriveRequests::default(),
         seats: HashMap::new(),
         looks: HashMap::new(),
         car_looks: HashMap::new(),
@@ -344,7 +393,7 @@ pub fn attach(net: Box<dyn Network>) {
         flights: HashMap::new(),
         loose: Default::default(),
         lent: Default::default(),
-        held_sent: macca_sync::Held::default(),
+        held_sent: Some(macca_sync::Held::default()),
         builds_sent: HashMap::new(),
         held_ms: 0,
         reloading: false,
@@ -357,8 +406,7 @@ pub fn attach(net: Box<dyn Network>) {
         gaps: (0, 0.0, 0.0, 0, 0),
         hits: Vec::new(),
         aims: HashMap::new(),
-    });
-    crate::script::every_turn(tick);
+    }
 }
 
 /// Une marionnette d'un autre joueur (pour le banc).
@@ -399,44 +447,73 @@ fn tick() {
         let _part = super::cost::section("· ôtés du jeu");
         super::one_leaves();
     }
-    s.apply_hits();
-    let Some(now) = s.net.scene_time() else { return };
+    let Some(now) = s.net.scene_time() else {
+        // Le décès local peut tomber entièrement dans une coupure.
+        if s.me.is_some() && game::player_ped().is_some_and(game::is_dead) {
+            s.observe_life(true, 0);
+        }
+        return;
+    };
+    let mut local_pose = s.me.and_then(|_| recorder::player_pose(0));
+    if let Some(p) = &local_pose {
+        s.observe_life(p.dead, now.ms() as u32);
+    } else if s.me.is_some() && game::player_ped().is_some_and(game::is_dead) {
+        s.observe_life(true, 0);
+    }
+    if s.apply_hits() && let Some(p) = &mut local_pose {
+        // L'état peut avoir changé pendant cette même image.
+        p.dead |= game::player_ped().is_some_and(game::is_dead);
+        s.observe_life(p.dead, now.ms() as u32);
+    }
     skeleton::set_clock(now.ms());
     let local_ms = s.start.elapsed().as_millis() as u64;
     s.apply_strikes(local_ms);
     drop(cost);
     {
         let _c = super::cost::section("ma pose");
-        s.publish(now, local_ms);
+        s.publish(now, local_ms, local_pose);
     }
     {
         let _c = super::cost::section("mon véhicule");
         s.drive(now, local_ms);
     }
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
-    let driving = s.my_vehicle.as_ref().map(|m| m.netid);
+    let driving = s.my_vehicle.as_ref().map(|m| (m.netid, m.epoch));
+    let sender = s.me.filter(|_| !s.life.dead);
     let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
     let me = game::player_ped();
-    // Le conducteur de chaque copie : la marionnette assise à son volant (place −1).
-    let drivers: HashMap<NetId, (Ref, Option<u64>)> = seats
+    // Son conducteur (place −1) peut déjà donner son retard avant la création de sa marionnette.
+    let drivers: HashMap<NetId, (Option<Ref>, Option<u64>)> = seats
         .iter()
         .filter(|(_, place)| place.1 == -1)
         .filter_map(|(ped, place)| {
             let r = remotes.values().find(|r| r.netid == *ped)?;
-            Some((place.0, (r.puppet.entity()?, players.contains(ped).then(|| r.delay.now()))))
+            let driver = r.puppet.entity();
+            // Lisser deux fois le retard décalait la voiture de plus de 40 ms
+            // pendant le rattrapage. Lire la consigne une seule fois pour les deux.
+            let by = (players.contains(ped) && (driver.is_some() || r.delay.now() > driver::DISPLAY_DELAY_MS))
+                .then(|| r.requested_delay(true));
+            Some((place.0, (driver, by)))
         })
         .collect();
     let cost = super::cost::section("véhicules des autres");
+    // Aucune allocation sur le trajet courant. Seuls les retards confirmés
+    // des voitures en mouvement concernent aussi les corps de leurs occupants.
+    let mut delayed_cars = HashMap::new();
     let here = me.and_then(game::coords).unwrap_or_default();
+    let scene = now.ms();
     for (&slot, v) in vehicles.iter_mut() {
         vehicle_scratch.clear();
-        if driving == Some(v.netid) {
-            v.hold();
+        if v.driven_here(driving) {
             continue;
+        }
+        let id = v.netid;
+        if let Some(old) = v.check_original(local_ms, game::presence, || mine.get(&id).copied().or_else(|| population.entity_of(id))) {
+            forget_missing_vehicle(mine, id, old);
         }
         net.remote_vehicles(slot, v.netid, vehicle_scratch);
         for p in vehicle_scratch.iter() {
-            v.take(p, scene_ms(p.header.tick, p.header.offset_us, now.hz));
+            v.take(p, scene_ms(p.header.tick, p.header.offset_us, now.hz), scene);
         }
         if let Some(look) = car_looks.get(&v.netid) {
             v.set_look(look);
@@ -444,13 +521,19 @@ fn tick() {
         if let Some(wear) = car_wears.get(&v.netid) {
             v.set_wear(wear);
         }
-        let driver = drivers.get(&v.netid).copied();
+        let (driver, by) = drivers.get(&v.netid).copied().unwrap_or_default();
         // Celle d'un joueur a le retard de son corps : devinée au-delà, elle sortait des virages, et ses mains quittaient le
         // volant.
-        let by = driver.and_then(|d| d.1);
-        let shown = now.ms().saturating_sub(v.delay.towards(by, local_ms));
-        v.update(shown, driver.map(|d| d.0));
-        v.keep_driver(by.is_some(), here, local_ms);
+        let by = by.map(|ms| {
+            let floor = v.moving_delay_ms(scene);
+            if floor != 0 {
+                delayed_cars.insert(id, floor);
+            }
+            ms.max(floor)
+        });
+        let (shown, rate) = v.display_time(scene, local_ms, by);
+        v.update_at_rate(shown, driver, rate);
+        v.keep_driver(driver.is_some() && by.is_some(), here, local_ms);
         if let Some((tyres, windows)) = me.filter(|_| local_ms < *shoot_until_ms + HIT_AFTER_MS).and_then(|m| v.hit_by(m, local_ms)) {
             net.send_message(&EntityMessage::VehicleHit { vehicle: v.netid, tyres, windows });
             tracing::info!(target: "macca_bridge", "véhicules : mes balles cassent sur {:?} : pneus {tyres:#b}, vitres {windows:#b}, dit au serveur", v.netid);
@@ -468,7 +551,7 @@ fn tick() {
                 continue;
             }
             match crate::models::joaat_of(model) {
-                Some(j) => (r.puppet, r.unknown) = (Puppet::new(j), None),
+                Some(j) => r.resolve_model(j),
                 None if tries == 0 => {
                     tracing::warn!(target: "macca_bridge", "marionnettes : {:?}, modèle {model:#x} inconnu ici : le modèle d'essai", r.netid);
                     (r.unknown, r.substitute) = (None, true);
@@ -491,17 +574,6 @@ fn tick() {
             others.extend(r.seen.filter(|o| r.puppet.entity() == Some(o.puppet)));
             continue;
         }
-        // Sa place : dans un de mes véhicules (le vrai) ou dans la copie de celui d'un autre, quand elle est là.
-        let seat = seats.get(&r.netid).and_then(|&(vehicle, seat)| {
-            let local = mine.get(&vehicle).copied().or_else(|| vehicles.values().find(|v| v.netid == vehicle).and_then(RemoteVehicle::entity));
-            local.map(|v| (v, seat))
-        });
-        r.puppet.sit(seat);
-        let under = aboards.get(&r.netid).and_then(|id| {
-            mine.get(id).copied().or_else(|| vehicles.values().find(|v| v.netid == *id).and_then(RemoteVehicle::entity)).or_else(|| population.entity_of(*id))
-        });
-        r.puppet.stand_on(under.filter(|_| seat.is_none() && !r.puppet.boards()));
-        r.puppet.contest(taken);
         if let Some(&(outfit, weapon)) = looks.get(&r.netid) {
             r.puppet.set_look(outfit, weapon);
         }
@@ -510,15 +582,16 @@ fn tick() {
             r.armed = *version;
             all.iter().filter(|(bone, _)| **bone != 0).chain(all.get_key_value(&0)).for_each(|(&bone, &build)| r.puppet.set_build(bone, build));
         }
-        if let Some(&held) = held.get(&r.netid) {
-            r.puppet.set_held(held);
-        }
         if let Some(pieces) = clothes.get(&r.netid) {
             r.puppet.set_clothes(pieces.as_slice());
         }
         let part = super::cost::section("· leurs poses");
-        let late = skeleton::lateness(&r.bodies).or_else(|| r.lateness().filter(|_| person));
-        let shown = now.ms().saturating_sub(r.delay.ms(late, local_ms));
+        let seat = seats.get(&r.netid).copied();
+        let requested = seat.filter(|&(_, slot)| person && slot == -1)
+            .and_then(|(id, _)| drivers.get(&id)?.1)
+            .unwrap_or_else(|| r.requested_delay(person));
+        let floor = seat.and_then(|(id, _)| delayed_cars.get(&id)).copied().unwrap_or(0);
+        let shown = now.ms().saturating_sub(r.delay.towards(Some(requested.max(floor)), local_ms).0);
         let newest = r.poses.back().map(|p| p.time_ms);
         scratch.clear();
         net.remote(slot, r.netid, scratch);
@@ -528,22 +601,31 @@ fn tick() {
         for p in scratch.iter() {
             r.take(p, now.hz);
         }
-        if let Some(p) = r.poses.back().filter(|p| newest.is_some_and(|n| n != p.time_ms)) {
-            r.transits.push_back(now.ms().saturating_sub(p.time_ms).min(1000) as u16);
-            if r.transits.len() > TRANSITS_MAX {
-                r.transits.pop_front();
-            }
+        if person && let Some(p) = r.poses.back().filter(|p| newest.is_some_and(|n| n != p.time_ms)) {
+            r.record_transit(now.ms().saturating_sub(p.time_ms));
         }
-        while r.poses.len() > 2 && r.poses[1].time_ms < shown {
-            r.poses.pop_front();
+        let returned = r.advance(shown);
+        if let Some(carry) = held.get_mut(&r.netid) {
+            carry.present(&mut r.puppet, r.last.map(|p| p.0), shown as u32, returned);
         }
+        // Une réapparition peut avoir détruit l'ancienne copie. Résoudre ensuite
+        // les places, y compris celles d'un véhicule de ma population.
+        let vehicle = |id| local_vehicle(id, mine, vehicles, |id| population.entity_of(id));
+        if !r.assign_seat(seat, local_ms, vehicle) {
+            r.puppet.present_clips(shown, local_ms);
+            continue;
+        }
+        let under = aboards.get(&r.netid).copied().filter(|_| !seats.contains_key(&r.netid) && !r.puppet.boards()).and_then(vehicle);
+        r.puppet.stand_on(under);
+        r.puppet.contest(taken);
         if let Some(wanted) = interpolate(r.poses.make_contiguous(), shown) {
             let fresh = if wanted.flags & macca_sync::flags::AIM != 0 { AIM_FRESH_MS } else { GAZE_FRESH_MS };
             r.puppet.set_aim(aims.get(&r.netid).filter(|(_, at)| local_ms < at + fresh).map(|&(point, _)| point));
             r.puppet.set_pace(driver::pace(r.poses.make_contiguous(), shown));
             drop(part);
             let part = super::cost::section("· leur conduite");
-            r.puppet.update(&wanted, local_ms);
+            r.puppet.present_clips(shown, local_ms);
+            r.puppet.update_from(&wanted, local_ms, r.poses.back().map_or(shown, |p| p.time_ms));
             drop(part);
             let part = super::cost::section("· leur corps");
             if !r.substitute {
@@ -571,7 +653,12 @@ fn tick() {
             continue;
         }
         if let Some(damage) = r.puppet.hurt(me, local_ms)
-            && net.send_hit(r.netid, damage, my_weapon)
+            && if person {
+                sender.and_then(|(_, epoch)| r.interaction(epoch, now.ms(), shown, damage, my_weapon))
+                    .is_some_and(|event| net.send_message(&event))
+            } else {
+                net.send_hit(r.netid, damage, my_weapon)
+            }
         {
             tracing::info!(target: "macca_bridge", "marionnettes : je touche {:?} : {damage} points", r.netid);
         }
@@ -640,6 +727,7 @@ fn tick() {
     let mut exclude: Vec<Ref> = remotes.values().filter_map(|r| r.puppet.entity()).collect();
     exclude.extend(vehicles.values().filter_map(RemoteVehicle::entity));
     exclude.extend(mine.values().copied());
+    exclude.extend(s.drive_requests.pending.map(|(v, _)| v));
     exclude.extend(super::leaving());
     let netid_of_vehicle = |v: Ref| -> Option<NetId> {
         mine.iter().find(|&(_, &l)| l == v).map(|(&id, _)| id).or_else(|| vehicles.values().find(|o| o.entity() == Some(v)).map(|o| o.netid))
@@ -664,22 +752,38 @@ fn lend(lent: &mut Vec<(Ref, NetId, u64)>, population: &super::population::Popul
     let around = population.around(spots, LEND_M);
     let fighting = game::melee_action(me);
     let close = if fighting { population.around(&spots[..1], HANDS_ON_M) } else { Vec::new() };
+    let active = |e| close.iter().any(|c| c.0 == e) || game::fallen(e) || game::melee_action(e) || game::attached_to(e) == Some(me);
+    choose_guests(lent, &around, now_ms, active, skeleton::lend);
+}
+
+fn choose_guests(
+    lent: &mut Vec<(Ref, NetId, u64)>, around: &[(Ref, NetId)], now_ms: u64,
+    active: impl Fn(Ref) -> bool, mut give: impl FnMut(u32, Option<Ref>, NetId),
+) {
+    let before: [_; skeleton::GUESTS] = std::array::from_fn(|i| lent.get(i).copied());
     for &(e, id) in around.iter().take(12) {
-        if close.iter().any(|c| c.0 == e) || game::fallen(e) || game::melee_action(e) || game::attached_to(e) == Some(me) {
+        if active(e) {
             lent.retain(|l| l.0 != e);
             lent.push((e, id, now_ms + LEND_MS));
         }
     }
-    lent.retain(|l| now_ms < l.2 && around.iter().any(|a| a.0 == l.0));
+    lent.retain(|&(e, id, until)| now_ms < until && around.contains(&(e, id)));
     // Les derniers à bouger d'abord.
     lent.sort_by_key(|l| std::cmp::Reverse(l.2));
     static TOLD: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
     if TOLD.swap(lent.len(), std::sync::atomic::Ordering::Relaxed) != lent.len() {
         tracing::info!(target: "macca_bridge", "population : {} corps de passants partent avec le mien", lent.len().min(skeleton::GUESTS));
     }
-    for which in 0..skeleton::GUESTS {
+    for (which, old) in before.into_iter().enumerate() {
         let guest = lent.get(which);
-        skeleton::lend(which as u32, guest.map(|g| g.0), guest.map_or(NetId::NONE, |g| g.1));
+        // Le jeu met en cache la référence locale. La retirer avant de redonner
+        // le même passant sous une nouvelle identité réseau.
+        if let (Some((e, id, _)), Some(&(next, netid, _))) = (old, guest)
+            && e == next && id != netid
+        {
+            give(which as u32, None, NetId::NONE);
+        }
+        give(which as u32, guest.map(|g| g.0), guest.map_or(NetId::NONE, |g| g.1));
     }
 }
 
@@ -780,8 +884,13 @@ struct PuppetHands<'a> {
 }
 
 impl super::loose::Holders for PuppetHands<'_> {
-    fn take(&mut self, by: NetId, model: u64) -> Option<Ref> {
-        self.remotes.values_mut().find(|r| r.netid == by)?.puppet.give(model)
+    fn take(&mut self, by: NetId, release: super::loose::Release) -> Option<Ref> {
+        self.remotes.values_mut().find(|r| r.netid == by)?.puppet.give(release)
+    }
+
+    fn restore(&mut self, by: NetId, release: super::loose::Release, object: Ref, now_ms: u64) -> bool {
+        self.remotes.values_mut().find(|r| r.netid == by)
+            .is_some_and(|r| r.puppet.restore_held(release, object, now_ms))
     }
 
     fn holds(&self, by: NetId, model: u64) -> bool {
@@ -801,6 +910,21 @@ fn every_nth(away_m: f32) -> u32 {
         2
     } else {
         3
+    }
+}
+
+/// Même ordre de recherche pour les places et les personnages debout sur un véhicule.
+fn local_vehicle(id: NetId, mine: &HashMap<NetId, Ref>, vehicles: &HashMap<u16, RemoteVehicle>, shared: impl FnOnce(NetId) -> Option<Ref>) -> Option<Ref> {
+    mine.get(&id).copied()
+        .or_else(|| vehicles.values().find(|v| v.netid == id).and_then(RemoteVehicle::entity))
+        .or_else(|| shared(id))
+}
+
+/// La copie adoptée vient de disparaître du jeu. Son ancienne référence, prioritaire
+/// dans mine, masquerait l'absence de véhicule à tous ses occupants.
+fn forget_missing_vehicle(mine: &mut HashMap<NetId, Ref>, id: NetId, previous: Ref) {
+    if mine.get(&id) == Some(&previous) {
+        mine.remove(&id);
     }
 }
 
@@ -828,7 +952,33 @@ fn nearest(me: [f32; 3], candidates: impl Iterator<Item = (u16, [f32; 3])>) -> O
     candidates.min_by(|a, b| d2(a.1).total_cmp(&d2(b.1))).map(|(slot, _)| slot)
 }
 
+/// Un mandat redit ne doit jamais relancer une séquence déjà acceptée.
+pub(super) fn renew_epoch(current: &mut u32, sequence: &mut u32, epoch: u32) -> bool {
+    if epoch == 0 || epoch.wrapping_sub(*current) as i32 <= 0 {
+        return false;
+    }
+    (*current, *sequence) = (epoch, 0);
+    true
+}
+
 impl State {
+    fn leave_instance(&mut self) {
+        // Le pont peut lire la fin d'une mission et le début de la suivante dans
+        // la même image. Les événements en attente appartiennent à l'ancien monde.
+        self.hits.clear();
+        self.strikes.clear();
+        self.life = LocalLife::default();
+        self.held_sent = None;
+        self.held.clear();
+        self.doors.leave_instance();
+        self.loose.leave_instance();
+        for which in 0..self.lent.0.len().min(skeleton::GUESTS) {
+            skeleton::lend(which as u32, None, NetId::NONE);
+        }
+        self.lent.0.clear();
+        self.lent.1 = 0;
+    }
+
     fn apply(&mut self, m: EntityMessage) {
         match m {
             EntityMessage::Welcome { netid, epoch } => {
@@ -836,47 +986,61 @@ impl State {
                 if self.me.is_none() {
                     // Avant l'arrivée des autres : leurs modèles se reconnaissent tout de suite.
                     crate::models::refresh();
+                } else {
+                    self.held_sent = None;
                 }
-                if self.me.is_none_or(|(_, e)| e != epoch) {
+                if self.me != Some((netid, epoch)) {
+                    if self.me.is_some() {
+                        self.leave_instance();
+                    }
                     self.sequence = 0;
                     self.population.reset(&NetLink(&*self.net));
                 }
                 self.me = Some((netid, epoch));
+                self.clip.refresh();
+                self.phone.refresh();
                 self.model_sent = None;
                 self.look_sent = None;
                 (self.car_look_sent, self.car_wear_sent) = (None, None);
-                (self.clothes_sent, self.held_sent) = (None, macca_sync::Held::default());
+                self.clothes_sent = None;
                 self.builds_sent.clear();
             }
-            EntityMessage::Create { netid, kind, model, slot, pose, .. } => {
-                self.drop_netid(netid);
+            EntityMessage::Create { netid, epoch, kind, model, slot, pose, .. } => {
+                let original = if kind == KIND_VEHICLE {
+                    self.vehicles.values().find(|v| v.netid == netid).and_then(RemoteVehicle::original)
+                } else {
+                    None
+                };
+                self.drop_netid(netid, Some(slot));
                 if slot == NO_SLOT || self.me.is_some_and(|(id, _)| id == netid) {
                     return;
                 }
                 if kind == KIND_VEHICLE {
-                    self.create_vehicle(netid, model, slot);
+                    self.create_vehicle(netid, model, slot, original);
                     return;
                 }
                 if kind != KIND_PED {
                     self.net.release(slot, netid);
                     return;
                 }
-                if let Some(old) = self.remotes.remove(&slot) {
-                    self.forget(slot, old);
+                if let Some(old) = self.remotes.get(&slot) {
+                    self.drop_netid(old.netid, Some(slot));
                 }
                 // Pas encore dit par son joueur (0) : le modèle d'essai ; inconnu ici : recherché encore un peu.
                 let known = if model == 0 { None } else { crate::models::joaat_of(model) };
                 let unknown = (known.is_none() && model != 0).then_some((model, 0, MODEL_TRIES));
                 let joaat = known.unwrap_or_else(|| joaat(TEST_MODEL));
                 tracing::info!(target: "macca_bridge", "marionnettes : {netid:?} arrive (case {slot}, modèle {model:#x}, empreinte {joaat:#x}{})", if unknown.is_some() { ", recherché" } else { "" });
+                // La liaison écarte déjà ces poses de la case, mais le Create
+                // contient aussi sa propre copie. Attendre alors la première pose valide.
                 let first = match pose {
-                    macca_sync::Pose::Ped(p) => Some(p),
-                    macca_sync::Pose::Vehicle(_) => None,
+                    macca_sync::Pose::Ped(p) if epoch != 0 && p.header.netid == netid && p.header.epoch == epoch => Some(p),
+                    _ => None,
                 };
                 let puppet = Puppet::new(joaat);
                 self.remotes.insert(slot, Remote { netid, puppet, poses: VecDeque::new(), bodies: skeleton::film_of(netid), delay: Delay::default(), transits: VecDeque::new(), last: None, first, unknown, armed: 0, substitute: false, seen: None });
             }
-            EntityMessage::Remove { netid } => self.drop_netid(netid),
+            EntityMessage::Remove { netid } => self.drop_netid(netid, None),
             EntityMessage::Seat { ped, vehicle, seat } => {
                 if self.me.is_some_and(|(id, _)| id == ped) {
                     // La place que j'ai prise à un autre ne m'est pas donnée : il a résisté, ou il est parti.
@@ -890,28 +1054,15 @@ impl State {
                 }
                 if seat == -3 || vehicle.is_none() {
                     self.seats.remove(&ped);
+                    if let Some(r) = self.remotes.values_mut().find(|r| r.netid == ped) {
+                        r.puppet.cancel_boarding();
+                    }
                 } else {
                     self.seats.insert(ped, (vehicle, seat));
                 }
             }
-            EntityMessage::Driving { .. } if self.population_vehicle(m) => {}
-            EntityMessage::Driving { vehicle, epoch } => {
-                let Some(local) = game::player_ped().and_then(game::vehicle_of) else {
-                    tracing::warn!(target: "macca_bridge", "véhicules : le serveur me donne {vehicle:?}, mais je ne suis plus dans un véhicule");
-                    return;
-                };
-                // Le même mandat redit (ma place confirmée) : la séquence continue, sinon mes poses seraient jetées.
-                let same = self.my_vehicle.as_ref().filter(|m| m.netid == vehicle && m.epoch == epoch && m.local == local);
-                let sequence = same.map_or(0, |m| m.sequence);
-                if same.is_none() {
-                    tracing::info!(target: "macca_bridge", "véhicules : je simule {vehicle:?} (mandat {epoch})");
-                }
-                self.mine.insert(vehicle, local);
-                for copy in self.vehicles.values_mut().filter(|v| v.netid == vehicle) {
-                    copy.keep();
-                }
-                self.my_vehicle = Some(MyVehicle { netid: vehicle, epoch, sequence, local, signals: (0, 0) });
-            }
+            EntityMessage::Driving { vehicle, epoch } => self.confirm_drive(vehicle, epoch, None),
+            EntityMessage::DrivingNew { vehicle, epoch, token } => self.confirm_drive(vehicle, epoch, Some(token)),
             EntityMessage::Look { ped, outfit, weapon } => {
                 if self.looks.insert(ped, (outfit, weapon)) != Some((outfit, weapon)) {
                     tracing::info!(target: "macca_bridge", "marionnettes : {ped:?} : tenue {outfit:#x}, arme {weapon:#x}");
@@ -930,7 +1081,11 @@ impl State {
             EntityMessage::Aim { ped, point } => {
                 self.aims.insert(ped, (point, self.start.elapsed().as_millis() as u64));
             }
-            EntityMessage::Strike { ped, target, key } => self.strikes.push((ped, target, key)),
+            EntityMessage::Strike { ped, target, key } => {
+                if !self.life.dead || self.me.is_none_or(|(me, _)| me != target && me != ped) {
+                    self.strikes.push((ped, target, key));
+                }
+            }
             EntityMessage::Board { ped, vehicle, seat } => {
                 let local_ms = self.start.elapsed().as_millis() as u64;
                 // Ma place : le jeu joue la lutte à la portière, et me propose de résister. Sinon son corps copié y monte (`Aboard`).
@@ -949,14 +1104,32 @@ impl State {
                     r.puppet.clip(clip, local_ms);
                 }
             }
+            EntityMessage::Clips { ped, time_ms, clips } => {
+                if let Some(r) = self.remotes.values_mut().find(|r| r.netid == ped) {
+                    r.puppet.schedule_clips(time_ms, clips);
+                }
+            }
             EntityMessage::Act { ped, act } => {
+                // Instantané d'entrée en portée, expiration serveur ou ancien format.
+                if macca_sync::acts::phone_mode(act).is_some() && let Some(carry) = self.held.get_mut(&ped) {
+                    carry.clear_phone();
+                }
                 if let Some(r) = self.remotes.values_mut().find(|r| r.netid == ped) {
                     r.puppet.act(act);
                 }
             }
-            EntityMessage::Hit { ped, from, damage, weapon } => {
+            EntityMessage::PhoneAt { ped, act, epoch, time_ms } => {
+                if self.carry_source(ped, epoch) && macca_sync::acts::phone_mode(act).is_some() {
+                    self.held.entry(ped).or_default().phone(epoch, time_ms, act);
+                }
+            }
+            EntityMessage::Hit { ped, from, damage, weapon } | EntityMessage::HitAt { ped, from, damage, weapon, .. } => {
                 let since_ms = self.start.elapsed().as_millis() as u64;
-                self.hits.push(PendingHit { ped, from, damage, weapon, since_ms });
+                let stamp = if let EntityMessage::HitAt { stamp, .. } = m { Some(stamp) } else { None };
+                let hit = PendingHit { ped, from, damage, weapon, stamp, since_ms };
+                if self.accepts_hit(&hit) {
+                    self.hits.push(hit);
+                }
             }
             EntityMessage::Aboard { ped, vehicle } => {
                 if vehicle.is_none() {
@@ -1018,7 +1191,12 @@ impl State {
                 all.insert(bone, build);
             }
             EntityMessage::Held { ped, held } => {
-                self.held.insert(ped, held);
+                self.held.entry(ped).or_default().snapshot(held);
+            }
+            EntityMessage::HeldAt { ped, held, epoch, time_ms } => {
+                if self.carry_source(ped, epoch) {
+                    self.held.entry(ped).or_default().items(epoch, time_ms, held);
+                }
             }
             EntityMessage::Clothes { ped, pieces } => {
                 if self.me.is_some_and(|(id, _)| id == ped) {
@@ -1040,44 +1218,85 @@ impl State {
                 }
             }
             EntityMessage::Spawned { token, netid, epoch } => self.population.spawned(&NetLink(&*self.net), token, netid, epoch),
-            EntityMessage::Ownership { .. }
-            | EntityMessage::PedModel { .. }
+            // Changement d'instance déjà effectué par le serveur. Lui seul envoie ce
+            // renouvellement au propriétaire, avant les prochaines poses locales.
+            EntityMessage::Ownership { netid, epoch, owner, .. } => {
+                if owner == 0 {
+                    return;
+                }
+                if let Some((_, current)) = self.me.as_mut().filter(|(id, _)| *id == netid) {
+                    if renew_epoch(current, &mut self.sequence, epoch) {
+                        self.leave_instance();
+                        self.clip.refresh();
+                        self.phone.refresh();
+                    }
+                } else if let Some(car) = self.my_vehicle.as_mut().filter(|v| v.netid == netid) {
+                    if renew_epoch(&mut car.epoch, &mut car.sequence, epoch) {
+                        for copy in self.vehicles.values_mut().filter(|v| v.netid == netid) {
+                            copy.keep_local(car.local, epoch);
+                        }
+                    }
+                } else {
+                    self.population.renew(netid, epoch);
+                }
+            }
+            EntityMessage::PedModel { .. }
             | EntityMessage::Drive { .. }
+            | EntityMessage::DriveNew { .. }
+            | EntityMessage::Parked { .. }
             | EntityMessage::Spawn { .. }
             | EntityMessage::Despawn { .. } => {}
         }
     }
 
-    /// `Driving` pour un véhicule de ma population : sa pose part déjà par elle (à chaque image tant que j'y suis).
-    fn population_vehicle(&self, m: EntityMessage) -> bool {
-        let EntityMessage::Driving { vehicle, .. } = m else { return false };
-        let mine = game::player_ped().and_then(game::vehicle_of).and_then(|v| self.population.netid_of(v)) == Some(vehicle);
-        if mine {
-            tracing::debug!(target: "macca_bridge", "véhicules : {vehicle:?}, de ma population, je le conduis");
+    fn confirm_drive(&mut self, vehicle: NetId, epoch: u32, token: Option<u32>) {
+        let Some(me) = game::player_ped().filter(|&p| game::seat(p) == Some(-1)) else { return };
+        let Some(local) = game::vehicle_of(me) else { return };
+        if vehicle.is_none() || epoch == 0 || self.vehicle_of(vehicle).is_some_and(|v| v != local)
+            || !self.drive_requests.accepts(token, local, self.netid_of_vehicle(local), vehicle)
+        {
+            return;
         }
-        mine
+        self.drive_requests.pending = None;
+        // La demande de création valait déjà prise du volant. Éviter un deuxième
+        // aller-retour Drive / Driving dès que le numéro du véhicule est connu.
+        if token.is_some() {
+            self.seat_sent = Some((vehicle, -1));
+        }
+        if self.population.netid_of(local) == Some(vehicle) {
+            self.population.renew(vehicle, epoch);
+            return;
+        }
+        if self.my_vehicle.as_ref().is_some_and(|m| m.netid == vehicle && m.local == local
+            && (epoch.wrapping_sub(m.epoch) as i32) <= 0)
+        {
+            return;
+        }
+        tracing::info!(target: "macca_bridge", "véhicules : je simule {vehicle:?} (mandat {epoch})");
+        self.mine.insert(vehicle, local);
+        for copy in self.vehicles.values_mut().filter(|v| v.netid == vehicle) {
+            copy.keep_local(local, epoch);
+        }
+        self.my_vehicle = Some(MyVehicle { netid: vehicle, epoch, sequence: 0, local, signals: (0, 0) });
     }
 
     /// Le véhicule d'un autre, dans sa case ; un des miens (je l'ai quitté, le vrai est là) n'a pas de copie.
-    fn create_vehicle(&mut self, netid: NetId, model: u64, slot: u16) {
+    fn create_vehicle(&mut self, netid: NetId, model: u64, slot: u16, original: Option<Ref>) {
         if let Some(mut old) = self.vehicles.remove(&slot) {
             old.remove();
         }
         // Un véhicule de ma population qu'un autre joueur conduit maintenant : le vrai suit ses poses, sans copie.
         if let Some(local) = self.population.taken(&NetLink(&*self.net), netid) {
             tracing::info!(target: "macca_bridge", "population : {netid:?} conduit par un autre joueur, suivi dans sa case {slot}");
-            self.vehicles.insert(slot, RemoteVehicle::adopt(netid, 0, local));
+            self.vehicles.insert(slot, RemoteVehicle::adopt(netid, model, local));
             return;
         }
         // Un des miens (le vrai est là) : il suit les poses de celui qui le conduira, sans copie ; disparu du jeu, une
         // copie le remplace.
-        if let Some(&local) = self.mine.get(&netid) {
-            if game::exists(local) {
-                tracing::info!(target: "macca_bridge", "véhicules : {netid:?}, le mien, suivi dans sa case {slot}");
-                self.vehicles.insert(slot, RemoteVehicle::adopt(netid, 0, local));
-                return;
-            }
-            self.mine.remove(&netid);
+        if let Some(local) = self.mine.get(&netid).copied().or(original) {
+            tracing::info!(target: "macca_bridge", "véhicules : {netid:?}, déjà présent, suivi dans sa case {slot}");
+            self.vehicles.insert(slot, RemoteVehicle::adopt(netid, model, local));
+            return;
         }
         // Un modèle de 32 bits est déjà une empreinte (le joueur d'essai du serveur, qui ne connaît pas les identités du jeu).
         let Some(joaat) = u32::try_from(model).ok().or_else(|| crate::models::joaat_of(model)) else {
@@ -1089,8 +1308,10 @@ impl State {
         self.vehicles.insert(slot, RemoteVehicle::new(netid, joaat, None));
     }
 
-    fn drop_netid(&mut self, netid: NetId) {
+    /// Un nouveau Create peut reprendre la même case. Seul le Remove la rend à la liaison.
+    fn drop_netid(&mut self, netid: NetId, reused: Option<u16>) {
         self.seats.remove(&netid);
+        self.aboards.remove(&netid);
         self.looks.remove(&netid);
         self.car_looks.remove(&netid);
         self.car_wears.remove(&netid);
@@ -1103,22 +1324,51 @@ impl State {
         for slot in gone {
             if let Some(mut v) = self.vehicles.remove(&slot) {
                 v.leave();
-                self.net.release(slot, netid);
+                if reused != Some(slot) {
+                    self.net.release(slot, netid);
+                }
                 tracing::info!(target: "macca_bridge", "véhicules : {netid:?} part (case {slot})");
             }
         }
         let slots: Vec<u16> = self.remotes.iter().filter(|(_, r)| r.netid == netid).map(|(&s, _)| s).collect();
         for slot in slots {
-            if let Some(r) = self.remotes.remove(&slot) {
-                self.forget(slot, r);
+            if let Some(mut r) = self.remotes.remove(&slot) {
+                r.puppet.leave();
+                if reused != Some(slot) {
+                    self.net.release(slot, netid);
+                }
+                tracing::info!(target: "macca_bridge", "marionnettes : {netid:?} part (case {slot})");
             }
         }
     }
 
-    fn forget(&self, slot: u16, mut r: Remote) {
-        r.puppet.leave();
-        self.net.release(slot, r.netid);
-        tracing::info!(target: "macca_bridge", "marionnettes : {:?} part (case {slot})", r.netid);
+    fn tell_held(&mut self, held: macca_sync::Held, epoch: u32, time_ms: u32) {
+        if self.held_sent.is_some_and(|old| old.as_slice().len() == held.as_slice().len()
+            && old.as_slice().iter().zip(held.as_slice()).all(|(a, b)| super::held::same_grip(a, b))) {
+            return;
+        }
+        if self.net.send_message(&EntityMessage::HeldAt { ped: NetId::NONE, held, epoch, time_ms }) {
+            tracing::info!(target: "macca_bridge", "marionnettes : je tiens {:x?}", held.as_slice());
+            self.held_sent = Some(held);
+        }
+    }
+
+    /// À 300 km/h, une pose de passager vieille de 480 ms est déjà à 40 m.
+    /// Si aucune pose de joueur n'est proche, vérifier la voiture où le jeu
+    /// nous place maintenant. La dernière place envoyée peut dater d'avant la sortie.
+    fn body_near_player(&self, here: [f32; 3], inside: Option<Ref>) -> bool {
+        if self.players.is_empty() {
+            return false;
+        }
+        if self.remotes.values().any(|r| r.poses.back().is_some_and(|p| driver::flat_distance(p.position, here) < BODY_NEAR_M)
+            && self.players.contains(&r.netid))
+        {
+            return true;
+        }
+        let Some(local) = inside.filter(|_| !self.seats.is_empty()) else { return false };
+        let Some(vehicle) = self.netid_of_vehicle(local).filter(|id| !id.is_none()) else { return false };
+        self.remotes.values().any(|r| self.seats.get(&r.netid).is_some_and(|&(id, seat)| id == vehicle && (-1..=15).contains(&seat))
+            && self.players.contains(&r.netid))
     }
 
     /// Une de mes armes, en main (`bone` 0) ou rangée sur cet os, si elle a changé.
@@ -1130,7 +1380,7 @@ impl State {
     }
 
     /// Ma pose dans ma case locale, à chaque image ; mon modèle au serveur, à l'arrivée puis s'il change.
-    fn publish(&mut self, now: SceneTime, local_ms: u64) {
+    fn publish(&mut self, now: SceneTime, local_ms: u64, pose: Option<Pose>) {
         let Some((netid, epoch)) = self.me else { return };
         if self.model_sent.is_none() || local_ms.saturating_sub(self.model_read_ms) >= MODEL_CHECK_MS {
             self.model_read_ms = local_ms;
@@ -1177,7 +1427,7 @@ impl State {
         }
         drop(cost);
         let cost = super::cost::section("· pose du joueur");
-        let Some(mut p) = recorder::player_pose(0) else { return };
+        let Some(mut p) = pose else { return };
         let me = game::player_ped();
         let shot = me.and_then(super::body::ped_of).and_then(super::body::last_shot);
         if me.is_some_and(game::shooting) || super::body::fired(self.last_shot, shot) {
@@ -1187,16 +1437,16 @@ impl State {
         drop(cost);
         let cost = super::cost::section("· objets tenus");
         // Ce que je tiens ou porte, quand ça change.
-        if local_ms >= self.held_ms + HELD_EVERY_MS {
+        let phone_act = me.and_then(|m| self.phone.tell(m, local_ms));
+        if self.phone.check_items(self.held_ms, local_ms) {
             self.held_ms = local_ms;
             let carried = me.and_then(super::held::read);
             skeleton::set_armed(1, carried.iter().flatten().any(|(i, _)| i.bone == skeleton::CARRY_KEY));
             carried.iter().flatten().for_each(|(item, build)| self.tell_build(item.bone, *build));
-            if let Some(held) = carried.map(|all| macca_sync::Held::from_slice(&all.iter().map(|(i, _)| *i).collect::<Vec<_>>())).filter(|h| *h != self.held_sent)
-                && self.net.send_message(&EntityMessage::Held { ped: NetId::NONE, held })
-            {
-                tracing::info!(target: "macca_bridge", "marionnettes : je tiens {:x?}", held.as_slice());
-                self.held_sent = held;
+            if let Some(all) = carried {
+                let held = super::held::pack(&all);
+                self.phone.saw_item(held.as_slice().iter().any(super::held::phone_item));
+                self.tell_held(held, epoch, now.ms() as u32);
             }
         }
         drop(cost);
@@ -1261,7 +1511,8 @@ impl State {
         drop(cost);
         let cost = super::cost::section("· corps");
         // Debout sur un véhicule connu des autres : la place de mon corps part vue de lui.
-        let on_foot = me.filter(|&m| game::vehicle_of(m).is_none());
+        let inside = me.and_then(game::vehicle_of);
+        let on_foot = me.filter(|_| inside.is_none());
         let had = Some(self.aboard).filter(|id| !id.is_none()).and_then(|id| Some((id, self.vehicle_of(id)?)));
         let touched = on_foot.filter(|&m| game::on_a_vehicle(m)).and_then(|m| {
             let here = |v: &Ref| game::on_this_vehicle(m, *v);
@@ -1284,9 +1535,8 @@ impl State {
         }
         skeleton::stand_on(under.and_then(|(_, v)| super::controls::object(v)));
         // La pose de mon corps part d'elle-même à chaque dessin, tant qu'un autre joueur est assez près pour la voir.
-        let near = self.remotes.values().filter_map(|r| r.poses.back()).any(|o| driver::flat_distance(o.position, p.position) < BODY_NEAR_M);
         if let Some(m) = me {
-            skeleton::publish(m, netid, near, || self.net.body_sender());
+            skeleton::publish(m, netid, self.body_near_player(p.position, inside), || self.net.body_sender());
         }
         drop(cost);
         let cost = super::cost::section("· recharge, animation");
@@ -1295,15 +1545,19 @@ impl State {
             tracing::info!(target: "macca_bridge", "marionnettes : je recharge, dit au serveur");
         }
         self.reloading = reloading;
-        if let Some(clip) = me.and_then(|m| self.clip.tell(m, local_ms)) {
-            self.net.send_message(&EntityMessage::Clip { ped: NetId::NONE, clip });
-            tracing::debug!(target: "macca_bridge", "marionnettes : mon animation {clip:x?}");
+        if let Some(m) = me {
+            self.clip.tell(m, local_ms, |clips| {
+                self.net.send_message(&EntityMessage::Clips { ped: NetId::NONE, time_ms: now.ms() as u32, clips })
+            });
         }
         drop(cost);
         let _c = super::cost::section("· téléphone, lancers");
-        if let Some(act) = me.and_then(|m| self.phone.tell(m, local_ms)) {
-            self.net.send_act(act);
-            tracing::info!(target: "macca_bridge", "marionnettes : mon téléphone {:?}, dit au serveur", macca_sync::acts::phone_mode(act).flatten());
+        if let Some(act) = phone_act {
+            if self.net.send_message(&EntityMessage::PhoneAt { ped: NetId::NONE, act, epoch, time_ms: now.ms() as u32 }) {
+                tracing::info!(target: "macca_bridge", "marionnettes : mon téléphone {:?}, dit au serveur", macca_sync::acts::phone_mode(act).flatten());
+            } else {
+                self.phone.retry();
+            }
         }
         if let Some(m) = me {
             if let Some(f) = self.throw.tell(m, game::shooting(m), local_ms) {
@@ -1386,8 +1640,7 @@ impl State {
 
     /// Un véhicule, dans mon jeu : le mien, la copie d'un autre, ou celui de ma population.
     fn vehicle_of(&self, id: NetId) -> Option<Ref> {
-        let copy = || self.vehicles.values().find(|v| v.netid == id).and_then(RemoteVehicle::entity);
-        self.mine.get(&id).copied().or_else(copy).or_else(|| self.population.entity_of(id))
+        local_vehicle(id, &self.mine, &self.vehicles, |id| self.population.entity_of(id))
     }
 
     fn netid_of_vehicle(&self, v: Ref) -> Option<NetId> {
@@ -1420,9 +1673,13 @@ impl State {
 
     /// Les coups reçus : à moi, ou à un passant de ma population (le serveur n'envoie que ceux-là), dès que sa cible et
     /// son tireur ont leurs parties.
-    fn apply_hits(&mut self) {
+    fn apply_hits(&mut self) -> bool {
         let now_ms = self.start.elapsed().as_millis() as u64;
+        let mut changed = false;
         for h in std::mem::take(&mut self.hits) {
+            if !self.accepts_hit(&h) {
+                continue;
+            }
             let mine = self.me.is_some_and(|(id, _)| id == h.ped);
             // Parti entre-temps : plus rien à faire.
             let Some(target) = (if mine { game::player_ped() } else { self.population.entity_of(h.ped) }) else { continue };
@@ -1451,9 +1708,11 @@ impl State {
             let source = shooter.filter(|&s| super::body::takes_damage_of(s)).unwrap_or([0; 2]);
             let parts = super::body::ped_of(target).map(super::body::parts_report).unwrap_or_default();
             game::set_health(target, after, source);
+            changed |= mine;
             let who = if mine { "me touche".to_owned() } else { format!("touche mon passant {:?}", h.ped) };
             tracing::info!(target: "macca_bridge", "marionnettes : {:?} {who} ({:#x}) : {} points, santé {health} → {after}, parties {parts}", h.from, h.weapon, h.damage);
         }
+        changed
     }
 
     /// Ma place au serveur quand elle change (une création redemandée faute de réponse) ; la pose du véhicule que je
@@ -1462,33 +1721,22 @@ impl State {
         let Some(me) = game::player_ped() else { return };
         let inside = game::vehicle_of(me);
         let seat = inside.and_then(|_| game::seat(me)).map_or(-3, |s| s.clamp(-3, 15) as i8);
-        let mut create = None;
-        let key = match inside {
-            None => (NetId::NONE, -3),
-            Some(v) => {
-                if let Some((&id, _)) = self.mine.iter().find(|&(_, &local)| local == v) {
-                    (id, seat)
-                } else if let Some(other) = self.vehicles.values().find(|o| o.entity() == Some(v)) {
-                    (other.netid, seat)
-                } else if let Some(id) = self.population.netid_of(v) {
-                    // Un véhicule de ma population : il garde son NetId, sa pose part par elle.
-                    (id, seat)
-                } else if seat == -1 {
-                    create = game::model(v).zip(vehicle_pose(v));
-                    (NetId::NONE, -1)
-                } else {
-                    // Passager d'un véhicule du jeu que personne ne simule : à pied pour les autres.
-                    (NetId::NONE, -3)
-                }
+        let known = inside.and_then(|v| self.netid_of_vehicle(v));
+        if let Some(local) = inside.filter(|&v| seat == -1 && known.is_none() && !self.population.awaiting_vehicle(v, local_ms)) {
+            if self.drive_requests.request(local, local_ms, |token| {
+                let Some((model, pose)) = game::model(local).zip(vehicle_pose(local)) else { return false };
+                self.net.send_message(&EntityMessage::DriveNew { token, model, pose })
+            }) {
+                self.seat_sent = Some((NetId::NONE, -1));
             }
-        };
-        let waiting = key == (NetId::NONE, -1);
-        let due = self.seat_sent.is_none_or(|(k, at)| k != key || (waiting && local_ms >= at + DRIVE_RETRY_MS));
-        if due && (!waiting || create.is_some()) {
-            let (model, pose) = create.unwrap_or((0, VehiclePose::default()));
-            if self.net.send_drive(key.0, model, key.1, macca_sync::Pose::Vehicle(pose)) {
-                tracing::info!(target: "macca_bridge", "véhicules : ma place {:?}, {} (modèle {model:#x})", key.0, key.1);
-                self.seat_sent = Some((key, local_ms));
+        } else {
+            self.drive_requests.pending = None;
+            let key = known.map_or((NetId::NONE, -3), |id| (id, seat));
+            if self.seat_sent != Some(key)
+                && self.net.send_drive(key.0, 0, key.1, macca_sync::Pose::Vehicle(VehiclePose::default()))
+            {
+                tracing::info!(target: "macca_bridge", "véhicules : ma place {:?}, {}", key.0, key.1);
+                self.seat_sent = Some(key);
             }
         }
         let driving = self.my_vehicle.as_ref().is_some_and(|m| inside == Some(m.local) && seat == -1);
@@ -1555,20 +1803,92 @@ fn vehicle_pose(v: Ref) -> Option<VehiclePose> {
 }
 
 impl Remote {
-    /// Une pose de la case, si elle est neuve (séquence plus haute dans le même mandat).
-    /// Le retard que demanderont ses poses du corps : le temps de venir (une sur vingt mise à part) et l'intervalle entre deux.
-    fn lateness(&self) -> Option<u64> {
-        let mut all: Vec<u16> = self.transits.iter().copied().collect();
-        (all.len() >= 10).then(|| {
-            let rank = (all.len() - 1) * 19 / 20;
-            u64::from(*all.select_nth_unstable(rank).1) + BODY_EVERY_MS
-        })
+    /// Un véhicule absent ou en chargement ne signifie pas que l'occupant est sorti.
+    /// La place reste valable jusqu'au prochain Seat ou au retrait du personnage.
+    fn assign_seat(&mut self, seat: Option<(NetId, i8)>, now_ms: u64, resolve: impl FnOnce(NetId) -> Option<Ref>) -> bool {
+        if let Some((vehicle, place)) = seat {
+            let Some(v) = resolve(vehicle) else {
+                self.seen = None;
+                self.puppet.wait_for_vehicle(now_ms);
+                return false;
+            };
+            self.puppet.sit(Some((v, place)));
+        } else {
+            self.puppet.sit(None);
+        }
+        true
     }
 
+    /// Consommer chaque retour une seule fois, même si l'écran a sauté toute la période à terre.
+    fn advance(&mut self, shown: u64) -> Option<u32> {
+        let mut returned = None;
+        while self.poses.len() >= 2 && self.poses[1].time_ms <= shown {
+            let next = self.poses[1];
+            if self.poses[0].dead && !next.dead {
+                self.puppet.respawn(next.time_ms as u32);
+                returned = Some(next.time_ms as u32);
+                self.seen = None;
+                self.armed = 0;
+            } else if self.poses.len() == 2 || next.time_ms == shown {
+                break;
+            }
+            self.poses.pop_front();
+        }
+        returned
+    }
+
+    fn resolve_model(&mut self, model: u32) {
+        self.puppet.resolve_model(model);
+        self.unknown = None;
+    }
+
+    fn requested_delay(&self, person: bool) -> u64 {
+        Delay::requested(skeleton::lateness(&self.bodies).or_else(|| if person { self.lateness() } else { None }))
+    }
+
+    /// Seuls les joueurs ont besoin d'anticiper le retard de leur corps avant qu'il arrive.
+    fn record_transit(&mut self, ms: u64) {
+        if self.transits.len() == TRANSITS_MAX {
+            self.transits.pop_front();
+        }
+        self.transits.push_back(ms.min(1000) as u16);
+    }
+
+    /// Le retard que demanderont ses poses du corps : le temps de venir (une sur vingt mise à part) et l'intervalle entre deux.
+    fn lateness(&self) -> Option<u64> {
+        let len = self.transits.len();
+        if len < 10 {
+            return None;
+        }
+        // La sélection réordonne ses données. Garder la file intacte sans allouer à chaque image.
+        let mut samples = [0; TRANSITS_MAX];
+        let (a, b) = self.transits.as_slices();
+        samples[..a.len()].copy_from_slice(a);
+        samples[a.len()..len].copy_from_slice(b);
+        let rank = (len - 1) * 19 / 20;
+        Some(u64::from(*samples[..len].select_nth_unstable(rank).1) + BODY_EVERY_MS)
+    }
+
+    /// Une pose de la case, si elle est neuve (séquence plus haute dans le même mandat).
     fn take(&mut self, p: &PedPose, hz: u32) {
         let (epoch, sequence) = (p.header.epoch, p.header.sequence);
-        if self.last.is_some_and(|(e, s)| e == epoch && sequence <= s) {
-            return;
+        if let Some((last, before)) = self.last {
+            if epoch == last {
+                if sequence <= before {
+                    return;
+                }
+            } else {
+                if epoch == 0 || epoch.wrapping_sub(last) as i32 <= 0 {
+                    return;
+                }
+                // Le nouveau mandat peut précéder son Create sur la voie rapide.
+                // Ne pas tracer un trajet entre les deux scènes.
+                self.puppet.act(macca_sync::acts::phone(None));
+                self.poses.clear();
+                self.transits.clear();
+                self.seen = None;
+                self.delay = Delay::default();
+            }
         }
         self.last = Some((epoch, sequence));
         let pose = to_driver(p, hz);
@@ -1576,8 +1896,11 @@ impl Remote {
             self.poses.push_back(pose);
             return;
         };
-        if pose.time_ms <= back.time_ms {
+        if pose.time_ms < back.time_ms || (pose.time_ms == back.time_ms && pose.dead == back.dead) {
             return;
+        }
+        if back.dead && !pose.dead {
+            skeleton::respawn(&self.bodies, pose.time_ms);
         }
         let still = back.gait == driver::Gait::Still && back.velocity.iter().all(|v| v.abs() < 0.1);
         let edge = pose.time_ms.saturating_sub(STILL_EDGE_MS);
@@ -1610,12 +1933,344 @@ fn to_driver(p: &PedPose, hz: u32) -> Pose {
 mod tests {
     use super::*;
 
+    #[test]
+    fn changing_car_without_waiting_for_the_server_invalidates_the_first_reply() {
+        let mut requests = DriveRequests::default();
+        let (a, b) = ([2, 3], [2, 4]);
+        let id = NetId { index: 13, generation: 2 };
+        assert!(requests.request(a, 0, |n| n == 1));
+        assert!(!requests.request(a, DRIVE_RETRY_MS - 1, |_| unreachable!()));
+        assert!(requests.request(a, DRIVE_RETRY_MS, |n| n == 1));
+        assert!(!requests.accepts(Some(1), b, None, id));
+        assert!(requests.request(b, DRIVE_RETRY_MS + 1, |n| n == 2));
+        assert!(!requests.accepts(Some(1), b, None, id));
+        assert!(!requests.accepts(None, b, None, id));
+        assert!(requests.accepts(Some(2), b, None, id));
+        requests.pending = None;
+        assert!(!requests.accepts(Some(2), b, None, id));
+        assert!(requests.accepts(None, b, Some(id), id));
+        assert!(!requests.accepts(None, b, Some(NetId { generation: 3, ..id }), id));
+    }
+
+    #[test]
+    fn a_full_pipe_cannot_leave_the_old_car_eligible() {
+        let mut requests = DriveRequests { token: u32::MAX - 1, pending: None };
+        let id = NetId { index: 15, generation: 4 };
+        assert!(requests.request([1, 1], 0, |n| n == u32::MAX));
+        assert!(!requests.request([1, 2], 1, |n| { assert_eq!(n, 1); false }));
+        assert!(!requests.accepts(Some(u32::MAX), [1, 1], None, id));
+        assert!(!requests.accepts(Some(1), [1, 2], None, id));
+        assert!(requests.request([1, 1], 2, |n| n == 2));
+        assert!(!requests.accepts(Some(u32::MAX), [1, 1], None, id));
+    }
+
+    /// Sans liaison ni jeu, relever les cases rendues et les objets annoncés.
+    #[derive(Clone, Default)]
+    struct Quiet {
+        returned: Arc<Mutex<Vec<(u16, NetId)>>>,
+        held: Arc<Mutex<Vec<macca_sync::Held>>>,
+    }
+    impl Network for Quiet {
+        fn remote(&self, _: u16, _: NetId, _: &mut Vec<PedPose>) { unreachable!() }
+        fn write_local(&self, _: &PedPose) { unreachable!() }
+        fn release(&self, slot: u16, id: NetId) { self.returned.lock().unwrap().push((slot, id)); }
+        fn scene_time(&self) -> Option<SceneTime> { unreachable!() }
+        fn send_ped_model(&self, _: u64) -> bool { unreachable!() }
+        fn remote_vehicles(&self, _: u16, _: NetId, _: &mut Vec<VehiclePose>) { unreachable!() }
+        fn write_local_vehicle(&self, _: &VehiclePose) { unreachable!() }
+        fn clear_local_vehicle(&self) { unreachable!() }
+        fn send_drive(&self, _: NetId, _: u64, _: i8, _: macca_sync::Pose) -> bool { unreachable!() }
+        fn send_look(&self, _: u32, _: u32) -> bool { unreachable!() }
+        fn send_clothes(&self, _: &[(u32, u32)]) -> bool { unreachable!() }
+        fn send_hit(&self, _: NetId, _: u16, _: u32) -> bool { unreachable!() }
+        fn send_act(&self, _: u8) -> bool { unreachable!() }
+        fn send_message(&self, message: &EntityMessage) -> bool {
+            let EntityMessage::HeldAt { ped: NetId::NONE, held, epoch: 3, time_ms: 1000 | 1300 } = message else { unreachable!() };
+            self.held.lock().unwrap().push(*held);
+            true
+        }
+        fn body_sender(&self) -> skeleton::Post { unreachable!() }
+        fn write_population(&self, _: usize, _: Option<&macca_sync::Pose>) { unreachable!() }
+    }
+
+    #[test]
+    fn losing_sight_of_a_player_forgets_the_vehicle_under_their_feet() {
+        let ped = NetId { index: 3, generation: 1 };
+        let vehicle = NetId { index: 7, generation: 3 };
+        let mut s = session(Box::new(Quiet::default()));
+        s.apply(EntityMessage::Aboard { ped, vehicle });
+        s.apply(EntityMessage::Remove { netid: vehicle });
+        assert_eq!(s.aboards.get(&ped), Some(&vehicle));
+        s.apply(EntityMessage::Remove { netid: ped });
+        assert!(!s.aboards.contains_key(&ped));
+    }
+
+    #[test]
+    fn returning_during_a_cut_rejects_both_a_queued_point_and_late_replays() {
+        let me = NetId { index: 1, generation: 2 };
+        let from = NetId { index: 2, generation: 1 };
+        let npc = NetId { index: 3, generation: 1 };
+        let mut s = session(Box::new(Quiet::default()));
+        s.me = Some((me, 3));
+        let point = |target_epoch, target_ms| EntityMessage::HitAt {
+            ped: me, from, damage: 3, weapon: 0,
+            stamp: macca_sync::HitStamp { epoch: 2, time_ms: 100, target_epoch, target_ms },
+        };
+        s.apply(point(3, u32::MAX - 100));
+        let delayed = s.hits.pop().unwrap();
+        s.apply(point(3, u32::MAX - 90));
+        s.apply(EntityMessage::Hit { ped: npc, from, damage: 2, weapon: 0 });
+        s.apply(EntityMessage::Strike { ped: from, target: me, key: 8 });
+        s.observe_life(true, 0);
+        s.apply(point(3, u32::MAX - 20));
+        s.apply(EntityMessage::Strike { ped: from, target: me, key: 9 });
+        assert!(s.strikes.is_empty());
+        assert_eq!(s.hits.len(), 1);
+        assert_eq!(s.hits[0].ped, npc);
+        s.observe_life(false, u32::MAX - 10);
+        assert!(!s.accepts_hit(&delayed));
+        s.apply(EntityMessage::Welcome { netid: me, epoch: 3 });
+        s.apply(point(3, u32::MAX - 40));
+        s.apply(point(3, u32::MAX - 10));
+        s.apply(point(2, 5));
+        assert_eq!(s.hits.len(), 1);
+        s.apply(point(3, 5));
+        assert_eq!(s.hits.len(), 2);
+        assert_eq!(s.hits.last().unwrap().ped, me);
+    }
+
+    #[test]
+    fn interaction_uses_the_copy_and_never_claims_a_predicted_time() {
+        let mut r = remote();
+        assert!(r.interaction(5, 1100, 1000, 3, 0).is_none());
+        r.take(&ped(1, 60, 1.0), 60);
+        r.take(&ped(2, 66, 1.1), 60);
+        for (shown, expected) in [(1050, 1050), (1180, 1100)] {
+            let Some(EntityMessage::HitAt { stamp, .. }) = r.interaction(5, 1200, shown, 3, 0) else { panic!() };
+            assert_eq!(stamp, macca_sync::HitStamp { epoch: 5, time_ms: 1200, target_epoch: 1, target_ms: expected });
+        }
+        let gone = PedPose { gait: macca_sync::Gait::Dead, ..ped(3, 72, 1.1) };
+        r.take(&gone, 60);
+        assert!(r.interaction(5, 1250, 1170, 3, 0).is_none());
+        r.take(&ped(4, 78, 1.1), 60);
+        r.advance(1250);
+        assert!(r.interaction(5, 1350, 1250, 3, 0).is_none());
+        r.advance(1320);
+        assert!(r.interaction(5, 1420, 1320, 3, 0).is_some());
+    }
+
+    #[test]
+    fn pending_interactions_belong_to_the_instance_that_received_them() {
+        let me = NetId { index: 1, generation: 2 };
+        let other = NetId { index: 2, generation: 1 };
+        let mut s = session(Box::new(Quiet::default()));
+        s.me = Some((me, 3));
+        let receive = |s: &mut State| {
+            s.apply(EntityMessage::Hit { ped: me, from: other, damage: 3, weapon: 0 });
+            s.apply(EntityMessage::Strike { ped: other, target: me, key: 19 });
+        };
+        let change = |epoch| EntityMessage::Ownership { netid: me, epoch, owner: 7, effective_tick: 135 };
+        receive(&mut s);
+        s.apply(change(3));
+        assert_eq!((s.hits.len(), s.strikes.len()), (1, 1));
+        s.apply(change(4));
+        assert!(s.hits.is_empty() && s.strikes.is_empty());
+        receive(&mut s);
+        s.apply(EntityMessage::Welcome { netid: me, epoch: 4 });
+        assert_eq!((s.hits.len(), s.strikes.len()), (1, 1));
+        s.apply(EntityMessage::Welcome { netid: NetId { generation: 3, ..me }, epoch: 1 });
+        assert!(s.hits.is_empty() && s.strikes.is_empty());
+    }
+
+    #[test]
+    fn instance_move_renews_each_local_sender_once() {
+        let me = NetId { index: 1, generation: 2 };
+        let car = NetId { index: 2, generation: 1 };
+        let mut s = session(Box::new(Quiet::default()));
+        s.me = Some((me, 3));
+        s.sequence = 70;
+        s.my_vehicle = Some(MyVehicle { netid: car, epoch: 5, sequence: 82, local: [1, 2], signals: (44, 10) });
+        let mut copy = RemoteVehicle::new(car, 0, None);
+        copy.keep(5);
+        s.vehicles.insert(7, copy);
+        let change = |netid, epoch| EntityMessage::Ownership { netid, epoch, owner: 7, effective_tick: 135 };
+        s.apply(change(NetId { generation: 1, ..me }, 4));
+        assert_eq!((s.me, s.sequence), (Some((me, 3)), 70));
+        s.apply(change(me, 4));
+        assert_eq!((s.me, s.sequence), (Some((me, 4)), 0));
+        assert_eq!(s.my_vehicle.as_ref().unwrap().sequence, 82);
+        s.sequence = 1;
+        s.apply(change(me, 4));
+        s.apply(change(me, 3));
+        s.apply(change(car, 6));
+        assert_eq!((s.me, s.sequence), (Some((me, 4)), 1));
+        let v = s.my_vehicle.as_mut().unwrap();
+        assert_eq!((v.epoch, v.sequence, v.signals), (6, 0, (44, 10)));
+        v.sequence = 12;
+        s.apply(change(car, 6));
+        s.apply(change(car, 0));
+        assert_eq!(s.my_vehicle.unwrap().sequence, 12);
+        // À la sortie du conducteur, une ancienne pose de la case ne reprend pas le volant.
+        let copy = s.vehicles.get_mut(&7).unwrap();
+        let mut packet = VehiclePose { header: Header { netid: car, epoch: 6, sequence: 12, ..Default::default() }, ..Default::default() };
+        copy.take(&packet, 2300, 2400);
+        assert!(copy.shown(2300).is_none());
+        (packet.header.epoch, packet.header.sequence) = (7, 0);
+        copy.take(&packet, 2375, 2420);
+        assert_eq!(copy.shown(2375).unwrap().time_ms, 2375);
+    }
+
     fn ped(sequence: u32, tick: u32, x: f32) -> PedPose {
         PedPose {
             header: Header { netid: NetId { index: 1, generation: 1 }, epoch: 1, sequence, tick, offset_us: 0 },
             position: [x, 0.0, 0.0],
             ..PedPose::default()
         }
+    }
+
+    fn remote_ped(epoch: u32) -> EntityMessage {
+        let mut p = ped(0, 120, 4.0);
+        p.header.epoch = epoch;
+        EntityMessage::Create {
+            netid: p.header.netid, epoch, kind: KIND_PED, model: 0,
+            owner: 4, instance: epoch, slot: 7, pose: macca_sync::Pose::Ped(p),
+        }
+    }
+
+    fn gestures(s: &mut State, ped: NetId) {
+        let clip = macca_sync::Clip { dict: 3, clip: 4, rate: 1.0, ..macca_sync::Clip::NONE };
+        s.apply(EntityMessage::Act { ped, act: macca_sync::acts::phone(Some(9)) });
+        s.apply(EntityMessage::Clips { ped, clips: macca_sync::ClipPair::single(clip), time_ms: 2100 });
+    }
+
+    #[test]
+    fn dated_phone_requires_a_known_character_and_tracks_its_mandate() {
+        let mut s = session(Box::new(Quiet::default()));
+        let id = ped(0, 0, 0.0).header.netid;
+        let phone = |epoch| EntityMessage::PhoneAt {
+            ped: id, epoch, time_ms: 2040, act: macca_sync::acts::phone(Some(9)),
+        };
+        s.apply(phone(1));
+        assert!(s.held.is_empty());
+        s.apply(remote_ped(2));
+        s.apply(phone(1));
+        assert!(s.held.is_empty());
+        s.apply(phone(2));
+        let carry = s.held.get_mut(&id).unwrap();
+        let r = s.remotes.get_mut(&7).unwrap();
+        let first = r.first.take().unwrap();
+        r.take(&first, 60);
+        carry.present(&mut r.puppet, Some(2), 2039, None);
+        assert!(!r.puppet.pending_actions().0);
+        carry.present(&mut r.puppet, Some(2), 2040, None);
+        assert!(r.puppet.pending_actions().0);
+        let mut renewed = ped(1, 130, 0.0);
+        renewed.header.epoch = 3;
+        r.take(&renewed, 60);
+        assert!(!r.puppet.pending_actions().0);
+        s.apply(EntityMessage::Remove { netid: id });
+        assert!(s.held.is_empty());
+    }
+
+    #[test]
+    fn resolving_the_model_preserves_the_phone_and_the_scheduled_clip() {
+        let mut s = session(Box::new(Quiet::default()));
+        s.apply(remote_ped(1));
+        s.remotes.get_mut(&7).unwrap().unknown = Some((600, 500, 4));
+        gestures(&mut s, ped(0, 0, 0.0).header.netid);
+        let r = s.remotes.get_mut(&7).unwrap();
+        r.resolve_model(123);
+        assert!(r.unknown.is_none());
+        assert_eq!(r.puppet.pending_actions(), (true, true));
+    }
+
+    #[test]
+    fn a_create_cannot_seed_the_new_character_with_an_old_pose() {
+        let mut s = session(Box::new(Quiet::default()));
+        for (epoch, generation) in [(1, 1), (2, 2)] {
+            let mut create = remote_ped(2);
+            let EntityMessage::Create { pose: macca_sync::Pose::Ped(ref mut p), .. } = create else { unreachable!() };
+            (p.header.epoch, p.header.netid.generation) = (epoch, generation);
+            s.apply(create);
+            assert!(s.remotes[&7].first.is_none());
+        }
+    }
+
+    #[test]
+    fn a_repeated_create_replaces_the_visual_state_without_returning_the_live_slot() {
+        let net = Quiet::default();
+        let mut s = session(Box::new(net.clone()));
+        let id = ped(0, 0, 0.0).header.netid;
+        let vehicle = NetId { index: 7, generation: 1 };
+        let held = macca_sync::Held::from_slice(&[macca_sync::HeldItem { model: 5, ..Default::default() }]);
+        s.apply(remote_ped(1));
+        let film = s.remotes[&7].bodies.clone();
+        gestures(&mut s, id);
+        s.apply(EntityMessage::Player { ped: id, player: 4 });
+        s.apply(EntityMessage::Seat { ped: id, vehicle, seat: 0 });
+        s.apply(EntityMessage::Aboard { ped: id, vehicle });
+        s.apply(EntityMessage::Held { ped: id, held });
+        s.apply(EntityMessage::Clothes { ped: id, pieces: macca_sync::Pieces::from_slice(&[(3, 4)]) });
+        assert_eq!(s.remotes[&7].puppet.pending_actions(), (true, true));
+        s.apply(remote_ped(2));
+        let r = &s.remotes[&7];
+        assert_eq!(r.puppet.pending_actions(), (false, false));
+        assert!(!Arc::ptr_eq(&film, &r.bodies));
+        assert_eq!(r.first.unwrap().header.epoch, 2);
+        assert!(s.players.is_empty() && s.seats.is_empty() && s.aboards.is_empty());
+        assert!(s.held.is_empty() && s.clothes.is_empty());
+        assert!(net.returned.lock().unwrap().is_empty());
+        s.apply(EntityMessage::Held { ped: id, held });
+        s.apply(EntityMessage::Remove { netid: id });
+        s.apply(EntityMessage::Remove { netid: id });
+        assert!(s.held.is_empty() && s.remotes.is_empty());
+        assert_eq!(*net.returned.lock().unwrap(), [(7, id)]);
+    }
+
+    #[test]
+    fn empty_hands_on_resume_replace_the_object_seen_before_disconnect() {
+        let net = Quiet::default();
+        let mut s = session(Box::new(net.clone()));
+        let id = ped(0, 0, 0.0).header.netid;
+        s.me = Some((id, 3));
+        let held = macca_sync::Held::from_slice(&[macca_sync::HeldItem { model: 5, ..Default::default() }]);
+        s.tell_held(held, 3, 1000);
+        s.apply(EntityMessage::Welcome { netid: id, epoch: 3 });
+        s.tell_held(Default::default(), 3, 1300);
+        s.tell_held(Default::default(), 3, 1400);
+        assert_eq!(*net.held.lock().unwrap(), [held, Default::default()]);
+    }
+
+    #[test]
+    fn lending_the_same_ped_again_must_not_reuse_its_old_network_identity() {
+        let e = [10, 20];
+        let id = NetId { index: 3, generation: 1 };
+        let next = NetId { generation: 2, ..id };
+        let mut lent = vec![(e, id, 4000)];
+        choose_guests(&mut lent, &[(e, next)], 200, |_| false, |_, _, _| {});
+        assert!(lent.is_empty());
+        lent.push((e, id, 4000));
+        let mut assigned = Vec::new();
+        choose_guests(&mut lent, &[(e, next)], 300, |_| true, |i, guest, netid| {
+            if i == 0 {
+                assigned.push((guest, netid));
+            }
+        });
+        assert_eq!(assigned, [(None, NetId::NONE), (Some(e), next)]);
+    }
+
+    #[test]
+    fn the_old_scene_stops_lending_bodies_only_on_a_real_move() {
+        let mut s = session(Box::new(Quiet::default()));
+        let me = ped(0, 0, 0.0).header.netid;
+        s.me = Some((me, 2));
+        s.lent = (vec![([10, 20], NetId { index: 5, generation: 1 }, 3000)], 600);
+        let change = |epoch| EntityMessage::Ownership { netid: me, epoch, owner: 4, effective_tick: 90 };
+        s.apply(change(2));
+        assert_eq!(s.lent.0.len(), 1);
+        s.apply(change(3));
+        assert!(s.lent.0.is_empty());
+        assert_eq!(s.lent.1, 0);
     }
 
     #[test]
@@ -1629,9 +2284,189 @@ mod tests {
         assert_eq!(nearest(me, std::iter::empty()), None);
     }
 
+    pub(super) fn remote() -> Remote {
+        Remote { netid: NetId::NONE, puppet: Puppet::new(1), poses: VecDeque::new(), bodies: Default::default(), delay: Delay::default(), transits: VecDeque::new(), last: None, first: None, unknown: None, armed: 0, substitute: false, seen: None }
+    }
+
+    #[test]
+    fn occupant_repeated_create_retains_a_vehicle_taken_from_traffic() {
+        let net = Quiet::default();
+        let mut s = session(Box::new(net.clone()));
+        let id = NetId { index: 3, generation: 1 };
+        let local = [9, 17];
+        // Après Population::taken, la voiture n'est plus dans la population ni dans mine.
+        s.vehicles.insert(7, RemoteVehicle::adopt(id, 0x1_0000_0007, local));
+        let create = |netid| EntityMessage::Create {
+            netid, epoch: 2, kind: KIND_VEHICLE, model: 0x1_0000_0007, owner: 5, instance: 0,
+            slot: 7, pose: macca_sync::Pose::Vehicle(VehiclePose::default()),
+        };
+        s.apply(create(id));
+        assert_eq!(s.vehicle_of(id), Some(local));
+        assert_eq!(s.vehicles.len(), 1);
+        assert!(net.returned.lock().unwrap().is_empty());
+        s.apply(EntityMessage::Remove { netid: id });
+        assert!(s.vehicles.is_empty());
+        assert_eq!(*net.returned.lock().unwrap(), [(7, id)]);
+        let mut other = create(NetId { generation: 2, ..id });
+        if let EntityMessage::Create { model, .. } = &mut other { *model = 7; }
+        s.apply(other);
+        assert!(s.vehicles[&7].original().is_none());
+    }
+
+    #[test]
+    fn occupant_old_local_reference_cannot_mask_a_missing_vehicle_or_erase_a_replacement() {
+        let id = NetId { index: 7, generation: 2 };
+        let old = [1, 2];
+        let mut mine = HashMap::from([(id, old)]);
+        forget_missing_vehicle(&mut mine, id, old);
+        assert!(!mine.contains_key(&id));
+        let new = [2, 2];
+        mine.insert(id, new);
+        forget_missing_vehicle(&mut mine, id, old);
+        assert_eq!(mine.get(&id), Some(&new));
+    }
+
+    #[test]
+    fn occupant_body_keeps_a_player_in_the_same_car_near_during_a_pose_gap() {
+        let mut s = session(Box::new(Quiet::default()));
+        let passenger = ped(1, 60, 0.0);
+        let id = passenger.header.netid;
+        let vehicle = NetId { index: 7, generation: 4 };
+        let local = [12, 4];
+        s.mine.insert(vehicle, local);
+        s.apply(remote_ped(1));
+        s.remotes.get_mut(&7).unwrap().take(&passenger, 60);
+        s.apply(EntityMessage::Player { ped: id, player: 4 });
+        assert!(s.body_near_player([BODY_NEAR_M - 0.1, 0.0, 0.0], None));
+        assert!(!s.body_near_player([BODY_NEAR_M, 0.0, 0.0], Some(local)));
+        for seat in [-1, 0, 2] {
+            s.apply(EntityMessage::Seat { ped: id, vehicle, seat });
+            for silence in [0.5, 3.0] {
+                let here = [300.0 / 3.6 * silence, 0.0, 0.0];
+                assert!(s.body_near_player(here, Some(local)));
+                s.seat_sent = Some((vehicle, 1));
+                assert!(!s.body_near_player(here, None), "le joueur local vient de descendre");
+                assert!(!s.body_near_player(here, Some([12, 5])), "autre référence locale");
+            }
+            s.apply(EntityMessage::Seat { ped: id, vehicle: NetId::NONE, seat: -3 });
+            assert!(!s.body_near_player([250.0, 0.0, 0.0], Some(local)));
+        }
+    }
+
+    #[test]
+    fn occupant_body_ignores_traffic_and_unresolved_or_reused_cars() {
+        let mut s = session(Box::new(Quiet::default()));
+        let p = ped(1, 60, 0.0);
+        let id = p.header.netid;
+        let vehicle = NetId { index: 7, generation: 4 };
+        let local = [12, 4];
+        s.apply(remote_ped(1));
+        s.remotes.get_mut(&7).unwrap().take(&p, 60);
+        s.apply(EntityMessage::Seat { ped: id, vehicle, seat: 0 });
+        s.mine.insert(vehicle, local);
+        let far = [250.0, 0.0, 0.0];
+        assert!(!s.body_near_player([0.0; 3], None), "passant seul");
+        assert!(!s.body_near_player(far, Some(local)), "passant dans la voiture");
+        s.apply(EntityMessage::Player { ped: NetId { generation: 2, ..id }, player: 4 });
+        assert!(!s.body_near_player([0.0; 3], Some(local)), "ancienne génération du personnage");
+        assert!(!s.body_near_player(far, Some(local)));
+        s.apply(EntityMessage::Player { ped: id, player: 4 });
+        s.mine.remove(&vehicle);
+        assert!(!s.body_near_player(far, Some(local)), "voiture sans identifiant");
+        s.mine.insert(NetId::NONE, local);
+        assert!(!s.body_near_player(far, Some(local)), "identifiant en attente");
+        s.mine.remove(&NetId::NONE);
+        let next = NetId { generation: 5, ..vehicle };
+        s.vehicles.insert(8, RemoteVehicle::adopt(next, 0x1_0000_0007, local));
+        assert!(!s.body_near_player(far, Some(local)), "numéro de voiture réutilisé");
+        s.apply(EntityMessage::Seat { ped: id, vehicle: next, seat: -1 });
+        assert!(s.body_near_player(far, Some(local)));
+        s.apply(EntityMessage::Remove { netid: id });
+        assert!(!s.body_near_player(far, Some(local)));
+    }
+
+    #[test]
+    fn occupant_hidden_vehicle_keeps_the_assignment_until_a_real_exit() {
+        let mut s = session(Box::new(Quiet::default()));
+        let ped = NetId { index: 5, generation: 2 };
+        let vehicle = NetId { index: 7, generation: 4 };
+        for seat in [-1, 0, 2] {
+            let mut r = remote();
+            r.netid = ped;
+            s.apply(EntityMessage::Seat { ped, vehicle, seat });
+            s.apply(EntityMessage::Remove { netid: vehicle });
+            let assignment = s.seats.get(&ped).copied();
+            assert_eq!(assignment, Some((vehicle, seat)));
+            let replacement = NetId { generation: 5, ..vehicle };
+            let mine = HashMap::from([(replacement, [22, 7])]);
+            let vehicles = HashMap::new();
+            assert!(!r.assign_seat(assignment, 100, |id| local_vehicle(id, &mine, &vehicles, |_| None)));
+            assert!(!r.puppet.waiting(), "aucune création à pied devant une voiture absente");
+            let shared = |id| (id == vehicle).then_some([23, 8]);
+            assert!(r.assign_seat(assignment, 300, |id| local_vehicle(id, &mine, &vehicles, shared)));
+            assert!(r.puppet.waiting(), "le véhicule de population est disponible");
+            assert!(!r.assign_seat(assignment, 500, |_| None));
+            s.apply(EntityMessage::Seat { ped, vehicle: NetId::NONE, seat: -3 });
+            assert!(r.assign_seat(s.seats.get(&ped).copied(), 600, |_| unreachable!()));
+            assert!(r.puppet.waiting(), "la sortie est arrivée avant le retour du véhicule");
+        }
+    }
+
+    #[test]
+    fn a_skipped_dead_frame_still_changes_life_and_keeps_the_new_action() {
+        let mut r = remote();
+        let mut gone = ped(2, 66, 0.0);
+        gone.gait = macca_sync::Gait::Dead;
+        for pose in [ped(1, 60, 0.0), gone, ped(3, 72, 21.0), ped(4, 75, 21.2)] {
+            r.take(&pose, 60);
+        }
+        let layer = macca_sync::ClipPair::single(macca_sync::Clip { dict: 11, clip: 12, rate: 1.0, ..macca_sync::Clip::NONE });
+        r.puppet.schedule_clips(1090, layer);
+        r.puppet.schedule_clips(1200, layer);
+        r.advance(1200);
+        assert_eq!(r.poses.front().unwrap().time_ms, 1200);
+        assert!(r.puppet.pending_actions().1);
+        r.puppet.present_clips(1200, 40);
+        r.advance(1201);
+        r.puppet.schedule_clips(1199, layer);
+        assert!(!r.puppet.pending_actions().1);
+        r.puppet.schedule_clips(1201, layer);
+        assert!(r.puppet.pending_actions().1);
+    }
+
+    #[test]
+    fn transit_estimate_keeps_the_latest_samples_in_order() {
+        let mut r = remote();
+        let mut history = Vec::new();
+        for i in 0..3 * TRANSITS_MAX {
+            let transit = (i * 137 % 1109) as u64;
+            r.record_transit(transit);
+            history.push(transit.min(1000) as u16);
+            let recent = &history[history.len().saturating_sub(TRANSITS_MAX)..];
+            let mut ordered = recent.to_vec();
+            ordered.sort_unstable();
+            let expected = (recent.len() >= 10).then(|| u64::from(ordered[(recent.len() - 1) * 19 / 20]) + BODY_EVERY_MS);
+            assert_eq!(r.lateness(), expected);
+            assert_eq!(r.transits, recent);
+        }
+    }
+
+    #[test]
+    fn old_samples_in_the_same_slot_cannot_reopen_a_previous_epoch() {
+        let mut r = remote();
+        r.take(&ped(9, 60, 0.0), 60);
+        let mut next = ped(1, 63, 1.0);
+        next.header.epoch = 2;
+        r.take(&next, 60);
+        r.take(&ped(10, 65, 20.0), 60);
+        assert_eq!(r.last, Some((2, 1)));
+        assert_eq!(r.poses.back().unwrap().position[0], 1.0);
+        assert_eq!(r.poses.len(), 1, "pas d'interpolation depuis l'instance précédente");
+    }
+
     #[test]
     fn a_still_player_starts_on_time_after_a_gap() {
-        let mut r = Remote { netid: NetId::NONE, puppet: Puppet::new(1), poses: VecDeque::new(), bodies: Default::default(), delay: Delay::default(), transits: VecDeque::new(), last: None, first: None, unknown: None, armed: 0, substitute: false, seen: None };
+        let mut r = remote();
         let at = |sequence: u32, tick: u32, x: f32, gait: macca_sync::Gait, vx: i16| PedPose {
             header: Header { netid: NetId::NONE, epoch: 1, sequence, tick, offset_us: 0 },
             flags: 0,
@@ -1657,6 +2492,19 @@ mod tests {
     fn scene_time_in_ms() {
         assert_eq!(scene_ms(60, 0, 60), 1000);
         assert_eq!(scene_ms(61, 8_000, 60), 1024);
+    }
+
+    #[test]
+    fn scene_time_matches_the_server_grid_between_ticks() {
+        for hz in [30, 60, 90, 120] {
+            let grid = macca_resources::time::Grid::new(hz, 0, 0).unwrap();
+            for ms in 0..=1000 {
+                let us = ms * 1000;
+                let tick = grid.rank(us);
+                let offset_us = (us - grid.date(tick)) as u16;
+                assert_eq!(scene_ms(tick as u32, offset_us, hz), ms, "{hz} Hz, décalage {offset_us} µs");
+            }
+        }
     }
 
     #[test]

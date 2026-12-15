@@ -3,6 +3,8 @@
 
 #![allow(dead_code)]
 
+pub mod program;
+
 use std::collections::VecDeque;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -20,7 +22,7 @@ use macca_network::{ServerEndpoint, PublicKey, ServerContent, Identity, Settings
 use macca_resources::Layer;
 use macca_resources::client::Snapshot;
 use macca_resources::clock::Clock;
-use macca_resources::host::FakeHost;
+use macca_resources::host::{FakeHost, Host};
 use macca_resources::natives::TableNatives;
 use macca_resources::scriptings::{Catalog, Configuration};
 use macca_resources::server::{self, Input, Setup, Server};
@@ -36,24 +38,34 @@ pub const SEED: [u8; 32] = [42; 32];
 
 /// Ce qu'un côté a écrit, sans les couleurs.
 #[derive(Clone)]
-pub struct Lines(pub Arc<Mutex<Vec<String>>>);
+pub struct Lines(pub Arc<Mutex<Vec<(Instant, String)>>>);
 
 impl Lines {
     pub fn new() -> (Output, Lines) {
         let lines = Lines(Arc::new(Mutex::new(Vec::new())));
-        let copy = lines.0.clone();
+        let copy = lines.clone();
         let output = Output::new(move |_, text| {
-            copy.lock().unwrap_or_else(|e| e.into_inner()).push(without_colors(text).into_owned());
+            copy.record(without_colors(text).into_owned());
         });
         (output, lines)
     }
 
+    pub fn record(&self, line: String) {
+        // Date commune aux deux hôtes simulés, avant l'attente éventuelle du verrou.
+        let at = Instant::now();
+        self.0.lock().unwrap_or_else(|e| e.into_inner()).push((at, line));
+    }
+
+    pub fn first(&self, motif: &str) -> Option<(Instant, String)> {
+        self.0.lock().unwrap().iter().find(|(_, line)| line.contains(motif)).cloned()
+    }
+
     pub fn all(&self) -> Vec<String> {
-        self.0.lock().unwrap().clone()
+        self.0.lock().unwrap().iter().map(|(_, line)| line.clone()).collect()
     }
 
     pub fn count(&self, motif: &str) -> usize {
-        self.0.lock().unwrap().iter().filter(|l| l.contains(motif)).count()
+        self.0.lock().unwrap().iter().filter(|(_, l)| l.contains(motif)).count()
     }
 
     pub fn wait(&self, motif: &str) -> String {
@@ -64,7 +76,7 @@ impl Lines {
     pub fn wait_any(&self, patterns: &[&str]) -> String {
         let start = Instant::now();
         loop {
-            if let Some(l) = self.0.lock().unwrap().iter().find(|l| patterns.iter().any(|m| l.contains(m))) {
+            if let Some((_, l)) = self.0.lock().unwrap().iter().find(|(_, l)| patterns.iter().any(|m| l.contains(m))) {
                 return l.clone();
             }
             assert!(start.elapsed() < DELAY, "« {patterns:?} » attendu ; écrit :\n{:#?}", self.all());
@@ -216,6 +228,19 @@ impl FakeGame {
     /// Le même, avec le fichier où laisser la suite d'une partie coupée (comme le lanceur le
     /// donne au jeu par `MACCA_RETOUR`).
     pub fn launch_with(address: &str, key: &str, reserve: &Path, return_path: Option<PathBuf>) -> FakeGame {
+        let host = Arc::new(FakeHost::new());
+        host.silence();
+        Self::launch_with_host(address, key, reserve, return_path, host)
+    }
+
+    pub fn launch_with_host(address: &str, key: &str, reserve: &Path, return_path: Option<PathBuf>, host: Arc<dyn Host>) -> FakeGame {
+        Self::launch_with_transport(address, key, reserve, return_path, host, |transport| Box::new(transport))
+    }
+
+    pub fn launch_with_transport(
+        address: &str, key: &str, reserve: &Path, return_path: Option<PathBuf>, host: Arc<dyn Host>,
+        adapt: impl FnOnce(LinkTransport) -> Box<dyn Transport> + Send + 'static,
+    ) -> FakeGame {
         let (output, lines) = Lines::new();
         let steps = Arc::new(Mutex::new(Vec::new()));
         let layer: Arc<OnceLock<Arc<Layer>>> = Arc::new(OnceLock::new());
@@ -226,15 +251,13 @@ impl FakeGame {
             settings.kvp = None;
             settings.server = false;
             settings.player_name = Some("Essai".to_owned());
-            let host = Arc::new(FakeHost::new());
-            host.silence();
             let c = Layer::assembler_client(
                 settings,
                 host,
                 output,
                 Clock::real(),
                 catalog,
-                Box::new(transport) as Box<dyn Transport>,
+                adapt(transport),
             );
             let _ = for_ready.set(Arc::new(c));
         });

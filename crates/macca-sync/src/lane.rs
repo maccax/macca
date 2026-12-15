@@ -26,6 +26,13 @@ pub trait FastLane: Send + Sync {
     fn receive(&self) -> Option<(u32, Vec<u8>)>;
     /// Octets que ce joueur peut encore recevoir ; 0 s'il n'est pas connecté.
     fn credit(&self, player: u32) -> usize;
+    /// Une file de datagrammes chargée sur un chemin lent. Le monde peut alors
+    /// espacer les poses du corps sans ralentir les positions et les arrêts.
+    fn congested(&self, _player: u32) -> bool { false }
+    /// Octets débités en plus du lot à chaque envoi. Ils ne font pas partie de `batch_max`.
+    fn batch_overhead(&self) -> usize {
+        0
+    }
     /// Le plus grand lot qui tient dans un datagramme vers ce joueur, 0 s'il n'est pas connecté : sous [`BATCH_MAX`]
     /// tant que QUIC n'a pas mesuré le chemin.
     fn batch_max(&self, _player: u32) -> usize {
@@ -37,6 +44,7 @@ pub trait FastLane: Send + Sync {
 #[derive(Default)]
 pub struct MemoryLane {
     state: Mutex<State>,
+    kind_byte: bool,
 }
 
 #[derive(Default)]
@@ -47,6 +55,11 @@ struct State {
 }
 
 impl MemoryLane {
+    /// Facturer le genre de chaque datagramme comme sur la voie QUIC.
+    pub fn with_datagram_kind() -> Self {
+        Self { kind_byte: true, ..Self::default() }
+    }
+
     fn state(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -87,10 +100,11 @@ impl FastLane for MemoryLane {
         }
         let mut e = self.state();
         let credit = e.credits.get_mut(&player).ok_or(SendError::Unknown)?;
-        if *credit < batch.len() {
+        let cost = batch.len() + self.batch_overhead();
+        if *credit < cost {
             return Err(SendError::Credit);
         }
-        *credit -= batch.len();
+        *credit -= cost;
         e.sent.entry(player).or_default().push(batch.to_vec());
         Ok(())
     }
@@ -101,6 +115,10 @@ impl FastLane for MemoryLane {
 
     fn credit(&self, player: u32) -> usize {
         self.state().credits.get(&player).copied().unwrap_or(0)
+    }
+
+    fn batch_overhead(&self) -> usize {
+        usize::from(self.kind_byte)
     }
 }
 
