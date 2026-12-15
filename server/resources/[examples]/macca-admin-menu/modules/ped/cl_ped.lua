@@ -65,13 +65,42 @@ end
 -- Le personnage d'origine du joueur, gardé pour revenir à lui (lot 2, 6/12/2026).
 local origin
 
--- Devenir le personnage `p` : le jeu le crée à côté du joueur, tourné comme lui (`CreatePed`, dans ce fil), puis le
--- joueur en prend le contrôle (`ChangePlayerToPed`), directement depuis n'importe quel autre. Le personnage d'origine
--- reste là pour y revenir ; un personnage quitté qui n'est pas lui est rangé (supprimé) une fois le changement fait
--- (0.1.6, 6/12/2026), comme « Ranger » pour les véhicules.
+-- Où est le personnage `ped` : sa place et son cap, et son véhicule avec son siège s'il est assis.
+local function spot(ped)
+    local v = GetVehiclePedIsUsing(ped)
+    if v ~= 0 and GetEntityType(v) == 2 then
+        for seat = -1, 15 do
+            if GetPedInVehicleSeat(v, seat) == ped then return { vehicle = v, seat = seat } end
+        end
+    end
+    return { position = GetEntityCoords(ped), heading = GetEntityHeading(ped) }
+end
+
+-- Le personnage `e` mis exactement là où était l'autre (remplacer sur place, jamais à côté).
+local function put(e, at)
+    if at.vehicle then
+        TaskWarpPedIntoVehicle(e, at.vehicle, at.seat)
+    else
+        SetEntityCoords(e, at.position, false, false, false, 0.0)
+        SetEntityHeading(e, at.heading)
+    end
+end
+
+-- Le personnage d'origine tenu à l'écart jusqu'au retour : invisible, sans collision, figé là où on l'a quitté.
+local function set_aside(e, aside)
+    SetEntityVisible(e, not aside)
+    SetEntityCollision(e, not aside, not aside, false)
+    FreezeEntityPosition(e, aside)
+end
+
+-- Devenir le personnage `p` : le jeu le crée à côté du joueur (`CreatePed`, dans ce fil), le joueur en prend le contrôle
+-- (`ChangePlayerToPed`), puis il prend la place exacte de l'ancien (ou son siège). Le personnage d'origine est tenu à
+-- l'écart pour y revenir ; un personnage quitté qui n'est pas lui est rangé (supprimé).
 function Become(p)
     local me = PlayerPedId()
-    local pos, heading = GetEntityCoords(me), GetEntityHeading(me)
+    local at = spot(me)
+    local pos = GetEntityCoords(me)
+    local heading = GetEntityHeading(me)
     local e = CreatePed(4, p.model.hash, pos.x + math.cos(heading) * 1.5, pos.y + math.sin(heading) * 1.5, pos.z, math.deg(heading), false, false)
     if e == 0 then
         return Announce(('« %s » n’a pas pu apparaître (voir la console F8).'):format(p.name), true)
@@ -79,8 +108,13 @@ function Become(p)
     if not ChangePlayerPed(0, e, false, false) then
         return Announce(('Impossible de devenir « %s » (voir la console F8).'):format(p.name), true)
     end
-    if origin and me ~= origin then DeleteEntity(me) end
+    if origin and me ~= origin then
+        DeleteEntity(me)
+    else
+        set_aside(me, true)
+    end
     origin = origin or me
+    put(e, at)
     Recents.add('ped', p.model.hash)
     Announce(('Vous êtes « %s ».'):format(p.name))
 end
@@ -88,10 +122,14 @@ end
 local function go_back()
     if not origin then return 'Vous êtes déjà vous-même.' end
     local left_ped = PlayerPedId()
+    local at = spot(left_ped)
+    set_aside(origin, false)
     if not ChangePlayerPed(0, origin, false, false) then
+        set_aside(origin, true)
         return 'Impossible de revenir à vous (voir la console F8).'
     end
     if left_ped ~= origin then DeleteEntity(left_ped) end
+    put(origin, at)
     origin = nil
     return 'Vous êtes de retour (l’autre personnage est rangé).'
 end

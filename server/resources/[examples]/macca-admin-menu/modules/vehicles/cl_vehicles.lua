@@ -71,12 +71,21 @@ local function set_indestructible(v, enabled)
     SetVehicleHasStrongAxles(v, enabled)
 end
 
--- Le véhicule `m` à cinq mètres devant le joueur, tourné comme lui, puis le joueur au volant (lot 2, 6/12/2026) : son
--- modèle chargé d'abord, puis la tâche du jeu qui le crée (`CreateVehicle`, dans ce fil). Le cap du jeu est en radians.
--- Les récents ne notent qu'un véhicule venu.
+-- Le véhicule que le joueur conduit, s'il en conduit un (jamais celui d'un autre : on n'y est que passager).
+local function driven(ped)
+    local v = GetVehiclePedIsUsing(ped)
+    if v == 0 or GetEntityType(v) ~= 2 or GetPedInVehicleSeat(v, -1) ~= ped then return nil end
+    return v
+end
+
+-- Le véhicule `m`, puis le joueur au volant (lot 2, 6/12/2026) : son modèle chargé d'abord, puis la tâche du jeu qui le
+-- crée (`CreateVehicle`, dans ce fil). Le cap du jeu est en radians. À pied : à cinq mètres devant le joueur, tourné comme
+-- lui. Au volant : il remplace sur place celui qu'il conduit ; créé au-dessus, le joueur
+-- y passe, l'ancien est supprimé, puis le nouveau prend sa place et son cap. Les récents ne notent qu'un véhicule venu.
 function Spawn(m)
     local ped = PlayerPedId()
-    local p, heading = GetEntityCoords(ped), GetEntityHeading(ped)
+    local old = driven(ped)
+    local p, heading = GetEntityCoords(old or ped), GetEntityHeading(old or ped)
     RequestModel(m.hash)
     local deadline = GetGameTimer() + 8000
     while not HasModelLoaded(m.hash) do
@@ -85,12 +94,22 @@ function Spawn(m)
         end
         Wait(0)
     end
-    local x, y = p.x - math.sin(heading) * 5.0, p.y + math.cos(heading) * 5.0
-    local v = CreateVehicle(m.hash, x, y, p.z + 0.5, math.deg(heading), false, false)
+    local x, y, z = p.x - math.sin(heading) * 5.0, p.y + math.cos(heading) * 5.0, p.z + 0.5
+    if old then x, y, z = p.x, p.y, p.z + 6.0 end
+    local v = CreateVehicle(m.hash, x, y, z, math.deg(heading), false, false)
     if v == 0 then
         return Announce(('« %s » n’a pas pu apparaître (voir la console F8).'):format(name(m)), true)
     end
     TaskWarpPedIntoVehicle(ped, v, -1)
+    if old then
+        DeleteEntity(old)
+        for i = #spawned, 1, -1 do
+            if spawned[i] == old then table.remove(spawned, i) end
+        end
+        SetEntityCoords(v, p, false, false, false, 0.0)
+        SetEntityHeading(v, heading)
+        SetVehicleOnGroundProperly(v)
+    end
     spawned[#spawned + 1] = v
     if State.indestructible then set_indestructible(v, true) end
     Recents.add('vehicle', m.hash)

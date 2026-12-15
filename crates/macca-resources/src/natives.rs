@@ -801,9 +801,10 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // 251 depuis le 12/12/2026 : PauseClock et SetWeatherTypeFrozen ouvertes (macca-world) ; 253 depuis le 15/12 :
-        // CancelAllPoliceReports et EnableDispatchLaw2 (la police de macca-world).
-        assert_eq!(t.count(), 253);
-        assert!(t.exploration.len() >= 3115, "{}", t.exploration.len());
+        // CancelAllPoliceReports et EnableDispatchLaw2 (la police de macca-world) ; 255 : FreezeEntityPosition et
+        // SetEntityCollision (le personnage d'origine tenu à l'écart par le menu admin).
+        assert_eq!(t.count(), 255);
+        assert!(t.exploration.len() >= 3113, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
         assert!(!t.exploration.values().any(|n| n.name == "CrashNow" || n.name == "CreateSpeedVolume"));
         assert!(t.exploration.values().all(|n| n.exploration && !n.vm));

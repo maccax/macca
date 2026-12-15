@@ -2,10 +2,13 @@
 -- Date    : 2026-12-06
 -- Desc    : la téléportation : avancer, monter, lieux mémorisés
 
+-- Au volant, c'est le véhicule qui part, avec ceux qui sont dedans (15/12/2026) ; à pied ou passager, le joueur seul.
 local function place_at(position, heading)
     local ped = PlayerPedId()
-    SetEntityCoords(ped, position, false, false, false, 0.0)
-    if heading then SetEntityHeading(ped, heading) end
+    local v = GetVehiclePedIsUsing(ped)
+    local moved = (v ~= 0 and GetEntityType(v) == 2 and GetPedInVehicleSeat(v, -1) == ped) and v or ped
+    SetEntityCoords(moved, position, false, false, false, 0.0)
+    if heading then SetEntityHeading(moved, heading) end
 end
 
 Levels.teleport = function()

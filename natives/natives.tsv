@@ -284,7 +284,7 @@ ForcePedToOpenParachute	10281	ped:entity	void	strong	experimental
 ForceRoomForEntity	10282	entity:entity, interior:int	void	strong	experimental
 ForceSpawnPerschar	10283	perschar:entity	entity	probable	experimental
 FreeMemoryForHighQualityPhoto	10284	-	void	strong	experimental
-FreezeEntityPosition	10285	entity:entity, frozen:bool	void	verified	experimental
+FreezeEntityPosition	10285	entity:entity, frozen:bool	void	verified	open
 GET_GAME_TIMER	10286	-	int	strong	open
 GetAccuracyAgainstLocalPlayerModifier	10287	ped:entity	float	strong	experimental
 GetActiveVehicleMissionType	10288	vehicle:entity	uint	strong	open
@@ -1227,7 +1227,7 @@ SetEntityCanBeDamaged	12775	entity:entity, canBeDamaged:bool	void	strong	open
 SetEntityCanBeDamagedByRelationshipGroup	12776	entity:entity, allowDamage:bool, relationshipGroup:hash	void	probable	experimental
 SetEntityCanBeTargetedWithoutLos	12777	entity:entity, enabled:bool	void	probable	experimental
 SetEntityCarryingFlag	12778	entity:entity, carryMask:int64, enabled:bool	void	verified	experimental
-SetEntityCollision	12779	entity:entity, collisionEnabled:bool, keepPhysics:bool, completeDisable:bool	void	strong	experimental
+SetEntityCollision	12779	entity:entity, collisionEnabled:bool, keepPhysics:bool, completeDisable:bool	void	strong	open
 SetEntityCompletelyDisableCollision	12780	entity:entity, collisionEnabled:bool, keepPhysics:bool	void	strong	experimental
 SetEntityCoords	12781	entity:entity, position:vector3, optionA:bool, optionB:bool, optionC:bool, optionD:float	void	verified	open
 SetEntityCoordsAndHeading	12782	entity:entity, position:vector3, heading:float, moveOptionA:bool, moveOptionB:bool, placementValue:float	void	probable	experimental
