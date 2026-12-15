@@ -305,3 +305,27 @@ fn a_vector_inside_a_table_survives_exports_and_events() {
     let l = b.lines();
     assert_eq!(l, ["[sp-lire] vector\t2.5", "[sp-lieux] vector\t5"], "{l:#?}");
 }
+
+/// La table dans un fichier, réécrite dans un fil d'un autre par un vecteur calculé.
+#[test]
+fn a_global_vector_path_follows_a_computed_replacement() {
+    let mut b = Bench::new();
+    b.resource("sp-sim", "server_scripts { 'stubs.lua', 'run.lua' }", &[
+        ("stubs.lua", "Sim = { ped = vector3(500, 500, 30), car = vector3(0, 0, 14), seated = false }\n"),
+        ("run.lua", r#"
+            local function track(d) return vector3(d, -34.5, 2) end
+            CreateThread(function()
+                Wait(0)
+                Sim.car = track(10)
+                local car, sim = Sim.car, Sim
+                print('a', Sim.car.y, sim.car.y, car.y)
+                local A, dir = vector3(1, 2, 3), vector3(0, 1, 0)
+                Sim.car = A - dir * 3
+                print('b', Sim.car.y, #(Sim.ped - Sim.car) > 1)
+            end)
+        "#),
+    ]);
+    b.launch();
+    b.rounds(3);
+    assert_eq!(b.lines(), ["[sp-sim/server] a\t-34.5\t-34.5\t-34.5", "[sp-sim/server] b\t-1\ttrue"]);
+}

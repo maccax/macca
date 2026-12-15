@@ -625,13 +625,18 @@ local function group(v, key, size)
     return build(n, c)
 end
 
--- La table de genre du vecteur natif, posée par l'hôte pour tous les vecteurs de l'état (x, y et z sont lus par la
--- machine sans passer ici).
+-- La table de genre du vecteur natif, posée par l'hôte pour tous les vecteurs de l'état. La machine lit d'ordinaire x, y et z
+-- sans passer ici, mais pas sur un chemin global compilé d'avance (`Sim.car.y`, `Sim` défini dans un autre fichier : il rendait nil).
+local NATIVE_COMPONENT = { x = 1, y = 2, z = 3, X = 1, Y = 2, Z = 3 }
 do
     local mt = {}
     vectors[3] = mt
     kinds[mt] = 'vector3'
-    mt.__index = function(v, key) return group(v, key, 3) end
+    mt.__index = function(v, key)
+        local slot = NATIVE_COMPONENT[key]
+        if slot then return component(v, slot) end
+        return group(v, key, 3)
+    end
     mt.__len = function(v) return v_magnitude(v) end
     mt.__tostring = function(v)
         return 'vector3(' .. component_text(v.x) .. ', ' .. component_text(v.y) .. ', '
