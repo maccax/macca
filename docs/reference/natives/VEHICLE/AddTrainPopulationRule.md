@@ -16,7 +16,7 @@ AddTrainPopulationRule(ruleData: bytes[64]): integer
 
 ## Parameters
 
-- `ruleData` (bytes[64]): 64-byte train rule descriptor. The spatial fields depend on the rule mode (0 to 13).
+- `ruleData` (bytes[64]): 64-byte train rule descriptor. The spatial fields depend on the rule mode (0-13).
 
 ## Returns
 

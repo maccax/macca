@@ -16,9 +16,9 @@ SetClockTime(hours: integer, minutes: integer, seconds: integer, prepare: boolea
 
 ## Parameters
 
-- `hours` (integer): Hour on the game clock, 0 to 23.
-- `minutes` (integer): Minute within the hour, 0 to 59.
-- `seconds` (integer): Second within the minute, 0 to 59.
+- `hours` (integer): Hour on the game clock, 0-23.
+- `minutes` (integer): Minute within the hour, 0-59.
+- `seconds` (integer): Second within the minute, 0-59.
 - `prepare` (boolean): true performs an extra clock preparation step, false sets the time directly. Its visible effect is unknown.
 
 ## Returns

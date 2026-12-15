@@ -22,7 +22,7 @@ GetHudScreenPositionFromWorldPosition(position: vector3, screenX: float*, screen
 
 ## Returns
 
-Projection status. Zero denotes the interior case. Values 1 to 4 also occur for edge placement.
+Projection status. Zero denotes the interior case. Values 1-4 also occur for edge placement.
 
 ## Notes
 

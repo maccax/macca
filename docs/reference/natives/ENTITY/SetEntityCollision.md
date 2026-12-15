@@ -2,7 +2,7 @@
 name: SetEntityCollision
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,6 +27,12 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. The admin menu removes the collision of the original character it keeps aside.
+
+## Example
+
+```lua
+SetEntityCollision(ped, false, false, false) -- no collision; SetEntityCollision(ped, true, true, false) restores it
+```
 
 See also: SetEntityCompletelyDisableCollision, GetEntityCollisionDisabled, FreezeEntityPosition

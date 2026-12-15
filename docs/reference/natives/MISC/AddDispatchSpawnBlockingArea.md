@@ -20,7 +20,7 @@ AddDispatchSpawnBlockingArea(volume: integer): integer
 
 ## Returns
 
-Exclusion slot 0 to 15, or -1 for an unresolved volume or a full slot table.
+Exclusion slot 0-15, or -1 for an unresolved volume or a full slot table.
 
 ## Notes
 

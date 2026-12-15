@@ -2,7 +2,7 @@
 name: PauseClock
 kind: native
 category: CLOCK
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ No direct return value.
 
 ## Notes
 
-Client only.
+Client only. Used by macca-world to hold the shared time between two server updates.
+
+## Example
+
+```lua
+PauseClock(true) -- the clock stops; PauseClock(false) lets it run again
+```
 
 See also: AddToClockTime, SetClockDate, AdvanceClockTimeTo, SetMillisecondsPerGameMinute

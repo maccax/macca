@@ -8,16 +8,16 @@ confidence: verified
 
 # Macca.InvokeNative
 
-Calls a native of the game by its name, with its declared argument types.
+Invokes a known game native with its declared argument types. An experimental native needs experimental access and the invocation ID for the running version.
 
 ```lua
-Macca.InvokeNative(name: string, ...: any): any?
+Macca.InvokeNative(invocationId: string | integer, ...: any): any?
 ```
 
 ## Parameters
 
-- `name` (string): Name of the native.
-- `...` (any): Arguments in signature order followed by at most one matching result marker.
+- `invocationId` (string | integer): Registered native name for ordinary calls or a version-specific invocation identifier. Catalogue hashes identify entries for lookup only.
+- `...` (any): Arguments in signature order followed by at most one matching Citizen result marker.
 
 ## Returns
 
@@ -31,7 +31,7 @@ Client only. Use a named global for automatic result conversion. A return marker
 
 ```lua
 local ped = PlayerPedId()
-local p = Macca.InvokeNative("GetEntityCoords", Macca.EntityRef(ped), true, Macca.ResultAsVector())
+local p = Macca.InvokeNative("GetEntityCoords", ped, true, Macca.ResultAsVector())
 print(p.x, p.y, p.z)
 ```
 

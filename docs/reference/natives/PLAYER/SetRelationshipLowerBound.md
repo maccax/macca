@@ -16,7 +16,7 @@ SetRelationshipLowerBound(minimumPoints: integer): void
 
 ## Parameters
 
-- `minimumPoints` (integer): Relationship-score threshold in points, normally 0 to 100. Keep the floor at or below the ceiling.
+- `minimumPoints` (integer): Relationship-score threshold in points, normally 0-100. Keep the floor at or below the ceiling.
 
 ## Returns
 

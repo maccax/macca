@@ -17,7 +17,7 @@ SetCamMotionBlurStrength(camera: Cam, blurStrength: number): void
 ## Parameters
 
 - `camera` (Cam): Live scripted camera handle obtained from camera creation.
-- `blurStrength` (number): Motion blur strength, clamped to the interval 0 to 100. Observed value 0.
+- `blurStrength` (number): Motion blur strength, clamped to the interval 0-100. Observed value 0.
 
 ## Returns
 

@@ -18,19 +18,19 @@ DrawSpriteHash64Uv(textureHash: int64, txdHash: int64, x: number, y: number, wid
 
 - `textureHash` (int64): Identifier of the texture within its dictionary. Preserve the declared bit width.
 - `txdHash` (int64): 64-bit texture dictionary identifier. Preserve all bits when supplying it.
-- `x` (number): Horizontal centre in target-relative coordinates, conventionally 0 to 1 from left to right.
-- `y` (number): Vertical centre in target-relative coordinates, conventionally 0 to 1 from top to bottom.
+- `x` (number): Horizontal centre in target-relative coordinates, conventionally 0-1 from left to right.
+- `y` (number): Vertical centre in target-relative coordinates, conventionally 0-1 from top to bottom.
 - `width` (number): Horizontal size in target-relative units. A value of 1 spans the target width.
 - `height` (number): Vertical size in target-relative units. A value of 1 spans the target height.
 - `heading` (number): In-plane rotation angle in degrees.
-- `red` (integer): Red intensity in byte units, 0 to 255.
-- `green` (integer): Green intensity in byte units, 0 to 255.
-- `blue` (integer): Blue intensity in byte units, 0 to 255.
+- `red` (integer): Red intensity in byte units, 0-255.
+- `green` (integer): Green intensity in byte units, 0-255.
+- `blue` (integer): Blue intensity in byte units, 0-255.
 - `alphaByte` (integer): Opacity in byte units, 0 transparent and 255 opaque.
-- `u1` (number): Horizontal texture coordinate at the first corner, normally 0 to 1.
-- `v1` (number): Vertical texture coordinate at the first corner, normally 0 to 1.
-- `u2` (number): Horizontal texture coordinate at the opposite corner, normally 0 to 1.
-- `v2` (number): Vertical texture coordinate at the opposite corner, normally 0 to 1.
+- `u1` (number): Horizontal texture coordinate at the first corner, normally 0-1.
+- `v1` (number): Vertical texture coordinate at the first corner, normally 0-1.
+- `u2` (number): Horizontal texture coordinate at the opposite corner, normally 0-1.
+- `v2` (number): Vertical texture coordinate at the opposite corner, normally 0-1.
 
 ## Returns
 

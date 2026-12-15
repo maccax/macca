@@ -25,7 +25,7 @@ The protagonist's integer statistic, or 0 if unavailable.
 
 ## Notes
 
-Client only. Weight and muscle readings use a 0 to 100 scale. Other statistic IDs may use different units.
+Client only. Weight and muscle readings use a 0-100 scale. Other statistic IDs may use different units.
 
 ## Example
 

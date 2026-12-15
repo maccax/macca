@@ -17,7 +17,7 @@ SetPedMoney(ped: Ped, amount: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
-- `amount` (integer): Carried money, 0 to 65535. A negative value is ignored. Larger values retain only the low 16 bits.
+- `amount` (integer): Carried money, 0-65535. A negative value is ignored. Larger values retain only the low 16 bits.
 
 ## Returns
 

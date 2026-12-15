@@ -19,7 +19,7 @@ GetHeadingOfEntityBone(entity: Entity, boneIndex: integer, alternatePose: boolea
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `boneIndex` (integer): Zero-based index in this skeleton. Obtain it for the same model and reject a negative lookup result.
 - `alternatePose` (boolean): True first tries an alternate animated pose for the bone, with a skeleton fallback. Observed values (0).
-- `rotationOrder` (integer): Euler rotation order, 0 to 5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Observed values (2).
+- `rotationOrder` (integer): Euler rotation order, 0-5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Observed values (2).
 
 ## Returns
 

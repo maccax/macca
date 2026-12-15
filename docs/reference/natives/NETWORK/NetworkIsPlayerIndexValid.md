@@ -20,7 +20,7 @@ NetworkIsPlayerIndexValid(playerIndex: uint32): boolean
 
 ## Returns
 
-True for low-byte values 0 to 31.
+True for low-byte values 0-31.
 
 ## Notes
 

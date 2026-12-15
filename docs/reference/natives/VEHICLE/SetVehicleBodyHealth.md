@@ -17,7 +17,7 @@ SetVehicleBodyHealth(vehicle: Vehicle, bodyHealth: number): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
-- `bodyHealth` (number): Bodywork condition, 0.0 to 1.0. 1.0 is new.
+- `bodyHealth` (number): Bodywork condition, 0.0-1.0. 1.0 is new.
 
 ## Returns
 

@@ -17,7 +17,7 @@ Unnamed_14393(volumeId: integer, flags: int64): void
 ## Parameters
 
 - `volumeId` (integer): Identifies the volume to use. Signed 32-bit input. Its valid application range is unresolved.
-- `flags` (int64): Packed flags. Bits 11, 12 to 13 and 27 of the low 32 bits select the update. Observed values (101376).
+- `flags` (int64): Packed flags. Bits 11, 12-13 and 27 of the low 32 bits select the update. Observed values (101376).
 
 ## Returns
 

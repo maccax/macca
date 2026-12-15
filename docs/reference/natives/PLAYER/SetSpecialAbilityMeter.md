@@ -8,7 +8,7 @@ confidence: strong
 
 # SetSpecialAbilityMeter
 
-Sets the fill level of a player ability meter. The fraction is clamped to 0 to 1.
+Sets the fill level of a player ability meter. The fraction is clamped to 0-1.
 
 ```lua
 SetSpecialAbilityMeter(playerPed: Ped, abilitySlot: integer, meterFraction: number): void

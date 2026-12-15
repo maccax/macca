@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_15006
 
-Converts an hour, minute and second to a fraction of the day, then maps that fraction onto the game's day-phase curve. Valid components are 0 to 23, 0 to 59 and 0 to 59 respectively.
+Converts an hour, minute and second to a fraction of the day, then maps that fraction onto the game's day-phase curve. Valid components are 0-23, 0-59 and 0-59 respectively.
 
 ```lua
 Unnamed_15006(hours: integer, minutes: integer, seconds: integer): number

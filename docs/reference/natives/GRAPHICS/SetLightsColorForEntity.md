@@ -17,9 +17,9 @@ SetLightsColorForEntity(entity: Entity, red: integer, green: integer, blue: inte
 ## Parameters
 
 - `entity` (Entity): Current world entity handle.
-- `red` (integer): Red intensity in byte units, 0 to 255.
-- `green` (integer): Green intensity in byte units, 0 to 255.
-- `blue` (integer): Blue intensity in byte units, 0 to 255.
+- `red` (integer): Red intensity in byte units, 0-255.
+- `green` (integer): Green intensity in byte units, 0-255.
+- `blue` (integer): Blue intensity in byte units, 0-255.
 
 ## Returns
 

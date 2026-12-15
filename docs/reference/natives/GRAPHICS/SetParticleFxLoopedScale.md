@@ -17,7 +17,7 @@ SetParticleFxLoopedScale(effect: integer, particleScale: number): void
 ## Parameters
 
 - `effect` (integer): Handle of a particle effect created by the script.
-- `particleScale` (number): Size multiplier clamped to 0 to 50. Observed value 0.
+- `particleScale` (number): Size multiplier clamped to 0-50. Observed value 0.
 
 ## Returns
 

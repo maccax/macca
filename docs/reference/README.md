@@ -18,7 +18,7 @@ To improve a page: change it and send a pull request, saying how you checked.
 tried by its name:
 
 ```lua
-print(Macca.InvokeNative('Unnamed_13567', ped, Macca.ResultAsInteger()))
+print(Macca.InvokeNative('Unnamed_14000', ped, Macca.ResultAsInteger()))
 ```
 
 Found what it does? Open a "game function" issue with your script and what happened. Once checked, it takes its real name,

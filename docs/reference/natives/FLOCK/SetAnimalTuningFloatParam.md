@@ -17,7 +17,7 @@ SetAnimalTuningFloatParam(animal: Ped, floatTuning: integer, tuningValue: number
 ## Parameters
 
 - `animal` (Ped): Existing animal ped with the relevant behaviour component.
-- `floatTuning` (integer): Floating-point tuning index, 0 to 94. The setting names and units are unconfirmed.
+- `floatTuning` (integer): Floating-point tuning index, 0-94. The setting names and units are unconfirmed.
 - `tuningValue` (number): Value to store. Units and range depend on the selected setting.
 
 ## Returns

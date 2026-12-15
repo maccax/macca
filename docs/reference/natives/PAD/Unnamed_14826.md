@@ -20,7 +20,7 @@ Unnamed_14826(recordId: integer): uint32
 
 ## Returns
 
-An unsigned 16-bit word (0 to 65535). Returns 0 when the identifier is missing.
+An unsigned 16-bit word (0-65535). Returns 0 when the identifier is missing.
 
 ## Notes
 

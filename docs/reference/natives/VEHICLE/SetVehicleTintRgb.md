@@ -17,9 +17,9 @@ SetVehicleTintRgb(vehicle: Vehicle, red: uint32, green: uint32, blue: uint32): v
 ## Parameters
 
 - `vehicle` (Vehicle): Live vehicle whose component or surface the operation accesses.
-- `red` (uint32): Colour channel intensity, 0 to 255.
-- `green` (uint32): Colour channel intensity, 0 to 255.
-- `blue` (uint32): Colour channel intensity, 0 to 255.
+- `red` (uint32): Colour channel intensity, 0-255.
+- `green` (uint32): Colour channel intensity, 0-255.
+- `blue` (uint32): Colour channel intensity, 0-255.
 
 ## Returns
 

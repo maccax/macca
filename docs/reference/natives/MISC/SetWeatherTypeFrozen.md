@@ -2,7 +2,7 @@
 name: SetWeatherTypeFrozen
 kind: native
 category: MISC
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,13 @@ No direct return value.
 
 ## Notes
 
-Client only.
+Client only. Used by macca-world so the server's weather replaces the game's cycle.
+
+## Example
+
+```lua
+SetWeatherTypeNow(GetHashKey('AM_Rain'), true, true, false, 0.0, false, false)
+SetWeatherTypeFrozen(true)
+```
 
 See also: GetRainLevel, GetCurrWeatherState, ClearWeatherTypePersist, SetCurrWeatherState

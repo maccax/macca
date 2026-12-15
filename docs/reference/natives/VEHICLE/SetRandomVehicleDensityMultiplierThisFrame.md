@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Macca holds the last value for 3 s when a frame is missed. Repeat on each frame while the override is wanted. Local population limits can also affect the result.
+Not available in game yet: the scripting layer still refuses this per-frame call. Client only. Repeat on each frame while the override is wanted. Local population limits can also affect the result.
 
 ## Example
 

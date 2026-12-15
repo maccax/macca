@@ -8,7 +8,7 @@ confidence: probable
 
 # Unnamed_13866
 
-Converts a render-target percentage to a count. The percentage is clamped to 0 to 100. For a nonempty target the result ranges from one to the number of available entries.
+Converts a render-target percentage to a count. The percentage is clamped to 0-100. For a nonempty target the result ranges from one to the number of available entries.
 
 ```lua
 Unnamed_13866(targetIndex: integer, value: number): void

@@ -17,7 +17,7 @@ GetTransportConfigFlag(transport: Entity, configFlag: integer): boolean
 ## Parameters
 
 - `transport` (Entity): Live transport entity whose seats or configuration are being used.
-- `configFlag` (integer): Index of the configuration bit, 0 to 96. The behaviour assigned to each bit is unconfirmed. Examples: 44, 66, 54, 77, 50, 79.
+- `configFlag` (integer): Index of the configuration bit, 0-96. The behaviour assigned to each bit is unconfirmed. Examples: 44, 66, 54, 77, 50, 79.
 
 ## Returns
 

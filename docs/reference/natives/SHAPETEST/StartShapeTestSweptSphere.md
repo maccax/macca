@@ -21,7 +21,7 @@ StartShapeTestSweptSphere(startPoint: vector3, endPoint: vector3, radius: number
 - `radius` (number): Nonnegative distance in metres. Observed values (0.1).
 - `traceFlags` (integer): Bitmask selecting collision classes to include. The complete class mapping is unconfirmed. Observed values (3, 95).
 - `ignoreEntity` (Entity): Entity excluded from the query, or 0 for no exclusion.
-- `optionFlags` (integer): Additional collision query options. The low two bits select the mode (0 to 3). Higher bits are discarded. Observed values (4, 7).
+- `optionFlags` (integer): Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Observed values (4, 7).
 
 ## Returns
 

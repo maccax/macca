@@ -2,7 +2,7 @@
 name: FreezeEntityPosition
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. The admin menu freezes the original character it keeps aside while you play another one.
+
+## Example
+
+```lua
+FreezeEntityPosition(PlayerPedId(), true)
+```
 
 See also: IsEntityFrozen, SetEntityCollision, SetEntityInvincible

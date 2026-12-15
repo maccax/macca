@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Removes a vehicle, a ped or an object, whoever created it, within a frame or two: recheck DoesEntityExist afterwards. Never your own ped.
+Client only. Recheck DoesEntityExist after removal. The vehicle removal path is established.
 
 ## Example
 
