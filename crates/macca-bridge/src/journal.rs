@@ -1,12 +1,15 @@
 //! Le journal du pont : la sortie d'erreur du processus et, chez un joueur, un fichier local par partie. Le lanceur démarre le
 //! jeu sans sortie d'erreur, et les parties ne laissaient aucune trace de la synchronisation. `MACCA_BRIDGE_LOG_DIR` (posé par le
-//! lanceur) : le dossier ; KEEP parties gardées, MAX_BYTES par fichier. Rien n'est envoyé.
+//! lanceur) : le dossier ; KEEP parties gardées, MAX_BYTES par fichier. Rien n'est envoyé. Un fil à part écrit : une ligne
+//! coûtait 0,3 ms au fil du jeu, 5 ms quand dix passants arrivaient ensemble. `MACCA_LOG_NOW=1` écrit sur place, pour chercher
+//! une fermeture du jeu jusqu'à sa dernière ligne.
 
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::Path;
-use std::sync::Mutex;
-use std::time::{SystemTime, UNIX_EPOCH};
+use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use tracing_subscriber::fmt::MakeWriter;
 
@@ -14,20 +17,86 @@ const KEEP: usize = 10;
 const MAX_BYTES: u64 = 32 << 20;
 const PREFIX: &str = "bridge-";
 
-struct Journal(Mutex<Option<(File, u64)>>);
+/// Au-delà (un disque bloqué), les lignes sont perdues plutôt que gardées en mémoire.
+const WAITING_MAX: usize = 1 << 14;
+const FLUSH_MS: u64 = 500;
+
+struct Output {
+    file: Option<(File, u64)>,
+}
+
+impl Output {
+    fn write(&mut self, bytes: &[u8]) {
+        let _ = io::stderr().write_all(bytes);
+        if let Some((f, written)) = self.file.as_mut() {
+            *written += bytes.len() as u64;
+            // Plein ou illisible : la suite ne va plus qu'à la sortie d'erreur.
+            if f.write_all(bytes).is_err() || *written > MAX_BYTES {
+                self.file = None;
+            }
+        }
+    }
+}
+
+enum Order {
+    Line(Vec<u8>),
+    Flush(SyncSender<()>),
+}
+
+enum Journal {
+    Here(Mutex<Output>),
+    Aside(SyncSender<Order>),
+}
+
+static QUEUE: OnceLock<SyncSender<Order>> = OnceLock::new();
+
+impl Journal {
+    fn new(output: Output) -> Journal {
+        if std::env::var_os("MACCA_LOG_NOW").is_some() {
+            return Journal::Here(Mutex::new(output));
+        }
+        let (send, receive) = sync_channel(WAITING_MAX);
+        let output = Arc::new(Mutex::new(output));
+        let theirs = output.clone();
+        match std::thread::Builder::new().name("macca-journal".into()).spawn(move || write_all(&receive, &theirs)) {
+            Ok(_) => {
+                let _ = QUEUE.set(send.clone());
+                Journal::Aside(send)
+            }
+            Err(_) => match Arc::try_unwrap(output) {
+                Ok(output) => Journal::Here(output),
+                Err(_) => Journal::Here(Mutex::new(Output { file: None })),
+            },
+        }
+    }
+}
+
+fn write_all(receive: &Receiver<Order>, output: &Mutex<Output>) {
+    let mut output = output.lock().unwrap_or_else(|e| e.into_inner());
+    while let Ok(order) = receive.recv() {
+        match order {
+            Order::Line(bytes) => output.write(&bytes),
+            Order::Flush(done) => drop(done.send(())),
+        }
+    }
+}
+
+/// Attend que tout ce qui est dit soit écrit : la partie finit.
+pub fn flush() {
+    let Some(queue) = QUEUE.get() else { return };
+    let (done, wait) = sync_channel(1);
+    if queue.try_send(Order::Flush(done)).is_ok() {
+        let _ = wait.recv_timeout(Duration::from_millis(FLUSH_MS));
+    }
+}
 
 struct Line<'a>(&'a Journal);
 
 impl Write for Line<'_> {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
-        let _ = io::stderr().write_all(bytes);
-        let mut file = self.0.0.lock().unwrap_or_else(|e| e.into_inner());
-        if let Some((f, written)) = file.as_mut() {
-            *written += bytes.len() as u64;
-            // Plein ou illisible : la suite ne va plus qu'à la sortie d'erreur.
-            if f.write_all(bytes).is_err() || *written > MAX_BYTES {
-                *file = None;
-            }
+        match self.0 {
+            Journal::Here(output) => output.lock().unwrap_or_else(|e| e.into_inner()).write(bytes),
+            Journal::Aside(queue) => drop(queue.try_send(Order::Line(bytes.to_vec()))),
         }
         Ok(bytes.len())
     }
@@ -46,7 +115,7 @@ impl<'a> MakeWriter<'a> for Journal {
 
 pub fn start() {
     let file = std::env::var_os("MACCA_BRIDGE_LOG_DIR").filter(|d| !d.is_empty()).and_then(|d| open(Path::new(&d)).ok());
-    let _ = tracing_subscriber::fmt().with_writer(Journal(Mutex::new(file.map(|f| (f, 0))))).with_ansi(false).try_init();
+    let _ = tracing_subscriber::fmt().with_writer(Journal::new(Output { file: file.map(|f| (f, 0)) })).with_ansi(false).try_init();
 }
 
 /// Un fichier neuf dans `dir` (créé), après avoir retiré les plus anciens du pont.
@@ -88,6 +157,19 @@ mod tests {
         assert_eq!(stamp(0), "19700101-000000");
         assert_eq!(stamp(951_782_400), "20000229-000000");
         assert_eq!(stamp(1_797_033_951), "20261212-000551");
+    }
+
+    #[test]
+    fn every_line_is_written_in_order() {
+        let path = std::env::temp_dir().join(format!("macca-bridge-lines-{}.log", std::process::id()));
+        let journal = Journal::new(Output { file: Some((File::create(&path).unwrap(), 0)) });
+        for i in 0..200 {
+            journal.make_writer().write_all(format!("{i}\n").as_bytes()).unwrap();
+        }
+        flush();
+        let text = fs::read_to_string(&path).unwrap();
+        assert_eq!(text.lines().map(|l| l.parse::<u32>().unwrap()).collect::<Vec<_>>(), (0..200).collect::<Vec<_>>());
+        let _ = fs::remove_file(&path);
     }
 
     #[test]

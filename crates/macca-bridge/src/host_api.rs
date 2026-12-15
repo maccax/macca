@@ -153,10 +153,12 @@ pub fn home_screen() -> bool {
 
 extern "C" fn end_requested() {
     let _ = std::panic::catch_unwind(crate::multiplayer::end_requested);
+    crate::journal::flush();
 }
 
 extern "C" fn before_suspend() {
     let _ = std::panic::catch_unwind(crate::multiplayer::before_suspend);
+    crate::journal::flush();
 }
 
 /// Démarre le pont dans le jeu. Faux si le moteur parle une autre version ou si rien n'a pu être posé.
@@ -182,6 +184,7 @@ pub unsafe extern "C" fn macca_bridge_start(host: *const BridgeHost) -> bool {
         // SAFETY: la promesse de l'appelant.
         if let Err(why) = unsafe { crate::setup(h.image_base, h.image_size, h.on_frame) } {
             crate::multiplayer::refuse(&why);
+            crate::journal::flush();
             return false;
         }
         crate::multiplayer::start();
