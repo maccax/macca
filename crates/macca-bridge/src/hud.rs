@@ -1,5 +1,5 @@
 //! L'affichage du jeu demandé par les ressources : les emplacements cachés pour le tick (`HideHudComponentThisFrame`) et
-//! jusqu'à la levée (`DisplayRadar`), par ressource. Après chaque tick du client, leur union va au jeu. L'accroche est posée
+//! jusqu'à la levée (`SetHudComponentHidden`, `DisplayRadar`), par ressource. Après chaque tick du client, leur union va au jeu. L'accroche est posée
 //! au lancement, avec les autres ([`crate::puppets::install`]).
 
 use std::collections::HashMap;

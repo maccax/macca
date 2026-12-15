@@ -670,8 +670,9 @@ The game draws its HUD as numbered **components**, from 0 (the root) to 124. A r
 
 - `HideHudComponentThisFrame(component)`: hidden for this tick; call it **every tick** (in a `Wait(0)` loop), as in
   earlier games. When no resource asks any more, the game shows it again on its own.
-- `DisplayRadar(false)`: the minimap (component 34) stays hidden until `DisplayRadar(true)`, or until the resource
-  stops.
+- `SetHudComponentHidden(component, true)`: hidden **without a loop**, until `SetHudComponentHidden(component, false)`
+  or until the resource stops.
+- `DisplayRadar(false)`: the same for the minimap (component 34), until `DisplayRadar(true)`.
 
 ```lua
 CreateThread(function()

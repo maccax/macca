@@ -918,10 +918,13 @@ if not IS_SERVER then
     function IsNuiFocused() return focus end
 
     -- L'affichage du jeu, par emplacement de visibilité (0 à 124 ; mini-carte 34, réticule 36, étoiles 37…) : caché pour
-    -- ce tick, à redire à chaque tick ; DisplayRadar(false) cache la mini-carte jusqu'à DisplayRadar(true)
-    -- ou l'arrêt de la ressource.
+    -- ce tick, à redire à chaque tick ; ou caché une fois pour toutes (SetHudComponentHidden,
+    -- DisplayRadar pour la mini-carte) jusqu'à la levée ou l'arrêt de la ressource.
     function HideHudComponentThisFrame(component)
         return report(M.hud_hide(component, true, true))
+    end
+    function SetHudComponentHidden(component, hidden)
+        return report(M.hud_hide(component, truthy(hidden), false))
     end
     function DisplayRadar(shown)
         return report(M.hud_hide(34, not truthy(shown), false))
