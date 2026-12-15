@@ -484,7 +484,7 @@ mod tests {
         let mut p = Poses::new(heap.table());
         let a = NetId { index: 10, generation: 1 };
         p.message(&create(a, 1));
-        let body = macca_sync::Body { time_ms: 5, frame: macca_sync::Frame::Ped, root: [0, 0, -900], turns: [7; macca_sync::BODY_BONES] };
+        let body = macca_sync::Body { time_ms: 5, frame: macca_sync::Frame::Ped, root: [0, 0, -900], turns: [7; macca_sync::BODY_BONES], grip: None };
         let mine = EntityMessage::Body { ped: NetId { index: 1, generation: 1 }, body };
         assert!(p.send_body(&mine.to_bytes(), |_| panic!("un serveur d'avant, ou inconnu")));
         assert!(!p.send_body(&EntityMessage::Remove { netid: a }.to_bytes(), |_| true), "un autre message part tel quel");

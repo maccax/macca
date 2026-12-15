@@ -4,7 +4,7 @@
 pub const VERSION: u8 = 1;
 /// La plus haute version de lot que ce programme lit (2 : compacte, `compact.rs` ; 3 : les corps, `body.rs`), annoncée dans l'octet 2 de
 /// l'en-tête de ses lots ; 0 chez un programme d'avant (11/12/2026), qui ne lit que la version 1.
-pub const READS: u8 = 3;
+pub const READS: u8 = 4;
 /// La pose d'un personnage, en octets.
 pub const PED_SIZE: usize = 48;
 /// La pose d'un véhicule, en octets.
@@ -1426,7 +1426,7 @@ mod tests {
             EntityMessage::VehicleWear { vehicle: id, wear: VehicleWear { doors: [0, 200, DOOR_GONE, 4, 5, 6], tyres: 7, windows: 8, hull: 9, engine: 10 } },
             EntityMessage::Clip { ped: id, clip: Clip { dict: 0x0295_7f12, clip: 0x44e2_1c90, phase: 0.25, speed: 0.2, rate: 1.0, filter: 0x35b1_d869, flags: clip_flags::LOOP } },
             EntityMessage::Clip { ped: NetId::NONE, clip: Clip::NONE },
-            EntityMessage::Body { ped: id, body: crate::body::Body { time_ms: 9, frame: crate::Frame::Vehicle, root: [1, -2, 3], turns: std::array::from_fn(|i| i as u32 * 77) } },
+            EntityMessage::Body { ped: id, body: crate::body::Body { time_ms: 9, frame: crate::Frame::Vehicle, root: [1, -2, 3], turns: std::array::from_fn(|i| i as u32 * 77), grip: Some(crate::body::Grip { right: false, at: [-7, 8, 9], turn: 10 }) } },
             EntityMessage::VehicleLook { vehicle: id, look: VehicleLook { seed: 1, dirt: 255, parts: 2, recipe: std::array::from_fn(|i| 0x100 + i as u32) } },
         ] {
             let o = m.to_bytes();

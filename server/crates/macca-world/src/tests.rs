@@ -737,7 +737,7 @@ fn a_body_goes_to_near_players_who_read_it() {
     let bodies = |s: &Scene, player: u32| -> Vec<(NetId, Body)> {
         s.lane.take_sent(player).iter().filter(|b| b[0] == VERSION_BODY).flat_map(|b| read_bodies(b).unwrap().1).collect()
     };
-    let body = |time_ms| Body { time_ms, frame: macca_sync::Frame::Ped, root: [0; 3], turns: [time_ms; BODY_BONES] };
+    let body = |time_ms| Body { time_ms, frame: macca_sync::Frame::Ped, root: [0; 3], turns: [time_ms; BODY_BONES], grip: None };
     let tell = |s: &mut Scene, netid, time_ms| {
         let mut batch = Vec::new();
         write_bodies(0, [(netid, &body(time_ms))].into_iter(), BATCH_MAX, &mut batch);

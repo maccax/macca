@@ -1,14 +1,18 @@
-//! Les lots de la version 3 : la pose du corps des joueurs proches, d'un joueur au serveur et du serveur aux autres, par la voie
+//! Les lots de la version 4 : la pose du corps des joueurs proches, d'un joueur au serveur et du serveur aux autres, par la voie
 //! rapide. Perdue, la suivante la remplace. Seul un programme qui annonce la lire ([`BatchHeader::reads`]) en reçoit.
 
 use crate::format::{BATCH_HEADER_SIZE, BATCH_MAX, BatchHeader, DecodeError, NetId};
 
 /// La version des lots de corps.
-pub const VERSION_BODY: u8 = 3;
+pub const VERSION_BODY: u8 = 4;
 /// Les os transmis : le tronc, la tête, les bras, les jambes (leurs clés : `puppets::skeleton` du pont).
 pub const BODY_BONES: usize = 28;
-/// Un corps dans un lot : son NetId (8), l'heure (4), d'où il est vu (1), la racine (12), les rotations (4 chacune).
-pub const BODY_SIZE: usize = 25 + 4 * BODY_BONES;
+/// Un corps dans un lot : son NetId (8), l'heure (4), d'où il est vu et dans quelle main est son arme (1), la racine (12), les rotations
+/// (4 chacune), l'arme (10, à zéro sans elle).
+pub const BODY_SIZE: usize = 35 + 4 * BODY_BONES;
+/// Sur l'octet qui dit d'où il est vu : il a une arme en main ; elle est vue de la droite.
+const ARMED: u8 = 0x40;
+const ARMED_RIGHT: u8 = 0x80;
 
 /// D'où la racine d'un corps est vue.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -29,6 +33,8 @@ pub struct Body {
     pub frame: Frame,
     pub root: [i32; 3],
     pub turns: [u32; BODY_BONES],
+    /// L'arme qu'il tient : elle bouge entre ses deux mains à chaque image, et se montre avec elles.
+    pub grip: Option<Grip>,
 }
 
 /// Une rotation (quaternion x, y, z, w) sur 32 bits : le rang de sa plus grande part, qui ne voyage pas, puis les trois autres sur 10
@@ -63,9 +69,12 @@ impl Body {
     /// Les octets qui suivent son NetId.
     pub fn write(&self, out: &mut Vec<u8>) {
         out.extend_from_slice(&self.time_ms.to_le_bytes());
-        out.push(self.frame as u8);
+        out.push(self.frame as u8 | self.grip.map_or(0, |g| ARMED | if g.right { ARMED_RIGHT } else { 0 }));
         out.extend(self.root.iter().flat_map(|v| v.to_le_bytes()));
         out.extend(self.turns.iter().flat_map(|v| v.to_le_bytes()));
+        let (at, turn) = self.grip.map_or(([0; 3], 0), |g| (g.at, g.turn));
+        out.extend(at.iter().flat_map(|v| v.to_le_bytes()));
+        out.extend(turn.to_le_bytes());
     }
 
     /// Relit ce que [`Body::write`] a écrit ; `None` : trop court.
@@ -74,13 +83,17 @@ impl Body {
         let word = |i: usize| u32::from_le_bytes([c[i], c[i + 1], c[i + 2], c[i + 3]]);
         Some(Body {
             time_ms: word(0),
-            frame: match c[4] {
+            frame: match c[4] & !(ARMED | ARMED_RIGHT) {
                 0 => Frame::Ped,
                 2 => Frame::Vehicle,
                 _ => Frame::World,
             },
             root: std::array::from_fn(|k| word(5 + 4 * k) as i32),
             turns: std::array::from_fn(|k| word(17 + 4 * k)),
+            grip: (c[4] & ARMED != 0).then(|| {
+                let at = 17 + 4 * BODY_BONES;
+                Grip { right: c[4] & ARMED_RIGHT != 0, at: std::array::from_fn(|k| i16::from_le_bytes([c[at + 2 * k], c[at + 2 * k + 1]])), turn: word(at + 6) }
+            }),
         })
     }
 }
@@ -97,8 +110,8 @@ pub struct Grip {
     pub turn: u32,
 }
 
-/// Les doigts d'un joueur : l'heure commune (ses 32 bits bas, en ms), et leurs angles par pas de 1,5° ; où est l'arme qu'il tient, et le
-/// second fusil que porte sa main gauche.
+/// Les doigts d'un joueur : l'heure commune (ses 32 bits bas, en ms), et leurs angles par pas de 1,5° ; où est le second fusil que porte sa
+/// main gauche. La première prise reste vide : son arme voyage avec son corps ([`Body::grip`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Hands {
     pub time_ms: u32,
@@ -154,7 +167,7 @@ pub fn read_bodies(batch: &[u8]) -> Result<(BatchHeader, Vec<(NetId, Body)>), De
 mod tests {
     use super::*;
 
-    const SOME: Body = Body { time_ms: 0x0102_0304, frame: Frame::World, root: [-5, 0, 8_123_930], turns: [0x89ab_cdef; BODY_BONES] };
+    const SOME: Body = Body { time_ms: 0x0102_0304, frame: Frame::World, root: [-5, 0, 8_123_930], turns: [0x89ab_cdef; BODY_BONES], grip: None };
 
     #[test]
     fn a_turn_comes_back_within_a_third_of_a_degree() {
@@ -178,7 +191,7 @@ mod tests {
     fn bodies_round_trip() {
         let a = NetId { index: 7, generation: 3 };
         let b = NetId { index: 9, generation: 1 };
-        let other = Body { time_ms: 5, frame: Frame::Vehicle, ..SOME };
+        let other = Body { time_ms: 5, frame: Frame::Vehicle, grip: Some(Grip { right: true, at: [12, -340, 5], turn: 0x1234_5678 }), ..SOME };
         let mut batch = Vec::new();
         assert_eq!(write_bodies(77, [(a, &SOME), (b, &other)].into_iter(), BATCH_MAX, &mut batch), 2);
         assert_eq!(batch.len(), BATCH_HEADER_SIZE + 2 * BODY_SIZE);
@@ -198,6 +211,6 @@ mod tests {
         let mut batch = Vec::new();
         assert_eq!(write_bodies(0, many.into_iter(), BATCH_MAX, &mut batch), 8);
         assert!(batch.len() <= BATCH_MAX);
-        assert_eq!(write_bodies(0, many.into_iter(), 300, &mut batch), 2);
+        assert_eq!(write_bodies(0, many.into_iter(), 310, &mut batch), 2);
     }
 }
