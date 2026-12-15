@@ -143,15 +143,25 @@ mod tests {
         assert!(native, "le script de la ressource n'a pas de code natif");
     }
 
+    /// Un fichier de plus de 8 Ko reste interprété : sa traduction en code machine (environ
+    /// 35 ms pour 100 Ko) figeait une image. Un petit fichier reçoit son code natif aux ticks qui suivent son chargement.
     #[test]
-    fn big_script_guard_its_code_native() {
+    fn big_script_stays_interpreted_small_one_gets_native() {
         let mut b = Bench::new();
         let big = module(100 << 10);
+        let small = module(4 << 10);
         b.resource("sp-gros", "client_script 'cl.lua'", &[("cl.lua", big.as_str())]);
+        b.resource("sp-petit", "client_script 'cl.lua'", &[("cl.lua", small.as_str())]);
         b.launch_client_alone();
-        let res = b.client.as_ref().unwrap().engine().active("sp-gros").unwrap();
-        place_probe(&res.lua);
-        assert!(res.lua.load("return Sonder()").eval::<bool>().unwrap(), "le gros script n'a pas de code natif");
+        b.rounds(3);
+        let engine = b.client.as_ref().unwrap().engine();
+        assert_eq!(engine.natives_pending(), 0);
+        let big = engine.active("sp-gros").unwrap();
+        place_probe(&big.lua);
+        assert!(!big.lua.load("return Sonder()").eval::<bool>().unwrap(), "le gros script a reçu du code natif");
+        let small = engine.active("sp-petit").unwrap();
+        place_probe(&small.lua);
+        assert!(small.lua.load("return Sonder()").eval::<bool>().unwrap(), "le petit script n'a pas de code natif");
     }
 
     /// Un module d'essai d'environ `bytes` de Lua ordinaire : des fonctions avec des boucles, des tables, des textes,
@@ -209,5 +219,34 @@ mod tests {
         }
         // SAFETY: comme plus haut.
         unsafe { super::place_for_test(super::LUAU_BLOCK as i32) };
+    }
+}
+
+#[cfg(test)]
+mod load_cost {
+    /// Le coût du chargement d'un fichier, avec et sans code natif : `MACCA_LOAD_FILE=<fichier.lua>`, en `--ignored`.
+    #[test]
+    #[ignore]
+    fn the_native_code_costs_at_load() {
+        let Some(path) = std::env::var_os("MACCA_LOAD_FILE") else { return };
+        let text = std::fs::read(path).unwrap();
+        for jit in [true, false, true, false] {
+            let lua = super::state_new(mlua::StdLib::ALL_SAFE, Some(text.len() as u64)).unwrap();
+            lua.enable_jit(jit);
+            let start = std::time::Instant::now();
+            let f = lua.load(&text).set_mode(mlua::chunk::ChunkMode::Text).into_function().unwrap();
+            let loaded = start.elapsed();
+            lua.enable_jit(true);
+            let start = std::time::Instant::now();
+            // SAFETY : comme `Engine::native_turn`.
+            unsafe {
+                lua.exec_raw::<()>(&f, |state| {
+                    mlua::ffi::luau_codegen_compile(state, -1);
+                    mlua::ffi::lua_pop(state, 1);
+                })
+                .unwrap()
+            };
+            println!("code natif au chargement {jit} : chargé en {loaded:?}, code natif ensuite en {:?}", start.elapsed());
+        }
     }
 }

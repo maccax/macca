@@ -318,3 +318,18 @@ fn snapshot_server_published_when_it_change() {
     b.round();
     assert_eq!(read(&b), (vec![("sp-a".to_owned(), 0)], vec!["sv_plus".to_owned()]));
 }
+
+/// Un fichier se charge en bytecode et s'exécute aussitôt ; son code natif arrive aux ticks suivants, un fichier par tick,
+/// et ses fonctions déjà créées marchent avant comme après.
+#[test]
+fn files_run_before_and_after_their_native_code() {
+    let mut b = Bench::new();
+    let code = "local function fib(n) if n < 2 then return n end return fib(n - 1) + fib(n - 2) end\n\
+                function Fib(n) return fib(n) end\nprint(Fib(15))";
+    b.resource("sp-calc", "client_scripts { 'a.lua', 'b.lua' }\n", &[("a.lua", code), ("b.lua", "print('b')")]);
+    b.launch_client_alone();
+    assert!(b.lines().iter().any(|l| l == "[sp-calc] 610"));
+    assert_eq!(b.client_side::<i64>("sp-calc", "return Fib(20)"), 6765);
+    b.rounds(5);
+    assert_eq!(b.client_side::<i64>("sp-calc", "return Fib(20)"), 6765);
+}

@@ -59,6 +59,9 @@ pub(crate) enum Source {
     Player(u32),
 }
 
+/// Le plus gros fichier qui reçoit son code natif après son chargement : environ 3 ms de traduction dans un tick.
+const NATIVE_MAX_BYTES: usize = 8 * 1024;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum State {
     Startup,
@@ -273,6 +276,8 @@ pub(crate) struct Engine {
     /// La taille de chaque script à sa dernière lecture, qui règle au redémarrage les blocs du code natif de sa
     /// ressource (`api::script_biggest`). Oubliée au `refresh`.
     read_sizes: RefCell<std::collections::HashMap<std::path::PathBuf, u64>>,
+    /// Les fichiers chargés en bytecode qui attendent leur code natif : un par tick ([`Engine::native_turn`]).
+    natives_pending: RefCell<std::collections::VecDeque<(std::rc::Weak<Resource>, mlua::Function)>>,
     natives: Arc<TableNatives>,
     host: Option<Arc<dyn Host>>,
     local_player: Option<LocalPlayer>,
@@ -443,6 +448,7 @@ impl Engine {
             output: n.output,
             catalog: RefCell::new(n.catalog),
             read_sizes: RefCell::default(),
+            natives_pending: RefCell::default(),
             natives: n.natives,
             host: n.host,
             local_player,
@@ -1947,8 +1953,18 @@ impl Engine {
         let code = read.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&read);
         let mut code = crate::hash::grave_accents(code);
         self.enter(res);
+        // Le bytecode seulement ici : traduire tout le fichier en code machine coûtait environ 0,35 µs par octet (14 µs par
+        // ligne), d'un coup, dans le tick du démarrage. Le code natif suit, un fichier
+        // par tick, pour les fichiers qui tiennent dans NATIVE_MAX_BYTES ; les plus gros restent interprétés.
+        res.lua.enable_jit(false);
         let function =
             res.lua.load(&*code).set_name(format!("@{name}")).set_mode(mlua::chunk::ChunkMode::Text).into_function();
+        res.lua.enable_jit(true);
+        if let Ok(f) = &function
+            && code.len() <= NATIVE_MAX_BYTES
+        {
+            self.natives_pending.borrow_mut().push_back((Rc::downgrade(res), f.clone()));
+        }
         if let std::borrow::Cow::Owned(copy) = &mut code {
             crate::source::erase(copy);
         }
@@ -2006,6 +2022,7 @@ impl Engine {
         self.trigger("onResourceStop", &[name.into()], Source::Locale);
         self.trigger(side, &[name.into()], Source::Locale);
         res.state.set(State::Stopped);
+        self.natives_pending.borrow_mut().retain(|(r, _)| r.upgrade().is_some_and(|r| r.number != res.number));
         if !self.server()
             && res.manifest.metadata("ui_page", 0).is_some()
             && let Some(host) = &self.host
@@ -2521,7 +2538,34 @@ impl Engine {
         if self.pilot.pending() && self.stack.borrow().is_empty() {
             self.pilot.image(self.tick_number.get(), self.budget_gc);
         }
+        self.native_turn();
         now
+    }
+
+    /// Le code natif d'un fichier chargé en bytecode, un par tick, hors de tout script ; celui d'une ressource arrêtée
+    /// est oublié. Ses fonctions déjà créées passent au code natif (il est porté par leurs prototypes).
+    fn native_turn(&self) {
+        if !self.stack.borrow().is_empty() {
+            return;
+        }
+        let Some((res, f)) = self.natives_pending.borrow_mut().pop_front() else { return };
+        let Some(res) = res.upgrade().filter(|r| !matches!(r.state.get(), State::Stopped)) else { return };
+        // SAFETY : la fonction est sur la pile le temps de l'appel ; luau_codegen_compile ne lève pas d'erreur Lua.
+        let compiled = unsafe {
+            res.lua.exec_raw::<()>(&f, |state| {
+                mlua::ffi::luau_codegen_compile(state, -1);
+                mlua::ffi::lua_pop(state, 1);
+            })
+        };
+        if let Err(e) = compiled {
+            tracing::debug!("lua : {} code natif non fait : {e}", res.label);
+        }
+    }
+
+    /// Combien de fichiers attendent encore leur code natif.
+    #[cfg(test)]
+    pub(crate) fn natives_pending(&self) -> usize {
+        self.natives_pending.borrow().len()
     }
 
     /// Dans combien de microsecondes le prochain fil est dû (`None` : aucun fil n'attend une heure).
