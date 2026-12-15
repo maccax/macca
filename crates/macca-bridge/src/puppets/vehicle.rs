@@ -316,7 +316,9 @@ const DRESS_MS: u64 = 500;
 const WEAR_MS: u64 = 200;
 const ASLEEP_MAX_MS: u64 = 10_000;
 
-const UNKNOWN_TRIES: u8 = 3;
+/// Un modèle que le jeu inscrit en cours de partie est trouvé à la relecture du registre : redemandé pendant 20 s.
+const UNKNOWN_TRIES: u8 = 40;
+const UNKNOWN_RETRY_MS: u64 = 500;
 
 const STATS_MS: u64 = 5000;
 
@@ -459,7 +461,7 @@ impl RemoteVehicle {
     }
 
     /// Son modèle pas encore trouvé dans le registre du jeu : il sera recherché de nouveau (UNKNOWN_TRIES fois, toutes
-    /// les 10 s, le délai de relecture du registre).
+    /// les UNKNOWN_RETRY_MS).
     pub fn unknown(netid: NetId, model: u64) -> RemoteVehicle {
         RemoteVehicle { state: State::Unknown(model, UNKNOWN_TRIES), ..RemoteVehicle::new(netid, 0, None) }
     }
@@ -518,7 +520,7 @@ impl RemoteVehicle {
                 if shown_ms < self.unknown_retry_ms {
                     return;
                 }
-                self.unknown_retry_ms = shown_ms + 10_000;
+                self.unknown_retry_ms = shown_ms + UNKNOWN_RETRY_MS;
                 match crate::models::joaat_of(id) {
                     Some(joaat) => {
                         tracing::info!(target: "macca_bridge", "véhicules : {:?}, modèle {id:#x} trouvé ({joaat:#x})", self.netid);
