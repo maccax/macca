@@ -124,6 +124,8 @@ const PARK_RETRY_MS: u64 = 3000;
 const EXISTS_EVERY_MS: u64 = 1000;
 /// Son lacet n'est réécrit qu'au-delà de 2° d'écart : à chaque image, la rotation cogne ses ressorts.
 const YAW_SLACK: f32 = 0.035;
+/// Une voiture sans corps physique, au loin, inclinée de moins que ça (1,5°) : posée à plat.
+const FLAT: f32 = 0.026;
 
 /// Comment une copie est menée. Sur une vraie route (70 s, trois tours), les commandes tenues la replacent 1 à 3 fois, à
 /// 1,4 à 1,9 m d'écart moyen ; la tâche de conduite seule, 6 à 11 fois, à 2,0 à 2,8 m.
@@ -144,6 +146,12 @@ const KEEP_MS: u64 = 500;
 
 /// Le relevé (hauteur, roues) : toutes les CHECK_MS.
 const CHECK_MS: u64 = 250;
+
+/// Ces relevés ne servent qu'aux essais (0,1 ms par image en ville).
+fn checking() -> bool {
+    static ON: OnceLock<bool> = OnceLock::new();
+    *ON.get_or_init(|| ["MACCA_PUPPET_TRACE", "MACCA_VEHICLE_CHECK", "MACCA_VEHICLE_MIRROR"].iter().any(|v| std::env::var_os(v).is_some()) && !super::cost::detailed())
+}
 
 fn setting() -> Mode {
     static SETTING: OnceLock<Mode> = OnceLock::new();
@@ -616,7 +624,7 @@ impl RemoteVehicle {
                     self.own_speed = 0.0;
                     self.log(speed, own_speed, sum, max, frames, places);
                 }
-                if shown_ms >= self.check_ms + CHECK_MS {
+                if checking() && shown_ms >= self.check_ms + CHECK_MS {
                     self.check_ms = shown_ms;
                     self.sample(v, wanted.controls.map(|c| c.steer));
                 }
@@ -633,7 +641,10 @@ impl RemoteVehicle {
                 let adrift = gap > BODILESS_M || (current[2] - wanted.position[2]).abs() > BODILESS_HEIGHT_M || wanted_speed > AIR_STILL;
                 if (bodiless && adrift) || self.frozen % FROZEN_AGAIN >= FROZEN_PASSES {
                     game::place(v, wanted.position, wanted.rotation[2]);
-                    game::set_rotation(v, wanted.rotation);
+                    // À plat, son cap suffit : l'incliner coûte la moitié de la pose.
+                    if wanted.rotation[0].abs().max(wanted.rotation[1].abs()) > FLAT {
+                        game::set_rotation(v, wanted.rotation);
+                    }
                     game::set_velocity(v, wanted.velocity);
                     return;
                 }
@@ -847,6 +858,21 @@ impl RemoteVehicle {
     }
 
     /// Une copie est supprimée ; un véhicule adopté reste dans le jeu, libre.
+    /// Partie de chez son joueur : ôtée du jeu à son tour.
+    pub fn leave(&mut self) {
+        let ready = match self.state {
+            State::Ready(v) if !self.adopted => Some(v),
+            _ => None,
+        };
+        if let Some(v) = ready {
+            super::boarding::keep_wheel(v, None);
+            self.kept = (None, 0);
+            super::take_away(v, true);
+            self.state = State::Failed;
+        }
+        self.remove();
+    }
+
     pub fn remove(&mut self) {
         if let (Some(v), (Some(_), _)) = (self.entity(), self.kept) {
             super::boarding::keep_wheel(v, None);

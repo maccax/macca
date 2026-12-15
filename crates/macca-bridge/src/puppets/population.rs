@@ -51,6 +51,8 @@ struct Shared {
     kind: u8,
     state: State,
     sequence: u32,
+    /// Dernière lecture de sa pose, dernier envoi.
+    read_ms: u64,
     written_ms: u64,
     /// La dernière pose publiée (position, cap) : immobile, elle n'est redite que toutes les STILL_MS.
     last: Option<([f32; 3], f32, bool)>,
@@ -70,6 +72,7 @@ pub struct Population {
     shared: HashMap<Ref, Shared>,
     next_token: u32,
     scan_ms: u64,
+    states_due: bool,
     free_slots: Vec<usize>,
     checked: bool,
     /// La position lue en mémoire concorde avec la native (vérifié au premier passage) ; sinon, la native.
@@ -89,6 +92,7 @@ impl Default for Population {
             shared: HashMap::new(),
             next_token: 1,
             scan_ms: 0,
+            states_due: false,
             free_slots: (first..first + macca_link::table::POPULATION_SLOTS).rev().collect(),
             checked: false,
             memory_positions: false,
@@ -178,7 +182,13 @@ impl Population {
     pub fn update(&mut self, link: &dyn Link, me: Ref, others: &[[f32; 3]], exclude: &[Ref], vehicles: &dyn Fn(Ref) -> Option<NetId>, inside: Option<Ref>, tick: (u32, u16), now_ms: u64) {
         if now_ms >= self.scan_ms + SCAN_MS {
             self.scan_ms = now_ms;
-            self.scan(link, me, others, exclude, vehicles, now_ms);
+            let _c = super::cost::section("pop. relevé");
+            self.scan(link, me, others, exclude, now_ms);
+            self.states_due = true;
+        } else if std::mem::take(&mut self.states_due) {
+            // À l'image suivante : les deux ensemble faisaient les pires images (1 à 2 ms en ville).
+            let _c = super::cost::section("pop. états");
+            self.states(link, vehicles, now_ms);
         }
         // Sa couleur tout de suite après son numéro : dite au relevé suivant, elle arrivait après la naissance de la copie, refaite alors
         // une seconde fois (801 voitures sur 1 239 dans une partie).
@@ -187,10 +197,11 @@ impl Population {
                 tell_car(link, e, s, netid, now_ms);
             }
         }
+        let _c = super::cost::section("pop. poses");
         self.publish(link, others, inside, tick, now_ms);
     }
 
-    fn scan(&mut self, link: &dyn Link, me: Ref, others: &[[f32; 3]], exclude: &[Ref], vehicles: &dyn Fn(Ref) -> Option<NetId>, now_ms: u64) {
+    fn scan(&mut self, link: &dyn Link, me: Ref, others: &[[f32; 3]], exclude: &[Ref], now_ms: u64) {
         let Some(here) = game::coords(me) else { return };
         if !others.iter().any(|&p| distance(p, here) <= PLAYERS_M) {
             if !self.shared.is_empty() {
@@ -266,13 +277,12 @@ impl Population {
             self.next_token = self.next_token.wrapping_add(1).max(1);
             if link.send(&EntityMessage::Spawn { token, kind, model, pose }) {
                 asked += 1;
-                self.shared.insert(e, Shared { kind, state: State::Asked { token, since_ms: now_ms }, sequence: 0, written_ms: 0, last: None, seat: None, look: None, look_ms: 0, car_look: None, car_wear: None, signals: 0, signals_ms: 0 });
+                self.shared.insert(e, Shared { kind, state: State::Asked { token, since_ms: now_ms }, sequence: 0, read_ms: 0, written_ms: 0, last: None, seat: None, look: None, look_ms: 0, car_look: None, car_wear: None, signals: 0, signals_ms: 0 });
             }
         }
         if asked > 0 {
             tracing::debug!(target: "macca_bridge", "population : {asked} demandées, {} partagées", self.shared.len());
         }
-        self.states(link, vehicles, now_ms);
     }
 
     fn asked(&self) -> usize {
@@ -325,9 +335,11 @@ impl Population {
             let State::Live { netid, epoch, slot } = s.state else { continue };
             let every_frame = inside == Some(e);
             let near = s.last.map_or(0.0, |(at, ..)| others.iter().map(|&o| distance(o, at)).fold(f32::MAX, f32::min));
-            if !every_frame && now_ms < s.written_ms + pace(near) {
+            // Depuis la dernière lecture, pas le dernier envoi : immobile, il était relu à chaque image (220 natives en ville).
+            if !every_frame && now_ms < s.read_ms + pace(near) {
                 continue;
             }
+            s.read_ms = now_ms;
             let Some(mut pose) = pose_of(e, s.kind) else { continue };
             if self.condemned.contains(&e)
                 && let Pose::Ped(p) = &mut pose

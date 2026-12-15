@@ -461,6 +461,11 @@ pub mod game {
             raw::film_lateness(number(film))
         }
 
+        /// Personne n'a encore envoyé de corps pour lui.
+        pub fn silent(film: &Mutex<Film>) -> bool {
+            raw::film_silent(number(film))
+        }
+
         /// Pour un miroir : mon propre corps y entre à chaque passage, déplacé de `offset`, et y reste `delay_ms`.
         pub fn mirror(film: &Mutex<Film>, me: Ref, now_ms: u64, delay_ms: u64, offset: [f32; 3]) {
             raw::film_mirror(number(film), me, now_ms, delay_ms, offset);

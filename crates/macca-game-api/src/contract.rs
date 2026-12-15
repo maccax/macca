@@ -406,6 +406,7 @@ macro_rules! contract {
             fn film_mirror(film: u64, me: Ref, now_ms: u64, delay_ms: u64, offset: [f32; 3]);
             fn film_hands(film: u64, time_ms: u32, angles: &[i8; HAND_ANGLES], right: Option<HandGrip>, left: Option<HandGrip>);
             fn film_lateness(film: u64) -> Option<u64>;
+            fn film_silent(film: u64) -> bool;
             fn film_free(film: u64);
             fn body_take(e: Ref, object: u64, film: u64) -> Option<u64>;
             fn body_set(body: u64, e: Ref, aboard: Option<u64>, shown_ms: u64);

@@ -249,6 +249,8 @@ pub struct Puppet {
     rail: Option<Rail>,
     /// La pose de son corps entier, celle de son joueur.
     body: Option<Body>,
+    /// Pas pris : réessayé à cette heure.
+    body_ms: u64,
     pace: Option<Pace>,
     riding: bool,
     /// Les pas menés au dernier passage ; les passages de suite sans aucun.
@@ -276,6 +278,9 @@ pub struct Puppet {
 
 /// Tombée ou morte, son corps copié : plus loin de son joueur, elle y est remise.
 const CARRY_M: f32 = 1.0;
+
+/// Un corps pas pris est redemandé après ce temps.
+const BODY_AGAIN_MS: u64 = 1000;
 
 impl Puppet {
     /// `model` : l'empreinte joaat du modèle de personnage.
@@ -330,6 +335,7 @@ impl Puppet {
             grip_ms: 0,
             rail: None,
             body: None,
+            body_ms: 0,
             pace: None,
             riding: false,
             led: 0,
@@ -365,12 +371,12 @@ impl Puppet {
             return None;
         }
         let health = game::health(e)?;
-        // Une explosion et ses feux se comptent chez son joueur, où ils sont refaits.
-        let me = me.filter(|_| !game::coords(e).is_some_and(super::blasts::near) && !game::on_fire(e));
         // Rien à changer : la plupart des passages. Sinon, ses parties d'abord (la santé ferme le jeu sans elles).
         if self.hurt.full().is_some_and(|full| health >= full) || !self.object.is_some_and(body::takes_damage) {
             return None;
         }
+        // Une explosion et ses feux se comptent chez son joueur, où ils sont refaits.
+        let me = me.filter(|_| !game::coords(e).is_some_and(super::blasts::near) && !game::on_fire(e));
         // Un coup plus fort que sa santé l'a tuée chez moi : le coup part à son propriétaire, elle attend sa pose.
         if health <= 0 {
             tracing::info!(target: "macca_bridge", "marionnette : morte chez moi");
@@ -425,7 +431,12 @@ impl Puppet {
     pub fn set_body(&mut self, film: &Arc<Mutex<Film>>, shown_ms: u64) {
         let (State::Ready(e), Some(object), true) = (&self.state, self.object, self.orders) else { return };
         if self.body.is_none() {
+            // Un passant n'en reçoit jamais, un animal n'a pas les os : chercher les siens à chaque image coûtait 335 natives en ville.
+            if shown_ms < self.body_ms || super::skeleton::silent(film) {
+                return;
+            }
             self.body = Body::take(*e, object, film);
+            self.body_ms = shown_ms + BODY_AGAIN_MS;
         }
         if let Some(body) = &self.body {
             body.set(*e, self.aboard.and_then(super::controls::object), shown_ms);
@@ -1260,6 +1271,15 @@ impl Puppet {
     }
 
     /// Le personnage retiré du jeu ; la marionnette repart de zéro au passage suivant.
+    /// Son joueur est parti : elle est ôtée du jeu à son tour.
+    pub fn leave(&mut self) {
+        if let State::Ready(e) = self.state {
+            super::take_away(e, false);
+            self.state = State::Failed;
+        }
+        self.remove();
+    }
+
     pub fn remove(&mut self) {
         self.props.clear();
         match self.state {

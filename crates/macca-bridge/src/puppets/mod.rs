@@ -40,7 +40,9 @@ const MODEL_TRIES: u8 = 12;
 
 use api::joaat;
 use driver::{DISPLAY_DELAY_MS, Gait, Pose, interpolate};
+use game::Ref;
 use puppet::Puppet;
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
@@ -295,6 +297,38 @@ const CREATE_GAP_US: u64 = 100_000;
 fn may_create() -> bool {
     static LAST: AtomicU64 = AtomicU64::new(0);
     at_most_every(&LAST, CREATE_GAP_US)
+}
+
+/// Les marionnettes et les copies dont le joueur est parti : `DeletePed` prend 0,5 ms, et dix partent souvent ensemble. Une par image,
+/// les personnages d'abord (sans sa voiture, un conducteur tombait sur la route).
+static LEAVING: Mutex<VecDeque<(Ref, bool)>> = Mutex::new(VecDeque::new());
+const LEAVING_MAX: usize = 16;
+
+fn take_away(e: Ref, vehicle: bool) {
+    LEAVING.lock().unwrap_or_else(|e| e.into_inner()).push_back((e, vehicle));
+}
+
+/// Encore là, mais à personne : ma population ne doit pas les reprendre.
+fn leaving() -> Vec<Ref> {
+    LEAVING.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|l| l.0).collect()
+}
+
+fn one_leaves() {
+    loop {
+        let (next, left) = {
+            let mut all = LEAVING.lock().unwrap_or_else(|e| e.into_inner());
+            let first = all.iter().position(|l| !l.1).unwrap_or(0);
+            (all.remove(first), all.len())
+        };
+        match next {
+            Some((v, true)) => game::delete_vehicle(v),
+            Some((e, false)) => game::delete_ped(e),
+            None => return,
+        }
+        if left < LEAVING_MAX {
+            return;
+        }
+    }
 }
 
 /// Au plus une fois par image du jeu (par son numéro ; sans la voie moteur, par l'heure).
