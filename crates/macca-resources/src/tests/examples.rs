@@ -103,13 +103,17 @@ fn repo_examples() {
     b.command("density 0.2");
     b.rounds(3);
     assert_eq!(b.lines(), ["[macca-example-loop] densité des véhicules et des personnages tenue à 0.20"]);
-    // Trois tours, deux natives par image : le fil créé par la commande part au tick du même tour.
-    let calls = b.host.calls();
+    // Trois tours, deux natives par image : le fil créé par la commande part au tick du même tour. Les autres ressources appellent aussi les leurs
+    // (macca-world redit le plafond d'étoiles à chaque image).
+    let table = crate::natives::TableNatives::builtin();
+    let density = ["SetVehicleDensityMultiplierThisFrame", "SetPedDensityMultiplierThisFrame"].map(|n| table.find(n).unwrap().id);
+    let densities = |b: &mut Bench| b.host.calls().into_iter().filter(|c| density.contains(&c.id)).collect::<Vec<_>>();
+    let calls = densities(&mut b);
     assert_eq!(calls.len(), 6, "{calls:?}");
     assert!(calls.iter().all(|a| a.arguments == [u64::from(0.2f32.to_bits())]));
     b.command("density off");
     b.rounds(3);
-    assert!(b.host.calls().is_empty());
+    assert!(densities(&mut b).is_empty());
     b.lines();
 
     // Une boucle par image : cinq secondes de l'heure du jeu, une image par tour.
