@@ -545,7 +545,7 @@ end)
 - `DeleteEntity(entity)`: removes a vehicle, a ped or an object, whoever created it, within a frame or two; never your own ped.
 
 The density natives (`SetPedDensityMultiplierThisFrame`, `SetVehicleDensityMultiplierThisFrame`, `SetRandomVehicleDensityMultiplierThisFrame`,
-`SetParkedVehicleDensityMultiplierThisFrame`) are to be called every frame (`Wait(0)`); Macca holds the last value for 3 s when a frame is missed.
+`SetParkedVehicleDensityMultiplierThisFrame`) are to be called every frame (`Wait(0)`).
 
 ### Stored values (KVP)
 
