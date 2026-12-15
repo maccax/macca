@@ -687,14 +687,15 @@ end)
 - A number outside 0 to 124 is a Lua error. Nothing changes the player's own settings.
 - Hiding a component hides what it contains. The cash and the feeds are split into several components: hide each.
 - "Verified" components were checked in game; the others come from the game's data and still need a check.
+- The cash, the player bars and the vehicle card are only shown now and then: hiding them matters when they appear.
 
 | Number | Component | Status |
 |---:|---|---|
 | 0 | `ROOT` | to be confirmed |
 | 1 | `ACTIVE_WEAPON` | to be confirmed |
 | 2 | `AMMO` | to be confirmed |
-| 3 | `CASH_PARENT` | to be confirmed |
-| 4 | `CASH_TOPMOST_PARENT` | to be confirmed |
+| 3 | `CASH_PARENT` | verified: cash (with 4) |
+| 4 | `CASH_TOPMOST_PARENT` | verified: cash (with 3) |
 | 5 | `CASH` | to be confirmed |
 | 6 | `CASH_TOPMOST` | to be confirmed |
 | 7 | `CASH_BANKED` | to be confirmed |
@@ -722,7 +723,7 @@ end)
 | 29 | `FEED_TOAST` | to be confirmed |
 | 31 | `FEED_TRANSPORTATION` | to be confirmed |
 | 33 | `FEED_AREA_NAME` | to be confirmed |
-| 34 | `RADAR` | verified |
+| 34 | `RADAR` | verified: minimap |
 | 35 | `POINTS_OF_INTEREST` | to be confirmed |
 | 36 | `RETICLE` | to be confirmed |
 | 37 | `WANTED` | to be confirmed |
@@ -736,14 +737,14 @@ end)
 | 55 | `HUD_MODULAR_BOTTOM_RIGHT_TIMERS` | to be confirmed |
 | 56 | `MINI_SCOREBOARD` | to be confirmed |
 | 57 | `RADAR_FORCESHOW_WARNING` | to be confirmed |
-| 59 | `PLAYER_STATUS` | to be confirmed |
+| 59 | `PLAYER_STATUS` | verified: player bars at the top left |
 | 60 | `PLAYER_SPECIAL_ABILITY` | to be confirmed |
 | 62 | `PLAYER_HEALTH` | to be confirmed |
 | 63 | `PLAYER_STAMINA` | to be confirmed |
 | 64 | `PLAYER_ARMOR` | to be confirmed |
 | 65 | `NOTIFICATION_CENTER` | to be confirmed |
 | 66 | `NOTIFICATION_CENTER_SIMPLE` | to be confirmed |
-| 68 | `PLAYER_VEHICLE` | to be confirmed |
+| 68 | `PLAYER_VEHICLE` | verified: vehicle card (with 95) |
 | 69 | `CHARACTER_SWITCH` | to be confirmed |
 | 71 | `RACE_COUNTDOWN` | to be confirmed |
 | 76 | `NOTIFICATION_BAR` | to be confirmed |
@@ -759,7 +760,7 @@ end)
 | 89 | `CENTRAL_FEED_MESSAGE` | to be confirmed |
 | 90 | `PLAYER_VEHICLE_METERS` | to be confirmed |
 | 92 | `DIRECTION_INDICATOR` | to be confirmed |
-| 95 | `PLAYER_VEHICLE_INFO` | to be confirmed |
+| 95 | `PLAYER_VEHICLE_INFO` | verified: vehicle card (with 68) |
 | 96 | `PLAYER_HEAT_INFO` | to be confirmed |
 | 97 | `MAP_TOOLTIP_CARD` | to be confirmed |
 | 98 | `THREAT_RING` | to be confirmed |
@@ -776,7 +777,7 @@ end)
 | 113 | `FEED_MISSION_SPACER` | to be confirmed |
 | 114 | `AI_ASSISTANT` | to be confirmed |
 | 115 | `SOCIAL_MEDIA_LIVE_STREAM` | to be confirmed |
-| 116 | `RADAR_CLOCK` | to be confirmed |
+| 116 | `RADAR_CLOCK` | verified: clock above the minimap |
 | 117 | `MAP_CLOCK` | to be confirmed |
 | 118 | `MAP_WANTED` | to be confirmed |
 | 119 | `MAP_PLAYER_HEAT_INFO` | to be confirmed |
