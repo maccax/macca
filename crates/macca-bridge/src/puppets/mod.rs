@@ -113,6 +113,7 @@ pub fn install() {
     drops::install();
     vehicle_look::install();
     melee::install();
+    game::hud::install();
     let var = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
     // Une observation ne démarre aucun autre banc, même si l'environnement
     // d'un ancien essai comporte un déplacement initial ou une trace à rejouer.

@@ -2012,6 +2012,11 @@ impl Engine {
         {
             host.page_close(name);
         }
+        if !self.server()
+            && let Some(host) = &self.host
+        {
+            host.hud_release(name);
+        }
         if let Some(s) = res.tracked.get() {
             s.close();
         }

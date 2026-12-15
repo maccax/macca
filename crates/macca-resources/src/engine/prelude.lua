@@ -916,6 +916,16 @@ if not IS_SERVER then
         M.page_keep(keep)
     end
     function IsNuiFocused() return focus end
+
+    -- L'affichage du jeu, par emplacement de visibilité (0 à 124 ; mini-carte 34, réticule 36, étoiles 37…) : caché pour
+    -- ce tick, à redire à chaque tick ; DisplayRadar(false) cache la mini-carte jusqu'à DisplayRadar(true)
+    -- ou l'arrêt de la ressource.
+    function HideHudComponentThisFrame(component)
+        return report(M.hud_hide(component, true, true))
+    end
+    function DisplayRadar(shown)
+        return report(M.hud_hide(34, not truthy(shown), false))
+    end
     function IsNuiFocusKeepingInput() return keep end
 end
 

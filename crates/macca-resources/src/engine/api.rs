@@ -983,6 +983,20 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
         })?,
     )?;
     // L'interface web. Le message est le JSON que le prélude a fait (`SendNUIMessage`).
+    // L'affichage du jeu (`HideHudComponentThisFrame`, `DisplayRadar`) : un emplacement de visibilité, de 0 à 124.
+    m.set(
+        "hud_hide",
+        links.report(lua, |_, m, r, a| {
+            let slot = integer_of(a.first())
+                .filter(|n| (0..125).contains(n))
+                .ok_or("a HUD component number from 0 to 124 is expected")?;
+            let flag = |i: usize| matches!(a.get(i), Some(Value::Boolean(true)));
+            if let Some(host) = m.host.as_deref() {
+                host.hud_hide(&r.name, slot as u32, flag(1), flag(2));
+            }
+            Ok(Vec::new())
+        })?,
+    )?;
     m.set(
         "page_message",
         links.report(lua, |_, m, r, a| {

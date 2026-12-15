@@ -353,6 +353,11 @@ pub mod held {
     pub const REACH_M: f32 = 5.0;
 }
 
+pub mod hud {
+    /// Les emplacements de visibilité de l'interface : de 0 (la racine) à 124.
+    pub const SLOTS: u32 = 125;
+}
+
 pub mod melee {
     /// L'état de celui qui encaisse un coup.
     pub const VICTIM: u32 = 9;

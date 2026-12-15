@@ -121,6 +121,14 @@ impl Host for GameHost {
         crate::puppets::network::entity_message(payload);
     }
 
+    fn hud_hide(&self, resource: &str, slot: u32, hidden: bool, frame: bool) {
+        crate::hud::request(resource, slot, hidden, frame);
+    }
+
+    fn hud_release(&self, resource: &str) {
+        crate::hud::release(resource);
+    }
+
     // Les modèles : la demande se note tout de suite et avance à chaque image sur la voie moteur.
     fn valid_model(&self, joaat: u32) -> bool {
         models::resolve(joaat).is_ok()
@@ -221,6 +229,7 @@ fn turn() {
             tracing::info!(target: "macca_bridge", frame, thread = ?std::thread::current().id(), "couche : premier tick");
         }
         resources::tick_client();
+        crate::hud::turn();
     });
 }
 

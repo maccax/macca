@@ -330,6 +330,13 @@ macro_rules! contract {
             fn take_nearest_post(e: Ref, at: [f32; 3], radius: f32);
             fn take_post(e: Ref, point: Ref);
         }
+        mod hud {
+            fn counts() -> (u64, u64);
+            fn hide(id: u32, on: bool);
+            fn install() -> bool;
+            fn radar_hidden() -> Option<bool>;
+            fn state(id: u32) -> Option<(u32, u32)>;
+        }
         mod melee {
             fn current(e: u64) -> Option<(u64, u32)>;
             fn given(e: u64) -> Option<(u64, u32)>;

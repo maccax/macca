@@ -22,6 +22,7 @@ mod game_dll;
 pub mod by_name;
 mod journal;
 pub mod host_api;
+pub mod hud;
 pub mod layer;
 pub mod multiplayer;
 mod notice;

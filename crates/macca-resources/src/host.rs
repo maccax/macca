@@ -132,6 +132,13 @@ pub trait Host: Send + Sync {
     /// `SetNuiFocusKeepInput` : pendant le focus de cette page, le jeu reçoit aussi ses entrées.
     fn page_keep_inputs(&self, _resource: &str, _keep: bool) {}
 
+    /// `HideHudComponentThisFrame`, `DisplayRadar` : l'emplacement de visibilité `slot` (0 à 124) caché ou rendu, pour le tick
+    /// (`frame`) ou jusqu'à la levée. Par défaut, rien.
+    fn hud_hide(&self, _resource: &str, _slot: u32, _hidden: bool, _frame: bool) {}
+
+    /// La ressource s'arrête : ses emplacements cachés sont rendus au jeu.
+    fn hud_release(&self, _resource: &str) {}
+
     /// `IsModelValid` : le registre des modèles du jeu a-t-il ce modèle (son empreinte joaat) ? Par défaut : non.
     fn valid_model(&self, _joaat: u32) -> bool {
         false
@@ -207,6 +214,8 @@ pub struct FakeHost {
     models: Mutex<HashMap<u32, u32>>,
     /// Les tâches demandées : combien de fois leur état a été lu (la première « en cours », puis faite).
     tasks: Mutex<HashMap<u64, u32>>,
+    /// Les demandes d'affichage : (ressource, emplacement, caché, pour le tick) ; une levée : emplacement `u32::MAX`.
+    hud: Mutex<Vec<(String, u32, bool, bool)>>,
 }
 
 impl FakeHost {
@@ -264,6 +273,11 @@ impl FakeHost {
         std::mem::take(&mut *self.pages.lock().unwrap_or_else(|e| e.into_inner()))
     }
 
+    /// Les demandes d'affichage depuis la dernière lecture.
+    pub fn hud(&self) -> Vec<(String, u32, bool, bool)> {
+        std::mem::take(&mut *self.hud.lock().unwrap_or_else(|e| e.into_inner()))
+    }
+
     fn record_page(&self, call: PageCall) {
         self.pages.lock().unwrap_or_else(|e| e.into_inner()).push(call);
     }
@@ -316,6 +330,14 @@ impl Host for FakeHost {
 
     fn page_response(&self, id: u64, status: u16, body: &str) {
         self.record_page(PageCall::Response(id, status, body.to_owned()));
+    }
+
+    fn hud_hide(&self, resource: &str, slot: u32, hidden: bool, frame: bool) {
+        self.hud.lock().unwrap_or_else(|e| e.into_inner()).push((resource.to_owned(), slot, hidden, frame));
+    }
+
+    fn hud_release(&self, resource: &str) {
+        self.hud.lock().unwrap_or_else(|e| e.into_inner()).push((resource.to_owned(), u32::MAX, false, false));
     }
 
     fn page_focus(&self, resource: &str, keyboard: bool, mouse: bool) {

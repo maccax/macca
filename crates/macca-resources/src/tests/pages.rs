@@ -111,3 +111,22 @@ fn focus_goes_to_game() {
         ]
     );
 }
+
+#[test]
+fn hud_components_go_to_game() {
+    let mut b = Bench::new();
+    let code = r#"
+        HideHudComponentThisFrame(34)
+        DisplayRadar(false)
+        DisplayRadar(true)
+        print(pcall(HideHudComponentThisFrame, 125))
+    "#;
+    b.resource("sp-course", "client_script 'cl.lua'\n", &[("cl.lua", code)]);
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert!(lines[0].starts_with("[sp-course] false") && lines[0].contains("from 0 to 124"), "{lines:?}");
+    assert_eq!(
+        b.host.hud(),
+        [("sp-course".into(), 34, true, true), ("sp-course".into(), 34, true, false), ("sp-course".into(), 34, false, false)]
+    );
+}

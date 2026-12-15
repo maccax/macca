@@ -571,7 +571,7 @@ storage status without waiting for the writer. The first access loads the file.
 | `memory` | This host has no storage folder. Values last for this session only. |
 
 Reading a damaged file leaves it in place. On an explicit change, Macca first saves a copy with
-an `.illisible-…` suffix. If that copy fails, the change fails. A successful write covers one resource's
+an `.illisible-...` suffix. If that copy fails, the change fails. A successful write covers one resource's
 file. It cannot commit an external payment or a change to another resource in the same operation.
 
 ### Promises
@@ -663,6 +663,127 @@ local pos = Macca.InvokeNative('GetEntityCoords', Macca.EntityRef(ped), true, Ma
   slot). Without a marker, nothing is returned.
 
 A native that is not available is refused before reaching the game.
+
+### Hiding the HUD (client)
+
+The game draws its HUD as numbered **components**, from 0 (the root) to 124. A resource hides one of them:
+
+- `HideHudComponentThisFrame(component)`: hidden for this tick; call it **every tick** (in a `Wait(0)` loop), as in
+  earlier games. When no resource asks any more, the game shows it again on its own.
+- `DisplayRadar(false)`: the minimap (component 34) stays hidden until `DisplayRadar(true)`, or until the resource
+  stops.
+
+```lua
+CreateThread(function()
+    while racing do
+        HideHudComponentThisFrame(37) -- wanted stars
+        HideHudComponentThisFrame(36) -- reticle
+        Wait(0)
+    end
+end)
+```
+
+- A number outside 0 to 124 is a Lua error. Nothing changes the player's own settings.
+- Hiding a component hides what it contains. The cash and the feeds are split into several components: hide each.
+- "Verified" components were checked in game; the others come from the game's data and still need a check.
+
+| Number | Component | Status |
+|---:|---|---|
+| 0 | `ROOT` | to be confirmed |
+| 1 | `ACTIVE_WEAPON` | to be confirmed |
+| 2 | `AMMO` | to be confirmed |
+| 3 | `CASH_PARENT` | to be confirmed |
+| 4 | `CASH_TOPMOST_PARENT` | to be confirmed |
+| 5 | `CASH` | to be confirmed |
+| 6 | `CASH_TOPMOST` | to be confirmed |
+| 7 | `CASH_BANKED` | to be confirmed |
+| 8 | `CASH_BANKED_TOPMOST` | to be confirmed |
+| 9 | `CASH_LOOTED` | to be confirmed |
+| 10 | `CASH_LOOTED_TOPMOST` | to be confirmed |
+| 11 | `CASH_TRACK_TOKEN` | to be confirmed |
+| 12 | `CASH_TRACK_TOKEN_TOPMOST` | to be confirmed |
+| 13 | `CASH_STASH` | to be confirmed |
+| 14 | `CASH_STASH_TOPMOST` | to be confirmed |
+| 15 | `CASH_STRIPCLUB` | to be confirmed |
+| 16 | `CASH_STRIPCLUB_TOPMOST` | to be confirmed |
+| 17 | `CASH_ROBBERY` | to be confirmed |
+| 18 | `CASH_ROBBERY_TOPMOST` | to be confirmed |
+| 19 | `CASH_NIGHTCLUB` | to be confirmed |
+| 20 | `CASH_NIGHTCLUB_TOPMOST` | to be confirmed |
+| 21 | `CASH_SOCIAL_MEDIA` | to be confirmed |
+| 22 | `CASH_SOCIAL_MEDIA_TOPMOST` | to be confirmed |
+| 23 | `FEED_CINEMATIC_TICKER` | to be confirmed |
+| 24 | `FEED_HELP` | to be confirmed |
+| 25 | `FEED_LOCATION` | to be confirmed |
+| 26 | `FEED_MISSION` | to be confirmed |
+| 27 | `FEED_SUBTITLES` | to be confirmed |
+| 28 | `FEED_TICKER` | to be confirmed |
+| 29 | `FEED_TOAST` | to be confirmed |
+| 31 | `FEED_TRANSPORTATION` | to be confirmed |
+| 33 | `FEED_AREA_NAME` | to be confirmed |
+| 34 | `RADAR` | verified |
+| 35 | `POINTS_OF_INTEREST` | to be confirmed |
+| 36 | `RETICLE` | to be confirmed |
+| 37 | `WANTED` | to be confirmed |
+| 38 | `WEAPON_AND_AMMO` | to be confirmed |
+| 41 | `OVERHEAD_NAME` | to be confirmed |
+| 42 | `OBJECTIVE` | to be confirmed |
+| 43 | `OBJECTIVE_MAP` | to be confirmed |
+| 44 | `CACHED_OBJECTIVE` | to be confirmed |
+| 48 | `FEED_RETICLE` | to be confirmed |
+| 52 | `FEED_MISSION_NAME` | to be confirmed |
+| 55 | `HUD_MODULAR_BOTTOM_RIGHT_TIMERS` | to be confirmed |
+| 56 | `MINI_SCOREBOARD` | to be confirmed |
+| 57 | `RADAR_FORCESHOW_WARNING` | to be confirmed |
+| 59 | `PLAYER_STATUS` | to be confirmed |
+| 60 | `PLAYER_SPECIAL_ABILITY` | to be confirmed |
+| 62 | `PLAYER_HEALTH` | to be confirmed |
+| 63 | `PLAYER_STAMINA` | to be confirmed |
+| 64 | `PLAYER_ARMOR` | to be confirmed |
+| 65 | `NOTIFICATION_CENTER` | to be confirmed |
+| 66 | `NOTIFICATION_CENTER_SIMPLE` | to be confirmed |
+| 68 | `PLAYER_VEHICLE` | to be confirmed |
+| 69 | `CHARACTER_SWITCH` | to be confirmed |
+| 71 | `RACE_COUNTDOWN` | to be confirmed |
+| 76 | `NOTIFICATION_BAR` | to be confirmed |
+| 77 | `IN_WORLD_INPUT_HINTS` | to be confirmed |
+| 78 | `IN_WORLD_INPUT_HINTS_AND_PROMPT_PICKER` | to be confirmed |
+| 79 | `QUICK_NAV_PROMPT` | to be confirmed |
+| 80 | `WASTED_BUSTED_FAILED` | to be confirmed |
+| 81 | `WASTED_BUSTED_FAILED_UNDER_FADE` | to be confirmed |
+| 85 | `HUD_MODULAR` | to be confirmed |
+| 86 | `HUD_MODULAR_TOP_CENTRAL_ELEMENTS` | to be confirmed |
+| 87 | `PLAYER_OXYGEN` | to be confirmed |
+| 88 | `COMPASS` | to be confirmed |
+| 89 | `CENTRAL_FEED_MESSAGE` | to be confirmed |
+| 90 | `PLAYER_VEHICLE_METERS` | to be confirmed |
+| 92 | `DIRECTION_INDICATOR` | to be confirmed |
+| 95 | `PLAYER_VEHICLE_INFO` | to be confirmed |
+| 96 | `PLAYER_HEAT_INFO` | to be confirmed |
+| 97 | `MAP_TOOLTIP_CARD` | to be confirmed |
+| 98 | `THREAT_RING` | to be confirmed |
+| 99 | `HUD_MICROGAMES` | to be confirmed |
+| 100 | `CCTV_INDICATOR` | to be confirmed |
+| 101 | `MISSION_COMPLETE_STINGER` | to be confirmed |
+| 103 | `PARACHUTE_INDICATOR` | to be confirmed |
+| 106 | `ACTIVITY_HUB_STAT_INFO_PANEL` | to be confirmed |
+| 107 | `PICKER_STAT_INFO_PANEL` | to be confirmed |
+| 108 | `END_SCREEN_HELP_TEXT` | to be confirmed |
+| 109 | `HUD_STAT_INFO_PANEL` | to be confirmed |
+| 111 | `HUD_POI_TOOLTIP_CARD` | to be confirmed |
+| 112 | `STICKY_TOOLTIP_CARD` | to be confirmed |
+| 113 | `FEED_MISSION_SPACER` | to be confirmed |
+| 114 | `AI_ASSISTANT` | to be confirmed |
+| 115 | `SOCIAL_MEDIA_LIVE_STREAM` | to be confirmed |
+| 116 | `RADAR_CLOCK` | to be confirmed |
+| 117 | `MAP_CLOCK` | to be confirmed |
+| 118 | `MAP_WANTED` | to be confirmed |
+| 119 | `MAP_PLAYER_HEAT_INFO` | to be confirmed |
+| 120 | `MAP_CASH` | to be confirmed |
+| 121 | `MAP_CASH_BANKED` | to be confirmed |
+| 122 | `MAP_CASH_LOOTED` | to be confirmed |
+| 123 | `PERSISTENT_CENTER_DOT` | to be confirmed |
+| 124 | `ARCADE_MENUS` | to be confirmed |
 
 ## 11. Web interface (NUI)
 

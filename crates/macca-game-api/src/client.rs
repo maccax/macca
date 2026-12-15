@@ -263,6 +263,11 @@ pub mod game {
         pub use crate::shared::pools::*;
     }
 
+    pub mod hud {
+        pub use super::super::raw::hud::*;
+        pub use crate::shared::hud::*;
+    }
+
     pub mod melee {
         pub use super::super::raw::melee::*;
         pub use crate::shared::melee::*;
