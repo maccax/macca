@@ -1,7 +1,7 @@
 -- Authors : Macca
 -- Date    : 2026-12-11
 -- Desc    : le monde commun chez le joueur : l'horloge du jeu suit celle du serveur (arrêtée entre deux mises à
---           l'heure), la météo du serveur remplace le cycle du jeu, la densité est redite à chaque image
+--           l'heure), la météo du serveur remplace le cycle du jeu, la densité est redite à chaque image, la police a son plafond
 
 local DAY_MS = 24 * 60 * 60 * 1000
 
@@ -9,6 +9,9 @@ local DAY_MS = 24 * 60 * 60 * 1000
 local world = nil
 local applied = nil
 local holding = false
+
+-- Le plafond d'étoiles du jeu, avant le nôtre.
+local gameWanted = nil
 
 local function nowMs()
     if world.minuteMs == 0 then return world.dayMs end
@@ -45,6 +48,17 @@ local function holdDensity()
     end)
 end
 
+-- Une mission du jeu peut remettre son plafond : le nôtre est revérifié à chaque seconde.
+local function applyWanted()
+    gameWanted = gameWanted or GetMaxWantedLevel()
+    local wanted = world.wanted < 0 and gameWanted or world.wanted
+    if GetMaxWantedLevel() ~= wanted then SetMaxWantedLevel(wanted) end
+    if wanted == 0 then
+        local ped = PlayerPedId()
+        if GetPlayerWantedLevel(ped) > 0 then ClearPlayerWantedLevel(ped) end
+    end
+end
+
 RegisterNetEvent('macca-world:client:state', function(state)
     if not world then
         local ms = state.dayMs
@@ -58,8 +72,10 @@ RegisterNetEvent('macca-world:client:state', function(state)
         weather = state.weather,
         peds = state.peds,
         vehicles = state.vehicles,
+        wanted = state.wanted or -1,
     }
     applyClock()
+    applyWanted()
     holdDensity()
 end)
 
@@ -67,13 +83,17 @@ CreateThread(function()
     TriggerServerEvent('macca-world:server:ask')
     while true do
         Wait(1000)
-        if world then applyClock() end
+        if world then
+            applyClock()
+            applyWanted()
+        end
     end
 end)
 
--- La ressource arrêtée : le jeu reprend son heure et sa météo.
+-- La ressource arrêtée : le jeu reprend son heure, sa météo et sa police.
 AddEventHandler('onClientResourceStop', function(resource)
     if resource ~= GetCurrentResourceName() then return end
     PauseClock(false)
     SetWeatherTypeFrozen(false)
+    if gameWanted then SetMaxWantedLevel(gameWanted) end
 end)

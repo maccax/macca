@@ -21,6 +21,9 @@ Config.Weathers = { 'AM_Sunny', 'AM_OVERCAST_LIGHT', 'AM_Fog', 'AM_Shower', 'AM_
 Config.PedDensity = 100
 Config.VehicleDensity = 100
 
+-- Le plus d'étoiles de recherche (convar world_maxWantedLevel) : 0, la police ne poursuit jamais personne ; -1, comme le jeu seul.
+Config.MaxWantedLevel = 0
+
 -- Le monde redit à tous les joueurs au plus tard tous les tant de millisecondes.
 Config.ResendMs = 30000
 
