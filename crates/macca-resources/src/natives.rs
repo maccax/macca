@@ -794,6 +794,37 @@ mod tests {
         assert!(t.find("C").is_none());
     }
 
+    /// Toute native ouverte aux scripts a sa page dans `docs/reference`, qui ne la dit pas expérimentale ; les fonctions de
+    /// la couche qui prennent des valeurs à connaître (les éléments du HUD) aussi.
+    #[test]
+    fn every_open_native_has_its_card() {
+        let pages = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference");
+        // Nom → statut, lu dans l'en-tête de natives/<famille>/<nom>.md.
+        let mut found: HashMap<String, String> = HashMap::new();
+        for family in std::fs::read_dir(pages.join("natives")).unwrap().flatten() {
+            for page in std::fs::read_dir(family.path()).unwrap().flatten() {
+                let text = std::fs::read_to_string(page.path()).unwrap();
+                let status = text.lines().find_map(|l| l.strip_prefix("status: ")).unwrap_or_default().to_owned();
+                found.insert(page.path().file_stem().unwrap().to_string_lossy().into_owned(), status);
+            }
+        }
+        let (mut no_page, mut experimental) = (Vec::new(), Vec::new());
+        for n in TableNatives::builtin().all() {
+            match found.get(n.name.as_str()).map(String::as_str) {
+                None => no_page.push(n.name.clone()),
+                Some("experimental") => experimental.push(n.name.clone()),
+                Some(_) => {}
+            }
+        }
+        for f in ["HideHudComponentThisFrame", "SetHudComponentHidden", "DisplayRadar"] {
+            if !pages.join(format!("functions/{f}.md")).exists() {
+                no_page.push(f.to_owned());
+            }
+        }
+        assert!(no_page.is_empty(), "ouvertes sans page dans docs/reference : {no_page:?}");
+        assert!(experimental.is_empty(), "ouvertes, mais leur page les dit expérimentales : {experimental:?}");
+    }
+
     #[test]
     fn repo_table() {
         let t = TableNatives::builtin();
