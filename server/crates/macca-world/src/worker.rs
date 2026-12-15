@@ -337,6 +337,13 @@ impl Handle {
         }
     }
 
+    /// Ce qu'il a cassé sur la voiture d'un autre (`EntityMessage::VehicleHit`).
+    pub fn vehicle_hit(&self, player: u32, vehicle: NetId, tyres: u8, windows: u8) {
+        if self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::VehicleHit { player, vehicle, tyres, windows });
+        }
+    }
+
     /// L'animation qu'un script lui fait jouer (`EntityMessage::Clip`), redite à ceux qui le voient ; des réels impossibles, écartés.
     pub fn clip(&self, player: u32, clip: Clip) {
         if clip.is_valid() && self.local.borrow().peds.contains_key(&player) {

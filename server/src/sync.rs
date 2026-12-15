@@ -161,6 +161,7 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::Aim { point, .. }) => self.0.aim(player, point),
             Ok(EntityMessage::Board { vehicle, seat, .. }) => self.0.board(player, vehicle, seat),
             Ok(EntityMessage::VehicleLook { vehicle, look }) => self.0.vehicle_look(player, vehicle, look),
+            Ok(EntityMessage::VehicleHit { vehicle, tyres, windows }) => self.0.vehicle_hit(player, vehicle, tyres, windows),
             Ok(EntityMessage::VehicleWear { vehicle, wear }) => self.0.vehicle_wear(player, vehicle, wear),
             Ok(EntityMessage::Strike { target, key, .. }) => self.0.strike(player, target, key),
             // (Au débit des événements du joueur, compté par la couche : au journal de débogage seulement.)

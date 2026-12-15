@@ -147,6 +147,7 @@ impl Poses {
             | EntityMessage::Board { .. }
             | EntityMessage::VehicleLook { .. }
             | EntityMessage::VehicleWear { .. }
+            | EntityMessage::VehicleHit { .. }
             | EntityMessage::Aim { .. } => payload.clone(),
         }
     }

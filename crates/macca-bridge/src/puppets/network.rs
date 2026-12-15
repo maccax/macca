@@ -288,6 +288,8 @@ const BODY_NEAR_M: f32 = 40.0;
 const CAR_LOOK_MS: u64 = 1000;
 const CAR_WEAR_MS: u64 = 300;
 const LEFT_MS: u64 = 8000;
+/// Ma balle arrive, et le pneu se dégonfle, un peu après mon tir.
+const HIT_AFTER_MS: u64 = 1000;
 /// Le relevé de l'écart des marionnettes au journal.
 const GAPS_MS: u64 = 15_000;
 /// Un tir se voit sur une image ; tenu ce temps dans mes poses, il passe le relais (qui n'en garde pas toutes).
@@ -409,7 +411,7 @@ fn tick() {
     let shown = now.ms().saturating_sub(DISPLAY_DELAY_MS);
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| m.netid);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, flights, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
     let me = game::player_ped();
     // Le conducteur de chaque copie : la marionnette assise à son volant (place −1).
     let drivers: HashMap<NetId, (Ref, bool)> = seats
@@ -438,6 +440,10 @@ fn tick() {
         let driver = drivers.get(&v.netid).copied();
         v.update(shown, driver.map(|d| d.0));
         v.keep_driver(driver.is_some_and(|d| d.1), here, local_ms);
+        if let Some((tyres, windows)) = me.filter(|_| local_ms < *shoot_until_ms + HIT_AFTER_MS).and_then(|m| v.hit_by(m, local_ms)) {
+            net.send_message(&EntityMessage::VehicleHit { vehicle: v.netid, tyres, windows });
+            tracing::info!(target: "macca_bridge", "véhicules : mes balles cassent sur {:?} : pneus {tyres:#b}, vitres {windows:#b}, dit au serveur", v.netid);
+        }
     }
     drop(cost);
     let cost = super::cost::section("marionnettes");
@@ -899,6 +905,14 @@ impl State {
             }
             EntityMessage::Player { ped, .. } => {
                 self.players.insert(ped);
+            }
+            EntityMessage::VehicleHit { vehicle, tyres, windows } => {
+                let shared = self.population.entity_of(vehicle);
+                if let Some(v) = self.mine.get(&vehicle).copied().or(shared) {
+                    vehicle_wear::suffer(v, tyres, windows);
+                    self.population.look_again(v);
+                    tracing::info!(target: "macca_bridge", "véhicules : on tire sur ma voiture {vehicle:?} : pneus {tyres:#b}, vitres {windows:#b}");
+                }
             }
             EntityMessage::Spawned { token, netid, epoch } => self.population.spawned(&NetLink(&*self.net), token, netid, epoch),
             EntityMessage::Ownership { .. }

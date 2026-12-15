@@ -43,9 +43,15 @@ fn renewed(had: &VehicleWear, wanted: &VehicleWear) -> bool {
 
 /// L'état voulu, remis à la copie `v` qui a déjà reçu `given` (rien à sa naissance). Faux : elle doit être recréée, neuve.
 pub fn apply(v: Ref, given: &VehicleWear, wanted: &VehicleWear) -> bool {
-    if renewed(given, wanted) {
-        return false;
+    let kept = !renewed(given, wanted);
+    if kept {
+        put(v, given, wanted);
     }
+    kept
+}
+
+/// Les différences, remises à `v` ; ce qui ne se répare pas y reste.
+pub fn put(v: Ref, given: &VehicleWear, wanted: &VehicleWear) {
     for (i, (&had, &want)) in given.doors.iter().zip(&wanted.doors).enumerate().filter(|(_, (a, b))| a != b) {
         match want {
             DOOR_GONE => game::break_door(v, i as u32),
@@ -71,7 +77,21 @@ pub fn apply(v: Ref, given: &VehicleWear, wanted: &VehicleWear) -> bool {
         }
         tracing::debug!(target: "macca_bridge", "véhicules : moteur {} -> {}", given.engine, wanted.engine);
     }
-    true
+}
+
+/// L'état voulu, avec les vitres que ce modèle n'a pas (`born`, lu à sa naissance) : dites ou non par l'autre, elles ne sont pas réparées.
+pub fn for_model(wanted: &VehicleWear, born: Option<&VehicleWear>) -> VehicleWear {
+    VehicleWear { windows: wanted.windows | born.map_or(0, |b| b.windows), ..*wanted }
+}
+
+/// Ce qu'un autre a cassé en tirant sur ma voiture : refait sur elle, et redit par elle.
+pub fn suffer(v: Ref, tyres: u8, windows: u8) {
+    for i in (0..TYRES).filter(|&i| tyres >> i & 1 != 0 && !game::tyre_burst(v, i)) {
+        game::burst_tyre(v, i);
+    }
+    for i in (0..WINDOWS).filter(|&i| windows >> i & 1 != 0 && game::window_intact(v, i)) {
+        game::break_window(v, i);
+    }
 }
 
 #[cfg(test)]
@@ -87,6 +107,15 @@ mod tests {
         let open = VehicleWear { doors: [100, 0, 0, 0, 0, 0], ..NEW };
         assert!(!changed(&open, &VehicleWear { doors: [105, 0, 0, 0, 0, 0], ..NEW }));
         assert!(changed(&NEW, &VehicleWear { tyres: 1, ..NEW }) && !changed(&NEW, &VehicleWear { hull: 3, ..NEW }));
+    }
+
+    /// Un état sans les vitres que le modèle n'a pas faisait refaire la voiture sans fin.
+    #[test]
+    fn windows_the_model_lacks_are_not_repaired() {
+        let told = VehicleWear { windows: 1, ..Default::default() };
+        assert!(renewed(&NEW, &told), "telle quelle");
+        assert!(!renewed(&NEW, &for_model(&told, Some(&NEW))));
+        assert!(renewed(&for_model(&told, Some(&NEW)), &for_model(&VehicleWear::default(), Some(&NEW))), "une vraie vitre remise");
     }
 
     #[test]

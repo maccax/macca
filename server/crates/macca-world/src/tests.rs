@@ -871,6 +871,49 @@ fn a_vehicle_look_comes_with_its_create() {
     assert_eq!(s.take(), [(2, EntityMessage::VehicleWear { vehicle: car, wear: closed })]);
 }
 
+/// Un pneu crevé par un autre : à celui qui simule la voiture de le crever ; garée, le serveur le redit à tous.
+#[test]
+fn a_tyre_shot_by_another_goes_to_who_drives() {
+    let scene = |player_damage: bool| {
+        let mut s = Scene::new(Settings { player_damage, ..Settings::default() });
+        s.arrival(1, 0);
+        s.arrival(2, 0);
+        s.place_at(1, [0.0; 3]);
+        s.place_at(2, [10.0, 0.0, 0.0]);
+        s.tick_n(2);
+        let car = s.ids.allocate().unwrap();
+        s.command(Command::Drive { player: 1, vehicle: car, model: 9, seat: -1, pose: Some(vehicle([1.0, 0.0, 0.0])) });
+        s.tick_n(7);
+        s.take();
+        (s, car)
+    };
+    let shot = |car: NetId| Command::VehicleHit { player: 2, vehicle: car, tyres: 0b10, windows: 0 };
+    let (mut s, car) = scene(true);
+    s.command(shot(car));
+    assert_eq!(s.take(), [(1, EntityMessage::VehicleHit { vehicle: car, tyres: 0b10, windows: 0 })]);
+    s.command(Command::VehicleHit { player: 1, vehicle: car, tyres: 1, windows: 0 });
+    assert!(s.take().is_empty(), "la sienne : il la crève chez lui");
+    // Garée : il la voit comme les autres, dès le relevé de ce qui l'entoure.
+    s.command(Command::Drive { player: 1, vehicle: NetId::NONE, model: 0, seat: -3, pose: None });
+    s.tick_n(HZ as usize);
+    s.take();
+    s.command(shot(car));
+    let wear = macca_sync::VehicleWear { tyres: 0b10, ..Default::default() };
+    let told = s.take();
+    assert!(told.contains(&(1, EntityMessage::VehicleWear { vehicle: car, wear })) && told.contains(&(2, EntityMessage::VehicleWear { vehicle: car, wear })), "{told:?}");
+    s.command(shot(car));
+    assert!(s.take().is_empty(), "déjà crevé");
+    // Trop loin ; puis un serveur sans dégâts entre joueurs.
+    s.place_at(2, [900.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    s.command(Command::VehicleHit { player: 2, vehicle: car, tyres: 0b100, windows: 0 });
+    assert!(s.take().is_empty());
+    let (mut s, car) = scene(false);
+    s.command(shot(car));
+    assert!(s.take().is_empty());
+}
+
 #[test]
 fn departure_and_resume() {
     let mut s = Scene::new(Settings::default());

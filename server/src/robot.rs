@@ -286,6 +286,9 @@ pub struct Robot {
     jack: Option<(NetId, u64, u8)>,
     /// La voiture qu'un joueur conduit.
     driven: Option<NetId>,
+    /// L'état de sa voiture, à redire quand on tire dessus.
+    wear: macca_sync::VehicleWear,
+    wear_due: bool,
     /// Le moment de sa trace jusqu'où il a dit ses portes.
     doors_ms: u64,
 }
@@ -370,6 +373,8 @@ impl Robot {
             parked: None,
             npcs_hit: HashSet::new(),
             jack: None,
+            wear: macca_sync::VehicleWear::default(),
+            wear_due: false,
             driven: None,
             doors_ms: 0,
         }
@@ -383,6 +388,10 @@ impl Robot {
                     tracing::info!("joueur d'essai : il conduit {vehicle:?} (mandat {epoch})");
                     self.vehicle = Some((vehicle, epoch, 0));
                 }
+            }
+            EntityMessage::VehicleHit { vehicle, tyres, windows } if self.vehicle.is_some_and(|v| v.0 == vehicle) => {
+                tracing::info!("joueur d'essai : on tire sur sa voiture : pneus {tyres:#b}, vitres {windows:#b}");
+                (self.wear.tyres, self.wear.windows, self.wear_due) = (self.wear.tyres | tyres, self.wear.windows | windows, true);
             }
             EntityMessage::Board { ped, vehicle, seat: -1 } if self.vehicle.is_some_and(|v| v.0 == vehicle) && self.jack.is_none() => {
                 tracing::info!("joueur d'essai : {ped:?} vient prendre sa voiture");
@@ -417,6 +426,9 @@ impl Robot {
         }
         if let Some((car, 0, 0)) = self.jack {
             self.jack = Some((car, h.us, 1));
+        }
+        if std::mem::take(&mut self.wear_due) && let Some((vehicle, ..)) = self.vehicle {
+            sync.vehicle_wear(self.player, vehicle, self.wear);
         }
         if self.r.jack > 0 {
             return self.play_jack(sync, h, ped);

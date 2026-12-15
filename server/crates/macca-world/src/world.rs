@@ -101,6 +101,8 @@ pub enum Command {
     VehicleLook { player: u32, vehicle: NetId, look: VehicleLook },
     /// Son état (son `EntityMessage::VehicleWear`).
     VehicleWear { player: u32, vehicle: NetId, wear: VehicleWear },
+    /// Ce qu'il a cassé en tirant sur la voiture d'un autre (son `EntityMessage::VehicleHit`).
+    VehicleHit { player: u32, vehicle: NetId, tyres: u8, windows: u8 },
 }
 
 /// Compte un fait de plus dans la seconde en cours ; vrai : il y en a trop.
@@ -772,6 +774,7 @@ impl World {
                     self.tell_viewers(ped, EntityMessage::Flight { ped, model, time_ms, at, turn }, out);
                 }
             }
+            Command::VehicleHit { player, vehicle, tyres, windows } => self.hit_vehicle(player, vehicle, tyres, windows, h, out),
             Command::Aboard { player, vehicle } => {
                 if !vehicle.is_none() && alive(&self.records, vehicle).is_none_or(|f| f.kind != KIND_VEHICLE) {
                     return;
@@ -887,6 +890,40 @@ impl World {
     fn drives(&self, player: u32, vehicle: NetId) -> bool {
         let last = || self.last_drivers.get(&vehicle) == Some(&player);
         alive(&self.records, vehicle).is_some_and(|f| f.kind == KIND_VEHICLE && (f.owner == player || (f.owner == 0 && last())))
+    }
+
+    /// Les pneus et les vitres qu'un joueur a cassés en tirant : celui qui simule la voiture les casse chez lui et redit son état ; garée,
+    /// sans personne pour la simuler, le serveur le redit lui-même. La même instance, à portée, dans le débit des coups.
+    fn hit_vehicle(&mut self, player: u32, vehicle: NetId, tyres: u8, windows: u8, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let Some(shooter) = self.players.get(&player).map(|v| v.ped) else { return };
+        let Some(car) = alive(&self.records, vehicle).filter(|f| f.kind == KIND_VEHICLE && f.owner != player) else { return };
+        let (owner, instance, at) = (car.owner, car.instance, car.pose.map(|p| p.position()));
+        let from = alive(&self.records, shooter).filter(|f| f.instance == instance).and_then(|f| f.pose).map(|p| p.position());
+        if !from.zip(at).is_some_and(|(a, b)| distance2(a, b) <= HIT_RANGE_M * HIT_RANGE_M) {
+            return;
+        }
+        // Sans dégâts entre joueurs, la voiture où l'un d'eux est assis n'en prend pas non plus.
+        if !self.r.player_damage && self.players.iter().any(|(&p, v)| p != player && v.seat.is_some_and(|(id, _)| id == vehicle)) {
+            return;
+        }
+        let second = h.us / 1_000_000;
+        let rate = self.hit_rate.entry(player).or_insert((second, 0));
+        if rate.0 != second {
+            *rate = (second, 0);
+        }
+        if rate.1 >= HITS_PER_SECOND {
+            return;
+        }
+        rate.1 += 1;
+        if self.players.contains_key(&owner) {
+            return out.push((owner, EntityMessage::VehicleHit { vehicle, tyres, windows }));
+        }
+        let had = self.vehicle_wears.get(&vehicle).copied().unwrap_or_default();
+        let wear = VehicleWear { tyres: had.tyres | tyres, windows: had.windows | windows, ..had };
+        if wear != had {
+            self.vehicle_wears.insert(vehicle, wear);
+            self.tell_viewers(vehicle, EntityMessage::VehicleWear { vehicle, wear }, out);
+        }
     }
 
     /// Ce qui dure d'un personnage : gardé ; dit à ceux qui le voient s'il change, et à chacun avec son `Create` ([`World::bring_in`]).

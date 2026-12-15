@@ -137,6 +137,8 @@ pub enum Mode {
     Rail,
 }
 
+/// Ce que mes balles y cassent, relu au plus toutes les HIT_EVERY_MS.
+const HIT_EVERY_MS: u64 = 200;
 /// Ses places libres, revues toutes les KEEP_MS.
 const KEEP_MS: u64 = 500;
 
@@ -271,6 +273,12 @@ pub struct RemoteVehicle {
     stopped_since: Option<u64>,
     /// À l'arrêt sur sa pose ([`rests`]).
     parked: bool,
+    /// Les pneus et les vitres que mes balles ont cassés, déjà dits ; quand c'était relu.
+    hit: ((u8, u8), u64),
+    /// L'état pour lequel elle a été refaite, neuve.
+    remade: Option<VehicleWear>,
+    /// Son état à sa naissance : des vitres que son modèle n'a pas s'y lisent cassées.
+    born: Option<VehicleWear>,
     /// La place où l'on y monte, son volant gardé ([`RemoteVehicle::keep_driver`]), et quand c'était vérifié.
     kept: (Option<i8>, u64),
     park_tries: u8,
@@ -335,6 +343,9 @@ impl RemoteVehicle {
             checks: Checks::default(),
             stopped_since: None,
             parked: false,
+            hit: ((0, 0), 0),
+            remade: None,
+            born: None,
             kept: (None, 0),
             park_tries: 0,
             park_ms: 0,
@@ -364,21 +375,41 @@ impl RemoteVehicle {
 
     /// Son état (`EntityMessage::VehicleWear`).
     pub fn set_wear(&mut self, wear: &VehicleWear) {
-        self.wear = Some(*wear);
+        if self.wear != Some(*wear) {
+            (self.wear, self.hit.0) = (Some(*wear), (0, 0));
+        }
     }
 
-    /// L'état reçu, remis à la copie ; réparée, elle est recréée, neuve.
+    /// Ce que mes balles viennent d'y casser (pneus, vitres), que celui qui la simule ne sait pas. Pendant que je tire.
+    pub fn hit_by(&mut self, me: Ref, now_ms: u64) -> Option<(u8, u8)> {
+        let v = self.entity().filter(|_| now_ms >= self.hit.1 + HIT_EVERY_MS)?;
+        self.hit.1 = now_ms;
+        let given = self.worn.or(self.born).filter(|_| game::damaged_by(v, me))?;
+        game::clear_last_damage(v);
+        let now = vehicle_wear::read(v);
+        let (said, new) = (self.hit.0, (now.tyres & !given.tyres, now.windows & !given.windows));
+        let new = (new.0 & !said.0, new.1 & !said.1);
+        self.hit.0 = (said.0 | new.0, said.1 | new.1);
+        (new != (0, 0)).then_some(new)
+    }
+
+    /// L'état reçu, remis à la copie ; réparée, elle est recréée, neuve, une fois pour un même état. La mienne, reprise par un autre
+    /// (`adopted`), reste là : ce qui ne se répare pas sur place y reste.
     fn wear_out(&mut self, v: Ref, now_ms: u64) {
-        let Some(wear) = self.wear.filter(|w| !self.adopted && self.worn != Some(*w) && now_ms >= self.wear_ms + WEAR_MS) else { return };
+        let Some(wear) = self.wear.map(|w| vehicle_wear::for_model(&w, self.born.as_ref())).filter(|w| self.worn != Some(*w) && now_ms >= self.wear_ms + WEAR_MS) else { return };
         self.wear_ms = now_ms;
         let given = *self.worn.get_or_insert_with(|| vehicle_wear::read(v));
-        if vehicle_wear::apply(v, &given, &wear) {
-            self.worn = Some(wear);
-        } else {
+        if !self.adopted && self.remade != self.wear && !vehicle_wear::apply(v, &given, &wear) {
             tracing::info!(target: "macca_bridge", "véhicules : {:?} réparée, recréée", self.netid);
+            self.remade = self.wear;
             self.remove();
             self.state = State::Loading;
+            return;
         }
+        if self.adopted || self.remade == self.wear {
+            vehicle_wear::put(v, &given, &wear);
+        }
+        self.worn = Some(wear);
     }
 
     /// L'apparence reçue, remise à la copie ; née sans elle (d'une autre couleur), elle est recréée une fois.
@@ -527,6 +558,7 @@ impl RemoteVehicle {
                     self.births = 0;
                     (self.dressed, self.dressed_ms) = (None, shown_ms);
                     (self.worn, self.wear_ms) = (None, shown_ms);
+                    self.born = Some(vehicle_wear::read(v));
                     self.state = State::Ready(v);
                 }
                 Some(tasks::Status::Failure(e)) => self.try_again(e, shown_ms),

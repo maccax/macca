@@ -109,6 +109,14 @@ impl Population {
         self.condemned.insert(e);
     }
 
+    /// Son état vient de changer : relu tout de suite.
+    pub fn look_again(&mut self, e: Ref) {
+        if let Some(s) = self.shared.get_mut(&e) {
+            s.look_ms = 0;
+        }
+        self.scan_ms = 0;
+    }
+
     pub fn netid_of(&self, e: Ref) -> Option<NetId> {
         match self.shared.get(&e)?.state {
             State::Live { netid, .. } => Some(netid),
