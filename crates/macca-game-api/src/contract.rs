@@ -199,6 +199,8 @@ macro_rules! contract {
             fn vehicle_action(driver: Ref, vehicle: Ref, action: u32, ms: u32);
             fn light_group(v: Ref, group: u32) -> bool;
             fn set_headlights(v: Ref, on: bool);
+            fn passengers_max(v: Ref) -> i8;
+            fn seat_free(v: Ref, seat: i8) -> bool;
             fn set_full_beam(v: Ref, on: bool);
             fn set_blinker(v: Ref, side: u32, on: bool);
             fn sound_horn(v: Ref, ms: u32);
@@ -333,6 +335,12 @@ macro_rules! contract {
             fn install();
             fn install_companion();
             fn mark();
+        }
+
+        mod boarding {
+            fn changed() -> u32;
+            fn install();
+            fn keep_wheel(v: Ref, seat: Option<i8>);
         }
 
         // Ce qui se tient d'un passage à l'autre : `*_take` rend un numéro, à rendre par `*_free`.

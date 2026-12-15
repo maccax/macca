@@ -132,6 +132,7 @@ impl Poses {
             | EntityMessage::Door { .. }
             | EntityMessage::Blast { .. }
             | EntityMessage::Glass { .. }
+            | EntityMessage::Player { .. }
             | EntityMessage::Speech { .. }
             | EntityMessage::Aboard { .. }
             | EntityMessage::Flight { .. }

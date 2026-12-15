@@ -340,6 +340,8 @@ pub enum EntityMessage {
     /// Une vitre frappée par un joueur (poing, batte, pied) : où, le vecteur du choc et son profil, tels que le jeu les retient ; de lui (`ped` : rien), puis
     /// du serveur à ceux qui le voient.
     Glass { ped: NetId, at: [f32; 3], push: [f32; 3], profile: u8 },
+    /// Ce personnage est celui d'un joueur (les autres sont des passants) ; dit avec son `Create`.
+    Player { ped: NetId, player: u32 },
     /// Ce qu'un joueur a lancé, en vol : son modèle (64 bits ; 0 : fini), l'heure commune (ses 32 bits bas, en ms), sa place, sa rotation
     /// (trois angles, en millièmes de radian, ordre 2) ; de lui (`ped` : rien), puis du serveur à ceux qui le voient.
     Flight { ped: NetId, model: u64, time_ms: u32, at: [f32; 3], turn: [i16; 3] },
@@ -632,6 +634,7 @@ const SPEECH: u8 = 29;
 const ABOARD: u8 = 30;
 const WEAPON: u8 = 31;
 const GLASS: u8 = 32;
+const PLAYER: u8 = 33;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
@@ -789,6 +792,11 @@ impl EntityMessage {
                 s.push(*kind);
                 s.extend_from_slice(&power.to_le_bytes());
                 s.extend(at.iter().flat_map(|v| v.to_le_bytes()));
+            }
+            EntityMessage::Player { ped, player } => {
+                s.push(PLAYER);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&player.to_le_bytes());
             }
             EntityMessage::Glass { ped, at, push, profile } => {
                 s.push(GLASS);
@@ -1007,6 +1015,10 @@ impl EntityMessage {
             BLAST => {
                 exact(23)?;
                 EntityMessage::Blast { ped: netid_at(c, 0), kind: c[8], power: u16::from_le_bytes([c[9], c[10]]), at: std::array::from_fn(|i| f32::from_bits(u32_at(c, 11 + 4 * i))) }
+            }
+            PLAYER => {
+                exact(12)?;
+                EntityMessage::Player { ped: netid_at(c, 0), player: u32_at(c, 8) }
             }
             GLASS => {
                 exact(33)?;
@@ -1380,6 +1392,7 @@ mod tests {
             EntityMessage::Speech { ped: id, voice: 0x2fe5_af54, line: 0x4f24_5dc9, take: 1 },
             EntityMessage::Blast { ped: id, kind: 3, power: 150, at: [-1.5, 2.25, 1e4] },
             EntityMessage::Glass { ped: id, at: [1.0, -2.5, 3.0], push: [0.0, 4.0, -0.5], profile: 2 },
+            EntityMessage::Player { ped: id, player: 7 },
             EntityMessage::Flight { ped: id, model: 0x9e37_9010_eea1_e48c, time_ms: 0x0102_0304, at: [1.0, -2.0, 3.5], turn: [-3141, 0, 1570] },
             EntityMessage::Door { ped: id, door: 0x1122_3344_5566_7788, time_ms: 0x99aa_bbcc, ratio: -37 },
             EntityMessage::Hands { ped: id, hands: crate::Hands { time_ms: 0x0102_0304, angles: std::array::from_fn(|i| i as i8 - 60), grips: [None; 2] } },

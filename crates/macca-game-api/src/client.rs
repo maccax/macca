@@ -247,6 +247,10 @@ pub mod game {
         pub static GLASS: Heard<Impact> = Heard { after: raw::glass_after, recent: raw::glass_recent };
     }
 
+    pub mod boarding {
+        pub use super::super::raw::boarding::{changed, install, keep_wheel};
+    }
+
     pub mod controls {
         use super::super::raw::controls as raw;
         use crate::Controls;

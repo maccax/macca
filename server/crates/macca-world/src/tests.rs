@@ -560,7 +560,8 @@ fn what_lasts_goes_to_those_who_see() {
     s.tick_n(HZ as usize);
     let about: Vec<EntityMessage> = s.take().into_iter().filter(|(p, _)| *p == 3).map(|(_, m)| m).collect();
     let i = about.iter().position(|m| matches!(m, EntityMessage::Create { netid, .. } if *netid == a)).expect("créé");
-    assert_eq!(about[i + 1..][..4], told[..4].iter().map(|(_, m)| *m).collect::<Vec<_>>()[..]);
+    assert_eq!(about[i + 1], EntityMessage::Player { ped: a, player: 1 });
+    assert_eq!(about[i + 2..][..4], told[..4].iter().map(|(_, m)| *m).collect::<Vec<_>>()[..]);
 
     let mut s = Scene::new(Settings { weapon_parts: false, held_objects: false, ..Settings::default() });
     s.arrival(1, 0);

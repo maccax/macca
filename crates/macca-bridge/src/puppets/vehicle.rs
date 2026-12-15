@@ -137,6 +137,9 @@ pub enum Mode {
     Rail,
 }
 
+/// Ses places libres, revues toutes les KEEP_MS.
+const KEEP_MS: u64 = 500;
+
 /// Le relevé (hauteur, roues) : toutes les CHECK_MS.
 const CHECK_MS: u64 = 250;
 
@@ -268,6 +271,8 @@ pub struct RemoteVehicle {
     stopped_since: Option<u64>,
     /// À l'arrêt sur sa pose ([`rests`]).
     parked: bool,
+    /// La place où l'on y monte, son volant gardé ([`RemoteVehicle::keep_driver`]), et quand c'était vérifié.
+    kept: (Option<i8>, u64),
     park_tries: u8,
     park_ms: u64,
     /// La dernière fois que le jeu l'a dite là.
@@ -330,6 +335,7 @@ impl RemoteVehicle {
             checks: Checks::default(),
             stopped_since: None,
             parked: false,
+            kept: (None, 0),
             park_tries: 0,
             park_ms: 0,
             exists_ms: 0,
@@ -685,6 +691,17 @@ impl RemoteVehicle {
         }
     }
 
+    /// Un joueur la conduit et il reste une place : on y monte passager, sans le toucher. Pleine, sa place se prend. `me` : où je suis.
+    pub fn keep_driver(&mut self, driven: bool, me: [f32; 3], now_ms: u64) {
+        let Some(v) = self.entity().filter(|_| now_ms >= self.kept.1 + KEEP_MS || !driven && self.kept.0.is_some()) else { return };
+        let seat = if driven { free_seat(v, me) } else { None };
+        // Redite : son objet change quand elle est recréée.
+        if seat.is_some() || self.kept.0.is_some() {
+            super::boarding::keep_wheel(v, seat);
+        }
+        self.kept = (seat, now_ms);
+    }
+
     fn family(&mut self, v: Ref) -> Family {
         if self.family.is_none() {
             self.family = vehicle_rail::family(v);
@@ -797,6 +814,10 @@ impl RemoteVehicle {
 
     /// Une copie est supprimée ; un véhicule adopté reste dans le jeu, libre.
     pub fn remove(&mut self) {
+        if let (Some(v), (Some(_), _)) = (self.entity(), self.kept) {
+            super::boarding::keep_wheel(v, None);
+            self.kept = (None, 0);
+        }
         match self.state {
             State::Ready(v) if !self.adopted => game::delete_vehicle(v),
             State::Creating(task) => tasks::abandon(task, game::delete_vehicle),
@@ -805,6 +826,15 @@ impl RemoteVehicle {
         self.hold = None;
         self.state = State::Failed;
     }
+}
+
+/// La place libre où monter : devant d'abord (à l'arrière d'un coupé, il faut passer par l'avant), puis derrière de mon côté.
+fn free_seat(v: Ref, me: [f32; 3]) -> Option<i8> {
+    let (at, heading) = (game::coords(v)?, game::heading(v)?);
+    let right = (me[0] - at[0]) * heading.cos() + (me[1] - at[1]) * heading.sin() > 0.0;
+    let order: [i8; 3] = if right { [0, 2, 1] } else { [0, 1, 2] };
+    let max = game::passengers_max(v);
+    order.into_iter().chain(3..max).find(|&s| s < max && game::seat_free(v, s))
 }
 
 /// Le sondage, image par image : 40 images par façon (vitesse vers le haut, poussée vers le haut, vitesse vers

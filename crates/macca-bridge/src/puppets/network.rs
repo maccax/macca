@@ -210,6 +210,8 @@ struct State {
     speech_ms: u64,
     blasts: Vec<(u64, NetId, super::blasts::Blast)>,
     panes: super::glass::Panes,
+    /// Les personnages qui sont ceux d'un joueur.
+    players: std::collections::HashSet<NetId>,
     throw: super::flights::Teller,
     flights: HashMap<NetId, super::flights::Flight>,
     held_sent: macca_sync::Held,
@@ -345,6 +347,7 @@ pub fn attach(net: Box<dyn Network>) {
         aboards: HashMap::new(),
         blasts: Vec::new(),
         panes: super::glass::Panes::default(),
+        players: Default::default(),
         throw: super::flights::Teller::new(),
         flights: HashMap::new(),
         held_sent: macca_sync::Held::default(),
@@ -406,15 +409,16 @@ fn tick() {
     let shown = now.ms().saturating_sub(DISPLAY_DELAY_MS);
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| m.netid);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, flights, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, flights, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
     let me = game::player_ped();
     // Le conducteur de chaque copie : la marionnette assise à son volant (place −1).
-    let drivers: HashMap<NetId, Ref> = seats
+    let drivers: HashMap<NetId, (Ref, bool)> = seats
         .iter()
         .filter(|(_, place)| place.1 == -1)
-        .filter_map(|(ped, place)| Some((place.0, remotes.values().find(|r| r.netid == *ped)?.puppet.entity()?)))
+        .filter_map(|(ped, place)| Some((place.0, (remotes.values().find(|r| r.netid == *ped)?.puppet.entity()?, players.contains(ped)))))
         .collect();
     let cost = super::cost::section("véhicules des autres");
+    let here = me.and_then(game::coords).unwrap_or_default();
     for (&slot, v) in vehicles.iter_mut() {
         vehicle_scratch.clear();
         if driving == Some(v.netid) {
@@ -431,7 +435,9 @@ fn tick() {
         if let Some(wear) = car_wears.get(&v.netid) {
             v.set_wear(wear);
         }
-        v.update(shown, drivers.get(&v.netid).copied());
+        let driver = drivers.get(&v.netid).copied();
+        v.update(shown, driver.map(|d| d.0));
+        v.keep_driver(driver.is_some_and(|d| d.1), here, local_ms);
     }
     drop(cost);
     let cost = super::cost::section("marionnettes");
@@ -890,6 +896,9 @@ impl State {
                     tracing::info!(target: "macca_bridge", "marionnettes : {ped:?} : {} pièces de vêtement", pieces.as_slice().len());
                 }
             }
+            EntityMessage::Player { ped, .. } => {
+                self.players.insert(ped);
+            }
             EntityMessage::Spawned { token, netid, epoch } => self.population.spawned(&NetLink(&*self.net), token, netid, epoch),
             EntityMessage::Ownership { .. }
             | EntityMessage::PedModel { .. }
@@ -949,6 +958,7 @@ impl State {
         self.held.remove(&netid);
         self.builds.remove(&netid);
         self.aims.remove(&netid);
+        self.players.remove(&netid);
         let gone: Vec<u16> = self.vehicles.iter().filter(|(_, v)| v.netid == netid).map(|(&s, _)| s).collect();
         for slot in gone {
             if let Some(mut v) = self.vehicles.remove(&slot) {
@@ -1063,6 +1073,9 @@ impl State {
         self.strike = strike;
         // Le véhicule où je monte, dit une fois : les autres me voient monter au lieu d'apparaître assis.
         let entering = me.and_then(game::entering);
+        if super::boarding::changed() > 0 {
+            tracing::info!(target: "macca_bridge", "véhicules : un joueur est au volant, je monte passager");
+        }
         if entering != self.entering
             && let Some((v, seat)) = entering
             && let Some(vehicle) = self.netid_of_vehicle(v)

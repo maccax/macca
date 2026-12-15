@@ -643,6 +643,7 @@ impl World {
                     self.destroy(old.ped);
                 }
                 self.create(ped, KIND_PED, model, player, instance, None, h);
+                self.shown.insert(ped, vec![EntityMessage::Player { ped, player }]);
                 let view = View {
                     instance,
                     ped,
