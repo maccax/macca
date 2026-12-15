@@ -318,6 +318,12 @@ macro_rules! contract {
             fn player() -> Option<u64>;
             fn world_position(e: u64) -> Option<[f32; 3]>;
         }
+        mod crowd {
+            fn animal(e: Ref) -> bool;
+            fn bird(e: Ref) -> bool;
+            fn origin(e: Ref) -> Option<u32>;
+            fn share(mine: f32);
+        }
         mod melee {
             fn current(e: u64) -> Option<(u64, u32)>;
             fn given(e: u64) -> Option<(u64, u32)>;

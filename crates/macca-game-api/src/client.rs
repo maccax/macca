@@ -254,6 +254,10 @@ pub mod game {
         pub use super::super::raw::weapon::*;
     }
 
+    pub mod crowd {
+        pub use super::super::raw::crowd::*;
+    }
+
     pub mod pools {
         pub use super::super::raw::pools::*;
         pub use crate::shared::pools::*;
