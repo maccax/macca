@@ -310,7 +310,7 @@ fn transfer(min: u64, max: u64, seed: u64) {
     observer.wait(a.ped, "dernière sortie", |o| o.retired);
     std::thread::sleep(Duration::from_millis(150));
     observer.read(a.ped);
-    println!("Transfert {car:?}, mandat {epoch} vers {next}, 1 création, départ du créateur, 1 retrait, RTT {min}–{max} ms, confirmation en {confirmed} ms, mouvement contrôlé à {moved} ms, {:?}", relay.counters());
+    println!("Transfert {car:?}, mandat {epoch} vers {next}, 1 création, départ du créateur, 1 retrait, RTT {min}-{max} ms, confirmation en {confirmed} ms, mouvement contrôlé à {moved} ms, {:?}", relay.counters());
 }
 
 #[test]
