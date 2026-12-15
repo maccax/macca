@@ -666,7 +666,8 @@ A native that is not available is refused before reaching the game.
 
 ### Hiding the HUD (client)
 
-The game draws its HUD as numbered **components**, from 0 (the root) to 124. A resource hides one of them:
+The game draws its HUD as numbered **components**, from 0 (the root) to 124; all but number 49 are named below. A resource
+hides one of them:
 
 - `HideHudComponentThisFrame(component)`: hidden for this tick; call it **every tick** (in a `Wait(0)` loop), as in
   earlier games. When no resource asks any more, the game shows it again on its own.
@@ -688,6 +689,7 @@ end)
 - Hiding a component hides what it contains. The cash and the feeds are split into several components: hide each.
 - "Verified" components were checked in game; the others come from the game's data and still need a check.
 - The cash, the player bars and the vehicle card are only shown now and then: hiding them matters when they appear.
+- A feed message already on screen may expire while hidden: hide a feed before its message arrives.
 
 | Number | Component | Status |
 |---:|---|---|
@@ -721,45 +723,70 @@ end)
 | 27 | `FEED_SUBTITLES` | to be confirmed |
 | 28 | `FEED_TICKER` | to be confirmed |
 | 29 | `FEED_TOAST` | to be confirmed |
+| 30 | `FEED_TRANSACTION` | to be confirmed: transaction feed |
 | 31 | `FEED_TRANSPORTATION` | to be confirmed |
+| 32 | `FEED_SCORETIMER_MESSAGE` | to be confirmed: score or timer message |
 | 33 | `FEED_AREA_NAME` | to be confirmed |
 | 34 | `RADAR` | verified: minimap |
 | 35 | `POINTS_OF_INTEREST` | to be confirmed |
 | 36 | `RETICLE` | to be confirmed |
 | 37 | `WANTED` | to be confirmed |
 | 38 | `WEAPON_AND_AMMO` | to be confirmed |
+| 39 | `SCORETIMER` | to be confirmed: score and timer |
+| 40 | `OVERHEADS` | to be confirmed: overheads above players |
 | 41 | `OVERHEAD_NAME` | to be confirmed |
 | 42 | `OBJECTIVE` | to be confirmed |
 | 43 | `OBJECTIVE_MAP` | to be confirmed |
 | 44 | `CACHED_OBJECTIVE` | to be confirmed |
+| 45 | `FEED_LHM_TOAST` | to be confirmed: short notification |
+| 46 | `QUICK_SELECT` | to be confirmed: quick select |
+| 47 | `FEED_SHARD` | to be confirmed: shard message |
 | 48 | `FEED_RETICLE` | to be confirmed |
+| 50 | `PLAYER_CAMERA_MODE_UI` | to be confirmed: camera mode UI |
+| 51 | `HELPER_TEXT` | to be confirmed: helper text |
 | 52 | `FEED_MISSION_NAME` | to be confirmed |
+| 53 | `TOP_DRAW_CASH` | to be confirmed: cash, top layer |
+| 54 | `MP_GENERIC_HUD` | to be confirmed: generic multiplayer HUD |
 | 55 | `HUD_MODULAR_BOTTOM_RIGHT_TIMERS` | to be confirmed |
 | 56 | `MINI_SCOREBOARD` | to be confirmed |
 | 57 | `RADAR_FORCESHOW_WARNING` | to be confirmed |
+| 58 | `HANDSLOTS` | to be confirmed: hand slots |
 | 59 | `PLAYER_STATUS` | verified: player bars at the top left |
 | 60 | `PLAYER_SPECIAL_ABILITY` | to be confirmed |
+| 61 | `CELLPHONE` | to be confirmed: cellphone |
 | 62 | `PLAYER_HEALTH` | to be confirmed |
 | 63 | `PLAYER_STAMINA` | to be confirmed |
 | 64 | `PLAYER_ARMOR` | to be confirmed |
 | 65 | `NOTIFICATION_CENTER` | to be confirmed |
 | 66 | `NOTIFICATION_CENTER_SIMPLE` | to be confirmed |
+| 67 | `ITEM_BROWSING_CARD` | to be confirmed: item browsing card |
 | 68 | `PLAYER_VEHICLE` | verified: vehicle card (with 95) |
 | 69 | `CHARACTER_SWITCH` | to be confirmed |
+| 70 | `VEHICLE_TRACKER` | to be confirmed: vehicle tracker |
 | 71 | `RACE_COUNTDOWN` | to be confirmed |
+| 72 | `BLIP_INFO_CARD` | to be confirmed: blip info card |
+| 73 | `CASH_CHANGED` | to be confirmed: cash change |
+| 74 | `CASH_CHANGED_TOPMOST` | to be confirmed: cash change, top layer |
+| 75 | `UTILITY_BAR_HINT` | to be confirmed: utility bar hint |
 | 76 | `NOTIFICATION_BAR` | to be confirmed |
 | 77 | `IN_WORLD_INPUT_HINTS` | to be confirmed |
 | 78 | `IN_WORLD_INPUT_HINTS_AND_PROMPT_PICKER` | to be confirmed |
 | 79 | `QUICK_NAV_PROMPT` | to be confirmed |
 | 80 | `WASTED_BUSTED_FAILED` | to be confirmed |
 | 81 | `WASTED_BUSTED_FAILED_UNDER_FADE` | to be confirmed |
+| 82 | `FEED_TASK` | to be confirmed: task feed |
+| 83 | `TASKS_REMINDER` | to be confirmed: tasks reminder |
+| 84 | `PLAYER_VEHICLE_FUEL` | to be confirmed: vehicle fuel |
 | 85 | `HUD_MODULAR` | to be confirmed |
 | 86 | `HUD_MODULAR_TOP_CENTRAL_ELEMENTS` | to be confirmed |
 | 87 | `PLAYER_OXYGEN` | to be confirmed |
 | 88 | `COMPASS` | to be confirmed |
 | 89 | `CENTRAL_FEED_MESSAGE` | to be confirmed |
 | 90 | `PLAYER_VEHICLE_METERS` | to be confirmed |
+| 91 | `DISCOVERY_PANEL` | to be confirmed: discovery panel |
 | 92 | `DIRECTION_INDICATOR` | to be confirmed |
+| 93 | `PLAYER_MENU` | to be confirmed: player menu |
+| 94 | `PLAYER_MENU_TASKS_LIST_ITEM` | to be confirmed: player menu task list item |
 | 95 | `PLAYER_VEHICLE_INFO` | verified: vehicle card (with 68) |
 | 96 | `PLAYER_HEAT_INFO` | to be confirmed |
 | 97 | `MAP_TOOLTIP_CARD` | to be confirmed |
@@ -767,11 +794,15 @@ end)
 | 99 | `HUD_MICROGAMES` | to be confirmed |
 | 100 | `CCTV_INDICATOR` | to be confirmed |
 | 101 | `MISSION_COMPLETE_STINGER` | to be confirmed |
+| 102 | `PING_WHEEL` | to be confirmed: ping wheel |
 | 103 | `PARACHUTE_INDICATOR` | to be confirmed |
+| 104 | `TEMPERAMENT_METER` | to be confirmed: temperament meter |
+| 105 | `RAMPAGE_ICON` | to be confirmed: rampage icon |
 | 106 | `ACTIVITY_HUB_STAT_INFO_PANEL` | to be confirmed |
 | 107 | `PICKER_STAT_INFO_PANEL` | to be confirmed |
 | 108 | `END_SCREEN_HELP_TEXT` | to be confirmed |
 | 109 | `HUD_STAT_INFO_PANEL` | to be confirmed |
+| 110 | `BUSY_SPINNER` | to be confirmed: busy spinner |
 | 111 | `HUD_POI_TOOLTIP_CARD` | to be confirmed |
 | 112 | `STICKY_TOOLTIP_CARD` | to be confirmed |
 | 113 | `FEED_MISSION_SPACER` | to be confirmed |
