@@ -1244,8 +1244,8 @@ impl State {
                             copy.keep_local(car.local, epoch);
                         }
                     }
-                } else {
-                    self.population.renew(netid, epoch);
+                } else if !self.population.renew(netid, epoch) {
+                    self.inherit(netid, epoch);
                 }
             }
             EntityMessage::PedModel { .. }
@@ -1255,6 +1255,42 @@ impl State {
             | EntityMessage::Spawn { .. }
             | EntityMessage::Despawn { .. } => {}
         }
+    }
+
+    /// Son joueur est parti ou s'est éloigné : la copie que j'en ai devient de ma population, à sa place, sans renaître.
+    fn inherit(&mut self, netid: NetId, epoch: u32) {
+        let ped = self.remotes.iter().find(|(_, r)| r.netid == netid).map(|(&slot, _)| slot);
+        let car = self.vehicles.iter().find(|(_, v)| v.netid == netid).map(|(&slot, _)| slot);
+        let (entity, kind) = if let Some(slot) = ped {
+            let mut r = self.remotes.remove(&slot).expect("trouvée");
+            let walking = r.poses.back().is_some_and(|p| p.gait != driver::Gait::Still && !p.dead);
+            self.net.release(slot, netid);
+            self.seats.remove(&netid);
+            self.looks.remove(&netid);
+            self.aboards.remove(&netid);
+            self.held.remove(&netid);
+            self.clothes.remove(&netid);
+            self.builds.remove(&netid);
+            let e = r.puppet.hand_over();
+            if let Some(e) = e {
+                game::crowd::free(e, walking);
+            }
+            (e, KIND_PED)
+        } else if let Some(slot) = car {
+            let mut v = self.vehicles.remove(&slot).expect("trouvée");
+            self.net.release(slot, netid);
+            self.car_looks.remove(&netid);
+            self.car_wears.remove(&netid);
+            (v.hand_over(), KIND_VEHICLE)
+        } else {
+            (None, KIND_PED)
+        };
+        let taken = entity.is_some_and(|e| self.population.inherit(&NetLink(&*self.net), e, kind, netid, epoch));
+        if !taken {
+            // Rien de lui ici : je ne peux pas le simuler. Le serveur le passe à un autre, ou le retire.
+            self.net.send_message(&EntityMessage::Despawn { netid });
+        }
+        tracing::info!(target: "macca_bridge", "population : {netid:?} reprise d'un joueur parti : {taken}");
     }
 
     fn confirm_drive(&mut self, vehicle: NetId, epoch: u32, token: Option<u32>) {
@@ -1993,6 +2029,10 @@ mod tests {
         fn send_hit(&self, _: NetId, _: u16, _: u32) -> bool { unreachable!() }
         fn send_act(&self, _: u8) -> bool { unreachable!() }
         fn send_message(&self, message: &EntityMessage) -> bool {
+            // Un mandat pour une entité inconnue ici : elle est rendue au serveur, qui l'ignore si elle n'est pas de ma population.
+            if matches!(message, EntityMessage::Despawn { .. }) {
+                return true;
+            }
             let EntityMessage::HeldAt { ped: NetId::NONE, held, epoch: 3, time_ms: 1000 | 1300 } = message else { unreachable!() };
             self.held.lock().unwrap().push(*held);
             true

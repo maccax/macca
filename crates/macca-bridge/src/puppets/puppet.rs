@@ -1535,6 +1535,17 @@ impl Puppet {
         self.remove();
     }
 
+    /// Elle n'est plus une copie : rendue au jeu telle quelle, à sa place et dans son geste (son joueur est parti, elle passe à ce joueur).
+    pub(super) fn hand_over(&mut self) -> Option<Ref> {
+        let State::Ready(e) = self.state else { return None };
+        if self.moored.take().is_some() {
+            game::detach(e);
+        }
+        self.state = State::Failed;
+        self.remove();
+        Some(e)
+    }
+
     fn recreate_copy(&mut self) {
         let mut clips = std::mem::take(&mut self.clips);
         self.remove();

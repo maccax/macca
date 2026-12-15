@@ -322,6 +322,7 @@ macro_rules! contract {
             fn animal(e: Ref) -> bool;
             fn at_post(point: Ref) -> Option<Ref>;
             fn bird(e: Ref) -> bool;
+            fn free(e: Ref, walking: bool);
             fn height(e: Ref) -> Option<f32>;
             fn origin(e: Ref) -> Option<u32>;
             fn post(e: Ref) -> Option<(Ref, [f32; 3], f32)>;

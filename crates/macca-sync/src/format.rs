@@ -3,7 +3,9 @@
 /// Premier octet d'un lot et d'un message d'entité.
 pub const VERSION: u8 = 1;
 /// Ce que lit ce programme, annoncé dans l'octet 2 des lots. Zéro pour les premiers clients, qui ne lisent que la version 1.
-pub const READS: u8 = READS_SCENE;
+pub const READS: u8 = READS_HEIR;
+/// Reprend une entité de la population d'un autre joueur qui part ou s'éloigne (`Ownership` vers lui) : sa copie devient la sienne.
+pub const READS_HEIR: u8 = 6;
 /// D'un bloc, depuis le client 0.0.6 et le serveur 0.0.7 : les deux couches d'animation datées, le rappel des arrêts, la création numérotée au volant, la
 /// voiture garée confirmée, les coups, objets tenus et téléphone datés, la prise dans la paume, les vitesses à l'échelle, les véhicules en 50 octets, et la
 /// place déjà tenue dans la rue. En dessous (3 en ligne avant eux), les anciens formats.

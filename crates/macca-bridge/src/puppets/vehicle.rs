@@ -1529,6 +1529,18 @@ impl RemoteVehicle {
         self.remove();
     }
 
+    /// Ce n'est plus une copie : rendue au jeu telle quelle (son joueur est parti, elle passe à ce joueur).
+    pub(super) fn hand_over(&mut self) -> Option<Ref> {
+        let State::Ready(v) = self.state else { return None };
+        if self.kept.0.is_some() {
+            super::boarding::keep_wheel(v, None);
+            self.kept = (None, 0);
+        }
+        self.state = State::Failed;
+        self.remove();
+        Some(v)
+    }
+
     /// Une copie est supprimée ; un véhicule adopté reste dans le jeu, libre.
     pub fn remove(&mut self) {
         if let (Some(v), (Some(_), _)) = (self.entity(), self.kept) {

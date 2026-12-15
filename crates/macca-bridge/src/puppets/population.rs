@@ -131,6 +131,8 @@ pub struct Population {
     condemned: HashSet<Ref>,
     /// Les oiseaux restent chez chacun : quatre entités sur dix en ville, ils prenaient la place des passants.
     birds: HashSet<Ref>,
+    /// Les copies reprises d'un joueur parti : le jeu ne les retire jamais lui-même, ce joueur le fait quand elles s'éloignent.
+    inherited: HashMap<Ref, u8>,
 }
 
 /// La part de mes alentours qu'un joueur à `d` mètres peuple aussi : l'intersection de deux disques de SHARE_M.
@@ -154,7 +156,7 @@ impl Default for Population {
             free_slots: (first..first + macca_link::table::POPULATION_SLOTS).rev().collect(),
             checked: false,
             memory_positions: false,
-            condemned: HashSet::new(), birds: HashSet::new(),
+            condemned: HashSet::new(), birds: HashSet::new(), inherited: HashMap::new(),
         }
     }
 }
@@ -217,7 +219,7 @@ impl Population {
 
     /// Même entité et même case dans une nouvelle instance. La prochaine lecture
     /// doit pouvoir repartir même si le personnage ou la voiture est immobile.
-    pub fn renew(&mut self, netid: NetId, epoch: u32) {
+    pub fn renew(&mut self, netid: NetId, epoch: u32) -> bool {
         for s in self.shared.values_mut() {
             if let State::Live { netid: id, epoch: current, .. } = &mut s.state
                 && *id == netid
@@ -226,9 +228,33 @@ impl Population {
                     s.last = None;
                     s.read_ms = 0;
                 }
-                return;
+                return true;
             }
         }
+        false
+    }
+
+    /// Une copie que ce joueur reprend (son joueur est parti ou s'est éloigné) : elle est maintenant de sa population, sous ce mandat.
+    pub fn inherit(&mut self, link: &dyn Link, e: Ref, kind: u8, netid: NetId, epoch: u32) -> bool {
+        self.inherited.insert(e, kind);
+        let Some(slot) = self.free_slots.pop() else {
+            link.send(&EntityMessage::Despawn { netid });
+            return false;
+        };
+        self.shared.insert(e, Shared { kind, state: State::Live { netid, epoch, slot }, sequence: 0, read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0, car_look: None, car_wear: None, signals: 0, signals_ms: 0 });
+        true
+    }
+
+    /// Les reprises qui sont loin de moi partent : le jeu les tient pour des entités de mission et ne les retirerait jamais.
+    fn let_go(&mut self, here: [f32; 3]) {
+        self.inherited.retain(|&e, &mut kind| match game::coords(e) {
+            None => false,
+            Some(at) if distance(at, here) > LEAVE_M => {
+                if kind == KIND_PED { game::delete_ped(e) } else { game::delete_vehicle(e) }
+                false
+            }
+            Some(_) => true,
+        });
     }
 
     /// Un autre joueur en a pris la simulation (il conduit ce véhicule) : je ne le publie plus, sans le rendre au
@@ -329,6 +355,9 @@ impl Population {
 
     fn scan(&mut self, link: &dyn Link, me: Ref, others: &[[f32; 3]], exclude: &[Ref], now_ms: u64) {
         let Some(here) = game::coords(me) else { return };
+        if !self.inherited.is_empty() {
+            self.let_go(here);
+        }
         if !others.iter().any(|&p| distance(p, here) <= PLAYERS_M) {
             if !self.shared.is_empty() {
                 tracing::info!(target: "macca_bridge", "population : plus aucun joueur près de moi, je ne partage plus rien");
