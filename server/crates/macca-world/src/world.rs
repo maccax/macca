@@ -67,6 +67,8 @@ pub enum Command {
     /// Une vitre qu'il frappe (son `EntityMessage::Glass`), redite à ceux qui le voient.
     Glass { player: u32, at: [f32; 3], push: [f32; 3], profile: u8 },
     Flight { player: u32, model: u64, time_ms: u32, at: [f32; 3], turn: [i16; 3] },
+    /// Une arme tombée (son `EntityMessage::Dropped`).
+    Dropped { player: u32, key: u64, build: WeaponBuild, time_ms: u32, at: [f32; 3] },
     /// Un objet du décor qu'il déplace (son `EntityMessage::Loose`).
     Loose { player: u32, key: u64, object: Loose },
     /// Le véhicule sur lequel ce joueur est debout (son `EntityMessage::Aboard`).
@@ -124,6 +126,7 @@ fn commander(c: &Command) -> Option<u32> {
         | Command::Glass { player, .. }
         | Command::Flight { player, .. }
         | Command::Loose { player, .. }
+        | Command::Dropped { player, .. }
         | Command::Speech { player, .. }
         | Command::Aboard { player, .. }
         | Command::Hands { player, .. }
@@ -154,6 +157,10 @@ fn mirrored(c: &Command, (robot, offset): (u32, [f32; 3])) -> Option<Command> {
         Command::Flight { player, model, time_ms, at, turn } if other(player) => {
             Command::Flight { player: robot, model, time_ms, at: [0, 1, 2].map(|i| at[i] + offset[i]), turn }
         }
+        Command::Dropped { player, key, build, time_ms, at } if other(player) => {
+            Command::Dropped { player: robot, key: !key, build, time_ms, at: [0, 1, 2].map(|i| at[i] + offset[i]) }
+        }
+        Command::Loose { object, .. } if object.state == loose::TAKEN => return None,
         Command::Loose { player, key, object } if other(player) => {
             let aside = |p: [f32; 3]| [0, 1, 2].map(|i| p[i] + offset[i]);
             Command::Loose { player: robot, key: !key, object: Loose { from: aside(object.from), at: aside(object.at), ..object } }
@@ -227,6 +234,10 @@ const LOOSE_HAND_M: f32 = 6.0;
 const LOOSE_THROWN_M: f32 = 120.0;
 const LOOSE_US: u64 = 600_000_000;
 const LOOSE_PER_SECOND: u32 = 60;
+/// Une arme tombée : moins longtemps, comme dans le jeu ; à cette distance de qui la simule ou la prend.
+const DROPPED_US: u64 = 170_000_000;
+const DROPPED_M: f32 = 400.0;
+const DROPPED_HAND_M: f32 = 8.0;
 /// Une pose du corps plus vieille que la dernière de moins que ça l'a suivie en route ; de plus : son horloge a été remise.
 const BODY_RESTART_MS: u32 = 2000;
 
@@ -499,6 +510,8 @@ pub struct World {
     broken_doors: HashMap<u64, (NetId, u64)>,
     /// Les objets du décor déplacés, par clé : l'objet, le joueur qui l'a touché en dernier et son personnage, l'heure.
     loose: HashMap<u64, (Loose, u32, NetId, u64)>,
+    /// Parmi eux, les armes tombées.
+    dropped: HashMap<u64, WeaponBuild>,
     /// La dernière version donnée à une pose acceptée.
     version: u64,
     /// Par index : la dernière passe de zone qui l'a vue visible.
@@ -602,6 +615,7 @@ impl World {
             bodies: HashMap::new(),
             broken_doors: HashMap::new(),
             loose: HashMap::new(),
+            dropped: HashMap::new(),
             version: 0,
             marks: Vec::new(),
             pass: 0,
@@ -824,6 +838,7 @@ impl World {
                 }
             }
             Command::Loose { player, key, object } => self.move_loose(player, key, object, h, out),
+            Command::Dropped { player, key, build, time_ms, at } => self.drop_weapon(player, key, build, time_ms, at, h, out),
             Command::VehicleHit { player, vehicle, tyres, windows } => self.hit_vehicle(player, vehicle, tyres, windows, h, out),
             Command::Aboard { player, vehicle } => {
                 if !vehicle.is_none() && alive(&self.records, vehicle).is_none_or(|f| f.kind != KIND_VEHICLE) {
@@ -1062,9 +1077,45 @@ impl World {
         Some(f.epoch)
     }
 
+    /// Une arme tombe : elle prend sa clé, et tous la voient.
+    #[allow(clippy::too_many_arguments)]
+    fn drop_weapon(&mut self, player: u32, key: u64, build: WeaponBuild, time_ms: u32, at: [f32; 3], h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let Some(view) = self.players.get_mut(&player).filter(|_| self.r.dropped_weapons) else { return };
+        let ped = view.ped;
+        if too_many(&mut view.loose, h.us, LOOSE_PER_SECOND) || self.loose.contains_key(&key) || self.loose.len() >= LOOSE_MAX {
+            return;
+        }
+        if live_mirror(&self.mirrors, ped).is_none_or(|p| distance2(p.position, at) > DROPPED_M * DROPPED_M) {
+            return;
+        }
+        let object = Loose { model: u64::from(build.weapon), from: at, state: loose::MOVING, time_ms, at, turn: [0; 3] };
+        self.loose.insert(key, (object, player, ped, h.us));
+        self.dropped.insert(key, build);
+        out.extend(self.players.keys().filter(|&&p| p != player).map(|&p| (p, EntityMessage::Dropped { ped, key, build, time_ms, at })));
+    }
+
+    /// Un joueur ramasse une arme tombée : le premier l'a ; le second l'apprend.
+    fn take_weapon(&mut self, player: u32, key: u64, object: Loose, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
+        let here = live_mirror(&self.mirrors, ped).map(|p| p.position);
+        let near = |at: [f32; 3]| here.is_some_and(|p| distance2(p, at) <= DROPPED_HAND_M * DROPPED_HAND_M);
+        if self.dropped.contains_key(&key) && self.loose.get(&key).is_some_and(|l| near(l.0.at)) {
+            self.end_loose(key, loose::GONE, h, out);
+            out.retain(|(p, m)| *p != player || !matches!(m, EntityMessage::Loose { key: k, state: loose::GONE, .. } if *k == key));
+            self.loose.remove(&key);
+            self.dropped.remove(&key);
+        } else {
+            out.push((player, Loose { state: loose::LOST, ..object }.message(ped, key)));
+        }
+    }
+
     /// Un objet du décor qu'un joueur prend, lâche ou pose : sa place d'origine et son modèle ne changent plus ensuite.
     fn move_loose(&mut self, player: u32, key: u64, mut object: Loose, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
-        let Some(view) = self.players.get_mut(&player).filter(|_| self.r.loose_objects) else { return };
+        let weapon = self.dropped.contains_key(&key);
+        if object.state == loose::TAKEN {
+            return self.take_weapon(player, key, object, h, out);
+        }
+        let Some(view) = self.players.get_mut(&player).filter(|_| self.r.loose_objects || weapon) else { return };
         let ped = view.ped;
         if too_many(&mut view.loose, h.us, LOOSE_PER_SECOND) {
             return;
@@ -1086,7 +1137,7 @@ impl World {
             }
             None => {}
         }
-        if object.state > loose::GONE || !within(object.at, if object.state == loose::HELD { LOOSE_HAND_M } else { LOOSE_THROWN_M }) {
+        if object.state > loose::GONE || !within(object.at, if object.state == loose::HELD { LOOSE_HAND_M } else if weapon { DROPPED_M } else { LOOSE_THROWN_M }) {
             return;
         }
         self.loose.insert(key, (object, player, ped, h.us));
@@ -1104,6 +1155,7 @@ impl World {
         out.extend(self.players.keys().map(|&p| (p, m)));
         if state == loose::BACK {
             self.loose.remove(&key);
+            self.dropped.remove(&key);
         }
     }
 
@@ -1114,14 +1166,19 @@ impl World {
         }
         self.doors_told = h.tick;
         self.broken_doors.retain(|_, (_, at)| h.us < *at + DOOR_BROKEN_US);
-        let over: Vec<u64> = self.loose.iter().filter(|(_, l)| l.0.state != loose::HELD && h.us >= l.3 + LOOSE_US).map(|(&k, _)| k).collect();
+        let over: Vec<u64> = self.loose.iter().filter(|(k, l)| l.0.state != loose::HELD && h.us >= l.3 + if self.dropped.contains_key(k) { DROPPED_US } else { LOOSE_US }).map(|(&k, _)| k).collect();
         for key in over {
             self.end_loose(key, loose::BACK, h, out);
         }
         for (&player, view) in &mut self.players {
             if !std::mem::replace(&mut view.doors_told, true) {
                 out.extend(self.broken_doors.iter().map(|(&door, &(ped, _))| (player, EntityMessage::Door { ped, door, time_ms: 0, ratio: DOOR_BROKEN })));
-                out.extend(self.loose.iter().map(|(&key, (object, _, ped, _))| (player, object.message(*ped, key))));
+                for (&key, (object, _, ped, _)) in &self.loose {
+                    if let Some(&build) = self.dropped.get(&key) {
+                        out.push((player, EntityMessage::Dropped { ped: *ped, key, build, time_ms: object.time_ms, at: object.at }));
+                    }
+                    out.push((player, object.message(*ped, key)));
+                }
             }
         }
     }

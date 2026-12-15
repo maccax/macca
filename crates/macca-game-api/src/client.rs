@@ -149,7 +149,7 @@ pub mod models {
 }
 
 pub mod tasks {
-    pub use super::raw::tasks::{create_ped, object, outfit, outfit_piece, vehicle, vehicle_like, weapon, weapon_like, weapon_object};
+    pub use super::raw::tasks::{create_ped, object, outfit, outfit_piece, vehicle, vehicle_like, weapon, weapon_like, weapon_object, weapon_pickup};
     pub use crate::shared::tasks::Status;
 
     /// Plus personne ne veut de cette création : `delete` retire ce qui en naît.
@@ -245,6 +245,10 @@ pub mod game {
         pub static BLASTS: Heard<Blast> = Heard { after: raw::blasts_after, recent: raw::blasts_recent };
         pub static SPEECH: Heard<Said> = Heard { after: raw::speech_after, recent: raw::speech_recent };
         pub static GLASS: Heard<Impact> = Heard { after: raw::glass_after, recent: raw::glass_recent };
+    }
+
+    pub mod drops {
+        pub use super::super::raw::drops::{dropped, install, let_go};
     }
 
     pub mod grab {

@@ -248,6 +248,13 @@ impl Handle {
         }
     }
 
+    /// Une arme tombée de lui ou d'un passant qu'il simule (`EntityMessage::Dropped`).
+    pub fn dropped(&self, player: u32, key: u64, build: WeaponBuild, time_ms: u32, at: [f32; 3]) {
+        if build.weapon != 0 && at.iter().all(|v| v.is_finite()) && self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::Dropped { player, key, build, time_ms, at });
+        }
+    }
+
     /// Un objet du décor qu'il déplace (`EntityMessage::Loose`) ; une place qui n'est pas finie, écartée.
     pub fn loose(&self, player: u32, key: u64, object: Loose) {
         if object.from.iter().chain(&object.at).all(|v| v.is_finite()) && self.local.borrow().peds.contains_key(&player) {

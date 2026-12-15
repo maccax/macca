@@ -349,6 +349,10 @@ pub enum EntityMessage {
     /// ce qu'il devient ([`loose`]), l'heure commune (ses 32 bits bas, en ms), sa place et sa rotation (trois angles, en millièmes de radian,
     /// ordre 2) ; de lui (`ped` : rien), puis du serveur : en vol, à ceux qui voient le joueur ; sinon à tous, et à ceux qui arrivent.
     Loose { ped: NetId, key: u64, model: u64, from: [f32; 3], state: u8, time_ms: u32, at: [f32; 3], turn: [i16; 3] },
+    /// Une arme vient de tomber (une mort, un désarmement, jetée) : une clé neuve, l'arme telle qu'elle est montée, l'heure commune (ses 32 bits
+    /// bas, en ms), sa place ; ce qu'elle devient suit par `Loose`. Du joueur à qui elle est, ou qui simule le passant (`ped` : rien), puis du
+    /// serveur à tous, et à ceux qui arrivent.
+    Dropped { ped: NetId, key: u64, build: WeaponBuild, time_ms: u32, at: [f32; 3] },
     /// L'ouverture d'une porte que pousse un joueur : sa clé, tirée de son placement dans la carte (la même chez tous), l'heure commune
     /// (ses 32 bits bas, en ms), l'ouverture en centièmes, de −100 à 100, ou [`DOOR_BROKEN`] ; de lui (`ped` : rien), puis du serveur à ceux qui le voient. Une
     /// porte arrachée est redite à ceux qui arrivent.
@@ -481,6 +485,9 @@ pub mod loose {
     pub const REST: u8 = 2;
     pub const GONE: u8 = 3;
     pub const BACK: u8 = 4;
+    /// Une arme au sol : il la prend ; le serveur répond LOST à qui arrive second.
+    pub const TAKEN: u8 = 5;
+    pub const LOST: u8 = 6;
 }
 
 /// Les gestes ponctuels de [`EntityMessage::Act`].
@@ -653,6 +660,7 @@ const GLASS: u8 = 32;
 const PLAYER: u8 = 33;
 const VEHICLE_HIT: u8 = 34;
 const LOOSE: u8 = 35;
+const DROPPED: u8 = 36;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
@@ -834,6 +842,16 @@ impl EntityMessage {
                 s.extend_from_slice(&time_ms.to_le_bytes());
                 s.extend(at.iter().flat_map(|v| v.to_le_bytes()));
                 s.extend(turn.iter().flat_map(|v| v.to_le_bytes()));
+            }
+            EntityMessage::Dropped { ped, key, build, time_ms, at } => {
+                s.push(DROPPED);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&key.to_le_bytes());
+                s.extend_from_slice(&time_ms.to_le_bytes());
+                s.extend(at.iter().flat_map(|v| v.to_le_bytes()));
+                s.extend_from_slice(&build.weapon.to_le_bytes());
+                s.push(build.parts().len() as u8);
+                s.extend(build.parts().iter().flat_map(|p| p.to_le_bytes()));
             }
             EntityMessage::Loose { ped, key, model, from, state, time_ms, at, turn } => {
                 s.push(LOOSE);
@@ -1070,6 +1088,21 @@ impl EntityMessage {
                     time_ms: u32_at(c, 16),
                     at: std::array::from_fn(|i| f32::from_bits(u32_at(c, 20 + 4 * i))),
                     turn: std::array::from_fn(|i| i16::from_le_bytes([c[32 + 2 * i], c[33 + 2 * i]])),
+                }
+            }
+            DROPPED => {
+                let count = usize::from(*c.get(36).ok_or(DecodeError::Truncated)?);
+                if count > MAX_PARTS {
+                    return Err(DecodeError::Trailing(count - MAX_PARTS));
+                }
+                exact(37 + count * 4)?;
+                let parts: Vec<u32> = (0..count).map(|i| u32_at(c, 37 + i * 4)).collect();
+                EntityMessage::Dropped {
+                    ped: netid_at(c, 0),
+                    key: u64::from(u32_at(c, 8)) | u64::from(u32_at(c, 12)) << 32,
+                    time_ms: u32_at(c, 16),
+                    at: std::array::from_fn(|i| f32::from_bits(u32_at(c, 20 + 4 * i))),
+                    build: WeaponBuild::new(u32_at(c, 32), &parts),
                 }
             }
             LOOSE => {
@@ -1446,6 +1479,7 @@ mod tests {
             EntityMessage::Glass { ped: id, at: [1.0, -2.5, 3.0], push: [0.0, 4.0, -0.5], profile: 2 },
             EntityMessage::Player { ped: id, player: 7 },
             EntityMessage::VehicleHit { vehicle: id, tyres: 0b100, windows: 1 },
+            EntityMessage::Dropped { ped: id, key: 9, build: WeaponBuild::new(0xb371_b958, &[0x9b08_3a9c, 0xd1b1_84c9]), time_ms: 7, at: [1.5, -2.0, 3.0] },
             EntityMessage::Loose { ped: id, key: 0x1122_3344_5566_7788, model: 0x9e37_9010_eea1_e48c, from: [1.0, 2.0, -3.0], state: 2, time_ms: 0x0102_0304, at: [4.0, 5.0, 6.5], turn: [1, -2, 3] },
             EntityMessage::Flight { ped: id, model: 0x9e37_9010_eea1_e48c, time_ms: 0x0102_0304, at: [1.0, -2.0, 3.5], turn: [-3141, 0, 1570] },
             EntityMessage::Door { ped: id, door: 0x1122_3344_5566_7788, time_ms: 0x99aa_bbcc, ratio: -37 },

@@ -326,6 +326,20 @@ impl Look {
         }
     }
 
+    /// Morte : l'arme que son joueur a lâchée n'est plus dans sa main, elle est au sol.
+    pub fn disarm(&mut self, e: Ref, now_ms: u64) {
+        if self.weapon != 0 || now_ms < self.check_ms {
+            return;
+        }
+        self.check_ms = now_ms + CHECK_SOON_MS;
+        if game::held_weapon(e).is_some_and(|w| w != 0)
+            && let Some(guid) = game::weapon_guid(e)
+        {
+            game::remove_weapon(e, &guid);
+            tracing::info!(target: "macca_bridge", "marionnette : morte, son arme n'est plus dans sa main");
+        }
+    }
+
     /// La lampe de son arme, comme celle de son joueur ; à refaire quand l'arme en main change.
     fn shine(&mut self, e: Ref) {
         if !self.light && self.lit.is_none() {

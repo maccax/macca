@@ -671,6 +671,17 @@ fn a_blast_is_told_within_bounds() {
     assert_eq!(told(s.take()), [], "ce n'est pas lui qui la tient");
     s.command(bottle(2, loose::HELD, 4.0));
     assert_eq!(told(s.take()), [(1, loose::HELD)]);
+    // Une arme tombée : le premier la prend, le second l'apprend.
+    {
+        let (mut s, _) = scene(Settings::default());
+        s.command(Command::Dropped { player: 1, key: 8, build: macca_sync::WeaponBuild::new(5, &[1]), time_ms: 1, at: [1.0, 0.0, 1.0] });
+        assert!(matches!(s.take()[..], [(2, EntityMessage::Dropped { key: 8, .. })]));
+        let take = |player| Command::Loose { player, key: 8, object: Loose { model: 5, from: [1.0, 0.0, 1.0], state: loose::TAKEN, time_ms: 1, at: [1.0, 0.0, 1.0], turn: [0; 3] } };
+        s.command(take(2));
+        assert_eq!(told(s.take()), [(1, loose::GONE)]);
+        s.command(take(1));
+        assert_eq!(told(s.take()), [(1, loose::LOST)]);
+    }
     {
         let (mut s, _) = scene(Settings::default());
         s.command(bottle(1, loose::HELD, 1.0));

@@ -3,6 +3,8 @@
 
 use std::collections::VecDeque;
 
+use macca_sync::WeaponBuild;
+
 use super::game::{self, Ref};
 use crate::{models, tasks};
 
@@ -79,6 +81,8 @@ enum State {
 /// Celui d'un autre joueur, refait ici.
 pub struct Flight {
     model: u64,
+    /// Une arme : montée ainsi, et à ramasser.
+    build: Option<WeaponBuild>,
     course: VecDeque<(u64, Place)>,
     state: State,
     /// De combien `SetEntityCoords` pose cet objet plus haut ou plus bas que demandé.
@@ -95,7 +99,17 @@ pub struct Flight {
 
 impl Flight {
     pub fn new(model: u64) -> Flight {
-        Flight { model, course: VecDeque::new(), state: State::Loading(None), lift: 0.0, over_ms: None, rest: None, settled: false, in_hand: false, gap: (0.0, 0, 0.0) }
+        Flight { model, build: None, course: VecDeque::new(), state: State::Loading(None), lift: 0.0, over_ms: None, rest: None, settled: false, in_hand: false, gap: (0.0, 0, 0.0) }
+    }
+
+    /// Une arme tombée, telle qu'elle est montée.
+    pub fn weapon(build: WeaponBuild) -> Flight {
+        Flight { build: Some(build), ..Flight::new(u64::from(build.weapon)) }
+    }
+
+    /// Ramassée : l'objet n'est plus à nous.
+    pub fn forget(&mut self) {
+        self.state = State::Failed;
     }
 
     pub fn entity(&self) -> Option<Ref> {
@@ -107,7 +121,7 @@ impl Flight {
 
     /// Rien n'est encore demandé au jeu : l'objet que tenait sa marionnette ferait l'affaire.
     pub fn wants_object(&self) -> bool {
-        matches!(self.state, State::Loading(_)) && self.rest.is_none()
+        matches!(self.state, State::Loading(_)) && self.rest.is_none() && self.build.is_none()
     }
 
     pub fn hand_over(&mut self, o: Ref) {
@@ -155,6 +169,13 @@ impl Flight {
             return false;
         }
         match self.state {
+            State::Loading(_) if let Some(build) = self.build => {
+                if super::may_create()
+                    && let Some(p) = self.at(shown_ms)
+                {
+                    self.state = State::Creating(tasks::weapon_pickup(build, p.at));
+                }
+            }
             State::Loading(known) => match known.or_else(|| models::joaat_of(self.model)) {
                 Some(joaat) => {
                     self.state = State::Loading(Some(joaat));

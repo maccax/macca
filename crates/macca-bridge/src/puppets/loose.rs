@@ -1,11 +1,12 @@
-//! Les objets du décor qu'un joueur déplace (une bouteille prise sur une table) : chez les autres, l'original quitte sa place, la
-//! copie tenue vient de [`super::held`], puis elle vole et se pose là où son joueur l'a laissée. Celui qui l'a prise suit l'objet
-//! de son jeu ; le serveur garde où il est pour ceux qui arrivent. Sur un fil de script.
+//! Les objets du décor qu'un joueur déplace (une bouteille prise sur une table), et les armes qui tombent : chez les autres,
+//! l'original quitte sa place, la copie tenue vient de [`super::held`], puis elle vole et se pose là où son joueur l'a laissée.
+//! Celui qui l'a prise suit l'objet de son jeu ; le serveur garde où il est pour ceux qui arrivent. Une arme au sol se ramasse
+//! partout ; le premier l'a, le serveur le dit au second. Sur un fil de script.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use macca_sync::{EntityMessage, NetId, loose};
+use macca_sync::{EntityMessage, NetId, WeaponBuild, loose};
 
 use super::flights::{Flight, Place};
 use super::game::{self, Ref};
@@ -27,6 +28,8 @@ const PIN_MS: u64 = 10_000;
 const NEAR_M: f32 = 90.0;
 const FAR_M: f32 = 130.0;
 const ITEMS_MAX: usize = 256;
+/// Une arme qui disparaît à cette distance de moi, c'est moi qui l'ai prise.
+const TAKE_M: f32 = 3.5;
 
 /// À cette distance de sa place d'origine, l'original est bien celui-là (`MACCA_LOOSE_REACH` pour le miroir, dont la place est décalée).
 fn reach() -> f32 {
@@ -71,12 +74,23 @@ struct Item {
     pin: Option<(u32, u64)>,
     hidden: Option<Ref>,
     check_ms: u64,
+    /// Une arme tombée, telle qu'elle est montée ; en avais-je déjà une pareille ? Le jeu l'a retirée d'ici.
+    build: Option<WeaponBuild>,
+    had: bool,
+    expired: bool,
 }
 
 #[derive(Default)]
 pub struct Loose {
     hands: Vec<Hand>,
     items: HashMap<u64, Item>,
+}
+
+/// À qui est un personnage : à moi (moi, ou un passant que je simule pour les autres), la copie de celui d'un autre, ou à personne.
+pub enum Whose {
+    Mine,
+    Copy,
+    Nobody,
 }
 
 /// Ce que [`Loose`] demande aux marionnettes : prendre l'objet de ce modèle à ce joueur, ou savoir s'il le tient.
@@ -88,8 +102,8 @@ pub trait Holders {
 }
 
 impl Loose {
-    /// À chaque passage : ce que deviennent les objets que je prends.
-    pub fn tell(&mut self, me: Ref, common_ms: u64, now_ms: u64) -> Vec<EntityMessage> {
+    /// À chaque passage : ce que deviennent les objets que je prends, et les armes qui tombent de moi ou de mes passants (`whose`).
+    pub fn tell(&mut self, me: Ref, whose: &dyn Fn(Ref) -> Whose, common_ms: u64, now_ms: u64) -> Vec<EntityMessage> {
         for (object, at) in super::grab::taken() {
             let Some(model) = game::model(object).filter(|_| self.hands.len() < 4) else { continue };
             // Déjà déplacé (une copie posée, ou celui que j'avais laissé) : c'est toujours le même.
@@ -100,8 +114,29 @@ impl Loose {
             self.hands.push(Hand { key, object, model, from, held: false, since_ms: now_ms, said: None, still_ms: now_ms });
         }
         let mut out = Vec::new();
+        for (ped, object) in super::drops::dropped() {
+            match whose(ped) {
+                Whose::Copy => game::delete_object(object),
+                Whose::Nobody => {}
+                Whose::Mine => {
+                    let (Some(build), Some(at)) = (game::weapon::of_object(object), game::coords(object)) else { continue };
+                    let key = key_of(common_ms ^ u64::from(build.weapon) << 32, at);
+                    tracing::info!(target: "macca_bridge", "décor : l'arme {:#x} tombe en {at:.2?}, {} pièces", build.weapon, build.parts().len());
+                    out.push(EntityMessage::Dropped { ped: NetId::NONE, key, build, time_ms: common_ms as u32, at });
+                    let model = u64::from(build.weapon);
+                    self.items.insert(key, Item { build: Some(build), own: Some(object), state: loose::MOVING, since_ms: now_ms, ..Item::new(model, at) });
+                    self.hands.push(Hand { key, object, model, from: at, held: true, since_ms: now_ms, said: None, still_ms: now_ms });
+                }
+            }
+        }
+        self.pick_up(me, common_ms, now_ms, &mut out);
         let items = &mut self.items;
         self.hands.retain_mut(|h| {
+            // Une arme : sa prise est l'affaire de [`Loose::pick_up`].
+            let armed = items.get(&h.key).is_some_and(|i| i.build.is_some());
+            if armed && items.get(&h.key).is_none_or(|i| i.own.is_none()) {
+                return false;
+            }
             let mut say = |state: u8, p: Place| {
                 out.push(EntityMessage::Loose { ped: NetId::NONE, key: h.key, model: h.model, from: h.from, state, time_ms: common_ms as u32, at: p.at, turn: p.turn.map(|a| (a * 1000.0).round() as i16) });
                 if items.len() < ITEMS_MAX || items.contains_key(&h.key) {
@@ -113,7 +148,7 @@ impl Loose {
                 }
             };
             let place = || Some(Place { model: h.model, at: game::coords(h.object)?, turn: game::rotation(h.object)? });
-            if game::attached_to(h.object) == Some(me) {
+            if !armed && game::attached_to(h.object) == Some(me) {
                 if !h.held || h.said.is_some() {
                     (h.held, h.said) = (true, None);
                     if let Some(p) = place() {
@@ -154,6 +189,65 @@ impl Loose {
         out
     }
 
+    /// Les armes au sol près de moi : celle qui disparaît, ou passe dans ma main, je viens de la prendre. Plus loin, le jeu l'a retirée.
+    fn pick_up(&mut self, me: Ref, common_ms: u64, now_ms: u64, out: &mut Vec<EntityMessage>) {
+        if self.items.values().all(|i| i.build.is_none()) {
+            return;
+        }
+        let Some(here) = game::coords(me) else { return };
+        for (&key, item) in &mut self.items {
+            let Some(build) = item.build.filter(|_| matches!(item.state, loose::MOVING | loose::REST) && !item.expired) else { continue };
+            let Some(o) = item.own.or_else(|| item.copy.as_ref().and_then(Flight::entity)) else { continue };
+            let at = item.rest.map_or(item.from, |(_, p)| p.at);
+            let near = distance(here, at) < TAKE_M;
+            if !near && now_ms < item.check_ms {
+                continue;
+            }
+            item.check_ms = now_ms + CHECK_MS;
+            let mine = game::attached_to(o) == Some(me);
+            if game::exists(o) && !mine {
+                if near {
+                    item.had = game::has_weapon(me, build.weapon);
+                }
+                continue;
+            }
+            if let Some(copy) = &mut item.copy {
+                copy.forget();
+            }
+            (item.copy, item.own, item.expired) = (None, None, true);
+            if near {
+                item.state = loose::GONE;
+                tracing::info!(target: "macca_bridge", "décor : je ramasse l'arme {:#x} (clé {key:x}), j'en avais déjà une : {}", build.weapon, item.had);
+                out.push(EntityMessage::Loose { ped: NetId::NONE, key, model: item.model, from: item.from, state: loose::TAKEN, time_ms: common_ms as u32, at, turn: [0; 3] });
+            }
+        }
+    }
+
+    /// Une arme tombe chez un autre joueur.
+    pub fn dropped(&mut self, ped: NetId, key: u64, build: WeaponBuild, at_ms: u64, at: [f32; 3], now_ms: u64) {
+        if self.items.len() >= ITEMS_MAX || self.items.contains_key(&key) {
+            return;
+        }
+        tracing::info!(target: "macca_bridge", "décor : {ped:?} : son arme {:#x} tombe en {at:.2?}", build.weapon);
+        let mut item = Item { build: Some(build), by: ped, state: loose::MOVING, since_ms: now_ms, ..Item::new(u64::from(build.weapon), at) };
+        let mut copy = item.new_copy();
+        copy.arrived(at_ms, Place { model: item.model, at, turn: [0.0; 3] });
+        item.copy = Some(copy);
+        self.items.insert(key, item);
+    }
+
+    /// Un autre l'a eue avant moi : elle quitte ma main, sauf si j'en avais déjà une pareille.
+    fn lost(&mut self, me: Ref, key: u64) {
+        let Some(item) = self.items.remove(&key) else { return };
+        let Some(build) = item.build.filter(|_| !item.had) else { return };
+        if game::held_weapon(me) == Some(build.weapon)
+            && let Some(guid) = game::weapon_guid(me)
+        {
+            game::remove_weapon(me, &guid);
+            tracing::info!(target: "macca_bridge", "décor : l'arme {:#x} avait déjà été prise : rendue", build.weapon);
+        }
+    }
+
     /// Ce que fait un autre joueur d'un objet (`at_ms` : l'heure commune).
     #[allow(clippy::too_many_arguments)]
     pub fn arrived(&mut self, ped: NetId, key: u64, from: [f32; 3], state: u8, at_ms: u64, p: Place, now_ms: u64) {
@@ -163,6 +257,9 @@ impl Loose {
             }
             return;
         }
+        if state == loose::LOST {
+            return game::player_ped().into_iter().for_each(|me| self.lost(me, key));
+        }
         if self.items.len() >= ITEMS_MAX && !self.items.contains_key(&key) {
             return;
         }
@@ -171,7 +268,7 @@ impl Loose {
             // Pris là où je l'avais laissé : le mien disparaît, sa copie le remplace.
             self.hands.retain(|h| h.object != own);
             if game::exists(own) {
-                game::show_object(own, false);
+                if item.build.is_some() { game::delete_object(own) } else { game::show_object(own, false) }
             }
         }
         (item.by, item.since_ms, item.check_ms) = (ped, now_ms, 0);
@@ -182,7 +279,8 @@ impl Loose {
                 if item.state != loose::MOVING && let Some(mut old) = item.copy.take() {
                     old.remove();
                 }
-                item.copy.get_or_insert_with(|| Flight::new(p.model)).arrived(at_ms, p);
+                let new = item.new_copy();
+                item.copy.get_or_insert(new).arrived(at_ms, p);
                 item.rest = None;
             }
             loose::REST => {
@@ -216,10 +314,10 @@ impl Loose {
                 copy.remove();
             }
             // Posé : sa copie n'existe que près de moi.
-            if let Some((at_ms, p)) = item.rest.filter(|_| item.own.is_none()) {
+            if let Some((at_ms, p)) = item.rest.filter(|_| item.own.is_none() && !item.expired) {
                 let away = distance(me, p.at);
                 if item.copy.is_none() && away < NEAR_M {
-                    let mut copy = Flight::new(item.model);
+                    let mut copy = item.new_copy();
                     copy.arrived(at_ms, p);
                     copy.settle(at_ms, p);
                     item.copy = Some(copy);
@@ -235,7 +333,7 @@ impl Loose {
                     item.copy = None;
                 }
             }
-            if now_ms >= item.check_ms && swapped {
+            if item.build.is_none() && now_ms >= item.check_ms && swapped {
                 item.check_ms = now_ms + CHECK_MS;
                 if item.own.is_some_and(|o| !game::exists(o)) {
                     item.own = None;
@@ -248,7 +346,11 @@ impl Loose {
 
 impl Item {
     fn new(model: u64, from: [f32; 3]) -> Item {
-        Item { model, from, by: NetId::NONE, state: loose::HELD, since_ms: 0, own: None, copy: None, rest: None, pin: None, hidden: None, check_ms: 0 }
+        Item { model, from, by: NetId::NONE, state: loose::HELD, since_ms: 0, own: None, copy: None, rest: None, pin: None, hidden: None, check_ms: 0, build: None, had: false, expired: false }
+    }
+
+    fn new_copy(&self) -> Flight {
+        self.build.map_or_else(|| Flight::new(self.model), Flight::weapon)
     }
 
     /// Son original, revenu ou encore là, quitte sa place d'origine.

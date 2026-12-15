@@ -34,7 +34,7 @@ pub mod vehicle_mirror;
 pub mod vehicle_wear;
 
 pub use crate::game;
-pub use crate::game::{boarding, body, clothes, controls, cost, gait, grab, melee, rail, skeleton, vehicle_look, vehicle_rail, watch};
+pub use crate::game::{boarding, body, clothes, controls, cost, drops, gait, grab, melee, rail, skeleton, vehicle_look, vehicle_rail, watch};
 pub use macca_game_api as api;
 
 /// Un modèle pas chargé en 5 s est redemandé tant de fois.
@@ -110,6 +110,7 @@ pub fn install() {
     controls::install();
     boarding::install();
     grab::install();
+    drops::install();
     vehicle_look::install();
     melee::install();
     let var = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());

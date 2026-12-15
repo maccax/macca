@@ -32,6 +32,7 @@ pub const CONVAR_WEAPON_PARTS: &str = "sync_weaponParts";
 pub const CONVAR_DOORS: &str = "sync_doors";
 pub const CONVAR_GLASS: &str = "sync_glass";
 pub const CONVAR_LOOSE_OBJECTS: &str = "sync_looseObjects";
+pub const CONVAR_DROPPED_WEAPONS: &str = "sync_droppedWeapons";
 /// Les explosions d'un joueur et ce qu'il lance, refaits chez les autres (1 par défaut).
 pub const CONVAR_BLASTS: &str = "sync_explosions";
 /// Ce que dit le personnage d'un joueur, entendu chez les autres (1 par défaut).
@@ -85,6 +86,9 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> 
     }
     if let Some(n) = count::<u8>(convars, CONVAR_LOOSE_OBJECTS)? {
         r.loose_objects = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_DROPPED_WEAPONS)? {
+        r.dropped_weapons = n != 0;
     }
     if let Some(n) = count::<u8>(convars, CONVAR_BLASTS)? {
         r.blasts = n != 0;
@@ -152,6 +156,7 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::Blast { kind, power, at, .. }) => self.0.blast(player, kind, power, at),
             Ok(EntityMessage::Glass { at, push, profile, .. }) => self.0.glass(player, at, push, profile),
             Ok(EntityMessage::Flight { model, time_ms, at, turn, .. }) => self.0.flight(player, model, time_ms, at, turn),
+            Ok(EntityMessage::Dropped { key, build, time_ms, at, .. }) => self.0.dropped(player, key, build, time_ms, at),
             Ok(EntityMessage::Loose { key, model, from, state, time_ms, at, turn, .. }) => self.0.loose(player, key, Loose { model, from, state, time_ms, at, turn }),
             Ok(EntityMessage::Aboard { vehicle, .. }) => self.0.aboard(player, vehicle),
             Ok(EntityMessage::Speech { voice, line, take, .. }) => self.0.speech(player, voice, line, take),

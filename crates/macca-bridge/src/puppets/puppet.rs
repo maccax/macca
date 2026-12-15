@@ -402,6 +402,7 @@ impl Puppet {
             }
             (true, Some(_)) => {
                 self.carry(e, wanted);
+                self.look.disarm(e, now_ms);
                 true
             }
             (false, Some(since)) if now_ms < since + DEATH_WAIT_MS => true,

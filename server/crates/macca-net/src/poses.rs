@@ -137,6 +137,7 @@ impl Poses {
             | EntityMessage::Aboard { .. }
             | EntityMessage::Flight { .. }
             | EntityMessage::Loose { .. }
+            | EntityMessage::Dropped { .. }
             | EntityMessage::Hit { .. }
             | EntityMessage::Act { .. }
             | EntityMessage::Clip { .. }

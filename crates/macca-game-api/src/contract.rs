@@ -98,6 +98,7 @@ macro_rules! contract {
             fn weapon(ped: Ref, weapon: u32) -> u64;
             fn weapon_like(ped: Ref, build: WeaponBuild) -> u64;
             fn weapon_object(build: WeaponBuild, position: [f32; 3]) -> u64;
+            fn weapon_pickup(build: WeaponBuild, position: [f32; 3]) -> u64;
         }
 
         // Les personnages, les véhicules et les objets.
@@ -307,6 +308,7 @@ macro_rules! contract {
         mod weapon {
             fn install();
             fn read(e: Ref) -> Option<WeaponBuild>;
+            fn of_object(o: Ref) -> Option<WeaponBuild>;
         }
         mod pools {
             fn alive(pool: u64) -> Vec<u64>;
@@ -344,6 +346,11 @@ macro_rules! contract {
             fn mark();
         }
 
+        mod drops {
+            fn install();
+            fn dropped() -> Vec<(Ref, Ref)>;
+            fn let_go(e: Ref) -> bool;
+        }
         mod grab {
             fn install();
             fn taken() -> Vec<(Ref, [f32; 3])>;

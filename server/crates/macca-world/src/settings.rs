@@ -57,6 +57,8 @@ pub struct Settings {
     /// Un objet du décor qu'un joueur prend, pose ou lance (une bouteille sur une table) se déplace aussi chez les autres (`sync_looseObjects`, vrai
     /// par défaut).
     pub loose_objects: bool,
+    /// Une arme tombée (d'un mort, d'un joueur désarmé) est la même chez tous, et un seul la ramasse (`sync_droppedWeapons`, vrai par défaut).
+    pub dropped_weapons: bool,
     /// Les explosions d'un joueur et ce qu'il lance se voient chez les autres, avec leurs dégâts (`sync_explosions`, vrai par défaut ; jamais
     /// sans dégâts entre joueurs).
     pub blasts: bool,
@@ -101,6 +103,7 @@ impl Default for Settings {
             doors: true,
             glass: true,
             loose_objects: true,
+            dropped_weapons: true,
             blasts: true,
             speech: true,
             body_m: 30.0,

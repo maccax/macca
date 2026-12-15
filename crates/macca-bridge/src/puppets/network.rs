@@ -951,6 +951,11 @@ impl State {
                     }
                 }
             }
+            EntityMessage::Dropped { ped, key, build, time_ms, at } => {
+                if let Some(when) = skeleton::common_ms(time_ms) {
+                    self.loose.dropped(ped, key, build, when, at, self.start.elapsed().as_millis() as u64);
+                }
+            }
             EntityMessage::Loose { ped, key, model, from, state, time_ms, at, turn } => {
                 if let Some(when) = skeleton::common_ms(time_ms) {
                     let p = super::flights::Place { model, at, turn: turn.map(|a| f32::from(a) / 1000.0) };
@@ -1265,7 +1270,17 @@ impl State {
                 let turn = f.turn.map(|a| (a * 1000.0).round() as i16);
                 self.net.send_message(&EntityMessage::Flight { ped: NetId::NONE, model: f.model, time_ms: now.ms() as u32, at: f.at, turn });
             }
-            for said in self.loose.tell(m, now.ms(), local_ms) {
+            let (remotes, population) = (&self.remotes, &self.population);
+            let whose = |p: Ref| {
+                if p == m || population.netid_of(p).is_some() {
+                    super::loose::Whose::Mine
+                } else if remotes.values().any(|r| r.puppet.entity() == Some(p)) {
+                    super::loose::Whose::Copy
+                } else {
+                    super::loose::Whose::Nobody
+                }
+            };
+            for said in self.loose.tell(m, &whose, now.ms(), local_ms) {
                 self.net.send_message(&said);
             }
             let (said, last) = game::heard::SPEECH.after(self.speech_ms);
