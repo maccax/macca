@@ -677,7 +677,7 @@ dependencies = [
 
 [[package]]
 name = "macca-server"
-version = "0.0.6"
+version = "0.0.7"
 dependencies = [
  "chrono",
  "macca-content",
