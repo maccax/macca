@@ -6,7 +6,8 @@
 local DAY_MS = 24 * 60 * 60 * 1000
 
 -- L'heure du jeu (ms depuis minuit) au moment `anchor` (GetGameTimer du serveur).
-local world = { anchor = 0, dayMs = 0, minuteMs = 2000, weather = 'AM_Sunny', peds = 100, vehicles = 100, wanted = 0 }
+local world = { anchor = 0, dayMs = 0, minuteMs = 2000, weather = 'AM_Sunny', peds = 100, vehicles = 100, wanted = 0,
+    reports = -1, dispatch = -1, cops = 1, police = 1 }
 
 -- « 12 » ou « 12:30 » en ms depuis minuit ; nil si illisible.
 local function parseHour(text)
@@ -21,8 +22,28 @@ local function nowMs()
     return math.floor(world.dayMs + (GetGameTimer() - world.anchor) * 60000 / world.minuteMs) % DAY_MS
 end
 
+-- Un réglage de la police : 1 comme le jeu, 0 coupé ; -1 suit le plafond.
+local function follows(n)
+    if n == 1 then return true end
+    if n == 0 then return false end
+    return world.wanted ~= 0
+end
+
+-- La police telle que les joueurs l'appliquent : « sans police » (world_police 0) l'emporte sur le reste.
+local function police()
+    local on = world.police ~= 0
+    return {
+        wanted = on and world.wanted or 0,
+        reports = on and follows(world.reports),
+        dispatch = on and follows(world.dispatch),
+        cops = on and world.cops ~= 0,
+    }
+end
+
 local function send(target)
-    local state = { dayMs = nowMs(), minuteMs = world.minuteMs, weather = world.weather, peds = world.peds, vehicles = world.vehicles, wanted = world.wanted }
+    local p = police()
+    local state = { dayMs = nowMs(), minuteMs = world.minuteMs, weather = world.weather, peds = world.peds, vehicles = world.vehicles,
+        wanted = p.wanted, reports = p.reports, dispatch = p.dispatch, cops = p.cops }
     TriggerClientEvent('macca-world:client:state', target, state)
 end
 
@@ -43,6 +64,16 @@ local function clampWanted(n)
     if n < -1 then return -1 end
     if n > 6 then return 6 end
     return n
+end
+
+-- true ou 1 : comme le jeu ; false ou 0 : coupé ; nil ou -1 : suit le plafond.
+local function switch(v)
+    if v == true then return 1 end
+    if v == false then return 0 end
+    local n = math.floor(tonumber(v) or -1)
+    if n > 0 then return 1 end
+    if n == 0 then return 0 end
+    return -1
 end
 
 -- exports['macca-world']:SetTime(heure, minute)
@@ -89,6 +120,35 @@ end)
 exports('SetMaxWantedLevel', function(stars)
     world.wanted = clampWanted(stars)
     send(-1)
+end)
+
+-- exports['macca-world']:SetPolice(false) : sans police du tout ; true : les autres réglages reprennent.
+exports('SetPolice', function(on)
+    world.police = (on == false or tonumber(on) == 0) and 0 or 1
+    send(-1)
+end)
+
+-- exports['macca-world']:SetPoliceReports(false) : ni radio de la police ni « Crime signalé » ; nil, comme le plafond.
+exports('SetPoliceReports', function(on)
+    world.reports = switch(on)
+    send(-1)
+end)
+
+-- exports['macca-world']:SetPoliceDispatch(false) : aucun renfort envoyé aux joueurs ; nil, comme le plafond.
+exports('SetPoliceDispatch', function(on)
+    world.dispatch = switch(on)
+    send(-1)
+end)
+
+-- exports['macca-world']:SetRandomCops(false) : aucun policier dans les rues.
+exports('SetRandomCops', function(on)
+    world.cops = (on == false or tonumber(on) == 0) and 0 or 1
+    send(-1)
+end)
+
+-- exports['macca-world']:GetPolice() : ce que les joueurs appliquent (plafond, radio, renforts, policiers des rues).
+exports('GetPolice', function()
+    return police()
 end)
 
 RegisterCommand('time', function(_, args)
@@ -144,6 +204,17 @@ RegisterCommand('wanted', function(_, args)
     print(('niveau de recherche au plus : %d'):format(world.wanted))
 end, true)
 
+RegisterCommand('police', function(_, args)
+    if args[1] ~= '0' and args[1] ~= '1' then
+        print('police <0|1> (0 : sans police du tout ; 1 : selon world_maxWantedLevel, world_policeReports, world_policeDispatch, world_randomCops)')
+        return
+    end
+    world.police = tonumber(args[1])
+    send(-1)
+    local p = police()
+    print(('police : plafond %d, radio %s, renforts %s, policiers des rues %s'):format(p.wanted, tostring(p.reports), tostring(p.dispatch), tostring(p.cops)))
+end, true)
+
 -- Un joueur qui arrive, ou dont la ressource redémarre, reçoit le monde tout de suite.
 AddEventHandler('playerJoining', function()
     send(source)
@@ -158,14 +229,18 @@ CreateThread(function()
     world.weather = Config.Weather
     world.peds, world.vehicles = clampPercent(Config.PedDensity), clampPercent(Config.VehicleDensity)
     world.wanted = clampWanted(Config.MaxWantedLevel)
+    world.reports, world.dispatch = switch(Config.PoliceReports), switch(Config.PoliceDispatch)
+    world.cops = Config.RandomCops == 0 and 0 or 1
+    world.police = Config.Police == 0 and 0 or 1
     local dayMs = parseHour(Config.Hour)
     if not dayMs then
         print(('world_hour illisible (« %s ») : midi'):format(Config.Hour))
         dayMs = 12 * 3600000
     end
     setDay(dayMs)
-    print(('monde commun : %s, une minute du jeu en %d ms, %s, passants %d %%, véhicules %d %%, recherche %d au plus'):format(
-        Config.Hour, world.minuteMs, world.weather, world.peds, world.vehicles, world.wanted))
+    local p = police()
+    print(('monde commun : %s, une minute du jeu en %d ms, %s, passants %d %%, véhicules %d %%, recherche %d au plus, radio %s, renforts %s, policiers des rues %s'):format(
+        Config.Hour, world.minuteMs, world.weather, world.peds, world.vehicles, p.wanted, tostring(p.reports), tostring(p.dispatch), tostring(p.cops)))
     while true do
         Wait(Config.ResendMs)
         send(-1)

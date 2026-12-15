@@ -24,6 +24,17 @@ Config.VehicleDensity = 100
 -- Le plus d'étoiles de recherche (convar world_maxWantedLevel) : 0, la police ne poursuit jamais personne ; -1, comme le jeu seul.
 Config.MaxWantedLevel = 0
 
+-- La radio de la police et le message « Crime signalé » (convar world_policeReports), et les renforts envoyés au joueur
+-- (convar world_policeDispatch) : 1 comme le jeu, 0 coupés ; -1 suivent le plafond (coupés quand il vaut 0).
+Config.PoliceReports = -1
+Config.PoliceDispatch = -1
+
+-- Les policiers dans les rues (convar world_randomCops) : 1 comme le jeu, 0 aucun.
+Config.RandomCops = 1
+
+-- Sans police du tout (convar world_police 0) : plafond 0, ni radio, ni renforts, ni policiers dans les rues.
+Config.Police = 1
+
 -- Le monde redit à tous les joueurs au plus tard tous les tant de millisecondes.
 Config.ResendMs = 30000
 

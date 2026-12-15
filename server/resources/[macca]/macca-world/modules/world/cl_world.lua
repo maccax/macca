@@ -1,7 +1,8 @@
 -- Authors : Macca
 -- Date    : 2026-12-11
 -- Desc    : le monde commun chez le joueur : l'horloge du jeu suit celle du serveur (arrêtée entre deux mises à
---           l'heure), la météo du serveur remplace le cycle du jeu, la densité est redite à chaque image, la police a son plafond
+--           l'heure), la météo du serveur remplace le cycle du jeu, la densité est redite à chaque image, la police a son plafond,
+--           sa radio, ses renforts et ses policiers des rues
 
 local DAY_MS = 24 * 60 * 60 * 1000
 
@@ -59,6 +60,28 @@ local function applyWanted()
     end
 end
 
+-- La radio de la police et « Crime signalé », les renforts, les policiers des rues : false les coupe ; true les rend au jeu
+-- (une fois, s'ils étaient coupés) ; nil (un serveur d'avant) ne touche à rien.
+local cut = { dispatch = false, cops = false }
+
+local function applyPolice()
+    local ped = PlayerPedId()
+    if world.dispatch == false then
+        EnableDispatchLaw2(ped, false)
+        cut.dispatch = true
+    elseif cut.dispatch then
+        EnableDispatchLaw2(ped, true)
+        cut.dispatch = false
+    end
+    if world.cops == false then
+        SetCreateRandomCops(false)
+        cut.cops = true
+    elseif cut.cops then
+        SetCreateRandomCops(true)
+        cut.cops = false
+    end
+end
+
 RegisterNetEvent('macca-world:client:state', function(state)
     if not world then
         local ms = state.dayMs
@@ -73,9 +96,13 @@ RegisterNetEvent('macca-world:client:state', function(state)
         peds = state.peds,
         vehicles = state.vehicles,
         wanted = state.wanted or -1,
+        reports = state.reports,
+        dispatch = state.dispatch,
+        cops = state.cops,
     }
     applyClock()
     applyWanted()
+    applyPolice()
     holdDensity()
 end)
 
@@ -86,15 +113,18 @@ CreateThread(function()
         if world then
             applyClock()
             applyWanted()
+            applyPolice()
         end
     end
 end)
 
--- Sans police : revérifié à chaque image, une étoile ne s'affiche pas même un instant.
+-- Sans police : revérifié à chaque image, une étoile ne s'affiche pas même un instant ; un signalement en attente est annulé
+-- avant que la radio ne le dise.
 CreateThread(function()
     while true do
-        if world and world.wanted == 0 then
-            applyWanted()
+        if world and (world.wanted == 0 or world.reports == false) then
+            if world.wanted == 0 then applyWanted() end
+            if world.reports == false then CancelAllPoliceReports() end
             Wait(0)
         else
             Wait(1000)
@@ -108,4 +138,6 @@ AddEventHandler('onClientResourceStop', function(resource)
     PauseClock(false)
     SetWeatherTypeFrozen(false)
     if gameWanted then SetMaxWantedLevel(gameWanted) end
+    if cut.dispatch then EnableDispatchLaw2(PlayerPedId(), true) end
+    if cut.cops then SetCreateRandomCops(true) end
 end)

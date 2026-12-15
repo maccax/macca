@@ -82,7 +82,7 @@ BreakEntityGlass	10079	entity:entity, impactPoint:vector3, impactScale:float, im
 BringVehicleToHalt	10080	vehicle:entity, distance:float, durationMs:int, controlVertical:bool, haltOption:bool	void	probable	experimental
 BusyspinnerIsOn	10081	-	bool	verified	experimental
 BusyspinnerOff	10082	-	void	strong	experimental
-CancelAllPoliceReports	10083	-	void	strong	experimental
+CancelAllPoliceReports	10083	-	void	strong	open
 CanPedHearTargetPed	10084	ped:entity, targetPed:entity	bool	strong	experimental
 CanPedInCombatSeeTarget	10085	ped:entity, targetPed:entity	bool	strong	experimental
 CanPedSeePedCached	10086	ped:entity, targetPed:entity	uint	strong	open
@@ -250,7 +250,7 @@ DrawSpriteHash64Uv	10247	textureHash:int64, txdHash:int64, x:float, y:float, wid
 DrawSpriteUv	10248	txdHash:int64, textureHash:uint, x:float, y:float, width:float, height:float, heading:float, red:int, green:int, blue:int, alphaByte:int, u1:float, v1:float, u2:float, v2:float	void	strong	experimental
 EnableAmbientRoadPopulation	10249	-	void	strong	experimental
 EnableControlAction	10250	controlGroup:int, controlHash:hash	void	strong	experimental
-EnableDispatchLaw2	10251	playerPed:entity, enabled:bool	void	probable	experimental
+EnableDispatchLaw2	10251	playerPed:entity, enabled:bool	void	probable	open
 EnableEntitymask	10252	-	void	strong	experimental
 EnableStallWarningSounds	10253	vehicle:entity, enabled:bool	void	probable	experimental
 EnableWeaponSelection	10254	ped:entity, enabled:bool	void	strong	experimental

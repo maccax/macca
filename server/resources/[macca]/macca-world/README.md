@@ -4,9 +4,13 @@ The same time, weather, population and police for every player. Any resource can
 
 | | |
 |---|---|
-| Settings (`config_sv.cfg`) | `world_hour`, `world_minuteMs`, `world_weather`, `world_pedDensity`, `world_vehicleDensity`, `world_maxWantedLevel` |
-| Commands (right `command.<name>`) | `time 18:30`, `timescale 2000`, `weather AM_Rain`, `population 50 20`, `wanted 0` |
-| Server exports | `SetTime(h, m)`, `GetTime()`, `SetTimeScale(ms)`, `SetWeather(name)`, `GetWeather()`, `SetDensity(peds, vehicles)`, `SetMaxWantedLevel(stars)` |
+| Settings (`config_sv.cfg`) | `world_hour`, `world_minuteMs`, `world_weather`, `world_pedDensity`, `world_vehicleDensity`, `world_maxWantedLevel`, `world_policeReports`, `world_policeDispatch`, `world_randomCops`, `world_police` |
+| Commands (right `command.<name>`) | `time 18:30`, `timescale 2000`, `weather AM_Rain`, `population 50 20`, `wanted 0`, `police 0` |
+| Server exports | `SetTime(h, m)`, `GetTime()`, `SetTimeScale(ms)`, `SetWeather(name)`, `GetWeather()`, `SetDensity(peds, vehicles)`, `SetMaxWantedLevel(stars)`, `SetPolice(bool)`, `SetPoliceReports(bool)`, `SetPoliceDispatch(bool)`, `SetRandomCops(bool)`, `GetPolice()` |
 
 `world_maxWantedLevel` is the most wanted stars a player can get: 0 (the default) and the police never chase anyone, 1 to 6, or -1 to
 leave it to the game.
+
+`world_policeReports` (the police radio and the "crime reported" message) and `world_policeDispatch` (the backup sent to the
+player): 1 as in the game, 0 off, -1 (the default) follows the ceiling, so they are off when it is 0. `world_randomCops`: 1 for
+police officers in the streets, 0 for none. `world_police 0` removes the police entirely, whatever the other settings.

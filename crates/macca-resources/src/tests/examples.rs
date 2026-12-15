@@ -62,12 +62,13 @@ fn repo_examples() {
     }
     assert!(crate::scriptings::Configuration::read(&catalog).notes.is_empty());
     // Le monde commun applique l'heure et la météo. Depuis l'ajout de applyWanted,
-    // il lit aussi les trois valeurs du jeu avant toute commande de l'utilisateur.
+    // il lit aussi les trois valeurs du jeu avant toute commande de l'utilisateur ; sans plafond (par défaut), il coupe
+    // aussi la radio de la police et ses renforts.
     b.rounds(5);
     let table = b.table();
     let world = [
         "PauseClock", "SetClockTime", "SetWeatherTypeNow", "SetWeatherTypeFrozen",
-        "GetMaxWantedLevel", "PlayerPedId", "GetPlayerWantedLevel",
+        "GetMaxWantedLevel", "PlayerPedId", "GetPlayerWantedLevel", "CancelAllPoliceReports", "EnableDispatchLaw2",
     ].map(|name| table.find(name).unwrap_or_else(|| panic!("{name} absent")).id);
     let calls = b.host.calls();
     assert!(calls.iter().all(|c| world.contains(&c.id)), "{:x?}", calls.iter().map(|c| c.id).collect::<Vec<_>>());

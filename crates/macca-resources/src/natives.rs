@@ -800,9 +800,10 @@ mod tests {
         assert!(t.refusal.is_empty(), "{:?}", t.refusal);
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
-        // 251 depuis le 12/12/2026 : PauseClock et SetWeatherTypeFrozen ouvertes (macca-world).
-        assert_eq!(t.count(), 251);
-        assert!(t.exploration.len() >= 3117, "{}", t.exploration.len());
+        // 251 depuis le 12/12/2026 : PauseClock et SetWeatherTypeFrozen ouvertes (macca-world) ; 253 depuis le 15/12 :
+        // CancelAllPoliceReports et EnableDispatchLaw2 (la police de macca-world).
+        assert_eq!(t.count(), 253);
+        assert!(t.exploration.len() >= 3115, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
         assert!(!t.exploration.values().any(|n| n.name == "CrashNow" || n.name == "CreateSpeedVolume"));
         assert!(t.exploration.values().all(|n| n.exploration && !n.vm));
