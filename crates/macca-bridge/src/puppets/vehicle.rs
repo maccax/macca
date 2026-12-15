@@ -1541,6 +1541,15 @@ impl RemoteVehicle {
         Some(v)
     }
 
+    /// Le véhicule adopté qu'une ressource a supprimé : plus suivi, jamais recréé depuis ses poses ; le Remove du serveur le
+    /// retire ensuite.
+    pub(super) fn forget_original(&mut self) {
+        self.adopted = None;
+        self.kept = (None, 0);
+        self.hold = None;
+        self.state = State::Failed;
+    }
+
     /// Une copie est supprimée ; un véhicule adopté reste dans le jeu, libre.
     pub fn remove(&mut self) {
         if let (Some(v), (Some(_), _)) = (self.entity(), self.kept) {

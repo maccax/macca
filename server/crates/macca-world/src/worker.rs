@@ -505,10 +505,16 @@ impl Handle {
         self.command(Command::Spawn { player, token, netid, kind, model, pose });
     }
 
-    /// Il ne partage plus cette entité de sa population (`EntityMessage::Despawn`) : elle part chez les autres.
+    /// Il ne partage plus cette entité de sa population (`EntityMessage::Despawn`) : elle part chez les autres. Un véhicule à lui
+    /// (une ressource l'a supprimé de son jeu, 15/12/2026) est retiré pour tous.
     pub fn despawn(&self, player: u32, netid: NetId) {
         // Une entité tout juste reçue d'un joueur parti peut être rendue aussitôt.
         self.collect_retired();
+        let own = self.local.borrow().vehicles.get(&player).is_some_and(|mine| mine.contains(&netid));
+        if own {
+            self.retire_vehicle(player, netid);
+            return;
+        }
         {
             let mut l = self.local.borrow_mut();
             let Some(list) = l.spawned.get_mut(&player) else { return };

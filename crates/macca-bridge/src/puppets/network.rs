@@ -1759,9 +1759,28 @@ impl State {
         changed
     }
 
-    /// Ma place au serveur quand elle change (une création redemandée faute de réponse) ; la pose du véhicule que je
-    /// simule, à chaque image.
+    /// Ma place au serveur quand elle change (une création redemandée faute de réponse) ; la pose du véhicule que je simule, à
+    /// chaque image. Les véhicules à moi qu'une ressource a supprimés (`DeleteEntity`) : oubliés et rendus au serveur, qui les
+    /// retire, au lieu d'être recréés depuis leurs poses (le menu admin qui remplace la voiture conduite la voyait revenir, en
+    /// double).
+    fn retire_deleted(&mut self) {
+        for e in game::deleted_by_scripts() {
+            let Some(netid) = self.mine.iter().find(|&(_, &local)| local == e).map(|(&id, _)| id) else { continue };
+            self.mine.remove(&netid);
+            for v in self.vehicles.values_mut().filter(|v| v.netid == netid) {
+                v.forget_original();
+            }
+            if self.my_vehicle.as_ref().is_some_and(|m| m.netid == netid) {
+                self.my_vehicle = None;
+                self.net.clear_local_vehicle();
+            }
+            self.net.send_message(&EntityMessage::Despawn { netid });
+            tracing::info!(target: "macca_bridge", "véhicules : {netid:?} supprimé par une ressource, rendu au serveur");
+        }
+    }
+
     fn drive(&mut self, now: SceneTime, local_ms: u64) {
+        self.retire_deleted();
         let Some(me) = game::player_ped() else { return };
         let inside = game::vehicle_of(me);
         let seat = inside.and_then(|_| game::seat(me)).map_or(-3, |s| s.clamp(-3, 15) as i8);

@@ -160,6 +160,7 @@ macro_rules! contract {
             fn into_vehicle(ped: Ref, vehicle: Ref, seat: i8);
             fn leave_vehicle(ped: Ref);
             fn delete_vehicle(v: Ref);
+            fn deleted_by_scripts() -> Vec<Ref>;
             fn engine_on(v: Ref);
             fn delete_ped(e: Ref);
             fn equipped_outfit(e: Ref) -> Option<u32>;
