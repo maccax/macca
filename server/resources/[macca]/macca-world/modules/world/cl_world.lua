@@ -64,20 +64,26 @@ end
 -- (une fois, s'ils étaient coupés) ; nil (un serveur d'avant) ne touche à rien.
 local cut = { dispatch = false, cops = false }
 
+-- Un client d'avant 0.0.8 n'a pas ces natives : la police s'en tient alors au plafond, le reste du monde continue.
+local cancelReports, enableDispatch, randomCops = CancelAllPoliceReports, EnableDispatchLaw2, SetCreateRandomCops
+local function call(native, ...)
+    if native then native(...) end
+end
+
 local function applyPolice()
     local ped = PlayerPedId()
     if world.dispatch == false then
-        EnableDispatchLaw2(ped, false)
+        call(enableDispatch, ped, false)
         cut.dispatch = true
     elseif cut.dispatch then
-        EnableDispatchLaw2(ped, true)
+        call(enableDispatch, ped, true)
         cut.dispatch = false
     end
     if world.cops == false then
-        SetCreateRandomCops(false)
+        call(randomCops, false)
         cut.cops = true
     elseif cut.cops then
-        SetCreateRandomCops(true)
+        call(randomCops, true)
         cut.cops = false
     end
 end
@@ -124,7 +130,7 @@ CreateThread(function()
     while true do
         if world and (world.wanted == 0 or world.reports == false) then
             if world.wanted == 0 then applyWanted() end
-            if world.reports == false then CancelAllPoliceReports() end
+            if world.reports == false then call(cancelReports) end
             Wait(0)
         else
             Wait(1000)
@@ -138,6 +144,6 @@ AddEventHandler('onClientResourceStop', function(resource)
     PauseClock(false)
     SetWeatherTypeFrozen(false)
     if gameWanted then SetMaxWantedLevel(gameWanted) end
-    if cut.dispatch then EnableDispatchLaw2(PlayerPedId(), true) end
-    if cut.cops then SetCreateRandomCops(true) end
+    if cut.dispatch then call(enableDispatch, PlayerPedId(), true) end
+    if cut.cops then call(randomCops, true) end
 end)
