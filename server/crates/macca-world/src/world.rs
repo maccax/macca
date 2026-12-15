@@ -494,6 +494,7 @@ pub struct World {
     last_drivers: HashMap<NetId, u32>,
     /// Essais : la voiture d'un joueur du miroir, par celle qu'elle copie.
     mirror_cars: HashMap<(u32, NetId), NetId>,
+    mirror_next: u32,
 }
 
 fn distance2(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -552,6 +553,7 @@ impl World {
             vehicle_wears: HashMap::new(),
             last_drivers: HashMap::new(),
             mirror_cars: HashMap::new(),
+            mirror_next: 0,
             grid: Grid::new(r.cell_m),
             alert_log: AlertLog::new(r.log_period_us),
             r,
@@ -637,6 +639,9 @@ impl World {
                 self.apply(again, h, out);
             }
             self.mirror_car(&c, m, h, out);
+            if self.r.mirror_population {
+                self.mirror_population(&c, m, h, out);
+            }
         }
         match c {
             Command::Arrival { player, instance, ped, model } => {
@@ -1154,6 +1159,15 @@ impl World {
                             self.mirror_car_pose(robot, p, offset, h);
                         }
                     }
+                    if let (true, Pose::Ped(p), true) = (accepted, p, self.r.mirror_population) {
+                        for &(robot, offset) in self.r.mirror {
+                            let copy = self.mirror_cars.get(&(robot, p.header.netid)).and_then(|&v| alive(&self.records, v));
+                            if let Some((netid, epoch, sequence)) = copy.map(|f| (f.netid, f.epoch, f.sequence.unwrap_or(0).wrapping_add(1))) {
+                                let position = [0, 1, 2].map(|i| p.position[i] + offset[i]);
+                                let _ = self.accept(robot, Pose::Ped(PedPose { header: Header { netid, epoch, sequence, ..p.header }, position, ..p }), h);
+                            }
+                        }
+                    }
                     if let (true, Pose::Ped(p)) = (accepted, p)
                         && !self.r.mirror.iter().any(|(robot, _)| *robot == player)
                         && self.players.get(&player).is_some_and(|v| v.ped == p.header.netid)
@@ -1320,18 +1334,57 @@ impl World {
         let _ = self.accept(robot, Pose::Ped(p), h);
     }
 
+    fn mirror_id(&mut self) -> NetId {
+        self.mirror_next += 1;
+        NetId { index: MIRROR_CARS + self.mirror_next, generation: 1 }
+    }
+
+    /// Essais (`dev_robotPopulation`) : la population d'un joueur lui revient en double, décalée, au nom du joueur du miroir. Le coût de
+    /// celle d'un autre joueur, sans lui.
+    fn mirror_population(&mut self, c: &Command, (robot, offset): (u32, [f32; 3]), h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let copy = |m: &HashMap<(u32, NetId), NetId>, v: NetId| m.get(&(robot, v)).copied();
+        match *c {
+            Command::Spawn { player, netid, kind, model, mut pose, .. } if player != robot => {
+                let Some(instance) = self.players.get(&robot).map(|v| v.instance) else { return };
+                let id = self.mirror_id();
+                match &mut pose {
+                    Pose::Ped(p) => p.position.iter_mut().zip(offset).for_each(|(at, by)| *at += by),
+                    Pose::Vehicle(v) => v.position.iter_mut().zip(offset).for_each(|(at, by)| *at += by),
+                }
+                self.mirror_cars.insert((robot, netid), id);
+                self.create(id, kind, model, robot, instance, Some(pose), h);
+            }
+            Command::Destroy { netid } => {
+                if let Some(id) = self.mirror_cars.remove(&(robot, netid)) {
+                    self.destroy(id);
+                }
+            }
+            Command::NpcSeat { ped, vehicle, seat } => {
+                if let (Some(ped), vehicle) = (copy(&self.mirror_cars, ped), copy(&self.mirror_cars, vehicle).unwrap_or(NetId::NONE)) {
+                    self.apply(Command::NpcSeat { ped, vehicle, seat }, h, out);
+                }
+            }
+            Command::NpcLook { ped, outfit, weapon } => {
+                if let Some(ped) = copy(&self.mirror_cars, ped) {
+                    self.apply(Command::NpcLook { ped, outfit, weapon }, h, out);
+                }
+            }
+            _ => {}
+        }
+    }
+
     /// Le joueur du miroir conduit une copie de la voiture de l'autre, décalée d'autant.
     fn mirror_car(&mut self, c: &Command, (robot, offset): (u32, [f32; 3]), h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
         let copy = |m: &HashMap<(u32, NetId), NetId>, v: NetId| m.get(&(robot, v)).copied();
         match *c {
             Command::Drive { player, vehicle, model, seat, pose } if player != robot => {
                 let had = copy(&self.mirror_cars, vehicle);
-                let known = alive(&self.records, vehicle).filter(|_| !vehicle.is_none());
-                let start = pose.or_else(|| known.and_then(|f| f.pose)).filter(|_| had.is_none() && seat != -3);
+                let known = alive(&self.records, vehicle).filter(|_| !vehicle.is_none()).map(|f| (f.pose, f.model));
+                let start = pose.or_else(|| known.and_then(|f| f.0)).filter(|_| had.is_none() && seat != -3);
                 let (id, pose) = match (had, start) {
                     (Some(id), _) => (id, None),
                     (None, Some(mut p)) => {
-                        let id = NetId { index: MIRROR_CARS + self.mirror_cars.len() as u32, generation: 1 };
+                        let id = self.mirror_id();
                         if let Pose::Vehicle(v) = &mut p {
                             v.position.iter_mut().zip(offset).for_each(|(at, by)| *at += by);
                         }
@@ -1340,7 +1393,7 @@ impl World {
                     }
                     (None, None) => (NetId::NONE, None),
                 };
-                let model = known.map_or(model, |f| f.model);
+                let model = known.map_or(model, |f| f.1);
                 if seat == -3 || !id.is_none() {
                     self.drive(robot, id, model, seat, pose, h, out);
                 }

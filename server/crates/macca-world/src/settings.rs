@@ -65,6 +65,8 @@ pub struct Settings {
     pub body_bytes_per_second: usize,
     /// Essais seulement (`dev_robotMirror`) : ces joueurs refont ce que font les autres, décalés d'autant.
     pub mirror: &'static [(u32, [f32; 3])],
+    /// Essais seulement (`dev_robotPopulation`) : la population de chacun lui revient en double, décalée de même.
+    pub mirror_population: bool,
 }
 
 impl Default for Settings {
@@ -100,6 +102,7 @@ impl Default for Settings {
             body_m: 30.0,
             body_bytes_per_second: 24_000,
             mirror: &[],
+            mirror_population: false,
         }
     }
 }
