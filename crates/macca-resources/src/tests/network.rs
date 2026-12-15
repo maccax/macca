@@ -459,3 +459,28 @@ fn server_receive_yields_after_its_time() {
     assert!(calls > 1, "20 000 événements lus d'un seul appel");
     assert_eq!(b.server_side::<i64>("sp-a", "return Attendu()"), 20001);
 }
+
+/// Un vecteur dans une table globale, envoyé du serveur au joueur dans une table (signalé le 15/12/2026).
+#[test]
+fn a_vector_inside_a_table_crosses_the_network() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-v",
+        r#"
+        RegisterNetEvent('sp-v:client:lieux', function(t)
+            print(type(t.depart), t.depart.y, t.liste[1].z)
+        end)
+        CreateThread(function() TriggerServerEvent('sp-v:server:pret') end)
+        "#,
+        r#"
+        Lieux = { depart = vector3(1.5, 2.5, 3.5), liste = { vector3(4, 5, 6) } }
+        RegisterNetEvent('sp-v:server:pret', function()
+            print(Lieux.depart.y)
+            TriggerClientEvent('sp-v:client:lieux', source, Lieux)
+        end)
+        "#,
+    );
+    b.launch();
+    b.rounds(3);
+    assert_eq!(b.lines(), ["[sp-v/server] 2.5", "[sp-v] vector\t2.5\t6"]);
+}

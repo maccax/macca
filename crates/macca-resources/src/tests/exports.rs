@@ -256,3 +256,52 @@ fn chained_promises() {
     assert!(l[6].starts_with("[sp-a] false\ttable: "), "{}", l[6]);
     assert_eq!(l[7], "[sp-a] tout de suite");
 }
+
+/// Un vecteur rangé dans une table globale, lu par `Table.champ.y`.
+#[test]
+fn a_vector_in_a_global_table_keeps_its_fields() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-v",
+        r#"
+        Lieux = { depart = vector3(1.5, 2.5, 3.5), liste = { vector3(4, 5, 6) } }
+        print(Lieux.depart.y, Lieux.depart.z, Lieux.liste[1].x)
+        local l = Lieux.depart
+        print(l.y)
+        Citizen.CreateThread(function()
+            Wait(0)
+            print(Lieux.depart.y, #Lieux.liste)
+            Lieux.depart = vector3(7, 8, 9)
+            print(Lieux.depart.y)
+        end)
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    b.rounds(3);
+    let l = b.lines();
+    assert_eq!(l, ["[sp-v] 2.5\t3.5\t4", "[sp-v] 2.5", "[sp-v] 2.5\t1", "[sp-v] 8"], "{l:#?}");
+}
+
+/// Le même vecteur, copié d'une ressource à l'autre : par un export, puis par un événement.
+#[test]
+fn a_vector_inside_a_table_survives_exports_and_events() {
+    let mut b = Bench::new();
+    b.simple("sp-lieux", r#"
+        Lieux = { depart = vector3(1.5, 2.5, 3.5) }
+        exports('lieux', function() return Lieux end)
+        AddEventHandler('sp:lieux', function(t) print(type(t.depart), t.depart and t.depart.y) end)
+    "#, "");
+    b.simple("sp-lire", r#"
+        Citizen.CreateThread(function()
+            Wait(0)
+            local t = exports['sp-lieux']:lieux()
+            print(type(t.depart), t.depart.y)
+            TriggerEvent('sp:lieux', { depart = vector3(4, 5, 6) })
+        end)
+    "#, "");
+    b.launch_client_alone();
+    b.rounds(4);
+    let l = b.lines();
+    assert_eq!(l, ["[sp-lire] vector\t2.5", "[sp-lieux] vector\t5"], "{l:#?}");
+}
