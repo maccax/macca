@@ -13,7 +13,8 @@
 //! `dev_robotLead` (1 : le premier joue quand même sa trace, par exemple au volant),
 //! `dev_robotDoors` (un fichier `ms clé centièmes` : les portes qu'il pousse, aux heures de sa trace),
 //! `dev_robotJack` (1 : il vient prendre la voiture du joueur arrêté ; 2 : au volant d'une `dev_robotVehicle` garée au champ, il se laisse
-//! sortir ; 3 : il résiste). Au volant, il envoie des commandes tirées de sa trace.
+//! sortir ; 3 : il résiste), `dev_robotLeave` (les ms après son arrivée où il quitte la partie : sa population passe au joueur le plus proche).
+//! Au volant, il envoie des commandes tirées de sa trace.
 
 use std::collections::{HashMap, HashSet};
 
@@ -88,6 +89,7 @@ pub struct RobotSettings {
     copy_clothes: bool,
     vehicle_first: bool,
     die: Option<u64>,
+    leave: Option<u64>,
     hit_npc: bool,
     punch: bool,
     turn: bool,
@@ -169,6 +171,7 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Option<RobotSettin
         copy_clothes: number("dev_robotCopyClothes")?.is_some_and(|n| n != 0),
         vehicle_first: number("dev_robotVehicleFirst")?.is_some_and(|n| n != 0),
         die: number("dev_robotDie")?,
+        leave: number("dev_robotLeave")?,
         hit_npc: number("dev_robotHitNpc")?.is_some_and(|n| n != 0),
         punch: number("dev_robotPunch")?.is_some_and(|n| n != 0),
         turn: number("dev_robotTurn")?.is_some_and(|n| n != 0),
@@ -297,6 +300,9 @@ pub struct Robot {
     wear_due: bool,
     /// Le moment de sa trace jusqu'où il a dit ses portes.
     doors_ms: u64,
+    /// Arrivé à cette heure ; parti (`dev_robotLeave`).
+    arrived_us: u64,
+    gone: bool,
 }
 
 /// La voiture du joueur d'essai à sortir : à 3 m à droite du champ des essais.
@@ -383,6 +389,8 @@ impl Robot {
             wear_due: false,
             driven: None,
             doors_ms: 0,
+            arrived_us: 0,
+            gone: false,
         }
     }
 
@@ -426,7 +434,16 @@ impl Robot {
 
     /// À chaque battement : son arrivée, puis sa pose (et celle de son véhicule) à l'heure commune.
     pub fn beat(&mut self, sync: &Handle, h: TickTime) {
+        if self.gone {
+            return;
+        }
         let Some(ped) = self.ped.or_else(|| self.arrive(sync, h)) else { return };
+        if let Some(ms) = self.r.leave && h.us >= self.arrived_us + ms * 1000 {
+            tracing::info!("joueur d'essai : il quitte la partie");
+            sync.departure(self.player);
+            self.gone = true;
+            return;
+        }
         if self.r.mirror.is_some() && !(self.r.lead && self.player == ROBOT_PLAYER) {
             return;
         }
@@ -598,6 +615,7 @@ impl Robot {
             self.r.trace.len()
         );
         self.ped = Some(ped);
+        self.arrived_us = h.us;
         self.start_us = h.us;
         Some(ped)
     }
@@ -688,6 +706,6 @@ mod tests {
     }
 
     fn settings_with_weapon() -> RobotSettings {
-        RobotSettings { trace: parse(TRACE).unwrap(), model: LUCIA, vehicle: None, outfit: 0, weapon: 1, copy_clothes: false, vehicle_first: false, die: None, hit_npc: false, punch: false, turn: false, jack: 0, doors: Vec::new(), clip: None, mirror: None, population: false, first: false, lead: false, count: 1 }
+        RobotSettings { trace: parse(TRACE).unwrap(), model: LUCIA, vehicle: None, outfit: 0, weapon: 1, copy_clothes: false, vehicle_first: false, die: None, leave: None, hit_npc: false, punch: false, turn: false, jack: 0, doors: Vec::new(), clip: None, mirror: None, population: false, first: false, lead: false, count: 1 }
     }
 }
