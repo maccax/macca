@@ -540,7 +540,7 @@ pub(crate) mod tests {
         let m = interpreter(
             &t,
             &[],
-            "fx_version 'bodacious'\nname 'autre'\ndependencies { 'sp-a', '/onesync' }\ndependency 'core_x'\n\
+            "fx_version 'bodacious'\nname 'autre'\ndependencies { 'sp-a', '/server' }\ndependency 'core_x'\n\
              exports { 'f' }\n",
         )
         .unwrap();
