@@ -955,6 +955,20 @@ if not IS_SERVER then
     end
     function IsNuiFocused() return focus end
 
+    -- L'écran de chargement : celui du jeu (la native) et celui du serveur avec lui, sauf s'il attend sa ressource
+    -- (loadscreen_manual_shutdown) ; la page seule, même dans ce cas ; un message pour la page (du JSON), faux s'il
+    -- n'est plus là. Macca ne le ferme jamais de lui-même : c'est la ressource qui fait apparaître le joueur.
+    function ShutdownLoadingScreen()
+        local native = M.native('ShutdownLoadingScreen')
+        if native then report(native()) end
+        M.loadscreen_close(false)
+    end
+    function ShutdownLoadingScreenNui() M.loadscreen_close(true) end
+    function SendLoadingScreenMessage(json_text)
+        expect_text(json_text, 'SendLoadingScreenMessage (JSON message)')
+        return report(M.loadscreen_message(json_text))
+    end
+
     -- L'affichage du jeu, par emplacement de visibilité (0 à 124 ; mini-carte 34, réticule 36, étoiles 37…) : caché pour
     -- ce tick, à redire à chaque tick ; ou caché une fois pour toutes (SetHudComponentHidden,
     -- DisplayRadar pour la mini-carte) jusqu'à la levée ou l'arrêt de la ressource.

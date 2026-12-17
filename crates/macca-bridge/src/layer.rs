@@ -63,6 +63,14 @@ impl Host for GameHost {
         crate::overlay::pages::keep_inputs(resource, keep);
     }
 
+    fn loadscreen_close(&self, forced: bool) {
+        crate::overlay::loadscreen::close(forced);
+    }
+
+    fn loadscreen_message(&self, json: &str) -> bool {
+        crate::overlay::loadscreen::message(json)
+    }
+
     fn call_native(&self, id: u32, block: &mut NativeBlock) -> Result<(), String> {
         if !IN_SCRIPT.get() {
             return Err("call outside the owning script context".into());

@@ -1039,6 +1039,24 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(Vec::new())
         })?,
     )?;
+    // L'écran de chargement du serveur (`ShutdownLoadingScreenNui`, `SendLoadingScreenMessage`).
+    m.set(
+        "loadscreen_close",
+        links.direct(lua, |_, m, _r, forced: bool| {
+            if let Some(host) = m.host.as_deref() {
+                host.loadscreen_close(forced);
+            }
+            Ok(())
+        })?,
+    )?;
+    m.set(
+        "loadscreen_message",
+        links.report(lua, |_, m, _r, a| {
+            let json = text(&a, 0, "JSON message")?;
+            let shown = m.host.as_deref().is_some_and(|host| host.loadscreen_message(&json));
+            Ok(vec![Value::Boolean(shown)])
+        })?,
+    )?;
     let marks = lua.create_table()?;
     for (rank, (name, _)) in MARKS.iter().enumerate() {
         marks.set(*name, mark(rank))?;

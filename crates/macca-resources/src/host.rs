@@ -48,6 +48,23 @@ pub struct ResourcePage {
 }
 
 impl ResourcePage {
+    /// La page que le manifeste déclare sous `key` (`ui_page`, `loadscreen`) : son entrée et les fichiers déclarés.
+    /// `Err` : une page distante, ou un chemin hors du dossier de la ressource.
+    pub fn declared(manifest: &crate::manifest::Manifest, key: &str, source: &crate::source::Source) -> Result<Option<ResourcePage>, String> {
+        let Some(raw) = manifest.metadata(key, 0).map(str::trim) else { return Ok(None) };
+        if raw.contains("://") {
+            return Err(format!("{}: remote {key} '{raw}' is not supported yet (network access for pages is not available)", manifest.name));
+        }
+        let Some(input) = crate::manifest::path_on(raw).map(|c| c.to_lowercase()) else {
+            return Err(format!("{}: {key} '{raw}' rejected: path is outside the resource directory", manifest.name));
+        };
+        let mut files = manifest.client_files.clone();
+        if !files.contains(&input) {
+            files.push(input.clone());
+        }
+        Ok(Some(ResourcePage { resource: manifest.name.clone(), folder: manifest.folder.clone(), input, files, source: source.clone() }))
+    }
+
     /// Un fichier de la page, en clair, en mémoire : seulement l'un de ceux qu'elle peut charger, sans la casse. Ce qui
     /// sert d'hôte aux pages d'une ressource reçue en mémoire les prend ici (jamais sur le disque).
     pub fn read(&self, path: &str) -> Option<crate::source::Plain> {
@@ -72,6 +89,10 @@ pub enum PageCall {
     Focus(String, bool, bool),
     /// La ressource, le jeu garde ses entrées ou non (`SetNuiFocusKeepInput`).
     Keep(String, bool),
+    /// L'écran de chargement : fermé de force (`ShutdownLoadingScreenNui`) ou avec celui du jeu (`ShutdownLoadingScreen`).
+    LoadscreenClose(bool),
+    /// `SendLoadingScreenMessage` : le message (du JSON).
+    LoadscreenMessage(String),
 }
 
 /// Le joueur de ce PC.
@@ -131,6 +152,15 @@ pub trait Host: Send + Sync {
 
     /// `SetNuiFocusKeepInput` : pendant le focus de cette page, le jeu reçoit aussi ses entrées.
     fn page_keep_inputs(&self, _resource: &str, _keep: bool) {}
+
+    /// L'écran de chargement du serveur se ferme : `forced` (`ShutdownLoadingScreenNui`), toujours ; sinon
+    /// (`ShutdownLoadingScreen`), sauf si sa ressource le ferme elle-même.
+    fn loadscreen_close(&self, _forced: bool) {}
+
+    /// `SendLoadingScreenMessage` : un message (du JSON) pour l'écran de chargement ; faux s'il n'est plus là.
+    fn loadscreen_message(&self, _json: &str) -> bool {
+        false
+    }
 
     /// `HideHudComponentThisFrame`, `DisplayRadar` : l'emplacement de visibilité `slot` (0 à 124) caché ou rendu, pour le tick
     /// (`frame`) ou jusqu'à la levée. Par défaut, rien.
@@ -362,6 +392,15 @@ impl Host for FakeHost {
 
     fn page_keep_inputs(&self, resource: &str, keep: bool) {
         self.record_page(PageCall::Keep(resource.to_owned(), keep));
+    }
+
+    fn loadscreen_close(&self, forced: bool) {
+        self.record_page(PageCall::LoadscreenClose(forced));
+    }
+
+    fn loadscreen_message(&self, json: &str) -> bool {
+        self.record_page(PageCall::LoadscreenMessage(json.to_owned()));
+        true
     }
 
     /// Les modèles du catalogue (véhicules et personnages) existent, les autres non.

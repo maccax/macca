@@ -136,3 +136,67 @@ fn hud_components_go_to_game() {
         ]
     );
 }
+
+#[test]
+fn loadscreen_is_the_first_declared_by_name() {
+    use crate::loadscreen::Loadscreen;
+    let mut b = Bench::new();
+    b.resource("sp-none", "client_script 'cl.lua'", &[("cl.lua", "")]);
+    let (chosen, notes) = Loadscreen::of(&b.catalog());
+    assert!(chosen.is_none() && notes.is_empty(), "aucun écran imposé : {notes:?}");
+    let base = "loadscreen 'html/index.html'\nfiles { 'html/index.html' }";
+    b.resource("cc-loadscreen", base, &[("html/index.html", "")]);
+    let (chosen, notes) = Loadscreen::of(&b.catalog());
+    let chosen = chosen.unwrap();
+    assert_eq!((chosen.page.resource.as_str(), chosen.page.input.as_str(), chosen.manual), ("cc-loadscreen", "html/index.html", false));
+    assert!(notes.is_empty(), "{notes:?}");
+
+    let own = "loadscreen 'Web/Load.html'\nloadscreen_manual_shutdown 'yes'\nfiles { 'web/style.css' }";
+    b.resource("zz-mine", own, &[("web/load.html", ""), ("web/style.css", "")]);
+    b.resource("aa-remote", "loadscreen 'https://example.com/'", &[]);
+    b.resource("bb-other", "loadscreen 'index.html'", &[("index.html", "")]);
+    let (chosen, notes) = Loadscreen::of(&b.catalog());
+    let chosen = chosen.unwrap();
+    assert_eq!(chosen.page.resource, "bb-other", "la première par son nom");
+    assert!(!chosen.manual);
+    assert_eq!(notes.len(), 3, "{notes:?}");
+    assert!(notes[0].starts_with("aa-remote: remote loadscreen"), "{notes:?}");
+    assert_eq!(notes[1..], ["cc-loadscreen: loadscreen ignored, bb-other already shows one", "zz-mine: loadscreen ignored, bb-other already shows one"]);
+
+    let (mine, _) = Loadscreen::of(&{
+        let mut c = (*b.catalog()).clone();
+        c.manifests.retain(|n, _| n == "zz-mine");
+        c
+    });
+    let mine = mine.unwrap();
+    assert!(mine.manual);
+    assert_eq!(mine.page.input, "web/load.html");
+    assert!(mine.page.files.contains(&"web/style.css".to_owned()) && mine.page.files.contains(&"web/load.html".to_owned()));
+}
+
+#[test]
+fn loadscreen_closes_only_when_a_resource_asks() {
+    let mut b = Bench::new();
+    let script = r#"
+        RegisterCommand('seul', function() TriggerEvent('playerSpawned', { x = 1.0 }) end)
+        RegisterCommand('apparu', function() ShutdownLoadingScreen() end)
+        RegisterCommand('fermer', function() ShutdownLoadingScreenNui() end)
+        RegisterCommand('dire', function() print(SendLoadingScreenMessage('{"step":"spawn"}')) end)
+    "#;
+    b.resource("sp-spawn", "client_script 'cl.lua'", &[("cl.lua", script)]);
+    b.launch_client_alone();
+    b.host.pages();
+    b.command("seul");
+    b.round();
+    assert_eq!(b.host.pages(), [], "playerSpawned seul ne ferme rien");
+    for c in ["apparu", "fermer", "dire"] {
+        b.command(c);
+        b.round();
+    }
+    // playerSpawned seul ne ferme rien : ShutdownLoadingScreen, appelée par la ressource, le fait.
+    assert_eq!(
+        b.host.pages(),
+        [PageCall::LoadscreenClose(false), PageCall::LoadscreenClose(true), PageCall::LoadscreenMessage(r#"{"step":"spawn"}"#.into())]
+    );
+    assert_eq!(b.lines(), ["[sp-spawn] true"]);
+}

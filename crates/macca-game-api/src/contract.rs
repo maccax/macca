@@ -338,6 +338,16 @@ macro_rules! contract {
             fn radar_hidden() -> Option<bool>;
             fn state(id: u32) -> Option<(u32, u32)>;
         }
+        mod save {
+            fn block_story_saves() -> bool;
+        }
+        mod start_media {
+            fn start_state() -> (bool, bool);
+            fn mute_until_released() -> bool;
+            fn release_sound() -> u64;
+            fn skip_home_screen() -> bool;
+            fn skip_splash_and_tune() -> bool;
+        }
         mod melee {
             fn current(e: u64) -> Option<(u64, u32)>;
             fn given(e: u64) -> Option<(u64, u32)>;

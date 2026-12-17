@@ -3,6 +3,7 @@
 
 pub mod canvas;
 pub mod console;
+pub mod loadscreen;
 pub mod pages;
 mod picture;
 
@@ -44,6 +45,7 @@ extern "C" fn on_input(e: *const Input) -> bool {
 fn handle(e: Input) -> bool {
     use crate::host_api::{BUTTON_DOWN, BUTTON_UP, CHAR, CTRL, KEY_DOWN, KEY_UP, MOUSE_MOVE, REPEAT, WHEEL};
     let repeat = e.flags & REPEAT != 0;
+    loadscreen::input(e.kind);
     if e.kind == KEY_DOWN && e.code == u32::from(console::VK_F8) {
         if !repeat {
             console::toggle();

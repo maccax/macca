@@ -28,6 +28,7 @@ pub mod frame;
 pub mod transport;
 pub mod time;
 pub mod keyboard;
+pub mod loadscreen;
 pub mod world;
 pub mod value;
 

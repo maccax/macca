@@ -268,6 +268,14 @@ pub mod game {
         pub use crate::shared::hud::*;
     }
 
+    pub mod save {
+        pub use super::super::raw::save::*;
+    }
+
+    pub mod start_media {
+        pub use super::super::raw::start_media::*;
+    }
+
     pub mod melee {
         pub use super::super::raw::melee::*;
         pub use crate::shared::melee::*;

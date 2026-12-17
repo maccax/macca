@@ -694,6 +694,23 @@ one browser: a root page, and one full-screen frame per resource, in start order
 - Example: the `macca-example-page` resource (the `page` command). The page's files come from the server and are
   served from the game's memory.
 
+### Loading screen
+
+The player sees a loading screen **over the game and every other page** from the start until the server closes it.
+By default it is Macca's own: the name in the middle, a sentence in several languages, what is loading (connection,
+resources received, the game, the session, the character, the world, the server's resources) and a progress bar. A server shows its own with a resource that declares
+`loadscreen 'html/index.html'`: it replaces Macca's as soon as the resources have arrived.
+
+- The first resource by name that declares one is used.
+- It never takes the keyboard or the mouse, and loads only its own files (like any page).
+- **Macca never closes it by itself.** The resource that spawns the player closes it once the player is placed:
+  [ShutdownLoadingScreen](../reference/natives/SCRIPT/ShutdownLoadingScreen.md) (`macca-spawn` does), unless the
+  loading screen's resource declares `loadscreen_manual_shutdown 'yes'`; then only
+  [ShutdownLoadingScreenNui](../reference/functions/ShutdownLoadingScreenNui.md) closes it.
+- The page receives the steps of the start, `{ type: 'loadingStep', step, language }`, and the lines of what is
+  loading, `{ type: 'loadingLog', code, ... }`. A client script can send it more with
+  [SendLoadingScreenMessage](../reference/functions/SendLoadingScreenMessage.md).
+
 ## 12. What the layer guarantees
 
 - A script error is written with `[resource]`, what was running (a thread, a handler of some event, the command, the

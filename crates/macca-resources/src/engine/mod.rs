@@ -1118,25 +1118,9 @@ impl Engine {
 
     /// La page web d'une ressource (`ui_page`), ouverte par le client au démarrage ; pas une page `https://…`.
     fn page_of(&self, manifest: &crate::manifest::Manifest) -> Option<crate::host::ResourcePage> {
-        let raw = manifest.metadata("ui_page", 0)?.trim();
-        if raw.contains("://") {
-            self.output.alert(&format!("{}: remote ui_page '{raw}' is not supported yet (network access for pages is not available)", manifest.name));
-            return None;
-        }
-        let Some(input) = crate::manifest::path_on(raw).map(|c| c.to_lowercase()) else {
-            self.output.alert(&format!("{}: ui_page '{raw}' rejected: path is outside the resource directory", manifest.name));
-            return None;
-        };
-        let mut files = manifest.client_files.clone();
-        if !files.contains(&input) {
-            files.push(input.clone());
-        }
-        Some(crate::host::ResourcePage {
-            resource: manifest.name.clone(),
-            folder: manifest.folder.clone(),
-            input,
-            files,
-            source: self.catalog().source.clone(),
+        crate::host::ResourcePage::declared(manifest, "ui_page", &self.catalog().source).unwrap_or_else(|e| {
+            self.output.alert(&e);
+            None
         })
     }
 

@@ -69,6 +69,11 @@ pub fn languages() -> impl Iterator<Item = (&'static str, &'static str)> {
     LANGUAGES.iter().map(|l| (l.tag, l.name))
 }
 
+/// The tag of the chosen language (`fr`, `en`...), once `initialize` has run.
+pub fn selected_tag() -> Option<&'static str> {
+    CHOSEN.get().map(|l| l.tag)
+}
+
 /// The text of a key, in the chosen language, else in English.
 pub fn lookup(key: &str) -> Option<&'static str> {
     CHOSEN.get().and_then(|l| (l.text)(key)).or_else(|| (LANGUAGES[0].text)(key))

@@ -146,6 +146,21 @@ pub fn start() {
         tracing::warn!(target: "macca_bridge", "multijoueur : pas de dossier pour nos fichiers (LOCALAPPDATA)");
         return;
     };
+    // Le Mode Histoire ne sauvegarde jamais en multijoueur.
+    crate::game::save::block_story_saves();
+    // Le jeu reprend la partie du dossier du multijoueur : celle que le lanceur y pose, jamais une partie du Mode Histoire ; tous
+    // les scripts du jeu actifs, le joueur apparaît par les ressources du serveur. Le départ sans les médias du jeu, normal : le
+    // son coupé jusqu'à la fermeture de l'écran de chargement, le logo et la musique de chargement retirés, l'écran d'accueil
+    // sauté sans appui (la manette rangée pour le joueur). « 0 » pour s'en passer (les essais dans le champ).
+    let on = |name: &str| variable(name).as_deref() != Some("0");
+    let loadscreen = on("MACCA_START_LOADSCREEN");
+    if on("MACCA_START_MUTE") && loadscreen {
+        let _ = crate::game::start_media::mute_until_released();
+    }
+    if on("MACCA_START_SKIP_MEDIA") {
+        let _ = crate::game::start_media::skip_splash_and_tune();
+    }
+    let home_skipped = on("MACCA_START_SKIP_HOME") && crate::game::start_media::skip_home_screen();
     let settings = layer_settings(&home, &address, &key);
     let _ = SERVER_FOLDER.set(home.join("servers").join(&key));
     let exploration = settings.natives_exploration;
@@ -169,11 +184,16 @@ pub fn start() {
         crate::engine::every_frame(ready_check);
     }
     let on_ready: OnReady = Box::new(|catalog, transport| {
+        crate::overlay::loadscreen::open(&catalog);
         let mut m = lock(&MEETING);
         m.content = Some((catalog, transport));
         be_born(&mut m);
     });
     macca_locales::initialize(None);
+    // L'écran de chargement, dès le lancement : le nôtre, puis celui du serveur s'il en a un.
+    if loadscreen {
+        crate::overlay::loadscreen::open_default(home_skipped);
+    }
     let at_each_step: AtEachStep = Box::new(on_step);
     match Link::launch(launch, on_ready, Some(at_each_step)) {
         Ok(link) => {
@@ -192,9 +212,14 @@ pub fn start() {
         m.host = Some((settings, crate::layer::host(exploration)));
         be_born(&mut m);
     }
-    crate::layer::install_ticks(crate::host_api::world_ready);
+    crate::layer::install_ticks(layer_ready);
     // Après le tick de la couche, à chaque image.
     crate::script::every_turn(end_of_frame);
+}
+
+/// Les ressources du serveur peuvent démarrer : le monde est là.
+pub(crate) fn layer_ready() -> bool {
+    crate::host_api::world_ready()
 }
 
 /// Le pont ne peut rien poser dans ce jeu : c'est dit au joueur, et au lanceur dans le fichier de retour. Le jeu reste ouvert,
@@ -281,6 +306,7 @@ pub(crate) fn before_suspend() {
 /// Chaque étape de la connexion. Un refus se dit au joueur, le jeu reste ouvert ; une coupure ferme le jeu, et le
 /// lanceur, qui a déjà sa suite dans le fichier de retour, reconnecte ou dit la raison.
 fn on_step(step: &Step) {
+    crate::overlay::loadscreen::step(step);
     match step {
         Step::Download { .. } => {}
         Step::Refusal { kind, reason } => {

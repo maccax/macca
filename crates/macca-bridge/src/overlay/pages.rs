@@ -18,10 +18,10 @@ use macca_resources::{ResourcePage, ScriptValue};
 use crate::host_api;
 
 /// Ce qui part au programme : une ligne d'ordre, ou la page d'une ressource reçue en mémoire, dont le fil des ordres
-/// lit et passe les fichiers avant de l'ouvrir.
+/// lit et passe les fichiers avant de l'ouvrir (vrai : l'écran de chargement).
 enum Send_ {
     Line(String),
-    Page(ResourcePage, u32, u32),
+    Page(ResourcePage, u32, u32, bool),
 }
 
 static ORDERS: OnceLock<Sender<Send_>> = OnceLock::new();
@@ -84,7 +84,7 @@ fn base64(bytes: &[u8]) -> String {
 }
 
 /// Les lignes d'une page reçue en mémoire : ses fichiers (lus dans la mémoire de la couche), puis l'ordre de l'ouvrir.
-fn page_lines(page: &ResourcePage, width: u32, height: u32) -> Vec<String> {
+fn page_lines(page: &ResourcePage, width: u32, height: u32, loadscreen: bool) -> Vec<String> {
     let mut lines = Vec::with_capacity(page.files.len() + 1);
     for path in &page.files {
         let Some(content) = page.read(path) else {
@@ -98,11 +98,11 @@ fn page_lines(page: &ResourcePage, width: u32, height: u32) -> Vec<String> {
             ("base64", text(&base64(&content))),
         ]));
     }
-    lines.push(open_line(page, width, height, true));
+    lines.push(open_line(page, width, height, true, loadscreen));
     lines
 }
 
-fn open_line(page: &ResourcePage, width: u32, height: u32, memory: bool) -> String {
+fn open_line(page: &ResourcePage, width: u32, height: u32, memory: bool, loadscreen: bool) -> String {
     line(vec![
         ("command", text("open")),
         ("resource", text(&page.resource)),
@@ -112,6 +112,7 @@ fn open_line(page: &ResourcePage, width: u32, height: u32, memory: bool) -> Stri
         ("width", int(i64::from(width))),
         ("height", int(i64::from(height))),
         ("memory", ScriptValue::Boolean(memory)),
+        ("loadscreen", ScriptValue::Boolean(loadscreen)),
     ])
 }
 
@@ -134,14 +135,42 @@ fn size() -> (u32, u32) {
 // --------------------------------------------------------------------------------
 
 pub fn open(page: &ResourcePage) {
+    open_frame(page, false);
+}
+
+/// L'écran de chargement du serveur : son propre cadre, au-dessus de toutes les pages, sans focus.
+pub fn open_loadscreen(page: &ResourcePage) {
+    open_frame(page, true);
+}
+
+fn open_frame(page: &ResourcePage, loadscreen: bool) {
     if !host_api::draws() {
         return;
     }
     let (width, height) = size();
     if page.source.in_memory() {
-        send_to_program(Send_::Page(page.clone(), width, height));
+        send_to_program(Send_::Page(page.clone(), width, height, loadscreen));
     } else {
-        send(open_line(page, width, height, false));
+        send(open_line(page, width, height, false, loadscreen));
+    }
+}
+
+/// L'écran de chargement s'efface en fondu.
+pub fn close_loadscreen(resource: &str) {
+    if ORDERS.get().is_some() {
+        send(line(vec![("command", text("close")), ("resource", text(resource)), ("loadscreen", ScriptValue::Boolean(true))]));
+    }
+}
+
+/// Un message pour l'écran de chargement.
+pub fn loadscreen_message(resource: &str, json: &str) {
+    if ORDERS.get().is_some() {
+        send(line(vec![
+            ("command", text("message")),
+            ("resource", text(resource)),
+            ("json", text(json)),
+            ("loadscreen", ScriptValue::Boolean(true)),
+        ]));
     }
 }
 
@@ -374,7 +403,7 @@ fn drive(orders: Receiver<Send_>) {
     'orders: for what in std::iter::once(first).chain(orders.iter()) {
         let lines = match what {
             Send_::Line(t) => vec![t],
-            Send_::Page(page, w, h) => page_lines(&page, w, h),
+            Send_::Page(page, w, h, loadscreen) => page_lines(&page, w, h, loadscreen),
         };
         for t in lines {
             if writeln!(to, "{t}").and_then(|()| to.flush()).is_err() {
