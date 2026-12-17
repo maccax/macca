@@ -836,6 +836,44 @@ if not IS_SERVER then
         if not changed then print(('ChangePlayerPed: %s'):format(tostring(reason))) end
         return changed
     end
+    -- SetPedOutfit : met une tenue au personnage (son code, celui que rend GetEquippedOutfitForPed ; sans code, celle
+    -- qu'il porte déjà, à mettre vraiment : un personnage créé par CreatePed reste invisible sans elle). Par une tâche du
+    -- jeu, sur quelques images : la fonction rend la main tout de suite, un échec se dit à la console.
+    function SetPedOutfit(ped, outfit)
+        CreateThread(function()
+            local request, reason = M.ped_outfit(ped or 0, outfit)
+            while request do
+                local finished, why = M.task_done(request)
+                if finished then
+                    reason, request = why, nil
+                else
+                    Wait(0)
+                end
+            end
+            if reason then print(('SetPedOutfit: %s'):format(tostring(reason))) end
+        end)
+    end
+    -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante }, … } (Jason et Lucia sont habillés
+    -- par pièces). SetPedClothes : les pose une à une par une tâche du jeu, sans attendre ; un échec se dit à la console.
+    function GetPedClothes(ped)
+        return M.ped_clothes(ped or 0)
+    end
+    function SetPedClothes(ped, pieces)
+        CreateThread(function()
+            for _, piece in ipairs(pieces or {}) do
+                local request, reason = M.ped_piece(ped or 0, piece[1] or 0, piece[2] or 0)
+                while request do
+                    local finished, why = M.task_done(request)
+                    if finished then
+                        reason, request = why, nil
+                    else
+                        Wait(0)
+                    end
+                end
+                if reason then print(('SetPedClothes: %s'):format(tostring(reason))) end
+            end
+        end)
+    end
     -- GiveWeaponToPed (le personnage, l'arme ; les munitions, cacher l'arme
     -- et l'équiper tout de suite sont sans effet pour l'instant). Le don passe par une tâche du jeu, sur quelques
     -- images : la fonction rend la main tout de suite, les dons se font un à un, un échec se dit à la console.

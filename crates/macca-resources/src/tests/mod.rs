@@ -20,6 +20,7 @@ mod network;
 mod resources;
 mod robustness;
 mod sync;
+mod reference_cards;
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};

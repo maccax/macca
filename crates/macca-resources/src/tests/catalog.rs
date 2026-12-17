@@ -183,3 +183,50 @@ fn resource_gives_weapon() {
     assert!(lines.iter().any(|l| l.contains("GiveWeaponToPed: this weapon is not in the catalog")), "{lines:?}");
     assert!(!lines.iter().any(|l| l.contains("weaponspec_melee_bat_default") || l.contains("GiveWeaponToPed: model")), "{lines:?}");
 }
+
+/// La tenue rend la main tout de suite ; un personnage inconnu se dit à la console.
+#[test]
+fn resource_dresses_ped() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            local p = CreatePed(4, GetHashKey('player_story000_00'), 1.0, 2.0, 3.0, 90.0, false, false)
+            print('rendu', SetPedOutfit(p))
+            SetPedOutfit(123456)
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..6 {
+        b.round();
+    }
+    let lines = b.lines();
+    assert!(lines.iter().any(|l| l == "[sp-a] rendu"), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("SetPedOutfit: unknown entity")), "{lines:?}");
+    assert!(!lines.iter().any(|l| l.contains("SetPedOutfit: no ped")), "{lines:?}");
+}
+
+/// Les pièces se lisent en liste de { kit, variante } et se posent une à une ; un personnage inconnu se dit.
+#[test]
+fn resource_copies_clothes() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            local p = CreatePed(4, GetHashKey('player_story000_00'), 1.0, 2.0, 3.0, 90.0, false, false)
+            local pieces = GetPedClothes(p)
+            print('pièces', #pieces, pieces[1][1], pieces[1][2])
+            SetPedClothes(p, pieces)
+            SetPedClothes(123456, pieces)
+            print('inconnu', #GetPedClothes(123456))
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..8 {
+        b.round();
+    }
+    let lines = b.lines();
+    assert!(lines.iter().any(|l| l == "[sp-a] pièces\t2\t1228934310\t1155669136"), "{lines:?}");
+    assert!(lines.iter().any(|l| l == "[sp-a] inconnu\t0"), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("SetPedClothes: unknown entity")), "{lines:?}");
+}

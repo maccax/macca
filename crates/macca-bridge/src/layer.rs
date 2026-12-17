@@ -173,6 +173,19 @@ impl Host for GameHost {
         Ok(tasks::weapon(ped, weapon))
     }
 
+    fn piece_task(&self, ped: [u64; 2], kit: u32, variant: u32) -> Result<u64, String> {
+        Ok(tasks::outfit_piece(ped, kit, variant))
+    }
+
+    fn ped_clothes(&self, ped: [u64; 2]) -> Option<Vec<(u32, u32)>> {
+        crate::game::body::ped_of(ped).and_then(crate::game::clothes::worn)
+    }
+
+    fn outfit_task(&self, ped: [u64; 2], outfit: u32) -> Result<u64, String> {
+        let outfit = if outfit != 0 { outfit } else { crate::game::equipped_outfit(ped).ok_or("this ped has no outfit to put on")? };
+        Ok(tasks::outfit(ped, outfit))
+    }
+
     fn task_state(&self, request: u64) -> Option<Result<[u64; 2], String>> {
         match tasks::status(request) {
             None => Some(Err("unknown request".to_owned())),

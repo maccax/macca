@@ -2,7 +2,7 @@
 name: SetEntityLoadCollisionFlag
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,13 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Keeps the ground loaded around this entity, so it does not fall through it far from the player.
+
+## Example
+
+```lua
+local ped = PlayerPedId()
+SetEntityLoadCollisionFlag(ped, true)
+```
 
 See also: FreezeEntityPosition, SetEntityInvincible, SetEntityShouldFreezeWaitingOnCollision

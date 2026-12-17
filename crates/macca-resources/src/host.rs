@@ -178,6 +178,22 @@ pub trait Host: Send + Sync {
         Err("giving weapons to peds is unavailable here".to_owned())
     }
 
+    /// `SetPedOutfit` : la demande de mettre une tenue (son code ; 0, celle que le personnage porte déjà) à ce personnage ;
+    /// son numéro, à suivre par [`Host::task_state`].
+    fn outfit_task(&self, _ped: [u64; 2], _outfit: u32) -> Result<u64, String> {
+        Err("dressing peds is unavailable here".to_owned())
+    }
+
+    /// `SetPedClothes` : la demande de mettre une pièce de vêtement (kit, variante) à ce personnage ; son numéro.
+    fn piece_task(&self, _ped: [u64; 2], _kit: u32, _variant: u32) -> Result<u64, String> {
+        Err("dressing peds is unavailable here".to_owned())
+    }
+
+    /// `GetPedClothes` : les pièces de vêtement (kit, variante) que porte ce personnage, dans l'ordre du jeu.
+    fn ped_clothes(&self, _ped: [u64; 2]) -> Option<Vec<(u32, u32)>> {
+        None
+    }
+
     /// Où en est une demande : `None` en cours ; faite, la référence de l'entité (16 octets) ; sinon la raison.
     fn task_state(&self, _request: u64) -> Option<Result<[u64; 2], String>> {
         Some(Err("unknown request".to_owned()))
@@ -397,6 +413,26 @@ impl Host for FakeHost {
     /// Une arme du catalogue se donne.
     fn weapon_task(&self, _ped: [u64; 2], weapon: u32) -> Result<u64, String> {
         self.catalog_task(crate::models::Kind::Weapons, weapon)
+    }
+
+    /// Toute entité simulée s'habille.
+    fn outfit_task(&self, ped: [u64; 2], _outfit: u32) -> Result<u64, String> {
+        if ped[0] == 0 {
+            return Err("no ped".to_owned());
+        }
+        let mut tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
+        let id = tasks.len() as u64 + 1;
+        tasks.insert(id, 0);
+        Ok(id)
+    }
+
+    fn piece_task(&self, ped: [u64; 2], _kit: u32, _variant: u32) -> Result<u64, String> {
+        self.outfit_task(ped, 0)
+    }
+
+    /// Toute entité simulée porte deux pièces.
+    fn ped_clothes(&self, ped: [u64; 2]) -> Option<Vec<(u32, u32)>> {
+        (ped[0] != 0).then(|| vec![(0x4940_0ca6, 0x44e2_1c90), (0x6539_db49, 0x44e2_1c90)])
     }
 
     fn task_state(&self, request: u64) -> Option<Result<[u64; 2], String>> {

@@ -2,7 +2,7 @@
 name: SetEntityAlpha
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: probable
 ---
 
@@ -26,4 +26,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. 0 is invisible, 255 fully opaque. The meaning of alphaOption is not known yet: pass false.
+
+## Example
+
+```lua
+SetEntityAlpha(PlayerPedId(), 255, false)
+```

@@ -2,7 +2,7 @@
 name: ResetEntityAlpha
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,11 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. A ped made by CreatePed can start fully transparent (alpha 0): reset it after creation.
+
+## Example
+
+```lua
+local ped = CreatePed(4, GetEntityModel(PlayerPedId()), -6723.4, 2208.4, 18.6, 140.0, false, false)
+ResetEntityAlpha(ped)
+```

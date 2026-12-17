@@ -44,16 +44,9 @@ comments with `#` and `//`, double quotes for a value with spaces. `server.cfg` 
 settings) and `config_cl.cfg` (the settings it imposes on players, with `setr`). A new server also gets
 `permissions.cfg` (the rights).
 
-| Command | What it does |
-|---|---|
-| `ensure <resource>`, `start <resource>` | starts the resource at launch |
-| `ensure [category]` | every resource of the category, in name order |
-| `stop <resource>` | removes it from what comes before |
-| `set <name> <value>`, `sets <name> <value>` | a server convar |
-| `setr <name> <value>` | a replicated convar: the client sees it too |
-| `exec <file.cfg>` | reads another `.cfg` file of the folder, at this place |
-| `add_ace <principal> <object> allow` or `deny`; `remove_ace` (same words) | the server's rights list (§ 6): allows or denies an object to a principal, or removes the entry |
-| `add_principal <child> <parent>`; `remove_principal` (same words) | the child has everything the parent has; or removes the link |
+The commands a `.cfg` file takes (`ensure`, `start`, `stop`, `set`, `setr`, `sets`, `exec`, the rights) are in the
+reference, one page each: [commands/](../reference/commands/) (those marked `cfg`). Every setting of the template
+files has its page in [convars/](../reference/convars/), with its default and its values.
 
 `exec` only reads a `.cfg` file of the `data` folder: no absolute path, no drive, no `.` or `..`. A loop or more
 than eight nested `exec` are refused, with the file and the line. Public convar names are in English, in the
@@ -217,17 +210,9 @@ server ticks.
 
 ## 5. Life cycle
 
-Events fired by the layer (the resource name as argument, unless stated otherwise):
-
-| Event | Side | When |
-|---|---|---|
-| `onResourceStarting` | both | before loading; **cancellable** with `CancelEvent()`: the resource does not start |
-| `onResourceStart` | both | the resource is loaded (it receives it itself) |
-| `onClientResourceStart`, `onServerResourceStart` | client, server | right after |
-| `onResourceStop` | both | the resource is about to stop (it receives it; what follows a `Wait` will not run) |
-| `onClientResourceStop`, `onServerResourceStop` | client, server | right after |
-| `playerJoining` | server | a player is admitted; `source`: their number; argument: their number as a string |
-| `playerDropped` | server | a player leaves; `source`: their number; argument: the reason |
+The events the layer sends to resources (a resource starting or stopping, a player joining or leaving) are in the
+reference, one page each, with their side, arguments and an example: [events/](../reference/events/).
+`onResourceStarting` is the only one a handler can cancel (`CancelEvent()`: the resource does not start).
 
 Stopping a resource first stops the resources that depend on it; restarting it restarts them after. A resource may
 restart or stop itself (`ExecuteCommand('restart ' .. GetCurrentResourceName())`): the running script finishes, and
@@ -257,21 +242,8 @@ The game's F8 console, in Multiplayer mode, shows `print` output, errors and ref
 that manage resources go to the server, which allows them according to its rights; the server console, in its
 window, takes the same commands:
 
-| Command | What it does |
-|---|---|
-| `start <resource>` | starts it, with its dependencies |
-| `ensure <resource>` | starts it, or restarts it if it is running |
-| `stop <resource>` | stops it, and the resources that depend on it |
-| `restart <resource>` | stops and starts it again, on both sides (the files are read again) |
-| `refresh` | reads the server's resource folder again (new resources, changed manifests) |
-| `ressources` | the running resources on each side, with their threads and handlers |
-| `resmon` | the mean and maximum time per tick of each resource (last 64 ticks), and its memory |
-| `set <name> <value>`, `setr <name> <value>` | sets a convar |
-| `add_ace`, `remove_ace`, `add_principal`, `remove_principal` | change the server's rights list |
-| `kick <player> [reason]` | kicks a connected player, who reads the reason |
-| `ban <player or identifier> <duration> [reason]` | bans a player (see "Kicks and bans" below) |
-| `unban <#number or identifier>`, `bans` | lifts a ban; lists the active bans |
-| `aide` | the list, with the resources' commands |
+Every command of the server console, of the F8 console and of the `.cfg` files is in the reference, one page each,
+with where it works, the right it needs and an example: [commands/](../reference/commands/).
 
 A line written by a resource starts with `[resource]` (client) or `[resource/server]`. Color codes (`^1`...`^9`) are
 removed.

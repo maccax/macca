@@ -28,7 +28,7 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. The game can take the view back later (seen once in a scene): while your camera should show, check IsCamRendering and call SetCamActive and RenderScriptCams again when it is false.
 
 ## Example
 

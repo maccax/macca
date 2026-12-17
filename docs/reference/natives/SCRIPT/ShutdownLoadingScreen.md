@@ -2,13 +2,13 @@
 name: ShutdownLoadingScreen
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ShutdownLoadingScreen
 
-Requests shutdown of the loading screen. The first request sets the shutdown state.
+Shuts the game's loading screen down, and the server's loading screen with it (the page declared by a resource with loadscreen), unless that resource declares loadscreen_manual_shutdown 'yes'. If the game's sound was cut for the start, it comes back at the same time.
 
 ```lua
 ShutdownLoadingScreen(): void
@@ -20,6 +20,14 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Macca never closes the loading screen by itself: the resource that spawns the player calls it once the player is placed (macca-spawn does). ShutdownLoadingScreenNui closes only the page.
 
-See also: GetIsLoadingScreenActive, SetNoLoadingScreen
+## Example
+
+```lua
+AddEventHandler('playerSpawned', function()
+    ShutdownLoadingScreen()
+end)
+```
+
+See also: ShutdownLoadingScreenNui, SetLoadingScreenDone, GetIsLoadingScreenActive

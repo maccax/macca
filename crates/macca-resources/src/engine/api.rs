@@ -958,6 +958,38 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })
         })?,
     )?;
+    // La tenue d'un personnage par une tâche du jeu (`SetPedOutfit` du prélude) : son code, ou 0 pour celle qu'il porte.
+    m.set(
+        "ped_outfit",
+        links.direct(lua, |_, m, _, (number, outfit): (i64, Option<i64>)| {
+            let Some(ped) = m.entities.borrow().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
+            let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
+            Ok(match host.outfit_task(ped, outfit.unwrap_or(0) as u32) {
+                Ok(id) => (Some(id as i64), None),
+                Err(e) => (None, Some(e)),
+            })
+        })?,
+    )?;
+    // Une pièce de vêtement (kit, variante) par une tâche du jeu (`SetPedClothes` du prélude).
+    m.set(
+        "ped_piece",
+        links.direct(lua, |_, m, _, (number, kit, variant): (i64, i64, i64)| {
+            let Some(ped) = m.entities.borrow().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
+            let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
+            Ok(match host.piece_task(ped, kit as u32, variant as u32) {
+                Ok(id) => (Some(id as i64), None),
+                Err(e) => (None, Some(e)),
+            })
+        })?,
+    )?;
+    // Les pièces de vêtement d'un personnage (`GetPedClothes`) : une liste de { kit, variante }, vide si illisible.
+    m.set(
+        "ped_clothes",
+        links.direct(lua, |_, m, _, number: i64| {
+            let pieces = m.entities.borrow().reference(number).and_then(|ped| m.host.as_deref()?.ped_clothes(ped)).unwrap_or_default();
+            Ok(pieces.into_iter().map(|(kit, variant)| vec![i64::from(kit), i64::from(variant)]).collect::<Vec<_>>())
+        })?,
+    )?;
     // L'état d'une tâche qui ne rend pas d'entité (un don) : finie, et la raison d'un échec.
     m.set(
         "task_done",
