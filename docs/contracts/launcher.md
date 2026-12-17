@@ -8,8 +8,9 @@ Macca does not start the game itself: it goes through **the launcher you already
 
 ## The usual way: show Macca your launcher
 
-1. In Macca: Settings > Add a game launcher.
-2. Choose its program, the one you usually open.
+1. In Macca: at the first launch, or later in Settings > General, under Game: Add a game launcher > Choose...
+2. Pick its program, the one you usually open. In the list, it then reads "Multiplayer, maybe not tested with this launcher
+   yet".
 3. Join a server. Macca opens your launcher; start the game as usual.
 
 Its author has nothing to change. Macca puts its bridge into the launcher, waits for the game, then shows the console and the pages in
