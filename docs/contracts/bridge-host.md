@@ -48,7 +48,12 @@ The fields of version 2, then:
 |---|---|
 | `population(peds, traffic, parked)` | the server's densities, from 0 to 1.5: people and scenarios, traffic, parked vehicles. They multiply what the game's density readers return, after the "ThisFrame" natives and the scripts, until the process ends. Before the first call: the starting density (`MACCA_POPULATION`, 1 in multiplayer). |
 
-**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (3). The host reads it
+**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (4). The host reads it
 before `macca_bridge_start` and gives at most that one; without this function (an older bridge), it gives version 2.
+
+## Version 4
+
+No new field. `take_input` also accepts the cursor shape 4, "none": the pointer is hidden over a page that asks for it
+(`cursor: none`), for example while the player uses a controller. An older host keeps showing the arrow.
 
 How a launcher is added to Macca, and what it receives: [launcher](launcher.md).

@@ -494,6 +494,7 @@ fn read(from: ChildStdout) {
                 let shape = match field("shape").as_str() {
                     "hand" => host_api::CURSOR_HAND,
                     "text" => host_api::CURSOR_TEXT,
+                    "none" if host_api::version() >= 4 => host_api::CURSOR_NONE,
                     _ => host_api::CURSOR_ARROW,
                 };
                 if CURSOR.swap(shape, Ordering::Relaxed) != shape {

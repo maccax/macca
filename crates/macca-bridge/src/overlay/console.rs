@@ -4,7 +4,7 @@
 //!
 //! Touches : Entrée envoie ; haut et bas, l'historique ; gauche, droite, Début, Fin (Ctrl : d'un mot) ; Retour arrière
 //! et Suppr (Ctrl : un mot) ; Page haut et bas, et la molette, font défiler ; Ctrl+Début et Ctrl+Fin ; Tab complète ;
-//! Ctrl+C copie le texte choisi à la souris ; Échap ou F8 ferment. `quit` ferme le jeu, `disconnect` quitte le serveur.
+//! Ctrl+C copie le texte choisi à la souris ; Ctrl+V colle au curseur ; Échap ou F8 ferment. `quit` ferme le jeu, `disconnect` quitte le serveur.
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
@@ -40,6 +40,7 @@ const VK_RIGHT: u16 = 0x27;
 const VK_DOWN: u16 = 0x28;
 const VK_DELETE: u16 = 0x2E;
 const VK_C: u16 = 0x43;
+const VK_V: u16 = 0x56;
 pub const VK_F8: u16 = 0x77;
 
 struct State {
@@ -216,6 +217,36 @@ fn clipboard(text: &str) -> bool {
     }
 }
 
+/// Le texte du presse-papiers, sur une ligne : les retours à la ligne deviennent des espaces.
+fn pasted() -> Option<String> {
+    use windows_sys::Win32::Foundation::HGLOBAL;
+    use windows_sys::Win32::System::DataExchange::{CloseClipboard, GetClipboardData, OpenClipboard};
+    use windows_sys::Win32::System::Memory::{GlobalLock, GlobalUnlock};
+    const UNICODE_TEXT: u32 = 13;
+    // SAFETY: le presse-papiers ouvert puis refermé sur ce fil ; le bloc du système lu verrouillé, jusqu'à son zéro.
+    let text = unsafe {
+        if OpenClipboard(std::ptr::null_mut()) == 0 {
+            return None;
+        }
+        let block = GetClipboardData(UNICODE_TEXT) as HGLOBAL;
+        let mut text = None;
+        if !block.is_null() {
+            let from = GlobalLock(block).cast::<u16>();
+            if !from.is_null() {
+                let mut n = 0;
+                while n < 64 * 1024 && *from.add(n) != 0 {
+                    n += 1;
+                }
+                text = Some(String::from_utf16_lossy(std::slice::from_raw_parts(from, n)));
+                GlobalUnlock(block);
+            }
+        }
+        CloseClipboard();
+        text?
+    };
+    Some(text.replace("\r\n", " ").replace(['\r', '\n'], " ").chars().filter(|c| !c.is_control()).collect())
+}
+
 fn switch(word: &str) -> Option<bool> {
     match word {
         "1" | "on" | "true" => Some(true),
@@ -331,6 +362,16 @@ pub fn key(vk: u16, ctrl: bool) -> bool {
                 return true;
             }
             VK_C if ctrl => copy = e.selection.filter(|(a, b)| a != b).map(|c| text_between(&e.lines, e.first, c)),
+            // Coller une commande, une empreinte de musique.
+            VK_V if ctrl => {
+                if let Some(text) = pasted() {
+                    let at = e.cursor.min(e.input.len());
+                    let added: Vec<char> = text.chars().collect();
+                    e.cursor = at + added.len();
+                    e.input.splice(at..at, added);
+                    e.rank = None;
+                }
+            }
             VK_RETURN => {
                 let text = e.input.iter().collect::<String>().trim().to_owned();
                 e.input.clear();

@@ -20,7 +20,7 @@ No return value.
 
 ## Notes
 
-Client only. Macca never closes the loading screen by itself: the resource that spawns the player calls it once the player is placed (macca-spawn does). ShutdownLoadingScreenNui closes only the page.
+Client only. Macca closes the loading screen once the player has arrived; the resource that spawns the player calls this to close it earlier, once the player is placed (macca-spawn does). ShutdownLoadingScreenNui closes only the page.
 
 ## Example
 
