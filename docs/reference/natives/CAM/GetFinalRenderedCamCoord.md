@@ -2,7 +2,7 @@
 name: GetFinalRenderedCamCoord
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -20,6 +20,12 @@ Final camera world position in metres.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 18/12/2026: camera positions read in game are right.
+
+## Example
+
+```lua
+local position = GetFinalRenderedCamCoord()
+```
 
 See also: GetFinalRenderedCamRot, IsCinematicCamRendering, IsFirstPersonAimCamActive, IsAimCamActive

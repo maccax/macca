@@ -2,7 +2,7 @@
 name: SetCamFov
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,13 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 18/12/2026: framings read with their field of view are shown as read.
+
+## Example
+
+```lua
+local camera = CreateCamera(`DEFAULT_SCRIPTED_CAMERA`, true)
+SetCamFov(camera, 50.0)
+```
 
 See also: CreateCameraWithParams, SetCamParams, GetCamFov

@@ -2,7 +2,7 @@
 name: PlaceEntityOnGroundProperly
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: probable
 ---
 
@@ -25,6 +25,12 @@ True if the placement succeeds.
 
 ## Notes
 
-Experimental client call.
+Client only. Seen in game on 18/12/2026: characters stand on the ground.
+
+## Example
+
+```lua
+PlaceEntityOnGroundProperly(ped, true)
+```
 
 See also: SetEntityCoordsAndHeadingNoOffset, SetEntityInvincible

@@ -36,4 +36,4 @@ local function apply(regionHash, option)
 end
 ```
 
-See also: SetVehicleGeneratorsActiveInVolume, SetAllVehicleGeneratorsActiveInArea
+See also: SetAllVehicleGeneratorsDisabledForVolume, SetAllVehicleGeneratorsActiveInArea

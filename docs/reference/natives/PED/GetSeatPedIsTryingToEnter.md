@@ -24,6 +24,6 @@ Target seat index, or -3 when unavailable.
 
 ## Notes
 
-Client only.
+Client only. Crashes the game on a crowd ped that has no task data (read of a null pointer): call it only for players or peds you created.
 
 See also: IsPedInVehicle, IsPedInAnyVehicle, GetSeatPedIsUsing, SetPedIntoVehicle, GetVehiclePedIsEntering

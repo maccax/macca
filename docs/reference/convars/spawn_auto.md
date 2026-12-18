@@ -2,13 +2,13 @@
 name: spawn_auto
 kind: convar
 set_with: setr (also sent to every player)
-default: 1
+default: 0
 read_by: macca-spawn
 ---
 
 # spawn_auto
 
-The player appears automatically on arrival, at a point of the macca-spawn resource, with the ground loaded under it, while the loading screen is still shown. 0: another resource spawns the player (exports['macca-spawn']:spawnPlayer).
+With the optional macca-spawn resource (`ensure macca-spawn`), 1: the player appears automatically on arrival, at a point of the resource, with the ground loaded under it, while the loading screen is still shown. 0 (default): another resource spawns the player (exports['macca-spawn']:spawnPlayer).
 
 ## Values
 
@@ -17,5 +17,5 @@ The player appears automatically on arrival, at a point of the macca-spawn resou
 ## Example
 
 ```cfg
-setr spawn_auto 1
+setr spawn_auto 0
 ```

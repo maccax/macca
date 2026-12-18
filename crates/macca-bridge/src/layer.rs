@@ -160,9 +160,12 @@ impl Host for GameHost {
     }
 
     // Les créations par une tâche du jeu : le cap en radians pour le jeu ; la demande avance à chaque passage.
-    fn vehicle_task(&self, joaat: u32, position: [f32; 3], heading_degrees: f32) -> Result<u64, String> {
+    fn vehicle_task(&self, joaat: u32, position: [f32; 3], heading_degrees: f32, preparation: Option<u32>) -> Result<u64, String> {
         let m = models::resolve(joaat).map_err(|e| format!("model error: {e:?}"))?;
-        Ok(tasks::vehicle(m.id, position, heading_degrees.to_radians()))
+        Ok(match preparation {
+            Some(p) => tasks::vehicle_prepared(p, position, heading_degrees.to_radians()),
+            None => tasks::vehicle(m.id, position, heading_degrees.to_radians()),
+        })
     }
 
     fn ped_task(&self, joaat: u32, position: [f32; 3], heading_degrees: f32) -> Result<u64, String> {

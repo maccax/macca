@@ -3,7 +3,7 @@ name: Unnamed_14961
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14961
@@ -11,14 +11,14 @@ confidence: guess
 Looks up a code in vehicle-type data and returns an unsigned result. The additional input format is unresolved.
 
 ```lua
-Unnamed_14961(arg1: integer, arg2: integer, input3: input pointer): uint32
+Unnamed_14961(recordId: uint32, baseHash: Hash, modListAddress: int64): uint32
 ```
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `arg2` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (0).
-- `input3` (input pointer): Caller-owned input storage in position 3. Its exact role is unresolved. The observed memory access extends at least 20 bytes from the base. Observed values (0).
+- `recordId` (uint32): Record id.
+- `baseHash` (Hash): Base hash.
+- `modListAddress` (int64): Mod list address.
 
 ## Returns
 
@@ -26,7 +26,7 @@ Unsigned integer. Looks up a code in vehicle-type data and returns an unsigned r
 
 ## Notes
 
-Experimental client call. The current Lua binding cannot represent the complete call.
+Experimental client call. The current Lua binding cannot represent the complete call. Signature revised on 18/12/2026 from the reverse study; the description may predate it.
 
 See also: ClearAmbientVehicleDensityLimit, ClearParkedVehicleDensityLimit
 

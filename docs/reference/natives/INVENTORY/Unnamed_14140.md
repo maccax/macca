@@ -11,13 +11,13 @@ confidence: probable
 Checks the type of an inventory transaction record, releases temporary entries and returns an integer result.
 
 ```lua
-Unnamed_14140(inventoryId: integer, record: pointer): integer
+Unnamed_14140(collectionId: integer, descriptorRef: int64): integer
 ```
 
 ## Parameters
 
-- `inventoryId` (integer): 32-bit integer. Its domain is unconfirmed.
-- `record` (pointer): Caller-owned storage with the required layout and lifetime.
+- `collectionId` (integer): Collection id.
+- `descriptorRef` (int64): Descriptor ref.
 
 ## Returns
 
@@ -25,6 +25,6 @@ Signed 32-bit result.
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+A typed binding with caller-owned storage is required. Signature revised on 18/12/2026 from the reverse study; the description may predate it.
 
 Nobody knows its real name yet: `Unnamed_14140` is a placeholder. An idea? Open an issue.

@@ -29,7 +29,7 @@ Client only. Used by macca-world so the server's weather replaces the game's cyc
 ## Example
 
 ```lua
-SetWeatherTypeNow(GetHashKey('AM_Rain'), true, true, false, 0.0, false, false)
+SetWeatherType(GetHashKey('AM_Rain'), true, true, false, 0.0, false, false)
 SetWeatherTypeFrozen(true)
 ```
 

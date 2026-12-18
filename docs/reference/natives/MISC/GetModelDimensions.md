@@ -34,4 +34,4 @@ Research signature only. This calling convention has no supported Lua binding.
 -- No supported Lua call for this operation.
 ```
 
-See also: ReleaseModelById, RequestModelById, IsVehicleModelId, IsModelIdValid
+See also: SetModelAsNoLongerNeeded, RequestModel, IsModelAVehicle, IsModelValid

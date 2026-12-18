@@ -914,15 +914,23 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     for (name, kind) in [("create_vehicle", crate::models::Kind::Vehicles), ("create_ped", crate::models::Kind::Peds)] {
         m.set(
             name,
-            links.direct(lua, move |_, m, _, (template, x, y, z, cap): (Value, f32, f32, f32, f32)| {
+            links.direct(lua, move |_, m, _, (template, x, y, z, cap, preparation): (Value, f32, f32, f32, f32, Value)| {
                 let ped = matches!(kind, crate::models::Kind::Peds);
                 let Some(h) = model_hash(&template) else { return Ok((None, Some("invalid model".to_owned()))) };
+                // La préparation du jeu d'un véhicule : son empreinte, ou rien.
+                let preparation = match &preparation {
+                    Value::Nil => None,
+                    v => match model_hash(v) {
+                        Some(p) => Some(p),
+                        None => return Ok((None, Some("invalid preparation".to_owned()))),
+                    },
+                };
                 if !crate::models::list(kind).iter().any(|e| e.hash == h) {
                     let what = if ped { "a ped" } else { "a vehicle" };
                     return Ok((None, Some(format!("this model is not {what}"))));
                 }
                 let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
-                let request = if ped { host.ped_task(h, [x, y, z], cap) } else { host.vehicle_task(h, [x, y, z], cap) };
+                let request = if ped { host.ped_task(h, [x, y, z], cap) } else { host.vehicle_task(h, [x, y, z], cap, preparation) };
                 Ok(match request {
                     Ok(id) => (Some(id as i64), None),
                     Err(e) => (None, Some(e)),

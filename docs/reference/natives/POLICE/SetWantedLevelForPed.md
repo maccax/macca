@@ -33,4 +33,4 @@ Client only. Requesting more stars than the current maximum can change the maxim
 SetWantedLevelForPed(PlayerPedId(), 2)
 ```
 
-See also: GetMaxWantedLevel, SetWantedActionInhibited
+See also: GetMaxWantedLevel, SetDisablePlayerWantedLevel

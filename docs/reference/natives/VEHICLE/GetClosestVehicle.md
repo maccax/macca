@@ -2,7 +2,7 @@
 name: GetClosestVehicle
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: probable
 ---
 
@@ -27,4 +27,11 @@ The vehicle found by the search, or an empty reference.
 
 ## Notes
 
-Client only.
+Client only. Model 0 means any model. Seen in game on 18/12/2026: flags 70 find a car with a driver in it; the other bits remain unconfirmed.
+
+## Example
+
+```lua
+local p = GetEntityCoords(PlayerPedId())
+local car = GetClosestVehicle(p, 8.0, 0, 70)
+```

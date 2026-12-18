@@ -2,7 +2,7 @@
 name: ReleaseIdleCamForce
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: probable
 ---
 
@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Not seen in game yet.
+Client only. Called in a resource's menus on 18/12/2026 without error; its own effect was not checked apart. Lifts the state set by ForceIdleCamOff.
 
 ## Example
 

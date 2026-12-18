@@ -67,7 +67,7 @@ fn repo_examples() {
     b.rounds(5);
     let table = b.table();
     let world = [
-        "PauseClock", "SetClockTime", "SetWeatherTypeNow", "SetWeatherTypeFrozen",
+        "PauseClock", "SetClockTime", "SetWeatherType", "SetWeatherTypeFrozen",
         "GetMaxWantedLevel", "PlayerPedId", "GetPlayerWantedLevel", "CancelAllPoliceReports", "EnableDispatchLaw2",
     ].map(|name| table.find(name).unwrap_or_else(|| panic!("{name} absent")).id);
     let calls = b.host.calls();

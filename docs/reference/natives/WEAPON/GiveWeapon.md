@@ -36,4 +36,4 @@ local function query(ped, weaponData, taskToken)
 end
 ```
 
-See also: GiveWeaponToPed, HasPedGotWeapon, GetSelectedPedWeapon
+See also: GiveWeaponToPed, HasPedGotWeapon, GetPedCurrentHeldWeapon

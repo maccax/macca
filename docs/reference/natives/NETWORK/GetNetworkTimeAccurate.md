@@ -22,4 +22,4 @@ Signed 32-bit local game time in milliseconds.
 
 Client only.
 
-See also: GetTimeDifference, GetNetworkTimeNative
+See also: GetTimeDifference, GetNetworkTime

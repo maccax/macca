@@ -2,7 +2,7 @@
 name: SetInputExclusive
 kind: native
 category: PAD
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,20 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Call it every frame for each menu command a resource reads. Seen in game on 18/12/2026: with it, the pad's cross no longer brings up the game's phone behind a resource's menu; DisableAllControlActions and DisableControlAction did not prevent it.
 
-See also: GetControlNormal, GetControlHowLongAgo, GetControlUnboundNormal
+## Example
+
+```lua
+-- While a menu is open, each frame: the menu commands it reads stay its own (the pad's cross no longer brings up the phone).
+CreateThread(function()
+    while menuOpen do
+        for _, name in ipairs({ 'INPUT_FRONTEND_NAV_UP', 'INPUT_FRONTEND_NAV_DOWN', 'INPUT_FRONTEND_ACCEPT', 'INPUT_FRONTEND_CANCEL' }) do
+            SetInputExclusive(2, joaat(name))
+        end
+        Wait(0)
+    end
+end)
+```
+
+See also: GetControlNormal, GetControlHowLongAgo, GetControlUnboundNormal, IsControlPressed

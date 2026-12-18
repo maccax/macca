@@ -703,10 +703,11 @@ resources received, the game, the session, the character, the world, the server'
 
 - The first resource by name that declares one is used.
 - It never takes the keyboard or the mouse, and loads only its own files (like any page).
-- **Macca never closes it by itself.** The resource that spawns the player closes it once the player is placed:
-  [ShutdownLoadingScreen](../reference/natives/SCRIPT/ShutdownLoadingScreen.md) (`macca-spawn` does), unless the
-  loading screen's resource declares `loadscreen_manual_shutdown 'yes'`; then only
-  [ShutdownLoadingScreenNui](../reference/functions/ShutdownLoadingScreenNui.md) closes it.
+- **Macca closes it once the player has arrived**: when the game camera has joined the player, or 30 s after the
+  client is ready. A resource can close it earlier with
+  [ShutdownLoadingScreen](../reference/natives/SCRIPT/ShutdownLoadingScreen.md) (the optional `macca-spawn` does,
+  once the player is placed). If the loading screen's resource declares `loadscreen_manual_shutdown 'yes'`, Macca
+  leaves it open and only [ShutdownLoadingScreenNui](../reference/functions/ShutdownLoadingScreenNui.md) closes it.
 - The page receives the steps of the start, `{ type: 'loadingStep', step, language }`, and the lines of what is
   loading, `{ type: 'loadingLog', code, ... }`. A client script can send it more with
   [SendLoadingScreenMessage](../reference/functions/SendLoadingScreenMessage.md).

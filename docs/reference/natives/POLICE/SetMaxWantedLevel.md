@@ -32,4 +32,4 @@ Client only.
 SetMaxWantedLevel(2)
 ```
 
-See also: SetWantedActionInhibited, SetEveryoneIgnorePlayer
+See also: SetDisablePlayerWantedLevel, SetEveryoneIgnorePlayer

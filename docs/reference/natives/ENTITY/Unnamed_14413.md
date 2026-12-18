@@ -8,7 +8,7 @@ confidence: strong
 
 # Unnamed_14413
 
-Queues a move to world coordinates. When the queue drains, it applies the same position update as SetEntityCoords. The meanings of the three switches and the final scalar are unresolved.
+Queues a move to world coordinates. When the queue drains, it applies the same position update as SetEntityCoordsNoOffset. The meanings of the three switches and the final scalar are unresolved.
 
 ```lua
 Unnamed_14413(entity: Entity, position: vector3, optionA: boolean, optionB: boolean, optionC: boolean, placementValue: number): void
@@ -31,6 +31,6 @@ No return value.
 
 Experimental client call.
 
-See also: SetEntityCoords, Unnamed_15169
+See also: SetEntityCoordsNoOffset, Unnamed_15169
 
 Nobody knows its real name yet: `Unnamed_14413` is a placeholder. An idea? Open an issue.

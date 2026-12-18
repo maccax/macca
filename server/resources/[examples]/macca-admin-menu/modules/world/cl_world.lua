@@ -125,7 +125,7 @@ Levels.world = function()
                     local m = WEATHERS[tonumber(slot) or 0]
                     if not m then error(('météo inconnue : %s'):format(tostring(slot))) end
                     -- Le chemin immédiat, comme le menu de référence : la météo change tout de suite et reste.
-                    SetWeatherTypeNow(m.name, true, true, false, 0.0, false, true)
+                    SetWeatherType(m.name, true, true, false, 0.0, false, true)
                     State.weather = tonumber(slot)
                     return ('Météo : %s.'):format(m.label)
                 end,

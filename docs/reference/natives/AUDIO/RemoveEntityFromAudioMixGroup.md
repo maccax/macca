@@ -3,7 +3,7 @@ name: RemoveEntityFromAudioMixGroup
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # RemoveEntityFromAudioMixGroup

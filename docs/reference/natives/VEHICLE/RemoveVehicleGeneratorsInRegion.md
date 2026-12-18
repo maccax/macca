@@ -34,4 +34,4 @@ local function apply(regionHash)
 end
 ```
 
-See also: SetAllVehicleGeneratorsActiveInArea, ReactivateVehicleGeneratorAreas
+See also: SetAllVehicleGeneratorsActiveInArea, SetAllVehicleGeneratorsActive

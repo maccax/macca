@@ -23,6 +23,6 @@ Unnamed_14791(playerId: integer, actionKey: Hash): void
 
 No return value.
 
-See also: GetPlayerPedByIndex
+See also: GetPlayerPed
 
 Nobody knows its real name yet: `Unnamed_14791` is a placeholder. An idea? Open an issue.

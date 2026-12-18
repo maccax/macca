@@ -3,12 +3,12 @@ name: DeleteEntity
 kind: native
 category: ENTITY
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # DeleteEntity
 
-Removes the specified entity from the world.
+Removes an entity created by a resource: a character, a vehicle or an object, each by the game's own path. Never the player's character.
 
 ```lua
 DeleteEntity(entity: Entity): void
@@ -16,7 +16,7 @@ DeleteEntity(entity: Entity): void
 
 ## Parameters
 
-- `entity` (Entity): World entity to inspect or modify.
+- `entity` (Entity): The entity to remove. The layer passes it by reference, as the game expects.
 
 ## Returns
 
@@ -24,14 +24,14 @@ No return value.
 
 ## Notes
 
-Client only. Recheck DoesEntityExist after removal. The vehicle removal path is established.
+Client only. DELETE_ENTITY of the game, which takes the entity by reference (Entity* in the previous game); the layer keeps the variable for the call. A vehicle of the player's network is given back to the server. Tried on 18/12/2026: a car and a character created by a resource are removed.
 
 ## Example
 
 ```lua
-local function removeCreatedEntity(entity)
-    if DoesEntityExist(entity) then DeleteEntity(entity) end
-end
+local vehicle = CreateVehicle(`akane`, x, y, z, heading)
+-- Later:
+DeleteEntity(vehicle)
 ```
 
-See also: DoesEntityExist, IsEntityDead
+See also: SetEntityAsMissionEntity

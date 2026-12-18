@@ -22,6 +22,6 @@ Unnamed_15036(key: integer): boolean
 
 The outcome of the test described here.
 
-See also: HasModelIdLoaded
+See also: HasModelLoaded
 
 Nobody knows its real name yet: `Unnamed_15036` is a placeholder. An idea? Open an issue.

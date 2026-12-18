@@ -8,7 +8,7 @@ read_by: server
 
 # sync_bodyMeters
 
-Up to this distance, nearby players' gestures are copied in detail (28 main bones, 30 times a second); beyond, the game animates them from their pace.
+Up to this distance, nearby players' gestures are copied in detail (28 main bones, 30 times a second); once copied, until 1.15 times this distance, so the edge does not switch them on and off at every step; beyond, the game animates them from their pace.
 
 ## Values
 

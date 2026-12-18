@@ -28,4 +28,4 @@ Client only.
 print(GetNumFreeSlotsInPedPool())
 ```
 
-See also: SetPedSegmentDensityMultiplierThisFrame, IsInstantlyFillPedPopulationFinished
+See also: SetAmbientPedDensityMultiplierThisFrame, IsInstantlyFillPedPopulationFinished

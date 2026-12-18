@@ -7,7 +7,7 @@ permission: command.population
 
 # population
 
-Sets the density of pedestrians and vehicles, in percent (100 as in the game, 0 none).
+Sets the population density, in percent (100 as in the game, 0 none): writes population_pedDensity, population_vehicleDensity and population_parkedVehicleDensity (parked cars follow vehicles) for every player.
 
 ```text
 population <pedestrians %> [vehicles %]

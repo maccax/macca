@@ -34,4 +34,4 @@ local function query(scenarioPoint)
 end
 ```
 
-See also: DoesScenarioGroupExist, IsEntityUsingScenarioType
+See also: DoesScenarioGroupExistHash, IsPedUsingScenarioHash

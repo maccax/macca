@@ -26,6 +26,6 @@ Unsigned integer. Processes a scenario descriptor, checks its flag mask and retu
 
 Experimental client call. The current Lua binding cannot represent the complete call.
 
-See also: DoesScenarioGroupExist
+See also: DoesScenarioGroupExistHash
 
 Nobody knows its real name yet: `Unnamed_15449` is a placeholder. An idea? Open an issue.

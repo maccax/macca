@@ -35,4 +35,4 @@ Native contract only. A typed binding must provide the indirect argument and kee
 -- GetPedWeaponGuidAtAttachPoint requires typed storage for outGuid.
 ```
 
-See also: GetSelectedPedWeapon, GetCurrentPedWeapon, GetCurrentPedWeaponEntityIndex
+See also: GetPedCurrentHeldWeapon, GetCurrentPedWeapon, GetCurrentPedWeaponEntityIndex

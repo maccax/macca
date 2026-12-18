@@ -36,4 +36,4 @@ local function query(requestData, context, taskRole)
 end
 ```
 
-See also: DeleteAllEligibleTrains, CanSpawnTrainConsist
+See also: DeleteAllTrains, CanSpawnTrainConsist

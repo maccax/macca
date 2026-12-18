@@ -34,4 +34,4 @@ local function apply(volume)
 end
 ```
 
-See also: GetEntityScenarioType, DeactivateScenarioPointsInArea
+See also: GetScenarioPointTypePedIsUsing, DeactivateScenarioPointsInArea

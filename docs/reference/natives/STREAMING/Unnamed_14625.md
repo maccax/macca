@@ -22,6 +22,6 @@ Unnamed_14625(key: integer): void
 
 No return value.
 
-See also: RequestModelById
+See also: RequestModel
 
 Nobody knows its real name yet: `Unnamed_14625` is a placeholder. An idea? Open an issue.

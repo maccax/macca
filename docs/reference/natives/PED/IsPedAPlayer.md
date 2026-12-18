@@ -26,4 +26,4 @@ true for a player-controlled ped.
 
 Client only.
 
-See also: GetPlayerPedByIndex
+See also: GetPlayerPed

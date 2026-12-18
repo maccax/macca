@@ -85,7 +85,7 @@ pub struct Flight {
     build: Option<WeaponBuild>,
     course: VecDeque<(u64, Place)>,
     state: State,
-    /// De combien `SetEntityCoords` pose cet objet plus haut ou plus bas que demandé.
+    /// De combien `SetEntityCoordsNoOffset` pose cet objet plus haut ou plus bas que demandé.
     lift: f32,
     over_ms: Option<u64>,
     /// Il se pose à cette heure, là, et y reste ; puis s'il y est.

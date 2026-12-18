@@ -25,10 +25,16 @@ pub enum Kind {
     Integer64,
     Hash,
     Entity,
+    /// Une entité par référence (`Entity*` du jeu précédent, `&entite` des scripts du jeu) : la couche pose sa référence de 16 octets
+    /// dans une variable qu'elle tient le temps de l'appel, et passe son adresse ; le jeu peut l'effacer.
+    EntityRef,
     Vector,
     Text,
     /// Des octets tels quels : leur nombre (un multiple de 8).
     Block(u16),
+    /// L'adresse d'un objet de tant d'octets, tenu par la couche le temps de l'appel (le `&variable` des scripts du jeu) :
+    /// le script donne ses octets (string.pack), le reste à zéro.
+    Address(u16),
 }
 
 impl Kind {
@@ -42,9 +48,14 @@ impl Kind {
             "int64" | "entier64" => Kind::Integer64,
             "hash" | "empreinte" => Kind::Hash,
             "entity" | "entite" => Kind::Entity,
+            "entity&" | "entite&" => Kind::EntityRef,
             "vector3" | "vecteur" => Kind::Vector,
             "string" | "texte" => Kind::Text,
             other => {
+                if let Some(n) = other.strip_prefix("address(").or_else(|| other.strip_prefix("adresse(")) {
+                    let n: u16 = n.strip_suffix(')')?.parse().ok()?;
+                    return (n != 0 && n <= 4096).then_some(Kind::Address(n));
+                }
                 let n: u16 = other.strip_prefix("bytes(").or_else(|| other.strip_prefix("bloc("))?.strip_suffix(')')?.parse().ok()?;
                 (n != 0 && n.is_multiple_of(8)).then_some(Kind::Block(n))?
             }
@@ -171,7 +182,7 @@ impl Native {
             return Err(format!("{slots} argument slots, maximum {ARGUMENTS_SLOTS}"));
         }
         let return_kind = Kind::read(c[3])
-            .filter(|g| !matches!(g, Kind::Block(_)))
+            .filter(|g| !matches!(g, Kind::Block(_) | Kind::Address(_) | Kind::EntityRef))
             .ok_or_else(|| format!("return type '{}': unknown type", c[3]))?;
         // Le niveau de sûreté : `open` s'appelle, `vm` demande une VM de scripts active, `experimental`
         // seulement par `Citizen.InvokeNative` avec le réglage ; tout autre mot refuse la ligne.
@@ -352,6 +363,12 @@ pub(crate) fn mark(rank: usize) -> Value {
     Value::LightUserData(mlua::LightUserData(std::ptr::from_ref(&ADDRESSES[rank]).cast_mut().cast::<c_void>()))
 }
 
+/// Le marqueur de retour d'un appel convient-il au retour de la native ? `ResultAsInteger` vaut aussi pour un entier non
+/// signé et une empreinte (CreateNewScriptedPedAmbientSpeech était refusée, 18/12/2026).
+fn mark_fits(mark: Kind, returned: Kind) -> bool {
+    mark == returned || (mark == Kind::Integer && matches!(returned, Kind::Natural | Kind::Hash))
+}
+
 fn kind_mark(v: &Value) -> Option<Kind> {
     let Value::LightUserData(p) = v else { return None };
     MARKS.iter().enumerate().find(|(i, _)| mark(*i) == Value::LightUserData(*p)).map(|(_, (_, g))| *g)
@@ -410,6 +427,21 @@ fn integer(v: &Value) -> Option<i64> {
 }
 
 /// Un texte de Lua, terminé par un zéro, gardé jusqu'après l'appel ; rend son adresse.
+/// Un objet de `n` octets à zéro, commençant par `bytes` ; son adresse, à 8 d'un multiple de 16. Comme ceux des scripts du jeu :
+/// un en-tête de 8 octets, puis des champs alignés sur 16 que le jeu lit par VMOVAPS (aligné sur 16, la lecture d'un son
+/// plantait, 18/12/2026). Il vit tant que `objects`.
+fn object_address(bytes: &[u8], n: u16, objects: &mut Vec<Vec<u128>>) -> u64 {
+    let mut raw = vec![0u8; usize::from(n) + 8];
+    raw[8..8 + bytes.len()].copy_from_slice(bytes);
+    let words = raw.chunks(16).map(|c| {
+        let mut w = [0u8; 16];
+        w[..c.len()].copy_from_slice(c);
+        u128::from_le_bytes(w)
+    });
+    objects.push(words.collect());
+    objects.last().map_or(0, |w| w.as_ptr() as u64 + 8)
+}
+
 fn text_address(s: &mlua::LuaString, guards: &mut Vec<Vec<u8>>) -> u64 {
     let mut t = s.as_bytes().to_vec();
     t.push(0);
@@ -421,7 +453,7 @@ fn text_address(s: &mlua::LuaString, guards: &mut Vec<Vec<u8>>) -> u64 {
 fn read_return(lua: &Lua, kind: Kind, block: &NativeBlock, a: &Call) -> Result<MultiValue, String> {
     let r = block.returns;
     let v = match kind {
-        Kind::Nothing | Kind::Block(_) => return Ok(MultiValue::new()),
+        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef => return Ok(MultiValue::new()),
         Kind::Integer | Kind::Hash => Value::Integer(i64::from(r[0] as u32 as i32)),
         Kind::Natural => Value::Integer(i64::from(r[0] as u32)),
         Kind::Integer64 => Value::Integer(r[0] as i64),
@@ -446,7 +478,7 @@ fn read_return(lua: &Lua, kind: Kind, block: &NativeBlock, a: &Call) -> Result<M
 
 fn return_slots(kind: Kind) -> u32 {
     match kind {
-        Kind::Nothing | Kind::Block(_) => 0,
+        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef => 0,
         g => g.slots() as u32,
     }
 }
@@ -456,6 +488,8 @@ impl Native {
     pub(crate) fn call(&self, lua: &Lua, arguments: MultiValue, a: &Call) -> Result<MultiValue, String> {
         let mut block = NativeBlock::default();
         let mut guards: Vec<Vec<u8>> = Vec::new();
+        // Les objets par adresse, alignés sur 16 octets, tenus jusqu'au retour de la native.
+        let mut objects: Vec<Vec<u128>> = Vec::new();
         let mut given = arguments.into_iter().peekable();
         let mut slot = 0usize;
         for (rank, arg) in self.arguments.iter().enumerate() {
@@ -543,7 +577,7 @@ impl Native {
                                 }
                             }
                         }
-                        Kind::Entity => {
+                        Kind::Entity | Kind::EntityRef => {
                             let number = integer(&v).ok_or_else(|| expected("an entity", &v))?;
                             let reference = a.entities.borrow().reference(number).ok_or_else(|| {
                                 format!(
@@ -553,7 +587,13 @@ impl Native {
                                     arg.name
                                 )
                             })?;
-                            block.arguments[slot..slot + 2].copy_from_slice(&reference);
+                            if arg.kind == Kind::EntityRef {
+                                // La variable, alignée sur 16 comme celles des scripts, vit jusqu'au retour.
+                                objects.push(vec![u128::from(reference[0]) | (u128::from(reference[1]) << 64)]);
+                                block.arguments[slot] = objects.last().map_or(0, |w| w.as_ptr() as u64);
+                            } else {
+                                block.arguments[slot..slot + 2].copy_from_slice(&reference);
+                            }
                         }
                         Kind::Text => match &v {
                             Value::String(s) => block.arguments[slot] = text_address(s, &mut guards),
@@ -579,6 +619,23 @@ impl Native {
                             }
                             other => return Err(expected("a byte string (string.pack)", other)),
                         },
+                        Kind::Address(n) => {
+                            let bytes: &[u8] = match &v {
+                                Value::String(s) => &s.as_bytes(),
+                                Value::Nil => &[],
+                                other => return Err(expected("a byte string (string.pack) or nil", other)),
+                            };
+                            if bytes.len() > usize::from(n) {
+                                return Err(format!(
+                                    "{}: argument {} ({}): {} bytes given, maximum {n}",
+                                    self.name,
+                                    rank + 1,
+                                    arg.name,
+                                    bytes.len()
+                                ));
+                            }
+                            block.arguments[slot] = object_address(bytes, n, &mut objects);
+                        }
                         Kind::Nothing | Kind::Vector => {}
                     }
                 }
@@ -590,6 +647,7 @@ impl Native {
         a.host.call_native(self.id, &mut block).map_err(|e| format!("{}: {e}", self.name))?;
         let result = read_return(lua, self.return_kind, &block, a);
         drop(guards);
+        drop(objects);
         result
     }
 }
@@ -649,7 +707,7 @@ pub(crate) fn invoke(
                 args.push(value);
             }
         }
-        if return_mark.is_some_and(|g| g != native.return_kind) {
+        if return_mark.is_some_and(|g| !mark_fits(g, native.return_kind)) {
             return Err(format!("{}: incompatible return type marker", native.name));
         }
         let result = native.call(lua, MultiValue::from_vec(args), a)?;
@@ -737,6 +795,36 @@ pub(crate) fn invoke(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_integer_mark_fits_unsigned_and_hash_returns() {
+        assert!(mark_fits(Kind::Integer, Kind::Integer) && mark_fits(Kind::Integer, Kind::Natural) && mark_fits(Kind::Integer, Kind::Hash));
+        assert!(!mark_fits(Kind::Integer, Kind::Bool) && !mark_fits(Kind::Bool, Kind::Natural) && !mark_fits(Kind::Integer, Kind::Integer64));
+    }
+
+    #[test]
+    fn an_entity_by_reference_is_one_slot_and_never_a_return() {
+        assert_eq!(Kind::read("entity&"), Some(Kind::EntityRef));
+        assert_eq!(Kind::read("entite&"), Some(Kind::EntityRef));
+        assert_eq!(Kind::EntityRef.slots(), 1);
+        assert_eq!(return_slots(Kind::EntityRef), 0);
+    }
+
+    #[test]
+    fn an_address_argument_is_one_slot_and_an_aligned_object_set_to_zero() {
+        assert_eq!(Kind::read("address(80)"), Some(Kind::Address(80)));
+        assert_eq!(Kind::read("adresse(32)"), Some(Kind::Address(32)));
+        assert_eq!(Kind::read("address(0)"), None);
+        assert_eq!(Kind::Address(80).slots(), 1);
+        let mut objects = Vec::new();
+        let at = object_address(&[1, 2, 3], 32, &mut objects);
+        assert_eq!(at % 16, 8, "l'en-tête de 8 octets, puis des champs alignés sur 16");
+        let bytes: Vec<u8> = objects[0].iter().flat_map(|w| w.to_le_bytes()).collect();
+        assert!(bytes.len() >= 40);
+        assert_eq!(&bytes[8..11], &[1, 2, 3]);
+        assert!(bytes[..8].iter().chain(&bytes[11..40]).all(|&b| b == 0), "le reste à zéro");
+        assert_eq!(objects[0].as_ptr() as u64 + 8, at);
+    }
 
     #[test]
     fn reads_line() {
@@ -831,14 +919,10 @@ mod tests {
         assert!(t.refusal.is_empty(), "{:?}", t.refusal);
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
-        // 251 depuis le 12/12/2026 : PauseClock et SetWeatherTypeFrozen ouvertes (macca-world) ; 253 depuis le 15/12 :
-        // CancelAllPoliceReports et EnableDispatchLaw2 (la police de macca-world) ; 255 : FreezeEntityPosition et
-        // SetEntityCollision (le personnage d'origine tenu à l'écart par le menu admin) ; 258 : les trois natives de la
-        // collision (MotorSport) ; 260 : ResetEntityAlpha et SetEntityAlpha (les personnages de la création) ; 283 : la
-        // caméra d'inactivité et le HUD de course, noms validés ; 285 : ShutdownLoadingScreen et
-        // SetLoadingScreenDone (le départ fermé par la ressource d'apparition, 17/12).
-        assert_eq!(t.count(), 285);
-        assert!(t.exploration.len() >= 3100, "{}", t.exploration.len());
+        // Le nombre de natives ouvertes aux scripts.
+        assert_eq!(t.count(), 333);
+        // Le plancher de l'exploration suit les ouvertures.
+        assert!(t.exploration.len() >= 3090, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
         assert!(!t.exploration.values().any(|n| n.name == "CrashNow" || n.name == "CreateSpeedVolume"));
         assert!(t.exploration.values().all(|n| n.exploration && !n.vm));

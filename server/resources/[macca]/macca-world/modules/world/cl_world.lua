@@ -26,7 +26,7 @@ local function applyClock()
     if applied ~= world.weather then
         -- La première fois d'un coup ; ensuite en fondu.
         local fade = applied ~= nil
-        SetWeatherTypeNow(GetHashKey(world.weather), true, true, fade, fade and Config.WeatherFadeSeconds or 0.0, false, false)
+        SetWeatherType(GetHashKey(world.weather), true, true, fade, fade and Config.WeatherFadeSeconds or 0.0, false, false)
         SetWeatherTypeFrozen(true)
         applied = world.weather
     end

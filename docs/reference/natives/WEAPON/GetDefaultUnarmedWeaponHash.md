@@ -26,4 +26,4 @@ Default unarmed weapon hash, or 0 if the lookup fails.
 
 Client only.
 
-See also: GetSelectedPedWeapon, IsWeaponValid
+See also: GetPedCurrentHeldWeapon, IsWeaponValid

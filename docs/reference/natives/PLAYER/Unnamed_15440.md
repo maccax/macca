@@ -11,13 +11,13 @@ confidence: strong
 Queues a validated nonzero code for a player action using registration mode 0.
 
 ```lua
-Unnamed_15440(actionId: integer, actionCode: uint32): void
+Unnamed_15440(actionId: integer, actionCode: Hash): void
 ```
 
 ## Parameters
 
 - `actionId` (integer): Existing player action identifier.
-- `actionCode` (uint32): Code identifying the action or its attached record. Observed literals include 24568459, 0xC1F3CFA4, 643905373, 1690063712, 0x904757EF.
+- `actionCode` (Hash): Action code.
 
 ## Returns
 
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Experimental client call. Signature revised on 18/12/2026 from the reverse study; the description may predate it.
 
 See also: Unnamed_13662
 

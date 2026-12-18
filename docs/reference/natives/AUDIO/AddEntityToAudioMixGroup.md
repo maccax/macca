@@ -3,7 +3,7 @@ name: AddEntityToAudioMixGroup
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # AddEntityToAudioMixGroup

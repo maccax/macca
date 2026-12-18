@@ -34,4 +34,4 @@ local p = GetEntityCoords(PlayerPedId())
 print(p.x, p.y, p.z)
 ```
 
-See also: SetEntityCoords, SetEntityRotation
+See also: SetEntityCoordsNoOffset, SetEntityRotation

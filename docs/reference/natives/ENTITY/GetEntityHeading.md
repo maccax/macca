@@ -33,4 +33,4 @@ local radians = GetEntityHeading(PlayerPedId())
 print(math.deg(radians))
 ```
 
-See also: SetEntityHeading, SetEntityCoords, GetAngleBetween2dVectors, GetHeadingFromVector2d
+See also: SetEntityHeading, SetEntityCoordsNoOffset, GetAngleBetween2dVectors, GetHeadingFromVector2d

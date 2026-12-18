@@ -35,4 +35,4 @@ local function apply(scenarioPoint, value)
 end
 ```
 
-See also: SetScenarioPointFlag24, IsScenarioPointEligible
+See also: SetScenarioPointFlag24, IsScenarioPointActive

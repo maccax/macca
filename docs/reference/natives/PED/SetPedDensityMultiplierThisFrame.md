@@ -37,4 +37,4 @@ CreateThread(function()
 end)
 ```
 
-See also: SetPedSegmentDensityMultiplierThisFrame, SetSecondaryPedDensityMultiplierThisFrame
+See also: SetAmbientPedDensityMultiplierThisFrame, SetScenarioPedDensityMultiplierThisFrame

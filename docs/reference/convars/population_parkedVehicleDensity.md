@@ -8,7 +8,7 @@ read_by: player
 
 # population_parkedVehicleDensity
 
-The parked vehicles, from 0 (none) to 1 (as in the game).
+The parked vehicles, from 0 (none) to 1 (as in the game). Set by each player's engine; at 0, those left are removed too.
 
 ## Values
 

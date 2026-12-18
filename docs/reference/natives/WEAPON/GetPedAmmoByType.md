@@ -30,7 +30,7 @@ Client only.
 ## Example
 
 ```lua
-print(GetPedAmmoByType(PlayerPedId(), GetPedAmmoTypeFromWeapon(PlayerPedId(), GetSelectedPedWeapon(PlayerPedId()))))
+print(GetPedAmmoByType(PlayerPedId(), GetPedAmmoTypeFromWeapon(PlayerPedId(), GetPedCurrentHeldWeapon(PlayerPedId()))))
 ```
 
 See also: SetPedAmmoByType, GetPedAmmoTypeFromWeapon

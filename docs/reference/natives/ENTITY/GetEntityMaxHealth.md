@@ -32,4 +32,4 @@ Client only.
 print(GetEntityMaxHealth(PlayerPedId()))
 ```
 
-See also: RestorePedHealth, SetEntityHealth
+See also: ReviveInjuredPed, SetEntityHealth

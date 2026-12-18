@@ -26,4 +26,4 @@ True if the model represents a world object, otherwise false.
 
 Client only.
 
-See also: GetModelDimensions, ReleaseModelById, RequestModelById, IsVehicleModelId
+See also: GetModelDimensions, SetModelAsNoLongerNeeded, RequestModel, IsModelAVehicle

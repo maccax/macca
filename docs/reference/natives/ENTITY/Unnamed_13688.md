@@ -3,7 +3,7 @@ name: Unnamed_13688
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # Unnamed_13688
@@ -11,13 +11,13 @@ confidence: guess
 Tests a referenced subject against the payload of a managed object.
 
 ```lua
-Unnamed_13688(subject: bytes[16], scriptObject: managed object): boolean
+Unnamed_13688(entity: Entity, optionsAddress: int64): boolean
 ```
 
 ## Parameters
 
-- `subject` (bytes[16]): 16-byte subject reference resolved by the service.
-- `scriptObject` (managed object): Live object reference supplied by the script VM.
+- `entity` (Entity): Entity.
+- `optionsAddress` (int64): Options address.
 
 ## Returns
 
@@ -25,6 +25,6 @@ Boolean result of the operation.
 
 ## Notes
 
-Experimental client call. The available Lua binding cannot express the full signature.
+Experimental client call. The available Lua binding cannot express the full signature. Signature revised on 18/12/2026 from the reverse study; the description may predate it.
 
 Nobody knows its real name yet: `Unnamed_13688` is a placeholder. An idea? Open an issue.

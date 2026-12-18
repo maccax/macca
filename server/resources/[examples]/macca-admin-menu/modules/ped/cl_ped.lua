@@ -81,7 +81,7 @@ local function put(e, at)
     if at.vehicle then
         TaskWarpPedIntoVehicle(e, at.vehicle, at.seat)
     else
-        SetEntityCoords(e, at.position, false, false, false, 0.0)
+        SetEntityCoordsNoOffset(e, at.position, false, false, false, 0.0)
         SetEntityHeading(e, at.heading)
     end
 end

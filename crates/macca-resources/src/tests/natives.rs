@@ -52,8 +52,8 @@ fn by_name_on_request() {
         print(ped, math.type(ped), PlayerPedId() == ped, GetPlayerPed(-1) == ped, GetPlayerPed(3))
         local pos = GetEntityCoords(ped)
         print(type(pos), pos)
-        SetEntityCoords(ped, 1.5, 2.5, 3.5)
-        SetEntityCoords(ped, vector3(4, 5, 6), true, false, true, 0.25)
+        SetEntityCoordsNoOffset(ped, 1.5, 2.5, 3.5)
+        SetEntityCoordsNoOffset(ped, vector3(4, 5, 6), true, false, true, 0.25)
         print(GetEntityHealth(ped), GetEntityHeading(ped), select('#', SetEntityHeading(ped, 1.0)))
         print(SetCetteNativeNExistePas, pcall(function() SetCetteNativeNExistePas(1) end))
         "#,
@@ -147,8 +147,8 @@ fn errors_clear_never_crash() {
         local ped = PlayerPedId()
         print(pcall(GetEntityCoords, 'pas une entité'))
         print(pcall(GetEntityCoords, 9999))
-        print(pcall(SetEntityCoords, ped, 'x', 2, 3))
-        print(pcall(SetEntityCoords, ped, { 1, 2, 3 }))
+        print(pcall(SetEntityCoordsNoOffset, ped, 'x', 2, 3))
+        print(pcall(SetEntityCoordsNoOffset, ped, { 1, 2, 3 }))
         print(pcall(Essai_Texte, 12))
         print(pcall(Essai_Bloc, ('x'):rep(17), 1))
         print(pcall(Essai_Entier, 1))
@@ -170,7 +170,7 @@ fn errors_clear_never_crash() {
     assert!(l[3].contains("GetEntityCoords: argument 1 (entity): expected an entity, got string"), "{}", l[3]);
     let expected = "GetEntityCoords: argument 1 (entity): 9999 is not an entity returned by a native";
     assert!(l[4].contains(expected), "{}", l[4]);
-    let expected = "SetEntityCoords: argument 2 (position): expected a vector or three numbers, got string";
+    let expected = "SetEntityCoordsNoOffset: argument 2 (position): expected a vector or three numbers, got string";
     assert!(l[5].contains(expected), "{}", l[5]);
     assert!(l[6].contains("argument 2 (position): expected a vector or three numbers, got table"), "{}", l[6]);
     assert!(l[7].contains("Essai_Texte: argument 1 (t): expected a string, got integer"), "{}", l[7]);

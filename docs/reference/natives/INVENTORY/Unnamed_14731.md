@@ -11,13 +11,13 @@ confidence: guess
 Looks up inventory entries using the inventory and a filter descriptor. Failure can yield -1.
 
 ```lua
-Unnamed_14731(inventoryId: integer, filter: script buffer): integer
+Unnamed_14731(collectionIndex: integer, filterRef: int64): integer
 ```
 
 ## Parameters
 
-- `inventoryId` (integer): Identifies the inventory to use. Signed 32-bit input. Its valid application range is unresolved.
-- `filter` (script buffer): Script storage passed by reference. The access contract is unresolved.
+- `collectionIndex` (integer): Collection index.
+- `filterRef` (int64): Filter ref.
 
 ## Returns
 
@@ -25,6 +25,6 @@ Signed 32-bit result.
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Wait for a verified binding before invoking it. Signature revised on 18/12/2026 from the reverse study; the description may predate it.
 
 Nobody knows its real name yet: `Unnamed_14731` is a placeholder. An idea? Open an issue.

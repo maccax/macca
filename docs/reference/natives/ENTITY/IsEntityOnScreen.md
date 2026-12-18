@@ -2,7 +2,7 @@
 name: IsEntityOnScreen
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ True if the entity is reported on screen.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 18/12/2026: a menu waits for the character to be shown.
+
+## Example
+
+```lua
+while not IsEntityOnScreen(ped) do Wait(0) end
+```
 
 See also: IsEntityOccluded

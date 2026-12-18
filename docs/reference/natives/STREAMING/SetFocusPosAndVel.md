@@ -2,7 +2,7 @@
 name: SetFocusPosAndVel
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,15 @@ No direct return value.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 18/12/2026: with a camera far from the player, the scenery around it is sharper. Call ClearFocus when the camera comes back.
+
+## Example
+
+```lua
+-- A camera filming far from the player: the world loads around what it shows.
+SetFocusPosAndVel(vector3(-2031.6, -5686.0, 3.0), vector3(0.0, 0.0, 0.0))
+-- When the camera comes back to the player.
+ClearFocus()
+```
 
 See also: ClearFocus, SetFocusEntity

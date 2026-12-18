@@ -32,4 +32,4 @@ Client only. The elapsed time is converted to seconds. The association with a sh
 print(TimeSincePedLastShot(PlayerPedId()))
 ```
 
-See also: IsPedReloading, GetSelectedPedWeapon
+See also: IsPedReloading, GetPedCurrentHeldWeapon

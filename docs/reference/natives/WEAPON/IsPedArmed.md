@@ -33,4 +33,4 @@ Client only.
 print(IsPedArmed(PlayerPedId(), 7))
 ```
 
-See also: HasPedGotWeapon, GetSelectedPedWeapon, IsPedInMeleeCombat, IsPedInCombat
+See also: HasPedGotWeapon, GetPedCurrentHeldWeapon, IsPedInMeleeCombat, IsPedInCombat

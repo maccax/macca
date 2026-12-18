@@ -31,7 +31,7 @@ Client only.
 ## Example
 
 ```lua
-SetPedInfiniteAmmo(PlayerPedId(), true, GetSelectedPedWeapon(PlayerPedId()))
+SetPedInfiniteAmmo(PlayerPedId(), true, GetPedCurrentHeldWeapon(PlayerPedId()))
 ```
 
 See also: SetPedInfiniteAmmoAllWeapons, SetPedInfiniteAmmoClip

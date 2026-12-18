@@ -158,7 +158,7 @@ pub mod models {
 }
 
 pub mod tasks {
-    pub use super::raw::tasks::{create_ped, object, outfit, outfit_piece, vehicle, vehicle_like, weapon, weapon_like, weapon_object, weapon_pickup};
+    pub use super::raw::tasks::{create_ped, object, outfit, outfit_piece, vehicle, vehicle_like, vehicle_prepared, weapon, weapon_like, weapon_object, weapon_pickup};
     pub use crate::shared::tasks::Status;
 
     /// Plus personne ne veut de cette création : `delete` retire ce qui en naît.

@@ -8,7 +8,7 @@ read_by: player
 
 # population_pedDensity
 
-The pedestrians, from 0 (none) to 1 (as in the game).
+The pedestrians and the people on the scenery (benches, counters), from 0 (none) to 1 (as in the game). Set by each player's engine after the game's own scripts; at 0, those left are removed too. macca-world's population command and SetDensity export write it, in percent.
 
 ## Values
 

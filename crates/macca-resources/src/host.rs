@@ -186,8 +186,8 @@ pub trait Host: Send + Sync {
     }
 
     /// `CreateVehicle` : la demande de création d'un véhicule (le modèle par son empreinte,
-    /// la position, le cap en degrés) ; son numéro, à suivre par [`Host::task_state`].
-    fn vehicle_task(&self, _joaat: u32, _position: [f32; 3], _heading_degrees: f32) -> Result<u64, String> {
+    /// la position, le cap en degrés, et la préparation du jeu s'il y en a une) ; son numéro, à suivre par [`Host::task_state`].
+    fn vehicle_task(&self, _joaat: u32, _position: [f32; 3], _heading_degrees: f32, _preparation: Option<u32>) -> Result<u64, String> {
         Err("vehicle creation is unavailable here".to_owned())
     }
 
@@ -435,7 +435,7 @@ impl Host for FakeHost {
     }
 
     /// Un véhicule du catalogue se crée (en cours au premier relevé, fait ensuite) ; un modèle inconnu est refusé.
-    fn vehicle_task(&self, joaat: u32, _position: [f32; 3], _heading_degrees: f32) -> Result<u64, String> {
+    fn vehicle_task(&self, joaat: u32, _position: [f32; 3], _heading_degrees: f32, _preparation: Option<u32>) -> Result<u64, String> {
         self.catalog_task(crate::models::Kind::Vehicles, joaat)
     }
 

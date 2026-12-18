@@ -7,7 +7,7 @@ local function place_at(position, heading)
     local ped = PlayerPedId()
     local v = GetVehiclePedIsUsing(ped)
     local moved = (v ~= 0 and GetEntityType(v) == 2 and GetPedInVehicleSeat(v, -1) == ped) and v or ped
-    SetEntityCoords(moved, position, false, false, false, 0.0)
+    SetEntityCoordsNoOffset(moved, position, false, false, false, 0.0)
     if heading then SetEntityHeading(moved, heading) end
 end
 

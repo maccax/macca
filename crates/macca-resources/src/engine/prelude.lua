@@ -823,8 +823,9 @@ if not IS_SERVER then
             Wait(0)
         end
     end
-    function CreateVehicle(model, x, y, z, cap)
-        return creator('CreateVehicle', M.create_vehicle(model, x, y, z, cap or 0.0))
+    -- Le 8e argument : la préparation du jeu (son nom ou son empreinte), la voiture telle que le jeu la prépare.
+    function CreateVehicle(model, x, y, z, cap, _network, _mission, preparation)
+        return creator('CreateVehicle', M.create_vehicle(model, x, y, z, cap or 0.0, preparation))
     end
     function CreatePed(_type, model, x, y, z, cap)
         return creator('CreatePed', M.create_ped(model, x, y, z, cap or 0.0))

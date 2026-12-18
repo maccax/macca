@@ -27,4 +27,4 @@ Signed difference in milliseconds for readings from either network clock.
 
 Client only.
 
-See also: GetNetworkTimeNative, GetNetworkTimeAccurate
+See also: GetNetworkTime, GetNetworkTimeAccurate

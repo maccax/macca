@@ -106,7 +106,7 @@ function Spawn(m)
         for i = #spawned, 1, -1 do
             if spawned[i] == old then table.remove(spawned, i) end
         end
-        SetEntityCoords(v, p, false, false, false, 0.0)
+        SetEntityCoordsNoOffset(v, p, false, false, false, 0.0)
         SetEntityHeading(v, heading)
         SetVehicleOnGroundProperly(v)
     end

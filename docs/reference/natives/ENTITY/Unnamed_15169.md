@@ -31,6 +31,6 @@ No return value.
 
 Experimental client call.
 
-See also: SetEntityCoords, Unnamed_14413
+See also: SetEntityCoordsNoOffset, Unnamed_14413
 
 Nobody knows its real name yet: `Unnamed_15169` is a placeholder. An idea? Open an issue.

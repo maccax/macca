@@ -27,6 +27,6 @@ No return value.
 
 Experimental client call.
 
-See also: DoesScenarioGroupExist
+See also: DoesScenarioGroupExistHash
 
 Nobody knows its real name yet: `Unnamed_14540` is a placeholder. An idea? Open an issue.

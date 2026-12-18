@@ -2,7 +2,7 @@
 name: sync_maxVisibleVehicles
 kind: convar
 set_with: set (server only)
-default: 64
+default: 96
 read_by: server
 ---
 
@@ -17,5 +17,5 @@ a number
 ## Example
 
 ```cfg
-set sync_maxVisibleVehicles 64
+set sync_maxVisibleVehicles 96
 ```

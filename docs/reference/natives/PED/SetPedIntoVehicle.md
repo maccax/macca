@@ -2,13 +2,13 @@
 name: SetPedIntoVehicle
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # SetPedIntoVehicle
 
-Places a ped into a specified vehicle seat.
+Places a ped into a vehicle seat at once, without the getting-in animation.
 
 ```lua
 SetPedIntoVehicle(ped: Ped, vehicle: Vehicle, seatIndex: integer): void
@@ -26,6 +26,17 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Check that the seat is free first (GetPedInVehicleSeat): an occupied seat may be refused. The new seat of the player's character reaches the server and the other players whatever moved it; the server refuses a seat another player holds and gives the player their own seat back.
 
-See also: IsPedInVehicle, IsPedInAnyVehicle, GetSeatPedIsUsing, GetVehiclePedIsEntering, IsPedSittingInVehicle
+## Example
+
+```lua
+-- Moves the player to the front passenger seat of their vehicle, if it is free.
+local ped = PlayerPedId()
+local vehicle = GetVehiclePedIsUsing(ped)
+if vehicle ~= 0 and GetPedInVehicleSeat(vehicle, 0) == 0 then
+    SetPedIntoVehicle(ped, vehicle, 0)
+end
+```
+
+See also: GetPedInVehicleSeat, GetVehicleMaxNumberOfPassengers, GetVehiclePedIsUsing, IsPedSittingInAnyVehicle

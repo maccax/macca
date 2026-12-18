@@ -27,4 +27,4 @@ Weapon object handle, or 0 when no object is available.
 
 Client only.
 
-See also: GetSelectedPedWeapon, GetCurrentPedWeapon, GetPedWeaponGuidAtAttachPoint
+See also: GetPedCurrentHeldWeapon, GetCurrentPedWeapon, GetPedWeaponGuidAtAttachPoint

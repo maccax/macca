@@ -31,8 +31,8 @@ Client only. Use GetPedAmmoByType for reserve ammunition.
 
 ```lua
 local ped = PlayerPedId()
-local weapon = GetSelectedPedWeapon(ped)
+local weapon = GetPedCurrentHeldWeapon(ped)
 if weapon ~= 0 then print(GetMaxAmmoInClip(ped, weapon)) end
 ```
 
-See also: GetSelectedPedWeapon, GetPedAmmoByType
+See also: GetPedCurrentHeldWeapon, GetPedAmmoByType

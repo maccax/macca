@@ -30,7 +30,7 @@ Levels.player = function()
                 label = 'Soigner',
                 description = 'Votre santé revient au maximum.',
                 action = function()
-                    RestorePedHealth(PlayerPedId())
+                    ReviveInjuredPed(PlayerPedId())
                     return 'Santé au maximum.'
                 end,
             },

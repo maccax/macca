@@ -30,7 +30,7 @@ Client only.
 ## Example
 
 ```lua
-print(HasPedGotWeapon(PlayerPedId(), GetSelectedPedWeapon(PlayerPedId())))
+print(HasPedGotWeapon(PlayerPedId(), GetPedCurrentHeldWeapon(PlayerPedId())))
 ```
 
-See also: SetCurrentPedWeapon, GiveWeapon, GetSelectedPedWeapon, IsPedArmed
+See also: SetCurrentPedWeapon, GiveWeapon, GetPedCurrentHeldWeapon, IsPedArmed

@@ -2,7 +2,7 @@
 name: PlayFacialAnim
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,13 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in a resource's menus on 18/12/2026 without error; its own effect was not checked apart. The expression was not looked at on its own.
+
+## Example
+
+```lua
+-- face: a facial clip; dict: its dictionary, loaded first (RequestAnimDict).
+PlayFacialAnim(ped, face, dict)
+```
 
 See also: SetPedCanUseAutoConversationLookat, ClearFacialIdleAnimOverride

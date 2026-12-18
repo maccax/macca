@@ -31,7 +31,7 @@ Client only.
 ## Example
 
 ```lua
-SetCurrentPedWeapon(PlayerPedId(), GetSelectedPedWeapon(PlayerPedId()))
+SetCurrentPedWeapon(PlayerPedId(), GetPedCurrentHeldWeapon(PlayerPedId()))
 ```
 
-See also: GetSelectedPedWeapon, HasPedGotWeapon
+See also: GetPedCurrentHeldWeapon, HasPedGotWeapon

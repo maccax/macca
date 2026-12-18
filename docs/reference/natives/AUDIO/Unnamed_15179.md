@@ -11,17 +11,21 @@ confidence: probable
 Applies two values to a selected audio record. Indices below 100 select an indexed slot.
 
 ```lua
-Unnamed_15179(slotIndex: uint32, firstValue: integer, secondValue: integer): void
+Unnamed_15179(soundId: integer, parameterHash: Hash, value: integer): void
 ```
 
 ## Parameters
 
-- `slotIndex` (uint32): Selects the slot in the collection. Unsigned integer input. Its valid application range is unresolved.
-- `firstValue` (integer): Signed 32-bit input. Its valid application range is unresolved.
-- `secondValue` (integer): Signed 32-bit input. Its valid application range is unresolved.
+- `soundId` (integer): Sound id.
+- `parameterHash` (Hash): Parameter hash.
+- `value` (integer): Value.
 
 ## Returns
 
 No return value.
+
+## Notes
+
+Signature revised on 18/12/2026 from the reverse study; the description may predate it.
 
 Nobody knows its real name yet: `Unnamed_15179` is a placeholder. An idea? Open an issue.

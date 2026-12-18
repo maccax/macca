@@ -32,8 +32,8 @@ Client only.
 
 ```lua
 local ped = PlayerPedId()
-local ammo = GetPedAmmoTypeFromWeapon(ped, GetSelectedPedWeapon(ped))
+local ammo = GetPedAmmoTypeFromWeapon(ped, GetPedCurrentHeldWeapon(ped))
 if ammo ~= 0 then SetPedAmmoByType(ped, ammo, 30) end
 ```
 
-See also: GetSelectedPedWeapon, GetPedAmmoByType
+See also: GetPedCurrentHeldWeapon, GetPedAmmoByType

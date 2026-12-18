@@ -3,7 +3,7 @@ name: Unnamed_14035
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # Unnamed_14035
@@ -11,20 +11,20 @@ confidence: guess
 Constructs an extended player action request using three 16-byte values, switches and a selector.
 
 ```lua
-Unnamed_14035(arg1: integer, arg2: bytes[16], arg3: bytes[16], arg4: bytes[16], arg5: boolean, arg6: boolean, arg7: integer, arg8: boolean, arg9: boolean): integer
+Unnamed_14035(groupHash: Hash, position: vector3, entity: Entity, offset: vector3, option1: boolean, option2: boolean, setting: integer, option3: boolean, option4: boolean): integer
 ```
 
 ## Parameters
 
-- `arg1` (integer): The purpose of this input is unresolved.
-- `arg2` (bytes[16]): The purpose of this input is unresolved.
-- `arg3` (bytes[16]): The purpose of this input is unresolved.
-- `arg4` (bytes[16]): The purpose of this input is unresolved.
-- `arg5` (boolean): Switch tested against zero. The affected state is unresolved.
-- `arg6` (boolean): Switch tested against zero. The affected state is unresolved.
-- `arg7` (integer): The purpose of this input is unresolved.
-- `arg8` (boolean): Switch tested against zero. The affected state is unresolved.
-- `arg9` (boolean): Switch tested against zero. The affected state is unresolved.
+- `groupHash` (Hash): Group hash.
+- `position` (vector3): Position.
+- `entity` (Entity): Entity.
+- `offset` (vector3): Offset.
+- `option1` (boolean): Option1.
+- `option2` (boolean): Option2.
+- `setting` (integer): Setting.
+- `option3` (boolean): Option3.
+- `option4` (boolean): Option4.
 
 ## Returns
 
@@ -32,6 +32,6 @@ integer value.
 
 ## Notes
 
-Experimental client call.
+Experimental client call. Signature revised on 18/12/2026 from the reverse study; the description may predate it.
 
 Nobody knows its real name yet: `Unnamed_14035` is a placeholder. An idea? Open an issue.

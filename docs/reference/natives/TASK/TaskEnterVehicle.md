@@ -2,7 +2,7 @@
 name: TaskEnterVehicle
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -21,7 +21,7 @@ TaskEnterVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: integer, seatIndex: inte
 - `timeoutMs` (integer): Time allowed to complete the action, in milliseconds. Observed values include -1, 20000.
 - `seatIndex` (integer): Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model.
 - `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait. Observed values include 1.5.
-- `enterFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
+- `enterFlags` (uint32): Option bits. 1 resumes an interrupted entry. 4 pulls the occupant out whatever their relationship to the ped (seen on the test bench: without it, the ped waits at the door). 0x4000 pulls no one out (read in the game code, not yet tried). The other bits are unconfirmed.
 
 ## Returns
 
@@ -29,6 +29,18 @@ No return value.
 
 ## Notes
 
-Client only. The driver's seat is -1. Seat 0 is the first passenger seat. A timeout of 20000 allows twenty seconds. Flags 1 and 17 are used for entry. An issued order does not guarantee that the ped reaches the seat.
+Client only. Seen in game on 18/12/2026: the player walks to the door and sits at the seat asked (0, the first passenger), beside another player at the wheel. Flags 1 | 4 pull out an occupant (seen on the test bench); 0x4000 pulls no one out.
+
+## Example
+
+```lua
+-- Into the nearest car, first passenger seat.
+local me = PlayerPedId()
+local p = GetEntityCoords(me)
+local car = GetClosestVehicle(p, 8.0, 0, 70)
+if car ~= 0 then
+    TaskEnterVehicle(me, car, 10000, 0, 1.0, 1)
+end
+```
 
 See also: GetPedInVehicleSeat, GetScriptTaskStatus

@@ -3,7 +3,7 @@ name: Unnamed_13612
 kind: native
 category: AITRANSPORT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13612
@@ -11,13 +11,13 @@ confidence: probable
 Updates the selected slot with a code. Only indices below 16 reach the update.
 
 ```lua
-Unnamed_13612(slot: uint32, code: integer): void
+Unnamed_13612(sceneIndex: uint32, sceneHash: Hash): void
 ```
 
 ## Parameters
 
-- `slot` (uint32): Unsigned integer in position 1. Its exact role is unresolved.
-- `code` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `sceneIndex` (uint32): Scene index.
+- `sceneHash` (Hash): Scene hash.
 
 ## Returns
 
@@ -25,6 +25,6 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Experimental client call. Signature revised on 18/12/2026 from the reverse study; the description may predate it.
 
 Nobody knows its real name yet: `Unnamed_13612` is a placeholder. An idea? Open an issue.

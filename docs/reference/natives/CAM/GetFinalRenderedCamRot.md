@@ -2,7 +2,7 @@
 name: GetFinalRenderedCamRot
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ Euler angles of the rendered view in degrees, in the requested order.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 18/12/2026: camera rotations read in game with the order 2 are right.
+
+## Example
+
+```lua
+local rotation = GetFinalRenderedCamRot(2)
+```
 
 See also: GetFinalRenderedCamCoord, IsCinematicCamRendering, IsFirstPersonAimCamActive, IsAimCamActive

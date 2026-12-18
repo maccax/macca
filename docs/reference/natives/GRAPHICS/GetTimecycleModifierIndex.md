@@ -28,4 +28,4 @@ Client only.
 print(GetTimecycleModifierIndex())
 ```
 
-See also: GetPrevWeatherTypeHashName, SetWeatherTypeNow
+See also: GetPrevWeatherTypeHashName, SetWeatherType

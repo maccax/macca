@@ -2,7 +2,7 @@
 name: SetPedCanPlayAmbientBaseAnims
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,13 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 18/12/2026: the game's idle poses show on Jason and Lucia.
+
+## Example
+
+```lua
+SetPedCanPlayAmbientAnims(ped, true)
+SetPedCanPlayAmbientBaseAnims(ped, true)
+```
 
 See also: DoesEntityExist, IsEntityAPed

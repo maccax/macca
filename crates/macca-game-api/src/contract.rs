@@ -94,6 +94,7 @@ macro_rules! contract {
             fn outfit_piece(ped: Ref, kit: u32, variant: u32) -> u64;
             fn status(id: u64) -> Option<Result<Option<Ref>, &'static str>>;
             fn vehicle(model: u64, position: [f32; 3], heading: f32) -> u64;
+            fn vehicle_prepared(preparation: u32, position: [f32; 3], heading: f32) -> u64;
             fn vehicle_like(model: u64, position: [f32; 3], heading: f32, birth: Option<VehicleLook>) -> u64;
             fn weapon(ped: Ref, weapon: u32) -> u64;
             fn weapon_like(ped: Ref, build: WeaponBuild) -> u64;

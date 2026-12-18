@@ -2,7 +2,7 @@
 name: TaskLeaveAnyVehicle
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,4 +26,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 18/12/2026: 0, 0 makes the ped open the door and get out normally.
+
+## Example
+
+```lua
+TaskLeaveAnyVehicle(PlayerPedId(), 0, 0)
+```

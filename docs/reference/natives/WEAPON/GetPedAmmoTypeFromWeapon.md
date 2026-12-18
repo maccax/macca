@@ -31,7 +31,7 @@ Client only.
 
 ```lua
 local ped = PlayerPedId()
-local weapon = GetSelectedPedWeapon(ped)
+local weapon = GetPedCurrentHeldWeapon(ped)
 if weapon ~= 0 then print(GetPedAmmoTypeFromWeapon(ped, weapon)) end
 ```
 

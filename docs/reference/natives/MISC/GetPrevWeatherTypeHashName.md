@@ -28,4 +28,4 @@ Client only.
 print(GetPrevWeatherTypeHashName())
 ```
 
-See also: SetWeatherTypeNow
+See also: SetWeatherType

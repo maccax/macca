@@ -2,7 +2,7 @@
 name: IsControlJustReleased
 kind: native
 category: PAD
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,19 @@ True on the transition from pressed to released.
 
 ## Notes
 
-Client only.
+Client only. Group 2 (menu commands) answers the keyboard and the pad alike: Macca turns the keyboard into a pad, so the game always sees a pad. Same reading as IsControlPressed, seen in game on 18/12/2026 with INPUT_FRONTEND_NAV_UP, NAV_DOWN, NAV_LEFT, NAV_RIGHT and ACCEPT. Pass the action as joaat('INPUT_...').
+
+## Example
+
+```lua
+CreateThread(function()
+    while true do
+        if IsControlJustReleased(2, joaat('INPUT_FRONTEND_CANCEL')) then
+            print('back')
+        end
+        Wait(0)
+    end
+end)
+```
 
 See also: GetControlValue, IsControlReleased, EnableControlAction

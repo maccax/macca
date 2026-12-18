@@ -2,7 +2,7 @@
 name: SetEntityInvincible
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in a resource's menus on 18/12/2026 without error; its own effect was not checked apart. Used on a seller.
+
+## Example
+
+```lua
+SetEntityInvincible(ped, true)
+```
 
 See also: FreezeEntityPosition, SetEntityCollision, SetEntityLoadCollisionFlag
