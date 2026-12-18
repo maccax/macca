@@ -8,7 +8,7 @@ members = [
 [package]
 name = "macca-server"
 # La version du programme serveur : à part de celle du jeu, montée par sa propre distribution.
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.89"
 license-file = "../LICENSE.md"
