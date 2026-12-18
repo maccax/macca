@@ -1,11 +1,11 @@
 {
-  "version": 4,
+  "version": 5,
   "url": "https://github.com/maccax/macca-releases/releases/download",
   "files": [
     {
       "path": "bin/macca-game.dll",
-      "size": 2267136,
-      "sha256": "4744480cbbff099ab9044444d86789f52cec742259a34550b4a1fb9d66462850"
+      "size": 2310656,
+      "sha256": "95506deb84a71f6cfe40d2f06f5d6e67c126b4a7915ae892caf1dc0da80f8b7c"
     },
     {
       "path": "data/peds.tsv",
