@@ -622,6 +622,7 @@ mod program {
             assert_eq!(resolve("localhost:30130").unwrap(), "127.0.0.1:30130".parse().unwrap());
         }
 
+
         #[test]
         fn read_arguments() {
             let raw = ["--server", "h:1", "--key", "k", "--cache", "r", "--link", "n"].map(String::from);

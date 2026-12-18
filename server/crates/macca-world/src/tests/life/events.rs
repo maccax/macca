@@ -19,6 +19,11 @@ fn leave(player: u32) -> Command {
     sit(player, NetId::NONE, -3)
 }
 
+/// L'intention de prendre le volant d'un autre joueur, sans laquelle sa place est ignorée (`READS_RIDE`).
+fn board_take(player: u32, vehicle: NetId) -> Command {
+    Command::Board { player, vehicle, seat: -1, take: true }
+}
+
 fn line(player: u32) -> Command {
     Command::Speech { player, voice: 1, line: 11, take: 3 }
 }
@@ -42,6 +47,7 @@ fn vehicle_at(s: &mut Scene, car: NetId, x: f32, speed: i16) {
 fn a_dead_or_respawned_claimant_never_inherits_a_vacated_seat() {
     for returned in [false, true] {
         let (mut s, car) = street(2);
+        s.command(board_take(1, car));
         s.command(sit(1, car, -1));
         update(&mut s, Gait::Dead);
         s.tick();
@@ -66,6 +72,7 @@ fn the_claim_deadline_applies_even_when_the_car_changes_mission_and_the_seat_is_
     for (switch, repeat) in [(false, false), (false, true), (true, false), (true, true)] {
         for offset in [-1i64, 0, 1] {
             let (mut s, car) = street(2);
+            s.command(board_take(1, car));
             s.command(sit(1, car, -1));
             s.tick += (9 * u64::from(HZ) - 1).saturating_add_signed(offset);
             if switch {
@@ -90,6 +97,7 @@ fn the_claim_deadline_applies_even_when_the_car_changes_mission_and_the_seat_is_
 fn moving_away_cancels_a_claim_even_if_the_driver_gets_out_on_the_same_tick() {
     for rider_left in [false, true] {
         let (mut s, car) = street(2);
+        s.command(board_take(1, car));
         s.command(sit(1, car, -1));
         if rider_left {
             let tick = s.tick;
@@ -267,7 +275,7 @@ fn a_delayed_vehicle_link_cannot_reseat_a_player_who_has_already_returned_elsewh
         actor(&mut s, tick, [90.0, 0.0, 0.0], Gait::Walk);
         s.tick();
         s.take();
-        s.command(Command::Board { player: 1, vehicle: car, seat: 0 });
+        s.command(Command::Board { player: 1, vehicle: car, seat: 0, take: false });
         s.command(old.clone());
         s.tick();
         assert!(!s.take().iter().any(|(_, m)| matches!(m,
@@ -332,7 +340,7 @@ fn the_driver_can_return_in_place_but_only_a_fresh_vehicle_pose_counts() {
 fn pending_boarding_and_voice_do_not_cross_a_death_and_new_actions_still_work() {
     let (mut s, car) = street(2);
     let action = |s: &mut Scene| {
-        s.command(Command::Board { player: 1, vehicle: car, seat: 0 });
+        s.command(Command::Board { player: 1, vehicle: car, seat: 0, take: false });
         s.command(line(1));
     };
     let count = |s: &mut Scene| s.take().iter().filter(|(p, m)| *p == 3

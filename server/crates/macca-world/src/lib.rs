@@ -3,6 +3,7 @@
 //! la branche sur les deux.
 
 pub mod worker;
+mod areas;
 mod grid;
 mod alert_log;
 mod world;
@@ -14,4 +15,5 @@ mod tests;
 
 pub use worker::{State, UNKNOWN_MODEL, Handle, ClockSource};
 pub use world::{Command, Counters, DriverSample, PlayerSample, Loose, Record, TickTime, World, Snapshot, PoseError, Summary};
-pub use settings::{Settings, SpeedCheck, MAX_VISIBLE, joaat};
+pub use areas::AreaSettings;
+pub use settings::{Settings, SpeedCheck, PopulationMode, MAX_VISIBLE, joaat};

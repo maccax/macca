@@ -145,11 +145,19 @@ macro_rules! contract {
             fn jump_to(e: Ref, target: [f32; 3]);
             fn jump(e: Ref);
             fn climb(e: Ref);
+            fn on_ladder(e: Ref) -> bool;
+            fn parachute_state(e: Ref) -> Option<u8>;
+            fn climb_ladder(e: Ref, at: [f32; 3]);
+            fn sky_dive(e: Ref);
+            fn open_parachute(e: Ref);
             fn set_move_rate(e: Ref, rate: f32);
             fn turn_to(e: Ref, h: f32);
             fn clear_tasks(e: Ref);
             fn stop(e: Ref, h: f32);
             fn enter_vehicle(e: Ref, v: Ref, seat: i8, ms: i32);
+            fn enter_vehicle_with(e: Ref, v: Ref, seat: i8, ms: i32, flags: u32);
+            fn open_door(v: Ref, door: u32);
+            fn shut_door(v: Ref, door: u32);
             fn door_angle(v: Ref, door: u32) -> Option<f32>;
             fn at_the_door_of(e: Ref) -> Option<Ref>;
             fn entering(e: Ref) -> Option<(Ref, i8)>;
@@ -306,6 +314,8 @@ macro_rules! contract {
         }
         mod clothes {
             fn worn(e: u64) -> Option<Vec<(u32, u32)>>;
+            fn body_parts(e: u64) -> Option<Vec<(u32, u32)>>;
+            fn allow(items: &[[u32; 2]]) -> usize;
         }
         mod held {
             fn read(me: Ref) -> Option<Vec<(HeldItem, WeaponBuild)>>;
@@ -326,9 +336,11 @@ macro_rules! contract {
             fn bird(e: Ref) -> bool;
             fn free(e: Ref, walking: bool);
             fn height(e: Ref) -> Option<f32>;
+            fn hide(e: Ref, hidden: bool);
+            fn human(e: Ref) -> bool;
+            fn mission(e: Ref) -> bool;
             fn origin(e: Ref) -> Option<u32>;
             fn post(e: Ref) -> Option<(Ref, [f32; 3], f32)>;
-            fn share(mine: f32);
             fn take_nearest_post(e: Ref, at: [f32; 3], radius: f32);
             fn take_post(e: Ref, point: Ref);
         }
@@ -393,6 +405,21 @@ macro_rules! contract {
             fn changed() -> u32;
             fn install();
             fn keep_wheel(v: Ref, seat: Option<i8>);
+        }
+        mod ride {
+            fn occupant(v: Ref, seat: i8) -> Option<Ref>;
+            fn jacking(e: Ref) -> bool;
+            fn being_jacked(e: Ref) -> bool;
+            fn jack_target(e: Ref) -> Option<Ref>;
+            fn stop_now(e: Ref);
+            fn model_seats(v: Ref) -> Option<i32>;
+            fn set_exclusive_driver(v: Ref, d: Ref);
+            fn clear_exclusive_drivers(v: Ref);
+            fn mission_entity(e: Ref) -> Option<bool>;
+            fn set_flag(e: Ref, flag: u32, on: bool);
+            fn flag(e: Ref, flag: u32) -> Option<bool>;
+            fn control_held(control: u32) -> bool;
+            fn leave_with(e: Ref, flags: u32);
         }
 
         // Ce qui se tient d'un passage à l'autre : `*_take` rend un numéro, à rendre par `*_free`.
@@ -466,6 +493,8 @@ macro_rules! contract {
             fn body_set(body: u64, e: Ref, aboard: Option<u64>, shown_ms: u64);
             fn body_shown(body: u64) -> bool;
             fn body_standing(body: u64) -> Option<([f32; 3], f32)>;
+            fn body_sitting(body: u64) -> bool;
+            fn body_pause(body: u64, paused: bool);
             fn body_free(body: u64);
         }
     } };

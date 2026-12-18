@@ -153,6 +153,10 @@
     "macca.console.resmon_closed": "resmon: panel closed",
     "macca.console.resmon_title": "Live resources: 'resmon 0' closes this panel",
     "macca.console.resmon_more": "and {0} more resource(s)",
-    "macca.console.not_connected": "disconnect: the game is not connected to a server."
+    "macca.console.not_connected": "disconnect: the game is not connected to a server.",
+    "macca.seats.full": "This vehicle is full: no seat left for you.",
+    "macca.seats.taken": "Another player holds this seat.",
+    "macca.seats.take_refused": "This server does not let you take another player's seat.",
+    "macca.seats.back": "Another player holds that seat: you are back in yours."
   }
 }

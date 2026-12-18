@@ -2,6 +2,7 @@
 //! charge), ouvert dès le lancement ; celui du serveur à sa place dès l'arrivée de ses ressources, si l'une en déclare
 //! un (`loadscreen`). Par-dessus le jeu et ses pages, sans prendre les entrées. Le pont ne le ferme jamais de lui-même :
 //! une ressource le ferme (`ShutdownLoadingScreen`, sauf `loadscreen_manual_shutdown 'yes'` ; `ShutdownLoadingScreenNui`),
+//! ou le pont quand le jeu a fini son arrivée (la caméra près du joueur, au plus AUTO_CLOSE_MS après la couche prête),
 //! et le son du jeu, s'il est coupé au départ, revient alors. La page reçoit :
 //! `{"type":"loadingLog","code":…}` (connecting, downloading, resources, game, home, session, player, world, scripts,
 //! spawn)
@@ -77,6 +78,14 @@ static WATCHING: AtomicBool = AtomicBool::new(false);
 static REVEALED: AtomicBool = AtomicBool::new(false);
 /// L'écran d'accueil du jeu est sauté (`MACCA_START_SKIP_HOME`) : pas d'étape « home ».
 static HOME_SKIPPED: AtomicBool = AtomicBool::new(false);
+/// La fermeture par le pont : posée une fois, la couche prête ; depuis quand la caméra est près du joueur.
+static AUTO_CLOSE: std::sync::Once = std::sync::Once::new();
+static AUTO_SINCE: Mutex<Option<(std::time::Instant, Option<std::time::Instant>)>> = Mutex::new(None);
+/// La caméra à moins de tant du joueur, depuis tant : l'arrivée du jeu est finie (sa caméra flottante, ou une ressource qui
+/// le déplace). Au plus tant après la couche prête : personne ne reste au chargement.
+const AUTO_NEAR_M: f32 = 30.0;
+const AUTO_STEADY_MS: u128 = 1000;
+const AUTO_CLOSE_MS: u128 = 30_000;
 
 fn lock() -> MutexGuard<'static, Option<Shown>> {
     SHOWN.lock().unwrap_or_else(|e| e.into_inner())
@@ -246,7 +255,14 @@ fn watch() {
         }
         if step != s.step {
             match step {
-                "spawn" => lines.extend(["world", "scripts", "spawn"]),
+                "spawn" => {
+                    lines.extend(["world", "scripts", "spawn"]);
+                    // Plus de ressource d'apparition par défaut : le pont ferme l'écran quand le jeu a fini.
+                    AUTO_CLOSE.call_once(|| {
+                        *AUTO_SINCE.lock().unwrap_or_else(|e| e.into_inner()) = Some((std::time::Instant::now(), None));
+                        crate::script::every_turn(auto_close);
+                    });
+                }
                 "home" => lines.push("home"),
                 _ => {}
             }
@@ -257,6 +273,41 @@ fn watch() {
     for code in lines {
         log_line(code, "");
     }
+}
+
+/// Sur le fil de script, la couche prête : l'écran se ferme quand la caméra du jeu a rejoint le joueur, sauf s'il attend sa
+/// ressource (`loadscreen_manual_shutdown 'yes'`) ou qu'une ressource l'a déjà fermé.
+fn auto_close() {
+    if REVEALED.load(Ordering::Acquire) {
+        return;
+    }
+    let Some((ready_at, near_since)) = *AUTO_SINCE.lock().unwrap_or_else(|e| e.into_inner()) else { return };
+    if lock().as_ref().is_none_or(|s| s.manual) {
+        return;
+    }
+    let near = crate::game::player_ped()
+        .and_then(crate::game::coords)
+        .zip(crate::game::gameplay_camera().map(|(at, _)| at))
+        .is_some_and(|(p, c)| (p[0] - c[0]).powi(2) + (p[1] - c[1]).powi(2) + (p[2] - c[2]).powi(2) < AUTO_NEAR_M * AUTO_NEAR_M);
+    let now = std::time::Instant::now();
+    let near_since = if near { Some(near_since.unwrap_or(now)) } else { None };
+    *AUTO_SINCE.lock().unwrap_or_else(|e| e.into_inner()) = Some((ready_at, near_since));
+    let steady = near_since.is_some_and(|t| now.duration_since(t).as_millis() >= AUTO_STEADY_MS);
+    let late = now.duration_since(ready_at).as_millis() >= AUTO_CLOSE_MS;
+    if steady || late {
+        say(if steady { "fermé par le pont : le joueur est arrivé" } else { "fermé par le pont : 30 s après la couche prête" });
+        close_by_bridge();
+    }
+}
+
+/// Comme `ShutdownLoadingScreen` d'une ressource.
+fn close_by_bridge() {
+    let mut shown = lock();
+    let Some(s) = shown.as_ref() else { return };
+    super::pages::close_loadscreen(&s.resource);
+    *shown = None;
+    drop(shown);
+    reveal();
 }
 
 fn tell(resource: &str, step: &str) {

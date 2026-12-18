@@ -323,7 +323,6 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     };
     sync_settings.mirror = robot_settings.as_ref().map_or(&[], crate::robot::RobotSettings::mirrors);
     sync_settings.mirror_population = robot_settings.as_ref().is_some_and(|r| r.population);
-    sync_settings.robot_first = robot_settings.as_ref().is_some_and(|r| r.first);
 
     let output = Output::new(|level, text| {
         let text = without_colors(text);

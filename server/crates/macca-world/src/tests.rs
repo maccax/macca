@@ -5,6 +5,7 @@ mod instances;
 mod life;
 mod load;
 mod parking;
+mod passengers;
 mod population;
 
 use std::collections::{BTreeMap, HashMap};
@@ -15,7 +16,7 @@ use std::time::{Duration, Instant};
 use macca_sync::{
     BODY_BONES, BODY_SIZE, Body, VERSION_BODY, read_bodies, write_bodies, Clip, Gait, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pose, PedPose,
     VehiclePose, MemoryLane, FastLane, angle_from_radians, heading_from_radians, write_batch, read_batch,
-    read_any_batch, Entry, BATCH_HEADER_SIZE, COMPACT_PED_SIZE, PED_SIZE, READS, loose,
+    read_any_batch, Entry, BATCH_HEADER_SIZE, COMPACT_PED_SIZE, PED_SIZE, READS, READS_AREAS, loose,
 };
 
 use crate::ids::Allocator;
@@ -498,8 +499,8 @@ fn a_seat_taken_from_a_player_waits_for_him() {
     let take = |car: NetId| Command::Drive { player: 2, vehicle: car, model: 0, seat: -1, pose: None };
     // Sorti chez lui, une seconde après : l'autre reçoit la voiture.
     let (mut s, b, car) = scene(true);
-    s.command(Command::Board { player: 2, vehicle: car, seat: -1 });
-    assert!(s.take().contains(&(1, EntityMessage::Board { ped: b, vehicle: car, seat: -1 })), "l'occupant voit l'autre venir");
+    s.command(Command::Board { player: 2, vehicle: car, seat: -1, take: false });
+    assert!(s.take().contains(&(1, EntityMessage::Board { ped: b, vehicle: car, seat: -1, take: false })), "l'occupant voit l'autre venir");
     s.command(take(car));
     s.tick_n(HZ as usize);
     let got = s.take();
@@ -523,7 +524,7 @@ fn a_seat_taken_from_a_player_waits_for_him() {
     s.command(take(car));
     assert_eq!(s.take(), [refused(b, car)]);
     let (mut s, b, car) = scene(false);
-    s.command(Command::Board { player: 2, vehicle: car, seat: -1 });
+    s.command(Command::Board { player: 2, vehicle: car, seat: -1, take: false });
     s.command(take(car));
     assert_eq!(s.take(), [refused(b, car)]);
 
@@ -1042,6 +1043,90 @@ fn a_player_precedes_a_closer_passerby_with_only_one_body_of_credit() {
     assert_eq!(sent(&s), [npc]);
 }
 
+/// Le corps d'un joueur et sa pose, à cette distance du témoin ; vrai si le témoin reçoit ce corps.
+fn body_at(s: &mut Scene, actor: NetId, x: f32) -> bool {
+    s.place_at(1, [x, 0.0, 0.0]);
+    let body = Body { time_ms: (s.h().us / 1000) as u32, frame: macca_sync::Frame::Ped, root: [0; 3], turns: [0; BODY_BONES], grip: None };
+    let mut batch = Vec::new();
+    write_bodies(0, [(actor, &body)].into_iter(), BATCH_MAX, &mut batch);
+    s.lane.deliver(1, batch);
+    s.tick();
+    s.lane.take_sent(2).iter().filter(|b| b[0] == VERSION_BODY).any(|b| read_bodies(b).unwrap().1.iter().any(|(id, _)| *id == actor))
+}
+
+/// Entré à `sync_bodyMeters`, le corps n'en sort qu'au-delà de 1,15 fois : près de la limite, il ne s'allume et ne s'éteint plus à chaque pas.
+#[test]
+fn a_body_enters_at_its_range_and_leaves_only_beyond_the_margin() {
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.reads.insert(2, READS);
+    s.place_at(2, [0.0; 3]);
+    s.place_at(1, [32.0, 0.0, 0.0]);
+    s.tick_n(HZ as usize);
+    s.lane.take_sent(2);
+    assert!(!body_at(&mut s, a, 32.0), "pas encore entré");
+    assert!(body_at(&mut s, a, 29.5), "entré sous 30 m");
+    for x in [31.0, 33.0, 34.0, 32.0, 30.5] {
+        assert!(body_at(&mut s, a, x), "gardé à {x} m");
+    }
+    assert!(!body_at(&mut s, a, 35.0), "sorti au-delà de 34,5 m");
+    assert!(!body_at(&mut s, a, 32.0), "pas revenu avant 30 m");
+    assert!(body_at(&mut s, a, 30.0), "revenu à 30 m");
+    // Une portée nulle : jamais.
+    let mut s = Scene::new(Settings { body_m: 0.0, ..Settings::default() });
+    let a = s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.reads.insert(2, READS);
+    s.place_at(2, [0.0; 3]);
+    s.tick_n(HZ as usize);
+    assert!(!body_at(&mut s, a, 1.0));
+}
+
+/// Une foule proche qui remplit la voie ne prive plus le corps d'un joueur : il passe avant les poses des passants, qui gardent le reste.
+#[test]
+fn a_players_body_goes_before_the_crowd_when_the_lane_is_short() {
+    const CROWD: u32 = 60;
+    let mut s = Scene::new(Settings::default());
+    let a = s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.reads.insert(1, READS);
+    s.reads.insert(2, READS);
+    s.place_at(1, [5.0, 0.0, 0.0]);
+    s.place_at(2, [0.0; 3]);
+    s.tick();
+    let mut crowd = Vec::new();
+    for i in 0..CROWD {
+        let npc = s.ids.allocate().unwrap();
+        let at = [i as f32 * 0.5, 3.0, 0.0];
+        s.command(Command::Spawn { player: 1, token: i, netid: npc, kind: KIND_PED, model: 3, pose: ped_pose(npc, 1, 0, s.tick, at) });
+        crowd.push((npc, at));
+    }
+    s.tick_n(HZ as usize);
+    s.lane.take_sent(2);
+    // Une voie de 1 000 octets par battement : la foule seule en voudrait davantage.
+    s.credit = 1000;
+    let (mut bodies, before) = (0, s.m.counters.poses_sent);
+    for step in 1..=HZ {
+        let poses: Vec<Pose> = crowd.iter().map(|&(npc, [x, y, z])| {
+            let epoch = s.m.record(npc).unwrap().epoch;
+            ped_pose(npc, epoch, step, s.tick, [x + step as f32 * 0.02, y, z])
+        }).collect();
+        for chunk in poses.chunks(20) {
+            let mut batch = write_batch(0, chunk).unwrap();
+            batch[2] = READS;
+            s.lane.deliver(1, batch);
+        }
+        let x = 5.0 + step as f32 * 0.02;
+        if body_at(&mut s, a, x) {
+            bodies += 1;
+        }
+    }
+    let poses = s.m.counters.poses_sent - before;
+    assert!(bodies >= HZ / 2, "{bodies} corps du joueur en une seconde");
+    assert!(poses >= u64::from(HZ) * 20, "{poses} poses en une seconde : la foule passe encore");
+}
+
 #[test]
 fn bodies_and_clips_cross_wrap_without_replaying_old_captures() {
     use macca_sync::{ClipPair, clip_flags};
@@ -1153,7 +1238,8 @@ fn a_hit_on_a_passerby_goes_to_its_owner() {
 /// celui qui le simule.
 #[test]
 fn a_vehicle_look_comes_with_its_create() {
-    let mut s = Scene::new(Settings::default());
+    // Sans attente entre deux changements de zone : le joueur 2, venu de loin, rejoint tout de suite la zone du joueur 1.
+    let mut s = Scene::new(Settings { areas: crate::AreaSettings { dwell_us: 0, ..Default::default() }, ..Settings::default() });
     s.arrival(1, 0);
     s.arrival(2, 0);
     s.place_at(1, [0.0, 0.0, 0.0]);
@@ -1192,6 +1278,35 @@ fn a_vehicle_look_comes_with_its_create() {
     assert!(s.take().is_empty(), "jamais conduit");
     s.command(Command::VehicleWear { player: 1, vehicle: car, wear: closed });
     assert_eq!(s.take(), [(2, EntityMessage::VehicleWear { vehicle: car, wear: closed })]);
+}
+
+/// Les portières qu'un joueur ouvre pour monter dans la voiture d'un autre (banc du 18/12 : fermées chez celui-ci) : à celui qui la
+/// simule seulement, et de près ; l'état gardé reste le sien.
+#[test]
+fn a_door_opened_by_another_goes_to_who_simulates() {
+    let mut s = Scene::new(Settings::default());
+    s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.place_at(1, [0.0, 0.0, 0.0]);
+    s.place_at(2, [3.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    let car = s.ids.allocate().unwrap();
+    s.command(Command::Spawn { player: 1, token: 6, netid: car, kind: KIND_VEHICLE, model: 9, pose: vehicle([4.0, 0.0, 0.0]) });
+    s.tick_n(HZ as usize);
+    s.take();
+    let open = macca_sync::VehicleWear { doors: [150, 0, 0, 0, 0, 0], ..Default::default() };
+    s.command(Command::VehicleWear { player: 2, vehicle: car, wear: open });
+    assert_eq!(s.take(), [(1, EntityMessage::VehicleWear { vehicle: car, wear: open })], "à celui qui la simule, seulement");
+    // Son état reste celui que dit son simulateur : redit tel quel, il part encore à l'autre.
+    let closed = macca_sync::VehicleWear::default();
+    s.command(Command::VehicleWear { player: 1, vehicle: car, wear: closed });
+    assert_eq!(s.take(), [(2, EntityMessage::VehicleWear { vehicle: car, wear: closed })]);
+    s.place_at(2, [40.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    s.command(Command::VehicleWear { player: 2, vehicle: car, wear: open });
+    assert!(s.take().is_empty(), "loin d'elle : rien");
 }
 
 /// Un pneu crevé par un autre : à celui qui simule la voiture de le crever ; garée, le serveur le redit à tous.
@@ -1778,9 +1893,15 @@ fn a_borrowed_vehicle_survives_its_creator_until_the_last_exit() {
 #[test]
 fn a_passenger_keeps_a_despawned_population_vehicle_until_exit() {
     let (us, time) = clock();
-    let p = Handle::launch(Settings::default(), Arc::new(MemoryLane::default()), time).unwrap();
-    p.arrival(1, 0).unwrap();
-    p.arrival(2, 0).unwrap();
+    let lane = Arc::new(MemoryLane::default());
+    let p = Handle::launch(Settings::default(), lane.clone(), time.clone()).unwrap();
+    for player in [1, 2] {
+        lane.connect(player, 10_000);
+        p.arrival(player, 0).unwrap();
+        // Placés par leur première pose : le joueur 1 fournit la population de la zone.
+        lane.deliver(player, write_batch(0, &[ped_pose(p.ped(player).unwrap(), 1, 1, time().tick, [0.0; 3])]).unwrap());
+    }
+    assert!(wait_for(&us, || p.snapshot().counters.poses_accepted >= 2));
     let spawn = |token| {
         let mut car = None;
         p.spawn(1, token, KIND_VEHICLE, 9, vehicle([1.0, 0.0, 0.0]));

@@ -18,7 +18,7 @@ use crate::ids::Allocator;
 /// Les véhicules créés au nom d'un joueur, au plus (un jeu qui en demanderait sans fin) : le plus ancien part.
 const MAX_OWN_VEHICLES: usize = 4;
 /// Les entités de sa population qu'un joueur partage, au plus (les cases locales de la liaison) : au-delà, refusées.
-const MAX_SPAWNED: usize = 96;
+const MAX_SPAWNED: usize = macca_sync::POPULATION_SLOTS;
 use crate::settings::Settings;
 
 /// L'heure commune de la couche des scripts (`Server::shared_clock`).
@@ -433,10 +433,10 @@ impl Handle {
         }
     }
 
-    /// Il commence à monter dans un véhicule (`EntityMessage::Board`), redit aux autres.
-    pub fn board(&self, player: u32, vehicle: NetId, seat: i8) {
+    /// Il commence à monter dans un véhicule (`EntityMessage::Board`), redit aux autres ; `take` : il veut la place d'un joueur.
+    pub fn board(&self, player: u32, vehicle: NetId, seat: i8, take: bool) {
         if self.local.borrow().peds.contains_key(&player) {
-            self.command(Command::Board { player, vehicle, seat });
+            self.command(Command::Board { player, vehicle, seat, take });
         }
     }
 
@@ -505,8 +505,8 @@ impl Handle {
         self.command(Command::Spawn { player, token, netid, kind, model, pose });
     }
 
-    /// Il ne partage plus cette entité de sa population (`EntityMessage::Despawn`) : elle part chez les autres. Un véhicule à lui
-    /// (une ressource l'a supprimé de son jeu, 15/12/2026) est retiré pour tous.
+    /// Il ne partage plus cette entité de sa population (`EntityMessage::Despawn`) : elle part pour tous. Un véhicule à lui
+    /// (une ressource l'a supprimé de son jeu, 15/12/2026) aussi.
     pub fn despawn(&self, player: u32, netid: NetId) {
         // Une entité tout juste reçue d'un joueur parti peut être rendue aussitôt.
         self.collect_retired();
@@ -521,7 +521,7 @@ impl Handle {
             let Some(i) = list.iter().position(|&n| n == netid) else { return };
             list.swap_remove(i);
         }
-        self.command(Command::Bequeath { player, netid });
+        self.command(Command::Despawn { player, netid });
     }
 
     /// La place ou la tenue d'un personnage de sa population (`Seat`, `Look` avec son NetId) : redite aux autres.

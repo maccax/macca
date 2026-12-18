@@ -161,9 +161,10 @@ impl Look {
             return;
         }
         self.pieces_check_ms = now_ms + PIECES_CHECK_MS;
-        let Some(now) = body::ped_of(e).and_then(clothes::worn) else { return };
+        let Some(object) = body::ped_of(e) else { return };
+        let Some(now) = clothes::worn(object) else { return };
         let (remove, put) = clothes::plan(&now, &self.pieces);
-        let put: Vec<(u32, u32)> = put.into_iter().filter(|p| !self.refused.contains(p)).collect();
+        let put = to_put(put, &self.refused, || clothes::body_parts(object));
         if remove.is_empty() && put.is_empty() {
             return;
         }
@@ -178,6 +179,8 @@ impl Look {
         for kit in remove {
             game::remove_outfit_kit(e, kit);
         }
+        // Une pièce faite pour un autre corps que les personnages de l'histoire, sinon écartée par le jeu.
+        clothes::allow(&put.iter().map(|&(kit, variant)| [kit, variant]).collect::<Vec<_>>());
         // Mises dans l'ordre voulu : la file se vide par la fin.
         self.queue = put.into_iter().rev().collect();
     }
@@ -401,6 +404,23 @@ impl Look {
     }
 }
 
+/// Les pièces à mettre : ni celles que le jeu a refusées, ni ses parties du corps (cheveux, visage) qu'elle a déjà. `worn()` ne les lit
+/// pas : elles ne sont jamais retirées ; lues seulement s'il reste quelque chose à mettre.
+fn to_put(put: Vec<(u32, u32)>, refused: &[(u32, u32)], parts: impl FnOnce() -> Option<Vec<(u32, u32)>>) -> Vec<(u32, u32)> {
+    let mut put: Vec<(u32, u32)> = put.into_iter().filter(|p| !refused.contains(p)).collect();
+    if !put.is_empty() && let Some(parts) = parts() {
+        put.retain(|p| !parts.contains(p));
+    }
+    put
+}
+
+/// `MACCA_CLOTHES_BODY=1` : mes parties du corps (cheveux, visage) partent avec mes vêtements, pour l'essai des cheveux ; une copie
+/// les met sans jamais retirer les siennes.
+pub fn send_body_parts() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("MACCA_CLOTHES_BODY").is_ok_and(|v| v.trim() == "1"))
+}
+
 /// L'avant d'un personnage de cap `heading` (radians, 0 au nord, vers l'ouest en tournant).
 fn forward(heading: f32) -> [f32; 2] {
     [-heading.sin(), heading.cos()]
@@ -462,6 +482,22 @@ mod tests {
         assert_eq!(l.builds, [(WeaponBuild::new(7, &[1, 3]), 0)]);
         (1..20).for_each(|w| l.set_build(WeaponBuild::new(w, &[])));
         assert_eq!(l.builds.len(), BUILDS_MAX);
+    }
+
+    /// Les cheveux de son joueur (une partie du corps) arrivent après ses vêtements : ceux qu'elle a déjà ne sont pas remis, les siens
+    /// jamais retirés.
+    #[test]
+    fn body_parts_are_put_on_but_never_taken_off() {
+        let (shirt, hair, other_hair, face) = ((10, 1), (20, 2), (20, 5), (30, 0));
+        // Elle porte une autre chemise, ses cheveux à elle et son visage, qui ne sont pas dans `now`.
+        let (remove, put) = clothes::plan(&[(11, 0)], &[shirt, hair, face]);
+        assert_eq!(remove, [11], "seuls les vêtements en trop");
+        assert_eq!(to_put(put.clone(), &[], || Some(vec![other_hair, face])), [shirt, hair]);
+        assert_eq!(to_put(put.clone(), &[shirt], || None), [hair, face]);
+        assert_eq!(to_put(Vec::new(), &[], || unreachable!("rien à mettre : pas de lecture")), []);
+        // Son joueur n'envoie pas ses parties du corps (le réglage d'essai coupé) : les siennes restent telles quelles.
+        let (remove, put) = clothes::plan(&[shirt], &[shirt]);
+        assert!(remove.is_empty() && to_put(put, &[], || Some(vec![other_hair])).is_empty());
     }
 
     #[test]

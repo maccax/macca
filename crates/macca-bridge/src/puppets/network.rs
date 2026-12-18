@@ -35,7 +35,7 @@ impl SceneTime {
     }
 }
 
-fn scene_ms(tick: u32, offset_us: u16, hz: u32) -> u64 {
+pub(super) fn scene_ms(tick: u32, offset_us: u16, hz: u32) -> u64 {
     // Même début de battement que Grid::date. Tronquer séparément les deux termes
     // retirait parfois 1 ms, soit plus de 8 cm à 300 km/h.
     let start_us = (u64::from(tick) * 1_000_000).div_ceil(u64::from(hz.max(1)));
@@ -199,6 +199,10 @@ struct State {
     car_wears: HashMap<NetId, VehicleWear>,
     car_wear_sent: Option<(NetId, VehicleWear)>,
     car_wear_ms: u64,
+    /// La voiture d'un autre où je monte, et la dernière fois que j'étais à sa portière ; ses portières dites à son conducteur.
+    door_car: Option<(Ref, u64)>,
+    door_sent: Option<(NetId, VehicleWear)>,
+    door_ms: u64,
     /// Le véhicule que je viens de quitter, suivi jusqu'à cette heure.
     left: Option<(NetId, Ref, u64)>,
     /// Les pièces de vêtement de chaque personnage, par son NetId (`Clothes`).
@@ -249,6 +253,8 @@ struct State {
     held_ms: u64,
     /// Je rechargeais à l'image d'avant.
     reloading: bool,
+    /// Mon échelle et mon parachute, dits aux autres.
+    air: super::air::Teller,
     phone: super::phone::Teller,
     clip: super::clips::Teller,
     /// Les personnages et les véhicules de mon jeu que je partage.
@@ -265,6 +271,8 @@ struct State {
     gaps: (u64, f32, f32, u32, u32),
     /// Des coups reçus, pas encore portés : la cible ou le tireur simplifiés par le jeu (leur santé le fermerait).
     hits: Vec<PendingHit>,
+    /// Ma place dans les véhicules partagés : passager tenu, garde, montée ; et le relevé des places (`MACCA_SEAT_TRACE`).
+    ride: super::ride::Ride,
 }
 
 struct PendingHit {
@@ -316,6 +324,8 @@ const WEAPON_CHECK_MS: u64 = 100;
 const BODY_NEAR_M: f32 = 40.0;
 const CAR_LOOK_MS: u64 = 1000;
 const CAR_WEAR_MS: u64 = 300;
+/// Les portières de la voiture où je monte se disent encore tant après la portière quittée (elle se referme derrière moi).
+const DOOR_AFTER_MS: u64 = 2500;
 const LEFT_MS: u64 = 8000;
 /// Ma balle arrive, et le pneu se dégonfle, un peu après mon tir.
 const HIT_AFTER_MS: u64 = 1000;
@@ -366,6 +376,9 @@ fn session(net: Box<dyn Network>) -> State {
         car_wears: HashMap::new(),
         car_wear_sent: None,
         car_wear_ms: 0,
+        door_car: None,
+        door_sent: None,
+        door_ms: 0,
         left: None,
         look_sent: None,
         look_read_ms: 0,
@@ -397,6 +410,7 @@ fn session(net: Box<dyn Network>) -> State {
         builds_sent: HashMap::new(),
         held_ms: 0,
         reloading: false,
+        air: super::air::Teller::default(),
         phone: Default::default(),
         clip: Default::default(),
         population: super::population::Population::default(),
@@ -406,6 +420,7 @@ fn session(net: Box<dyn Network>) -> State {
         gaps: (0, 0.0, 0.0, 0, 0),
         hits: Vec::new(),
         aims: HashMap::new(),
+        ride: Default::default(),
     }
 }
 
@@ -475,15 +490,16 @@ fn tick() {
     }
     {
         let _c = super::cost::section("mon véhicule");
+        s.ride_frame(local_ms);
         s.drive(now, local_ms);
     }
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| (m.netid, m.epoch));
     let sender = s.me.filter(|_| !s.life.dead);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
     let me = game::player_ped();
-    // Son conducteur (place −1) peut déjà donner son retard avant la création de sa marionnette.
-    let drivers: HashMap<NetId, (Option<Ref>, Option<u64>)> = seats
+    // Son conducteur (place −1) peut déjà donner son retard avant la création de sa marionnette ; un joueur, ou un passant.
+    let drivers: HashMap<NetId, (Option<Ref>, Option<u64>, bool)> = seats
         .iter()
         .filter(|(_, place)| place.1 == -1)
         .filter_map(|(ped, place)| {
@@ -493,9 +509,14 @@ fn tick() {
             // pendant le rattrapage. Lire la consigne une seule fois pour les deux.
             let by = (players.contains(ped) && (driver.is_some() || r.delay.now() > driver::DISPLAY_DELAY_MS))
                 .then(|| r.requested_delay(true));
-            Some((place.0, (driver, by)))
+            Some((place.0, (driver, by, players.contains(ped))))
         })
         .collect();
+    // Les places que le serveur donne aux autres, joueurs et passants : on n'y monte pas.
+    let held_seats: std::collections::HashSet<(NetId, i8)> = seats.values().copied().collect();
+    // La place où je monte, ou celle où je suis : un volant qui est à moi n'a pas d'autre conducteur exclusif.
+    let taken = me.and_then(game::place_taken);
+    let my_wheel = taken.filter(|&(_, seat)| seat == -1).map(|(v, _)| v).or(ride.taking());
     let cost = super::cost::section("véhicules des autres");
     // Aucune allocation sur le trajet courant. Seuls les retards confirmés
     // des voitures en mouvement concernent aussi les corps de leurs occupants.
@@ -521,7 +542,9 @@ fn tick() {
         if let Some(wear) = car_wears.get(&v.netid) {
             v.set_wear(wear);
         }
-        let (driver, by) = drivers.get(&v.netid).copied().unwrap_or_default();
+        // J'y monte : ses portières sont celles que mon jeu ouvre, pas l'écho, en retard, de son conducteur (banc prise-7 : elles battaient).
+        v.hold_doors((*door_car).is_some_and(|(car, at)| v.entity() == Some(car) && local_ms < at + DOOR_AFTER_MS));
+        let (driver, by, player) = drivers.get(&v.netid).copied().unwrap_or_default();
         // Celle d'un joueur a le retard de son corps : devinée au-delà, elle sortait des virages, et ses mains quittaient le
         // volant.
         let by = by.map(|ms| {
@@ -533,7 +556,11 @@ fn tick() {
         });
         let (shown, rate) = v.display_time(scene, local_ms, by);
         v.update_at_rate(shown, driver, rate);
-        v.keep_driver(driver.is_some() && by.is_some(), here, local_ms);
+        // Un joueur au volant selon le serveur suffit, même avant sa marionnette (une copie arrivée en retard visait son volant).
+        v.keep_seat(player && v.entity() != ride.taking(), here, local_ms, |s| held_seats.contains(&(id, s)));
+        // Seulement quand j'y suis ou j'y monte : posé de dehors, le jeu refusait toute montée, passager compris (banc passager-2).
+        let my_ride = taken.map(|(car, _)| car);
+        v.keep_exclusive(driver.filter(|_| player && v.entity().is_some() && v.entity() != my_wheel && v.entity() == my_ride), local_ms);
         if let Some((tyres, windows)) = me.filter(|_| local_ms < *shoot_until_ms + HIT_AFTER_MS).and_then(|m| v.hit_by(m, local_ms)) {
             net.send_message(&EntityMessage::VehicleHit { vehicle: v.netid, tyres, windows });
             tracing::info!(target: "macca_bridge", "véhicules : mes balles cassent sur {:?} : pneus {tyres:#b}, vitres {windows:#b}, dit au serveur", v.netid);
@@ -542,7 +569,7 @@ fn tick() {
     drop(cost);
     let cost = super::cost::section("marionnettes");
     give_turn(remotes);
-    let taken = me.and_then(game::place_taken);
+    let mut blockers: Vec<Ref> = Vec::new();
     let threat = local_ms < *shoot_until_ms + THREAT_MS || me.is_some_and(|m| game::vehicle_of(m).is_some() || game::melee_action(m));
     let mut others: Vec<Other> = Vec::new();
     for (&slot, r) in remotes.iter_mut() {
@@ -619,10 +646,11 @@ fn tick() {
         let under = aboards.get(&r.netid).copied().filter(|_| !seats.contains_key(&r.netid) && !r.puppet.boards()).and_then(vehicle);
         r.puppet.stand_on(under);
         r.puppet.contest(taken);
+        blockers.extend(r.puppet.take_blocker());
         if let Some(wanted) = interpolate(r.poses.make_contiguous(), shown) {
             let fresh = if wanted.flags & macca_sync::flags::AIM != 0 { AIM_FRESH_MS } else { GAZE_FRESH_MS };
             r.puppet.set_aim(aims.get(&r.netid).filter(|(_, at)| local_ms < at + fresh).map(|&(point, _)| point));
-            r.puppet.set_pace(driver::pace(r.poses.make_contiguous(), shown));
+            r.puppet.set_pace(driver::pace_within(r.poses.make_contiguous(), shown, r.puppet.pace_max()));
             drop(part);
             let part = super::cost::section("· leur conduite");
             r.puppet.present_clips(shown, local_ms);
@@ -663,6 +691,15 @@ fn tick() {
         {
             tracing::info!(target: "macca_bridge", "marionnettes : je touche {:?} : {damage} points", r.netid);
         }
+    }
+    // Une marionnette attend sa place, tenue ici par un personnage de mon jeu (un passant, jamais une autre marionnette) : il
+    // descend, le serveur l'a donnée à son joueur.
+    for x in blockers {
+        if remotes.values().any(|r| r.puppet.entity() == Some(x)) || me == Some(x) {
+            continue;
+        }
+        game::leave_vehicle(x);
+        tracing::info!(target: "macca_bridge", "véhicules : {:?} (entité {:x}) tenait la place d'un joueur : il descend", population.netid_of(x), x[0]);
     }
     drop(cost);
     let cost = super::cost::section("portes, explosions, lancers");
@@ -720,12 +757,13 @@ fn tick() {
             tracing::info!(target: "macca_bridge", "marionnettes : {n} poses du corps mises en {:.0} s, {us:.0} µs chacune en moyenne, {median} µs pour une sur deux ; {kept} gardées au dessin", GAPS_MS as f32 / 1000.0);
         }
     }
-    // La population : partagée quand d'autres sont dans les parages (leurs marionnettes ; un passant d'un autre joueur
-    // n'est là que si ce joueur est près de moi).
+    // La population : celle de mon fournisseur, ou la mienne, partagée autour de moi et de ceux qui me suivent ; la mienne coupée
+    // quand je reçois celle d'un autre.
     let Some(me) = me else { return };
     let person = |id: NetId| players.contains(&id);
-    let seen_by: Vec<[f32; 3]> = remotes.values().filter_map(|r| r.poses.back().map(|p| p.position)).collect();
-    let mut exclude: Vec<Ref> = remotes.values().filter_map(|r| r.puppet.entity()).collect();
+    let players_at: Vec<(NetId, [f32; 3])> = remotes.values().filter(|r| person(r.netid)).filter_map(|r| r.poses.back().map(|p| (r.netid, p.position))).collect();
+    let copies: Vec<Ref> = remotes.values().filter_map(|r| r.puppet.entity()).collect();
+    let mut exclude = copies.clone();
     exclude.extend(vehicles.values().filter_map(RemoteVehicle::entity));
     exclude.extend(mine.values().copied());
     exclude.extend(s.drive_requests.pending.map(|(v, _)| v));
@@ -734,19 +772,66 @@ fn tick() {
         mine.iter().find(|&(_, &l)| l == v).map(|(&id, _)| id).or_else(|| vehicles.values().find(|o| o.entity() == Some(v)).map(|o| o.netid))
     };
     let inside = game::vehicle_of(me);
-    // À plusieurs au même endroit, chacun ne fait naître que sa part de la circulation, et ce qui est posé n'est gardé qu'une fois.
-    let overlap: f32 = remotes.values().filter(|r| person(r.netid)).filter_map(|r| r.poses.back()).map(|p| super::population::overlap(driver::flat_distance(p.position, here))).sum();
-    game::crowd::share(1.0 / (1.0 + overlap));
-    population.make_way(local_ms, |kind, by| {
-        if kind == KIND_PED { remotes.values().any(|r| r.netid == by && r.puppet.entity().is_some()) } else { vehicles.values().any(|v| v.netid == by) }
-    });
-    population.update(&NetLink(&**net), me, &seen_by, &exclude, &netid_of_vehicle, inside, (now.tick, now.offset_us), local_ms);
+    if super::ride::tracing_on() {
+        let leaving = ride.leaving(local_ms);
+        trace_seats(&mut ride.trace, me, inside.filter(|&v| netid_of_vehicle(v).is_some()), &netid_of_vehicle, seats, players, remotes, leaving, local_ms);
+    }
+    let around = super::population::Around {
+        me, my_id: s.me.map(|m| m.0), players: &players_at, exclude: &exclude, copies: &copies, vehicles: &netid_of_vehicle, inside,
+    };
+    population.update(&NetLink(&**net), &around, (now.tick, now.offset_us), local_ms);
     if local_ms >= lent.1 {
         lent.1 = local_ms + LEND_EVERY_MS;
         // Autour de moi et des autres joueurs : c'est peut-être l'un d'eux qui frappe un de mes passants.
         let spots: Vec<[f32; 3]> = std::iter::once(here).chain(remotes.values().filter(|r| person(r.netid)).filter_map(|r| r.poses.back().map(|p| p.position))).collect();
         lend(&mut lent.0, population, me, &spots, local_ms);
     }
+}
+
+/// Qui le serveur met à cette place d'un véhicule : un joueur (vrai), un passant (faux), personne.
+fn seat_holder(seats: &HashMap<NetId, (NetId, i8)>, players: &std::collections::HashSet<NetId>, vehicle: NetId, seat: i8) -> Option<bool> {
+    seats.iter().find(|&(_, place)| *place == (vehicle, seat)).map(|(ped, _)| players.contains(ped))
+}
+
+/// Le NetId d'un véhicule d'ici : le mien, la copie de celui d'un autre, ou un de ma population.
+fn vehicle_netid(mine: &HashMap<NetId, Ref>, vehicles: &HashMap<u16, RemoteVehicle>, population: &super::population::Population, v: Ref) -> Option<NetId> {
+    let own = mine.iter().find(|&(_, &local)| local == v).map(|(&id, _)| id);
+    own.or_else(|| vehicles.values().find(|o| o.entity() == Some(v)).map(|o| o.netid)).or_else(|| population.netid_of(v))
+}
+
+/// La marionnette du joueur que le serveur met au volant de ce véhicule.
+fn wheel_puppet(vehicle: NetId, seats: &HashMap<NetId, (NetId, i8)>, players: &std::collections::HashSet<NetId>, remotes: &HashMap<u16, Remote>) -> Option<Ref> {
+    let (ped, _) = seats.iter().find(|&(ped, place)| *place == (vehicle, -1) && players.contains(ped))?;
+    remotes.values().find(|r| r.netid == *ped)?.puppet.entity()
+}
+
+/// Une image du relevé des places (`MACCA_SEAT_TRACE`) : `inside`, mon véhicule s'il est partagé.
+#[allow(clippy::too_many_arguments)]
+fn trace_seats(
+    trace: &mut super::ride::Trace,
+    me: Ref,
+    inside: Option<Ref>,
+    netid_of_vehicle: &dyn Fn(Ref) -> Option<NetId>,
+    seats: &HashMap<NetId, (NetId, i8)>,
+    players: &std::collections::HashSet<NetId>,
+    remotes: &HashMap<u16, Remote>,
+    ordered_exit: bool,
+    local_ms: u64,
+) {
+    use super::ride::{Seen, Who};
+    trace.frame(inside, local_ms, |v| {
+        let driver = netid_of_vehicle(v).and_then(|id| wheel_puppet(id, seats, players, remotes));
+        Seen {
+            seat: game::seat(me).unwrap_or(-3),
+            jacking: game::ride::jacking(me),
+            target: Who::of(game::ride::jack_target(me), me, driver),
+            tasks: super::ride::watched_tasks(me),
+            wheel: Who::of(game::ride::occupant(v, -1), me, driver),
+            driver_mission: driver.and_then(game::ride::mission_entity),
+            driver_jacked: driver.is_some_and(game::ride::being_jacked),
+            ordered_exit,
+        }
+    });
 }
 
 /// Le corps d'un passant part comme le mien quand il se bat, tombe ou que je le tiens, et encore LEND_MS après ; à cette distance d'un joueur.
@@ -1023,7 +1108,12 @@ impl State {
                     return;
                 }
                 if kind == KIND_VEHICLE {
-                    self.create_vehicle(netid, model, slot, original);
+                    // Une voiture à l'arrêt : peut-être une garée de mon fournisseur, que mon jeu a aussi.
+                    let parked = match pose {
+                        macca_sync::Pose::Vehicle(v) if v.velocity.iter().map(|&c| f32::from(c).powi(2)).sum::<f32>() < 2500.0 => Some(v.position),
+                        _ => None,
+                    };
+                    self.create_vehicle(netid, model, slot, original, parked);
                     return;
                 }
                 if kind != KIND_PED {
@@ -1050,12 +1140,24 @@ impl State {
             EntityMessage::Remove { netid } => self.drop_netid(netid, None),
             EntityMessage::Seat { ped, vehicle, seat } => {
                 if self.me.is_some_and(|(id, _)| id == ped) {
-                    // La place que j'ai prise à un autre ne m'est pas donnée : il a résisté, ou il est parti.
-                    if let Some(me) = game::player_ped().filter(|_| seat == -3)
-                        && game::vehicle_of(me).is_some_and(|v| self.vehicle_of(vehicle) == Some(v))
-                    {
-                        tracing::info!(target: "macca_bridge", "véhicules : ma place dans {vehicle:?} est refusée, je redescends");
-                        game::leave_vehicle(me);
+                    let Some(me) = game::player_ped() else { return };
+                    match game::vehicle_of(me).filter(|&v| self.vehicle_of(vehicle) == Some(v)) {
+                        // La place que j'ai prise à un autre ne m'est pas donnée : il a résisté, ou il est parti.
+                        Some(_) if seat == -3 => {
+                            tracing::info!(target: "macca_bridge", "véhicules : ma place dans {vehicle:?} est refusée, je redescends");
+                            game::leave_vehicle(me);
+                            self.ride.exit_ordered(self.start.elapsed().as_millis() as u64);
+                        }
+                        // La place demandée est à un autre joueur : le serveur me redit la mienne, j'y retourne.
+                        Some(v) if seat >= -1 && game::seat(me) != Some(i32::from(seat)) => {
+                            if game::ride::occupant(v, seat).is_none() {
+                                game::into_vehicle(me, v, seat);
+                            }
+                            tracing::info!(target: "macca_bridge", "véhicules : la place demandée dans {vehicle:?} est à un autre, je reviens à la {seat}");
+                            let local_ms = self.start.elapsed().as_millis() as u64;
+                            self.ride.notice("macca.seats.back", local_ms);
+                        }
+                        _ => {}
                     }
                     return;
                 }
@@ -1081,6 +1183,13 @@ impl State {
                 }
             }
             EntityMessage::VehicleWear { vehicle, wear } => {
+                // Les portières qu'un autre joueur ouvre pour monter dans une voiture que je simule (`World::door_owner`).
+                if let Some(v) = self.simulated(vehicle) {
+                    if super::vehicle_wear::take_doors(v, &wear) > 0 {
+                        tracing::info!(target: "macca_bridge", "véhicules : {vehicle:?}, un autre joueur y monte : ses portières {:?}", wear.doors);
+                    }
+                    return;
+                }
                 if self.car_wears.insert(vehicle, wear) != Some(wear) {
                     tracing::debug!(target: "macca_bridge", "véhicules : {vehicle:?} : {wear:?}");
                 }
@@ -1093,15 +1202,35 @@ impl State {
                     self.strikes.push((ped, target, key));
                 }
             }
-            EntityMessage::Board { ped, vehicle, seat } => {
+            EntityMessage::Board { ped, vehicle, seat, .. } => {
                 let local_ms = self.start.elapsed().as_millis() as u64;
-                // Ma place : le jeu joue la lutte à la portière, et me propose de résister. Sinon son corps copié y monte (`Aboard`).
+                // Ma place : le jeu joue la lutte à la portière, et me propose de résister. Sinon son corps copié y monte
+                // (`Aboard`), la lutte pour la place d'un passant de ma population comprise : son issue vient avec `Evict`.
                 let mine = game::player_ped().and_then(game::place_taken);
-                if let Some(v) = self.vehicle_of(vehicle).filter(|&v| mine == Some((v, seat)))
+                let Some(v) = self.vehicle_of(vehicle) else { return };
+                if mine == Some((v, seat))
                     && let Some(r) = self.remotes.values_mut().find(|r| r.netid == ped)
                 {
                     r.puppet.board(v, seat, local_ms);
                 }
+            }
+            EntityMessage::Evict { ped, vehicle, seat, by } => {
+                let local_ms = self.start.elapsed().as_millis() as u64;
+                // Un joueur a pris chez lui la place de mon passant : ici sa marionnette l'en tire par la prise du jeu, sinon il descend seul.
+                let (Some(npc), Some(v)) = (self.population.entity_of(ped), self.vehicle_of(vehicle)) else { return };
+                if game::vehicle_of(npc) != Some(v) {
+                    return;
+                }
+                let pulled = self.remotes.values_mut().find(|r| r.netid == by).is_some_and(|r| r.puppet.pull(v, seat, local_ms));
+                if !pulled {
+                    game::leave_vehicle(npc);
+                }
+                tracing::info!(target: "macca_bridge", "population : {by:?} a pris la place {seat} de mon passant {ped:?} : il descend{}", if pulled { ", tiré par sa marionnette" } else { " seul" });
+            }
+            EntityMessage::Rules { flags } => {
+                let carjack = flags & macca_sync::rules::CARJACK != 0;
+                self.ride.set_carjack(carjack);
+                tracing::info!(target: "macca_bridge", "véhicules : ce serveur {} de prendre la place d'un autre joueur", if carjack { "permet" } else { "ne permet pas" });
             }
             // Rangée dès son arrivée (`skeleton::arrived`), jamais par ici.
             EntityMessage::Body { .. } => {}
@@ -1224,8 +1353,13 @@ impl State {
                     tracing::info!(target: "macca_bridge", "véhicules : on tire sur ma voiture {vehicle:?} : pneus {tyres:#b}, vitres {windows:#b}");
                 }
             }
-            EntityMessage::Taken { token, by } => self.population.place_taken(token, by, self.start.elapsed().as_millis() as u64),
             EntityMessage::Spawned { token, netid, epoch } => self.population.spawned(&NetLink(&*self.net), token, netid, epoch),
+            EntityMessage::Source { ped, provider } => self.population.source(ped, provider, self.me.map(|m| m.0)),
+            EntityMessage::Release { netid } => {
+                if self.population.release(&NetLink(&*self.net), netid) {
+                    tracing::info!(target: "macca_bridge", "population : {netid:?} passée à un autre fournisseur");
+                }
+            }
             // Changement d'instance déjà effectué par le serveur. Lui seul envoie ce
             // renouvellement au propriétaire, avant les prochaines poses locales.
             EntityMessage::Ownership { netid, epoch, owner, .. } => {
@@ -1244,6 +1378,8 @@ impl State {
                             copy.keep_local(car.local, epoch);
                         }
                     }
+                } else if self.population.returned(netid) {
+                    tracing::debug!(target: "macca_bridge", "population : {netid:?} vient d'être rendue, pas reprise");
                 } else if !self.population.renew(netid, epoch) {
                     self.inherit(netid, epoch);
                 }
@@ -1286,9 +1422,9 @@ impl State {
             (None, KIND_PED)
         };
         let taken = entity.is_some_and(|e| self.population.inherit(&NetLink(&*self.net), e, kind, netid, epoch));
-        if !taken {
-            // Rien de lui ici : je ne peux pas le simuler. Le serveur le passe à un autre, ou le retire.
-            self.net.send_message(&EntityMessage::Despawn { netid });
+        if !taken && entity.is_none() {
+            // Rien de lui ici : je ne peux pas le simuler. Le serveur le retire pour tous.
+            self.population.give_back(&NetLink(&*self.net), netid);
         }
         tracing::info!(target: "macca_bridge", "population : {netid:?} reprise d'un joueur parti : {taken}");
     }
@@ -1325,7 +1461,7 @@ impl State {
     }
 
     /// Le véhicule d'un autre, dans sa case ; un des miens (je l'ai quitté, le vrai est là) n'a pas de copie.
-    fn create_vehicle(&mut self, netid: NetId, model: u64, slot: u16, original: Option<Ref>) {
+    fn create_vehicle(&mut self, netid: NetId, model: u64, slot: u16, original: Option<Ref>, parked: Option<[f32; 3]>) {
         if let Some(mut old) = self.vehicles.remove(&slot) {
             old.remove();
         }
@@ -1342,6 +1478,15 @@ impl State {
             self.vehicles.insert(slot, RemoteVehicle::adopt(netid, model, local));
             return;
         }
+        // Receveur : la voiture garée de mon jeu, du même modèle à la même place, devient la copie ; sinon la
+        // copie naîtrait sur elle, et le jeu la refuse.
+        if self.population.role() == super::population::Role::Receiver
+            && let Some(local) = parked.and_then(|at| self.own_parked(model, at))
+        {
+            tracing::info!(target: "macca_bridge", "population : {netid:?}, garée de mon fournisseur, devient la mienne du même modèle (case {slot})");
+            self.vehicles.insert(slot, RemoteVehicle::adopt(netid, model, local));
+            return;
+        }
         // Un modèle de 32 bits est déjà une empreinte (le joueur d'essai du serveur, qui ne connaît pas les identités du jeu).
         let Some(joaat) = u32::try_from(model).ok().or_else(|| crate::models::joaat_of(model)) else {
             tracing::warn!(target: "macca_bridge", "véhicules : {netid:?} au modèle pas encore connu ici ({model:#x}) : recherché de nouveau");
@@ -1350,6 +1495,21 @@ impl State {
         };
         tracing::info!(target: "macca_bridge", "véhicules : {netid:?} arrive (case {slot}, empreinte {joaat:#x})");
         self.vehicles.insert(slot, RemoteVehicle::new(netid, joaat, None));
+    }
+
+    /// Une voiture garée de mon jeu (personne au volant, ni des scripts, ni au réseau), de ce modèle, à 2,5 m au plus de `at`.
+    fn own_parked(&self, model: u64, at: [f32; 3]) -> Option<Ref> {
+        const SAME_PLACE_M: f32 = 2.5;
+        let taken: Vec<Ref> = self.mine.values().copied()
+            .chain(self.vehicles.values().filter_map(RemoteVehicle::entity))
+            .chain(self.drive_requests.pending.map(|(v, _)| v))
+            .chain(super::leaving())
+            .chain(game::player_ped().and_then(game::vehicle_of))
+            .collect();
+        game::pools::alive(game::pools::VEHICLE_POOL).into_iter()
+            .filter(|&a| game::pools::world_position(a).is_some_and(|p| driver::flat_distance(p, at) <= SAME_PLACE_M && (p[2] - at[2]).abs() < 2.0))
+            .map(crate::script::reference)
+            .find(|&v| v != [0; 2] && !taken.contains(&v) && game::model(v) == Some(model) && game::seat_free(v, -1) && !game::crowd::mission(v))
     }
 
     /// Un nouveau Create peut reprendre la même case. Seul le Remove la rend à la liaison.
@@ -1460,7 +1620,14 @@ impl State {
         }
         if due {
             self.look_read_ms = local_ms;
-            let worn = me.and_then(super::body::ped_of).and_then(super::clothes::worn);
+            let object = me.and_then(super::body::ped_of);
+            let worn = object.and_then(super::clothes::worn).map(|mut pieces| {
+                // L'essai des cheveux : mes parties du corps après mes vêtements (au-delà de 24 pièces, elles partent les premières).
+                if super::look::send_body_parts() && let Some(parts) = object.and_then(super::clothes::body_parts) {
+                    pieces.extend(parts);
+                }
+                pieces
+            });
             if let Some(pieces) = worn
                 && self.clothes_sent.as_ref() != Some(&pieces)
                 && self.net.send_clothes(&pieces)
@@ -1514,10 +1681,21 @@ impl State {
             && let Some((v, seat)) = entering
             && let Some(vehicle) = self.netid_of_vehicle(v)
         {
-            self.net.send_message(&EntityMessage::Board { ped: NetId::NONE, vehicle, seat });
-            tracing::info!(target: "macca_bridge", "véhicules : je monte dans {vehicle:?} (place {seat})");
+            // La place d'un autre joueur : seulement quand je la prends (la touche tenue) ; sinon `ride.rs` arrête la montée.
+            let take = seat_holder(&self.seats, &self.players, vehicle, seat) == Some(true);
+            if !take || self.ride.taking() == Some(v) {
+                self.net.send_message(&EntityMessage::Board { ped: NetId::NONE, vehicle, seat, take });
+                tracing::info!(target: "macca_bridge", "véhicules : je monte dans {vehicle:?} (place {seat}{})", if take { ", je la prends" } else { "" });
+            }
         }
         self.entering = entering;
+        // La portière que j'ouvre sur la voiture d'un autre : dite à celui qui la simule.
+        if let Some(v) = me.and_then(game::at_the_door_of).or(entering.map(|(v, _)| v)) {
+            self.door_car = Some((v, local_ms));
+        }
+        if let Some((v, at)) = self.door_car {
+            if local_ms < at + DOOR_AFTER_MS { self.tell_doors(v, local_ms) } else { self.door_car = None }
+        }
         drop(cost);
         let cost = super::cost::section("· visée, regard");
         // Assis, le jeu ne dit pas « il vise » mais « il tire à bord » : le point part avant le premier coup.
@@ -1589,6 +1767,29 @@ impl State {
             tracing::info!(target: "macca_bridge", "marionnettes : je recharge, dit au serveur");
         }
         self.reloading = reloading;
+        // Sur une échelle, en parachute : les autres mènent alors aussi la hauteur de ma marionnette.
+        if let Some(m) = me {
+            let free = inside.is_none();
+            let ladder = free && p.flags & macca_sync::flags::CLIMB != 0 && game::on_ladder(m);
+            let sky = self.air.read_sky(local_ms).then(|| if free { game::parachute_state(m) } else { None });
+            if let Some(act) = self.air.tell(ladder, sky, local_ms) {
+                if !self.net.send_act(act) {
+                    self.air.retry();
+                } else if self.air.changed() {
+                    tracing::info!(target: "macca_bridge", "marionnettes : {}, dit au serveur", super::air::describe(act));
+                }
+            }
+            // Ma place du décor (un banc, un comptoir), relue à l'arrêt : au-delà de mon corps copié, ma copie prend la même.
+            let still = free && p.gait == driver::Gait::Still && p.flags == 0;
+            let posted = self.air.read_post(still, local_ms).then(|| game::crowd::post(m).is_some());
+            if let Some(act) = self.air.tell_post(posted, local_ms) {
+                if !self.net.send_act(act) {
+                    self.air.retry_post();
+                } else if self.air.post_changed() {
+                    tracing::info!(target: "macca_bridge", "marionnettes : {}, dit au serveur", super::air::describe(act));
+                }
+            }
+        }
         if let Some(m) = me {
             self.clip.tell(m, local_ms, |clips| {
                 self.net.send_message(&EntityMessage::Clips { ped: NetId::NONE, time_ms: now.ms() as u32, clips })
@@ -1688,9 +1889,17 @@ impl State {
     }
 
     fn netid_of_vehicle(&self, v: Ref) -> Option<NetId> {
-        let mine = self.mine.iter().find(|&(_, &local)| local == v).map(|(&id, _)| id);
-        let copy = || self.vehicles.values().find(|o| o.entity() == Some(v)).map(|o| o.netid);
-        mine.or_else(copy).or_else(|| self.population.netid_of(v))
+        vehicle_netid(&self.mine, &self.vehicles, &self.population, v)
+    }
+
+    /// Ma place dans les véhicules partagés, avant qu'elle parte au serveur : la garde du passager, la montée.
+    fn ride_frame(&mut self, local_ms: u64) {
+        let Some(me) = game::player_ped() else { return };
+        let (seats, players, mine, vehicles, population) = (&self.seats, &self.players, &self.mine, &self.vehicles, &self.population);
+        let holder = |vehicle: NetId, seat: i8| seat_holder(seats, players, vehicle, seat);
+        let netid = |v: Ref| vehicle_netid(mine, vehicles, population, v);
+        let full = |v: Ref| vehicles.values().any(|o| o.entity() == Some(v) && o.full());
+        self.ride.frame(me, &netid, &holder, &full, local_ms);
     }
 
     /// Les coups de mêlée des autres, joués par leurs marionnettes. Sans cible connue ici, rien : le jeu ne frappe pas
@@ -1785,7 +1994,10 @@ impl State {
         let inside = game::vehicle_of(me);
         let seat = inside.and_then(|_| game::seat(me)).map_or(-3, |s| s.clamp(-3, 15) as i8);
         let known = inside.and_then(|v| self.netid_of_vehicle(v));
-        if let Some(local) = inside.filter(|&v| seat == -1 && known.is_none() && !self.population.awaiting_vehicle(v, local_ms)) {
+        // Passager : jamais le volant d'un autre joueur, et une sortie que rien n'a demandée attend un peu (`ride.rs`).
+        let (seats, players) = (&self.seats, &self.players);
+        let kept = self.ride.reported(known, seat, &|vehicle, place| seat_holder(seats, players, vehicle, place), local_ms);
+        if let Some(local) = inside.filter(|&v| kept.is_none() && seat == -1 && known.is_none() && !self.population.awaiting_vehicle(v, local_ms)) {
             if self.drive_requests.request(local, local_ms, |token| {
                 let Some((model, pose)) = game::model(local).zip(vehicle_pose(local)) else { return false };
                 self.net.send_message(&EntityMessage::DriveNew { token, model, pose })
@@ -1794,7 +2006,7 @@ impl State {
             }
         } else {
             self.drive_requests.pending = None;
-            let key = known.map_or((NetId::NONE, -3), |id| (id, seat));
+            let key = kept.unwrap_or_else(|| known.map_or((NetId::NONE, -3), |id| (id, seat)));
             if self.seat_sent != Some(key)
                 && self.net.send_drive(key.0, 0, key.1, macca_sync::Pose::Vehicle(VehiclePose::default()))
             {
@@ -1842,6 +2054,27 @@ impl State {
         self.net.write_local_vehicle(&p);
         let (netid, local) = (m.netid, m.local);
         self.tell_wear(netid, local, local_ms);
+    }
+
+    /// Les portières de la voiture où je monte, que simule un autre joueur, quand elles changent : le serveur les lui donne.
+    fn tell_doors(&mut self, v: Ref, local_ms: u64) {
+        if local_ms < self.door_ms + CAR_WEAR_MS {
+            return;
+        }
+        let Some(id) = self.netid_of_vehicle(v).filter(|&id| self.simulated(id).is_none()) else { return };
+        self.door_ms = local_ms;
+        let told = self.door_sent.filter(|(i, _)| *i == id).map(|(_, wear)| wear);
+        let wear = vehicle_wear::read(v);
+        if told.is_none_or(|t| vehicle_wear::doors_changed(&t, &wear)) && self.net.send_message(&EntityMessage::VehicleWear { vehicle: id, wear }) {
+            tracing::info!(target: "macca_bridge", "véhicules : les portières de {id:?}, où je monte, dites à son conducteur : {:?}", wear.doors);
+            self.door_sent = Some((id, wear));
+        }
+    }
+
+    /// Un véhicule que je simule ici : celui que je conduis, un de ma population. Pas ceux que j'ai conduits (`mine`) : un autre
+    /// joueur peut les avoir repris.
+    fn simulated(&self, id: NetId) -> Option<Ref> {
+        self.my_vehicle.as_ref().filter(|m| m.netid == id).map(|m| m.local).or_else(|| self.population.entity_of(id))
     }
 
     /// Les portières, les pneus, les vitres et la coque de mon véhicule, quand ils changent.

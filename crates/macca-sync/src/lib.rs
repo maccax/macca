@@ -11,3 +11,7 @@ pub use body::*;
 pub use compact::*;
 pub use format::*;
 pub use lane::{SendError, MemoryLane, FastLane};
+
+/// Les entités de sa population qu'un joueur partage, au plus : 64 passants, 32 véhicules qui roulent et 64 garées. Les
+/// cases locales de la liaison (`macca_link::table`) et le plafond du serveur (`macca-world`) en viennent tous deux.
+pub const POPULATION_SLOTS: usize = 160;

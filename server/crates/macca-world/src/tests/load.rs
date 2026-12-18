@@ -20,7 +20,7 @@ fn moving_one_owner_visits_only_its_live_generations_in_index_order() {
     let car = s.ids.allocate().unwrap();
     let old = s.ids.allocate().unwrap();
     let other = s.ids.allocate().unwrap();
-    let spawn = |player, netid: NetId| Command::Spawn { player, token: netid.index, netid, kind: KIND_VEHICLE, model: 5, pose: vehicle([1.0; 3]) };
+    let spawn = |player, netid: NetId| Command::Create { netid, kind: KIND_VEHICLE, model: 5, owner: player, instance: 0, pose: Some(vehicle([1.0; 3])) };
     s.command(spawn(1, old));
     s.command(spawn(2, other));
     s.command(spawn(1, car));
@@ -60,7 +60,7 @@ fn limited_body_batch_matches_the_full_priority_sort() {
         s.place_at(player, [0.0; 3]);
         if player != 1 {
             let npc = s.ids.allocate().unwrap();
-            s.command(Command::Spawn { player, token: 1, netid: npc, kind: KIND_PED, model: 3, pose: ped_pose(npc, 1, 0, s.tick, [1.0; 3]) });
+            s.command(Command::Create { netid: npc, kind: KIND_PED, model: 3, owner: player, instance: 0, pose: Some(ped_pose(npc, 1, 0, s.tick, [1.0; 3])) });
             actors.push((player, ped, npc));
         }
     }
@@ -153,7 +153,8 @@ fn run(dense: bool, moving: u32, drivers: bool, reads: u8) -> Times {
             let netid = s.ids.allocate().unwrap();
             let at = position(player, actor, 0);
             let pose = if actor <= NPCS { ped_pose(netid, 1, 0, s.tick, at) } else { vehicle(at) };
-            s.command(Command::Spawn { player, token: actor, netid, kind: pose.kind(), model: 7, pose });
+            // Des entités à chacun, sans les règles de la population (un fournisseur par zone).
+            s.command(Command::Create { netid, kind: pose.kind(), model: 7, owner: player, instance: bucket(player), pose: Some(pose) });
             actors.push(netid);
         }
         s.command(Command::NpcSeat { ped: actors[1], vehicle: actors[1 + NPCS as usize], seat: -1 });

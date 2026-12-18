@@ -156,6 +156,10 @@
     "macca.console.resmon_closed": "resmon : panneau fermé",
     "macca.console.resmon_title": "Ressources en direct : « resmon 0 » ferme ce panneau",
     "macca.console.resmon_more": "et {0} ressource(s) de plus",
-    "macca.console.not_connected": "disconnect : le jeu n'est connecté à aucun serveur."
+    "macca.console.not_connected": "disconnect : le jeu n'est connecté à aucun serveur.",
+    "macca.seats.full": "Ce véhicule est plein : il n'y a plus de place pour vous.",
+    "macca.seats.taken": "Cette place est à un autre joueur.",
+    "macca.seats.take_refused": "Ce serveur ne permet pas de prendre la place d'un autre joueur.",
+    "macca.seats.back": "Cette place est à un autre joueur : vous revenez à la vôtre."
   }
 }

@@ -11,12 +11,14 @@ const PUPPET_HEALTH: i32 = 10_000;
 pub struct Hurt {
     /// Sa santé pleine, une fois réglée.
     full: Option<i32>,
+    /// Sa santé relue après la dernière remise : un coup se compte depuis elle. Le jeu peut ne pas prendre la santé pleine.
+    kept: Option<i32>,
 }
 
 impl Hurt {
     /// Une marionnette recréée : à régler de nouveau.
     pub fn reset(&mut self) {
-        self.full = None;
+        (self.full, self.kept) = (None, None);
     }
 
     /// Sa santé pleine, une fois réglée.
@@ -33,18 +35,29 @@ impl Hurt {
             game::set_entity_max_health(e, PUPPET_HEALTH);
             let full = game::max_health(e).filter(|&h| h > 0).unwrap_or(PUPPET_HEALTH).min(PUPPET_HEALTH);
             game::set_health(e, full, [0; 2]);
-            tracing::info!(target: "macca_bridge", "marionnette : touchable, santé {full}");
+            self.kept = game::health(e);
+            match self.kept {
+                Some(kept) if kept < full => tracing::info!(target: "macca_bridge", "marionnette : touchable, santé {full} demandée, {kept} prise"),
+                _ => tracing::info!(target: "macca_bridge", "marionnette : touchable, santé {full}"),
+            }
             self.full = Some(full);
             return None;
         };
-        if health >= full {
+        let kept = self.kept.unwrap_or(full);
+        if health >= kept {
             return None;
         }
         game::set_health(e, full, [0; 2]);
+        self.kept = game::health(e);
         let mine = me.is_some_and(|m| game::damaged_by(e, m));
         game::clear_last_damage(e);
-        mine.then(|| (full - health).clamp(1, i32::from(u16::MAX)) as u16)
+        mine.then(|| lost(kept, health))
     }
+}
+
+/// Les points d'un coup : depuis la santé qu'elle avait vraiment.
+fn lost(kept: i32, health: i32) -> u16 {
+    kept.saturating_sub(health).clamp(1, i32::from(u16::MAX)) as u16
 }
 
 /// Ma santé après un coup de `damage` points (jamais sous zéro).
@@ -60,5 +73,14 @@ mod tests {
     fn a_hit_lowers_health_down_to_zero() {
         assert_eq!(after_hit(200, 25), 175);
         assert_eq!(after_hit(10, 25), 0);
+    }
+
+    /// Une copie que le jeu laisse à 3 333 au lieu de 10 000 : un coup de 40 points en compte 40, pas 6 707.
+    #[test]
+    fn a_hit_counts_from_the_health_really_kept() {
+        assert_eq!(lost(3333, 3293), 40);
+        assert_eq!(lost(10_000, 9930), 70);
+        assert_eq!(lost(100, 100), 1, "au moins un point");
+        assert_eq!(lost(i32::MAX, -5), u16::MAX);
     }
 }

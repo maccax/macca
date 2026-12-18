@@ -6,6 +6,7 @@
 //! terrain qui n'est pas plat). `MACCA_PUPPET_MIRROR=<ms>` : une marionnette suit le joueur à 3 m, avec ce retard (toute
 //! la chaîne côté jeu, sans le réseau).
 
+pub mod air;
 pub mod clips;
 mod delay;
 pub mod driver;
@@ -24,11 +25,14 @@ pub mod mirror;
 pub mod signals;
 pub mod spared;
 pub mod sprint;
+pub mod steady;
 pub mod network;
 pub mod phone;
 pub mod population;
 pub mod puppet;
+mod suppress;
 pub mod recorder;
+pub mod ride;
 pub mod vehicle;
 pub mod vehicle_mirror;
 pub mod vehicle_wear;

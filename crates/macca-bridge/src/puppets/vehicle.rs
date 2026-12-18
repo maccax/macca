@@ -290,8 +290,13 @@ pub enum Mode {
 
 /// Ce que mes balles y cassent, relu au plus toutes les HIT_EVERY_MS.
 const HIT_EVERY_MS: u64 = 200;
-/// Ses places libres, revues toutes les KEEP_MS.
+/// Ses places libres, revues toutes les KEEP_MS quand je suis à moins de RESERVE_M (la touche ne vise pas plus loin).
 const KEEP_MS: u64 = 500;
+const RESERVE_M: f32 = 25.0;
+/// La copie du conducteur, seule conductrice : redite toutes les EXCLUSIVE_MS (le jeu l'oublie de temps en temps), et attendue
+/// à son volant toutes les EXCLUSIVE_CHECK_MS.
+const EXCLUSIVE_MS: u64 = 2000;
+const EXCLUSIVE_CHECK_MS: u64 = 250;
 
 /// Le relevé (hauteur, roues) : toutes les CHECK_MS.
 const CHECK_MS: u64 = 250;
@@ -420,6 +425,34 @@ enum State {
     Failed,
 }
 
+/// La marionnette posée en conductrice exclusive de la copie, et la prochaine vérification.
+#[derive(Default)]
+struct Exclusive {
+    driver: Option<Ref>,
+    due_ms: u64,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum ExclusiveAct {
+    Nothing,
+    /// La poser (ou la redire) si elle est assise au volant.
+    Check,
+    Clear,
+}
+
+impl Exclusive {
+    /// `wanted` : la marionnette du joueur que le serveur met au volant, sauf si ce volant est à moi.
+    fn next(&self, wanted: Option<Ref>, now_ms: u64) -> ExclusiveAct {
+        if self.driver.is_some() && wanted != self.driver {
+            ExclusiveAct::Clear
+        } else if wanted.is_some() && now_ms >= self.due_ms {
+            ExclusiveAct::Check
+        } else {
+            ExclusiveAct::Nothing
+        }
+    }
+}
+
 /// La prise disparaît au retrait de la valeur. Les essais peuvent en suivre
 /// la durée de vie sans fabriquer une référence vers la physique du jeu.
 enum WheelHold {
@@ -490,8 +523,10 @@ pub struct RemoteVehicle {
     remade: Option<VehicleWear>,
     /// Son état à sa naissance : des vitres que son modèle n'a pas s'y lisent cassées.
     born: Option<VehicleWear>,
-    /// La place où l'on y monte, son volant gardé ([`RemoteVehicle::keep_driver`]), et quand c'était vérifié.
+    /// La place où l'on y monte, son volant gardé ([`RemoteVehicle::keep_seat`] ; `ride::FULL` : pleine), et quand c'était vérifié.
     kept: (Option<i8>, u64),
+    /// La marionnette de son conducteur, seule conductrice ([`RemoteVehicle::keep_exclusive`]).
+    exclusive: Exclusive,
     park_tries: u8,
     park_ms: u64,
     /// La dernière fois que le jeu l'a dite là.
@@ -518,6 +553,8 @@ pub struct RemoteVehicle {
     wear: Option<VehicleWear>,
     worn: Option<VehicleWear>,
     wear_ms: u64,
+    /// J'y monte : ses portières sont celles de mon jeu (son simulateur redit, en retard, celles que j'ouvre).
+    doors_mine: bool,
 }
 
 /// Une copie attend son apparence au plus LOOK_WAIT_MS avant de naître : sa couleur ne change plus ensuite. Un changement est
@@ -567,6 +604,7 @@ impl RemoteVehicle {
             remade: None,
             born: None,
             kept: (None, 0),
+            exclusive: Exclusive::default(),
             park_tries: 0,
             park_ms: 0,
             exists_ms: 0,
@@ -585,6 +623,7 @@ impl RemoteVehicle {
             wear: None,
             worn: None,
             wear_ms: 0,
+            doors_mine: false,
         }
     }
 
@@ -598,6 +637,11 @@ impl RemoteVehicle {
         if self.wear != Some(*wear) {
             (self.wear, self.hit.0) = (Some(*wear), (0, 0));
         }
+    }
+
+    /// J'y monte, ou je viens d'y monter : ses portières restent celles du jeu ici. À chaque passage.
+    pub fn hold_doors(&mut self, mine: bool) {
+        self.doors_mine = mine;
     }
 
     /// Ce que mes balles viennent d'y casser (pneus, vitres), que celui qui la simule ne sait pas. Pendant que je tire.
@@ -619,6 +663,7 @@ impl RemoteVehicle {
         let Some(wear) = self.wear.map(|w| vehicle_wear::for_model(&w, self.born.as_ref())).filter(|w| self.worn != Some(*w) && now_ms >= self.wear_ms + WEAR_MS) else { return };
         self.wear_ms = now_ms;
         let given = *self.worn.get_or_insert_with(|| vehicle_wear::read(v));
+        let wear = if self.doors_mine { VehicleWear { doors: given.doors, ..wear } } else { wear };
         if self.adopted.is_none() && self.remade != self.wear && !vehicle_wear::apply(v, &given, &wear) {
             tracing::info!(target: "macca_bridge", "véhicules : {:?} réparée, recréée", self.netid);
             self.remade = self.wear;
@@ -788,6 +833,7 @@ impl RemoteVehicle {
             keep_wheel(local, None);
         }
         self.kept = (None, 0);
+        self.exclusive = Exclusive::default();
         self.hold = None;
         self.frozen_rest = None;
         self.state = if self.adopted.is_some() { State::Missing { local, fresh: false } } else { State::Loading };
@@ -882,8 +928,12 @@ impl RemoteVehicle {
         let Some((_, epoch)) = driving.filter(|(id, _)| *id == self.netid) else { return false };
         // La copie peut avoir été créée après la confirmation du mandat.
         self.keep(epoch);
-        if self.kept.0.is_some() && let Some(v) = self.entity() {
-            super::boarding::keep_wheel(v, None);
+        if let Some(v) = self.entity() {
+            if self.kept.0.is_some() {
+                super::boarding::keep_wheel(v, None);
+            }
+            // Je le conduis : jamais d'autre conducteur exclusif que moi, le jeu me ferait descendre.
+            self.clear_exclusive(v);
         }
         self.kept = (None, 0);
         true
@@ -1391,15 +1441,57 @@ impl RemoteVehicle {
         }
     }
 
-    /// Un joueur la conduit et il reste une place : on y monte passager, sans le toucher. Pleine, sa place se prend. `me` : où je suis.
-    pub fn keep_driver(&mut self, driven: bool, me: [f32; 3], now_ms: u64) {
+    /// La marionnette du joueur que le serveur met au volant (`wanted` ; aucune quand ce volant est à moi) en est la seule
+    /// conductrice tant qu'elle y est assise : le jeu d'un passager ne lance plus de lui-même la prise du volant.
+    /// Effacée dès qu'elle n'y est plus.
+    pub(super) fn keep_exclusive(&mut self, wanted: Option<Ref>, now_ms: u64) {
+        let Some(v) = self.entity() else { return };
+        match self.exclusive.next(wanted, now_ms) {
+            ExclusiveAct::Nothing => {}
+            ExclusiveAct::Clear => self.clear_exclusive(v),
+            ExclusiveAct::Check => {
+                let Some(d) = wanted else { return };
+                if game::vehicle_of(d) == Some(v) && game::seat(d) == Some(-1) {
+                    game::ride::set_exclusive_driver(v, d);
+                    if self.exclusive.driver != Some(d) {
+                        tracing::info!(target: "macca_bridge", "véhicules : {:?} : la copie de son conducteur en est la seule conductrice", self.netid);
+                    }
+                    self.exclusive = Exclusive { driver: Some(d), due_ms: now_ms + EXCLUSIVE_MS };
+                } else {
+                    self.exclusive.due_ms = now_ms + EXCLUSIVE_CHECK_MS;
+                }
+            }
+        }
+    }
+
+    fn clear_exclusive(&mut self, v: Ref) {
+        if self.exclusive.driver.take().is_some() {
+            game::ride::clear_exclusive_drivers(v);
+            tracing::info!(target: "macca_bridge", "véhicules : {:?} : plus de conducteur exclusif", self.netid);
+        }
+        self.exclusive.due_ms = 0;
+    }
+
+    /// Un joueur la conduit (selon le serveur, même avant sa marionnette ici) : la touche d'entrée y fait monter passager, sans le
+    /// toucher, à une place libre ici, chez le serveur (`held`) et dans son modèle. Pleine, le crochet vise le volant sans sortir
+    /// personne, et la montée est arrêtée avec un avis (`ride.rs`) : plus jamais d'éviction. `me` : où je suis.
+    pub fn keep_seat(&mut self, driven: bool, me: [f32; 3], now_ms: u64, held: impl Fn(i8) -> bool) {
         let Some(v) = self.entity().filter(|_| now_ms >= self.kept.1 + KEEP_MS || !driven && self.kept.0.is_some()) else { return };
-        let seat = if driven { free_seat(v, me) } else { None };
+        let near = || game::coords(v).is_some_and(|at| super::driver::flat_distance(at, me) < RESERVE_M);
+        let seat = (driven && near()).then(|| free_seat(v, me, &held).unwrap_or(super::ride::FULL));
+        if seat == Some(super::ride::FULL) && self.kept.0 != seat {
+            tracing::info!(target: "macca_bridge", "véhicules : {:?} est plein : on n'y monte pas", self.netid);
+        }
         // Redite : son objet change quand elle est recréée.
         if seat.is_some() || self.kept.0.is_some() {
             super::boarding::keep_wheel(v, seat);
         }
         self.kept = (seat, now_ms);
+    }
+
+    /// Pleine : la montée y est arrêtée.
+    pub(super) fn full(&self) -> bool {
+        self.kept.0 == Some(super::ride::FULL)
     }
 
     fn family(&mut self, v: Ref) -> Family {
@@ -1523,6 +1615,7 @@ impl RemoteVehicle {
         if let Some(v) = ready {
             super::boarding::keep_wheel(v, None);
             self.kept = (None, 0);
+            self.exclusive = Exclusive::default();
             super::take_away(v, true);
             self.state = State::Failed;
         }
@@ -1536,6 +1629,8 @@ impl RemoteVehicle {
             super::boarding::keep_wheel(v, None);
             self.kept = (None, 0);
         }
+        // Rendue au jeu : son volant est de nouveau à qui le prend.
+        self.clear_exclusive(v);
         self.state = State::Failed;
         self.remove();
         Some(v)
@@ -1546,6 +1641,7 @@ impl RemoteVehicle {
     pub(super) fn forget_original(&mut self) {
         self.adopted = None;
         self.kept = (None, 0);
+        self.exclusive = Exclusive::default();
         self.hold = None;
         self.state = State::Failed;
     }
@@ -1556,6 +1652,11 @@ impl RemoteVehicle {
             super::boarding::keep_wheel(v, None);
             self.kept = (None, 0);
         }
+        // Un véhicule adopté reste dans le jeu, libre de tout conducteur exclusif.
+        if let Some(v) = self.entity().filter(|_| self.adopted.is_some()) {
+            self.clear_exclusive(v);
+        }
+        self.exclusive = Exclusive::default();
         match self.state {
             State::Ready(v) if self.adopted.is_none() => game::delete_vehicle(v),
             State::Creating(task) => tasks::abandon(task, game::delete_vehicle),
@@ -1566,13 +1667,10 @@ impl RemoteVehicle {
     }
 }
 
-/// La place libre où monter : devant d'abord (à l'arrière d'un coupé, il faut passer par l'avant), puis derrière de mon côté.
-fn free_seat(v: Ref, me: [f32; 3]) -> Option<i8> {
-    let (at, heading) = (game::coords(v)?, game::heading(v)?);
-    let right = (me[0] - at[0]) * heading.cos() + (me[1] - at[1]) * heading.sin() > 0.0;
-    let order: [i8; 3] = if right { [0, 2, 1] } else { [0, 1, 2] };
-    let max = game::passengers_max(v);
-    order.into_iter().chain(3..max).find(|&s| s < max && game::seat_free(v, s))
+/// La place libre où monter, dans l'ordre de `ride::seat_order` : libre ici, chez le serveur (`held`) et dans le modèle.
+fn free_seat(v: Ref, me: [f32; 3], held: &impl Fn(i8) -> bool) -> Option<i8> {
+    let order = game::coords(v).zip(game::heading(v)).map_or([0, 1, 2], |(at, heading)| super::ride::seat_order(at, heading, me));
+    super::ride::choose_seat(&order, game::passengers_max(v), game::ride::model_seats(v), |s| game::seat_free(v, s), held)
 }
 
 /// Le sondage, image par image : 40 images par façon (vitesse vers le haut, poussée vers le haut, vitesse vers
@@ -1626,6 +1724,27 @@ mod tests {
             flags: macca_sync::vehicle_flags::CONTROLS,
             ..Default::default()
         }
+    }
+
+    /// La copie du conducteur, seule conductrice : posée quand un joueur tient le volant, redite toutes les EXCLUSIVE_MS, effacée
+    /// tout de suite quand il n'est plus là, qu'un autre le remplace ou que ce volant est à moi.
+    #[test]
+    fn the_driver_copy_is_the_only_driver_while_its_player_holds_the_wheel() {
+        let (a, b) = ([1, 1], [2, 2]);
+        let mut x = Exclusive::default();
+        assert_eq!(x.next(None, 0), ExclusiveAct::Nothing, "personne au volant");
+        assert_eq!(x.next(Some(a), 0), ExclusiveAct::Check);
+        // Pas encore assise : revue plus tard, sans rien effacer.
+        x.due_ms = EXCLUSIVE_CHECK_MS;
+        assert_eq!(x.next(Some(a), EXCLUSIVE_CHECK_MS - 1), ExclusiveAct::Nothing);
+        assert_eq!(x.next(Some(a), EXCLUSIVE_CHECK_MS), ExclusiveAct::Check);
+        // Posée : redite à son échéance.
+        x = Exclusive { driver: Some(a), due_ms: 1000 + EXCLUSIVE_MS };
+        assert_eq!(x.next(Some(a), 1500), ExclusiveAct::Nothing);
+        assert_eq!(x.next(Some(a), 1000 + EXCLUSIVE_MS), ExclusiveAct::Check);
+        // Descendu, remplacé, ou le volant est à moi (aucune voulue) : effacée aussitôt, sans attendre l'échéance.
+        assert_eq!(x.next(None, 1500), ExclusiveAct::Clear);
+        assert_eq!(x.next(Some(b), 1500), ExclusiveAct::Clear);
     }
 
     #[test]

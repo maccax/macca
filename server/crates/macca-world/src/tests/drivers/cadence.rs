@@ -233,7 +233,8 @@ fn three_drivers_cross_a_busy_street_with_two_observers() {
             traffic.push(id);
             vehicle(crowd(i, 0))
         };
-        s.command(Command::Spawn { player, token: id.index, netid: id, kind: pose.kind(), model: 9, pose });
+        // Des entités à chacun, sans les règles de la population (un fournisseur par zone).
+        s.command(Command::Create { netid: id, kind: pose.kind(), model: 9, owner: player, instance: 0, pose: Some(pose) });
     }
     s.tick();
     for player in observers {
@@ -298,7 +299,7 @@ fn a_passengers_vehicle_loses_its_priority_immediately_on_exit() {
     let near = s.ids.allocate().unwrap();
     let far = s.ids.allocate().unwrap();
     for (id, x) in [(near, 1.0), (far, 10.0)] {
-        s.command(Command::Spawn { player: 2, token: id.index, netid: id, kind: KIND_VEHICLE, model: 6, pose: vehicle([x, 0.0, 0.0]) });
+        s.command(Command::Create { netid: id, kind: KIND_VEHICLE, model: 6, owner: 2, instance: 0, pose: Some(vehicle([x, 0.0, 0.0])) });
     }
     s.tick();
     s.lane.take_sent(1);

@@ -31,8 +31,46 @@ pub fn read(v: Ref) -> VehicleWear {
 
 /// Assez différent de ce qui a été dit pour le redire.
 pub fn changed(told: &VehicleWear, now: &VehicleWear) -> bool {
-    let doors = told.doors.iter().zip(now.doors).any(|(&a, b)| a != b && (a == DOOR_GONE || b == DOOR_GONE || a.abs_diff(b) >= DOOR_STEP || a.min(b) == 0));
-    doors || told.tyres != now.tyres || told.windows != now.windows || told.hull.abs_diff(now.hull) >= HULL_STEP || (told.hull != 0 && now.hull == 0) || told.engine.abs_diff(now.engine) >= ENGINE_STEP || (told.engine != now.engine && (now.engine == 0 || now.engine == u8::MAX))
+    doors_changed(told, now) || told.tyres != now.tyres || told.windows != now.windows || told.hull.abs_diff(now.hull) >= HULL_STEP || (told.hull != 0 && now.hull == 0) || told.engine.abs_diff(now.engine) >= ENGINE_STEP || (told.engine != now.engine && (now.engine == 0 || now.engine == u8::MAX))
+}
+
+/// Une portière ouverte, fermée ou arrachée depuis ce qui a été dit.
+pub fn doors_changed(told: &VehicleWear, now: &VehicleWear) -> bool {
+    told.doors.iter().zip(now.doors).any(|(&a, b)| a != b && (a == DOOR_GONE || b == DOOR_GONE || a.abs_diff(b) >= DOOR_STEP || a.min(b) == 0))
+}
+
+/// Une portière qu'un autre joueur dit ouverte au-delà (sur 200) s'ouvre ici ; dite fermée, elle se referme. Entre les deux,
+/// rien : posée à chaque ouverture dite, elle battait (banc prise-7).
+const DOOR_OPEN_AT: u8 = 60;
+
+/// Ce que devient ici une portière : ouverte (vrai), refermée (faux), ou laissée.
+pub fn door_move(had: u8, told: u8) -> Option<bool> {
+    if told == DOOR_GONE || had == DOOR_GONE {
+        None
+    } else if told >= DOOR_OPEN_AT && had < DOOR_OPEN_AT {
+        Some(true)
+    } else if told == 0 && had >= DOOR_STEP {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+/// Les portières qu'un autre joueur ouvre ou ferme pour monter dans une voiture que je simule : ouvertes ou refermées ici, jamais
+/// arrachées ; combien ont bougé. Mon état les redit ensuite à tous.
+pub fn take_doors(v: Ref, told: &VehicleWear) -> usize {
+    let mut moved = 0;
+    for (i, &want) in told.doors.iter().enumerate() {
+        let door = i as u32;
+        let had = if game::door_broken(v, door) { DOOR_GONE } else { game::door_angle(v, door).map_or(0, |a| (a.clamp(0.0, 1.0) * 200.0).round() as u8) };
+        match door_move(had, want) {
+            Some(true) => game::open_door(v, door),
+            Some(false) => game::shut_door(v, door),
+            None => continue,
+        }
+        moved += 1;
+    }
+    moved
 }
 
 /// Ce qui ne se répare pas sur la copie : une portière ou une vitre revenues, une coque redressée.
@@ -99,6 +137,17 @@ mod tests {
     use super::*;
 
     const NEW: VehicleWear = VehicleWear { doors: [0; 6], tyres: 0, windows: 0b1100_0000, hull: 0, engine: 0 };
+
+    #[test]
+    fn a_door_another_player_opens_is_opened_or_shut_here_never_set_halfway() {
+        assert_eq!(door_move(0, 110), Some(true));
+        assert_eq!(door_move(0, 30), None, "à peine entrouverte : rien");
+        assert_eq!(door_move(180, 110), None, "déjà ouverte");
+        assert_eq!(door_move(180, 0), Some(false), "fermée chez lui");
+        assert_eq!(door_move(3, 0), None);
+        assert_eq!(door_move(DOOR_GONE, 200), None, "arrachée ici");
+        assert_eq!(door_move(0, DOOR_GONE), None, "jamais arrachée par un autre");
+    }
 
     #[test]
     fn what_shows_is_told() {

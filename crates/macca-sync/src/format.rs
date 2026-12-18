@@ -3,9 +3,15 @@
 /// Premier octet d'un lot et d'un message d'entité.
 pub const VERSION: u8 = 1;
 /// Ce que lit ce programme, annoncé dans l'octet 2 des lots. Zéro pour les premiers clients, qui ne lisent que la version 1.
-pub const READS: u8 = READS_HEIR;
+pub const READS: u8 = READS_RIDE;
 /// Reprend une entité de la population d'un autre joueur qui part ou s'éloigne (`Ownership` vers lui) : sa copie devient la sienne.
 pub const READS_HEIR: u8 = 6;
+/// La population par zones : `Source` (qui fournit la population de chacun) et `Release` (une entité de ma population passe à un autre
+/// fournisseur). En dessous, un joueur est placé dans les zones sans le savoir : il fournit s'il est le premier de la sienne.
+pub const READS_AREAS: u8 = 7;
+/// Les places des véhicules (17/12/2026) : `Board` dit l'intention de prendre la place d'un joueur, `Evict` prévient le propriétaire
+/// d'un passant délogé, `Rules` dit ce que le serveur permet. Le serveur n'envoie les deux derniers qu'à un lecteur de ce niveau.
+pub const READS_RIDE: u8 = 8;
 /// D'un bloc, depuis le client 0.0.6 et le serveur 0.0.7 : les deux couches d'animation datées, le rappel des arrêts, la création numérotée au volant, la
 /// voiture garée confirmée, les coups, objets tenus et téléphone datés, la prise dans la paume, les vitesses à l'échelle, les véhicules en 50 octets, et la
 /// place déjà tenue dans la rue. En dessous (3 en ligne avant eux), les anciens formats.
@@ -429,11 +435,14 @@ pub enum EntityMessage {
     Spawn { token: u32, kind: u8, model: u64, pose: Pose },
     /// Serveur → joueur : l'entité de son `Spawn` a ce NetId, sous ce mandat ; ses poses partent dans une case locale.
     Spawned { token: u32, netid: NetId, epoch: u32 },
-    /// Serveur → joueur : la place de son `Spawn` (une voiture garée, quelqu'un d'assis) est déjà tenue par `by`, d'un autre joueur. La sienne
-    /// s'efface devant la copie.
-    Taken { token: u32, by: NetId },
-    /// Joueur → serveur : il ne partage plus cette entité (sortie de sa population, ou loin des autres joueurs).
+    /// Joueur → serveur : il ne partage plus cette entité (sortie de sa population, ou loin des autres joueurs) ; elle part pour tous.
     Despawn { netid: NetId },
+    /// Serveur → joueurs de l'instance : la population du joueur dont le personnage est `ped` vient de celui dont le personnage est
+    /// `provider` ; le même : il la fournit ; [`NetId::NONE`] : personne (population `local`, ou pas encore de place). À chaque
+    /// changement, et toutes à l'arrivée et à la reprise.
+    Source { ped: NetId, provider: NetId },
+    /// Serveur → joueur : cette entité de sa population passe à un autre fournisseur ; il ne la publie plus.
+    Release { netid: NetId },
     /// Le point que vise un personnage (le rayon de sa caméra), pendant sa visée et ses tirs : joueur → serveur (`ped`
     /// sans importance), serveur → les autres joueurs.
     Aim { ped: NetId, point: [f32; 3] },
@@ -443,8 +452,15 @@ pub enum EntityMessage {
     Strike { ped: NetId, target: NetId, key: u32 },
     /// Un personnage commence à monter dans un véhicule connu, à la place `seat` (−1 conducteur) : joueur → serveur (`ped`
     /// sans importance), serveur → les autres joueurs, qui le voient monter. Sa place vient ensuite
-    /// ([`EntityMessage::Drive`], [`EntityMessage::Seat`]).
-    Board { ped: NetId, vehicle: NetId, seat: i8 },
+    /// ([`EntityMessage::Drive`], [`EntityMessage::Seat`]). `take` : il veut la place qu'un autre joueur tient (le serveur ne
+    /// relaie qu'avec elle, et `sync_carjack 1`) ; sur le fil, le type 48 au lieu du 19, que seul un serveur de niveau
+    /// [`READS_RIDE`] lit. Le serveur relaie toujours sans elle.
+    Board { ped: NetId, vehicle: NetId, seat: i8, take: bool },
+    /// Serveur → le joueur qui simule le passant `ped` : un joueur (`by`) a pris sa place `seat` de `vehicle`. Il le fait descendre
+    /// chez lui, par le même geste que chez ce joueur.
+    Evict { ped: NetId, vehicle: NetId, seat: i8, by: NetId },
+    /// Serveur → joueur : ce que le serveur permet ([`rules`]), dit dès qu'il annonce lire [`READS_RIDE`], et à la reprise.
+    Rules { flags: u16 },
     /// L'apparence d'un véhicule : celui qui le simule → serveur, à sa naissance puis à chaque changement ; serveur → ceux
     /// qui le voient, avec son `Create` puis à chaque changement.
     VehicleLook { vehicle: NetId, look: VehicleLook },
@@ -557,6 +573,12 @@ impl ClipPair {
     }
 }
 
+/// Ce que le serveur permet ([`EntityMessage::Rules`]).
+pub mod rules {
+    /// Prendre la place d'un autre joueur dans un véhicule (`sync_carjack`).
+    pub const CARJACK: u16 = 1;
+}
+
 /// Une portière arrachée.
 pub const DOOR_GONE: u8 = u8::MAX;
 
@@ -611,10 +633,35 @@ pub mod loose {
     pub const LOST: u8 = 6;
 }
 
-/// Les gestes ponctuels de [`EntityMessage::Act`].
+/// Les gestes ponctuels de [`EntityMessage::Act`]. Une valeur inconnue est ignorée : un ancien client ne lit pas les nouvelles.
 pub mod acts {
     /// Il recharge son arme (`IsPedReloading` qui commence).
     pub const RELOAD: u8 = 1;
+    /// Il monte ou descend une échelle (`_IS_PED_CLIMBING_LADDER`) : sa montée en cours, ou la prochaine, en est une. Redit
+    /// chaque seconde tant qu'il y est ; LADDER_OFF : il l'a quittée (sa montée montrée finit d'elle-même).
+    pub const LADDER: u8 = 2;
+    pub const LADDER_OFF: u8 = 3;
+    /// Il a pris une place du décor (un banc, un comptoir : le point de scénario qu'il occupe) ; redit chaque seconde tant qu'il
+    /// y est ; POSTED_OFF : il l'a quittée.
+    pub const POSTED: u8 = 4;
+    pub const POSTED_OFF: u8 = 5;
+    /// Son parachute : PARACHUTE + l'état du jeu (0 chute libre, 1 ouverture, 2 voile ouverte, 3 atterrissage), PARACHUTE_OFF
+    /// fini. Redit chaque seconde tant qu'il dure.
+    const PARACHUTE: u8 = 16;
+    const PARACHUTE_OFF: u8 = 20;
+
+    pub fn parachute(state: Option<u8>) -> u8 {
+        state.map_or(PARACHUTE_OFF, |s| PARACHUTE + s.min(3))
+    }
+
+    /// L'état que dit ce geste (`Some(None)` : fini) ; `None` : un autre geste.
+    pub fn parachute_state(act: u8) -> Option<Option<u8>> {
+        match act {
+            PARACHUTE..PARACHUTE_OFF => Some(Some(act - PARACHUTE)),
+            PARACHUTE_OFF => Some(None),
+            _ => None,
+        }
+    }
     /// Son téléphone : PHONE + le mode du jeu (0 à 31), PHONE_AWAY rangé.
     const PHONE: u8 = 64;
     const PHONE_AWAY: u8 = 96;
@@ -811,7 +858,13 @@ const PARKED: u8 = 40;
 const HIT_AT: u8 = 41;
 const HELD_AT: u8 = 42;
 const PHONE_AT: u8 = 43;
-const TAKEN: u8 = 44;
+// 44 : la place déjà tenue (`Taken`), retirée avec le tri par place (17/12/2026) ; à ne pas reprendre.
+// 45 à 47 : la population par zones (47 libre) ; 48 à 50 : les places des véhicules ; 51 et 52 : réservés au corps.
+const SOURCE: u8 = 45;
+const RELEASE: u8 = 46;
+const BOARD_TAKE: u8 = 48;
+const EVICT: u8 = 49;
+const RULES: u8 = 50;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
@@ -926,13 +979,17 @@ impl EntityMessage {
                 write_netid(&mut s, *netid);
                 s.extend_from_slice(&epoch.to_le_bytes());
             }
-            EntityMessage::Taken { token, by } => {
-                s.push(TAKEN);
-                s.extend_from_slice(&token.to_le_bytes());
-                write_netid(&mut s, *by);
-            }
             EntityMessage::Despawn { netid } => {
                 s.push(DESPAWN);
+                write_netid(&mut s, *netid);
+            }
+            EntityMessage::Source { ped, provider } => {
+                s.push(SOURCE);
+                write_netid(&mut s, *ped);
+                write_netid(&mut s, *provider);
+            }
+            EntityMessage::Release { netid } => {
+                s.push(RELEASE);
                 write_netid(&mut s, *netid);
             }
             EntityMessage::Aim { ped, point } => {
@@ -948,11 +1005,22 @@ impl EntityMessage {
                 write_netid(&mut s, *target);
                 s.extend_from_slice(&key.to_le_bytes());
             }
-            EntityMessage::Board { ped, vehicle, seat } => {
-                s.push(BOARD);
+            EntityMessage::Board { ped, vehicle, seat, take } => {
+                s.push(if *take { BOARD_TAKE } else { BOARD });
                 write_netid(&mut s, *ped);
                 write_netid(&mut s, *vehicle);
                 s.push(*seat as u8);
+            }
+            EntityMessage::Evict { ped, vehicle, seat, by } => {
+                s.push(EVICT);
+                write_netid(&mut s, *ped);
+                write_netid(&mut s, *vehicle);
+                s.push(*seat as u8);
+                write_netid(&mut s, *by);
+            }
+            EntityMessage::Rules { flags } => {
+                s.push(RULES);
+                s.extend_from_slice(&flags.to_le_bytes());
             }
             EntityMessage::VehicleLook { vehicle, look } => {
                 s.push(VEHICLE_LOOK);
@@ -1231,13 +1299,17 @@ impl EntityMessage {
                 exact(16)?;
                 EntityMessage::Spawned { token: u32_at(c, 0), netid: netid_at(c, 4), epoch: u32_at(c, 12) }
             }
-            TAKEN => {
-                exact(12)?;
-                EntityMessage::Taken { token: u32_at(c, 0), by: netid_at(c, 4) }
-            }
             DESPAWN => {
                 exact(8)?;
                 EntityMessage::Despawn { netid: netid_at(c, 0) }
+            }
+            SOURCE => {
+                exact(16)?;
+                EntityMessage::Source { ped: netid_at(c, 0), provider: netid_at(c, 8) }
+            }
+            RELEASE => {
+                exact(8)?;
+                EntityMessage::Release { netid: netid_at(c, 0) }
             }
             AIM => {
                 exact(20)?;
@@ -1248,9 +1320,17 @@ impl EntityMessage {
                 exact(20)?;
                 EntityMessage::Strike { ped: netid_at(c, 0), target: netid_at(c, 8), key: u32_at(c, 16) }
             }
-            BOARD => {
+            BOARD | BOARD_TAKE => {
                 exact(17)?;
-                EntityMessage::Board { ped: netid_at(c, 0), vehicle: netid_at(c, 8), seat: c[16] as i8 }
+                EntityMessage::Board { ped: netid_at(c, 0), vehicle: netid_at(c, 8), seat: c[16] as i8, take: kind == BOARD_TAKE }
+            }
+            EVICT => {
+                exact(25)?;
+                EntityMessage::Evict { ped: netid_at(c, 0), vehicle: netid_at(c, 8), seat: c[16] as i8, by: netid_at(c, 17) }
+            }
+            RULES => {
+                exact(2)?;
+                EntityMessage::Rules { flags: u16_at(c, 0) }
             }
             VEHICLE_LOOK => {
                 if c.len() < 19 {
@@ -2005,11 +2085,17 @@ mod tests {
             EntityMessage::Spawn { token: 8, kind: KIND_PED, model: 3, pose: Pose::Ped(PedPose::default()) },
             EntityMessage::Spawned { token: 7, netid: id, epoch: 1 },
             EntityMessage::Despawn { netid: id },
-            EntityMessage::Taken { token: 7, by: id },
+            EntityMessage::Source { ped: id, provider: NetId { index: 9, generation: 2 } },
+            EntityMessage::Source { ped: id, provider: NetId::NONE },
+            EntityMessage::Release { netid: id },
             EntityMessage::Aim { ped: id, point: [-6170.5, 4754.25, 5.5] },
             EntityMessage::Strike { ped: id, target: NetId { index: 9, generation: 2 }, key: 0xf674_f890 },
             EntityMessage::Strike { ped: id, target: NetId::NONE, key: 1 },
-            EntityMessage::Board { ped: id, vehicle: NetId { index: 9, generation: 2 }, seat: -1 },
+            EntityMessage::Board { ped: id, vehicle: NetId { index: 9, generation: 2 }, seat: -1, take: false },
+            EntityMessage::Board { ped: NetId::NONE, vehicle: id, seat: 2, take: true },
+            EntityMessage::Evict { ped: id, vehicle: NetId { index: 9, generation: 2 }, seat: -1, by: NetId { index: 4, generation: 7 } },
+            EntityMessage::Rules { flags: rules::CARJACK },
+            EntityMessage::Rules { flags: 0 },
             EntityMessage::VehicleLook { vehicle: id, look: VehicleLook { seed: 0x7ffe, dirt: 51, parts: 0xd3be_5f0c, recipe: VehicleLook::EMPTY_RECIPE } },
             EntityMessage::VehicleWear { vehicle: id, wear: VehicleWear { doors: [0, 200, DOOR_GONE, 4, 5, 6], tyres: 7, windows: 8, hull: 9, engine: 10 } },
             EntityMessage::Clip { ped: id, clip: Clip { dict: 0x0295_7f12, clip: 0x44e2_1c90, phase: 0.25, speed: 0.2, rate: 1.0, filter: 0x35b1_d869, flags: clip_flags::LOOP } },
@@ -2026,12 +2112,45 @@ mod tests {
         }
     }
 
+    /// Sans l'intention de prendre, `Board` garde son type d'avant : un lecteur d'avant le lit toujours.
+    #[test]
+    fn a_board_keeps_its_old_type_unless_it_takes_a_seat() {
+        let id = NetId { index: 3, generation: 1 };
+        let plain = EntityMessage::Board { ped: id, vehicle: id, seat: 0, take: false }.to_bytes();
+        let take = EntityMessage::Board { ped: id, vehicle: id, seat: 0, take: true }.to_bytes();
+        assert_eq!((plain[1], take[1]), (BOARD, BOARD_TAKE));
+        assert_eq!(plain[2..], take[2..], "le même contenu");
+        const { assert!(READS_RIDE > READS_HEIR) };
+    }
+
     #[test]
     fn a_phone_mode_is_an_act() {
         assert_eq!(acts::phone_mode(acts::phone(Some(0))), Some(Some(0)));
         assert_eq!(acts::phone_mode(acts::phone(Some(31))), Some(Some(31)));
         assert_eq!(acts::phone_mode(acts::phone(None)), Some(None));
         assert_eq!(acts::phone_mode(acts::RELOAD), None);
+    }
+
+    /// L'échelle et le parachute prennent des valeurs libres : ni le téléphone ni la recharge ne les lisent, et l'inverse.
+    #[test]
+    fn ladder_and_parachute_are_acts_of_their_own() {
+        for state in 0..=3 {
+            let act = acts::parachute(Some(state));
+            assert_eq!(acts::parachute_state(act), Some(Some(state)));
+            assert_eq!(acts::phone_mode(act), None);
+            assert_ne!(act, acts::RELOAD);
+            assert_ne!(act, acts::LADDER);
+        }
+        assert_eq!(acts::parachute(Some(9)), acts::parachute(Some(3)), "un état inconnu reste dans sa plage");
+        assert_eq!(acts::parachute_state(acts::parachute(None)), Some(None));
+        for other in [acts::RELOAD, acts::LADDER, acts::LADDER_OFF, acts::POSTED, acts::POSTED_OFF, acts::phone(Some(0)), acts::phone(None)] {
+            assert_eq!(acts::parachute_state(other), None);
+        }
+        assert_eq!(acts::phone_mode(acts::LADDER), None);
+        assert_eq!(acts::phone_mode(acts::LADDER_OFF), None);
+        assert_eq!((acts::phone_mode(acts::POSTED), acts::phone_mode(acts::POSTED_OFF)), (None, None));
+        let m = EntityMessage::Act { ped: NetId { index: 4, generation: 1 }, act: acts::LADDER };
+        assert_eq!(EntityMessage::from_bytes(&m.to_bytes()), Ok(m));
     }
 
     #[test]

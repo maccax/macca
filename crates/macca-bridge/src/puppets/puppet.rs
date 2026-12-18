@@ -1,5 +1,6 @@
 //! Une marionnette dans le jeu : modèle chargé, personnage créé par la tâche du jeu, piloté, retiré. Rien n'attend.
 
+use super::air::{self, Air, Lead, Order};
 use super::driver::{self, Command, Driver, Gait, Pace, Pose};
 use super::game::{self, Ref, motion};
 use super::body;
@@ -13,6 +14,7 @@ use super::phone::Phone;
 use super::rail::Rail;
 use super::held::Props;
 use super::skeleton::{Body, Film};
+use super::steady::Steady;
 use crate::{models, tasks};
 use macca_sync::flags::{AIM, CLIMB, CROUCH, JUMP, SHOOT};
 use std::sync::{Arc, Mutex};
@@ -30,6 +32,15 @@ const BOARD_MS: u64 = 7000;
 const BOARD_GRACE_MS: u64 = 3000;
 const BOARD_REACH_M: f32 = 8.0;
 const BOARD_SPEED: f32 = 2.0;
+/// La tâche du jeu en cours (montée, prise) n'est jamais coupée avant ce temps.
+const BOARD_BUSY_MS: u64 = 12_000;
+/// Tirer un passant de sa place : le délai donné à la tâche du jeu, l'occupant sorti même s'il lui est ami ; pas commencée en
+/// PULL_START_MS, le passant descend seul.
+const PULL_TASK_MS: i32 = 20_000;
+const PULL_FLAGS: u32 = game::ENTER_RESUME | game::ENTER_JACK;
+const PULL_START_MS: u64 = 2000;
+/// La montée (157, 0x9d) et la prise côté preneur (159).
+const ENTER_TASKS: [u32; 2] = [157, 159];
 /// Un coup de mêlée : au plus ce temps, tenu pour refusé s'il n'a pas commencé, et jamais de plus loin.
 const STRIKE: u8 = 0;
 const STRIKE_MAX_MS: u64 = 1500;
@@ -61,6 +72,8 @@ const LEAVE_MS: u64 = 3000;
 /// Laisser à un véhicule déjà occupé une courte reprise locale avant de
 /// retirer sa copie de personnage. La place reste annoncée par le serveur.
 const SEAT_GRACE_MS: u64 = 250;
+/// Sa place tenue ici par un autre personnage (ni moi, ni elle) depuis autant de temps : à l'appelant de voir s'il la libère.
+const SEAT_BLOCKED_MS: u64 = 3000;
 
 #[derive(Debug, PartialEq, Eq)]
 enum SeatAction {
@@ -70,6 +83,45 @@ enum SeatAction {
     Leave,
     Place,
     Recreate,
+}
+
+/// Ce qu'une montée lit du jeu à un passage.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Boarded {
+    /// Le véhicule part, ou son joueur s'en éloigne.
+    gone: bool,
+    /// Elle est dans ce véhicule (en train d'y monter compris).
+    there: bool,
+    /// La tâche de montée ou de prise du jeu est en cours.
+    busy: bool,
+    /// Un autre qu'elle (ni moi) tient la place.
+    other: Option<Ref>,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+enum BoardStep {
+    Wait,
+    /// La place libérée : la montée redonnée.
+    Again,
+    Done,
+}
+
+/// Elle tire de sa place le passant qui l'occupe ici : la prise a commencé, le passant a été rendu à l'appelant, la montée redonnée.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+struct Pull {
+    started: bool,
+    handed: bool,
+    again: bool,
+}
+
+/// Qui occupe ici la place voulue d'une marionnette.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Occupant {
+    Free,
+    Itself,
+    /// Le joueur local : jamais délogé.
+    Me,
+    Other(Ref),
 }
 const STUCK_M: f32 = 0.3;
 /// Un passant posé : immobile depuis POST_AFTER_MS, sa copie cherche le point du décor sous lui (un banc, un comptoir), et vérifie qu'elle l'a.
@@ -142,6 +194,18 @@ fn angle_between(from: [f32; 3], a: [f32; 3], b: [f32; 3]) -> f32 {
 /// Le saut ou l'escalade qui commence entre deux poses (le saut d'abord), à donner une seule fois.
 fn started(before: u8, now: u8) -> Option<u8> {
     [JUMP, CLIMB].into_iter().find(|&bit| now & bit != 0 && before & bit == 0)
+}
+
+/// Le dedans d'une voiture vu d'en haut : à moins de tant de son axe, et de son milieu dans sa longueur (m).
+const WITHIN_SIDE_M: f32 = 0.9;
+const WITHIN_ALONG_M: f32 = 2.2;
+
+/// `at` est dans la carrosserie de la voiture posée en `car`, au cap `heading` (radians, l'avant vers −sin, cos) : une place assise.
+fn within(car: [f32; 3], heading: f32, at: [f32; 3]) -> bool {
+    let (dx, dy) = (at[0] - car[0], at[1] - car[1]);
+    let side = dx * heading.cos() + dy * heading.sin();
+    let along = -dx * heading.sin() + dy * heading.cos();
+    side.abs() < WITHIN_SIDE_M && along.abs() < WITHIN_ALONG_M
 }
 
 /// Le point d'atterrissage d'un saut qui part de la pose : sur place à l'arrêt, devant à la vitesse reçue sinon.
@@ -229,8 +293,10 @@ pub struct Puppet {
     birth_ms: u64,
     /// Les demandes de son modèle restées sans réponse.
     model_tries: u8,
-    /// Le véhicule où elle monte, et depuis quand.
+    /// Le véhicule où elle monte, et depuis quand ; une prise de la place d'un passant ; le dernier état dit au relevé.
     boarding: Option<(Ref, i8, u64)>,
+    pull: Option<Pull>,
+    board_said: Option<Boarded>,
     phone: Phone,
     clips: Clips,
     gaze: Gaze,
@@ -258,6 +324,10 @@ pub struct Puppet {
     seat_missing: Option<u64>,
     seat_tries: u8,
     leaving_since: Option<u64>,
+    /// Sa place tenue ici par un autre : qui, depuis quand ; celui qu'elle signale à l'appelant ; le joueur local déjà dit.
+    blocked: Option<(Ref, u64)>,
+    blocker: Option<Ref>,
+    yielded: bool,
     /// Sa tenue et son arme ; en visée (arme en main) à la pose précédente.
     look: Look,
     aiming: bool,
@@ -316,6 +386,20 @@ pub struct Puppet {
     gap: Option<f32>,
     /// Les remises en place et les tâches de marche données (la mesure de la course les lit).
     given: (u32, u32),
+    /// L'échelle et le parachute de son joueur ; l'heure du dernier passage, qui date ses annonces.
+    air: Air,
+    clock_ms: u64,
+    /// Ses gestes tenus un instant, au-delà du corps copié.
+    steady: Steady,
+    /// Son joueur a pris une place du décor (`acts::POSTED`).
+    post_told: bool,
+}
+
+/// `MACCA_PUPPET_CROUCH_GAIT=1` (l'essai du banc) : accroupie, elle garde aussi la marche tenue, l'état accroupi forcé, au lieu des
+/// ordres de marche redonnés.
+fn crouch_gait() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("MACCA_PUPPET_CROUCH_GAIT").is_ok_and(|v| v.trim() == "1"))
 }
 
 /// Tombée ou morte, son corps copié : plus loin de son joueur, elle y est remise.
@@ -340,6 +424,8 @@ impl Puppet {
             birth_ms: 0,
             model_tries: 0,
             boarding: None,
+            pull: None,
+            board_said: None,
             phone: Phone::default(),
             clips: Clips::default(),
             gaze: Gaze::default(),
@@ -359,6 +445,9 @@ impl Puppet {
             seat_missing: None,
             seat_tries: 0,
             leaving_since: None,
+            blocked: None,
+            blocker: None,
+            yielded: false,
             look: Look::default(),
             aiming: false,
             hurt: Hurt::default(),
@@ -399,7 +488,21 @@ impl Puppet {
             faced_ms: 0,
             gap: None,
             given: (0, 0),
+            air: Air::default(),
+            clock_ms: 0,
+            steady: Steady::default(),
+            post_told: false,
         }
+    }
+
+    /// Sur une échelle ou en parachute.
+    pub fn aloft(&self) -> bool {
+        self.air.aloft()
+    }
+
+    /// La plus grande vitesse au sol d'un chemin qui n'est pas un bond : plus grande en l'air (`driver::pace_within`).
+    pub fn pace_max(&self) -> f32 {
+        self.air.pace_max().unwrap_or(driver::PACE_MAX)
     }
 
     /// La vitesse du chemin affiché (`driver::pace`) ; `None` : sans rail.
@@ -490,6 +593,8 @@ impl Puppet {
         }
         if let Some(body) = &self.body {
             body.set(*e, self.aboard.and_then(super::controls::object), shown_ms);
+            // Elle monte ou tire quelqu'un dehors par la tâche du jeu : sinon la pose assise de son joueur se mettait sur elle, à la portière.
+            body.pause(self.boarding.is_some());
         }
     }
 
@@ -507,9 +612,11 @@ impl Puppet {
     }
 
     /// Posé (assis, au comptoir, sur sa serviette) : elle prend ici le même point du décor que chez son joueur. Le jeu lui fait le même geste, et tient
-    /// la place pour occupée : personne n'y renaît. Vrai : rien d'autre à faire.
-    fn posted(&mut self, e: Ref, wanted: &Pose, now_ms: u64) -> bool {
-        let still = self.ambient && wanted.gait == Gait::Still && wanted.flags == 0 && driver::ground_speed(wanted.velocity) < 0.1;
+    /// la place pour occupée : personne n'y renaît. Vrai : rien d'autre à faire. Un passant ; un joueur aussi s'il le dit (`acts::POSTED`), au-delà
+    /// de son corps copié (de près, son corps copié fait déjà le geste).
+    fn posted(&mut self, e: Ref, wanted: &Pose, copied: bool, now_ms: u64) -> bool {
+        let may = self.ambient || (self.post_told && !copied);
+        let still = may && wanted.gait == Gait::Still && wanted.flags == 0 && driver::ground_speed(wanted.velocity) < 0.1;
         let Some(p) = self.post.as_mut().filter(|p| still && driver::flat_distance(p.at, wanted.position) < POST_M) else {
             // Il se lève : elle reprend la marche.
             if self.post.take().is_some_and(|p| p.held != Some(false)) {
@@ -555,10 +662,15 @@ impl Puppet {
     fn riding_along(&mut self, e: Ref, wanted: &Pose) -> bool {
         let standing = self.aboard.and_then(|v| Some((v, self.body.as_ref()?.standing()?)));
         let Some((vehicle, (at, turn))) = standing else {
-            if self.moored.take().is_some() {
+            if let Some((car, ..)) = self.moored.take() {
                 game::detach(e);
-                // Assise ensuite : sa place dans la voiture suffit.
-                if self.seat.is_none() && self.aboard.is_none() {
+                // Assise ensuite : sa place dans la voiture suffit. Son joueur déjà assis : elle reste à la portière (posée à sa pose, elle
+                // entrait dans la carrosserie, banc prise-1).
+                let sitting = || {
+                    self.body.as_ref().is_some_and(Body::sitting)
+                        || game::coords(car).zip(game::heading(car)).is_some_and(|(at, h)| within(at, h, wanted.position))
+                };
+                if self.seat.is_none() && self.aboard.is_none() && !sitting() {
                     game::place(e, wanted.position, wanted.heading);
                 }
                 self.driver.forget_task();
@@ -646,6 +758,13 @@ impl Puppet {
 
     /// Un geste ponctuel de son joueur (`EntityMessage::Act`).
     pub fn act(&mut self, act: u8) {
+        if self.air.tell(act, self.clock_ms) {
+            return;
+        }
+        if matches!(act, macca_sync::acts::POSTED | macca_sync::acts::POSTED_OFF) {
+            self.post_told = act == macca_sync::acts::POSTED;
+            return;
+        }
         if let Some(mode) = macca_sync::acts::phone_mode(act) {
             self.phone.want(mode);
         }
@@ -707,7 +826,7 @@ impl Puppet {
         let late = now_ms >= up + RISE_MAX_MS;
         if !late && (fallen || game::rising(e)) {
             if !fallen {
-                self.ride(e, current, wanted, now_ms);
+                self.ride(e, current, wanted, Lead::Ground, now_ms);
             }
             return true;
         }
@@ -778,9 +897,41 @@ impl Puppet {
         if !self.can_board(near, || game::vehicle_of(e).is_some()) {
             return;
         }
+        self.unmoor(e);
         game::enter_vehicle(e, vehicle, seat, BOARD_MS as i32);
-        self.boarding = Some((vehicle, seat, now_ms));
+        (self.boarding, self.pull) = (Some((vehicle, seat, now_ms)), None);
         tracing::info!(target: "macca_bridge", "marionnette : elle monte dans un véhicule (place {seat})");
+    }
+
+    /// Son joueur a pris chez lui la place `seat` qu'un passant de ma population tient ici (`EntityMessage::Evict`) : elle l'en tire
+    /// avec la prise du jeu, puis s'assoit. Faux : elle ne peut pas (trop loin, pas encore là) ; à l'appelant de faire descendre le passant.
+    pub fn pull(&mut self, vehicle: Ref, seat: i8, now_ms: u64) -> bool {
+        let State::Ready(e) = self.state else { return false };
+        if self.pull.is_some() && self.boarding.is_some_and(|(v, s, _)| (v, s) == (vehicle, seat)) {
+            return true;
+        }
+        let near = || game::coords(e).zip(game::coords(vehicle)).is_some_and(|(a, b)| driver::flat_distance(a, b) <= BOARD_REACH_M);
+        if !self.can_pull(vehicle, seat, near, || game::vehicle_of(e).is_some()) {
+            return false;
+        }
+        self.unmoor(e);
+        game::enter_vehicle_with(e, vehicle, seat, PULL_TASK_MS, PULL_FLAGS);
+        (self.boarding, self.pull, self.board_said) = (Some((vehicle, seat, now_ms)), Some(Pull::default()), None);
+        tracing::info!(target: "macca_bridge", "marionnette : elle tire le passant de la place {seat}, par la prise du jeu");
+        true
+    }
+
+    /// La place que le serveur lui donne peut déjà être dite (le même lot) ; jamais depuis un autre véhicule.
+    fn can_pull(&self, vehicle: Ref, seat: i8, near: impl FnOnce() -> bool, inside: impl FnOnce() -> bool) -> bool {
+        self.orders && self.death_state.is_none() && self.seat.is_none_or(|p| p == (vehicle, seat)) && near() && !inside()
+    }
+
+    /// Détachée du véhicule où son corps copié la tenait à la portière : la tâche du jeu part d'une marionnette libre.
+    fn unmoor(&mut self, e: Ref) {
+        if self.moored.take().is_some() {
+            game::detach(e);
+        }
+        self.aboard = None;
     }
 
     fn can_board(&self, near: impl FnOnce() -> bool, still_inside: impl FnOnce() -> bool) -> bool {
@@ -806,26 +957,81 @@ impl Puppet {
     }
 
     /// Vrai tant qu'elle monte : pas de marche, et pas de place imposée. Le véhicule qui part, son joueur qui s'éloigne ou
-    /// BOARD_MS y mettent fin.
+    /// BOARD_MS y mettent fin ; la tâche du jeu encore en cours, BOARD_BUSY_MS seulement.
     fn boarding(&mut self, e: Ref, wanted: &Pose, now_ms: u64) -> bool {
-        let Some((vehicle, _, since)) = self.boarding else { return false };
-        let gone = || match (game::coords(vehicle), game::velocity(vehicle)) {
+        let Some((vehicle, seat, since)) = self.boarding else { return false };
+        let gone = match (game::coords(vehicle), game::velocity(vehicle)) {
             (Some(at), Some(v)) => driver::ground_speed(v) > BOARD_SPEED || (self.seat.is_none() && driver::flat_distance(at, wanted.position) > BOARD_REACH_M),
             _ => true,
         };
-        // Assise avant que la place de son joueur soit dite : elle attend là, sinon elle redescendrait.
         let inside = game::vehicle_of(e);
-        let there = inside == Some(vehicle);
-        let wait = if there { self.seat.is_none() && now_ms < since + BOARD_MS + BOARD_GRACE_MS } else { now_ms < since + BOARD_MS };
-        if wait && !gone() {
-            return true;
+        let me = game::player_ped();
+        let b = Boarded {
+            gone,
+            there: inside == Some(vehicle),
+            busy: ENTER_TASKS.iter().any(|&t| game::task_active(e, t)) || game::ride::jacking(e),
+            other: game::ride::occupant(vehicle, seat).filter(|&o| o != e && Some(o) != me),
+        };
+        self.say_boarding(e, b, now_ms.saturating_sub(since));
+        match self.board_step(b, now_ms) {
+            BoardStep::Wait => true,
+            BoardStep::Again => {
+                game::enter_vehicle_with(e, vehicle, seat, PULL_TASK_MS, PULL_FLAGS);
+                tracing::info!(target: "macca_bridge", "marionnette : la place {seat} est libre, elle y monte");
+                true
+            }
+            BoardStep::Done => {
+                self.finish_boarding(inside.is_some());
+                false
+            }
         }
-        self.finish_boarding(inside.is_some());
-        false
+    }
+
+    /// Ce que devient la montée à ce passage. Une prise qui n'a pas commencé en PULL_START_MS rend le passant à l'appelant
+    /// (`take_blocker`, il descend seul), puis la montée est redonnée sur la place libérée.
+    fn board_step(&mut self, b: Boarded, now_ms: u64) -> BoardStep {
+        let Some((_, _, since)) = self.boarding else { return BoardStep::Done };
+        if let Some(pull) = &mut self.pull {
+            pull.started |= b.busy;
+            if !pull.started && !pull.handed && now_ms >= since + PULL_START_MS && let Some(o) = b.other {
+                pull.handed = true;
+                self.blocker = Some(o);
+            }
+            if pull.handed && !pull.again && b.other.is_none() && !b.busy && !b.there {
+                pull.again = true;
+                return BoardStep::Again;
+            }
+        }
+        // Assise avant que la place de son joueur soit dite : elle attend là, sinon elle redescendrait.
+        let wait = !b.gone
+            && if b.busy {
+                now_ms < since + BOARD_BUSY_MS
+            } else if b.there {
+                self.seat.is_none() && now_ms < since + BOARD_MS + BOARD_GRACE_MS
+            } else {
+                now_ms < since + if self.pull.is_some() { BOARD_BUSY_MS } else { BOARD_MS }
+            };
+        if wait { BoardStep::Wait } else { BoardStep::Done }
+    }
+
+    /// `MACCA_SEAT_TRACE` : chaque changement de la montée au journal (la tâche, la place, l'occupant).
+    fn say_boarding(&mut self, e: Ref, b: Boarded, elapsed: u64) {
+        if !super::ride::tracing_on() || self.board_said == Some(b) {
+            return;
+        }
+        self.board_said = Some(b);
+        // Sans tâche de montée, la lecture de la place visée plante sur une partie des personnages.
+        let entering = if b.busy { game::entering(e).map(|(_, s)| s) } else { None };
+        tracing::info!(
+            target: "macca_bridge",
+            "places : montée +{elapsed} ms : tâche {}, prise {}, dedans {}, place {:?}, entre {entering:?}, occupant {}, le véhicule part {}{}",
+            b.busy, game::ride::jacking(e), b.there, game::seat(e), b.other.map_or("aucun".to_owned(), |o| format!("{:x}", o[1])), b.gone,
+            self.pull.map_or(String::new(), |p| format!(", prise d'un passant {p:?}")),
+        );
     }
 
     fn finish_boarding(&mut self, there: bool) {
-        self.boarding = None;
+        (self.boarding, self.pull, self.board_said) = (None, None, None);
         // La tâche du jeu peut avoir réussi avant que la place soit refusée.
         // Passer par seated pour en descendre avant de redonner la marche.
         self.maybe_inside |= there;
@@ -921,8 +1127,9 @@ impl Puppet {
         }
         if self.seat != seat {
             (self.seat_due_ms, self.seat_check_ms, self.seat_tries, self.leaving_since, self.contested) = (0, 0, 0, None, false);
+            (self.blocked, self.blocker, self.yielded) = (None, None, false);
             if let Some(place) = seat && self.boarding.is_some_and(|(v, s, _)| (v, s) != place) {
-                self.boarding = None;
+                (self.boarding, self.pull, self.board_said) = (None, None, None);
             }
             match seat {
                 Some((_, place)) => tracing::info!(target: "macca_bridge", "marionnette : assise dans un véhicule (place {place})"),
@@ -939,6 +1146,11 @@ impl Puppet {
         }
     }
 
+    /// Celui qui tient sa place ici depuis SEAT_BLOCKED_MS (ni moi, ni elle), une fois : l'appelant le sort s'il est à lui.
+    pub(super) fn take_blocker(&mut self) -> Option<Ref> {
+        self.blocker.take()
+    }
+
     /// Un passage : avance la création, puis applique l'ordre du pilote pour `wanted`.
     pub fn update(&mut self, wanted: &Pose, now_ms: u64) {
         self.update_from(wanted, now_ms, wanted.time_ms);
@@ -946,6 +1158,7 @@ impl Puppet {
 
     /// `latest_ms` date la dernière pose reçue sur l'horloge de scène.
     pub(super) fn update_from(&mut self, wanted: &Pose, now_ms: u64, latest_ms: u64) {
+        self.clock_ms = now_ms;
         match self.state {
             State::Loading => match models::status(self.model) {
                 models::Status::Nothing => models::ask(self.model),
@@ -969,6 +1182,9 @@ impl Puppet {
                     }
                     melee::unfriend(e);
                     game::hush(e);
+                    if !self.ambient {
+                        super::ride::flag_puppet(e);
+                    }
                     tracing::info!(target: "macca_bridge", "marionnette créée");
                     self.look.reset();
                     self.hurt.reset();
@@ -1043,7 +1259,7 @@ impl Puppet {
                     }
                     return;
                 }
-                if self.posted(e, wanted, now_ms) {
+                if self.posted(e, wanted, copied, now_ms) {
                     return;
                 }
                 let Some(current) = game::coords(e) else { return };
@@ -1051,11 +1267,12 @@ impl Puppet {
                 if self.falling(e, current, wanted, now_ms) {
                     return;
                 }
+                let lead = self.air_step(e, wanted, copied, latest_ms, now_ms);
                 let carried = copied && self.phone.out() && self.props.phone();
                 self.phone.update(e, copied, carried, now_ms);
                 drop(part);
                 let part = super::cost::section("· · e rail");
-                self.ride(e, current, wanted, now_ms);
+                self.ride(e, current, wanted, lead, now_ms);
                 drop(part);
                 let part = super::cost::section("· · f clips, mêlée");
                 self.clips.update(e, copied, now_ms);
@@ -1063,6 +1280,10 @@ impl Puppet {
                     // Une marche redonnée couperait le clip ; son rail la tient à sa place.
                     self.driver.forget_task();
                     (self.goal, self.ordered) = (None, None);
+                    return;
+                }
+                if self.air.aloft() {
+                    self.fly(e, current, wanted, lead, now_ms);
                     return;
                 }
                 if self.striking(e, current, wanted, now_ms) {
@@ -1084,6 +1305,16 @@ impl Puppet {
                 } else {
                     wanted
                 };
+                // Au-delà du corps copié, une visée, un accroupi ou une allure perdus le temps d'un paquet sont tenus : chaque
+                // ordre de marche redonné la presque arrêtait. Les joueurs seulement : la population ne change pas.
+                let steady;
+                let wanted = if copied || self.ambient {
+                    self.steady = Steady::default();
+                    wanted
+                } else {
+                    steady = self.steady.apply(wanted, now_ms);
+                    &steady
+                };
                 // En visée, arme en main : la marche (ou l'arrêt) se fait en visant devant elle ; la visée qui commence
                 // ou finit redonne une tâche tout de suite.
                 let aiming = wanted.flags & AIM != 0 && self.look.armed();
@@ -1093,7 +1324,7 @@ impl Puppet {
                     self.aiming = aiming;
                     tracing::info!(target: "macca_bridge", "marionnette : {}", if aiming { "elle vise" } else { "elle ne vise plus" });
                 }
-                self.hold_gait(e, aiming || wanted.flags & CROUCH != 0, now_ms);
+                self.hold_gait(e, aiming || (wanted.flags & CROUCH != 0 && !crouch_gait()), now_ms);
                 let command = self.driver.decide(current, wanted, now_ms);
                 self.move_goal(e, wanted, now_ms);
                 let rate = if self.steer_gait(current, wanted, now_ms) || self.riding { 1.0 } else { driver::move_rate(current, wanted) };
@@ -1234,15 +1465,19 @@ impl Puppet {
 
     /// Sur son rail : à pied ou à la nage (en hauteur aussi), près de sa pose, un saut ou un coup compris ; pas pendant une escalade
     /// ou une chute du corps, que le jeu mène. Hors de vue, le jeu ne l'anime plus en détail et le rail n'est pas suivi (2 à 9 m de retard) : elle
-    /// est posée à sa place, personne ne la voit.
-    fn ride(&mut self, e: Ref, current: [f32; 3], wanted: &Pose, now_ms: u64) {
+    /// est posée à sa place, personne ne la voit. Sur une échelle ou en parachute (`lead`), son rail mène aussi sa hauteur, ou lâche sa tâche.
+    fn ride(&mut self, e: Ref, current: [f32; 3], wanted: &Pose, lead: Lead, now_ms: u64) {
         let fallen = wanted.flags & macca_sync::flags::RAGDOLL != 0 && !self.body.as_ref().is_some_and(Body::shown);
-        let free = self.busy.is_none_or(|b| b.kind != CLIMB) && self.climb_at.is_none() && wanted.flags & CLIMB == 0 && !fallen;
+        let free = match lead {
+            Lead::Aloft => true,
+            Lead::Task(_) => false,
+            Lead::Ground => self.busy.is_none_or(|b| b.kind != CLIMB) && self.climb_at.is_none() && wanted.flags & CLIMB == 0 && !fallen,
+        };
         let on = free && driver::flat_distance(current, wanted.position) <= driver::teleport_distance(driver::ground_speed(wanted.velocity));
         let path = self.pace.filter(|_| on).map(|pace| (wanted, pace));
         self.riding = self.rail.is_some() && path.is_some();
         let swims = wanted.flags & macca_sync::flags::SWIM != 0 && game::gesture_flags(e) & macca_sync::flags::SWIM != 0;
-        let aloft = swims || (wanted.flags & (JUMP | macca_sync::flags::FALL) != 0 && self.busy.is_some_and(|b| b.kind == JUMP));
+        let aloft = lead == Lead::Aloft || swims || (wanted.flags & (JUMP | macca_sync::flags::FALL) != 0 && self.busy.is_some_and(|b| b.kind == JUMP));
         if let Some(rail) = &self.rail {
             rail.set(path, aloft);
             self.led = rail.steps();
@@ -1260,6 +1495,64 @@ impl Puppet {
         }
     }
 
+    /// L'échelle et le parachute de son joueur : la tâche du jeu à donner au-delà de la portée du corps copié, et comment la
+    /// mener à ce passage.
+    fn air_step(&mut self, e: Ref, wanted: &Pose, copied: bool, latest_ms: u64, now_ms: u64) -> Lead {
+        let was = self.air.aloft();
+        let lag = latest_ms.saturating_sub(wanted.time_ms);
+        let (order, lead) = self.air.step(wanted.flags, copied, lag, now_ms, |order| {
+            let took = if order == Order::Ladder { game::on_ladder(e) } else { game::parachute_state(e).is_some() };
+            tracing::info!(target: "macca_bridge", "marionnette : {order:?} {}", if took { "prise par le jeu" } else { "PAS prise : son rail la mène" });
+            took
+        });
+        match order {
+            Order::Ladder => {
+                // Le jeu cherche l'échelle la plus proche d'elle : posée d'abord où son joueur y est.
+                game::clear_tasks(e);
+                game::slide(e, wanted.position, wanted.heading);
+                game::climb_ladder(e, wanted.position);
+            }
+            Order::SkyDive => game::sky_dive(e),
+            Order::Parachute => game::open_parachute(e),
+            Order::Clear => game::clear_tasks(e),
+            Order::None => {}
+        }
+        if order != Order::None {
+            tracing::info!(target: "macca_bridge", "marionnette : {order:?} donné au jeu");
+        }
+        let aloft = self.air.aloft();
+        if aloft && !was {
+            // Ni franchissement ordinaire, ni marche, ni allure tenue : son rail ou sa tâche la mène.
+            (self.climb_at, self.busy) = (None, None);
+            self.driver.forget_task();
+            (self.goal, self.ordered) = (None, None);
+            if let Some(grip) = self.grip.as_mut() {
+                grip.set(None);
+            }
+            tracing::info!(target: "macca_bridge", "marionnette : {}", if self.air.on_ladder() { "sur une échelle" } else { "en parachute" });
+        } else if was && !aloft {
+            // Sur une échelle, elle n'a pas bougé au sol : ce n'est pas un blocage.
+            self.moved = None;
+            self.driver.wake();
+            tracing::info!(target: "macca_bridge", "marionnette : de nouveau au sol");
+        }
+        lead
+    }
+
+    /// Sur une échelle ou en parachute : son rail ou la tâche du jeu la mène ; remise à sa pose si elle s'en écarte trop. Elle
+    /// tire encore (une arme sous la voile).
+    fn fly(&mut self, e: Ref, current: [f32; 3], wanted: &Pose, lead: Lead, now_ms: u64) {
+        let off = (0..3).map(|i| (current[i] - wanted.position[i]).powi(2)).sum::<f32>().sqrt();
+        let slack = if let Lead::Task(m) = lead { m } else { air::AIR_PLACE_M };
+        if off > slack {
+            self.given.0 += 1;
+            game::slide(e, wanted.position, wanted.heading);
+        }
+        let aim = self.aim_target.unwrap_or_else(|| look::aim_point(wanted.position, wanted.heading));
+        self.look.shoot(e, aim, wanted.flags & SHOOT != 0, now_ms);
+        self.flags = wanted.flags;
+    }
+
     /// L'élan de la marche tenue : l'animation de son allure, forcée quand elle traîne à démarrer ou vient d'être replacée.
     fn kick(&mut self, e: Ref, wanted: &Pose, now_ms: u64) {
         let speed = driver::ground_speed(wanted.velocity);
@@ -1268,7 +1561,7 @@ impl Puppet {
         let ready = now_ms < self.placed_ms + KICK_AFTER_PLACE_MS || (self.riding && speed >= RUN_SPEED && slow_class());
         if self.kicks && self.busy.is_none() && ready && speed >= 1.0 && self.driver.goal().is_some() && now_ms >= self.kick_ms + KICK_EVERY_MS && late() {
             self.kick_ms = now_ms;
-            let taken = game::force_motion_state(e, motion_state(false, Gait::from_speed(speed)));
+            let taken = game::force_motion_state(e, motion_state(wanted.flags & CROUCH != 0, Gait::from_speed(speed)));
             tracing::debug!(
                 target: "macca_bridge",
                 "marionnette : élan {} : {:.1} m/s pour {speed:.1}, allure courante {:.2}, gestes {:#x}, posture {:?} ; {}",
@@ -1372,10 +1665,30 @@ impl Puppet {
         if self.seat.is_none() && !self.maybe_inside {
             return false;
         }
-        match self.seat_action(game::vehicle_of(e), || game::seat(e), copied, now_ms) {
+        let me = game::player_ped();
+        let occupant = |v: Ref, seat: i8| match game::ride::occupant(v, seat) {
+            None => Occupant::Free,
+            Some(o) if o == e => Occupant::Itself,
+            Some(o) if Some(o) == me => Occupant::Me,
+            Some(o) => Occupant::Other(o),
+        };
+        match self.seat_action(game::vehicle_of(e), || game::seat(e), occupant, || game::ride::being_jacked(e), copied, now_ms) {
             SeatAction::Walk => return false,
             SeatAction::Wait => {}
-            SeatAction::Sit(vehicle, seat) => game::into_vehicle(e, vehicle, seat),
+            SeatAction::Sit(vehicle, seat) => {
+                if super::ride::tracing_on() {
+                    let (now, there) = (game::seat(e), game::ride::occupant(vehicle, seat));
+                    let me = game::player_ped();
+                    let who = match there {
+                        None => "personne".to_owned(),
+                        Some(o) if Some(o) == me => "moi".to_owned(),
+                        Some(o) if o == e => "elle-même".to_owned(),
+                        Some(o) => format!("{:x}", o[0]),
+                    };
+                    tracing::info!(target: "macca_bridge", "places : marionnette {:x} remise à la place {seat} de {:x} (elle est à {now:?}, la place est à {who})", e[0], vehicle[0]);
+                }
+                game::into_vehicle(e, vehicle, seat);
+            }
             SeatAction::Leave => game::leave_vehicle(e),
             SeatAction::Place => {
                 game::place(e, wanted.position, wanted.heading);
@@ -1391,7 +1704,16 @@ impl Puppet {
         true
     }
 
-    fn seat_action(&mut self, inside: Option<Ref>, read_seat: impl FnOnce() -> Option<i32>, copied: bool, now_ms: u64) -> SeatAction {
+    /// `occupant` : qui tient ici une place ; `jacked` : on la tire hors de son véhicule.
+    fn seat_action(
+        &mut self,
+        inside: Option<Ref>,
+        read_seat: impl FnOnce() -> Option<i32>,
+        occupant: impl FnOnce(Ref, i8) -> Occupant,
+        jacked: impl FnOnce() -> bool,
+        copied: bool,
+        now_ms: u64,
+    ) -> SeatAction {
         self.maybe_inside = inside.is_some() || self.seat.is_some();
         if let Some((vehicle, seat)) = self.seat {
             if self.contested {
@@ -1410,9 +1732,43 @@ impl Puppet {
                 }
                 self.seat_check_ms = now_ms + SEAT_RETRY_MS;
                 if seat < -1 || !read_seat().is_some_and(|s| (-1..=15).contains(&s) && s != i32::from(seat)) {
-                    self.seat_tries = 0;
+                    (self.seat_tries, self.blocked) = (0, None);
                     return SeatAction::Wait;
                 }
+            }
+            // Remise seulement sur une place libre, et jamais au milieu d'une prise : remise pendant que le jeu du passager la
+            // tirait du volant, elle l'éjectait.
+            match occupant(vehicle, seat) {
+                Occupant::Itself => {
+                    (self.seat_tries, self.blocked) = (0, None);
+                    return SeatAction::Wait;
+                }
+                Occupant::Me => {
+                    if !self.yielded {
+                        self.yielded = true;
+                        tracing::info!(target: "macca_bridge", "marionnette : sa place {seat} est la mienne ici, je la garde");
+                    }
+                    self.seat_due_ms = now_ms + SEAT_RETRY_MS;
+                    return SeatAction::Wait;
+                }
+                Occupant::Other(o) => {
+                    let since = match self.blocked {
+                        Some((by, since)) if by == o => since,
+                        _ => now_ms,
+                    };
+                    self.blocked = Some((o, since));
+                    if now_ms.saturating_sub(since) >= SEAT_BLOCKED_MS {
+                        // Signalée une fois par SEAT_BLOCKED_MS : l'appelant sait si cet occupant peut être sorti.
+                        (self.blocker, self.blocked) = (Some(o), None);
+                    }
+                    self.seat_due_ms = now_ms + SEAT_RETRY_MS;
+                    return SeatAction::Wait;
+                }
+                Occupant::Free if jacked() => {
+                    self.seat_due_ms = now_ms + SEAT_RETRY_MS;
+                    return SeatAction::Wait;
+                }
+                Occupant::Free => self.blocked = None,
             }
             if self.seat_tries >= SEAT_TRIES {
                 return SeatAction::Recreate;
@@ -1577,18 +1933,26 @@ impl Puppet {
         (self.post, self.still_since) = (None, None);
         self.seat_check_ms = 0;
         (self.seat_missing, self.contested, self.aboard, self.moored) = (None, false, None, None);
-        self.boarding = None;
+        (self.blocked, self.blocker, self.yielded) = (None, None, false);
+        (self.boarding, self.pull, self.board_said) = (None, None, None);
         (self.object, self.orders, self.aimed, self.exists_ms) = (None, true, None, 0);
         (self.rate, self.maybe_inside) = (1.0, false);
         (self.grip, self.grip_ms, self.goal, self.ordered, self.rail, self.body) = (None, 0, None, None, None, None);
         self.gaze = Gaze::default();
         self.clips.clear();
+        self.air.recreated();
+        self.steady = Steady::default();
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Les essais d'avant : la place visée toujours libre ici, et personne ne la tire.
+    fn act(p: &mut Puppet, inside: Option<Ref>, read: impl FnOnce() -> Option<i32>, copied: bool, t: u64) -> SeatAction {
+        p.seat_action(inside, read, |_, _| Occupant::Free, || false, copied, t)
+    }
 
     #[test]
     fn occupant_transfer_gets_a_fresh_retry_budget_even_at_the_same_seat_number() {
@@ -1610,14 +1974,14 @@ mod tests {
                 let mut p = Puppet::new(1);
                 p.sit(Some((v, seat)));
                 for t in [100, 1100, 2100] {
-                    assert_eq!(p.seat_action(None, || unreachable!(), false, t), SeatAction::Sit(v, seat));
+                    assert_eq!(act(&mut p, None, || unreachable!(), false, t), SeatAction::Sit(v, seat));
                 }
                 // Après une coupure les deux Seat sont lus avant la mise à jour du personnage.
                 if exit {
                     p.cancel_boarding();
                 }
                 p.sit(Some((v, seat)));
-                let action = p.seat_action(None, || unreachable!(), false, 3100);
+                let action = act(&mut p, None, || unreachable!(), false, 3100);
                 if exit {
                     assert_eq!(action, SeatAction::Sit(v, seat));
                     assert_eq!(p.seat_tries, 1);
@@ -1634,15 +1998,15 @@ mod tests {
         let mut p = Puppet::new(1);
         p.sit(Some((v, seat)));
         p.contest(Some((v, seat)));
-        assert_eq!(p.seat_action(None, || unreachable!(), false, 100), SeatAction::Wait);
+        assert_eq!(act(&mut p, None, || unreachable!(), false, 100), SeatAction::Wait);
         p.cancel_boarding();
         p.sit(Some((v, seat)));
         p.contest(None);
-        assert_eq!(p.seat_action(None, || unreachable!(), false, 200), SeatAction::Sit(v, seat));
+        assert_eq!(act(&mut p, None, || unreachable!(), false, 200), SeatAction::Sit(v, seat));
         p.cancel_boarding();
         p.sit(Some((v, seat)));
         p.contest(Some((v, seat)));
-        assert_eq!(p.seat_action(None, || unreachable!(), false, 300), SeatAction::Wait);
+        assert_eq!(act(&mut p, None, || unreachable!(), false, 300), SeatAction::Wait);
         assert_eq!(p.seat_tries, 0);
     }
 
@@ -1652,17 +2016,17 @@ mod tests {
         let mut p = Puppet::new(1);
         assert!(p.can_board(|| true, || unreachable!()));
         p.sit(Some((v, 0)));
-        assert_eq!(p.seat_action(Some(v), || Some(0), false, 100), SeatAction::Wait);
+        assert_eq!(act(&mut p, Some(v), || Some(0), false, 100), SeatAction::Wait);
         assert!(!p.can_board(|| unreachable!(), || unreachable!()));
         p.cancel_boarding();
         assert!(!p.can_board(|| true, || true), "la copie est encore dans la voiture");
         assert!(p.can_board(|| true, || false), "la copie est sortie avant la nouvelle demande");
         assert!(!p.can_board(|| false, || unreachable!()));
         assert!(p.maybe_inside);
-        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 200), SeatAction::Leave);
+        assert_eq!(act(&mut p, Some(v), || unreachable!(), false, 200), SeatAction::Leave);
         p.cancel_boarding();
-        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 300), SeatAction::Wait);
-        assert_eq!(p.seat_action(None, || unreachable!(), false, 400), SeatAction::Walk);
+        assert_eq!(act(&mut p, Some(v), || unreachable!(), false, 300), SeatAction::Wait);
+        assert_eq!(act(&mut p, None, || unreachable!(), false, 400), SeatAction::Walk);
         assert!(p.can_board(|| true, || unreachable!()));
     }
 
@@ -1675,7 +2039,7 @@ mod tests {
         assert!(p.maybe_inside);
         assert!(!p.boards());
         let start = 100 + BOARD_MS + BOARD_GRACE_MS;
-        let exit = |p: &mut Puppet, t| p.seat_action(Some(v), || unreachable!(), false, start + t);
+        let exit = |p: &mut Puppet, t| act(p, Some(v), || unreachable!(), false, start + t);
         assert_eq!(exit(&mut p, 0), SeatAction::Leave);
         assert_eq!(exit(&mut p, LEAVE_MS - 1), SeatAction::Wait);
         assert_eq!(exit(&mut p, LEAVE_MS), SeatAction::Place);
@@ -1690,7 +2054,7 @@ mod tests {
         p.cancel_boarding();
         assert!(!p.boards());
         assert!(p.maybe_inside);
-        assert_eq!(p.seat_action(None, || unreachable!(), false, 110), SeatAction::Walk);
+        assert_eq!(act(&mut p, None, || unreachable!(), false, 110), SeatAction::Walk);
         assert!(!p.maybe_inside);
         p.cancel_boarding();
         assert!(!p.maybe_inside);
@@ -1713,19 +2077,65 @@ mod tests {
         let v = [77, 3];
         let mut p = Puppet::new(1);
         p.sit(Some((v, 0)));
-        assert_eq!(p.seat_action(Some(v), || Some(0), false, 100), SeatAction::Wait);
-        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 120), SeatAction::Wait);
+        assert_eq!(act(&mut p, Some(v), || Some(0), false, 100), SeatAction::Wait);
+        assert_eq!(act(&mut p, Some(v), || unreachable!(), false, 120), SeatAction::Wait);
         p.sit(Some((v, -1)));
         p.contest(Some((v, -1)));
-        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 140), SeatAction::Wait);
+        assert_eq!(act(&mut p, Some(v), || unreachable!(), false, 140), SeatAction::Wait);
         p.contest(None);
-        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 1139), SeatAction::Wait);
-        assert_eq!(p.seat_action(Some(v), || Some(0), false, 1140), SeatAction::Sit(v, -1));
-        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 1200), SeatAction::Wait);
-        assert_eq!(p.seat_action(Some(v), || Some(-1), false, 2140), SeatAction::Wait);
+        assert_eq!(act(&mut p, Some(v), || unreachable!(), false, 1139), SeatAction::Wait);
+        assert_eq!(act(&mut p, Some(v), || Some(0), false, 1140), SeatAction::Sit(v, -1));
+        assert_eq!(act(&mut p, Some(v), || unreachable!(), false, 1200), SeatAction::Wait);
+        assert_eq!(act(&mut p, Some(v), || Some(-1), false, 2140), SeatAction::Wait);
         assert_eq!(p.seat_tries, 0);
         // Éjectée juste après la confirmation. Ne pas attendre la prochaine relecture du numéro.
-        assert_eq!(p.seat_action(None, || unreachable!(), false, 2150), SeatAction::Sit(v, -1));
+        assert_eq!(act(&mut p, None, || unreachable!(), false, 2150), SeatAction::Sit(v, -1));
+    }
+
+    /// La partie du 17/12 : le jeu du passager tire la copie du conducteur hors du volant. Elle n'y est jamais remise tant que
+    /// le joueur local tient ce volant ou que la prise dure ; remise dès que la garde a rendu le joueur à sa place.
+    #[test]
+    fn occupant_the_local_player_is_never_dislodged_by_a_driver_copy() {
+        let v = [77, 3];
+        let mut p = Puppet::new(1);
+        p.sit(Some((v, -1)));
+        let free = |_: Ref, _: i8| Occupant::Free;
+        assert_eq!(p.seat_action(Some(v), || Some(-1), free, || unreachable!(), false, 100), SeatAction::Wait);
+        // Tirée : sa place lue a changé, elle tient encore le volant.
+        let itself = |_: Ref, _: i8| Occupant::Itself;
+        assert_eq!(p.seat_action(Some(v), || Some(0), itself, || unreachable!(), false, 1100), SeatAction::Wait);
+        // Le joueur local au volant, elle dehors : jamais remise, quel que soit le temps.
+        let me = |_: Ref, _: i8| Occupant::Me;
+        for t in [2100, 3100, 4100, 5100, 9100] {
+            assert_eq!(p.seat_action(None, || unreachable!(), me, || unreachable!(), false, t), SeatAction::Wait);
+        }
+        assert_eq!(p.seat_tries, 0);
+        // Le volant libre mais la prise pas finie : rien.
+        assert_eq!(p.seat_action(None, || unreachable!(), free, || true, false, 10_100), SeatAction::Wait);
+        // Le joueur local rendu à sa place : elle revient au volant.
+        assert_eq!(p.seat_action(None, || unreachable!(), free, || false, false, 11_100), SeatAction::Sit(v, -1));
+    }
+
+    #[test]
+    fn occupant_another_ped_is_reported_once_after_a_while() {
+        let (v, other) = ([7, 3], [9, 9]);
+        let mut p = Puppet::new(1);
+        p.sit(Some((v, 0)));
+        let held = |_: Ref, _: i8| Occupant::Other(other);
+        assert_eq!(p.seat_action(None, || unreachable!(), held, || unreachable!(), false, 0), SeatAction::Wait);
+        assert_eq!(p.take_blocker(), None);
+        for t in (1..=3).map(|k| k * SEAT_RETRY_MS) {
+            assert_eq!(p.seat_action(None, || unreachable!(), held, || unreachable!(), false, t), SeatAction::Wait);
+        }
+        assert_eq!(p.take_blocker(), Some(other), "signalé après SEAT_BLOCKED_MS");
+        assert_eq!(p.take_blocker(), None, "une fois");
+        // Un autre occupant repart de zéro.
+        let third = |_: Ref, _: i8| Occupant::Other([4, 4]);
+        assert_eq!(p.seat_action(None, || unreachable!(), third, || unreachable!(), false, 4 * SEAT_RETRY_MS), SeatAction::Wait);
+        assert_eq!(p.take_blocker(), None);
+        // Libre : elle s'assoit.
+        let free = |_: Ref, _: i8| Occupant::Free;
+        assert_eq!(p.seat_action(None, || unreachable!(), free, || false, false, 5 * SEAT_RETRY_MS), SeatAction::Sit(v, 0));
     }
 
     #[test]
@@ -1734,13 +2144,13 @@ mod tests {
         let mut p = Puppet::new(1);
         p.sit(Some((v, 1)));
         for (t, seat) in [(0, None), (1000, Some(-3)), (2000, Some(-2)), (3000, Some(20))] {
-            assert_eq!(p.seat_action(Some(v), || seat, false, t), SeatAction::Wait);
+            assert_eq!(act(&mut p, Some(v), || seat, false, t), SeatAction::Wait);
         }
         for t in [4000, 5000, 6000] {
-            assert_eq!(p.seat_action(Some(v), || Some(-1), false, t), SeatAction::Sit(v, 1));
-            assert_eq!(p.seat_action(Some(v), || unreachable!(), false, t + 500), SeatAction::Wait);
+            assert_eq!(act(&mut p, Some(v), || Some(-1), false, t), SeatAction::Sit(v, 1));
+            assert_eq!(act(&mut p, Some(v), || unreachable!(), false, t + 500), SeatAction::Wait);
         }
-        assert_eq!(p.seat_action(Some(v), || Some(-1), false, 7000), SeatAction::Recreate);
+        assert_eq!(act(&mut p, Some(v), || Some(-1), false, 7000), SeatAction::Recreate);
     }
 
     #[test]
@@ -1748,15 +2158,98 @@ mod tests {
         let mut p = Puppet::new(1);
         let v = [1, 4];
         p.sit(Some((v, 0)));
-        assert_eq!(p.seat_action(Some(v), || Some(0), false, 100), SeatAction::Wait);
+        assert_eq!(act(&mut p, Some(v), || Some(0), false, 100), SeatAction::Wait);
         p.sit(None);
-        assert_eq!(p.seat_action(Some(v), || unreachable!(), false, 200), SeatAction::Leave);
+        assert_eq!(act(&mut p, Some(v), || unreachable!(), false, 200), SeatAction::Leave);
         p.sit(Some((v, 1)));
-        assert_eq!(p.seat_action(Some(v), || Some(1), false, 300), SeatAction::Wait);
+        assert_eq!(act(&mut p, Some(v), || Some(1), false, 300), SeatAction::Wait);
         assert!(p.leaving_since.is_none());
         p.sit(None);
-        assert_eq!(p.seat_action(Some(v), || unreachable!(), true, 400), SeatAction::Place);
+        assert_eq!(act(&mut p, Some(v), || unreachable!(), true, 400), SeatAction::Place);
         assert!(!p.maybe_inside);
+    }
+
+    /// La prise d'un passant : la tâche du jeu n'est jamais coupée ; pas commencée, le passant descend seul, puis elle monte sur
+    /// la place libérée, jamais posée sur une place tenue.
+    #[test]
+    fn occupant_pull_waits_for_the_game_task_then_hands_the_passerby_over() {
+        let mut p = Puppet::new(1);
+        let (v, npc) = ([4, 4], [8, 8]);
+        p.boarding = Some((v, -1, 1000));
+        p.pull = Some(Pull::default());
+        let held = Boarded { other: Some(npc), ..Boarded::default() };
+        assert_eq!(p.board_step(held, 1000 + PULL_START_MS - 1), BoardStep::Wait);
+        assert!(p.take_blocker().is_none(), "la prise peut encore commencer");
+        assert_eq!(p.board_step(held, 1000 + PULL_START_MS), BoardStep::Wait);
+        assert_eq!(p.take_blocker(), Some(npc), "pas commencée : le passant descend seul");
+        assert_eq!(p.board_step(held, 1000 + PULL_START_MS + 500), BoardStep::Wait);
+        assert!(p.take_blocker().is_none(), "une seule fois");
+        let free = Boarded::default();
+        assert_eq!(p.board_step(free, 1000 + 5000), BoardStep::Again, "la place libérée : la montée redonnée");
+        assert_eq!(p.board_step(free, 1000 + 5100), BoardStep::Wait);
+        let climbing = Boarded { busy: true, there: true, ..free };
+        assert_eq!(p.board_step(climbing, 1000 + BOARD_BUSY_MS - 1), BoardStep::Wait);
+        assert_eq!(p.board_step(climbing, 1000 + BOARD_BUSY_MS), BoardStep::Done, "jamais plus de BOARD_BUSY_MS");
+    }
+
+    #[test]
+    fn occupant_started_pull_never_hands_the_passerby_over() {
+        let mut p = Puppet::new(1);
+        let (v, npc) = ([4, 4], [8, 8]);
+        p.boarding = Some((v, -1, 0));
+        p.pull = Some(Pull::default());
+        let pulling = Boarded { busy: true, other: Some(npc), ..Boarded::default() };
+        assert_eq!(p.board_step(pulling, 100), BoardStep::Wait);
+        // Entre deux gestes de la prise, la tâche peut ne plus se dire un instant.
+        assert_eq!(p.board_step(Boarded { busy: false, ..pulling }, PULL_START_MS + 100), BoardStep::Wait);
+        assert!(p.take_blocker().is_none());
+        // Assise, la place donnée par le serveur : fini.
+        p.sit(Some((v, -1)));
+        assert!(p.boards(), "la même place : la prise continue");
+        assert_eq!(p.board_step(Boarded { there: true, ..Boarded::default() }, 3000), BoardStep::Done);
+    }
+
+    #[test]
+    fn occupant_boarding_without_a_pull_keeps_its_limits() {
+        let mut p = Puppet::new(1);
+        p.boarding = Some(([4, 4], -1, 0));
+        let outside = Boarded::default();
+        assert_eq!(p.board_step(outside, BOARD_MS - 1), BoardStep::Wait);
+        assert_eq!(p.board_step(outside, BOARD_MS), BoardStep::Done);
+        assert_eq!(p.board_step(Boarded { busy: true, ..outside }, BOARD_MS), BoardStep::Wait, "la tâche du jeu continue");
+        assert_eq!(p.board_step(Boarded { there: true, ..outside }, BOARD_MS + BOARD_GRACE_MS - 1), BoardStep::Wait, "assise avant que sa place soit dite");
+        assert_eq!(p.board_step(Boarded { gone: true, busy: true, ..outside }, 10), BoardStep::Done, "le véhicule part");
+        assert_eq!(p.board_step(Boarded { other: Some([8, 8]), ..outside }, BOARD_MS - 1), BoardStep::Wait);
+        assert!(p.take_blocker().is_none(), "une montée ordinaire ne fait descendre personne");
+    }
+
+    /// Le banc prise-1 : la voiture en (−2040,98 ; −5680,00), cap 0 ; son joueur au volant, à la portière, puis à l'arrière.
+    #[test]
+    #[allow(clippy::approx_constant)]
+    fn occupant_a_seated_pose_is_within_the_car_a_door_is_not() {
+        let car = [-2040.98, -5680.0, 2.96];
+        assert!(within(car, 0.0, [-2041.33, -5679.91, 2.76]), "au volant");
+        assert!(within(car, 0.0, [-2041.56, -5679.91, 2.97]), "où elle était posée");
+        assert!(!within(car, 0.0, [-2042.30, -5680.09, 3.14]), "à la portière du conducteur");
+        assert!(!within(car, 0.0, [-2041.0, -5683.4, 3.0]), "derrière le coffre");
+        // Tournée d'un quart vers l'ouest : l'avant vers −x, la portière du conducteur au sud.
+        let h = std::f32::consts::FRAC_PI_2;
+        assert!(within(car, h, [car[0] - 1.5, car[1] - 0.4, 2.8]));
+        assert!(!within(car, h, [car[0] - 0.3, car[1] - 1.3, 3.1]));
+    }
+
+    #[test]
+    fn occupant_pull_accepts_the_seat_already_given_never_another_vehicle() {
+        let mut p = Puppet::new(1);
+        let v = [4, 4];
+        assert!(p.can_pull(v, -1, || true, || false));
+        p.sit(Some((v, -1)));
+        assert!(p.can_pull(v, -1, || true, || false), "la place que le serveur lui donne, dite dans le même lot");
+        assert!(!p.can_pull(v, 0, || true, || unreachable!()));
+        assert!(!p.can_pull([5, 5], -1, || true, || unreachable!()));
+        p.sit(None);
+        assert!(!p.can_pull(v, -1, || false, || unreachable!()), "trop loin");
+        assert!(!p.can_pull(v, -1, || true, || true), "encore dans un véhicule");
     }
 
     #[test]

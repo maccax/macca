@@ -63,6 +63,9 @@ fn the_sample_follows_actual_driver_captures_even_when_stationary() {
 fn previous_population_motion_and_recycled_vehicle_numbers_are_excluded() {
     let mut s = Scene::new(Settings::default());
     let a = s.arrival(1, 2);
+    // Seul, il fournit la population de sa zone.
+    s.place_at(1, [0.0; 3]);
+    s.tick();
     let car = s.ids.allocate().unwrap();
     let spawn = |netid| Command::Spawn { player: 1, token: 6, netid, kind: KIND_VEHICLE, model: 7, pose: vehicle([0.0; 3]) };
     s.command(spawn(car));

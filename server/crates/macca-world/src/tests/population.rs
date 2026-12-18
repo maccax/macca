@@ -1,4 +1,5 @@
-//! Une voiture de population, deux passants, le propriétaire initial, un autre joueur et un témoin.
+//! Une voiture de population, deux passants, le propriétaire initial (qui fournit la zone), un autre joueur et un témoin ; puis les zones
+//! de la population : un fournisseur par zone, ses entités vues seulement de sa zone, les passations quand les zones changent.
 
 use super::*;
 
@@ -16,6 +17,8 @@ fn street() -> (Scene, NetId, [NetId; 2]) {
         s.arrival(player, 0);
         s.place_at(player, [0.0; 3]);
     }
+    // Placés : le joueur 1 fournit la zone, les deux autres la reçoivent de lui.
+    s.tick();
     let car = s.ids.allocate().unwrap();
     s.command(Command::Spawn { player: 1, token: 1, netid: car, kind: KIND_VEHICLE, model: 5, pose: vehicle([1.0; 3]) });
     let peds = [2, 3].map(|token| {
@@ -156,12 +159,12 @@ fn the_seat_index_follows_changes_destruction_and_reuse_of_a_passenger_number() 
     let c = s.ids.allocate().unwrap();
     assert_eq!(b.index, c.index);
     assert_ne!(b.generation, c.generation);
-    s.command(Command::Spawn { player: 2, token: 9, netid: c, kind: KIND_PED, model: 7, pose: ped_pose(c, 1, 0, s.tick, [1.0; 3]) });
+    s.command(Command::Spawn { player: 1, token: 9, netid: c, kind: KIND_PED, model: 7, pose: ped_pose(c, 1, 0, s.tick, [1.0; 3]) });
     s.command(sit(c, 0));
     s.command(sit(b, 0));
     s.tick_n(7);
     assert_eq!(seats(&s.take(), 3, car), [(0, c)]);
-    s.command(Command::Instance { player: 2, instance: 9 });
+    s.command(Command::Destroy { netid: c });
     s.tick();
     s.take();
     s.command(sit(a, 0));
@@ -203,62 +206,57 @@ fn a_group_switch_gets_one_seat_per_ped_and_one_final_driving_epoch() {
     }
 }
 
-/// Deux jeux peuplent les mêmes places : une seule entité par place, celle du premier ; une voiture qui roule ou une place voisine restent.
+/// Un héritier qui rend une entité la retire pour tous : plus aucun mandat ne part, ni vers lui ni vers l'ancien propriétaire (le
+/// ping-pong du 17/12/2026).
 #[test]
-fn one_entity_per_place_in_the_street() {
+fn an_heir_that_gives_an_entity_back_retires_it_for_everyone() {
     let mut s = Scene::new(Settings::default());
-    for player in 1..=2 {
-        s.reads.insert(player, READS);
+    for player in 1..=3 {
+        s.reads.insert(player, READS_AREAS);
         s.arrival(player, 0);
-        s.place_at(player, [0.0; 3]);
+        s.place_at(player, [player as f32 * 10.0, 0.0, 0.0]);
     }
-    let ask = |s: &mut Scene, player, token, pose: Pose| {
-        let netid = s.ids.allocate().unwrap();
-        s.command(Command::Spawn { player, token, netid, kind: pose.kind(), model: 5, pose });
-        s.tick();
-        let got: Vec<_> = s.take().into_iter().filter(|(p, _)| *p == player).filter_map(|(_, m)| match m {
-            EntityMessage::Spawned { token: t, netid, .. } if t == token => Some(Ok(netid)),
-            EntityMessage::Taken { token: t, by } if t == token => Some(Err(by)),
-            _ => None,
-        }).collect();
-        assert_eq!(got.len(), 1);
-        got[0]
-    };
-    let sits = |x: f32| match ped_pose(NetId::NONE, 1, 0, 1, [x, 0.0, 0.0]) {
-        Pose::Ped(p) => Pose::Ped(PedPose { gait: macca_sync::Gait::Still, velocity: [0; 3], ..p }),
-        p => p,
-    };
-    let parked = |x: f32, speed: i16| match vehicle([x, 0.0, 0.0]) {
-        Pose::Vehicle(v) => Pose::Vehicle(macca_sync::VehiclePose { velocity: [speed, 0, 0], flags: 0, ..v }),
-        p => p,
-    };
-    let person = ask(&mut s, 1, 1, sits(10.0)).unwrap();
-    let car = ask(&mut s, 1, 2, parked(20.0, 0)).unwrap();
-    assert_eq!(ask(&mut s, 2, 1, sits(10.1)), Err(person));
-    assert_eq!(ask(&mut s, 2, 2, parked(20.8, 0)), Err(car));
-    assert!(ask(&mut s, 2, 3, sits(11.3)).is_ok(), "la serviette d'à côté");
-    assert!(ask(&mut s, 2, 4, parked(20.0, 900)).is_ok(), "elle passe devant la voiture garée");
-    assert!(ask(&mut s, 1, 5, sits(10.0)).is_ok(), "les siennes, il les connaît");
-    // Un programme d'avant ne sait pas s'effacer : il garde la sienne.
-    s.reads.insert(2, macca_sync::READS_SCENE - 1);
-    s.place_at(2, [0.5, 0.0, 0.0]);
     s.tick();
+    let person = s.ids.allocate().unwrap();
+    let car = s.ids.allocate().unwrap();
+    s.command(Command::Spawn { player: 1, token: 1, netid: person, kind: KIND_PED, model: 7, pose: ped_pose(person, 1, 0, s.tick, [12.0, 0.0, 0.0]) });
+    s.command(Command::Spawn { player: 1, token: 2, netid: car, kind: KIND_VEHICLE, model: 5, pose: vehicle([14.0, 0.0, 0.0]) });
+    s.tick_n(8);
     s.take();
-    assert!(ask(&mut s, 2, 6, sits(10.1)).is_ok());
+    s.command(Command::Departure { player: 1 });
+    s.tick();
+    let owners = |got: &[(u32, EntityMessage)]| got.iter().filter(|(_, m)| matches!(m, EntityMessage::Ownership { .. })).count();
+    assert_eq!(owners(&s.take()), 2, "un mandat par entité, au nouveau fournisseur");
+    for netid in [person, car] {
+        s.command(Command::Despawn { player: 2, netid });
+    }
+    s.tick_n(8);
+    let got = s.take();
+    assert_eq!(owners(&got), 0, "rendues, jamais redonnées");
+    assert!(s.m.record(person).is_none() && s.m.record(car).is_none());
+    assert!(s.m.retired.contains(&person) && s.m.retired.contains(&car));
+    assert!(got.contains(&(3, EntityMessage::Remove { netid: person })));
+    // Un `Despawn` pour l'entité d'un autre ne fait rien.
+    let other = s.ids.allocate().unwrap();
+    s.command(Command::Spawn { player: 2, token: 3, netid: other, kind: KIND_PED, model: 7, pose: ped_pose(other, 1, 0, s.tick, [30.0, 0.0, 0.0]) });
+    s.command(Command::Despawn { player: 3, netid: other });
+    assert!(s.m.record(other).is_some());
 }
 
-/// La population d'un joueur qui part passe au plus proche qui la voit ; seul, elle part avec lui.
+/// La population d'un fournisseur qui part passe au nouveau fournisseur le plus proche qui la voit (il en avait la copie) ; personne :
+/// elle part avec lui.
 #[test]
 fn the_nearest_witness_inherits_the_street_of_a_departing_player() {
     for heirs in [true, false] {
         let mut s = Scene::new(Settings::default());
         for player in 1..=3 {
-            s.reads.insert(player, READS);
+            s.reads.insert(player, READS_AREAS);
             s.arrival(player, 0);
         }
         s.place_at(1, [0.0; 3]);
         s.place_at(2, if heirs { [20.0, 0.0, 0.0] } else { [900.0, 0.0, 0.0] });
         s.place_at(3, if heirs { [60.0, 0.0, 0.0] } else { [950.0, 0.0, 0.0] });
+        s.tick();
         let person = s.ids.allocate().unwrap();
         let car = s.ids.allocate().unwrap();
         s.command(Command::Spawn { player: 1, token: 1, netid: person, kind: KIND_PED, model: 7, pose: ped_pose(person, 1, 0, s.tick, [10.0, 0.0, 0.0]) });
@@ -273,7 +271,7 @@ fn the_nearest_witness_inherits_the_street_of_a_departing_player() {
             _ => None,
         }).collect();
         if heirs {
-            assert_eq!(owned, [(2, person), (2, car)], "le plus proche des deux témoins");
+            assert_eq!(owned, [(2, person), (2, car)], "le plus proche des deux témoins, devenu fournisseur");
             assert_eq!(s.m.record(person).map(|f| f.owner), Some(2));
             assert_eq!(s.m.handed, [(person, 2), (car, 2)]);
             assert!(s.m.retired.is_empty());
@@ -283,4 +281,182 @@ fn the_nearest_witness_inherits_the_street_of_a_departing_player() {
             assert!(s.m.retired.contains(&person));
         }
     }
+}
+
+/// Les sources dites à un joueur : (personnage, celui de son fournisseur).
+fn sources(got: &[(u32, EntityMessage)], viewer: u32) -> Vec<(NetId, NetId)> {
+    got.iter().filter_map(|(p, m)| match *m {
+        EntityMessage::Source { ped, provider } if *p == viewer => Some((ped, provider)),
+        _ => None,
+    }).collect()
+}
+
+/// Un passant demandé par ce joueur : son numéro s'il est accepté.
+fn spawn_ped(s: &mut Scene, player: u32, x: f32) -> Option<NetId> {
+    let netid = s.ids.allocate().unwrap();
+    s.command(Command::Spawn { player, token: netid.index, netid, kind: KIND_PED, model: 7, pose: ped_pose(netid, 1, 0, s.tick, [x, 0.0, 0.0]) });
+    let accepted = s.take().iter().any(|(p, m)| *p == player && matches!(m, EntityMessage::Spawned { netid: n, .. } if *n == netid));
+    if !accepted {
+        assert!(s.m.retired.contains(&netid), "refusé : son numéro est rendu");
+    }
+    accepted.then_some(netid)
+}
+
+/// Un fournisseur par zone : seul lui fait vivre la population, et seuls ceux qui la reçoivent de lui la voient.
+#[test]
+fn only_the_provider_runs_the_population_of_its_area() {
+    let mut s = Scene::new(Settings::default());
+    for (player, x) in [(1, 0.0), (2, 50.0), (3, 120.0)] {
+        s.reads.insert(player, READS_AREAS);
+        s.arrival(player, 0);
+        s.place_at(player, [x, 0.0, 0.0]);
+    }
+    s.tick();
+    let (a, b, c) = (s.peds[&1], s.peds[&2], s.peds[&3]);
+    let told = s.take();
+    // Le 1 fournit ; le 2 est à 50 m de lui ; le 3, à 120 m, fournit la sienne. Chacun connaît la source de tous.
+    for viewer in 1..=3 {
+        let mut got = sources(&told, viewer);
+        got.sort();
+        got.dedup();
+        assert_eq!(got, [(a, a), (b, a), (c, c)], "joueur {viewer}");
+    }
+    assert!(spawn_ped(&mut s, 2, 50.0).is_none(), "le 2 reçoit la population du 1 : il n'en fait pas vivre");
+    let mine = spawn_ped(&mut s, 1, 30.0).unwrap();
+    let theirs = spawn_ped(&mut s, 3, 110.0).unwrap();
+    s.tick_n(7);
+    assert!(s.visible(2).contains(&mine) && !s.visible(2).contains(&theirs), "le 2 ne voit que celle du 1");
+    assert!(!s.visible(3).contains(&mine), "un fournisseur ne voit pas la population d'un autre");
+    assert!(!s.visible(1).contains(&theirs) && !s.visible(1).contains(&mine));
+    // Les joueurs se voient tous, eux.
+    assert!(s.visible(2).contains(&c) && s.visible(3).contains(&b));
+}
+
+/// `population_mode local` : chacun la sienne, aucun `Spawn` accepté, aucune source dite.
+#[test]
+fn a_local_population_is_never_shared() {
+    let mut s = Scene::new(Settings { population: crate::PopulationMode::Local, ..Settings::default() });
+    for player in 1..=2 {
+        s.reads.insert(player, READS_AREAS);
+        s.arrival(player, 0);
+        s.place_at(player, [0.0; 3]);
+    }
+    s.tick_n(7);
+    assert!(sources(&s.take(), 1).is_empty());
+    assert!(spawn_ped(&mut s, 1, 1.0).is_none());
+    assert!(spawn_ped(&mut s, 2, 1.0).is_none());
+}
+
+/// Un client d'avant (sans `READS_AREAS`) entre dans les zones sans le savoir : il fournit s'il est le premier, et ne reçoit ni `Source`
+/// ni `Release`.
+#[test]
+fn an_older_client_is_placed_but_told_nothing() {
+    let mut s = Scene::new(Settings::default());
+    s.arrival(1, 0);
+    s.reads.insert(2, READS_AREAS);
+    s.arrival(2, 0);
+    for player in 1..=2 {
+        s.place_at(player, [0.0; 3]);
+    }
+    s.tick();
+    let got = s.take();
+    assert!(sources(&got, 1).is_empty());
+    assert_eq!(sources(&got, 2), [(s.peds[&1], s.peds[&1]), (s.peds[&2], s.peds[&1])]);
+    assert!(spawn_ped(&mut s, 1, 1.0).is_some(), "le premier fournit");
+}
+
+/// Un suiveur qui part au-delà de 160 m fournit sa zone : ce qu'il voyait près de lui de son ancien fournisseur devient à lui, sans
+/// disparaître (il en a la copie) ; l'ancien fournisseur cesse de le publier ; le reste lui reste.
+#[test]
+fn a_follower_leaving_the_area_takes_the_street_it_sees() {
+    let mut s = Scene::new(Settings { areas: crate::AreaSettings { dwell_us: 0, ..Default::default() }, ..Settings::default() });
+    for (player, x) in [(1, 0.0), (2, 90.0), (3, 30.0)] {
+        s.reads.insert(player, READS_AREAS);
+        s.arrival(player, 0);
+        s.place_at(player, [x, 0.0, 0.0]);
+    }
+    s.tick();
+    let near_one = spawn_ped(&mut s, 1, 10.0).unwrap();
+    let near_two = spawn_ped(&mut s, 1, 170.0).unwrap();
+    let near_three = spawn_ped(&mut s, 1, 40.0).unwrap();
+    s.tick_n(7);
+    s.take();
+    assert!(s.visible(2).contains(&near_two));
+    // Le 2 s'éloigne à 180 m du 1 : il fournit.
+    s.place_at(2, [180.0, 0.0, 0.0]);
+    s.tick_n(7);
+    let got = s.take();
+    let (one, two) = (s.peds[&1], s.peds[&2]);
+    assert!(sources(&got, 3).contains(&(two, two)));
+    assert!(got.iter().any(|(p, m)| *p == 2 && matches!(m, EntityMessage::Ownership { netid, owner: 2, .. } if *netid == near_two)));
+    assert!(got.contains(&(1, EntityMessage::Release { netid: near_two })));
+    assert_eq!(s.m.record(near_two).map(|f| f.owner), Some(2));
+    assert!(s.m.handed.contains(&(near_two, 2)));
+    // Celles du 1 et du 3 restent au 1 ; le 3 le suit encore.
+    for kept in [near_one, near_three] {
+        assert_eq!(s.m.record(kept).map(|f| f.owner), Some(1));
+    }
+    assert!(sources(&got, 3).iter().all(|&(ped, _)| ped != s.peds[&3]), "le 3 n'a pas changé de source");
+    assert!(!got.iter().any(|(_, m)| matches!(m, EntityMessage::Source { ped, .. } if *ped == one)));
+}
+
+/// Deux fournisseurs qui se rejoignent n'en font plus qu'un, celui qui était là : la population de celui qui est venu part (personne d'autre
+/// ne la voyait), et il reçoit celle de l'autre.
+#[test]
+fn two_providers_meeting_keep_the_street_of_the_one_that_was_there() {
+    let mut s = Scene::new(Settings { areas: crate::AreaSettings { dwell_us: 0, ..Default::default() }, ..Settings::default() });
+    for (player, x) in [(1, 0.0), (2, 600.0)] {
+        s.reads.insert(player, READS_AREAS);
+        s.arrival(player, 0);
+        s.place_at(player, [x, 0.0, 0.0]);
+    }
+    s.tick();
+    let here = spawn_ped(&mut s, 1, 5.0).unwrap();
+    let came = spawn_ped(&mut s, 2, 590.0).unwrap();
+    s.tick_n(7);
+    s.take();
+    // Le 2 arrive en courant près du 1.
+    s.place_at(2, [40.0, 0.0, 0.0]);
+    s.tick_n(7);
+    let got = s.take();
+    assert!(sources(&got, 2).contains(&(s.peds[&2], s.peds[&1])));
+    assert!(s.m.record(came).is_none() && s.m.retired.contains(&came), "personne d'autre ne la voyait : elle part");
+    assert!(!got.iter().any(|(_, m)| matches!(m, EntityMessage::Ownership { netid, .. } if *netid == came)));
+    assert!(s.visible(2).contains(&here), "il voit celle du 1 : {:?}, {:?}", s.visible(2), s.m.record(here));
+    assert!(spawn_ped(&mut s, 2, 40.0).is_none());
+}
+
+/// Après une reprise, le joueur reçoit de nouveau les sources de tous.
+#[test]
+fn a_resumed_player_is_told_every_source_again() {
+    let mut s = Scene::new(Settings::default());
+    for player in 1..=2 {
+        s.reads.insert(player, READS_AREAS);
+        s.arrival(player, 0);
+        s.place_at(player, [0.0; 3]);
+    }
+    s.tick_n(7);
+    s.take();
+    s.command(Command::Resume { player: 2 });
+    s.tick_n(7);
+    let mut got = sources(&s.take(), 2);
+    got.sort();
+    assert_eq!(got, [(s.peds[&1], s.peds[&1]), (s.peds[&2], s.peds[&1])]);
+}
+
+/// Le joueur d'essai du serveur (ses poses ne passent pas par la voie rapide) ne fait vivre aucune population : il n'entre pas dans
+/// les zones, et un vrai joueur près de lui fournit la sienne.
+#[test]
+fn the_server_test_player_never_provides() {
+    let mut s = Scene::new(Settings::default());
+    let robot = s.arrival(1, 0);
+    s.command(Command::Pose { player: 1, pose: ped_pose(robot, 1, 1, s.tick, [0.0; 3]) });
+    s.reads.insert(2, READS_AREAS);
+    s.arrival(2, 0);
+    s.place_at(2, [5.0, 0.0, 0.0]);
+    s.tick_n(7);
+    let got = s.take();
+    assert_eq!(sources(&got, 2), [(s.peds[&2], s.peds[&2])], "le vrai joueur fournit, seul dans sa zone");
+    assert!(spawn_ped(&mut s, 1, 1.0).is_none());
+    assert!(spawn_ped(&mut s, 2, 4.0).is_some());
 }

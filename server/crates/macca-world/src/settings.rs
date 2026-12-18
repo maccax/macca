@@ -64,16 +64,38 @@ pub struct Settings {
     pub blasts: bool,
     /// Ce que dit le personnage d'un joueur s'entend chez les autres (`sync_speech`, vrai par défaut).
     pub speech: bool,
-    /// La pose du corps des joueurs à cette distance au plus, en mètres (`sync_bodyMeters` ; 0 : jamais), dans ce budget par joueur qui
-    /// les voit, en octets par seconde (`sync_bodyBytesPerSecond`) : un voisin en prend 4 000 à 30 poses par seconde.
+    /// La pose du corps des joueurs à cette distance au plus, en mètres (`sync_bodyMeters` ; 0 : jamais), puis jusqu'à 1,15 fois cette
+    /// distance tant qu'elle passe, dans ce budget par joueur qui les voit, en octets par seconde (`sync_bodyBytesPerSecond`) : un voisin
+    /// en prend 4 000 à 30 poses par seconde.
     pub body_m: f32,
     pub body_bytes_per_second: usize,
     /// Essais seulement (`dev_robotMirror`) : ces joueurs refont ce que font les autres, décalés d'autant.
     pub mirror: &'static [(u32, [f32; 3])],
     /// Essais seulement (`dev_robotPopulation`) : la population de chacun lui revient en double, décalée de même.
     pub mirror_population: bool,
-    /// Essais seulement (`dev_robotPopulation 2`) : le joueur du miroir était là avant, il tient déjà chaque place de la rue.
-    pub robot_first: bool,
+    /// Qui fait vivre la population (`population_mode`) : un fournisseur par zone (par défaut), ou chacun la sienne.
+    pub population: PopulationMode,
+    /// Les zones de la population (`population_areaJoinMeters`, `population_areaLeaveMeters`, `population_areaDwellMs`).
+    pub areas: crate::areas::AreaSettings,
+}
+
+/// `population_mode` : `shared`, un fournisseur par zone (par défaut) ; `local`, chacun la sienne,
+/// aucun `Spawn` accepté.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum PopulationMode {
+    #[default]
+    Shared,
+    Local,
+}
+
+impl PopulationMode {
+    pub fn read(text: &str) -> Option<PopulationMode> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "shared" => Some(PopulationMode::Shared),
+            "local" => Some(PopulationMode::Local),
+            _ => None,
+        }
+    }
 }
 
 impl Default for Settings {
@@ -83,7 +105,7 @@ impl Default for Settings {
             enter_m: 150.0,
             exit_m: 180.0,
             max_peds: 64,
-            max_vehicles: 64,
+            max_vehicles: 96,
             near_m: 50.0,
             mid_m: 100.0,
             mid_step: 2,
@@ -112,7 +134,8 @@ impl Default for Settings {
             body_bytes_per_second: 24_000,
             mirror: &[],
             mirror_population: false,
-            robot_first: false,
+            population: PopulationMode::Shared,
+            areas: crate::areas::AreaSettings::default(),
         }
     }
 }
@@ -187,6 +210,17 @@ impl Settings {
         if self.mid_step == 0 || self.far_step == 0 || self.zone_step == 0 {
             return Err("les pas du relais et des zones vont de 1 battement à plus".to_owned());
         }
+        let a = &self.areas;
+        if !positive(a.join_m) || !positive(a.leave_m) || a.leave_m < a.join_m || a.leave_m > 2_000.0 {
+            return Err(format!(
+                "les zones de la population ({} m pour y entrer, {} m pour en sortir) doivent être positives, la sortie au moins aussi \
+                 grande et au plus 2 000 m",
+                a.join_m, a.leave_m
+            ));
+        }
+        if a.dwell_us > 600_000_000 {
+            return Err(format!("l'attente entre deux changements de zone va jusqu'à 600 000 ms (reçu {} ms)", a.dwell_us / 1000));
+        }
         Ok(())
     }
 
@@ -220,6 +254,11 @@ mod tests {
         assert!(r(|r| r.body_m = -1.0).is_err());
         assert_eq!(r(|r| r.body_m = 0.0), Ok(()), "sans la pose du corps : permis");
         assert_eq!(r(|r| r.exit_m = 150.0), Ok(()), "sans marge : permis");
+        assert!(r(|r| r.areas.leave_m = 50.0).is_err(), "la sortie de zone avant l'entrée");
+        assert!(r(|r| r.areas.join_m = f32::INFINITY).is_err());
+        assert_eq!(r(|r| r.areas.dwell_us = 0), Ok(()), "sans attente : permis");
+        assert_eq!(PopulationMode::read(" Local "), Some(PopulationMode::Local));
+        assert_eq!(PopulationMode::read("partagée"), None);
         assert_eq!(Settings::default().period_us(), 16_666);
     }
 }

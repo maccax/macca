@@ -154,6 +154,11 @@ fn coast(last: &Pose, beyond: u64, velocity: [f32; 3]) -> (f32, f32) {
 /// La pente du chemin affiché, extrapolation comprise. La vitesse d'une pose, elle, est celle que son joueur demande.
 /// `None` : rien de sûr (une seule pose, un bond).
 pub fn pace(poses: &[Pose], time_ms: u64) -> Option<Pace> {
+    pace_within(poses, time_ms, PACE_MAX)
+}
+
+/// La même, `max` la plus grande vitesse au sol qui n'est pas un bond (plus grande en parachute).
+pub fn pace_within(poses: &[Pose], time_ms: u64, max: f32) -> Option<Pace> {
     let i = poses.windows(2).position(|w| time_ms <= w[1].time_ms).unwrap_or(poses.len().checked_sub(2)?);
     let (a, b) = (&poses[i], &poses[i + 1]);
     if a.dead && !b.dead {
@@ -173,7 +178,7 @@ pub fn pace(poses: &[Pose], time_ms: u64) -> Option<Pace> {
         [0, 1, 2].map(|i| (b.position[i] - a.position[i]) * 1000.0 / ms as f32)
     };
     let rate = if beyond == 0 { 1.0 } else { coast(b, beyond, v).1 };
-    (ground_speed(v) <= PACE_MAX).then(|| {
+    (ground_speed(v) <= max).then(|| {
         // Hors de l'arc, la cible du coureur garde son dernier cap. Une rotation
         // prolongée après un pivot la faisait dépasser ce cap à chaque pas du rail.
         let held = beyond > 0 && a.flags == 0 && b.flags == 0 && !a.dead && !b.dead
@@ -183,7 +188,8 @@ pub fn pace(poses: &[Pose], time_ms: u64) -> Option<Pace> {
     })
 }
 
-const PACE_MAX: f32 = 15.0;
+/// À pied, plus vite au sol entre deux poses, c'est un bond.
+pub const PACE_MAX: f32 = 15.0;
 
 fn lerp(a: [f32; 3], b: [f32; 3], k: f32) -> [f32; 3] {
     [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]

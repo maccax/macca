@@ -34,6 +34,8 @@ struct Mirror {
     last_shot: Option<u32>,
     shoot_until_ms: u64,
     reloading: bool,
+    /// Mon échelle et mon parachute, dits à elle.
+    air: super::air::Teller,
     phone: super::phone::Teller,
     clip: super::clips::Teller,
     /// `MACCA_PUPPET_MIRROR_CLIPS=1` : un script me fait jouer des animations ; la dernière donnée.
@@ -156,6 +158,7 @@ pub(super) fn install(delay_ms: u64, observe: bool) {
         last_shot: None,
         shoot_until_ms: 0,
         reloading: false,
+        air: Default::default(),
         phone: Default::default(),
         clip: Default::default(),
         clips: std::env::var("MACCA_PUPPET_MIRROR_CLIPS").is_ok_and(|v| v.trim() == "1"),
@@ -340,6 +343,15 @@ impl Mirror {
             self.puppets.iter_mut().for_each(|p| p.act(macca_sync::acts::RELOAD));
         }
         self.reloading = reloading;
+        let free = game::vehicle_of(me).is_none();
+        let ladder = free && p.flags & macca_sync::flags::CLIMB != 0 && game::on_ladder(me);
+        let sky = self.air.read_sky(now_ms).then(|| if free { game::parachute_state(me) } else { None });
+        if let Some(act) = self.air.tell(ladder, sky, now_ms) {
+            if self.air.changed() {
+                tracing::info!(target: "macca_bridge", "miroir : {}", super::air::describe(act));
+            }
+            self.puppets.iter_mut().for_each(|p| p.act(act));
+        }
         self.clip.tell(me, now_ms, |pair| {
             tracing::info!(target: "macca_bridge", "miroir : mes animations {pair:x?}");
             self.puppets.iter_mut().for_each(|p| p.schedule_clips(now_ms as u32, pair));
@@ -730,7 +742,7 @@ fn tick() {
         m.poses.pop_front();
     }
     let Some(wanted) = interpolate(m.poses.make_contiguous(), shown) else { return };
-    let pace = driver::pace(m.poses.make_contiguous(), shown);
+    let pace = driver::pace_within(m.poses.make_contiguous(), shown, m.puppets.first().map_or(driver::PACE_MAX, Puppet::pace_max));
     let crouched = |e: Ref| body::ped_of(e).and_then(body::posture_of).is_some_and(|(_, selected)| selected == 1);
     let copy = m.copy_of_my_car(me);
     if let Some(out) = m.out.as_mut() {
@@ -789,7 +801,7 @@ fn tick() {
         }
         // Le sol sous elle n'est pas le mien : sa hauteur en l'air part du sien.
         const ALOFT: u8 = macca_sync::flags::JUMP | macca_sync::flags::FALL;
-        if let Some(at) = puppet.entity().and_then(game::coords).filter(|_| wanted.flags & ALOFT == 0) {
+        if let Some(at) = puppet.entity().and_then(game::coords).filter(|_| wanted.flags & ALOFT == 0 && !puppet.aloft()) {
             m.rise[i] = at[2] - wanted.position[2];
         }
         its.position[2] += m.rise[i];

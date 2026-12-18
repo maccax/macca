@@ -3,18 +3,20 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 mod actions;
+mod population;
 
 use macca_sync::{
     BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, loose, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pieces, Pose, VehicleLook, VehiclePose, VehicleWear, BATCH_HEADER_SIZE,
     PED_SIZE, VEHICLE_SIZE, FastLane, angle_to_radians, heading_to_radians, write_batch, read_batch, CompactPed,
     COMPACT_PED_SIZE, CompactSpeed, READS_SCENE, VERSION, VERSION_COMPACT, same_state,
-    COMPACT_VEHICLE_SIZE, READS_HEIR, compact_vehicle_prefix, write_compact_vehicle,
+    COMPACT_VEHICLE_SIZE, READS_RIDE, compact_vehicle_prefix, write_compact_vehicle,
 };
 
 /// Rappel d'un personnage immobile, rapproché une seule fois à l'arrêt.
 const STILL_REFRESH_US: u64 = 1_000_000;
 const STOP_REFRESH_US: u64 = 100_000;
 
+use crate::areas::Areas;
 use crate::grid::{Cell, Grid};
 use crate::alert_log::{AlertLog, Reason};
 use crate::ids::{GENERATION_MAX, INDEX_MAX};
@@ -51,8 +53,9 @@ pub enum Command {
     Destroy { netid: NetId },
     /// Le créateur le retire. Le numéro ne revient au fil des scripts qu'une fois le véhicule vide.
     RetireVehicle { netid: NetId },
-    /// Il ne simule plus cette entité de sa population (`Despawn`) : elle passe au plus proche qui la voit, sinon elle part.
-    Bequeath { player: u32, netid: NetId },
+    /// Il ne simule plus cette entité de sa population (`Despawn`) : elle part pour tous, jamais redonnée (un véhicule occupé
+    /// attend sa dernière sortie).
+    Despawn { player: u32, netid: NetId },
     /// Ses entités le suivent sous un nouveau mandat, chacune avec un `Ownership`.
     Instance { player: u32, instance: u32 },
     /// Après une coupure : l'accueil et les `Create` de sa zone sont renvoyés, sans rejouer de vieille pose.
@@ -110,8 +113,9 @@ pub enum Command {
     Aim { player: u32, point: [f32; 3] },
     /// Un coup de mêlée de ce joueur (son `EntityMessage::Strike`), redit à ceux qui le voient.
     Strike { player: u32, target: NetId, key: u32 },
-    /// Ce joueur commence à monter dans un véhicule (son `EntityMessage::Board`), redit à ceux qui le voient.
-    Board { player: u32, vehicle: NetId, seat: i8 },
+    /// Ce joueur commence à monter dans un véhicule (son `EntityMessage::Board`), redit à ceux qui le voient ; `take` : il veut la
+    /// place qu'un autre joueur tient.
+    Board { player: u32, vehicle: NetId, seat: i8, take: bool },
     /// L'apparence d'un véhicule que ce joueur simule (son `EntityMessage::VehicleLook`).
     VehicleLook { player: u32, vehicle: NetId, look: VehicleLook },
     /// Son état (son `EntityMessage::VehicleWear`).
@@ -135,7 +139,7 @@ fn commander(c: &Command) -> Option<u32> {
     match *c {
         Command::Blast { player, .. }
         | Command::Glass { player, .. }
-        | Command::Bequeath { player, .. }
+        | Command::Despawn { player, .. }
         | Command::Flight { player, .. }
         | Command::Loose { player, .. }
         | Command::Dropped { player, .. }
@@ -226,10 +230,15 @@ struct Claim {
 /// Il doit être à la portière ; l'occupant a ce temps pour être sorti chez lui (la lutte dure 4 à 7 s dans le jeu) ; s'il a roulé
 /// plus loin que ça, il est parti.
 const CLAIM_REACH_M: f32 = 15.0;
+/// Les portières d'une voiture qu'il ne simule pas, dites par un joueur à moins de ça d'elle (il y monte, assis compris).
+const DOOR_REACH_M: f32 = 6.0;
 /// Même portée que le pont pour les personnages debout sur un bateau ou une autre grande plateforme.
 const ABOARD_REACH_M: f32 = 40.0;
 const CLAIM_US: u64 = 9_000_000;
 const CLAIM_AWAY_M: f32 = 8.0;
+/// L'intention de prendre la place d'un joueur (`Board` avec `take`) vaut pour un `Drive` vers elle pendant ce temps (la prise
+/// se joue 4 à 7 s chez le preneur avant qu'il s'y assoie).
+const TAKE_US: u64 = 15_000_000;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum RiderDistance {
@@ -257,6 +266,9 @@ const MIRROR_CARS: u32 = 60_000;
 
 /// Plus loin, des doigts ne se voient pas (au plus `sync_bodyMeters`).
 const HANDS_M: f32 = 20.0;
+/// Entré à `sync_bodyMeters`, un corps n'est plus relayé qu'au-delà de tant de fois cette distance : au bord, le corps copié et
+/// l'animation du jeu ne se succèdent plus à chaque pas.
+const BODY_EXIT: f32 = 1.15;
 /// Les objets du décor déplacés : tant à la fois, à cette portée de la main, jetés à cette distance, rendus au décor après ce temps.
 const LOOSE_MAX: usize = 256;
 const LOOSE_HAND_M: f32 = 6.0;
@@ -405,6 +417,8 @@ struct View {
     reads: u8,
     /// Même un conducteur isolé doit pouvoir négocier les créations numérotées.
     advertised: bool,
+    /// Ce que le serveur permet (`Rules`) lui a été dit.
+    rules_told: bool,
     /// Sa place dans un véhicule (−1 : il le conduit) ; `None` : à pied.
     seat: Option<(NetId, i8)>,
     /// Mandat de la voiture qui corrobore la dernière pose du passager. Zéro à la sortie.
@@ -427,6 +441,13 @@ struct View {
     body_credit: f32,
     /// Dernier petit crédit laissé à la voie pour atteindre les 72 octets d'une voiture.
     vehicle_hold: u8,
+    /// Le joueur dont il reçoit la population (lui-même : il la fournit ; 0 : personne).
+    source: u32,
+    /// Les sources de tous ceux de son instance lui sont à redire (arrivée, reprise, instance).
+    sources_due: bool,
+    /// Il envoie ses poses par la voie rapide : un vrai jeu. Le joueur d'essai du serveur n'en envoie pas, et ne fait vivre aucune
+    /// population : il n'entre pas dans les zones.
+    lane: bool,
 }
 
 impl View {
@@ -448,6 +469,11 @@ impl View {
         } else {
             self.visible_keys.binary_search(&Self::key(id)).is_ok()
         }
+    }
+
+    /// Il reçoit le corps de ce personnage.
+    fn body_near(&self, id: NetId) -> bool {
+        self.visible.iter().any(|v| v.netid == id && v.body_near)
     }
 }
 
@@ -496,6 +522,8 @@ struct Visible {
     /// L'heure (ms) du dernier corps envoyé, et son battement.
     sent_body: Option<u32>,
     body_tick: u64,
+    /// Son corps est à portée ([`BODY_EXIT`]).
+    body_near: bool,
 }
 
 /// Une alerte de l'anti-triche.
@@ -596,6 +624,8 @@ struct Mirror {
     body_ms: u32,
     position: [f32; 3],
     version: u64,
+    /// Une entité de la population : le fournisseur de sa zone, seuls ceux qui la reçoivent de lui la voient ; 0 : tous.
+    area: u32,
 }
 
 /// Le miroir de ce NetId, s'il vit.
@@ -605,18 +635,6 @@ fn live_mirror(mirrors: &[Mirror], id: NetId) -> Option<&Mirror> {
 
 fn vehicle_in(mirrors: &[Mirror], id: NetId, instance: u32) -> bool {
     live_mirror(mirrors, id).is_some_and(|v| v.kind == KIND_VEHICLE && v.instance == instance)
-}
-
-/// Deux personnes à la même place du décor, deux voitures sur la même place de parking : les points sont les mêmes chez tous, au plus près.
-const SAME_SEAT_M: f32 = 0.4;
-const SAME_PARKING_M: f32 = 1.5;
-
-/// Posée : quelqu'un d'immobile, une voiture à l'arrêt sans conducteur.
-fn posed(pose: &Pose) -> bool {
-    match pose {
-        Pose::Ped(p) => p.gait == macca_sync::Gait::Still && norm_cm(p.velocity) < 20.0,
-        Pose::Vehicle(v) => norm_cm(v.velocity) < 20.0 && v.flags & macca_sync::vehicle_flags::ENGINE == 0,
-    }
 }
 
 fn dead(pose: Option<&Pose>) -> bool {
@@ -689,6 +707,8 @@ pub struct World {
     ranking: Vec<(f32, bool, usize)>,
     to_remove: Vec<NetId>,
     outbox: Vec<(u64, f32, usize)>,
+    /// Les corps à relayer à ce témoin : (passant, battement du dernier envoi, visible).
+    body_due: Vec<(bool, u64, usize)>,
     /// Le lot en cours, en-tête compris, et les visibles qu'il porte.
     batch: Vec<u8>,
     members: Vec<usize>,
@@ -711,6 +731,8 @@ pub struct World {
     /// Par tireur : la seconde en cours et ses coups transmis.
     hit_rate: HashMap<u32, (u64, u32)>,
     claims: Vec<Claim>,
+    /// L'intention de chaque joueur de prendre une place qu'un autre tient (`Board` avec `take`) : laquelle, depuis quand.
+    takes: HashMap<u32, (NetId, i8, u64)>,
     /// L'apparence des véhicules, dite avec leur `Create`.
     vehicle_looks: HashMap<NetId, VehicleLook>,
     vehicle_wears: HashMap<NetId, VehicleWear>,
@@ -729,6 +751,10 @@ pub struct World {
     /// Essais : la voiture d'un joueur du miroir, par celle qu'elle copie.
     mirror_cars: HashMap<(u32, NetId), NetId>,
     mirror_next: u32,
+    /// Les zones de la population, refaites au pas des zones, et aussitôt après une arrivée, un départ ou un changement d'instance.
+    areas: Areas,
+    next_areas: u64,
+    areas_due: bool,
 }
 
 fn distance2(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -894,6 +920,7 @@ impl World {
             return_checks: HashMap::new(),
             next_expiry_ms: 0,
             claims: Vec::new(),
+            takes: HashMap::new(),
             vehicle_looks: HashMap::new(),
             vehicle_wears: HashMap::new(),
             last_drivers: HashMap::new(),
@@ -905,6 +932,9 @@ impl World {
             handed: Vec::new(),
             mirror_cars: HashMap::new(),
             mirror_next: 0,
+            areas: Areas::new(r.areas),
+            next_areas: 0,
+            areas_due: false,
             grid: Grid::new(r.cell_m),
             alert_log: AlertLog::new(r.log_period_us),
             r,
@@ -927,6 +957,7 @@ impl World {
             ranking: Vec::new(),
             to_remove: Vec::new(),
             outbox: Vec::new(),
+            body_due: Vec::new(),
             batch: Vec::with_capacity(BATCH_MAX),
             members: Vec::new(),
             batch_header: [0; BATCH_HEADER_SIZE],
@@ -1039,6 +1070,7 @@ impl World {
                     next_zone: 0,
                     reads: 0,
                     advertised: false,
+                    rules_told: false,
                     seat: None,
                     passenger_epoch: 0,
                     steady_passenger: false,
@@ -1050,21 +1082,24 @@ impl World {
                     lines: (0, 0),
                     body_credit: 0.0,
                     vehicle_hold: 0,
+                    source: 0,
+                    sources_due: true,
+                    lane: false,
                 };
                 self.players.insert(player, view);
+                self.areas_due = true;
             }
             Command::Departure { player } => {
-                let population: Vec<NetId> = self.by_owner.get(&player).into_iter().flatten()
-                    .filter_map(|&i| self.records[i as usize].as_ref()).filter(|f| f.population).map(|f| f.netid).collect();
+                let population = self.population_of(player);
                 if let Some(view) = self.players.remove(&player) {
                     self.seats_changed |= view.seat.is_some();
                     self.destroy(view.ped);
                     self.leave_scene(player, view.instance, h, out);
                 }
-                for netid in population {
-                    self.bequeath(netid, player, h, out);
-                }
+                // Ceux qui le suivaient se replacent ; sa population passe au fournisseur le plus proche qui la voit.
+                self.leave_areas(player, population, h, out);
                 self.hit_rate.remove(&player);
+                self.takes.remove(&player);
                 self.release_vehicles(player, h);
                 self.alert_log.forget(player);
             }
@@ -1072,7 +1107,7 @@ impl World {
                 self.create(netid, kind, model, owner, instance, pose, h)
             }
             Command::Destroy { netid } => self.destroy(netid),
-            Command::Bequeath { player, netid } => self.bequeath(netid, player, h, out),
+            Command::Despawn { player, netid } => self.despawn(netid, player, h, out),
             Command::RetireVehicle { netid } => {
                 // Un passager seul conserve le véhicule garé, sans l'ancien simulateur de la population.
                 if let Some(f) = self.record(netid).filter(|f| f.kind == KIND_VEHICLE && f.owner != 0)
@@ -1095,18 +1130,15 @@ impl World {
             }
             Command::Hit { player, target, damage, weapon, stamp } => self.hit(player, target, (damage, weapon), stamp, h, out),
             Command::Spawn { player, token, netid, kind, model, pose } => {
-                let Some((instance, reads)) = self.players.get(&player).map(|v| (v.instance, v.reads)) else { return };
-                if let Some(&(robot, _)) = self.r.mirror.first().filter(|&&(robot, _)| self.r.robot_first && robot != player)
-                    && posed(&pose) && self.holder(player, instance, &pose).is_none()
-                {
-                    let id = self.mirror_id();
-                    self.create(id, kind, model, robot, instance, Some(pose), h);
-                    self.mark_population(id);
+                let Some(instance) = self.players.get(&player).map(|v| v.instance) else { return };
+                // Pas encore placé (sa première pose est de ce battement) : les zones tout de suite.
+                if self.areas.source_of(player).is_none() {
+                    self.areas_due = true;
+                    self.tick_areas(h, out);
                 }
-                // Chaque jeu peuple les mêmes places : la première entité posée là reste, celle des autres s'efface.
-                if reads >= READS_SCENE && let Some(by) = self.holder(player, instance, &pose) {
+                // Seul le fournisseur de sa zone fait vivre la population ; refusé, le numéro est rendu (le pont oublie sa demande).
+                if !self.provides(player) {
                     self.retired.push(netid);
-                    out.push((player, EntityMessage::Taken { token, by }));
                     return;
                 }
                 self.create(netid, kind, model, player, instance, Some(pose), h);
@@ -1142,17 +1174,24 @@ impl World {
                 let m = EntityMessage::Strike { ped, target, key };
                 self.tell_viewers(ped, m, out);
             }
-            Command::Board { player, vehicle, seat } => {
+            Command::Board { player, vehicle, seat, take } => {
                 let Some(view) = self.players.get(&player).filter(|v| vehicle_in(&self.mirrors, vehicle, v.instance)) else { return };
                 if self.late_vehicle_link(view, vehicle, CLAIM_REACH_M, h) {
                     return;
                 }
                 let ped = view.ped;
-                // La place d'un autre, là où elle ne se prend pas : il n'en saura rien.
-                if (!self.r.carjack && self.occupant(vehicle, seat, player).is_some()) || !self.can_interact(ped, out) {
+                // Un client d'avant ne dit pas son intention : sa montée vers la place d'un joueur était toujours une prise.
+                let take = take || view.reads < READS_RIDE;
+                let held = self.occupant(vehicle, seat, player).is_some();
+                // La place d'un autre joueur, sans vouloir la prendre ou là où elle ne se prend pas : il n'en saura rien (partie
+                // du 17/12 : le jeu d'un passager la visait de lui-même).
+                if (held && !(take && self.r.carjack)) || !self.can_interact(ped, out) {
                     return;
                 }
-                let m = EntityMessage::Board { ped, vehicle, seat };
+                if held {
+                    self.takes.insert(player, (vehicle, seat, h.us));
+                }
+                let m = EntityMessage::Board { ped, vehicle, seat, take: false };
                 self.tell_viewers(ped, m, out);
             }
             Command::VehicleLook { player, vehicle, look } => {
@@ -1161,8 +1200,17 @@ impl World {
                 }
             }
             Command::VehicleWear { player, vehicle, wear } => {
-                if self.drives(player, vehicle) && self.vehicle_wears.insert(vehicle, wear) != Some(wear) {
-                    self.tell_viewers(vehicle, EntityMessage::VehicleWear { vehicle, wear }, out);
+                if self.drives(player, vehicle) {
+                    if self.vehicle_wears.insert(vehicle, wear) != Some(wear) {
+                        self.tell_viewers(vehicle, EntityMessage::VehicleWear { vehicle, wear }, out);
+                    }
+                } else if let Some(owner) = self.door_owner(player, vehicle) {
+                    // Les portières qu'il ouvre pour monter dans la voiture d'un autre (banc du 18/12 : fermées chez celui-ci) : à celui
+                    // qui la simule de les ouvrir chez lui ; son état les redit ensuite à tous. Le reste de l'état n'est pas le sien.
+                    let known = self.vehicle_wears.get(&vehicle).copied().unwrap_or_default();
+                    if wear.doors != known.doors {
+                        out.push((owner, EntityMessage::VehicleWear { vehicle, wear: VehicleWear { doors: wear.doors, ..known } }));
+                    }
                 }
             }
             Command::Clip { player, clip } => {
@@ -1271,10 +1319,12 @@ impl World {
                 let ped = view.ped;
                 let Some(at) = self.center(view) else { return };
                 let m = EntityMessage::Hands { ped, hands };
-                // Une arme se voit d'aussi loin que le corps copié ; des doigts, non.
-                let reach = if hands.grips.iter().any(Option::is_some) { self.r.body_m } else { self.r.body_m.min(HANDS_M) };
+                // Une arme se voit d'aussi loin que le corps copié, sa marge comprise ; des doigts, non.
+                let grips = hands.grips.iter().any(Option::is_some);
+                let reach = if grips { self.r.body_m } else { self.r.body_m.min(HANDS_M) };
                 if reach <= 0.0 { return; }
-                let near = |v: &View| v.instance == view.instance && self.center(v).is_some_and(|c| distance2(c, at) <= reach * reach) && v.sees(ped);
+                let reach_for = |v: &View| if grips && v.body_near(ped) { reach * BODY_EXIT } else { reach };
+                let near = |v: &View| v.instance == view.instance && self.center(v).is_some_and(|c| distance2(c, at) <= reach_for(v).powi(2)) && v.sees(ped);
                 out.extend(self.players.iter().filter(|(_, v)| near(v)).map(|(&p, _)| (p, m)));
             }
             Command::Held { player, held } => {
@@ -1297,6 +1347,8 @@ impl World {
                 // La voie fiable a gardé sa liste. Recaler les gestes encore actifs sans recréer les voisins.
                 if let Some(view) = self.players.get_mut(&player) {
                     view.advertised = false;
+                    view.rules_told = false;
+                    view.sources_due = true;
                     for v in &mut view.visible {
                         (v.sent_version, v.send_tick) = (0, 0);
                     }
@@ -1348,10 +1400,23 @@ impl World {
             }
             let place = |id: NetId| live_mirror(&self.mirrors, id).filter(|m| m.with_pose).map(|m| m.position);
             let near = place(ped).zip(place(vehicle)).is_some_and(|(a, b)| distance2(a, b) <= CLAIM_REACH_M * CLAIM_REACH_M);
-            if self.r.carjack && near {
+            // Seulement s'il a dit vouloir la prendre (un client d'avant le voulait toujours).
+            let reads = self.players.get(&player).map_or(0, |v| v.reads);
+            let asked = reads < READS_RIDE
+                || self.takes.get(&player).is_some_and(|&(v, s, at)| (v, s) == (vehicle, seat) && h.us < at + TAKE_US);
+            if self.r.carjack && near && asked {
                 self.claims.push(Claim { player, vehicle, seat, since_us: h.us, at: place(vehicle).unwrap_or_default() });
             } else {
-                out.push((player, EntityMessage::Seat { ped, vehicle, seat: -3 }));
+                // Ignorée : il garde la place que le serveur lui tient dans ce véhicule (un changement de place refusé, le jeu
+                // d'un passager qui le mettait au volant), sinon il en descend.
+                let back = match before {
+                    Some((v, s)) if v == vehicle => EntityMessage::Seat { ped, vehicle, seat: s },
+                    _ => EntityMessage::Seat { ped, vehicle, seat: -3 },
+                };
+                if reads >= READS_RIDE {
+                    tracing::info!("synchro : le joueur {player} demande la place {seat} de {vehicle:?}, qu'un autre tient : ignorée");
+                }
+                out.push((player, back));
             }
             return;
         }
@@ -1365,6 +1430,7 @@ impl World {
             self.set_owner(old, 0, h);
         }
         if !on_foot && seat == -1 && let Some(epoch) = self.set_owner(vehicle, player, h) {
+            self.unshare(vehicle);
             self.driving_due.insert(player, vehicle);
             out.push((player, EntityMessage::Driving { vehicle, epoch }));
         }
@@ -1374,6 +1440,12 @@ impl World {
                 // Un passant de la circulation a pu être annoncé dans le même lot.
                 out.retain(|(_, m)| !matches!(m, EntityMessage::Seat { ped, .. } if *ped == other));
                 self.show(other, seat_message(other, None), out);
+                // Ceux qui le voient l'ont su ; son propriétaire, jamais (partie du 17/12) : il le fait descendre chez lui.
+                if let Some(owner) = live_mirror(&self.mirrors, other).map(|m| m.owner).filter(|&o| o != 0 && o != player)
+                    && self.players.get(&owner).is_some_and(|v| v.reads >= READS_RIDE)
+                {
+                    out.push((owner, EntityMessage::Evict { ped: other, vehicle, seat, by: ped }));
+                }
             }
             if let Some(view) = self.players.get_mut(&player) {
                 view.seat = now;
@@ -1475,6 +1547,15 @@ impl World {
                 EntityMessage::HeldAt { ped, held: held.for_reader(reads), epoch, time_ms },
             _ => m,
         }
+    }
+
+    /// Celui qui simule `vehicle`, quand `player` est à sa portière : un autre joueur, la même instance, à moins de DOOR_REACH_M.
+    fn door_owner(&self, player: u32, vehicle: NetId) -> Option<u32> {
+        let view = self.players.get(&player)?;
+        let car = live_mirror(&self.mirrors, vehicle).filter(|m| m.kind == KIND_VEHICLE && m.instance == view.instance && m.with_pose)?;
+        let me = live_mirror(&self.mirrors, view.ped).filter(|m| m.with_pose)?;
+        let near = distance2(me.position, car.position) <= DOOR_REACH_M * DOOR_REACH_M;
+        (near && car.owner != player && self.players.contains_key(&car.owner)).then_some(car.owner)
     }
 
     /// À ceux qui voient cette entité.
@@ -1660,6 +1741,15 @@ impl World {
         let speed = if parked_before { 0.0 } else { self.r.max_vehicle_speed.max(norm_cm(v.velocity) / 100.0) };
         let limit = reach + speed * (skew as f32 / 1e6);
         if distance > limit * limit { RiderDistance::Far } else { RiderDistance::Uncertain }
+    }
+
+    /// Ce que le serveur permet, dit une fois à chaque joueur qui sait le lire (et redit à la reprise).
+    fn tell_rules(&mut self, out: &mut Vec<(u32, EntityMessage)>) {
+        let flags = if self.r.carjack { macca_sync::rules::CARJACK } else { 0 };
+        for (&player, view) in self.players.iter_mut().filter(|(_, v)| !v.rules_told && v.reads >= READS_RIDE) {
+            view.rules_told = true;
+            out.push((player, EntityMessage::Rules { flags }));
+        }
     }
 
     /// Les places demandées à leur occupant : les limites s'appliquent aussi au battement où il descend.
@@ -1951,47 +2041,20 @@ impl World {
     fn mark_population(&mut self, netid: NetId) {
         if let Some(f) = self.records.get_mut(netid.index as usize).and_then(Option::as_mut).filter(|f| f.netid == netid) {
             f.population = true;
+            self.mirrors[netid.index as usize].area = f.owner;
         }
     }
 
-    /// Un passant ou un véhicule de la population de `from` qu'il ne simule plus : le joueur le plus proche qui le voit le reprend,
-    /// sous un nouveau mandat. Personne : il part (un véhicule occupé attend sa dernière sortie).
-    fn bequeath(&mut self, netid: NetId, from: u32, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
-        let Some(f) = alive(&self.records, netid).filter(|f| f.owner == from && f.population) else { return };
-        let (kind, instance, at) = (f.kind, f.instance, f.pose.as_ref().map(Pose::position));
-        let heir = at.and_then(|at| {
-            self.players.iter()
-                .filter(|&(&p, v)| p != from && v.instance == instance && v.reads >= READS_HEIR && v.sees(netid))
-                .filter_map(|(&p, v)| Some((p, distance2(live_mirror(&self.mirrors, v.ped)?.position, at))))
-                .min_by(|a, b| a.1.total_cmp(&b.1))
-                .map(|(p, _)| p)
-        });
-        match heir {
-            Some(p) => {
-                let Some(epoch) = self.set_owner(netid, p, h) else { return };
-                out.push((p, EntityMessage::Ownership { netid, epoch, owner: p, effective_tick: h.tick as u32 }));
-                self.handed.push((netid, p));
-            }
-            None if kind == KIND_VEHICLE => self.apply(Command::RetireVehicle { netid }, h, out),
-            None => {
-                self.destroy(netid);
-                self.retired.push(netid);
-            }
+    /// Une entité de la population de `player` qu'il ne simule plus : retirée pour tous, jamais redonnée (le renvoi à un héritier sans
+    /// copie tournait en ping-pong : 5 722 reprises ratées en 5 min le 17/12/2026). Un véhicule occupé attend sa dernière sortie.
+    fn despawn(&mut self, netid: NetId, player: u32, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let Some(f) = alive(&self.records, netid).filter(|f| f.owner == player && f.population) else { return };
+        if f.kind == KIND_VEHICLE {
+            self.apply(Command::RetireVehicle { netid }, h, out);
+        } else {
+            self.destroy(netid);
+            self.retired.push(netid);
         }
-    }
-
-    /// L'entité d'un autre, posée à la place de `pose`.
-    fn holder(&self, player: u32, instance: u32, pose: &Pose) -> Option<NetId> {
-        if !posed(pose) {
-            return None;
-        }
-        let (kind, at) = (pose.kind(), pose.position());
-        let reach = if kind == KIND_PED { SAME_SEAT_M } else { SAME_PARKING_M };
-        self.mirrors.iter().zip(&self.records).find_map(|(m, f)| {
-            let near = m.generation != 0 && m.kind == kind && m.instance == instance && m.owner != player && !m.player && m.with_pose
-                && (m.position[2] - at[2]).abs() < 2.0 && (m.position[0] - at[0]).hypot(m.position[1] - at[1]) < reach;
-            f.as_ref().filter(|f| near && f.pose.as_ref().is_some_and(posed)).map(|f| f.netid)
-        })
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -2090,6 +2153,8 @@ impl World {
         view.refresh_peds = true;
         view.before_driving = None;
         view.doors_told = false;
+        view.sources_due = true;
+        self.areas_due = true;
         self.next_scenery_tick = h.tick;
         self.check_vehicle_links = true;
         self.last_drivers.retain(|_, p| *p != player);
@@ -2128,6 +2193,7 @@ impl World {
             Ok((header, poses)) => {
                 if let Some(view) = self.players.get_mut(&player) {
                     view.reads = header.reads;
+                    view.lane = true;
                 }
                 for p in poses {
                     let accepted = self.accept(player, p, h).is_ok();
@@ -2390,7 +2456,7 @@ impl World {
     fn mirror_population(&mut self, c: &Command, (robot, offset): (u32, [f32; 3]), h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
         let copy = |m: &HashMap<(u32, NetId), NetId>, v: NetId| m.get(&(robot, v)).copied();
         match *c {
-            Command::Spawn { player, netid, kind, model, mut pose, .. } if player != robot => {
+            Command::Spawn { player, netid, kind, model, mut pose, .. } if player != robot && self.provides(player) => {
                 let Some(instance) = self.players.get(&robot).map(|v| v.instance) else { return };
                 let id = self.mirror_id();
                 match &mut pose {
@@ -2529,79 +2595,87 @@ impl World {
         }
     }
 
-    /// Les corps neufs des joueurs proches, dans son budget : d'abord ceux qui attendent depuis le plus longtemps.
-    fn relay_bodies(&mut self, player: u32, view: &mut View, h: TickTime, lane: &dyn FastLane) {
+    /// Les corps neufs à portée, au plus un lot, triés : les joueurs avant les passants, puis ceux qui attendent depuis le plus
+    /// longtemps (`body_due`). Rend ce que la foule doit laisser de la voie aux corps des joueurs : le double de leur lot, puisqu'un
+    /// lot de corps ne prend que la moitié du crédit restant.
+    fn choose_bodies(&mut self, player: u32, view: &mut View, h: TickTime, lane: &dyn FastLane) -> usize {
+        self.body_due.clear();
         let each = self.r.body_bytes_per_second as f32 / self.r.hz as f32;
         view.body_credit = (view.body_credit + each).min(self.r.body_bytes_per_second as f32 / 4.0);
         if view.reads < VERSION_BODY || self.bodies.is_empty() || self.r.body_m == 0.0 || view.body_credit < (BATCH_HEADER_SIZE + BODY_SIZE) as f32 {
-            return;
+            return 0;
         }
-        let Some(c) = self.center(view) else { return };
-        // Même ordre que le tri complet, en gardant seulement les premiers, joueurs avant passants.
-        let mut due = [(false, 0, 0); (BATCH_MAX - BATCH_HEADER_SIZE) / BODY_SIZE];
-        let (mut len, mut limit, mut max) = (0, 0, 0);
+        let Some(c) = self.center(view) else { return 0 };
+        let (enter2, exit2) = (self.r.body_m * self.r.body_m, (self.r.body_m * BODY_EXIT).powi(2));
+        let most = (BATCH_MAX - BATCH_HEADER_SIZE) / BODY_SIZE;
         let mut interval = None;
-        for (k, v) in view.visible.iter().enumerate().filter(|(_, v)| v.kind == KIND_PED) {
-            if let Some(p) = live_mirror(&self.mirrors, v.netid)
-                && p.with_body && v.sent_body != Some(p.body_ms) && p.instance == view.instance
-                && self.body_in_window(h, p.body_ms)
+        for (k, v) in view.visible.iter_mut().enumerate().filter(|(_, v)| v.kind == KIND_PED) {
+            let Some(&p) = live_mirror(&self.mirrors, v.netid).filter(|p| p.with_body && p.instance == view.instance) else { continue };
+            // Le repère d'un corps assis suit la voiture. Une racine absolue
+            // antérieure au trajet ne doit pas replacer le joueur au départ.
+            let mut at = p.position;
+            if self.marks[v.netid.index as usize] == self.pass
+                && let Some(&Rider::Following(seat)) = self.riders.get(&v.netid)
             {
-                // Le repère d'un corps assis suit la voiture. Une racine absolue
-                // antérieure au trajet ne doit pas replacer le joueur au départ.
-                let mut at = p.position;
-                if self.marks[v.netid.index as usize] == self.pass
-                    && let Some(&Rider::Following(seat)) = self.riders.get(&v.netid)
-                {
-                    if self.bodies.get(&v.netid).is_none_or(|b| b.frame != Frame::Ped) { continue; }
-                    at = seat;
-                }
-                if distance2(c, at) > self.r.body_m * self.r.body_m { continue; }
-                // Les positions sont déjà parties. Sur un chemin lent et encombré,
-                // espacer les corps à 15 Hz sans file supplémentaire. Un corps
-                // différé sera remplacé par le plus récent au battement suivant.
-                if cfg!(any(debug_assertions, test)) && v.sent_body.is_some() {
-                    let step = *interval.get_or_insert_with(|| {
-                        if lane.congested(player) { u64::from(self.r.hz.div_ceil(15)) } else { 0 }
-                    });
-                    if h.tick.saturating_sub(v.body_tick) < step { continue; }
-                }
-                // Consulter la voie seulement au premier corps. Les autres poses gardent la moitié du crédit.
-                if len == 0 {
-                    let room = (lane.credit(player) / 2).saturating_sub(lane.batch_overhead());
-                    max = batch_max_size(lane, player).min(view.body_credit as usize).min(room);
-                    limit = max.saturating_sub(BATCH_HEADER_SIZE) / BODY_SIZE;
-                    if limit == 0 {
-                        return;
-                    }
-                }
-                let rank = (!p.player, v.body_tick, k);
-                if len == limit && rank >= due[len - 1] {
-                    continue;
-                }
-                let at = due[..len].partition_point(|x| *x < rank);
-                len = (len + 1).min(limit);
-                due.copy_within(at..len - 1, at + 1);
-                due[at] = rank;
+                if self.bodies.get(&v.netid).is_none_or(|b| b.frame != Frame::Ped) { continue; }
+                at = seat;
             }
+            v.body_near = distance2(c, at) <= if v.body_near { exit2 } else { enter2 };
+            if !v.body_near || v.sent_body == Some(p.body_ms) || !self.body_in_window(h, p.body_ms) {
+                continue;
+            }
+            // Sur un chemin lent et encombré, espacer les corps à 15 Hz sans file supplémentaire. Un corps
+            // différé sera remplacé par le plus récent au battement suivant.
+            if cfg!(any(debug_assertions, test)) && v.sent_body.is_some() {
+                let step = *interval.get_or_insert_with(|| {
+                    if lane.congested(player) { u64::from(self.r.hz.div_ceil(15)) } else { 0 }
+                });
+                if h.tick.saturating_sub(v.body_tick) < step { continue; }
+            }
+            // Même ordre que le tri complet, en gardant seulement les premiers.
+            let rank = (!p.player, v.body_tick, k);
+            if self.body_due.len() == most && rank >= self.body_due[most - 1] {
+                continue;
+            }
+            self.body_due.truncate(most - 1);
+            let at = self.body_due.partition_point(|x| *x < rank);
+            self.body_due.insert(at, rank);
         }
-        let due = &due[..len];
-        if due.is_empty() {
+        let players = self.body_due.iter().take_while(|(crowd, _, _)| !crowd).count();
+        if players == 0 {
+            return 0;
+        }
+        let fit = batch_max_size(lane, player).min(view.body_credit as usize).saturating_sub(BATCH_HEADER_SIZE) / BODY_SIZE;
+        2 * (lane.batch_overhead() + BATCH_HEADER_SIZE + players.min(fit) * BODY_SIZE)
+    }
+
+    /// Les corps choisis, dans son budget : les positions sont déjà parties, les autres poses gardent la moitié du crédit.
+    fn relay_bodies(&mut self, player: u32, view: &mut View, h: TickTime, lane: &dyn FastLane) {
+        if self.body_due.is_empty() {
             return;
         }
-        let bodies = due.iter().filter_map(|&(_, _, k)| Some((view.visible[k].netid, self.bodies.get(&view.visible[k].netid)?)));
-        let mut batch = std::mem::take(&mut self.batch);
-        let count = write_bodies(h.tick as u32, bodies, max, &mut batch);
-        if count > 0 && lane.send(player, &batch).is_ok() {
-            view.body_credit -= batch.len() as f32;
-            for &(_, _, k) in due.iter().take(count) {
-                let v = &mut view.visible[k];
-                (v.sent_body, v.body_tick) = (Some(self.mirrors[v.netid.index as usize].body_ms), h.tick);
+        let room = (lane.credit(player) / 2).saturating_sub(lane.batch_overhead());
+        let max = batch_max_size(lane, player).min(view.body_credit as usize).min(room);
+        let limit = max.saturating_sub(BATCH_HEADER_SIZE) / BODY_SIZE;
+        let due = std::mem::take(&mut self.body_due);
+        let chosen = &due[..limit.min(due.len())];
+        if !chosen.is_empty() {
+            let bodies = chosen.iter().filter_map(|&(_, _, k)| Some((view.visible[k].netid, self.bodies.get(&view.visible[k].netid)?)));
+            let mut batch = std::mem::take(&mut self.batch);
+            let count = write_bodies(h.tick as u32, bodies, max, &mut batch);
+            if count > 0 && lane.send(player, &batch).is_ok() {
+                view.body_credit -= batch.len() as f32;
+                for &(_, _, k) in chosen.iter().take(count) {
+                    let v = &mut view.visible[k];
+                    (v.sent_body, v.body_tick) = (Some(self.mirrors[v.netid.index as usize].body_ms), h.tick);
+                }
+                self.counters.batches_sent += 1;
+                self.counters.bodies_sent += count as u64;
+                self.counters.bytes_sent += batch.len() as u64;
             }
-            self.counters.batches_sent += 1;
-            self.counters.bodies_sent += count as u64;
-            self.counters.bytes_sent += batch.len() as u64;
+            self.batch = batch;
         }
-        self.batch = batch;
+        self.body_due = due;
     }
 
     pub fn tick(&mut self, h: TickTime, lane: &dyn FastLane, out: &mut Vec<(u32, EntityMessage)>) {
@@ -2611,6 +2685,7 @@ impl World {
 
     /// La première moitié d'un battement : les zones dues.
     pub fn tick_zones(&mut self, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        self.tell_rules(out);
         self.expire_actions(h, out);
         self.tell_broken_doors(h, out);
         if self.check_vehicle_links {
@@ -2622,6 +2697,7 @@ impl World {
             self.clean_vehicle_links(out);
         }
         self.confirm_drivers(out);
+        self.tick_areas(h, out);
         let mut players = std::mem::take(&mut self.players);
         // Les témoins déjà proches doivent garder le passager. Ceux qui entrent
         // en zone pendant la coupure le trouvent avec sa voiture, y compris si
@@ -2724,7 +2800,10 @@ impl World {
             }
         }
         for (&player, view) in players.iter_mut() {
-            self.relay_to(player, view, h, lane, out);
+            self.forget_gone(player, view, out);
+            // Les poses des joueurs, puis leurs corps, puis la foule : sur une voie encombrée, les passants proches gardaient tout.
+            let reserve = self.choose_bodies(player, view, h, lane);
+            self.relay_to(player, view, h, lane, reserve);
             self.relay_bodies(player, view, h, lane);
         }
         self.players = players;
@@ -2758,7 +2837,8 @@ impl World {
             let d2 = center.and_then(|c| {
                 let p = live_mirror(mirrors, v.netid)?;
                 let d2 = distance2(c, p.position);
-                (p.instance == view.instance && p.owner != player && p.with_pose && d2 <= exit2).then_some(d2)
+                (p.instance == view.instance && p.owner != player && p.with_pose && d2 <= exit2 && (p.area == 0 || p.area == view.source))
+                    .then_some(d2)
             });
             match d2 {
                 Some(d2) => {
@@ -2783,11 +2863,13 @@ impl World {
         let thresholds = [0.0, worst[1].min(enter2), worst[2].min(enter2)];
         self.candidates.clear();
         let (mirrors, marks, candidates) = (&self.mirrors, &self.marks, &mut self.candidates);
+        let source = view.source;
         self.grid.around(view.instance, c, self.r.enter_m, |i| {
             let k = i as usize;
             let p = &mirrors[k];
             let g = usize::from(p.kind);
-            if marks[k] == pass || !p.with_pose || p.owner == player || !(1..=2).contains(&g) {
+            // La population d'une autre zone ne se voit pas : deux fournisseurs voisins la montreraient en double.
+            if marks[k] == pass || !p.with_pose || p.owner == player || !(1..=2).contains(&g) || (p.area != 0 && p.area != source) {
                 return;
             }
             let d2 = distance2(c, p.position);
@@ -2884,16 +2966,16 @@ impl World {
             active.replay(player, reads, f.netid, h.us / 1000, out);
         }
         self.counters.create += 1;
-        Some(Visible { netid: f.netid, kind: f.kind, sent_version: f.version, send_tick: h.tick, sent_body: None, body_tick: 0 })
+        Some(Visible { netid: f.netid, kind: f.kind, sent_version: f.version, send_tick: h.tick, sent_body: None, body_tick: 0, body_near: false })
     }
 
-    fn relay_to(&mut self, player: u32, view: &mut View, h: TickTime, lane: &dyn FastLane, out: &mut Vec<(u32, EntityMessage)>) {
-        let held = std::mem::take(&mut view.vehicle_hold);
-        // Les visibles détruits, réemployés, changés d'instance ou passés à lui : retirés sans attendre sa zone.
+    /// Les visibles détruits, réemployés, changés d'instance ou passés à lui : retirés sans attendre sa zone.
+    fn forget_gone(&mut self, player: u32, view: &mut View, out: &mut Vec<(u32, EntityMessage)>) {
         let mirrors = &self.mirrors;
         let mut removed = 0;
         view.visible.retain(|v| {
-            let present = live_mirror(mirrors, v.netid).is_some_and(|p| p.instance == view.instance && p.owner != player);
+            let present = live_mirror(mirrors, v.netid)
+                .is_some_and(|p| p.instance == view.instance && p.owner != player && (p.area == 0 || p.area == view.source));
             if !present {
                 out.push((player, EntityMessage::Remove { netid: v.netid }));
                 removed += 1;
@@ -2904,6 +2986,11 @@ impl World {
         if removed != 0 {
             view.index_visible();
         }
+    }
+
+    /// `reserve` : les octets que la foule laisse aux corps des joueurs ([`World::choose_bodies`]).
+    fn relay_to(&mut self, player: u32, view: &mut View, h: TickTime, lane: &dyn FastLane, reserve: usize) {
+        let held = std::mem::take(&mut view.vehicle_hold);
         if view.visible.is_empty() {
             if !view.advertised && view.reads >= macca_sync::READS_SCENE
                 && lane.credit(player).saturating_sub(lane.batch_overhead()) >= BATCH_HEADER_SIZE
@@ -3006,7 +3093,9 @@ impl World {
                     None => return,
                 }
             }
-            if self.batch.len() + t > remaining {
+            // La foule laisse leur part aux corps des joueurs.
+            let crowd = !self.mirrors[i].player && !(kind == KIND_VEHICLE && self.marks[i] == self.pass);
+            if self.batch.len() + t + if crowd { reserve } else { 0 } > remaining {
                 // Elle ne tient plus : une plus petite, peut-être.
                 continue;
             }

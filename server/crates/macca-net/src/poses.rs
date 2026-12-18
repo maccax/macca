@@ -212,10 +212,13 @@ impl Poses {
             | EntityMessage::Body { .. }
             | EntityMessage::Spawn { .. }
             | EntityMessage::Spawned { .. }
-            | EntityMessage::Taken { .. }
             | EntityMessage::Despawn { .. }
+            | EntityMessage::Source { .. }
+            | EntityMessage::Release { .. }
             | EntityMessage::Strike { .. }
             | EntityMessage::Board { .. }
+            | EntityMessage::Evict { .. }
+            | EntityMessage::Rules { .. }
             | EntityMessage::VehicleLook { .. }
             | EntityMessage::VehicleWear { .. }
             | EntityMessage::VehicleHit { .. }
@@ -352,6 +355,10 @@ impl Poses {
             }
             Ok(EntityMessage::HitAt { ped, from, damage, weapon, .. }) if self.server_reads < macca_sync::READS_SCENE => {
                 Some(EntityMessage::Hit { ped, from, damage, weapon }.to_bytes().into())
+            }
+            // Un serveur d'avant ne lit pas le type 48 : toute montée vers la place d'un joueur y était une prise.
+            Ok(EntityMessage::Board { ped, vehicle, seat, take: true }) if self.server_reads < macca_sync::READS_RIDE => {
+                Some(EntityMessage::Board { ped, vehicle, seat, take: false }.to_bytes().into())
             }
             Ok(EntityMessage::Drive { vehicle, seat: -1, .. }) if !vehicle.is_none() => {
                 self.explicit_driver = Some(vehicle);
@@ -916,6 +923,29 @@ mod tests {
             let sent = p.outgoing(dated.to_bytes().into(), |_| panic!("voie fiable")).unwrap();
             let expected = if reads >= READS_SCENE { dated } else { EntityMessage::Hit { ped, from, damage: 3, weapon: 0 } };
             assert_eq!(EntityMessage::from_bytes(&sent), Ok(expected));
+        }
+    }
+
+    /// L'intention de prendre une place (type 48) ne part qu'à un serveur qui la lit ; un serveur d'avant reçoit le type 19, et
+    /// les messages des places venus du serveur passent au jeu tels quels.
+    #[test]
+    fn only_a_ride_reader_receives_the_will_to_take_a_seat() {
+        use macca_sync::READS_RIDE;
+        let heap = HeapTable::new();
+        let mut p = Poses::new(heap.table());
+        let vehicle = NetId { index: 7, generation: 2 };
+        let take = EntityMessage::Board { ped: NetId::NONE, vehicle, seat: -1, take: true };
+        for reads in [0, READS_RIDE - 1, READS_RIDE] {
+            let mut header = write_batch(71, &[]).unwrap();
+            header[2] = reads;
+            p.batch(&header);
+            let sent = p.outgoing(take.to_bytes().into(), |_| panic!("voie fiable")).unwrap();
+            let expected = if reads >= READS_RIDE { take } else { EntityMessage::Board { ped: NetId::NONE, vehicle, seat: -1, take: false } };
+            assert_eq!(EntityMessage::from_bytes(&sent), Ok(expected));
+        }
+        for m in [EntityMessage::Evict { ped: vehicle, vehicle, seat: 0, by: vehicle }, EntityMessage::Rules { flags: macca_sync::rules::CARJACK }] {
+            let payload: std::sync::Arc<[u8]> = m.to_bytes().into();
+            assert_eq!(p.message(&payload).as_deref(), Some(&payload[..]));
         }
     }
 

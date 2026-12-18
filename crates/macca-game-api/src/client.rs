@@ -332,6 +332,10 @@ pub mod game {
         pub use super::super::raw::boarding::{changed, install, keep_wheel};
     }
 
+    pub mod ride {
+        pub use super::super::raw::ride::*;
+    }
+
     pub mod controls {
         use super::super::raw::controls as raw;
         use crate::Controls;
@@ -586,6 +590,16 @@ pub mod game {
             /// Elle montre la pose de son joueur, pas l'animation du jeu.
             pub fn shown(&self) -> bool {
                 raw::body_shown(self.0)
+            }
+
+            /// Son joueur est assis dans un véhicule, d'après sa dernière pose reçue.
+            pub fn sitting(&self) -> bool {
+                raw::body_sitting(self.0)
+            }
+
+            /// Pendant une tâche du jeu qu'elle joue elle-même, la pose de son joueur n'est pas mise.
+            pub fn pause(&self, paused: bool) {
+                raw::body_pause(self.0, paused);
             }
 
             /// Elle montre `shown_ms` maintenant. À chaque passage du pont.

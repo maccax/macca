@@ -4,6 +4,11 @@
 pub type Ref = [u64; 2];
 
 pub mod game {
+    /// Les options de la montée : reprise après une interruption ; l'occupant sorti quelle que soit sa relation à celui qui
+    /// monte (comme `JackIfOccupied` du jeu précédent).
+    pub const ENTER_RESUME: u32 = 1;
+    pub const ENTER_JACK: u32 = 4;
+
     /// Les états de mouvement que le jeu connaît, par leur empreinte.
     pub mod motion {
         pub const IDLE: u32 = 0x9072_a713;

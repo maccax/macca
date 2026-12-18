@@ -11,7 +11,7 @@ use macca_sync::{NetId, Pose};
 /// partage (POPULATION_SLOTS cases à partir de POPULATION_FIRST).
 pub const LOCAL_SLOTS: usize = POPULATION_FIRST + POPULATION_SLOTS;
 pub const POPULATION_FIRST: usize = 4;
-pub const POPULATION_SLOTS: usize = 96;
+pub const POPULATION_SLOTS: usize = macca_sync::POPULATION_SLOTS;
 pub const LOCAL_PED: usize = 0;
 /// Mon véhicule, quand je le conduis.
 pub const LOCAL_VEHICLE: usize = 1;

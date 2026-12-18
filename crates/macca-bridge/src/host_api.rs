@@ -1,6 +1,7 @@
 //! Le point d'entrée de `macca-bridge.dll`, appelé par un moteur qui charge le pont (`MACCA_BRIDGE`) avant
 //! que le jeu ne tourne. Le moteur prête son image, son accroche par image et l'arrivée dans le monde ; en version 2,
-//! deux images posées sur la sienne et le clavier et la souris de sa fenêtre.
+//! deux images posées sur la sienne et le clavier et la souris de sa fenêtre ; en version 3, les densités de la population ;
+//! en version 4, la forme de pointeur « aucun » (CURSOR_NONE).
 
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicPtr, Ordering};
@@ -33,6 +34,9 @@ pub struct BridgeHost {
     pub game_window: extern "C" fn() -> isize,
     /// Le jeu est à son écran d'accueil.
     pub home_screen: extern "C" fn() -> bool,
+    // Version 3.
+    /// Les densités du serveur : passants et scénarios, circulation, garées (de 0 à 1,5) ; elles passent devant F1.
+    pub population: extern "C" fn(f32, f32, f32),
 }
 
 /// Une entrée de la fenêtre du jeu ; la même forme chez le moteur.
@@ -68,12 +72,14 @@ pub const CURSOR_ARROW: u8 = 0;
 pub const CURSOR_HAND: u8 = 1;
 pub const CURSOR_TEXT: u8 = 2;
 pub const CURSOR_RESIZE: u8 = 3;
+/// Aucun pointeur, avec un moteur de version 4 (un moteur d'avant le ramènerait au redimensionnement).
+pub const CURSOR_NONE: u8 = 4;
 /// Les deux images : sous les panneaux du moteur (les pages), par-dessus tout (la console).
 pub const UNDER: u32 = 0;
 pub const OVER: u32 = 1;
 
 /// Les versions du moteur que le pont connaît.
-const VERSIONS: std::ops::RangeInclusive<u32> = 1..=2;
+const VERSIONS: std::ops::RangeInclusive<u32> = 1..=4;
 
 static HOST: AtomicPtr<BridgeHost> = AtomicPtr::new(std::ptr::null_mut());
 static WORLD_READY: OnceLock<Option<extern "C" fn() -> bool>> = OnceLock::new();
@@ -83,9 +89,28 @@ fn host() -> Option<&'static BridgeHost> {
     unsafe { HOST.load(Ordering::Acquire).as_ref() }
 }
 
+/// La version du contrat que parle le moteur (0 sans moteur).
+pub fn version() -> u32 {
+    host().map_or(0, |h| h.version)
+}
+
 /// Le moteur en version 2 ou plus.
 fn host_v2() -> Option<&'static BridgeHost> {
     host().filter(|h| h.version >= 2)
+}
+
+/// La plus haute version du moteur que lit ce pont : un moteur récent la demande avant de démarrer un pont (un pont d'avant
+/// refuserait une version qu'il ne connaît pas).
+#[unsafe(no_mangle)]
+pub extern "C" fn macca_bridge_host_versions() -> u32 {
+    *VERSIONS.end()
+}
+
+/// Les densités de la population, posées par les accroches du moteur ; faux sans moteur de version 3.
+pub fn population(peds: f32, traffic: f32, parked: f32) -> bool {
+    let Some(h) = host().filter(|h| h.version >= 3) else { return false };
+    (h.population)(peds, traffic, parked);
+    true
 }
 
 /// Le monde est-il là, selon le moteur, sinon selon la place du joueur (sur un fil de script) ? Faux sans moteur.

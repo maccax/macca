@@ -1,27 +1,45 @@
-//! La population partagée : chacun partage les personnages et les véhicules que son jeu fait vivre
-//! près de lui quand un autre joueur est dans les parages ; le serveur les numérote à son nom (`Spawn`, `Spawned`), il
-//! en publie les poses dans ses cases locales, et les autres les voient en marionnettes et en copies. Tous voient donc
-//! les mêmes : ceux de chacun. Un personnage assis dans un véhicule partagé y est assis chez les autres ; sa tenue
-//! les suit.
+//! La population partagée par zones : le serveur dit à chacun qui fournit sa population (`Source`). Trois rôles :
+//! - **fournisseur** : il publie ce que son jeu fait vivre autour de lui et de ceux qui le suivent ; le serveur le numérote à son nom
+//!   (`Spawn`, `Spawned`), les autres le voient en marionnettes et en copies ;
+//! - **receveur** : il ne publie rien ; sa population est coupée (densités à 0 par le moteur, cachée puis effacée : [`super::suppress`]) ;
+//!   il montre les copies de celle de son fournisseur ;
+//! - **local** (`population_mode local`, ou pas encore de source) : sa population aux densités du serveur, rien de partagé.
+//!
+//! Seule la population du jeu se partage ([`shareable`]) ; les animaux et les entités des scripts restent chez chacun.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
 use super::controls;
 use super::game::{self, Ref};
 use super::game::pools::{self, PED_POOL, VEHICLE_POOL, world_position};
+use super::suppress::{Kinds, Suppress};
 use macca_sync::{EntityMessage, Gait, Header, KIND_PED, KIND_VEHICLE, NetId, PedPose, Pose, VehicleLook, VehiclePose, VehicleWear, cm_per_second, heading_from_radians};
 
-/// Partagé : à moins de SHARE_M de moi, quand un autre joueur est à moins de PLAYERS_M ; gardé jusqu'à LEAVE_M.
+/// Partagé : à moins de SHARE_M de moi ou d'un joueur qui me suit, quand un autre joueur est à moins de PLAYERS_M ; gardé jusqu'à
+/// LEAVE_M.
 const SHARE_M: f32 = 120.0;
 const LEAVE_M: f32 = 150.0;
 const PLAYERS_M: f32 = 300.0;
-/// Au plus, par genre, et de nouvelles demandes par passage.
+/// Au plus, par genre, et de nouvelles demandes par passage (un suiveur qui arrive attend toute la rue d'un coup). Les garées ont
+/// leur plafond à part : immobiles, elles ne coûtent presque rien une fois nées, et sans elles la rue du receveur est vide (24
+/// garées sur 32 à 90 m restaient au fournisseur). Ensemble : POPULATION_SLOTS.
 const MAX_PEDS: usize = 64;
 const MAX_VEHICLES: usize = 32;
-const NEW_PER_SCAN: usize = 16;
-/// Les tables relues toutes les SCAN_MS ; une pose publiée toutes les WRITE_MS au plus (STILL_MS si rien ne bouge) ;
-/// la tenue relue toutes les LOOK_MS ; une demande sans réponse oubliée après ASK_MS.
+const MAX_PARKED: usize = 64;
+const _: () = assert!(MAX_PEDS + MAX_VEHICLES + MAX_PARKED == macca_link::table::POPULATION_SLOTS);
+const NEW_PER_SCAN: usize = 48;
+/// Le classement : ce qui était déjà partagé compte STICKY_M plus près (les garées PARKED_STICKY_M) ; les passants à pied après les
+/// véhicules et leurs occupants, les garées après la circulation et seulement jusqu'à PARKED_SHARE_M.
+const STICKY_M: f32 = 20.0;
+const PARKED_STICKY_M: f32 = 60.0;
+const WALKER_RANK_M: f32 = 1000.0;
+const PARKED_RANK_M: f32 = 300.0;
+const PARKED_SHARE_M: f32 = 90.0;
+/// Les tables relues toutes les SCAN_MS ; les places des personnages toutes les SEATS_MS (un passant tiré de sa voiture) ; une pose
+/// publiée toutes les WRITE_MS au plus (STILL_MS si rien ne bouge) ; la tenue relue toutes les LOOK_MS ; une demande sans réponse
+/// oubliée après ASK_MS.
 const SCAN_MS: u64 = 1000;
+const SEATS_MS: u64 = 250;
 const WRITE_MS: u64 = 100;
 /// Loin de tout autre joueur, une pose part moins souvent : personne n'y voit la différence, et le débit montant va à mon personnage.
 const FAR_M: [(f32, u64); 2] = [(40.0, WRITE_MS), (80.0, 2 * WRITE_MS)];
@@ -35,8 +53,153 @@ const CAR_LOOK_MS: u64 = 5000;
 const FIRST_LOOK_MS: u64 = 250;
 const LOOK_MS: u64 = 10_000;
 const ASK_MS: u64 = 5000;
-/// Une copie attendue à ma place : modèle à charger compris.
-const YIELD_MS: u64 = 15_000;
+/// Un NetId rendu au serveur ne me revient pas avant ce délai : un `Ownership` en route pour lui est ignoré.
+const RETURNED_MS: u64 = 10_000;
+const RETURNED_MAX: usize = 512;
+/// Les personnages joués de l'histoire : jamais partagés comme des passants.
+const PLAYED: [&str; 2] = ["player_story000_00", "player_story000_01"];
+/// Les types de population des scripts dans le jeu. Relevé au banc : 8 pour la seule entité de script, 6 pour les 107 véhicules
+/// garés ou roulants et une partie des passants ; 7, le « permanent » du jeu précédent décalé, par prudence.
+const SCRIPT_ORIGINS: [u32; 2] = [7, 8];
+/// `MACCA_POPULATION_BENCH=1` : le relevé du banc, toutes les BENCH_MS, jusqu'à BENCH_M de moi.
+const BENCH_MS: u64 = 2000;
+const BENCH_M: f32 = 150.0;
+
+fn bench_on() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("MACCA_POPULATION_BENCH").is_some())
+}
+
+/// `MACCA_POPULATION_SHARE_SCRIPTED=1`, au banc seulement : les entités des scripts se partagent comme la population (un passant
+/// au volant créé par une ressource, tiré dehors par l'autre joueur : aucune ressource ne crée de passant partagé).
+fn share_scripted() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var_os("MACCA_POPULATION_SHARE_SCRIPTED").is_some_and(|v| v == "1"))
+}
+
+/// Ce que le jeu dit d'une entité, pour savoir si elle se partage.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct Traits {
+    pub kind: u8,
+    pub origin: Option<u32>,
+    pub mission: bool,
+    pub human: bool,
+    /// Le modèle d'un personnage joué (un personnage de l'histoire, le mien), ou le compagnon de l'histoire.
+    pub played: bool,
+    /// Une copie que j'ai reprise : elle est à nous, donc « de mission », mais de la population.
+    pub inherited: bool,
+}
+
+/// La population du jeu seulement : jamais une entité des scripts (sauf une reprise), un animal, un oiseau ni un personnage joué.
+pub(super) fn shareable(t: &Traits) -> bool {
+    if t.inherited {
+        return true;
+    }
+    if t.mission || t.origin.is_some_and(|o| SCRIPT_ORIGINS.contains(&o)) {
+        return false;
+    }
+    t.kind != KIND_PED || (t.human && !t.played)
+}
+
+/// Qui fait vivre la population (`population_mode`, un `setr` du serveur) : partagée par le serveur (par défaut), ou chacun la sienne.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Mode {
+    Shared,
+    Local,
+}
+
+impl Mode {
+    pub fn read(text: &str) -> Option<Mode> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "shared" => Some(Mode::Shared),
+            "local" => Some(Mode::Local),
+            _ => None,
+        }
+    }
+}
+
+/// Les réglages du serveur pour la population, relus toutes les RULES_MS : un `setr` peut changer en cours de partie.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rules {
+    pub mode: Mode,
+    /// Les densités, de 0 (personne) à 1 (comme le jeu) : passants, circulation, garées.
+    pub densities: [f32; 3],
+}
+
+const RULES_MS: u64 = 1000;
+/// Les convars des densités, dans l'ordre de [`Rules::densities`].
+const DENSITIES: [&str; 3] = ["population_pedDensity", "population_vehicleDensity", "population_parkedVehicleDensity"];
+
+impl Default for Rules {
+    fn default() -> Rules {
+        Rules { mode: Mode::Shared, densities: [1.0; 3] }
+    }
+}
+
+impl Rules {
+    /// Une convar absente, illisible ou pas encore lisible garde la valeur d'avant.
+    pub fn read(previous: Rules, convar: impl Fn(&str) -> Option<String>) -> Rules {
+        let mode = convar("population_mode").as_deref().and_then(Mode::read).unwrap_or(previous.mode);
+        let density = |k: usize| {
+            convar(DENSITIES[k]).and_then(|t| t.trim().parse::<f32>().ok()).filter(|v| v.is_finite()).map_or(previous.densities[k], |v| v.clamp(0.0, 1.0))
+        };
+        Rules { mode, densities: [density(0), density(1), density(2)] }
+    }
+}
+
+/// Mon rôle dans la population.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Role {
+    /// Partagée, mais le serveur n'a pas encore dit ma source : comme `Local`.
+    Unknown,
+    /// Chacun la sienne : aux densités du serveur, rien de partagé.
+    Local,
+    /// Je fournis la population de ma zone.
+    Provider,
+    /// Je reçois celle d'un autre.
+    Receiver,
+}
+
+/// Le rôle, du mode du serveur et de ma source (`Source` : le personnage de mon fournisseur ; nul : personne).
+pub(super) fn role_of(mode: Mode, source: Option<NetId>, me: Option<NetId>) -> Role {
+    match (mode, source, me) {
+        (Mode::Local, ..) => Role::Local,
+        (Mode::Shared, Some(p), _) if p.is_none() => Role::Local,
+        (Mode::Shared, Some(p), Some(m)) if p == m => Role::Provider,
+        (Mode::Shared, Some(_), Some(_)) => Role::Receiver,
+        (Mode::Shared, ..) => Role::Unknown,
+    }
+}
+
+/// Les densités données au moteur : celles du serveur ; aucune pour un receveur (la population vient de son fournisseur).
+pub(super) fn densities_for(rules: &Rules, role: Role) -> [f32; 3] {
+    if role == Role::Receiver { [0.0; 3] } else { rules.densities }
+}
+
+/// Ce qui se coupe dans mon jeu : tout chez un receveur ; sinon, ce dont la densité vaut 0 (elle ne fait qu'arrêter les naissances).
+pub(super) fn cut_for(rules: &Rules, role: Role) -> Kinds {
+    if role == Role::Receiver {
+        return Kinds::ALL;
+    }
+    let [peds, traffic, parked] = rules.densities.map(|d| d <= 0.0);
+    Kinds { peds, traffic, parked }
+}
+
+/// Le modèle d'un personnage joué : le mien, ou celui d'un des deux de l'histoire.
+fn played(model: u64, mine: Option<u64>) -> bool {
+    Some(model) == mine || crate::models::joaat_of(model).is_some_and(|j| PLAYED.iter().any(|name| super::joaat(name) == j))
+}
+
+/// Le classement d'un candidat au partage : plus petit, partagé d'abord.
+pub(super) fn rank(kind: u8, d: f32, known: bool, aboard: bool, parked: bool) -> Option<f32> {
+    if kind == KIND_PED {
+        return Some(d - if known { STICKY_M } else { 0.0 } + if aboard { 0.0 } else { WALKER_RANK_M });
+    }
+    if parked {
+        return (known || d <= PARKED_SHARE_M).then_some(d - if known { PARKED_STICKY_M } else { 0.0 } + PARKED_RANK_M);
+    }
+    Some(d - if known { STICKY_M } else { 0.0 })
+}
 
 /// Ce que la population demande au réseau.
 pub trait Link {
@@ -45,11 +208,24 @@ pub trait Link {
     fn write(&self, slot: usize, pose: Option<&Pose>);
 }
 
+/// Ce que le réseau dit de mes alentours, à chaque image.
+pub struct Around<'a> {
+    pub me: Ref,
+    pub my_id: Option<NetId>,
+    /// Les personnages des autres joueurs, et leur place.
+    pub players: &'a [(NetId, [f32; 3])],
+    /// Le réseau : mes marionnettes, les copies, mes véhicules, ceux qui partent.
+    pub exclude: &'a [Ref],
+    /// Les marionnettes des personnages (pour l'ombre des entités des scripts).
+    pub copies: &'a [Ref],
+    pub vehicles: &'a dyn Fn(Ref) -> Option<NetId>,
+    /// Le véhicule où je suis (s'il est partagé, sa pose part à chaque image).
+    pub inside: Option<Ref>,
+}
+
 enum State {
     Asked { token: u32, since_ms: u64 },
     Live { netid: NetId, epoch: u32, slot: usize },
-    /// Sa place est tenue par `by`, d'un autre joueur : elle s'efface dès que sa copie est là.
-    Yields { by: NetId, since_ms: u64 },
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -118,27 +294,47 @@ struct Shared {
     signals_ms: u64,
 }
 
+impl Shared {
+    fn new(kind: u8, state: State) -> Shared {
+        Shared {
+            kind, state, sequence: 0, read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0,
+            car_look: None, car_wear: None, signals: 0, signals_ms: 0,
+        }
+    }
+}
+
 pub struct Population {
     shared: HashMap<Ref, Shared>,
     next_token: u32,
     scan_ms: u64,
-    states_due: bool,
+    seats_ms: u64,
     free_slots: Vec<usize>,
     checked: bool,
     /// La position lue en mémoire concorde avec la native (vérifié au premier passage) ; sinon, la native.
     memory_positions: bool,
     /// Tués par un coup avant que le jeu ne les recomplète ([`Population::condemn`]).
     condemned: HashSet<Ref>,
-    /// Les oiseaux restent chez chacun : quatre entités sur dix en ville, ils prenaient la place des passants.
-    birds: HashSet<Ref>,
-    /// Les copies reprises d'un joueur parti : le jeu ne les retire jamais lui-même, ce joueur le fait quand elles s'éloignent.
+    /// Ce qui ne se partage pas ([`shareable`]), relevé une fois : les animaux et les oiseaux restent chez chacun (quatre
+    /// entités sur dix en ville), comme les entités des scripts.
+    refused: HashSet<Ref>,
+    /// Les copies reprises : le jeu ne les retire jamais lui-même (elles sont à nous), ce joueur le fait quand elles s'éloignent.
     inherited: HashMap<Ref, u8>,
-}
-
-/// La part de mes alentours qu'un joueur à `d` mètres peuple aussi : l'intersection de deux disques de SHARE_M.
-pub(super) fn overlap(d: f32) -> f32 {
-    let x = (d / (2.0 * SHARE_M)).clamp(0.0, 1.0);
-    std::f32::consts::FRAC_2_PI * (x.acos() - x * (1.0 - x * x).sqrt())
+    /// Passées à un autre fournisseur (`Release`) : jamais repartagées.
+    given: HashSet<Ref>,
+    /// Les NetId rendus au serveur, et quand ; l'heure de la dernière image.
+    returned: VecDeque<(NetId, u64)>,
+    now_ms: u64,
+    /// Les réglages du serveur, et quand ils ont été relus ; les densités données au moteur.
+    rules: Rules,
+    rules_ms: Option<u64>,
+    applied: Option<[f32; 3]>,
+    /// Ma source (le personnage de mon fournisseur), ceux qui reçoivent la mienne, mon rôle.
+    source: Option<NetId>,
+    followers: HashSet<NetId>,
+    role: Role,
+    /// La coupe de ma propre population.
+    suppress: Suppress,
+    bench_ms: u64,
 }
 
 fn distance(a: [f32; 3], b: [f32; 3]) -> f32 {
@@ -152,17 +348,21 @@ impl Default for Population {
             shared: HashMap::new(),
             next_token: 1,
             scan_ms: 0,
-            states_due: false,
+            seats_ms: 0,
             free_slots: (first..first + macca_link::table::POPULATION_SLOTS).rev().collect(),
             checked: false,
             memory_positions: false,
-            condemned: HashSet::new(), birds: HashSet::new(), inherited: HashMap::new(),
+            condemned: HashSet::new(), refused: HashSet::new(), inherited: HashMap::new(), given: HashSet::new(),
+            returned: VecDeque::new(), now_ms: 0,
+            rules: Rules::default(), rules_ms: None, applied: None,
+            source: None, followers: HashSet::new(), role: Role::Unknown,
+            suppress: Suppress::default(),
+            bench_ms: 0,
         }
     }
 }
 
 impl Population {
-    /// Le NetId d'une entité que je partage, par sa référence.
     /// Le personnage ou le véhicule de mon jeu que porte ce NetId.
     pub fn entity_of(&self, netid: NetId) -> Option<Ref> {
         self.shared.iter().find(|(_, s)| matches!(s.state, State::Live { netid: n, .. } if n == netid)).map(|(&e, _)| e)
@@ -200,8 +400,13 @@ impl Population {
     pub fn netid_of(&self, e: Ref) -> Option<NetId> {
         match self.shared.get(&e)?.state {
             State::Live { netid, .. } => Some(netid),
-            State::Asked { .. } | State::Yields { .. } => None,
+            State::Asked { .. } => None,
         }
+    }
+
+    /// Mon rôle (pour le banc et les copies des voitures garées).
+    pub fn role(&self) -> Role {
+        self.role
     }
 
     /// Un Spawn déjà en vol reste l'unique création, même si le joueur vient de prendre le volant.
@@ -234,27 +439,86 @@ impl Population {
         false
     }
 
-    /// Une copie que ce joueur reprend (son joueur est parti ou s'est éloigné) : elle est maintenant de sa population, sous ce mandat.
+    /// La source d'un joueur (`Source`) : la mienne, ou celle d'un autre (il me suit, ou plus).
+    pub fn source(&mut self, ped: NetId, provider: NetId, me: Option<NetId>) {
+        if Some(ped) == me {
+            self.source = Some(provider);
+        } else if me.is_some() && Some(provider) == me {
+            if self.followers.insert(ped) {
+                // Il attend toute la rue d'un coup.
+                self.scan_ms = 0;
+            }
+        } else {
+            self.followers.remove(&ped);
+        }
+    }
+
+    /// Les densités, posées par les accroches du moteur à chaque changement : la seule coupe qu'un script ne défait pas.
+    fn apply_densities(&mut self, wanted: [f32; 3]) {
+        if self.applied == Some(wanted) {
+            return;
+        }
+        let [peds, traffic, parked] = wanted;
+        if crate::host_api::population(peds, traffic, parked) {
+            tracing::info!(target: "macca_bridge", "population : densités {peds} (passants), {traffic} (circulation), {parked} (garées)");
+        } else if self.applied.is_none() {
+            tracing::warn!(target: "macca_bridge", "population : moteur d'avant la version 3, les densités du serveur ne se posent pas");
+        }
+        self.applied = Some(wanted);
+    }
+
+    /// Rendue au serveur, qui la retire pour tous ; notée pour ne pas la reprendre.
+    pub fn give_back(&mut self, link: &dyn Link, netid: NetId) {
+        link.send(&EntityMessage::Despawn { netid });
+        if self.returned.len() >= RETURNED_MAX {
+            self.returned.pop_front();
+        }
+        self.returned.push_back((netid, self.now_ms));
+    }
+
+    /// Je viens de la rendre : un `Ownership` pour elle est ignoré.
+    pub fn returned(&self, netid: NetId) -> bool {
+        self.returned.iter().any(|&(n, at)| n == netid && self.now_ms < at + RETURNED_MS)
+    }
+
+    /// Une copie que ce joueur reprend (son fournisseur est parti, ou il fournit maintenant cette rue) : elle est de sa population, à sa
+    /// place, sous ce mandat.
     pub fn inherit(&mut self, link: &dyn Link, e: Ref, kind: u8, netid: NetId, epoch: u32) -> bool {
         self.inherited.insert(e, kind);
+        self.given.remove(&e);
         let Some(slot) = self.free_slots.pop() else {
-            link.send(&EntityMessage::Despawn { netid });
+            self.give_back(link, netid);
             return false;
         };
-        self.shared.insert(e, Shared { kind, state: State::Live { netid, epoch, slot }, sequence: 0, read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0, car_look: None, car_wear: None, signals: 0, signals_ms: 0 });
+        self.shared.insert(e, Shared::new(kind, State::Live { netid, epoch, slot }));
         true
     }
 
-    /// Les reprises qui sont loin de moi partent : le jeu les tient pour des entités de mission et ne les retirerait jamais.
+    /// Passée à un autre fournisseur (`Release`) : je ne la publie plus, et ne la repartage jamais.
+    pub fn release(&mut self, link: &dyn Link, netid: NetId) -> bool {
+        let Some(e) = self.entity_of(netid) else { return false };
+        if let Some(Shared { state: State::Live { slot, .. }, .. }) = self.shared.remove(&e) {
+            link.write(slot, None);
+            self.free_slots.push(slot);
+        }
+        self.condemned.remove(&e);
+        self.given.insert(e);
+        true
+    }
+
+    /// Les reprises et les cédées qui sont loin de moi partent : le jeu ne retirerait jamais les reprises (elles sont à nous).
     fn let_go(&mut self, here: [f32; 3]) {
+        let (shared, given) = (&self.shared, &mut self.given);
         self.inherited.retain(|&e, &mut kind| match game::coords(e) {
             None => false,
-            Some(at) if distance(at, here) > LEAVE_M => {
+            Some(at) if distance(at, here) > LEAVE_M && !shared.contains_key(&e) => {
                 if kind == KIND_PED { game::delete_ped(e) } else { game::delete_vehicle(e) }
+                given.remove(&e);
                 false
             }
             Some(_) => true,
         });
+        self.given.retain(|&e| game::exists(e));
     }
 
     /// Un autre joueur en a pris la simulation (il conduit ce véhicule) : je ne le publie plus, sans le rendre au
@@ -268,97 +532,158 @@ impl Population {
         Some(e)
     }
 
-    /// La place demandée est déjà tenue par `by`.
-    pub fn place_taken(&mut self, token: u32, by: NetId, now_ms: u64) {
-        if let Some(s) = self.shared.values_mut().find(|s| matches!(s.state, State::Asked { token: t, .. } if t == token)) {
-            s.state = State::Yields { by, since_ms: now_ms };
-        }
-    }
-
-    /// Les miennes s'effacent devant les copies arrivées (`here`) ; si rien ne vient, elles redemandent.
-    pub fn make_way(&mut self, now_ms: u64, here: impl Fn(u8, NetId) -> bool) {
-        let mut gone = Vec::new();
-        self.shared.retain(|&e, s| {
-            let State::Yields { by, since_ms } = s.state else { return true };
-            if here(s.kind, by) {
-                gone.push((e, s.kind));
-                return false;
-            }
-            now_ms < since_ms + YIELD_MS
-        });
-        for (e, kind) in gone {
-            if kind == KIND_PED { game::delete_ped(e) } else { game::delete_vehicle(e) }
-        }
-    }
-
-    /// Une nouvelle session (le serveur a tout oublié) : les cases vidées, sans rien rendre.
+    /// Une nouvelle session (le serveur a tout oublié) : les cases vidées, sans rien rendre ; les sources à redire.
     pub fn reset(&mut self, link: &dyn Link) {
+        self.drop_all(link);
+        self.source = None;
+        self.followers.clear();
+    }
+
+    /// La réponse à un `Spawn` : sa case locale ; un jeton inconnu (oublié entre-temps) est rendu au serveur.
+    pub fn spawned(&mut self, link: &dyn Link, token: u32, netid: NetId, epoch: u32) {
+        let Some(s) = self.shared.values_mut().find(|s| matches!(s.state, State::Asked { token: t, .. } if t == token)) else {
+            self.give_back(link, netid);
+            return;
+        };
+        match self.free_slots.pop() {
+            Some(slot) => s.state = State::Live { netid, epoch, slot },
+            None => {
+                self.give_back(link, netid);
+                self.shared.retain(|_, s| !matches!(s.state, State::Asked { token: t, .. } if t == token));
+            }
+        }
+    }
+
+    /// Tout rendu au serveur, qui le retire (plus aucun autre joueur, ou chacun la sienne).
+    pub fn clear(&mut self, link: &dyn Link) {
+        let all: Vec<Shared> = self.shared.drain().map(|(_, s)| s).collect();
+        for s in all {
+            if let State::Live { netid, slot, .. } = s.state {
+                self.give_back(link, netid);
+                link.write(slot, None);
+                self.free_slots.push(slot);
+            }
+        }
+    }
+
+    /// Tout oublié sans rien rendre : le serveur s'en est déjà chargé (passé à d'autres, ou retiré).
+    fn drop_all(&mut self, link: &dyn Link) {
         for (_, s) in self.shared.drain() {
             if let State::Live { slot, .. } = s.state {
                 link.write(slot, None);
                 self.free_slots.push(slot);
             }
         }
+        self.condemned.clear();
     }
 
-    /// La réponse à un `Spawn` : sa case locale ; un jeton inconnu (oublié entre-temps) est rendu au serveur.
-    pub fn spawned(&mut self, link: &dyn Link, token: u32, netid: NetId, epoch: u32) {
-        let Some(s) = self.shared.values_mut().find(|s| matches!(s.state, State::Asked { token: t, .. } if t == token)) else {
-            link.send(&EntityMessage::Despawn { netid });
-            return;
-        };
-        match self.free_slots.pop() {
-            Some(slot) => s.state = State::Live { netid, epoch, slot },
-            None => {
-                link.send(&EntityMessage::Despawn { netid });
-                self.shared.retain(|_, s| !matches!(s.state, State::Asked { token: t, .. } if t == token));
+    /// Un changement de rôle. Fournisseur qui devient receveur : le serveur a déjà passé ses entités à d'autres ou les a retirées ;
+    /// ses reprises (à nous) sont effacées, le reste de sa population l'est par la coupe.
+    fn become_role(&mut self, link: &dyn Link, role: Role) {
+        let before = std::mem::replace(&mut self.role, role);
+        tracing::info!(target: "macca_bridge", "population : {before:?} → {role:?}, {} partagées, {} me suivent", self.shared.len(), self.followers.len());
+        match (before, role) {
+            (Role::Provider, Role::Receiver) => {
+                self.drop_all(link);
+                for (e, kind) in self.inherited.drain() {
+                    self.suppress.drop_ours(e, kind == KIND_VEHICLE);
+                }
+                self.given.clear();
             }
+            (Role::Provider, _) => self.clear(link),
+            (_, Role::Provider) => self.scan_ms = 0,
+            _ => {}
         }
     }
 
-    /// Tout rendu (plus aucun autre joueur, ou une nouvelle session).
-    pub fn clear(&mut self, link: &dyn Link) {
-        for (_, s) in self.shared.drain() {
-            if let State::Live { netid, slot, .. } = s.state {
-                link.send(&EntityMessage::Despawn { netid });
-                link.write(slot, None);
-                self.free_slots.push(slot);
+    /// À chaque image : les réglages et le rôle, la coupe de ma population, et, fournisseur, le partage (les tables relues toutes les
+    /// SCAN_MS, les places toutes les SEATS_MS, les poses publiées).
+    pub fn update(&mut self, link: &dyn Link, a: &Around, tick: (u32, u16), now_ms: u64) {
+        self.now_ms = now_ms;
+        if self.rules_ms.is_none_or(|at| now_ms >= at + RULES_MS) {
+            self.rules_ms = Some(now_ms);
+            let rules = Rules::read(self.rules, macca_resources::convar_client);
+            if rules != self.rules {
+                tracing::info!(target: "macca_bridge", "population : réglages du serveur {rules:?}");
+                self.rules = rules;
             }
         }
-    }
-
-    /// À chaque image : les tables relues toutes les SCAN_MS (le partage décidé), les poses publiées.
-    /// `others` : la position des autres joueurs ; `exclude` : mes marionnettes, les copies et mes véhicules.
-    /// `inside` : le véhicule où je suis (s'il est partagé, sa pose part à chaque image).
-    #[allow(clippy::too_many_arguments)]
-    pub fn update(&mut self, link: &dyn Link, me: Ref, others: &[[f32; 3]], exclude: &[Ref], vehicles: &dyn Fn(Ref) -> Option<NetId>, inside: Option<Ref>, tick: (u32, u16), now_ms: u64) {
-        if now_ms >= self.scan_ms + SCAN_MS {
+        let role = role_of(self.rules.mode, self.source, a.my_id);
+        if role != self.role {
+            self.become_role(link, role);
+        }
+        self.apply_densities(densities_for(&self.rules, role));
+        let cut = cut_for(&self.rules, role);
+        let (shared, inherited) = (&self.shared, &self.inherited);
+        self.suppress.update(cut, a.me, a.exclude, &|e| shared.contains_key(&e) || inherited.contains_key(&e), a.copies, now_ms);
+        let others: Vec<[f32; 3]> = a.players.iter().map(|p| p.1).collect();
+        if role == Role::Provider && now_ms >= self.scan_ms + SCAN_MS {
             self.scan_ms = now_ms;
             let _c = super::cost::section("pop. relevé");
-            self.scan(link, me, others, exclude, now_ms);
-            self.states_due = true;
-        } else if std::mem::take(&mut self.states_due) {
-            // À l'image suivante : les deux ensemble faisaient les pires images (1 à 2 ms en ville).
-            let _c = super::cost::section("pop. états");
-            self.states(link, vehicles, now_ms);
+            let centers: Vec<[f32; 3]> = a.players.iter().filter(|p| self.followers.contains(&p.0)).map(|p| p.1).collect();
+            self.scan(link, a.me, &others, &centers, a.exclude, cut, now_ms);
+        } else if role != Role::Provider && !self.inherited.is_empty() && now_ms >= self.scan_ms + SCAN_MS {
+            self.scan_ms = now_ms;
+            if let Some(here) = game::coords(a.me) {
+                self.let_go(here);
+            }
         }
-        // Sa couleur tout de suite après son numéro : dite au relevé suivant, elle arrivait après la naissance de la copie, refaite alors
-        // une seconde fois (801 voitures sur 1 239 dans une partie).
+        if now_ms >= self.seats_ms + SEATS_MS {
+            self.seats_ms = now_ms;
+            let _c = super::cost::section("pop. états");
+            self.states(link, a.vehicles, now_ms);
+        }
+        // Sa couleur tout de suite après son numéro : dite au relevé suivant, elle arrivait après la naissance de la copie,
+        // refaite alors une seconde fois.
         for (&e, s) in self.shared.iter_mut().filter(|(_, s)| s.kind == KIND_VEHICLE && s.car_look.is_none() && now_ms >= s.look_ms + FIRST_LOOK_MS) {
             if let State::Live { netid, .. } = s.state {
                 tell_car(link, e, s, netid, now_ms);
             }
         }
         let _c = super::cost::section("pop. poses");
-        self.publish(link, others, inside, tick, now_ms);
+        self.publish(link, &others, a.inside, tick, now_ms);
+        if bench_on() && now_ms >= self.bench_ms + BENCH_MS {
+            self.bench_ms = now_ms;
+            self.bench(a);
+        }
     }
 
-    fn scan(&mut self, link: &dyn Link, me: Ref, others: &[[f32; 3]], exclude: &[Ref], now_ms: u64) {
+    /// Le relevé du banc (`MACCA_POPULATION_BENCH=1`), au journal : mon rôle et ma source, ce que je partage, ce que la coupe a
+    /// retiré depuis le relevé d'avant, et ce que mon jeu fait vivre sans le partager à BENCH_M de moi, par genre et par type de
+    /// population (ceux du jeu sont à relever) ; les entités des scripts à part.
+    fn bench(&mut self, a: &Around) {
+        let Some(here) = game::coords(a.me) else { return };
+        let (mut types, mut scripts, mut total) = (BTreeMap::new(), 0, 0);
+        for (kind, pool) in [(KIND_PED, PED_POOL), (KIND_VEHICLE, VEHICLE_POOL)] {
+            for address in pools::alive(pool) {
+                if world_position(address).is_none_or(|at| distance(at, here) > BENCH_M) {
+                    continue;
+                }
+                let e = crate::script::reference(address);
+                if e == [0; 2] || e == a.me || a.exclude.contains(&e) || self.shared.contains_key(&e) {
+                    continue;
+                }
+                let label = if kind == KIND_VEHICLE { "véhicule" } else if game::crowd::human(e) { "passant" } else { "animal" };
+                scripts += u32::from(game::crowd::mission(e));
+                *types.entry((label, game::crowd::origin(e).unwrap_or(u32::MAX))).or_insert(0u32) += 1;
+                total += 1;
+            }
+        }
+        let live = |k: u8| self.shared.values().filter(|s| s.kind == k && matches!(s.state, State::Live { .. })).count();
+        let cut = std::mem::take(&mut self.suppress.cut);
+        let types: Vec<String> = types.iter().map(|((label, t), n)| format!("{label} {t} : {n}")).collect();
+        tracing::info!(target: "macca_bridge", "population (banc) : {:?}, source {:?}, {} me suivent ; partagées {} passants, {} véhicules ; coupées {} passants, {} véhicules ; à moi à {BENCH_M} m : {total}, dont {scripts} des scripts ; types : {}",
+            self.role, self.source, self.followers.len(), live(KIND_PED), live(KIND_VEHICLE), cut.0, cut.1, types.join(", "));
+    }
+
+    /// Fournisseur : ce que mon jeu fait vivre autour de moi et de ceux qui me suivent (`centers`), partagé au serveur.
+    #[allow(clippy::too_many_arguments)]
+    fn scan(&mut self, link: &dyn Link, me: Ref, others: &[[f32; 3]], centers: &[[f32; 3]], exclude: &[Ref], cut: Kinds, now_ms: u64) {
         let Some(here) = game::coords(me) else { return };
-        if !self.inherited.is_empty() {
+        if !self.inherited.is_empty() || !self.given.is_empty() {
             self.let_go(here);
         }
-        if !others.iter().any(|&p| distance(p, here) <= PLAYERS_M) {
+        if centers.is_empty() && !others.iter().any(|&p| distance(p, here) <= PLAYERS_M) {
             if !self.shared.is_empty() {
                 tracing::info!(target: "macca_bridge", "population : plus aucun joueur près de moi, je ne partage plus rien");
                 self.clear(link);
@@ -376,36 +701,72 @@ impl Population {
             self.memory_positions = in_memory.is_some_and(|p| distance(p, here) < 0.5);
             tracing::info!(target: "macca_bridge", "population : position en mémoire {in_memory:.2?}, native {here:.2?} : {}", if self.memory_positions { "lue en mémoire" } else { "lue par la native" });
         }
-        // Les candidats : (référence, genre, distance).
-        let mut wanted: Vec<(Ref, u8, f32)> = Vec::new();
-        let mut birds = HashSet::new();
+        let spots: Vec<[f32; 3]> = std::iter::once(here).chain(centers.iter().copied()).collect();
+        let nearest = |p: [f32; 3]| spots.iter().map(|&c| distance(p, c)).fold(f32::MAX, f32::min);
+        // Les candidats : (référence, genre, classement).
+        let mut wanted: Vec<(Ref, u8, f32, bool)> = Vec::new();
+        let mut refused = HashSet::new();
+        let (mine, partner) = (game::model(me), game::partner_ped());
         for (kind, k) in [(KIND_PED, PED_POOL), (KIND_VEHICLE, VEHICLE_POOL)] {
             for address in pools::alive(k) {
                 // Assez près d'abord (en mémoire, sans native) ; la référence et le reste, pour ceux-là seulement.
-                let near = if self.memory_positions { world_position(address).map(|p| distance(p, here)) } else { None };
+                let near = if self.memory_positions { world_position(address).map(nearest) } else { None };
                 if near.is_some_and(|d| d > LEAVE_M) {
                     continue;
                 }
                 let e = crate::script::reference(address);
-                if e == [0; 2] || e == me || exclude.contains(&e) {
+                if e == [0; 2] || e == me || exclude.contains(&e) || self.given.contains(&e) {
                     continue;
                 }
-                let Some(d) = near.or_else(|| game::coords(e).map(|at| distance(at, here))) else { continue };
+                let Some(d) = near.or_else(|| game::coords(e).map(nearest)) else { continue };
                 let known = self.shared.contains_key(&e);
-                if d <= if known { LEAVE_M } else { SHARE_M } {
-                    if kind == KIND_PED && !known && (self.birds.contains(&e) || game::crowd::bird(e)) {
-                        birds.insert(e);
-                        continue;
-                    }
-                    wanted.push((e, kind, d));
+                if d > if known { LEAVE_M } else { SHARE_M } {
+                    continue;
+                }
+                // Relevé une fois pour un nouveau ; un partagé que prend un script cesse de l'être.
+                let inherited = self.inherited.contains_key(&e);
+                let shared = if known {
+                    inherited || share_scripted() || !game::crowd::mission(e)
+                } else if self.refused.contains(&e) {
+                    false
+                } else {
+                    let ped = kind == KIND_PED;
+                    shareable(&Traits {
+                        kind,
+                        origin: if share_scripted() { None } else { game::crowd::origin(e) },
+                        mission: !share_scripted() && game::crowd::mission(e),
+                        human: ped && game::crowd::human(e),
+                        played: ped && (Some(e) == partner || game::model(e).is_some_and(|m| played(m, mine))),
+                        inherited,
+                    })
+                };
+                if !shared {
+                    refused.insert(e);
+                    continue;
+                }
+                let (aboard, parked) = if kind == KIND_PED {
+                    (game::vehicle_of(e).is_some(), false)
+                } else {
+                    (false, game::seat_free(e, -1) && game::velocity(e).is_none_or(|v| v[0] * v[0] + v[1] * v[1] + v[2] * v[2] < 0.25))
+                };
+                // Ce qu'une densité à 0 coupe ne se partage pas : la coupe l'efface.
+                if (kind == KIND_PED && cut.peds) || (kind == KIND_VEHICLE && if parked { cut.parked } else { cut.traffic }) {
+                    continue;
+                }
+                if let Some(r) = rank(kind, d, known, aboard, parked) {
+                    wanted.push((e, kind, r, parked));
                 }
             }
         }
-        self.birds = birds;
+        self.refused = refused;
         wanted.sort_by(|a, b| a.2.total_cmp(&b.2));
-        let (mut peds, mut cars) = (0, 0);
-        wanted.retain(|&(_, kind, _)| {
-            let (count, max) = if kind == KIND_PED { (&mut peds, MAX_PEDS) } else { (&mut cars, MAX_VEHICLES) };
+        let (mut peds, mut cars, mut parked_cars) = (0, 0, 0);
+        wanted.retain(|&(_, kind, _, parked)| {
+            let (count, max) = match (kind == KIND_PED, parked) {
+                (true, _) => (&mut peds, MAX_PEDS),
+                (false, true) => (&mut parked_cars, MAX_PARKED),
+                (false, false) => (&mut cars, MAX_VEHICLES),
+            };
             *count += 1;
             *count <= max
         });
@@ -415,7 +776,7 @@ impl Population {
             if let Some(s) = self.shared.remove(&e)
                 && let State::Live { netid, slot, .. } = s.state
             {
-                link.send(&EntityMessage::Despawn { netid });
+                self.give_back(link, netid);
                 link.write(slot, None);
                 self.free_slots.push(slot);
             }
@@ -424,28 +785,21 @@ impl Population {
         self.shared.retain(|_, s| !matches!(s.state, State::Asked { since_ms, .. } if now_ms > since_ms + ASK_MS));
         let shared = &self.shared;
         self.condemned.retain(|e| shared.contains_key(e));
-        // Ceux qui entrent : demandés au serveur, quelques-uns par passage.
+        // Ceux qui entrent : demandés au serveur, une partie par passage.
         let mut asked = 0;
-        for &(e, kind, _) in &wanted {
+        for &(e, kind, _, _) in &wanted {
             if asked >= NEW_PER_SCAN || self.free_slots.len() <= self.asked() {
                 break;
             }
             if self.shared.contains_key(&e) {
                 continue;
             }
-            let (Some(model), Some(mut pose)) = (game::model(e), pose_of(e, kind)) else { continue };
-            // Le serveur ne garde qu'une entité par place : une voiture vide, quelqu'un sur un point du décor. Un conducteur au feu, un passant ou
-            // un animal arrêté en chemin n'en tiennent pas : dits en mouvement, leur pose suivante le corrige.
-            match &mut pose {
-                Pose::Vehicle(v) if (-1..4).any(|seat| !game::seat_free(e, seat)) => v.flags |= macca_sync::vehicle_flags::ENGINE,
-                Pose::Ped(p) if p.gait == Gait::Still && game::crowd::post(e).is_none() => p.gait = Gait::Walk,
-                _ => {}
-            }
+            let (Some(model), Some(pose)) = (game::model(e), pose_of(e, kind)) else { continue };
             let token = self.next_token;
             self.next_token = self.next_token.wrapping_add(1).max(1);
             if link.send(&EntityMessage::Spawn { token, kind, model, pose }) {
                 asked += 1;
-                self.shared.insert(e, Shared { kind, state: State::Asked { token, since_ms: now_ms }, sequence: 0, read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0, car_look: None, car_wear: None, signals: 0, signals_ms: 0 });
+                self.shared.insert(e, Shared::new(kind, State::Asked { token, since_ms: now_ms }));
             }
         }
         if asked > 0 {
@@ -464,7 +818,7 @@ impl Population {
             .iter()
             .filter_map(|(&e, s)| match s.state {
                 State::Live { netid, .. } => Some((e, netid)),
-                State::Asked { .. } | State::Yields { .. } => None,
+                State::Asked { .. } => None,
             })
             .collect();
         for (&e, s) in self.shared.iter_mut().filter(|(_, s)| s.kind == KIND_VEHICLE) {
@@ -592,13 +946,152 @@ fn header_mut(p: &mut Pose) -> &mut Header {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::cell::RefCell;
+
+    /// Le réseau des essais : ce qui part, et les cases écrites (vidées : faux).
+    #[derive(Default)]
+    struct Wire {
+        sent: RefCell<Vec<EntityMessage>>,
+        slots: RefCell<Vec<(usize, bool)>>,
+    }
+
+    impl Link for Wire {
+        fn send(&self, m: &EntityMessage) -> bool {
+            self.sent.borrow_mut().push(*m);
+            true
+        }
+
+        fn write(&self, slot: usize, pose: Option<&Pose>) {
+            self.slots.borrow_mut().push((slot, pose.is_some()));
+        }
+    }
+
+    fn live(p: &mut Population, e: Ref, kind: u8, index: u32) -> (NetId, usize) {
+        let netid = NetId { index, generation: 1 };
+        let slot = p.free_slots.pop().unwrap();
+        p.shared.insert(e, Shared::new(kind, State::Live { netid, epoch: 1, slot }));
+        (netid, slot)
+    }
 
     #[test]
-    fn two_streets_overlap_less_and_less_as_players_part() {
-        assert!((overlap(0.0) - 1.0).abs() < 1e-5);
-        assert!((overlap(SHARE_M) - 0.391).abs() < 0.001);
-        assert_eq!(overlap(2.0 * SHARE_M), 0.0);
-        assert_eq!(overlap(900.0), 0.0);
+    fn the_server_rules_keep_their_last_readable_value() {
+        let convars = |pairs: &'static [(&'static str, &'static str)]| move |name: &str| pairs.iter().find(|p| p.0 == name).map(|p| p.1.to_owned());
+        let start = Rules::default();
+        assert_eq!(start.mode, Mode::Shared, "partagée par défaut");
+        let local = Rules::read(start, convars(&[("population_mode", " Local ")]));
+        assert_eq!(local.mode, Mode::Local);
+        assert_eq!(Rules::read(local, convars(&[])), local, "pas encore lisible : la valeur d'avant");
+        assert_eq!(Rules::read(local, convars(&[("population_mode", "partagée")])), local, "illisible : la valeur d'avant");
+        assert_eq!(Rules::read(local, convars(&[("population_mode", "shared")])).mode, Mode::Shared);
+        assert_eq!(start.densities, [1.0; 3], "sans réglage : comme le jeu");
+        let cut = Rules::read(start, convars(&[("population_pedDensity", "0.1"), ("population_vehicleDensity", "0"), ("population_parkedVehicleDensity", "3")]));
+        assert_eq!(cut.densities, [0.1, 0.0, 1.0]);
+        assert_eq!(Rules::read(cut, convars(&[("population_pedDensity", "nan"), ("population_vehicleDensity", "moitié")])).densities, cut.densities);
+    }
+
+    #[test]
+    fn only_the_game_population_is_shared() {
+        let walker = Traits { kind: KIND_PED, origin: Some(4), human: true, ..Traits::default() };
+        let car = Traits { kind: KIND_VEHICLE, origin: Some(6), ..Traits::default() };
+        assert!(shareable(&walker) && shareable(&car));
+        assert!(shareable(&Traits { origin: Some(6), ..walker }), "le type 6 est de la population dans le jeu");
+        assert!(shareable(&Traits { origin: None, ..walker }), "un type illisible ne suffit pas à refuser");
+        for refused in [
+            Traits { mission: true, ..walker },
+            Traits { origin: Some(7), ..walker },
+            Traits { origin: Some(8), ..walker },
+            Traits { human: false, ..walker },
+            Traits { played: true, ..walker },
+            Traits { mission: true, ..car },
+            Traits { origin: Some(8), ..car },
+        ] {
+            assert!(!shareable(&refused), "{refused:?}");
+        }
+        assert!(shareable(&Traits { mission: true, origin: Some(7), inherited: true, ..walker }), "une copie reprise est de la population");
+        assert!(shareable(&Traits { human: false, ..car }), "un véhicule n'a pas à être humain");
+    }
+
+    #[test]
+    fn the_role_comes_from_the_mode_and_the_source() {
+        let (me, other) = (NetId { index: 1, generation: 1 }, NetId { index: 2, generation: 1 });
+        assert_eq!(role_of(Mode::Local, Some(me), Some(me)), Role::Local);
+        assert_eq!(role_of(Mode::Shared, None, Some(me)), Role::Unknown, "pas encore de source");
+        assert_eq!(role_of(Mode::Shared, Some(me), None), Role::Unknown, "pas encore mon personnage");
+        assert_eq!(role_of(Mode::Shared, Some(NetId::NONE), Some(me)), Role::Local, "personne ne fournit");
+        assert_eq!(role_of(Mode::Shared, Some(me), Some(me)), Role::Provider);
+        assert_eq!(role_of(Mode::Shared, Some(other), Some(me)), Role::Receiver);
+    }
+
+    #[test]
+    fn a_receiver_cuts_all_of_its_population_and_the_others_only_what_is_at_zero() {
+        let rules = Rules { mode: Mode::Shared, densities: [0.1, 0.0, 0.5] };
+        assert_eq!(densities_for(&rules, Role::Receiver), [0.0; 3]);
+        for role in [Role::Provider, Role::Local, Role::Unknown] {
+            assert_eq!(densities_for(&rules, role), [0.1, 0.0, 0.5]);
+            assert_eq!(cut_for(&rules, role), Kinds { peds: false, traffic: true, parked: false });
+        }
+        assert_eq!(cut_for(&rules, Role::Receiver), Kinds::ALL);
+        assert!(!cut_for(&Rules::default(), Role::Provider).any(), "comme le jeu : rien de coupé");
+    }
+
+    #[test]
+    fn the_rank_puts_traffic_first_then_walkers_and_near_parked_cars() {
+        let car = rank(KIND_VEHICLE, 50.0, false, false, false).unwrap();
+        let driver = rank(KIND_PED, 50.0, false, true, false).unwrap();
+        let walker = rank(KIND_PED, 10.0, false, false, false).unwrap();
+        let parked = rank(KIND_VEHICLE, 10.0, false, false, true).unwrap();
+        assert!(driver < walker, "les occupants avant les passants à pied");
+        assert!(car < parked, "la circulation avant les garées");
+        assert_eq!(rank(KIND_VEHICLE, 95.0, false, false, true), None, "une garée nouvelle au-delà de 90 m");
+        assert!(rank(KIND_VEHICLE, 95.0, true, false, true).is_some(), "une garée déjà partagée reste");
+        assert!(rank(KIND_PED, 60.0, true, false, false).unwrap() < rank(KIND_PED, 45.0, false, false, false).unwrap(), "collant : 20 m d'avance");
+    }
+
+    #[test]
+    fn my_followers_come_and_go_with_their_source() {
+        let mut p = Population::default();
+        let (me, a, b) = (NetId { index: 1, generation: 1 }, NetId { index: 2, generation: 1 }, NetId { index: 3, generation: 1 });
+        p.source(me, me, Some(me));
+        assert_eq!(p.source, Some(me));
+        p.scan_ms = 5;
+        p.source(a, me, Some(me));
+        p.source(b, a, Some(me));
+        assert_eq!(p.followers.iter().copied().collect::<Vec<_>>(), [a]);
+        assert_eq!(p.scan_ms, 0, "un nouveau suiveur : la rue partagée tout de suite");
+        p.source(a, b, Some(me));
+        assert!(p.followers.is_empty());
+        p.source(b, me, None);
+        assert!(p.followers.is_empty(), "sans mon personnage, rien ne me suit");
+    }
+
+    #[test]
+    fn a_released_entity_is_no_longer_published_nor_shared_again() {
+        let (mut p, wire) = (Population::default(), Wire::default());
+        let e = [7, 8];
+        let (netid, slot) = live(&mut p, e, KIND_PED, 4);
+        assert!(p.release(&wire, netid));
+        assert_eq!(p.netid_of(e), None);
+        assert!(p.given.contains(&e));
+        assert_eq!(*wire.slots.borrow(), [(slot, false)]);
+        assert!(wire.sent.borrow().is_empty(), "rien rendu : il est à un autre maintenant");
+        assert!(p.free_slots.contains(&slot));
+        assert!(!p.release(&wire, netid), "une seule fois");
+    }
+
+    #[test]
+    fn a_provider_turned_receiver_gives_nothing_back_and_a_local_one_gives_all() {
+        for (to, despawned) in [(Role::Receiver, 0), (Role::Local, 2)] {
+            let (mut p, wire) = (Population::default(), Wire::default());
+            p.role = Role::Provider;
+            live(&mut p, [1, 1], KIND_PED, 4);
+            live(&mut p, [2, 2], KIND_VEHICLE, 5);
+            p.inherited.insert([1, 1], KIND_PED);
+            p.become_role(&wire, to);
+            assert!(p.shared.is_empty());
+            assert_eq!(wire.sent.borrow().iter().filter(|m| matches!(m, EntityMessage::Despawn { .. })).count(), despawned, "{to:?}");
+            assert_eq!(wire.slots.borrow().len(), 2, "les deux cases vidées");
+            assert_eq!(p.inherited.is_empty(), to == Role::Receiver, "les reprises effacées chez un receveur");
+        }
     }
 
     #[test]

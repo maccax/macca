@@ -25,6 +25,11 @@ fn leave(player: u32) -> Command {
     sit(player, NetId::NONE, -3)
 }
 
+/// L'intention de prendre le volant d'un autre joueur, sans laquelle sa place est ignorée (`READS_RIDE`).
+fn board_take(player: u32, vehicle: NetId) -> Command {
+    Command::Board { player, vehicle, seat: -1, take: true }
+}
+
 fn move_to(s: &mut Scene, players: &[u32], instance: u32) {
     for &player in players {
         s.command(Command::Instance { player, instance });
@@ -33,7 +38,8 @@ fn move_to(s: &mut Scene, players: &[u32], instance: u32) {
 
 fn npc(s: &mut Scene) -> NetId {
     let ped = s.ids.allocate().unwrap();
-    s.command(Command::Spawn { player: 2, token: 8, netid: ped, kind: KIND_PED, model: 3, pose: ped_pose(ped, 1, 0, s.tick, [1.0; 3]) });
+    // Un passant au joueur 2, sans les règles de la population (le joueur 1 fournit cette zone).
+    s.command(Command::Create { netid: ped, kind: KIND_PED, model: 3, owner: 2, instance: 0, pose: Some(ped_pose(ped, 1, 0, s.tick, [1.0; 3])) });
     s.tick_n(7);
     s.take();
     ped
@@ -121,6 +127,7 @@ fn a_parked_vehicle_is_retired_when_the_last_passenger_changes_instance() {
 fn a_pending_claim_survives_only_a_group_transfer() {
     for movers in [&[1][..], &[2], &[1, 2], &[2, 1]] {
         let (mut s, car) = car_scene();
+        s.command(board_take(2, car));
         s.command(sit(2, car, -1));
         move_to(&mut s, movers, 9);
         s.tick();
@@ -139,6 +146,9 @@ fn a_pending_claim_survives_only_a_group_transfer() {
 fn repeating_a_seat_between_two_moves_does_not_eject_the_passenger_or_cancel_its_claim() {
     for seat in [0, -1] {
         let (mut s, car) = car_scene();
+        if seat == -1 {
+            s.command(board_take(2, car));
+        }
         s.command(sit(2, car, seat));
         s.take();
         move_to(&mut s, &[2], 9);
@@ -175,7 +185,7 @@ fn foreign_or_missing_vehicle_links_never_reach_a_witness() {
     s.tick_n(7);
     s.take();
     for vehicle in [car, s.peds[&3], NetId { index: 900, generation: 22 }] {
-        s.command(Command::Board { player: 2, vehicle, seat: 0 });
+        s.command(Command::Board { player: 2, vehicle, seat: 0, take: false });
         s.command(Command::Aboard { player: 2, vehicle });
         s.command(Command::NpcSeat { ped, vehicle, seat: 1 });
     }
@@ -208,7 +218,7 @@ fn a_destroyed_or_departed_vehicle_clears_npc_and_standing_references() {
 #[test]
 fn a_departing_witness_does_not_receive_queued_vehicle_announcements() {
     let (mut s, car) = car_scene();
-    s.command(Command::Board { player: 2, vehicle: car, seat: 0 });
+    s.command(Command::Board { player: 2, vehicle: car, seat: 0, take: false });
     s.command(Command::Aboard { player: 2, vehicle: car });
     s.command(sit(2, car, 0));
     s.command(Command::VehicleWear { player: 1, vehicle: car, wear: Default::default() });

@@ -5,7 +5,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use macca_world::{TickTime, Handle, Settings, SpeedCheck, ClockSource, Command, Loose, ids};
+use macca_world::{TickTime, Handle, Settings, SpeedCheck, PopulationMode, ClockSource, Command, Loose, ids};
 use macca_resources::server::Server;
 use macca_resources::sync::{EntityState, EntitySync};
 use macca_sync::{EntityMessage, FastLane};
@@ -44,6 +44,12 @@ pub const CONVAR_SPEECH: &str = "sync_speech";
 /// La pose du corps des joueurs proches : jusqu'où (0 : jamais), et son budget.
 pub const CONVAR_BODY: &str = "sync_bodyMeters";
 pub const CONVAR_BODY_BYTES: &str = "sync_bodyBytesPerSecond";
+/// Qui fait vivre la population (un `setr`, que les joueurs lisent aussi) : `shared` (par défaut) ou `local`.
+pub const CONVAR_POPULATION: &str = "population_mode";
+/// Les zones de la population : y entrer, en sortir (m), l'attente entre deux changements (ms).
+pub const CONVAR_AREA_JOIN: &str = "population_areaJoinMeters";
+pub const CONVAR_AREA_LEAVE: &str = "population_areaLeaveMeters";
+pub const CONVAR_AREA_DWELL: &str = "population_areaDwellMs";
 
 /// Une valeur illisible ou incohérente est une erreur de réglage, jamais une valeur devinée.
 pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> {
@@ -105,6 +111,19 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> 
     }
     if let Some(n) = count::<usize>(convars, CONVAR_BODY_BYTES)? {
         r.body_bytes_per_second = n;
+    }
+    if let Some(v) = convar(convars, CONVAR_POPULATION) {
+        r.population = PopulationMode::read(v)
+            .ok_or_else(|| format!("{CONVAR_POPULATION} : « shared » ou « local » attendu, reçu « {v} »"))?;
+    }
+    if let Some(m) = count::<f32>(convars, CONVAR_AREA_JOIN)? {
+        r.areas.join_m = m;
+    }
+    if let Some(m) = count::<f32>(convars, CONVAR_AREA_LEAVE)? {
+        r.areas.leave_m = m;
+    }
+    if let Some(ms) = count::<u64>(convars, CONVAR_AREA_DWELL)? {
+        r.areas.dwell_us = ms.saturating_mul(1000);
     }
     r.check().map_err(|e| format!("Réglages de la synchronisation invalides : {e}. Arrêt."))?;
     Ok(r)
@@ -215,7 +234,7 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::Act { act, .. }) => self.0.act(player, act),
             Ok(EntityMessage::PhoneAt { act, epoch, time_ms, .. }) => self.0.phone_at(player, act, epoch, time_ms),
             Ok(EntityMessage::Aim { point, .. }) => self.0.aim(player, point),
-            Ok(EntityMessage::Board { vehicle, seat, .. }) => self.0.board(player, vehicle, seat),
+            Ok(EntityMessage::Board { vehicle, seat, take, .. }) => self.0.board(player, vehicle, seat, take),
             Ok(EntityMessage::VehicleLook { vehicle, look }) => self.0.vehicle_look(player, vehicle, look),
             Ok(EntityMessage::VehicleHit { vehicle, tyres, windows }) => self.0.vehicle_hit(player, vehicle, tyres, windows),
             Ok(EntityMessage::VehicleWear { vehicle, wear }) => self.0.vehicle_wear(player, vehicle, wear),
@@ -292,7 +311,7 @@ mod tests {
     #[test]
     fn sync_settings_from_convars() {
         let r = settings(&[]).unwrap();
-        assert_eq!((r.enter_m, r.exit_m, r.max_peds, r.max_vehicles), (150.0, 180.0, 64, 64));
+        assert_eq!((r.enter_m, r.exit_m, r.max_peds, r.max_vehicles), (150.0, 180.0, 64, 96));
         let r = settings(&c(&[
             ("sync_zoneEnterMeters", "100"),
             ("SYNC_zoneExitMeters", " 120.5 "),
@@ -313,6 +332,14 @@ mod tests {
         assert_eq!((r.speed_check, r.max_ped_speed, r.max_vehicle_speed), (SpeedCheck::Correct, 45.0, 120.0));
         assert!(settings(&c(&[("sync_speedCheck", "punir")])).is_err());
         assert!(settings(&c(&[("sync_maxPedSpeed", "0")])).is_err());
+        // La population : partagée par zones par défaut, de 100 m à 160 m, 10 s entre deux changements.
+        let r = settings(&[]).unwrap();
+        assert_eq!((r.population, r.areas.join_m, r.areas.leave_m, r.areas.dwell_us), (PopulationMode::Shared, 100.0, 160.0, 10_000_000));
+        let r = settings(&c(&[("population_mode", "local"), ("population_areaJoinMeters", "80"), ("population_areaLeaveMeters", "120"), ("population_areaDwellMs", "5000")]))
+            .unwrap();
+        assert_eq!((r.population, r.areas.join_m, r.areas.leave_m, r.areas.dwell_us), (PopulationMode::Local, 80.0, 120.0, 5_000_000));
+        assert!(settings(&c(&[("population_mode", "partout")])).is_err());
+        assert!(settings(&c(&[("population_areaLeaveMeters", "50")])).is_err(), "la sortie avant l'entrée");
     }
 
     /// Endormie : le personnage existe quand même, à l'origine, sans accueil ni message.
