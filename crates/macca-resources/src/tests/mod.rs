@@ -21,6 +21,7 @@ mod resources;
 mod robustness;
 mod sync;
 mod reference_cards;
+mod seats;
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};

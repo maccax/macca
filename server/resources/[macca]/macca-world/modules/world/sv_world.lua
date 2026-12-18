@@ -1,12 +1,12 @@
 -- Authors : Macca
 -- Date    : 2026-12-11
--- Desc    : l'heure, la météo, la densité et la police communes, gardées par le serveur et redites aux joueurs ; des commandes et
---           des exports pour les changer
+-- Desc    : l'heure, la météo et la police communes, gardées par le serveur et redites aux joueurs ; la densité de la population
+--           (population_*Density, que le pont de chaque joueur pose) ; des commandes et des exports pour les changer
 
 local DAY_MS = 24 * 60 * 60 * 1000
 
 -- L'heure du jeu (ms depuis minuit) au moment `anchor` (GetGameTimer du serveur).
-local world = { anchor = 0, dayMs = 0, minuteMs = 2000, weather = 'AM_Sunny', peds = 100, vehicles = 100, wanted = 0,
+local world = { anchor = 0, dayMs = 0, minuteMs = 2000, weather = 'AM_Sunny', wanted = 0,
     reports = -1, dispatch = -1, cops = 1, police = 1 }
 
 -- « 12 » ou « 12:30 » en ms depuis minuit ; nil si illisible.
@@ -42,7 +42,7 @@ end
 
 local function send(target)
     local p = police()
-    local state = { dayMs = nowMs(), minuteMs = world.minuteMs, weather = world.weather, peds = world.peds, vehicles = world.vehicles,
+    local state = { dayMs = nowMs(), minuteMs = world.minuteMs, weather = world.weather,
         wanted = p.wanted, reports = p.reports, dispatch = p.dispatch, cops = p.cops }
     TriggerClientEvent('macca-world:client:state', target, state)
 end
@@ -56,6 +56,16 @@ local function clampPercent(n)
     if n < 0 then return 0 end
     if n > 100 then return 100 end
     return n
+end
+
+-- La densité de la population, en pour cent : une seule famille de réglages, population_*Density (de 0 à 1), redite à chaque joueur ;
+-- son pont la pose par le moteur et coupe ce qui vaut 0. Les garées suivent les véhicules.
+local function setDensity(peds, vehicles)
+    peds, vehicles = clampPercent(peds), clampPercent(vehicles or peds)
+    SetConvarReplicated('population_pedDensity', ('%.2f'):format(peds / 100))
+    SetConvarReplicated('population_vehicleDensity', ('%.2f'):format(vehicles / 100))
+    SetConvarReplicated('population_parkedVehicleDensity', ('%.2f'):format(vehicles / 100))
+    return peds, vehicles
 end
 
 -- Le plus d'étoiles : de 0 (jamais de police) à 6 ; -1, comme le jeu seul.
@@ -110,10 +120,9 @@ exports('GetWeather', function()
     return world.weather
 end)
 
--- exports['macca-world']:SetDensity(passants, véhicules) : en pour cent, 100 celle du jeu.
+-- exports['macca-world']:SetDensity(passants, véhicules) : en pour cent, 100 celle du jeu (population_*Density).
 exports('SetDensity', function(peds, vehicles)
-    world.peds, world.vehicles = clampPercent(peds), clampPercent(vehicles or peds)
-    send(-1)
+    setDensity(peds, vehicles)
 end)
 
 -- exports['macca-world']:SetMaxWantedLevel(étoiles) : 0, la police ne poursuit personne ; -1, comme le jeu seul.
@@ -189,9 +198,8 @@ RegisterCommand('population', function(_, args)
         print('population <passants en %> [véhicules en %] (100 : la population du jeu, 0 : aucune)')
         return
     end
-    world.peds, world.vehicles = clampPercent(args[1]), clampPercent(args[2] or args[1])
-    send(-1)
-    print(('densité : passants %d %%, véhicules %d %%'):format(world.peds, world.vehicles))
+    local peds, vehicles = setDensity(args[1], args[2] or args[1])
+    print(('densité : passants %d %%, véhicules %d %% (population_*Density)'):format(peds, vehicles))
 end, true)
 
 RegisterCommand('wanted', function(_, args)
@@ -227,7 +235,11 @@ end)
 CreateThread(function()
     world.minuteMs = Config.MinuteMs
     world.weather = Config.Weather
-    world.peds, world.vehicles = clampPercent(Config.PedDensity), clampPercent(Config.VehicleDensity)
+    -- Un vieux réglage (world_pedDensity, world_vehicleDensity) : redit une fois en population_*Density.
+    if Config.PedDensity or Config.VehicleDensity then
+        local peds, vehicles = setDensity(Config.PedDensity or 100, Config.VehicleDensity or Config.PedDensity or 100)
+        print(('world_pedDensity, world_vehicleDensity : redits en population_*Density (passants %d %%, véhicules %d %%)'):format(peds, vehicles))
+    end
     world.wanted = clampWanted(Config.MaxWantedLevel)
     world.reports, world.dispatch = switch(Config.PoliceReports), switch(Config.PoliceDispatch)
     world.cops = Config.RandomCops == 0 and 0 or 1
@@ -239,8 +251,8 @@ CreateThread(function()
     end
     setDay(dayMs)
     local p = police()
-    print(('monde commun : %s, une minute du jeu en %d ms, %s, passants %d %%, véhicules %d %%, recherche %d au plus, radio %s, renforts %s, policiers des rues %s'):format(
-        Config.Hour, world.minuteMs, world.weather, world.peds, world.vehicles, p.wanted, tostring(p.reports), tostring(p.dispatch), tostring(p.cops)))
+    print(('monde commun : %s, une minute du jeu en %d ms, %s, recherche %d au plus, radio %s, renforts %s, policiers des rues %s'):format(
+        Config.Hour, world.minuteMs, world.weather, p.wanted, tostring(p.reports), tostring(p.dispatch), tostring(p.cops)))
     while true do
         Wait(Config.ResendMs)
         send(-1)

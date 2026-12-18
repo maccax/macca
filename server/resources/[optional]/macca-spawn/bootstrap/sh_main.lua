@@ -4,7 +4,7 @@
 
 Config = {}
 
--- Apparaître tout seul à l'arrivée : la convar spawn_auto (posée par setr : 1 oui, par défaut ; 0 non), lue chez le
+-- Apparaître tout seul à l'arrivée : la convar spawn_auto (posée par setr : 1 oui ; 0 non, par défaut), lue chez le
 -- joueur ; une ressource peut aussi le couper par l'export setAutoSpawn et faire apparaître elle-même (spawnPlayer).
 
 -- Les points d'apparition : un est tiré au hasard. x, y, z en mètres, heading en degrés.
@@ -22,3 +22,7 @@ Config.GroundWaitMs = 5000
 
 -- La veille après l'apparition, en millisecondes : le joueur ramené ailleurs par le jeu est renvoyé au point.
 Config.WatchMs = 15000
+
+-- La caméra attendue près du joueur, au plus, en millisecondes : apparu trop tôt après la connexion, la caméra du jeu
+-- restait là où la partie l'avait laissée tant que personne ne touchait à la souris (banc du 18/12/2026).
+Config.CameraWaitMs = 30000

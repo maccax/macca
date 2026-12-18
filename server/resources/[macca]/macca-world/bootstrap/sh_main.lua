@@ -16,11 +16,6 @@ Config.Weather = 'AM_Sunny'
 -- Les météos connues, pour l'aide de la commande « weather » (d'autres noms du jeu marchent aussi).
 Config.Weathers = { 'AM_Sunny', 'AM_OVERCAST_LIGHT', 'AM_Fog', 'AM_Shower', 'AM_Rain', 'AM_Thunder_Storm' }
 
--- La densité des passants et des véhicules du jeu, en pour cent (convars world_pedDensity, world_vehicleDensity) :
--- 100 laisse celle du jeu, 0 un monde vide.
-Config.PedDensity = 100
-Config.VehicleDensity = 100
-
 -- Le plus d'étoiles de recherche (convar world_maxWantedLevel) : 0, la police ne poursuit jamais personne ; -1, comme le jeu seul.
 Config.MaxWantedLevel = 0
 

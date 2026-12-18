@@ -17,6 +17,9 @@ my-resource/
 
 `cl_` runs on the client, `sv_` on the server, `sh_` on both. Folders in brackets (`[scripts]`) are categories.
 
+The resources shipped with the server: `[macca]`, the base ones (`macca-world`, `macca-seats`); `[examples]`, the admin
+menu and examples to read and copy; `[optional]`, shipped but never started by default (`macca-spawn`).
+
 ```lua
 -- manifest.lua
 name 'my-resource'

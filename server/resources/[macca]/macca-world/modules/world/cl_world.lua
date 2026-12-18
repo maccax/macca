@@ -1,15 +1,14 @@
 -- Authors : Macca
 -- Date    : 2026-12-11
 -- Desc    : le monde commun chez le joueur : l'horloge du jeu suit celle du serveur (arrêtée entre deux mises à
---           l'heure), la météo du serveur remplace le cycle du jeu, la densité est redite à chaque image, la police a son plafond,
---           sa radio, ses renforts et ses policiers des rues
+--           l'heure), la météo du serveur remplace le cycle du jeu, la police a son plafond, sa radio, ses renforts et ses
+--           policiers des rues ; la densité de la population est posée par le pont (population_*Density)
 
 local DAY_MS = 24 * 60 * 60 * 1000
 
--- Le monde reçu, l'heure locale de sa réception (anchor), la météo déjà posée, la boucle de densité en marche.
+-- Le monde reçu, l'heure locale de sa réception (anchor), la météo déjà posée.
 local world = nil
 local applied = nil
-local holding = false
 
 -- Le plafond d'étoiles du jeu, avant le nôtre.
 local gameWanted = nil
@@ -30,23 +29,6 @@ local function applyClock()
         SetWeatherTypeFrozen(true)
         applied = world.weather
     end
-end
-
--- Les natives de densité ne valent que pour l'image : redites à chaque image tant qu'elle est sous 100 %.
-local function holdDensity()
-    if holding or not (world.peds < 100 or world.vehicles < 100) then return end
-    holding = true
-    CreateThread(function()
-        while world and (world.peds < 100 or world.vehicles < 100) do
-            local peds, vehicles = world.peds / 100.0, world.vehicles / 100.0
-            SetPedDensityMultiplierThisFrame(peds)
-            SetVehicleDensityMultiplierThisFrame(vehicles)
-            SetRandomVehicleDensityMultiplierThisFrame(vehicles)
-            SetParkedVehicleDensityMultiplierThisFrame(vehicles)
-            Wait(0)
-        end
-        holding = false
-    end)
 end
 
 -- Une mission du jeu peut remettre son plafond : le nôtre est revérifié à chaque seconde.
@@ -91,16 +73,13 @@ end
 RegisterNetEvent('macca-world:client:state', function(state)
     if not world then
         local ms = state.dayMs
-        print(('monde commun reçu : %02d:%02d, %s, passants %d %%, véhicules %d %%'):format(
-            ms // 3600000, (ms // 60000) % 60, state.weather, state.peds, state.vehicles))
+        print(('monde commun reçu : %02d:%02d, %s'):format(ms // 3600000, (ms // 60000) % 60, state.weather))
     end
     world = {
         anchor = GetGameTimer(),
         dayMs = state.dayMs,
         minuteMs = state.minuteMs,
         weather = state.weather,
-        peds = state.peds,
-        vehicles = state.vehicles,
         wanted = state.wanted or -1,
         reports = state.reports,
         dispatch = state.dispatch,
@@ -109,7 +88,6 @@ RegisterNetEvent('macca-world:client:state', function(state)
     applyClock()
     applyWanted()
     applyPolice()
-    holdDensity()
 end)
 
 CreateThread(function()

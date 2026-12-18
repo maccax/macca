@@ -54,7 +54,7 @@ local function spawnPlayer(spawn, cb)
         if model then ped = takeModel(model, position, heading) end
         local function place()
             ped = PlayerPedId()
-            SetEntityCoords(ped, position, false, false, false, 0.0)
+            SetEntityCoordsNoOffset(ped, position, false, false, false, 0.0)
             SetEntityHeading(ped, heading)
         end
         FreezeEntityPosition(ped, true)
@@ -63,15 +63,26 @@ local function spawnPlayer(spawn, cb)
         local at = GetEntityCoords(PlayerPedId())
         print(('macca-spawn : apparu à %.1f, %.1f, %.1f (relu : %.1f, %.1f, %.1f)'):format(spawn.x, spawn.y, spawn.z, at.x, at.y, at.z))
         -- Le jeu peut ramener le joueur à sa place d'avant : renvoyé au point pendant les premières secondes.
+        -- La caméra restée là où la partie l'a laissée : replacé chaque seconde jusqu'à ce qu'elle suive.
+        local camera_until, camera_at, recalled = GetGameTimer() + Config.CameraWaitMs, 0, 0
+        local function camera_far()
+            return #(GetGameplayCamCoord() - GetEntityCoords(PlayerPedId())) > 30.0
+        end
         local until_ms, back = GetGameTimer() + Config.WatchMs, 0
-        while GetGameTimer() < until_ms do
+        while GetGameTimer() < until_ms or (GetGameTimer() < camera_until and camera_far()) do
             Wait(250)
             if #(GetEntityCoords(PlayerPedId()) - position) > 20.0 then
                 place()
                 back = back + 1
+            elseif GetGameTimer() >= camera_at and camera_far() then
+                place()
+                camera_at, recalled = GetGameTimer() + 1000, recalled + 1
             end
         end
         if back > 0 then print(('macca-spawn : renvoyé %d fois au point'):format(back)) end
+        if recalled > 0 then
+            print(('macca-spawn : replacé %d fois pour la caméra (%s)'):format(recalled, camera_far() and 'toujours loin' or 'elle suit'))
+        end
         -- Le départ est fini : le jeu lève son noir, et l'écran de chargement se ferme (le serveur décide, pas Macca).
         SetLoadingScreenDone()
         ShutdownLoadingScreen()
@@ -92,7 +103,7 @@ CreateThread(function()
     while PlayerPedId() == 0 do Wait(100) end
     -- Laisse aux autres ressources le temps de couper l'apparition automatique.
     Wait(1000)
-    if autoSpawn == nil then autoSpawn = GetConvar('spawn_auto', '1') == '1' end
+    if autoSpawn == nil then autoSpawn = GetConvar('spawn_auto', '0') == '1' end
     print(('macca-spawn : apparition automatique %s'):format(autoSpawn and 'oui' or 'non'))
     if autoSpawn then spawnPlayer() end
 end)
