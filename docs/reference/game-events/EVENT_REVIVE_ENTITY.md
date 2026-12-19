@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_REVIVE_ENTITY
 
-Event classified as revive entity.
+An entity is revived.
 
 ```lua
 AddEventHandler('EVENT_REVIVE_ENTITY', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_REVIVE_ENTITY', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `ped` (entity handle): Character involved.
+- `otherPed` (entity handle): Other character involved, if available.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

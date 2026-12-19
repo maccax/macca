@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_ENTITY_INTERACTION_EVENT
 
-Identifies an entity interaction.
+The game reports a step in an entity interaction.
 
 ```lua
 AddEventHandler('EVENT_ENTITY_INTERACTION_EVENT', function(data) end)
@@ -15,7 +15,10 @@ AddEventHandler('EVENT_ENTITY_INTERACTION_EVENT', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `eventType` (integer): Kind of notification.
+- `entity` (entity handle): Entity involved.
+- `interactionHash` (hash): Interaction identifier.
+- `interactionType` (integer): Interaction category.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

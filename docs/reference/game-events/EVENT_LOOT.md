@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_LOOT
 
-Event classified as loot.
+A character searches a target for loot.
 
 ```lua
 AddEventHandler('EVENT_LOOT', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_LOOT', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `looter` (entity handle): Character searching for loot.
+- `target` (entity handle): Target of the action.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

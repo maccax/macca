@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_ITEM_INTERACTION_PLAYER_EVENT
 
-Reports a player item interaction.
+The player reaches a reported step while using an item.
 
 ```lua
 AddEventHandler('EVENT_ITEM_INTERACTION_PLAYER_EVENT', function(data) end)
@@ -15,7 +15,9 @@ AddEventHandler('EVENT_ITEM_INTERACTION_PLAYER_EVENT', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `entity` (entity handle): Entity involved.
+- `eventType` (integer): Kind of notification.
+- `itemHash` (hash): Item identifier in the catalog.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

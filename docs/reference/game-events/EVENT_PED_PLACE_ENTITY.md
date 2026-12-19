@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_PED_PLACE_ENTITY
 
-Event classified as ped place entity.
+A character puts an entity down.
 
 ```lua
 AddEventHandler('EVENT_PED_PLACE_ENTITY', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_PED_PLACE_ENTITY', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `ped` (entity handle): Character involved.
+- `placedEntity` (entity handle): Entity placed by the character.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

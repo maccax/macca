@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_SONAR_BLIP_IN_RANGE
 
-Event classified as sonar blip in range.
+A sonar marker comes into range or moves out of range.
 
 ```lua
 AddEventHandler('EVENT_SONAR_BLIP_IN_RANGE', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_SONAR_BLIP_IN_RANGE', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `inRange` (boolean): True when the marker is in range.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

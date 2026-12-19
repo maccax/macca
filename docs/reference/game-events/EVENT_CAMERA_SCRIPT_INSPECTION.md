@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_CAMERA_SCRIPT_INSPECTION
 
-Reports the inspection state of a scripted camera.
+The game reports a camera inspection step.
 
 ```lua
 AddEventHandler('EVENT_CAMERA_SCRIPT_INSPECTION', function(data) end)

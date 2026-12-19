@@ -283,7 +283,7 @@ fn game_events_reach_only_those_who_listen() {
 
     use crate::host::GameField::{Entity, Float, Integer, Vector};
     let (car, ped) = ([7, 0], [9, 0]);
-    b.host.game_event("EVENT_PED_ENTERED_TRANSPORT", &[("transport", Entity(car)), ("ped", Entity(ped)), ("seatIndex", Integer(-1))]);
+    b.host.game_event("EVENT_PED_ENTERED_TRANSPORT", &[("ped", Entity(ped)), ("transport", Entity(car)), ("seatIndex", Integer(-1))]);
     let damaged = [("victim", Entity(ped)), ("source", Entity([0, 0])), ("damage", Float(12.5)), ("victimPosition", Vector([1.0, 2.0, 3.0]))];
     b.host.game_event("EVENT_ENTITY_DAMAGED", &damaged);
     // Illisible (une entité disparue) : l'événement arrive, sans ses données.
@@ -292,8 +292,8 @@ fn game_events_reach_only_those_who_listen() {
     assert_eq!(
         b.lines(),
         [
-            "[sp-seat] 1\t2\t-1\tfalse\ttrue",
-            "[sp-all] EVENT_PED_ENTERED_TRANSPORT\tnil\tnil\tnil\t2",
+            "[sp-seat] 2\t1\t-1\tfalse\ttrue",
+            "[sp-all] EVENT_PED_ENTERED_TRANSPORT\tnil\tnil\tnil\t1",
             "[sp-all] EVENT_ENTITY_DAMAGED\t12.5\t0\tvector3(1.0, 2.0, 3.0)\tnil",
             "[sp-all] EVENT_PED_CREATED\tnil\tnil\tnil\tnil",
         ]

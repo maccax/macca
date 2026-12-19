@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_DISCOVERY_TRIGGERED
 
-Event classified as discovery triggered.
+The game registers a discovery.
 
 ```lua
 AddEventHandler('EVENT_DISCOVERY_TRIGGERED', function(data) end)
@@ -15,6 +15,6 @@ AddEventHandler('EVENT_DISCOVERY_TRIGGERED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `discoveryId` (integer): Discovery identifier.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.

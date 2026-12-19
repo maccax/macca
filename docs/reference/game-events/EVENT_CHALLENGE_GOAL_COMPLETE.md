@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_CHALLENGE_GOAL_COMPLETE
 
-Event classified as challenge goal complete.
+A challenge goal is met.
 
 ```lua
 AddEventHandler('EVENT_CHALLENGE_GOAL_COMPLETE', function(data) end)
@@ -15,6 +15,6 @@ AddEventHandler('EVENT_CHALLENGE_GOAL_COMPLETE', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `goalId` (integer): Completed challenge goal.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.

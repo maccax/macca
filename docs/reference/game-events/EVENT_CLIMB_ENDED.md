@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_CLIMB_ENDED
 
-Identifies the end of a climb.
+A character stops climbing.
 
 ```lua
 AddEventHandler('EVENT_CLIMB_ENDED', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_CLIMB_ENDED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `climber` (entity handle): Character climbing.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_NON_VIOLENT_PROJECTILE_WHIZZED_BY
 
-Event classified as non violent projectile whizzed by.
+A projectile classified as nonviolent passes nearby.
 
 ```lua
 AddEventHandler('EVENT_NON_VIOLENT_PROJECTILE_WHIZZED_BY', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_NON_VIOLENT_PROJECTILE_WHIZZED_BY', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `relatedEntity` (entity handle): Associated entity if still available.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

@@ -2,12 +2,12 @@
 name: EVENT_RAGE_SCRIPT_THREAD_STATE_CHANGE
 kind: game-event
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # EVENT_RAGE_SCRIPT_THREAD_STATE_CHANGE
 
-Reports a script thread changing state.
+An execution thread changes state.
 
 ```lua
 AddEventHandler('EVENT_RAGE_SCRIPT_THREAD_STATE_CHANGE', function(data) end)
@@ -15,6 +15,7 @@ AddEventHandler('EVENT_RAGE_SCRIPT_THREAD_STATE_CHANGE', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `threadId` (integer): Identifier of the thread that changed state.
+- `isRunning` (boolean): True on start and false on stop.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.

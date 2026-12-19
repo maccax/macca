@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_DOOR_INTERACTION_TASK
 
-Event classified as door interaction task.
+A task to operate a door is issued.
 
 ```lua
 AddEventHandler('EVENT_DOOR_INTERACTION_TASK', function(data) end)
@@ -15,7 +15,9 @@ AddEventHandler('EVENT_DOOR_INTERACTION_TASK', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `entity` (entity handle): Entity involved.
+- `door` (entity handle): Door being used.
+- `actionType` (integer): Kind of action performed.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

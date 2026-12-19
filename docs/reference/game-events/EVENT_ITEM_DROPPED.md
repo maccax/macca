@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_ITEM_DROPPED
 
-Identifies an item being dropped.
+An item is dropped into the world.
 
 ```lua
 AddEventHandler('EVENT_ITEM_DROPPED', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_ITEM_DROPPED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `ped` (entity handle): Character involved.
+- `droppedObject` (entity handle): Object dropped.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_SCRIPT_MELEE_ACTION
 
-Identifies a scripted melee action.
+A melee action is reported.
 
 ```lua
 AddEventHandler('EVENT_SCRIPT_MELEE_ACTION', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_SCRIPT_MELEE_ACTION', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `attacker` (entity handle): Character performing the melee action.
+- `meleeTarget` (entity handle): Target character or object, whether damaged or not.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

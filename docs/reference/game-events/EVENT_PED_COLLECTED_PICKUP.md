@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_PED_COLLECTED_PICKUP
 
-Identifies a ped collecting a pickup.
+A character collects a pickup.
 
 ```lua
 AddEventHandler('EVENT_PED_COLLECTED_PICKUP', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_PED_COLLECTED_PICKUP', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `collector` (entity handle): Character collecting the pickup.
+- `pickup` (entity handle): Pickup object.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

@@ -2,12 +2,12 @@
 name: EVENT_NETWORK_SCRIPT_EVENT
 kind: game-event
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # EVENT_NETWORK_SCRIPT_EVENT
 
-Carries script-defined event data. Its layout depends on the sender.
+An envelope carries submitted event data. Its layout depends on the submitted type.
 
 ```lua
 AddEventHandler('EVENT_NETWORK_SCRIPT_EVENT', function(data) end)

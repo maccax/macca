@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_SHORT_SWITCH_STATE_CHANGED
 
-Event classified as short switch state changed.
+A quick character switch reaches a new stage.
 
 ```lua
 AddEventHandler('EVENT_SHORT_SWITCH_STATE_CHANGED', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_SHORT_SWITCH_STATE_CHANGED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `state` (integer): State reached.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

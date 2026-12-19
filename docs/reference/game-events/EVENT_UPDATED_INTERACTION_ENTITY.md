@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_UPDATED_INTERACTION_ENTITY
 
-Event classified as updated interaction entity.
+The game updates the entity selected for an interaction.
 
 ```lua
 AddEventHandler('EVENT_UPDATED_INTERACTION_ENTITY', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_UPDATED_INTERACTION_ENTITY', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `entity` (entity handle): Entity involved.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

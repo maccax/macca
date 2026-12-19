@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_SHOT_FIRED_WHIZZED_BY
 
-Event classified as shot fired whizzed by.
+A bullet passes close to a character.
 
 ```lua
 AddEventHandler('EVENT_SHOT_FIRED_WHIZZED_BY', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_SHOT_FIRED_WHIZZED_BY', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `relatedEntity` (entity handle): Associated entity if still available.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_VEHICLE_TOWING_STATUS_CHANGED
 
-Identifies a change in towing status.
+A vehicle's towing status changes.
 
 ```lua
 AddEventHandler('EVENT_VEHICLE_TOWING_STATUS_CHANGED', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_VEHICLE_TOWING_STATUS_CHANGED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `towingStatus` (integer): Towing state.
+- `vehicle` (entity handle): Vehicle involved.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

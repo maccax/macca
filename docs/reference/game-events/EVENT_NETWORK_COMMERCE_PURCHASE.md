@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_NETWORK_COMMERCE_PURCHASE
 
-Identifies a commerce purchase.
+The purchase service returns a transaction result.
 
 ```lua
 AddEventHandler('EVENT_NETWORK_COMMERCE_PURCHASE', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_NETWORK_COMMERCE_PURCHASE', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `productHash` (hash): Identifier of the product.
+- `success` (boolean): Whether the operation succeeded.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

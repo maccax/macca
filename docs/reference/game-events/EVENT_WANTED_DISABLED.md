@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_WANTED_DISABLED
 
-Event classified as wanted disabled.
+The wanted system is disabled for a character.
 
 ```lua
 AddEventHandler('EVENT_WANTED_DISABLED', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_WANTED_DISABLED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `ped` (entity handle): Character involved.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_ITEM_INTERACTION_PLAYER_PHONE_TRANSITIONING
 
-Event classified as item interaction player phone transitioning.
+The player switches between phone usage states.
 
 ```lua
 AddEventHandler('EVENT_ITEM_INTERACTION_PLAYER_PHONE_TRANSITIONING', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_ITEM_INTERACTION_PLAYER_PHONE_TRANSITIONING', function(da
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `ped` (entity handle): Character involved.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

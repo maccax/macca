@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_PICKUP_SPAWNED
 
-Event classified as pickup spawned.
+A pickup appears in the world.
 
 ```lua
 AddEventHandler('EVENT_PICKUP_SPAWNED', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_PICKUP_SPAWNED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `pickup` (entity handle): Pickup object.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

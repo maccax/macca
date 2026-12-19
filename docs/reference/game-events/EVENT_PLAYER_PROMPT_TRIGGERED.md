@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_PLAYER_PROMPT_TRIGGERED
 
-Reports activation of a player prompt.
+The player activates an action prompt.
 
 ```lua
 AddEventHandler('EVENT_PLAYER_PROMPT_TRIGGERED', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_PLAYER_PROMPT_TRIGGERED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `promptHash` (hash): Prompt identifier.
+- `promptEntity` (entity handle): Entity linked to the prompt.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

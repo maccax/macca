@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_CAMERA_SCRIPT_CUSTOM_BLEND_COMPLETE
 
-Reports completion of a custom scripted camera blend.
+A custom camera blend completes.
 
 ```lua
 AddEventHandler('EVENT_CAMERA_SCRIPT_CUSTOM_BLEND_COMPLETE', function(data) end)

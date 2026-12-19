@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_SCRIPT_GUNSHOT
 
-Identifies a scripted gunshot event.
+A character fires a gun.
 
 ```lua
 AddEventHandler('EVENT_SCRIPT_GUNSHOT', function(data) end)
@@ -15,7 +15,9 @@ AddEventHandler('EVENT_SCRIPT_GUNSHOT', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `shooter` (entity handle): Character firing the shot.
+- `shotTarget` (entity handle): Entity linked to the shot, if reported.
+- `weaponHash` (hash): Weapon identifier.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

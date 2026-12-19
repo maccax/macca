@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_CORPSE_DAMAGED
 
-Event classified as corpse damaged.
+A dead body takes damage.
 
 ```lua
 AddEventHandler('EVENT_CORPSE_DAMAGED', function(data) end)
@@ -15,7 +15,9 @@ AddEventHandler('EVENT_CORPSE_DAMAGED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `source` (entity handle): Entity that caused the event.
+- `corpse` (entity handle): Body taking damage.
+- `cause` (hash): Damage cause code.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_ENTITY_INTERACTION_COMPLETE
 
-Reports completion of an entity interaction.
+An interaction with an entity ends.
 
 ```lua
 AddEventHandler('EVENT_ENTITY_INTERACTION_COMPLETE', function(data) end)
@@ -15,7 +15,10 @@ AddEventHandler('EVENT_ENTITY_INTERACTION_COMPLETE', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `entity` (entity handle): Entity involved.
+- `interactionHash` (hash): Interaction identifier.
+- `interactionType` (integer): Interaction category.
+- `relatedEntity` (entity handle): Associated entity if still available.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

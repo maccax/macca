@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_SHOT_FIRED_BULLET_IMPACT
 
-Event classified as shot fired bullet impact.
+A fired bullet hits a surface.
 
 ```lua
 AddEventHandler('EVENT_SHOT_FIRED_BULLET_IMPACT', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_SHOT_FIRED_BULLET_IMPACT', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `relatedEntity` (entity handle): Associated entity if still available.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

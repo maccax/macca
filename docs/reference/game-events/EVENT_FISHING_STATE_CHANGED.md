@@ -2,12 +2,12 @@
 name: EVENT_FISHING_STATE_CHANGED
 kind: game-event
 status: experimental
-confidence: strong
+confidence: verified
 ---
 
 # EVENT_FISHING_STATE_CHANGED
 
-Event classified as fishing state changed.
+The character moves to a different fishing stage.
 
 ```lua
 AddEventHandler('EVENT_FISHING_STATE_CHANGED', function(data) end)
@@ -15,7 +15,9 @@ AddEventHandler('EVENT_FISHING_STATE_CHANGED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `ped` (entity handle): Character involved.
+- `previousState` (integer): State before the change.
+- `newState` (integer): State after the change.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

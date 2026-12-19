@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_PLAYER_PED_CHANGED
 
-Reports a change of player ped.
+The player takes control of another character.
 
 ```lua
 AddEventHandler('EVENT_PLAYER_PED_CHANGED', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_PLAYER_PED_CHANGED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `newPed` (entity handle): Character now under control.
+- `previousPed` (entity handle): Previous character if still available.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

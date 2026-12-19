@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_SCRIPT_DOOR_INTERACTION
 
-Identifies a scripted interaction with a door.
+An entity interacts with a door.
 
 ```lua
 AddEventHandler('EVENT_SCRIPT_DOOR_INTERACTION', function(data) end)
@@ -15,7 +15,9 @@ AddEventHandler('EVENT_SCRIPT_DOOR_INTERACTION', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `entity` (entity handle): Entity involved.
+- `door` (entity handle): Door being used.
+- `actionType` (integer): Kind of action performed.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

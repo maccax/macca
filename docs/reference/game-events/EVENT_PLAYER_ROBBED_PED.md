@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_PLAYER_ROBBED_PED
 
-Event classified as player robbed ped.
+The player robs a character.
 
 ```lua
 AddEventHandler('EVENT_PLAYER_ROBBED_PED', function(data) end)

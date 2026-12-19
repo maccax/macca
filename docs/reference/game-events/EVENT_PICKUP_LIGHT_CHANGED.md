@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_PICKUP_LIGHT_CHANGED
 
-Event classified as pickup light changed.
+The light associated with a pickup changes.
 
 ```lua
 AddEventHandler('EVENT_PICKUP_LIGHT_CHANGED', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_PICKUP_LIGHT_CHANGED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `pickup` (entity handle): Pickup object.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

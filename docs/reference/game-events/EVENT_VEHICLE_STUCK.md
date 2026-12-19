@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_VEHICLE_STUCK
 
-Identifies a vehicle becoming stuck.
+The game detects a stuck vehicle.
 
 ```lua
 AddEventHandler('EVENT_VEHICLE_STUCK', function(data) end)
@@ -15,7 +15,7 @@ AddEventHandler('EVENT_VEHICLE_STUCK', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `vehicle` (entity handle): Vehicle involved.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

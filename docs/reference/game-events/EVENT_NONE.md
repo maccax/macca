@@ -2,12 +2,12 @@
 name: EVENT_NONE
 kind: game-event
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # EVENT_NONE
 
-Reserved value denoting no event.
+Neutral value. No standalone trigger is known.
 
 ```lua
 AddEventHandler('EVENT_NONE', function(data) end)

@@ -2,12 +2,12 @@
 name: EVENT_FISHING_FLAGS_CHANGED
 kind: game-event
 status: experimental
-confidence: strong
+confidence: verified
 ---
 
 # EVENT_FISHING_FLAGS_CHANGED
 
-Event classified as fishing flags changed.
+The character's fishing flags change.
 
 ```lua
 AddEventHandler('EVENT_FISHING_FLAGS_CHANGED', function(data) end)
@@ -15,7 +15,9 @@ AddEventHandler('EVENT_FISHING_FLAGS_CHANGED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `ped` (entity handle): Character involved.
+- `addedFlags` (integer): Bits that just switched on.
+- `removedFlags` (integer): Bits that just switched off.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_PLAYER_UNABLE_TO_ENTER_VEHICLE
 
-Identifies a failed attempt by the player to enter a vehicle.
+The player fails to enter a vehicle.
 
 ```lua
 AddEventHandler('EVENT_PLAYER_UNABLE_TO_ENTER_VEHICLE', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_PLAYER_UNABLE_TO_ENTER_VEHICLE', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `playerPed` (entity handle): Player character.
+- `vehicle` (entity handle): Vehicle involved.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 

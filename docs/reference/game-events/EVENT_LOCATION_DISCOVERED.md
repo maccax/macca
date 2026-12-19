@@ -7,7 +7,7 @@ confidence: strong
 
 # EVENT_LOCATION_DISCOVERED
 
-Identifies the discovery of a location.
+A location is discovered.
 
 ```lua
 AddEventHandler('EVENT_LOCATION_DISCOVERED', function(data) end)
@@ -15,7 +15,8 @@ AddEventHandler('EVENT_LOCATION_DISCOVERED', function(data) end)
 
 ## Data
 
-`data` is an empty table: nothing in it is understood yet.
+- `discoveryId` (integer): Discovery identifier.
+- `position` (vector3): Event position in the world.
 
 Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
 
