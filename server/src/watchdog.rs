@@ -65,7 +65,8 @@ pub fn watch(arguments: &Arguments) -> ExitCode {
             return ExitCode::from(SETTINGS_OUTPUT);
         }
     };
-    // Ctrl+C et la fermeture arrivent aussi à l'enfant, qui s'arrête proprement : ici, on note seulement.
+    // Ctrl+C et la fermeture arrivent aussi à l'enfant, qui s'arrête proprement : ici, on note seulement. Sous Linux, un conteneur
+    // ou un `kill` ne préviennent que le surveillant : `stop` le redit à l'enfant.
     stop::installer(None);
     let exe = match std::env::current_exe() {
         Ok(e) => e,
@@ -77,7 +78,12 @@ pub fn watch(arguments: &Arguments) -> ExitCode {
     let mut crashes: VecDeque<Instant> = VecDeque::new();
     loop {
         let marker = journal.marker();
-        let status = Command::new(&exe).args(&arguments.raw).arg("--child").status();
+        let status = Command::new(&exe).args(&arguments.raw).arg("--child").spawn().and_then(|mut child| {
+            stop::child(child.id());
+            let status = child.wait();
+            stop::child(0);
+            status
+        });
         let status = match status {
             Ok(s) => s,
             Err(e) => {

@@ -1,0 +1,28 @@
+Macca server for Linux (x86-64, glibc 2.31 or newer: Debian 11, Ubuntu 20.04 and later)
+
+Install, or update (stop the server first)
+  mkdir -p /opt/macca-server
+  tar -xzf macca-server-<version>-linux-x64.tar.gz --strip-components=1 -C /opt/macca-server
+  useradd --system macca; chown macca /opt/macca-server      (the first time: the server runs as a user of its own)
+  data/ is yours and is never in an archive: an update keeps your settings, keys and resources. Everything else in this
+  folder (the program, resources/, template/) is replaced: do not change it, copy what you need into data/.
+
+Start
+  sudo -u macca ./start.sh
+                        creates data/ the first time, then starts the server. Type "quit" or press Ctrl+C to stop it.
+
+Settings
+  data/config_sv.cfg    the server: name, address, port. By default it only listens to this machine (127.0.0.1):
+                        set network_bindAddress 0.0.0.0 to open it, and allow the port (30130 by default) in UDP and TCP.
+  data/config_cl.cfg    what the server imposes on the players.
+  data/permissions.cfg  who may do what.
+
+Resources
+  data/resources/       yours. Nothing is installed by default: copy what you want from resources/ ([macca], [optional],
+                        [examples]) and add "ensure <name>" to data/server.cfg.
+
+As a service
+  macca-server.service is an example for systemd. Run the server as a user of its own, never as root.
+
+In a container
+  Keep data/ in a volume. Stopping the container stops the server properly.

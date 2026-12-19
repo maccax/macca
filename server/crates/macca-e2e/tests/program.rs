@@ -10,7 +10,7 @@ use macca_e2e::bounded::{Process, launch};
 
 fn program() -> PathBuf {
     std::env::var_os("MACCA_SERVER_EXE").map(PathBuf::from).unwrap_or_else(|| {
-        Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("target").join("debug").join("macca-server.exe")
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("..").join("target").join("debug").join(format!("macca-server{}", std::env::consts::EXE_SUFFIX))
     })
 }
 

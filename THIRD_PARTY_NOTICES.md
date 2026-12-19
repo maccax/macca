@@ -242,6 +242,8 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [sha2](https://crates.io/crates/sha2) | 0.11.3 | MIT OR Apache-2.0 |
 | [sharded-slab](https://crates.io/crates/sharded-slab) | 0.1.7 | MIT |
 | [shlex](https://crates.io/crates/shlex) | 2.0.1 | MIT OR Apache-2.0 |
+| [signal-hook](https://crates.io/crates/signal-hook) | 0.4.6 | MIT OR Apache-2.0 |
+| [signal-hook-registry](https://crates.io/crates/signal-hook-registry) | 1.4.9 | MIT OR Apache-2.0 |
 | [signature](https://crates.io/crates/signature) | 3.0.0 | Apache-2.0 OR MIT |
 | [slab](https://crates.io/crates/slab) | 0.4.12 | MIT |
 | [smallvec](https://crates.io/crates/smallvec) | 1.16.6 | MIT OR Apache-2.0 |

@@ -534,14 +534,14 @@ mod tests {
         assert!(std::fs::read_to_string(&path).unwrap().contains("\"address\": \"127.0.0.1:30131\""));
         drop(marker);
         assert!(!path.exists(), "effacé à l'arrêt propre");
-        assert_eq!(server_name(Path::new(r"C:\serveurs\first_test\data"), &[]), "first_test");
-        assert_eq!(server_name(Path::new(r"C:\serveurs\first_test\Data"), &[]), "first_test");
-        assert_eq!(server_name(Path::new(r"D:\mon serveur"), &[]), "mon serveur");
+        assert_eq!(server_name(Path::new("serveurs/first_test/data"), &[]), "first_test");
+        assert_eq!(server_name(Path::new("serveurs/first_test/Data"), &[]), "first_test");
+        assert_eq!(server_name(Path::new("serveurs/mon serveur"), &[]), "mon serveur");
         // Le nom donné par l'exploitant l'emporte sur celui du dossier.
         let named = [(NAME_CONVAR.to_owned(), "  Chez Alice ".to_owned(), false)];
-        assert_eq!(server_name(Path::new(r"D:\mon serveur"), &named), "Chez Alice");
+        assert_eq!(server_name(Path::new("serveurs/mon serveur"), &named), "Chez Alice");
         let empty = [(NAME_CONVAR.to_owned(), "  ".to_owned(), false)];
-        assert_eq!(server_name(Path::new(r"D:\mon serveur"), &empty), "mon serveur");
+        assert_eq!(server_name(Path::new("serveurs/mon serveur"), &empty), "mon serveur");
         std::fs::remove_dir_all(&d).unwrap();
     }
 

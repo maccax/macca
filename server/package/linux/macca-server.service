@@ -1,0 +1,23 @@
+# The Macca server as a service: copy to /etc/systemd/system/, set User and the two paths, then
+#   systemctl daemon-reload && systemctl enable --now macca-server
+[Unit]
+Description=Macca server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=macca
+WorkingDirectory=/opt/macca-server
+ExecStart=/opt/macca-server/start.sh
+Restart=on-failure
+RestartSec=5
+# 2: a mistake in the settings. Starting again would not fix it.
+RestartPreventExitStatus=2
+# The server saves and closes its resources on SIGTERM.
+TimeoutStopSec=30
+NoNewPrivileges=true
+ProtectSystem=full
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -19,7 +19,7 @@ pub struct Program {
 
 impl Program {
     pub fn launch(data: &Path, settings: &[&str]) -> Program {
-        let program = PathBuf::from(env!("CARGO_BIN_EXE_macca-net")).with_file_name("macca-server.exe");
+        let program = PathBuf::from(env!("CARGO_BIN_EXE_macca-net")).with_file_name(format!("macca-server{}", std::env::consts::EXE_SUFFIX));
         let missing = format!("le programme serveur manque : cargo build --offline -p macca-server ({})", program.display());
         assert!(program.is_file(), "{missing}");
         let mut c = Command::new(&program);

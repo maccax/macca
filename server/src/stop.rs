@@ -1,7 +1,8 @@
 //! L'arrêt propre : Ctrl+C, Ctrl+Pause ou la fermeture de la fenêtre arrêtent le serveur comme `quit`. Fermer la
-//! fenêtre laisse environ 5 s sous Windows : le gestionnaire attend la fin de l'arrêt, au plus 4,5 s.
+//! fenêtre laisse environ 5 s sous Windows : le gestionnaire attend la fin de l'arrêt, au plus 4,5 s. Sous Linux, Ctrl+C et la demande
+//! d'arrêt d'un service ou d'un conteneur (SIGTERM).
 
-use std::sync::atomic::{AtomicBool, Ordering::SeqCst};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering::SeqCst};
 use std::sync::mpsc::Sender;
 use std::sync::{Mutex, OnceLock};
 
@@ -10,6 +11,8 @@ use macca_resources::server::Input;
 static TO_SERVER: OnceLock<Mutex<Option<Sender<Input>>>> = OnceLock::new();
 static REQUEST: AtomicBool = AtomicBool::new(false);
 static FINISHED: AtomicBool = AtomicBool::new(false);
+/// Chez le surveillant, le serveur qu'il a lancé ; 0, aucun.
+static CHILD: AtomicU32 = AtomicU32::new(0);
 
 /// Installe le gestionnaire. `inputs` : où envoyer l'arrêt ; `None` (le surveillant) : l'arrêt est seulement noté,
 /// l'enfant le reçoit de son côté (la même console).
@@ -17,11 +20,18 @@ pub fn installer(inputs: Option<Sender<Input>>) {
     let _ = TO_SERVER.set(Mutex::new(inputs));
     #[cfg(windows)]
     windows::installer();
+    #[cfg(unix)]
+    unix::installer();
 }
 
 /// Un arrêt a-t-il été demandé (Ctrl+C, fermeture) ?
 pub fn request() -> bool {
     REQUEST.load(SeqCst)
+}
+
+/// Le serveur que garde le surveillant (0 : aucun) : sous Linux, un arrêt demandé au surveillant lui est redit.
+pub fn child(id: u32) {
+    CHILD.store(id, SeqCst);
 }
 
 /// Le serveur a fini de s'arrêter : le gestionnaire peut rendre la main au système.
@@ -35,6 +45,27 @@ fn signal() {
         && let Some(s) = m.lock().ok().and_then(|g| g.clone())
     {
         let _ = s.send(Input::Stop);
+    }
+}
+
+#[cfg(unix)]
+mod unix {
+    use signal_hook::consts::{SIGHUP, SIGINT, SIGTERM};
+
+    pub fn installer() {
+        let Ok(mut signals) = signal_hook::iterator::Signals::new([SIGINT, SIGTERM, SIGHUP]) else {
+            return tracing::warn!("arrêt : Ctrl+C et SIGTERM fermeront le serveur sans l'arrêt propre");
+        };
+        let _ = std::thread::Builder::new().name("macca-signals".into()).spawn(move || {
+            for _ in signals.forever() {
+                super::signal();
+                let child = super::CHILD.load(super::SeqCst).cast_signed();
+                if child > 0 {
+                    // SAFETY: un signal à l'enfant de ce programme, encore en vie : le surveillant remet 0 dès qu'il finit.
+                    unsafe { libc::kill(child, SIGTERM) };
+                }
+            }
+        });
     }
 }
 
