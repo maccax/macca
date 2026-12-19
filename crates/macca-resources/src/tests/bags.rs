@@ -311,3 +311,27 @@ fn the_server_creates_and_deletes_vehicles() {
     b.server.as_ref().unwrap().engine().stop("sp-a");
     assert_eq!(*cars.gone.borrow(), [NEW_CAR + 1, 77, CAR, NEW_CAR + 2], "le premier n'est pas retiré deux fois");
 }
+
+/// Une native du serveur sur l'entité d'un joueur se fait dans son jeu, avec les mêmes valeurs ; sans personne pour la simuler, rien.
+#[test]
+fn the_server_calls_a_native_where_the_entity_is_simulated() {
+    const HERE: [u64; 2] = [0xc0de, 7];
+    let mut b = bench();
+    b.sync = Some(Rc::new(Cars::default()));
+    b.host.share_entities(&[(CAR, HERE)]);
+    b.launch();
+    b.rounds(2);
+    b.host.calls();
+    let code = format!("return FreezeEntityPosition({CAR}, true), SetEntityCoords({CAR}, 1.5, 2.0, 3.0), SetEntityHeading({HIS_CAR}, 0.5), SetEntityHeading(77, 0.5)");
+    let sent: (bool, bool, bool, bool) = b.server_side("sp-a", &code);
+    assert_eq!(sent, (true, true, true, false), "le joueur 2 n'est pas là, la demande part quand même");
+    b.rounds(2);
+    let calls = b.host.calls();
+    let of = |name: &str| calls.iter().find(|c| c.id == crate::natives::TableNatives::builtin().find(name).unwrap().id).unwrap_or_else(|| panic!("{name} : {calls:?}"));
+    assert_eq!(of("FreezeEntityPosition").arguments[..3], [HERE[0], HERE[1], 1]);
+    let place = u64::from(1.5f32.to_bits()) | u64::from(2.0f32.to_bits()) << 32;
+    assert_eq!(of("SetEntityCoords").arguments[..4], [HERE[0], HERE[1], place, 3.0f32.to_bits().into()]);
+    for wrong in [format!("SetEntityHeading({CAR}, 'nord')"), format!("SetEntityCoords({CAR}, 1.0)"), "FreezeEntityPosition()".to_owned()] {
+        assert!(!b.server_side::<bool>("sp-a", &format!("return (pcall(function() return {wrong} end))")), "{wrong}");
+    }
+}

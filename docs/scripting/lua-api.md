@@ -513,6 +513,32 @@ DeleteEntity(car)
 - A resource that stops takes its vehicles with it.
 - `DeleteEntity(vehicle)` removes any vehicle for everyone, also the one a player drives.
 
+#### Natives called by the server
+
+A server script can call these on an entity, with the same arguments as on the client: the game of the player who simulates
+it makes the call.
+
+```lua
+local ped = GetPlayerPed(source)
+FreezeEntityPosition(ped, true)
+SetEntityCoords(ped, 120.0, -40.0, 8.0)
+SetVehicleFixed(GetVehiclePedIsUsing(ped))
+```
+
+- On any entity: `SetEntityCoords`, `SetEntityCoordsNoOffset`, `SetEntityHeading`, `SetEntityRotation`, `SetEntityVelocity`,
+  `SetEntityHealth`, `SetEntityInvincible`, `SetEntityVisible`, `SetEntityCollision`, `SetEntityAlpha`, `FreezeEntityPosition`,
+  `ActivatePhysics`.
+- On a vehicle: `SetVehicleDoorsLocked`, `SetVehicleDoorOpen`, `SetVehicleDoorShut`, `SetVehicleEngineOn`, `SetVehicleEngineHealth`,
+  `SetVehicleBodyHealth`, `SetVehicleDirtLevel`, `SetVehicleFixed`, `SetVehicleUndriveable`, `SetVehicleForwardSpeed`,
+  `SetVehicleOnGroundProperly`.
+- On a ped: `SetPedIntoVehicle`, `TaskWarpPedIntoVehicle`, `TaskEnterVehicle`, `TaskLeaveAnyVehicle`, `ClearPedTasks`,
+  `ClearPedTasksImmediately`, `ClearPedSecondaryTask`, `SetCurrentPedWeapon`, `SetPedCanRagdoll`, `ClearPedBloodDamage`,
+  `ResurrectPed`, `ClearPlayerWantedLevel`.
+- They return true when the request was sent, and false when nobody simulates the entity: a vehicle of the server that nobody
+  has driven yet does not move. Read the result a moment later, it takes the time of a round trip.
+- The game of the player makes the call: a modified game can ignore it. Do not build a protection on it.
+- A wrong argument is an error in your script, on the server.
+
 ### json and msgpack
 
 | Function | What it does |

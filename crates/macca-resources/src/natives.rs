@@ -737,7 +737,7 @@ impl Native {
         block.argument_slots = slot as u32;
         block.return_slots = return_slots(self.return_kind);
         // Refusée par sa garde, la native n'est pas appelée : elle rend zéro, comme pour une entité qu'elle ne trouve pas.
-        if self.guards.iter().all(|g| self.passes(g, &block, a)) {
+        if self.guards.iter().all(|g| self.passes(g, &block, a.host)) {
             if self.reads_disabled {
                 a.host.read_disabled_controls(true);
             }
@@ -756,13 +756,75 @@ impl Native {
         Ok(result)
     }
 
-    fn passes(&self, guard: &Guard, block: &NativeBlock, a: &Call) -> bool {
+    /// Les arguments d'un appel demandé par le serveur, un par argument du jeu, sans Lua : le client n'a plus qu'à les ranger. Une entité reste
+    /// son numéro réseau.
+    pub(crate) fn plain(&self, given: Vec<Value>) -> Result<Vec<ScriptValue>, String> {
+        let mut given = given.into_iter().peekable();
+        let mut plain = Vec::new();
+        for (rank, arg) in self.arguments.iter().enumerate().filter(|(_, a)| !a.cache) {
+            let expected = |what: &str, v: &Value| format!("{}: argument {} ({}): expected {what}, got {}", self.name, rank + 1, arg.name, v.type_name());
+            if arg.kind == Kind::Vector && !matches!(given.peek(), Some(Value::Vector(_))) {
+                let mut c = [0.0; 3];
+                for x in &mut c {
+                    let v = given.next().unwrap_or(Value::Nil);
+                    *x = count(&v).ok_or_else(|| expected("a vector or three numbers", &v))?;
+                }
+                plain.push(ScriptValue::Vector3(c));
+                continue;
+            }
+            let v = given.next().unwrap_or(Value::Nil);
+            plain.push(match (arg.kind, &v) {
+                (_, Value::Nil) if rank > 0 => ScriptValue::Nil,
+                (Kind::Vector, Value::Vector(v)) => ScriptValue::Vector3([v.x().into(), v.y().into(), v.z().into()]),
+                (Kind::Entity | Kind::Integer | Kind::Natural, v) => ScriptValue::Integer(integer(v).ok_or_else(|| expected("an integer", v))?),
+                (Kind::Hash, Value::String(s)) => ScriptValue::Integer(crate::hash::joaat(&s.as_bytes()).into()),
+                (Kind::Hash, v) => ScriptValue::Integer(integer(v).ok_or_else(|| expected("a name or a hash", v))?),
+                (Kind::Float, v) => ScriptValue::Float(count(v).filter(|x| x.is_finite()).ok_or_else(|| expected("a number", v))?),
+                (Kind::Bool, Value::Boolean(b)) => ScriptValue::Boolean(*b),
+                (Kind::Bool, v) => ScriptValue::Boolean(integer(v).ok_or_else(|| expected("a boolean", v))? != 0),
+                (_, v) => return Err(expected("a simple value", v)),
+            });
+        }
+        Ok(plain)
+    }
+
+    /// L'appel, avec les arguments de [`Native::plain`] ; les mêmes gardes que pour un script d'ici.
+    pub(crate) fn call_plain(&self, values: &[ScriptValue], host: &dyn Host) -> Result<(), String> {
+        let mut block = NativeBlock::default();
+        let (mut slot, mut given) = (0, values.iter());
+        for arg in self.arguments.iter() {
+            let value = if arg.cache { &ScriptValue::Nil } else { given.next().unwrap_or(&ScriptValue::Nil) };
+            let at = &mut block.arguments[slot..];
+            match (arg.kind, value) {
+                (Kind::Entity, &ScriptValue::Integer(0) | ScriptValue::Nil) => {}
+                (Kind::Entity, &ScriptValue::Integer(id)) => {
+                    let reference = host.network_entity(id).ok_or_else(|| format!("{}: entity {id} is not here", self.name))?;
+                    at[..2].copy_from_slice(&reference);
+                }
+                (_, ScriptValue::Nil) => at[0] = arg.default.unwrap_or(0),
+                (Kind::Vector, &ScriptValue::Vector3(c)) => at[..2].copy_from_slice(&vector_slots(c)),
+                (Kind::Integer, &ScriptValue::Integer(n)) => at[0] = n as i32 as i64 as u64,
+                (Kind::Natural | Kind::Hash, &ScriptValue::Integer(n)) => at[0] = u64::from(n as u32),
+                (Kind::Float, &ScriptValue::Float(x)) if x.is_finite() && x.abs() <= f64::from(f32::MAX) => at[0] = float_32(x),
+                (Kind::Bool, &ScriptValue::Boolean(b)) => at[0] = u64::from(b),
+                _ => return Err(format!("{}: argument {} cannot be read", self.name, arg.name)),
+            }
+            slot += arg.slots();
+        }
+        (block.argument_slots, block.return_slots) = (slot as u32, return_slots(self.return_kind));
+        if self.guards.iter().all(|g| self.passes(g, &block, host)) {
+            host.call_native(self.id, &mut block).map_err(|e| format!("{}: {e}", self.name))?;
+        }
+        Ok(())
+    }
+
+    fn passes(&self, guard: &Guard, block: &NativeBlock, host: &dyn Host) -> bool {
         let mut slot = 0;
         for (rank, arg) in self.arguments.iter().enumerate() {
             let given = block.arguments[slot];
             let good = match guard {
                 Guard::Entities => {
-                    arg.kind != Kind::Entity || arg.passing != Passing::Value || a.host.entity_exists([given, block.arguments[slot + 1]])
+                    arg.kind != Kind::Entity || arg.passing != Passing::Value || host.entity_exists([given, block.arguments[slot + 1]])
                 }
                 Guard::UpTo(at, last) => rank != *at || (0..=*last).contains(&(given as i64)),
             };
@@ -1215,6 +1277,18 @@ mod tests {
         assert!(t.refusal[0].starts_with("essai.tsv line 4 rejected"), "{}", t.refusal[0]);
         assert_eq!(t.replaced.len(), 1);
         assert!(t.find("C").is_none());
+    }
+
+    /// Ce que le serveur demande à un jeu : une native ouverte, sur une entité, sans rien que des valeurs simples.
+    #[test]
+    fn server_natives_take_an_entity_and_simple_values() {
+        let t = TableNatives::builtin();
+        for name in crate::engine::SERVER_NATIVES {
+            let n = t.find(name).unwrap_or_else(|| panic!("{name} n'est pas ouverte"));
+            assert_eq!(n.arguments.first().map(|a| a.kind), Some(Kind::Entity), "{name}");
+            let simple = |k: Kind| matches!(k, Kind::Entity | Kind::Vector | Kind::Integer | Kind::Natural | Kind::Float | Kind::Bool | Kind::Hash);
+            assert!(n.arguments.iter().all(|a| simple(a.kind) && a.passing == Passing::Value) && !n.vm, "{name}");
+        }
     }
 
     /// Un ancien nom mène à une native ouverte ou à une fonction de la couche, et n'est jamais redonné à autre chose tant qu'il

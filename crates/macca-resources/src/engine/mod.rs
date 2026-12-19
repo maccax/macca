@@ -6,11 +6,14 @@ mod api;
 mod bags;
 mod entities;
 mod connecting;
+mod remote;
 mod requests;
 pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
 
+#[cfg(test)]
+pub(crate) use remote::NATIVES as SERVER_NATIVES;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{BTreeMap, HashMap};
 use std::fmt;
@@ -2285,6 +2288,7 @@ impl Engine {
             Message::Event { name, payload } if &*name == CONSOLE_EVENT => self.write_server(&payload),
             Message::Event { name, payload } if &*name == connecting::WAITING_EVENT => self.told_to_wait(&payload),
             Message::Event { name, payload } if &*name == entities::DELETE_EVENT => self.told_to_delete(&payload),
+            Message::Event { name, payload } if &*name == remote::EVENT => self.asked_native(&payload),
             Message::Event { name, payload } => self.received_event(&name, &payload, SERVER_SOURCE),
             Message::Convar { name, value } => {
                 self.convars.borrow_mut().insert(name, Convar { value, replicated: true });

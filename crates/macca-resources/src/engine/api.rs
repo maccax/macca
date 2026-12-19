@@ -55,7 +55,7 @@ fn text(a: &[Value], i: usize, what: &str) -> Result<String, String> {
     }
 }
 
-fn integer_of(v: Option<&Value>) -> Option<i64> {
+pub(super) fn integer_of(v: Option<&Value>) -> Option<i64> {
     match v? {
         Value::Integer(n) => Some(*n),
         Value::Number(n) if n.fract() == 0.0 && n.abs() < 9.0e15 => Some(*n as i64),
@@ -1720,6 +1720,9 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
                 Ok(vec![Value::Integer(m.create_vehicle(r, model, position, heading)?)])
             })?,
         )?;
+    }
+    for name in super::remote::NATIVES {
+        p.set(name, links.report(lua, move |_, m, _, a| Ok(vec![Value::Boolean(m.ask_native(name, a)?)]))?)?;
     }
     for name in ["DeleteEntity", "DeleteVehicle"] {
         p.set(name, links.report(lua, |_, m, _, a| Ok(vec![Value::Boolean(m.delete_entity(integer(&a, 0, "entity")?))]))?)?;
