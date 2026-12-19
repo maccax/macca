@@ -34,7 +34,7 @@ The fields of version 1, then:
 With a host of version 1, the bridge runs without console or pages.
 
 **A picture**: a 64-byte header, then premultiplied BGRA pixels. Header: 0 `MNUI`, 4 version, 8 width, 12 height, 16 picture
-number (u64, odd while it is written), 24 row pitch, 28 empty, 32 and 36 the rows that changed (first, end). Once `image` has
+number (u64, odd while it is written), 24 row pitch, 28 empty, 32 and 36 the rows that changed (first, end), 40 "to stretch" (version 5). Once `image` has
 returned, the host no longer reads the old memory.
 
 **An input** (`#[repr(C)]`): `kind` (1 key down, 2 key up, 3 character, 4 mouse moved, 5 button down, 6 button up, 7 wheel), `code`,
@@ -48,12 +48,18 @@ The fields of version 2, then:
 |---|---|
 | `population(peds, traffic, parked)` | the server's densities, from 0 to 1.5: people and scenarios, traffic, parked vehicles. They multiply what the game's density readers return, after the "ThisFrame" natives and the scripts, until the process ends. Before the first call: the starting density (`MACCA_POPULATION`, 1 in multiplayer). |
 
-**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (4). The host reads it
+**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (5). The host reads it
 before `macca_bridge_start` and gives at most that one; without this function (an older bridge), it gives version 2.
 
 ## Version 4
 
 No new field. `take_input` also accepts the cursor shape 4, "none": the pointer is hidden over a page that asks for it
 (`cursor: none`), for example while the player uses a controller. An older host keeps showing the arrow.
+
+## Version 5
+
+No new field. A picture may be smaller than the one of the game and still cover all of it: the word at 40 of its header is
+then 1, and the host enlarges it (bilinear). The bridge uses it for web pages, painted at the size of the window when the
+picture of the game is larger; their size in points does not change. With an older host, the bridge paints at full size.
 
 How a launcher is added to Macca, and what it receives: [launcher](launcher.md).

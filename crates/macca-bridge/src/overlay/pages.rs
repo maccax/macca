@@ -7,7 +7,7 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::{ChildStdout, Command, Stdio};
-use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
@@ -111,6 +111,7 @@ fn open_line(page: &ResourcePage, width: u32, height: u32, memory: bool, loadscr
         ("files", ScriptValue::List(page.files.iter().map(|f| text(f)).collect())),
         ("width", int(i64::from(width))),
         ("height", int(i64::from(height))),
+        ("painted", int(i64::from(painted()))),
         ("memory", ScriptValue::Boolean(memory)),
         ("loadscreen", ScriptValue::Boolean(loadscreen)),
     ])
@@ -130,7 +131,33 @@ fn size() -> (u32, u32) {
     }
 }
 
-// --------------------------------------------------------------------------------
+/// Les lignes à peindre d'une image de `picture` montrée dans une fenêtre de `window` : pas plus que la fenêtre n'en montre ; 0, toutes.
+fn painted_for(picture: (u32, u32), window: (u32, u32)) -> u32 {
+    if window.0 == 0 || window.1 == 0 || picture.0 == 0 {
+        return 0;
+    }
+    // L'image est posée entière dans la fenêtre : c'est le plus petit des deux rapports qui compte.
+    let lines = (u64::from(picture.1) * u64::from(window.0) / u64::from(picture.0)).min(u64::from(window.1)) as u32;
+    if lines < picture.1 { lines.max(720) } else { 0 }
+}
+
+/// Les lignes que le programme des pages doit peindre. Un moteur d'avant la version 5 ne sait pas agrandir : toutes.
+fn painted() -> u32 {
+    if host_api::version() < 5 {
+        return 0;
+    }
+    static LAST: AtomicU32 = AtomicU32::new(0);
+    let mut r = windows_sys::Win32::Foundation::RECT { left: 0, top: 0, right: 0, bottom: 0 };
+    // SAFETY: la fenêtre du jeu, une simple lecture ; elle peut avoir disparu.
+    let seen = unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetClientRect(host_api::game_window() as *mut _, &mut r) } != 0;
+    if seen && r.right > 0 && r.bottom > 0 {
+        LAST.store(painted_for(size(), (r.right as u32, r.bottom as u32)), Ordering::Relaxed);
+    }
+    // Réduite dans la barre des tâches, elle n'a plus de taille : on garde la dernière.
+    LAST.load(Ordering::Relaxed)
+}
+
+// ----------------------------------------------------------------------------------------------------------------
 // Ce que la couche demande (le fil du jeu, au tick du client).
 // --------------------------------------------------------------------------------
 
@@ -510,16 +537,25 @@ fn read(from: ChildStdout) {
     say("macca-nui s'est arrêté : plus de page dans l'image");
 }
 
-/// Dit au programme la taille de l'image quand elle change.
+/// Dit au programme la taille de l'image, et combien de lignes en peindre, quand elles changent.
 fn watch_size() {
-    let mut told = size();
+    let mut told = (size(), painted());
+    let mut before = told;
     while RUNNING.load(Ordering::Acquire) {
         std::thread::sleep(Duration::from_millis(250));
-        let s = size();
-        if s != told {
-            told = s;
-            send(line(vec![("command", text("size")), ("width", int(i64::from(s.0))), ("height", int(i64::from(s.1)))]));
+        let now = (size(), painted());
+        // Deux fois la même : une fenêtre qu'on étire à la souris ne refait pas la page à chaque pas.
+        if now != told && now == before {
+            told = now;
+            let ((width, height), lines) = now;
+            send(line(vec![
+                ("command", text("size")),
+                ("width", int(i64::from(width))),
+                ("height", int(i64::from(height))),
+                ("painted", int(i64::from(lines))),
+            ]));
         }
+        before = now;
     }
 }
 
@@ -533,6 +569,17 @@ pub fn stop() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_is_painted_at_the_size_of_the_window() {
+        let picture = (3840, 2160);
+        assert_eq!(painted_for(picture, (2560, 1440)), 1440);
+        assert_eq!(painted_for(picture, (1920, 1440)), 1080, "la largeur commande");
+        assert_eq!(painted_for(picture, (3840, 2160)), 0, "toutes");
+        assert_eq!(painted_for(picture, (5120, 2880)), 0, "jamais plus que l'image");
+        assert_eq!(painted_for(picture, (320, 180)), 720, "lisible même dans une petite fenêtre");
+        assert_eq!(painted_for(picture, (0, 0)), 0);
+    }
 
     #[test]
     fn base64_is_the_standard_one() {
