@@ -113,6 +113,18 @@ fn focus_goes_to_game() {
 }
 
 #[test]
+fn a_resource_keeps_the_pause_menu_closed() {
+    let mut b = Bench::new();
+    let code = "DisableFrontendThisFrame() SetPauseMenuDisabled(true) SetPauseMenuDisabled(false)";
+    b.resource("sp-course", "client_script 'cl.lua'\n", &[("cl.lua", code)]);
+    b.launch_client_alone();
+    assert!(b.lines().is_empty());
+    let menu = crate::PAUSE_MENU_SLOT;
+    let asked = [(true, true), (true, false), (false, false)].map(|(off, frame)| ("sp-course".to_owned(), menu, off, frame));
+    assert_eq!(b.host.hud(), asked);
+}
+
+#[test]
 fn hud_components_go_to_game() {
     let mut b = Bench::new();
     let code = r#"

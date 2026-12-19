@@ -36,7 +36,7 @@ pub mod value;
 use std::sync::{Arc, OnceLock};
 
 pub use layer::Layer;
-pub use host::{GameEvent, GameField, NativeBlock, ModelState, Host, LocalPlayer, ResourcePage};
+pub use host::{GameEvent, GameField, NativeBlock, ModelState, Host, LocalPlayer, PAUSE_MENU_SLOT, ResourcePage};
 pub use engine::Side;
 pub use settings::Settings;
 pub use resmon::ResmonLine;

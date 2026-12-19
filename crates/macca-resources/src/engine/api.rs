@@ -1051,6 +1051,17 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(Vec::new())
         })?,
     )?;
+    // Le menu pause refusé, pour le tick (`DisableFrontendThisFrame`) ou jusqu'à la levée (`SetPauseMenuDisabled`).
+    m.set(
+        "pause_menu_off",
+        links.report(lua, |_, m, r, a| {
+            let flag = |i: usize| matches!(a.get(i), Some(Value::Boolean(true)));
+            if let Some(host) = m.host.as_deref() {
+                host.hud_hide(&r.name, crate::PAUSE_MENU_SLOT, flag(0), flag(1));
+            }
+            Ok(Vec::new())
+        })?,
+    )?;
     m.set("pause_menu", links.report(lua, |_, m, _, _| Ok(vec![Value::Boolean(m.host.as_deref().is_some_and(|h| h.pause_menu()))]))?)?;
     // Un programme du jeu coupé ou rendu (`SetGameScriptEnabled`) : son empreinte ou son nom.
     m.set(

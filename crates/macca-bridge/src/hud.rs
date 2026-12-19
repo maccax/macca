@@ -1,3 +1,4 @@
+//! Le menu pause refusé (`DisableFrontendThisFrame`, `SetPauseMenuDisabled`) suit le même chemin, sous un numéro à part.
 //! L'affichage du jeu demandé par les ressources : les emplacements cachés pour le tick (`HideHudComponentThisFrame`) et
 //! jusqu'à la levée (`SetHudComponentHidden`, `DisplayRadar`), par ressource. Après chaque tick du client, leur union va au jeu. L'accroche est posée
 //! au lancement, avec les autres ([`crate::puppets::install`]).
@@ -17,6 +18,10 @@ struct Wanted {
     applied: u128,
 }
 
+/// Le numéro du menu pause, juste après ceux de l'affichage.
+const PAUSE_MENU: u32 = macca_resources::PAUSE_MENU_SLOT;
+const _: () = assert!(PAUSE_MENU == hud::SLOTS);
+
 static WANTED: Mutex<Option<Wanted>> = Mutex::new(None);
 
 fn with<R>(f: impl FnOnce(&mut Wanted) -> R) -> R {
@@ -24,7 +29,7 @@ fn with<R>(f: impl FnOnce(&mut Wanted) -> R) -> R {
 }
 
 pub fn request(resource: &str, slot: u32, hidden: bool, frame: bool) {
-    if slot >= hud::SLOTS {
+    if slot > PAUSE_MENU {
         return;
     }
     let bit = 1u128 << slot;
@@ -54,6 +59,9 @@ pub fn turn() {
         }
         for slot in (0..hud::SLOTS).filter(|&s| changed & (1u128 << s) != 0) {
             hud::hide(slot, now & (1u128 << slot) != 0);
+        }
+        if changed & (1u128 << PAUSE_MENU) != 0 {
+            hud::block_pause_menu(now & (1u128 << PAUSE_MENU) != 0);
         }
         w.applied = now;
     });

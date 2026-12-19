@@ -346,6 +346,7 @@ macro_rules! contract {
             fn take_post(e: Ref, point: Ref);
         }
         mod hud {
+            fn block_pause_menu(blocked: bool) -> bool;
             fn counts() -> (u64, u64);
             fn hide(id: u32, on: bool);
             fn install() -> bool;

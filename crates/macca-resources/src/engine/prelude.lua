@@ -1002,6 +1002,10 @@ if not IS_SERVER then
     function IsNuiFocusKeepingInput() return keep end
     -- Le menu pause du jeu, ouvert par le joueur.
     function IsPauseMenuActive() return report(M.pause_menu()) end
+    -- Le joueur ne peut plus l'ouvrir : pour ce tick, à redire à chaque tick ; ou jusqu'à la levée ou l'arrêt de la
+    -- ressource. Déjà ouvert, il se ferme comme d'habitude.
+    function DisableFrontendThisFrame() return report(M.pause_menu_off(true, true)) end
+    function SetPauseMenuDisabled(disabled) return report(M.pause_menu_off(truthy(disabled), false)) end
 
     -- Un programme du jeu (un de ses scripts) coupé jusqu'à ce qu'on le rende ou que la ressource s'arrête : un défi qui se lance
     -- par-dessus une course. À couper avant qu'il commence : coupé en plein travail, il laisse à l'écran ce qu'il y a mis.
