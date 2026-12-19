@@ -537,16 +537,24 @@ fn read(from: ChildStdout) {
     say("macca-nui s'est arrêté : plus de page dans l'image");
 }
 
-/// Dit au programme la taille de l'image, et combien de lignes en peindre, quand elles changent.
+/// La taille de l'image et le nombre de lignes à en peindre.
+type Sizes = ((u32, u32), u32);
+
+/// Faut-il dire cette taille ? Deux lectures de suite la même : une fenêtre qu'on étire à la souris ne refait pas la page à chaque pas.
+fn to_tell(told: Option<Sizes>, before: Sizes, now: Sizes) -> bool {
+    told != Some(now) && now == before
+}
+
+/// Dit au programme la taille de l'image, et combien de lignes en peindre : une fois au début, puis quand elles changent. La première page a pu
+/// se demander avant la première image, avec la taille par défaut, et le programme ne démarrer qu'après.
 fn watch_size() {
-    let mut told = (size(), painted());
-    let mut before = told;
+    let mut told = None;
+    let mut before = (size(), painted());
     while RUNNING.load(Ordering::Acquire) {
         std::thread::sleep(Duration::from_millis(250));
         let now = (size(), painted());
-        // Deux fois la même : une fenêtre qu'on étire à la souris ne refait pas la page à chaque pas.
-        if now != told && now == before {
-            told = now;
+        if to_tell(told, before, now) {
+            told = Some(now);
             let ((width, height), lines) = now;
             send(line(vec![
                 ("command", text("size")),
@@ -587,6 +595,15 @@ mod tests {
             assert_eq!(base64(plain.as_bytes()), expected);
         }
         assert_eq!(base64(&[0xff, 0xfe, 0x00]), "//4A");
+    }
+
+    #[test]
+    fn the_size_is_told_once_even_if_the_picture_came_before_the_program() {
+        let (small, full) = (((1920, 1080), 0), ((3840, 2160), 0));
+        assert!(to_tell(None, full, full), "déjà la bonne au démarrage du programme : elle se dit quand même");
+        assert!(!to_tell(Some(full), full, full), "une seule fois");
+        assert!(!to_tell(Some(small), small, full), "elle change encore");
+        assert!(to_tell(Some(small), full, full));
     }
 
     #[test]
