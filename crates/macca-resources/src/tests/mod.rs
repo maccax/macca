@@ -3,6 +3,7 @@
 
 mod rights;
 mod bans;
+mod bags;
 mod events;
 mod examples;
 mod exports;

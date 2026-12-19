@@ -353,8 +353,38 @@ The client only sees replicated convars (`setr`, `SetConvarReplicated`). There a
 
 Each read returns a **copy** (`GlobalState.t.x = 1` changes nothing: set the whole table again). A joining player
 receives the current state. The client reads and does not write (an error says so). A value is limited like a
-network event (128 KiB). `AddStateBagChangeHandler`, `Entity(e).state`, `Player(p).state` and `LocalPlayer` do not
-exist.
+network event (128 KiB).
+
+### States of players and entities
+
+| Syntax | Side | What it does |
+|---|---|---|
+| `Player(serverId).state.key`, `Entity(entity).state.key` | both | reads a value attached to a player or an entity |
+| `LocalPlayer.state.key` | client | the same, for yourself |
+| `state.key = value` | both | writes it: for every player on the server, for your own game only on the client; `nil` removes it |
+| `state:set(key, value, true)` | both | writes it for everyone |
+| `AddStateBagChangeHandler(key, stateName, f)` | both | `f(stateName, key, value, source, replicated)` at each change |
+
+```lua
+-- server
+RegisterNetEvent('garage:fill', function(networkId)
+    Entity(NetworkGetEntityFromNetworkId(networkId)).state.fuel = 100
+end)
+
+-- client
+AddStateBagChangeHandler('fuel', 'entity:', function(stateName, key, value)
+    local car = GetEntityFromStateBagName(stateName)
+    if car ~= 0 then print('fuel', value) end
+end)
+```
+
+- The state of a player goes to **every player**, wherever they are, and a joining player receives them all. The state of
+  an entity goes to the players who see it or simulate it: the others read `nil`, and receive it when they come near.
+  Keep values small and do not write at every tick. The same value written twice is sent once.
+- A client writes for everyone only on itself and on the entities it simulates, and within the event limits. The server
+  checks, and says in its log what it refuses. `set scripting_clientStateWrites 0` refuses them all. Never trust such a
+  value for money or items: write those from the server.
+- The state of a player leaves with them, the state of an entity a few seconds after it.
 
 ### Network IDs
 

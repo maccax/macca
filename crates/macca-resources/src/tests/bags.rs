@@ -1,0 +1,275 @@
+//! Les états attachés à un joueur et à une entité, et les numéros réseau des entités.
+
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::sync::Arc;
+
+use super::Bench;
+use crate::sync::{EntityKind, EntityState, EntitySync};
+
+const CAR: i64 = (1 << 24) + 7;
+const HIS_CAR: i64 = (1 << 24) + 8;
+const PED: i64 = 1 << 24;
+
+/// Deux voitures : la première simulée par le joueur 1, l'autre par le joueur 2.
+#[derive(Default)]
+struct Cars {
+    gone: RefCell<Vec<i64>>,
+    /// Elle dit qui connaît chaque voiture.
+    scoped: Cell<bool>,
+    witnesses: RefCell<Vec<(u32, i64, bool)>>,
+    watched: RefCell<Vec<(i64, bool)>>,
+}
+
+impl EntitySync for Cars {
+    fn arrival(&self, _: u32, _: u32) -> Option<Arc<[u8]>> {
+        None
+    }
+
+    fn departure(&self, _: u32) {}
+
+    fn messages(&self) -> Vec<(u32, Arc<[u8]>)> {
+        Vec::new()
+    }
+
+    fn ped(&self, _: u32) -> Option<i64> {
+        None
+    }
+
+    fn entity(&self, id: i64) -> Option<EntityState> {
+        let owner = match id {
+            CAR => 1,
+            HIS_CAR => 2,
+            _ => return None,
+        };
+        let (kind, model) = (EntityKind::Vehicle, if id == CAR { crate::hash::code64(b"akane") } else { 0x1234_5678_9abc_def0 });
+        (!self.gone.borrow().contains(&id)).then_some(EntityState { owner, kind, model, ..EntityState::default() })
+    }
+
+    fn entities(&self) -> Vec<(i64, EntityKind)> {
+        let cars = [CAR, HIS_CAR].into_iter().filter(|id| !self.gone.borrow().contains(id)).map(|id| (id, EntityKind::Vehicle));
+        std::iter::once((PED, EntityKind::Ped)).chain(cars).collect()
+    }
+
+    fn seats(&self) -> Vec<(i64, i64, i8)> {
+        vec![(PED, CAR, -1)]
+    }
+
+    fn tells_witnesses(&self) -> bool {
+        self.scoped.get()
+    }
+
+    fn watch(&self, id: i64, on: bool) {
+        self.watched.borrow_mut().push((id, on));
+    }
+
+    fn witnesses(&self) -> Vec<(u32, i64, bool)> {
+        std::mem::take(&mut *self.witnesses.borrow_mut())
+    }
+}
+
+/// `Dits` : les changements vus par un gardien, dans l'ordre.
+const COMMON: &str = r#"
+    Dits = {}
+    AddStateBagChangeHandler(nil, nil, function(bag, key, value, from, replicated)
+        Dits[#Dits + 1] = ('%s %s %s %s %s'):format(bag, key, tostring(value), tostring(from), tostring(replicated))
+    end)
+    function Changements() local t = table.concat(Dits, ' | ') Dits = {} return t end
+"#;
+
+fn bench() -> Bench {
+    let mut b = Bench::new();
+    b.simple("sp-a", COMMON, COMMON);
+    b
+}
+
+#[test]
+fn the_state_of_a_player_reaches_everyone() {
+    let mut b = bench();
+    b.launch();
+    b.player_second();
+    b.server_side::<()>("sp-a", "Player(1).state.job = 'police' Player(1).state:set('rank', { level = 3 }, true) Player(1).state:set('secret', 1, false)");
+    b.rounds(2);
+    let (job, level, secret): (String, i64, Option<i64>) =
+        b.client_side("sp-a", "return LocalPlayer.state.job, Player(1).state.rank.level, Player(1).state.secret");
+    assert_eq!((job.as_str(), level, secret), ("police", 3, None));
+    let second = b.second.as_ref().unwrap().engine().clone();
+    assert_eq!(second.read_bag("player:1", "job"), Some("police".into()));
+    assert_eq!(b.server_side::<i64>("sp-a", "return Player('1').state.secret"), 1);
+    assert_eq!(b.server_side::<String>("sp-a", "return table.concat(GetStateBagKeys('player:1'), ' ')"), "job rank secret");
+    // Les autres états n'y sont pas, ni celui du joueur 10 dans celui du joueur 1.
+    assert!(!b.client_side::<bool>("sp-a", "return StateBagHasKey('player:10', 'job') or GlobalState.job ~= nil"));
+}
+
+#[test]
+fn a_player_writes_for_everyone_only_its_own_state() {
+    let mut b = bench();
+    b.launch();
+    b.player_second();
+    // Sans le troisième argument, mon jeu seulement.
+    b.client_side::<()>("sp-a", "LocalPlayer.state.hat = 'red' LocalPlayer.state:set('mood', 'happy', true) Player(2).state:set('mood', 'sad', true)");
+    b.rounds(2);
+    let (hat, mood, other): (Option<String>, Option<String>, Option<String>) =
+        b.server_side("sp-a", "return Player(1).state.hat, Player(1).state.mood, Player(2).state.mood");
+    assert_eq!((hat, mood.as_deref(), other), (None, Some("happy"), None));
+    assert_eq!(b.client_side::<String>("sp-a", "return LocalPlayer.state.hat"), "red");
+    assert!(b.text().contains("state written by player 1 rejected: 'player:2' belongs to someone else"));
+    // Le serveur peut tout garder pour lui.
+    b.server_side::<()>("sp-a", "SetConvar('scripting_clientStateWrites', '0')");
+    b.client_side::<()>("sp-a", "LocalPlayer.state:set('mood', 'angry', true)");
+    b.rounds(2);
+    assert_eq!(b.server_side::<String>("sp-a", "return Player(1).state.mood"), "happy");
+}
+
+#[test]
+fn quick_writes_never_come_back_to_an_older_value() {
+    let mut b = bench();
+    b.launch();
+    b.client_side::<()>("sp-a", "for i = 1, 5 do LocalPlayer.state:set('count', i, true) end Changements()");
+    b.rounds(3);
+    assert_eq!(b.client_side::<(i64, String)>("sp-a", "return LocalPlayer.state.count, Changements()"), (5, String::new()));
+    assert_eq!(b.server_side::<i64>("sp-a", "return Player(1).state.count"), 5);
+    // Une écriture du serveur l'emporte ensuite.
+    b.server_side::<()>("sp-a", "Player(1).state.count = 9");
+    b.rounds(2);
+    assert_eq!(b.client_side::<(i64, String)>("sp-a", "return LocalPlayer.state.count, Changements()"), (9, "player:1 count 9 0 true".to_owned()));
+}
+
+#[test]
+fn watchers_hear_changes_they_asked_for() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        "",
+        r#"
+        local function say(tag) return function(bag, key, value, from) print(tag, bag, key, value, from, Player(1).state[key]) end end
+        AddStateBagChangeHandler('job', nil, say('job'))
+        AddStateBagChangeHandler('', 'player:', say('players'))
+        local once once = AddStateBagChangeHandler(nil, 'player:1', function() print('once') RemoveStateBagChangeHandler(once) end)
+        AddStateBagChangeHandler(nil, 'global', say('global'))
+        "#,
+    );
+    b.launch();
+    b.lines();
+    b.server_side::<()>("sp-a", "Player(1).state.job = 'cook'");
+    // L'ancienne valeur se lit encore pendant l'appel.
+    assert_eq!(b.lines(), ["[sp-a/server] job\tplayer:1\tjob\tcook\t0\tnil", "[sp-a/server] players\tplayer:1\tjob\tcook\t0\tnil", "[sp-a/server] once"]);
+    // La même valeur n'est pas un changement.
+    b.server_side::<()>("sp-a", "Player(1).state.job = 'cook' GlobalState.weather = 'rain'");
+    assert_eq!(b.lines(), ["[sp-a/server] global\tglobal\tweather\train\t0\tnil"]);
+    b.server_side::<()>("sp-a", "Player(1).state.job = nil");
+    assert_eq!(b.lines(), ["[sp-a/server] job\tplayer:1\tjob\tnil\t0\tcook", "[sp-a/server] players\tplayer:1\tjob\tnil\t0\tcook"]);
+}
+
+#[test]
+fn an_entity_has_the_same_number_everywhere() {
+    let mut b = bench();
+    let cars = Rc::new(Cars::default());
+    b.sync = Some(cars.clone());
+    b.host.share_entities(&[(CAR, [0xca, 1]), (HIS_CAR, [0xcb, 1])]);
+    b.launch();
+    let (car, back, none): (i64, i64, i64) = b.client_side(
+        "sp-a",
+        &format!("Car = NetworkGetEntityFromNetworkId({CAR}) return Car, VehToNet(Car), NetworkGetEntityFromNetworkId(12)"),
+    );
+    assert!(car != 0 && back == CAR && none == 0, "{car} {back} {none}");
+    // La mienne pour tous, celle d'un autre non.
+    b.client_side::<()>("sp-a", &format!("Entity(Car).state:set('fuel', 40, true) Entity(NetToVeh({HIS_CAR})).state:set('fuel', 1, true)"));
+    b.rounds(2);
+    let (mine, his): (Option<i64>, Option<i64>) = b.server_side("sp-a", &format!("return Entity({CAR}).state.fuel, Entity({HIS_CAR}).state.fuel"));
+    assert_eq!((mine, his), (Some(40), None));
+    b.server_side::<()>("sp-a", &format!("Entity(NetworkGetEntityFromNetworkId({CAR})).state.plate = 'MACCA'"));
+    b.rounds(2);
+    assert_eq!(b.client_side::<String>("sp-a", "return Entity(Car).state.plate"), "MACCA");
+    assert_eq!(b.client_side::<i64>("sp-a", &format!("return GetEntityFromStateBagName('entity:{CAR}')")), car);
+    // Une entité à moi seul garde son état ici.
+    b.host.share_entities(&[]);
+    b.client_side::<()>("sp-a", "Entity(Car).state:set('note', 'x', true)");
+    b.rounds(1);
+    assert_eq!(b.server_side::<Option<String>>("sp-a", &format!("return Entity({CAR}).state.note")), None);
+}
+
+#[test]
+fn a_state_leaves_with_its_player_or_its_entity() {
+    let mut b = bench();
+    let cars = Rc::new(Cars::default());
+    b.sync = Some(cars.clone());
+    b.launch();
+    b.player_second();
+    b.server_side::<()>("sp-a", &format!("Entity({CAR}).state.fuel = 10 Player(2).state.job = 'cook' Player(1).state.job = 'police'"));
+    b.rounds(2);
+    let client = b.client.as_ref().unwrap().engine().clone();
+    assert!(client.read_bag("player:2", "job").is_some());
+    b.server_side::<()>("sp-a", "DropPlayer(2, 'essai')");
+    b.rounds(2);
+    assert_eq!((client.read_bag("player:2", "job"), client.read_bag("player:1", "job")), (None, Some("police".into())));
+    cars.gone.borrow_mut().push(CAR);
+    for _ in 0..3 {
+        b.advance(5_001);
+        b.rounds(2);
+    }
+    assert_eq!(client.read_bag(&format!("entity:{CAR}"), "fuel"), None);
+    assert_eq!(b.server_side::<i64>("sp-a", &format!("return #GetStateBagKeys('entity:{CAR}')")), 0);
+}
+
+#[test]
+fn a_late_player_receives_only_what_is_for_everyone() {
+    let mut b = bench();
+    b.launch();
+    b.server_side::<()>("sp-a", "Player(1).state.job = 'police' Player(1).state:set('secret', 1, false)");
+    b.player_second();
+    b.rounds(2);
+    let second = b.second.as_ref().unwrap().engine().clone();
+    assert_eq!((second.read_bag("player:1", "job"), second.read_bag("player:1", "secret")), (Some("police".into()), None));
+}
+
+#[test]
+fn the_server_reads_its_entities_like_the_client() {
+    let mut b = bench();
+    let cars = Rc::new(Cars::default());
+    b.sync = Some(cars.clone());
+    b.launch();
+    let read = |code: &str| b.server_side::<String>("sp-a", code);
+    assert_eq!(read("return table.concat(GetAllVehicles(), ' ') .. ' / ' .. table.concat(GetAllPeds(), ' ') .. ' / ' .. #GetGamePool('CVehicle')"), format!("{CAR} {HIS_CAR} / {PED} / 2"));
+    let code = format!("local c, h = {CAR}, {HIS_CAR} return ('%s %s %d %d'):format(tostring(GetEntityModel(c) == GetHashKey('akane')), GetEntityModel(h), GetEntityType(c), GetEntityType(5))");
+    assert_eq!(read(&code), "true 0x123456789abcdef0 2 0");
+    let code = format!("return ('%.0f %.0f %.0f %.0f'):format(GetVehiclePedIsUsing({PED}), GetPedInVehicleSeat({CAR}, -1), GetPedInVehicleSeat({CAR}, 0), GetVehiclePedIsUsing({CAR}))");
+    assert_eq!(read(&code), format!("{CAR} {PED} 0 0"));
+    cars.gone.borrow_mut().push(HIS_CAR);
+    assert_eq!(read("return #GetAllVehicles() .. ' ' .. GetEntityModel(1)"), "1 0");
+}
+
+/// Le serveur dit l'état d'une voiture à ceux qui la connaissent, quand ils la découvrent, et le leur retire quand ils la quittent.
+#[test]
+fn the_state_of_an_entity_goes_only_to_those_who_know_it() {
+    let mut b = bench();
+    let cars = Rc::new(Cars::default());
+    cars.scoped.set(true);
+    b.sync = Some(cars.clone());
+    b.launch();
+    b.player_second();
+    let (first, second) = (b.client.as_ref().unwrap().engine().clone(), b.second.as_ref().unwrap().engine().clone());
+    let bag = format!("entity:{CAR}");
+    let fuel = |e: &crate::engine::Engine| e.read_bag(&bag, "fuel");
+    b.server_side::<()>("sp-a", &format!("Entity({CAR}).state.fuel = 40 Entity({CAR}).state:set('secret', 1, false)"));
+    b.rounds(2);
+    assert_eq!((fuel(&first), fuel(&second), cars.watched.borrow().clone()), (None, None, vec![(CAR, true)]), "personne ne la connaît encore");
+    // Deux fois la même nouvelle : un seul envoi.
+    cars.witnesses.borrow_mut().extend([(1, CAR, true), (1, CAR, true), (2, CAR, false)]);
+    b.rounds(2);
+    assert_eq!((fuel(&first), fuel(&second)), (Some(40i64.into()), None));
+    assert_eq!(first.read_bag(&bag, "secret"), None);
+    b.server_side::<()>("sp-a", &format!("Entity({CAR}).state.fuel = 39"));
+    b.rounds(2);
+    assert_eq!((fuel(&first), fuel(&second)), (Some(39i64.into()), None));
+    cars.witnesses.borrow_mut().extend([(1, CAR, false), (2, CAR, true)]);
+    b.rounds(2);
+    assert_eq!((fuel(&first), fuel(&second)), (None, Some(39i64.into())));
+    // Disparue : retirée chez ceux qui l'avaient, et plus suivie.
+    cars.gone.borrow_mut().push(CAR);
+    for _ in 0..3 {
+        b.advance(5_001);
+        b.rounds(2);
+    }
+    assert_eq!((fuel(&second), cars.watched.borrow().last().copied()), (None, Some((CAR, false))));
+}

@@ -5,7 +5,6 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 | Missing | Note |
 |---|---|
 | Most natives of the game | only the checked ones can be called: [reference](../reference/README.md) |
-| State bags on entities and players | `GlobalState` exists |
 | The data of most events of the game | the events arrive; `data` only holds the fields that are understood: [game-events/](../reference/game-events/) |
 | `entityCreated`, `entityRemoved` | |
 | `playerConnecting` and waiting lists | `playerJoining` and `playerDropped` exist |

@@ -347,6 +347,105 @@ GlobalState = setmetatable({}, {
 })
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Les états attachés : Player(id).state, Entity(e).state, LocalPlayer.state. Lire rend une copie, comme GlobalState.
+
+do
+    local server = IsDuplicityVersion()
+
+    -- L'état dont `name` donne le nom à chaque accès : une entité reçoit son numéro réseau un peu après sa naissance.
+    local function bag(name)
+        return setmetatable({}, {
+            __index = function(_, key)
+                if key == 'set' then
+                    return function(_, k, value, replicated) return report(M.bag_write(name(), k, value, replicated == true)) end
+                end
+                return report(M.bag_read(name(), key))
+            end,
+            -- Côté serveur, pour tous ; côté client, pour mon jeu seulement (state:set(cle, valeur, true) pour tous).
+            __newindex = function(_, key, value) return report(M.bag_write(name(), key, value, server)) end,
+        })
+    end
+
+    function Player(id)
+        local name = 'player:' .. tostring(tonumber(id) or id)
+        return { __data = tonumber(id), state = bag(function() return name end) }
+    end
+
+    function Entity(entity)
+        local shared
+        return { __data = entity, state = bag(function()
+            if not shared then
+                local id = NetworkGetNetworkIdFromEntity(entity)
+                if id == 0 then return 'localEntity:' .. tostring(entity) end
+                shared = 'entity:' .. ('%d'):format(id)
+            end
+            return shared
+        end) }
+    end
+
+    if not server then
+        LocalPlayer = { state = bag(function() return 'player:' .. GetPlayerServerId(PlayerId()) end) }
+    end
+
+    function GetStateBagValue(name, key) return report(M.bag_read(name, key)) end
+    function SetStateBagValue(name, key, value, replicated) return report(M.bag_write(name, key, value, replicated == true)) end
+    function GetStateBagKeys(name) return report(M.bag_keys(name)) end
+    function StateBagHasKey(name, key) return report(M.bag_read(name, key)) ~= nil end
+
+    function GetPlayerFromStateBagName(name)
+        local id = tonumber(expect_text(name, 'GetPlayerFromStateBagName'):match('^player:(%d+)$'))
+        if server then return id and GetPlayerName(id) and id or 0 end
+        -- Côté client, 0 est le joueur de ce PC : personne se dit -1, comme GetPlayerFromServerId.
+        return id and GetPlayerFromServerId(id) or -1
+    end
+
+    function GetEntityFromStateBagName(name)
+        local kind, id = expect_text(name, 'GetEntityFromStateBagName'):match('^(%a+):(%d+)$')
+        if kind == 'entity' then return NetworkGetEntityFromNetworkId(tonumber(id)) end
+        return kind == 'localEntity' and not server and tonumber(id) or 0
+    end
+
+    -- Les gardiens d'un changement. Une seule écoute par ressource, posée au premier.
+    local watchers, last, listening = {}, 0, false
+
+    local function changed(name, key, value, from, replicated)
+        for cookie = 1, last do
+            local w = watchers[cookie]
+            -- Un nom qui finit par « : » vaut pour tous les états de ce genre ('player:').
+            if w and (not w.key or w.key == key) and (not w.bag or w.bag == name or (w.bag:sub(-1) == ':' and name:sub(1, #w.bag) == w.bag)) then
+                Macca.CreateThreadNow(function() w.run(name, key, value, from, replicated) end)
+            end
+        end
+    end
+
+    function AddStateBagChangeHandler(key, name, f)
+        f = callable(f, 'AddStateBagChangeHandler')
+        last = last + 1
+        watchers[last] = { key = key ~= '' and key or nil, bag = name ~= '' and name or nil, run = f }
+        if not listening then
+            listening = true
+            AddEventHandler('macca:stateChange', changed)
+        end
+        return last
+    end
+
+    function RemoveStateBagChangeHandler(cookie)
+        watchers[cookie] = nil
+    end
+
+    -- Côté client, les listes passent par GetGamePool.
+    if not server then
+        function GetAllPeds() return GetGamePool('CPed') end
+        function GetAllVehicles() return GetGamePool('CVehicle') end
+    end
+
+    -- Les noms courts des numéros réseau.
+    function VehToNet(entity) return NetworkGetNetworkIdFromEntity(entity) end
+    function NetToVeh(id) return NetworkGetEntityFromNetworkId(id) end
+    PedToNet, NetToPed, ObjToNet, NetToObj, NetToEnt = VehToNet, NetToVeh, VehToNet, NetToVeh, NetToVeh
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Les promesses, pour attendre un résultat dans un fil (Macca.Await).
 
 do

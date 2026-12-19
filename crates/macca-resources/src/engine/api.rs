@@ -611,6 +611,35 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
         })?,
     )?;
 
+    // Les états attachés (`Player(id).state`, `Entity(e).state`) : le nom de l'état, la clé, la valeur, pour tous ou pour moi.
+    m.set(
+        "bag_read",
+        links.report(lua, |_, m, r, a| {
+            let (bag, key) = (text(&a, 0, "state name")?, text(&a, 1, "state key")?);
+            Ok(vec![match m.read_bag(&bag, &key) {
+                Some(value) => m.place(r, &value).map_err(lua_error)?,
+                None => Value::Nil,
+            }])
+        })?,
+    )?;
+    m.set(
+        "bag_write",
+        links.report(lua, |_, m, r, a| {
+            let (bag, key) = (text(&a, 0, "state name")?, text(&a, 1, "state key")?);
+            let value = from_lua(a.get(2).unwrap_or(&Value::Nil), r.tools(), &Functions::Refuse).map_err(|e| format!("state.{key}: {e}"))?;
+            let replicated = matches!(a.get(3), Some(Value::Boolean(true)));
+            m.write_bag(&bag, &key, value, replicated)?;
+            Ok(Vec::new())
+        })?,
+    )?;
+    m.set(
+        "bag_keys",
+        links.report(lua, |lua, m, _, a| {
+            let keys = m.bag_keys(&text(&a, 0, "state name")?);
+            Ok(vec![Value::Table(lua.create_sequence_from(keys).map_err(lua_error)?)])
+        })?,
+    )?;
+
     // Json et msgpack.
     let json = lua.create_table()?;
     json.set(
@@ -1286,6 +1315,30 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 Ok(vec![Value::Table(list.map_err(|e| e.to_string())?)])
             })?,
         )?;
+        // Le numéro d'une entité partagée : le même au serveur et chez chaque joueur ; 0 quand elle n'existe que dans mon jeu.
+        p.set(
+            "NetworkGetNetworkIdFromEntity",
+            links.report(lua, |_, m, _, a| {
+                let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                let id = reference.and_then(|r| m.host.as_deref()?.network_id(r));
+                Ok(vec![Value::Integer(id.unwrap_or(0))])
+            })?,
+        )?;
+        p.set(
+            "NetworkGetEntityFromNetworkId",
+            links.report(lua, |_, m, _, a| {
+                let id = integer(&a, 0, "network ID")?;
+                let reference = m.host.as_deref().and_then(|h| h.network_entity(id));
+                Ok(vec![Value::Integer(reference.map_or(0, |r| m.entities.borrow_mut().number(r)))])
+            })?,
+        )?;
+        p.set(
+            "NetworkDoesNetworkIdExist",
+            links.report(lua, |_, m, _, a| {
+                let id = integer(&a, 0, "network ID")?;
+                Ok(vec![Value::Boolean(m.host.as_deref().and_then(|h| h.network_entity(id)).is_some())])
+            })?,
+        )?;
         p.set(
             "NetworkIsPlayerActive",
             links.report(lua, move |_, m, _, a| {
@@ -1327,30 +1380,6 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 let local = m.local_player.as_ref().map_or(0, |j| i64::from(j.index));
                 let me = i64::from(m.server_id.get());
                 Ok(vec![Value::Integer(if number != 0 && number == me { local } else { present(m, number).map_or(-1, |p| i64::from(p.0)) })])
-            })?,
-        )?;
-        // Le numéro d'une entité partagée : le même au serveur et chez chaque joueur ; 0 quand elle n'existe que dans mon jeu.
-        p.set(
-            "NetworkGetNetworkIdFromEntity",
-            links.report(lua, |_, m, _, a| {
-                let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
-                let id = reference.and_then(|r| m.host.as_deref()?.network_id(r));
-                Ok(vec![Value::Integer(id.unwrap_or(0))])
-            })?,
-        )?;
-        p.set(
-            "NetworkGetEntityFromNetworkId",
-            links.report(lua, |_, m, _, a| {
-                let id = integer(&a, 0, "network ID")?;
-                let reference = m.host.as_deref().and_then(|h| h.network_entity(id));
-                Ok(vec![Value::Integer(reference.map_or(0, |r| m.entities.borrow_mut().number(r)))])
-            })?,
-        )?;
-        p.set(
-            "NetworkDoesNetworkIdExist",
-            links.report(lua, |_, m, _, a| {
-                let id = integer(&a, 0, "network ID")?;
-                Ok(vec![Value::Boolean(m.host.as_deref().and_then(|h| h.network_entity(id)).is_some())])
             })?,
         )?;
         p.set(

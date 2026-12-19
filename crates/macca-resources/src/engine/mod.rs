@@ -3,6 +3,7 @@
 //! qui peut rappeler le moteur à tout moment ou lancer un finaliseur à n'importe quelle allocation.
 
 mod api;
+mod bags;
 pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
@@ -263,11 +264,15 @@ struct Global {
     value: ScriptValue,
     key: Arc<str>,
     payload: Arc<[u8]>,
+    /// Dite à tous les joueurs ; sinon, elle reste de ce côté.
+    replicated: bool,
 }
 
-/// La clé de l'état global où le serveur range le nom d'un joueur.
+/// Les clés de l'état global où le serveur range les noms des joueurs.
+const NAME_KEYS: &str = "macca:player:";
+
 fn name_key(player: u32) -> String {
-    format!("macca:player:{player}")
+    format!("{NAME_KEYS}{player}")
 }
 
 pub(crate) struct Engine {
@@ -308,6 +313,7 @@ pub(crate) struct Engine {
     convars: RefCell<BTreeMap<String, Convar>>,
     /// L'état global (`GlobalState`) : écrit par le serveur, recopié chez les clients.
     global_state: RefCell<BTreeMap<String, Global>>,
+    bags: bags::Bags,
     references: RefCell<Registry>,
     /// Les références lâchées par le ramasse-miettes d'un état Lua, à décompter au ménage.
     to_free: RefCell<Vec<u64>>,
@@ -476,6 +482,7 @@ impl Engine {
             shortcuts: RefCell::new(Vec::new()),
             convars: RefCell::new(BTreeMap::new()),
             global_state: RefCell::new(BTreeMap::new()),
+            bags: bags::Bags::default(),
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
             stack: RefCell::new(Vec::new()),
@@ -525,7 +532,13 @@ impl Engine {
         if let Some(s) = self.ticks.borrow_mut().as_mut() {
             s.beat(self.us_session(), |_, _| {});
         }
-        // Les messages d'entité suivent la file des scripts ; ceux d'un joueur parti, non.
+        self.send_entities();
+        // Après eux : l'entité existe chez le joueur avant son état.
+        self.turn_witnesses();
+    }
+
+    /// Les messages d'entité suivent la file des scripts ; ceux d'un joueur parti, non.
+    fn send_entities(&self) {
         if let Some(s) = self.sync() {
             let mut messages = s.messages();
             if messages.is_empty() { return; }
@@ -1853,33 +1866,8 @@ impl Engine {
     }
 
     /// Pose une clé de l'état global, côté serveur : elle part chez tous les clients. `nil` la retire.
-    pub(crate) fn write_state(&self, key: &str, value: ScriptValue) -> Result<(), String> {
-        if !self.server() {
-            return Err("GlobalState can only be written on the server".to_owned());
-        }
-        let mut payload = Vec::new();
-        crate::msgpack::encode(&value, &mut payload)?;
-        if key.len() + payload.len() > self.settings.max_event {
-            return Err(format!(
-                "GlobalState.{key}: {} bytes, maximum {}",
-                key.len() + payload.len(),
-                self.settings.max_event
-            ));
-        }
-        let (name, payload): (Arc<str>, Arc<[u8]>) = (key.into(), payload.into());
-        {
-            let mut state = self.global_state.borrow_mut();
-            match value {
-                ScriptValue::Nil => {
-                    state.remove(key);
-                }
-                value => {
-                    state.insert(key.to_owned(), Global { value, key: name.clone(), payload: payload.clone() });
-                }
-            }
-        }
-        self.send(Target::All, Message::State { key: name, payload });
-        Ok(())
+    pub(crate) fn write_state(self: &Rc<Self>, key: &str, value: ScriptValue) -> Result<(), String> {
+        self.write_bag(bags::GLOBAL, key, value, true)
     }
 
     // -----------------------------------------------------------------------------------------------------------
@@ -2285,15 +2273,7 @@ impl Engine {
             Message::Convar { name, value } => {
                 self.convars.borrow_mut().insert(name, Convar { value, replicated: true });
             }
-            Message::State { key, payload } => match crate::msgpack::decode(&payload) {
-                Ok(ScriptValue::Nil) => {
-                    self.global_state.borrow_mut().remove(key.as_ref());
-                }
-                Ok(value) => {
-                    self.global_state.borrow_mut().insert(key.to_string(), Global { value, key, payload });
-                }
-                Err(e) => self.rare_alert("etat", || format!("cannot decode global state '{key}': {e}")),
-            },
+            Message::State { key, payload } => self.received_state(&key, &payload),
             Message::Resource { name, start: true } => {
                 if let Err(e) = self.start_one(&name) {
                     self.output.alert(&e);
@@ -2343,6 +2323,7 @@ impl Engine {
             Message::Event { name, payload } => {
                 let admitted = self.admit(player, name.len() + payload.len());
                 match admitted {
+                    Ok(()) if &*name == bags::WRITE_EVENT => self.player_state(player, &payload),
                     Ok(()) => self.received_event(&name, &payload, player),
                     Err(reason) => self.refuse_event(&name, player, reason),
                 }
@@ -2478,7 +2459,7 @@ impl Engine {
         }
         // (La forme envoyée de chaque clé est gardée : rien n'est recodé à chaque arrivée.)
         let state: Vec<(Arc<str>, Arc<[u8]>)> =
-            self.global_state.borrow().values().map(|g| (g.key.clone(), g.payload.clone())).collect();
+            self.global_state.borrow().values().filter(|g| g.replicated && !self.comes_with_its_entity(&g.key)).map(|g| (g.key.clone(), g.payload.clone())).collect();
         for (key, payload) in state {
             self.send(Target::Player(player), Message::State { key, payload });
         }
@@ -2502,6 +2483,8 @@ impl Engine {
             self.groups.borrow_mut().leave(crate::world::Player(player,j.incarnation));
         }
         let _ = self.write_state(&name_key(player), ScriptValue::Nil);
+        self.drop_bag(&format!("player:{player}"));
+        self.forget_witness(player);
         // Son personnage part après `playerDropped`, qui peut encore le lire.
         if let Some(s) = self.sync() {
             s.departure(player);
@@ -2590,6 +2573,7 @@ impl Engine {
         if self.work.replace(false) {
             self.cleanup(now);
         }
+        self.sweep_bags(now);
         // Le nettoyage de la mémoire piloté, dans son budget, hors de tout script.
         if self.pilot.pending() && self.stack.borrow().is_empty() {
             self.pilot.image(self.tick_number.get(), self.budget_gc);
