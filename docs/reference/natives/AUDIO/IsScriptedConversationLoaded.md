@@ -2,28 +2,43 @@
 name: IsScriptedConversationLoaded
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # IsScriptedConversationLoaded
 
-Reports whether a scripted conversation has advanced to a loaded state.
+Tells whether a conversation is loaded.
 
 ```lua
-IsScriptedConversationLoaded(conversation: integer): boolean
+IsScriptedConversationLoaded(conversation: Hash): boolean
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
+- `conversation` (Hash): The conversation, by its number in the game data.
 
 ## Returns
 
-True if a scripted conversation has advanced to a loaded state, otherwise false.
+true once the conversation can start, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 18/12/2026: Jason and Lucia talked.
 
-See also: IsScriptedConversationPlaying, StopScriptedConversation, GetCurrentScriptedConversationLine, CreateNewScriptedConversation
+## Example
+
+```lua
+-- Two peds talk: the conversation and the two roles are hashes of the game data.
+local function talk(conversation, first, firstRole, second, secondRole)
+    if not CreateNewScriptedConversation(conversation) then return false end
+    PreloadScriptConversation(conversation)
+    AddPedToConversation(conversation, first, firstRole)
+    AddPedToConversation(conversation, second, secondRole)
+    local limit = GetGameTimer() + 15000
+    while not IsScriptedConversationLoaded(conversation) and GetGameTimer() < limit do Wait(50) end
+    return StartScriptConversation(conversation) ~= 5
+end
+```
+
+See also: CreateNewScriptedConversation, PreloadScriptConversation, AddPedToConversation, StartScriptConversation, IsScriptedConversationPlaying, GetCurrentScriptedConversationLine

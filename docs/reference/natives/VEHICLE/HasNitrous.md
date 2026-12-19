@@ -26,4 +26,4 @@ True if the vehicle has nitrous fitted.
 
 Client only.
 
-See also: FitNitrous, SetNitrousLevel
+See also: SetVehicleMod, SetNitrousLevel

@@ -2,13 +2,13 @@
 name: RemoveIplHash
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RemoveIplHash
 
-Releases the script's request for a map placement resource.
+Removes a layer of the world.
 
 ```lua
 RemoveIplHash(iplId: int64): void
@@ -16,14 +16,25 @@ RemoveIplHash(iplId: int64): void
 
 ## Parameters
 
-- `iplId` (int64): 64-bit identifier of a map placement resource. Preserve its full width. Observed examples include 2092121241.
+- `iplId` (int64): The 64-bit identifier of the layer, as text: '0xE527E53C6FD1A159'.
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 19/12/2026 in races. This takes the number of the layer, as text: a Luau number cannot hold it. With its name, use RequestIpl, RemoveIpl and IsIplActive. To change a whole place, prefer RequestWorldState.
 
-See also: IsIplActiveHash, RequestIplHash
+## Example
+
+```lua
+-- The barriers of the basic loop in Gellhorn.
+local layer = '0xE527E53C6FD1A159'
+RequestIplHash(layer)
+while not IsIplActiveHash(layer) do Wait(100) end
+-- later:
+RemoveIplHash(layer)
+```
+
+See also: RequestIplHash, IsIplActiveHash, RequestWorldState

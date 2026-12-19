@@ -87,6 +87,30 @@ fn by_name_on_request() {
     assert_eq!(calls.len(), 9);
 }
 
+/// Un ancien nom, de native ou de fonction de la couche, marche comme le nouveau et le dit une fois, des deux côtés.
+#[test]
+fn an_old_name_still_works_and_says_so_once() {
+    let mut b = bench();
+    b.old_names = "OldPedId\tPlayerPedId\t0.3.0\nOldTimer\tGetGameTimer\t0.3.1\nOldGone\tNowhere\t0.3.0\n".to_owned();
+    b.host.returns(ID_COORDS, [two(10.5, -20.25), float(30.0), 0, 0]);
+    b.simple(
+        "sp-a",
+        r#"
+        print(OldPedId() == PlayerPedId(), OldPedId == OldPedId, OldTimer() == GetGameTimer(), OldGone, NeverKnown)
+        print(Macca.InvokeNative('OldPedId', Macca.ResultAsEntity()) == PlayerPedId())
+        "#,
+        "print(type(OldTimer()), NeverKnown)",
+    );
+    b.launch();
+    let l = b.lines();
+    let count = |t: &str| l.iter().filter(|x| x.contains(t)).count();
+    assert_eq!(count("[sp-a] true\ttrue\ttrue\tnil\tnil"), 1, "{l:#?}");
+    assert_eq!(count("[sp-a] true"), 2, "{l:#?}");
+    assert_eq!(count("number\tnil"), 1, "{l:#?}");
+    assert_eq!(count("OldPedId is now called PlayerPedId (since 0.3.0)"), 1, "{l:#?}");
+    assert_eq!(count("OldTimer is now called GetGameTimer (since 0.3.1)"), 2, "une fois de chaque côté : {l:#?}");
+}
+
 #[test]
 fn each_kind_argument_and_return() {
     let mut b = bench();
@@ -288,4 +312,51 @@ fn local_player_and_time_game() {
     b.launch();
     // Côté serveur, l'heure est celle de la couche ; côté client, celle du jeu.
     assert_eq!(b.lines(), ["[sp-a/server] 0", "[sp-a] 0\t1\tEssai\t0\t-1\t123456"]);
+}
+
+/// Un identifiant de 64 bits écrit en texte (les couches du monde de Gellhorn) ; mal écrit, il est refusé, jamais arrondi.
+#[test]
+fn a_wide_integer_can_be_given_as_text() {
+    let mut b = bench();
+    b.simple(
+        "sp-a",
+        r#"
+        Essai_Long('0xE527E53C6FD1A159')
+        Essai_Long('0X7')
+        for _, bad in ipairs({ 'E527E53C6FD1A159', '0x', '0x1E527E53C6FD1A159', '0x+7', 'bonjour' }) do
+            print(pcall(Essai_Long, bad))
+        end
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let calls: Vec<Vec<u64>> = b.host.calls().into_iter().map(|a| a.arguments).collect();
+    assert_eq!(calls, [[0xE527_E53C_6FD1_A159], [7]]);
+    let l = b.lines();
+    assert_eq!(l.len(), 5);
+    assert!(l.iter().all(|l| l.contains("expected an integer or '0x…' text, got string")), "{l:?}");
+}
+
+/// Les couches du monde par leur nom : le numéro se calcule, sans tenir compte de la casse ; un numéro en texte passe tel quel.
+#[test]
+fn a_layer_of_the_world_is_known_by_its_name() {
+    let mut b = bench();
+    b.host.returns(10726, [1, 0, 0, 0]);
+    b.simple(
+        "sp-a",
+        r#"
+        RequestIpl('lo_rtrk_track_basic_loop')
+        print(IsIplActive('LO_RTRK_Track_Basic_Loop'))
+        RemoveIpl('0xE527E53C6FD1A159')
+        print(pcall(RequestIpl, 12))
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let calls: Vec<(u32, Vec<u64>)> = b.host.calls().into_iter().map(|a| (a.id, a.arguments)).collect();
+    let layer = vec![0xE527_E53C_6FD1_A159];
+    assert_eq!(calls, [(12650, layer.clone()), (10726, layer.clone()), (12608, layer)]);
+    let l = b.lines();
+    assert_eq!(l[0], "[sp-a] true");
+    assert!(l[1].contains("RequestIpl (name of a layer)"), "{}", l[1]);
 }

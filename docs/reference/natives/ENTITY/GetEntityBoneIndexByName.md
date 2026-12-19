@@ -2,29 +2,37 @@
 name: GetEntityBoneIndexByName
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetEntityBoneIndexByName
 
-Returns the skeleton index for the bone, or -1 if the lookup fails.
+Finds a bone of an entity by its name.
 
 ```lua
-GetEntityBoneIndexByName(entity: Entity, boneKey: Hash): integer
+GetEntityBoneIndexByName(entity: Entity, bone: Hash): integer
 ```
 
 ## Parameters
 
-- `entity` (Entity): Current handle of the world entity to inspect or change.
-- `boneKey` (Hash): 32-bit bone name identifier for the model's skeleton.
+- `entity` (Entity): The entity.
+- `bone` (Hash): Name of the bone, or its hash.
 
 ## Returns
 
-The skeleton index for the bone, or -1 if the lookup fails.
+Index of the bone, -1 when the entity does not have it.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 19/12/2026 in races. The index depends on the model.
 
-See also: GetWorldPositionOfEntityBone, GetHeadingOfEntityBone, GetEntityForwardVector
+## Example
+
+```lua
+local car = GetVehiclePedIsUsing(PlayerPedId())
+local bone = GetEntityBoneIndexByName(car, 'bonnet')
+if bone >= 0 then print(GetWorldPositionOfEntityBone(car, bone)) end
+```
+
+See also: GetWorldPositionOfEntityBone

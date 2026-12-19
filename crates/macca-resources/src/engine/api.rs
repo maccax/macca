@@ -200,6 +200,7 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         micros_tick: Cell::new(0),
         measure: RefCell::new(Measure::default()),
         budget_alert: Cell::new((0, 0)),
+        old_names_told: RefCell::default(),
         tracked: OnceCell::new(),
     });
     let lua = &res.lua;
@@ -851,12 +852,16 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })?,
         )?;
     }
+    m.set("renamed", links.direct(lua, |_, m, r, name: mlua::LuaString| Ok(m.renamed(r, &name.to_string_lossy())))?)?;
     if server {
         return Ok(());
     }
     m.set(
         "invoke",
         links.report(lua, move |lua, m, r, a| {
+            if let Some(Value::String(name)) = a.first() {
+                m.renamed(r, &name.to_string_lossy());
+            }
             let (Some(host), Some(tools)) = (m.host.as_deref(), r.tools()) else {
                 return Err("Macca.InvokeNative: no game host available".to_owned());
             };
@@ -1035,6 +1040,15 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                 host.hud_hide(&r.name, slot as u32, flag(1), flag(2));
             }
             Ok(Vec::new())
+        })?,
+    )?;
+    // Le numéro d'une couche du monde (`RequestIpl`), de son nom : MurmurHash3 de 128 bits, sa moitié basse.
+    m.set(
+        "layer_id",
+        links.report(lua, |lua, _, _, a| {
+            let name = text(&a, 0, "the name of a layer")?;
+            let id = lua.create_string(format!("0x{:016X}", crate::hash::code64(name.as_bytes()))).map_err(|e| e.to_string())?;
+            Ok(vec![Value::String(id)])
         })?,
     )?;
     m.set(

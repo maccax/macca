@@ -2,28 +2,45 @@
 name: AddPedToConversation
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # AddPedToConversation
 
-Assigns a ped to a speaker in the selected conversation.
+Gives a role of the conversation to a ped.
 
 ```lua
-AddPedToConversation(conversation: integer, ped: Ped, speaker: integer): void
+AddPedToConversation(conversation: Hash, ped: Ped, role: Hash): void
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
-- `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
-- `speaker` (integer): Slot or key identifying one speaker within the conversation.
+- `conversation` (Hash): The conversation, by its number in the game data.
+- `ped` (Ped): The ped who speaks.
+- `role` (Hash): Whose lines it says: a role of the conversation.
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 18/12/2026: Jason and Lucia talked.
+
+## Example
+
+```lua
+-- Two peds talk: the conversation and the two roles are hashes of the game data.
+local function talk(conversation, first, firstRole, second, secondRole)
+    if not CreateNewScriptedConversation(conversation) then return false end
+    PreloadScriptConversation(conversation)
+    AddPedToConversation(conversation, first, firstRole)
+    AddPedToConversation(conversation, second, secondRole)
+    local limit = GetGameTimer() + 15000
+    while not IsScriptedConversationLoaded(conversation) and GetGameTimer() < limit do Wait(50) end
+    return StartScriptConversation(conversation) ~= 5
+end
+```
+
+See also: CreateNewScriptedConversation, PreloadScriptConversation, IsScriptedConversationLoaded, StartScriptConversation, IsScriptedConversationPlaying, GetCurrentScriptedConversationLine

@@ -26,6 +26,6 @@ Integer property for a definition in state 1, otherwise -1.
 
 Experimental client call.
 
-See also: Unnamed_13885
+See also: GetVehicleModCategory
 
 Nobody knows its real name yet: `Unnamed_15187` is a placeholder. An idea? Open an issue.

@@ -2,13 +2,13 @@
 name: GetWorldPositionOfEntityBone
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # GetWorldPositionOfEntityBone
 
-Returns the position of the selected bone in world coordinates, in metres.
+Returns the position of a bone of an entity.
 
 ```lua
 GetWorldPositionOfEntityBone(entity: Entity, boneIndex: integer): vector3
@@ -16,15 +16,23 @@ GetWorldPositionOfEntityBone(entity: Entity, boneIndex: integer): vector3
 
 ## Parameters
 
-- `entity` (Entity): Current handle of the world entity to inspect or change.
-- `boneIndex` (integer): Zero-based index in this skeleton. Obtain it for the same model and reject a negative lookup result. Observed values (41, 0).
+- `entity` (Entity): The entity.
+- `boneIndex` (integer): Index given by GetEntityBoneIndexByName.
 
 ## Returns
 
-The position of the selected bone in world coordinates, in metres.
+Where the bone is in the world; vector3(0, 0, 0) for a wrong index.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 19/12/2026 in races.
 
-See also: GetEntityBoneIndexByName, GetHeadingOfEntityBone, GetEntityForwardVector
+## Example
+
+```lua
+local car = GetVehiclePedIsUsing(PlayerPedId())
+local bone = GetEntityBoneIndexByName(car, 'bonnet')
+if bone >= 0 then print(GetWorldPositionOfEntityBone(car, bone)) end
+```
+
+See also: GetEntityBoneIndexByName

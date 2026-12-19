@@ -20,6 +20,38 @@ pub fn joaat(name: &[u8]) -> u32 {
     h.wrapping_add(h << 15)
 }
 
+/// Le code de 64 bits que le jeu donne à un nom (les couches du monde, les modèles) : MurmurHash3 x64 de 128 bits, graine 0, sa moitié
+/// basse ; les octets tels quels, la casse compte.
+pub fn code64(name: &[u8]) -> u64 {
+    const C1: u64 = 0x87c3_7b91_1142_53d5;
+    const C2: u64 = 0x4cf5_ad43_2745_937f;
+    let first = |k: u64| k.wrapping_mul(C1).rotate_left(31).wrapping_mul(C2);
+    let second = |k: u64| k.wrapping_mul(C2).rotate_left(33).wrapping_mul(C1);
+    let word = |b: &[u8]| b.iter().rev().fold(0u64, |w, &o| w << 8 | u64::from(o));
+    let (mut h1, mut h2) = (0u64, 0u64);
+    let blocks = name.chunks_exact(16);
+    let tail = blocks.remainder();
+    for b in blocks {
+        h1 = (h1 ^ first(word(&b[..8]))).rotate_left(27).wrapping_add(h2).wrapping_mul(5).wrapping_add(0x52dc_e729);
+        h2 = (h2 ^ second(word(&b[8..]))).rotate_left(31).wrapping_add(h1).wrapping_mul(5).wrapping_add(0x3849_5ab5);
+    }
+    if tail.len() > 8 {
+        h2 ^= second(word(&tail[8..]));
+    }
+    if !tail.is_empty() {
+        h1 ^= first(word(&tail[..tail.len().min(8)]));
+    }
+    let mix = |mut k: u64| {
+        k = (k ^ (k >> 33)).wrapping_mul(0xff51_afd7_ed55_8ccd);
+        k = (k ^ (k >> 33)).wrapping_mul(0xc4ce_b9fe_1a85_ec53);
+        k ^ (k >> 33)
+    };
+    (h1, h2) = (h1 ^ name.len() as u64, h2 ^ name.len() as u64);
+    h1 = h1.wrapping_add(h2);
+    h2 = h2.wrapping_add(h1);
+    mix(h1).wrapping_add(mix(h2))
+}
+
 /// L'empreinte en entier signé, comme Lua la reçoit.
 pub fn signed_joaat(name: &[u8]) -> i64 {
     i64::from(joaat(name) as i32)
@@ -99,6 +131,21 @@ pub fn grave_accents(code: &[u8]) -> Cow<'_, [u8]> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Les deux premiers sont les valeurs connues de l'algorithme ; un nom du jeu ; 16 octets juste, et une fin de plus de 8.
+    #[test]
+    fn names_give_their_64_bit_code() {
+        for (name, code) in [
+            ("hello", 0xCBD8_A7B3_41BD_9B02u64),
+            ("The quick brown fox jumps over the lazy dog", 0xE34B_BC7B_BC07_1B6C),
+            ("lo_rtrk_track_basic_loop", 0xE527_E53C_6FD1_A159),
+            ("macca_layer_16_b", 0xCBA1_83BD_70B9_3ADF),
+            ("macca_layer_a", 0x38AA_A455_3FA1_861B),
+        ] {
+            assert_eq!(code64(name.as_bytes()), code, "{name}");
+        }
+        assert_eq!(code64(b""), 0);
+    }
 
     #[test]
     fn known_hashes() {

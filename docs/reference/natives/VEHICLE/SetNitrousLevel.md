@@ -27,4 +27,4 @@ No return value.
 
 Client only.
 
-See also: FitNitrous, HasNitrous
+See also: SetVehicleMod, HasNitrous

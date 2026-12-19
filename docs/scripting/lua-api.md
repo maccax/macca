@@ -588,8 +588,8 @@ What Luau changes:
 
 ## 10. Game natives
 
-Only the natives that have been checked can be called, and their arguments are not always what you would expect from
-earlier games.
+Only the natives that have been checked can be called. Their names follow the community base of names; a native it does
+not name has a name chosen by Macca. Their arguments are not always what you would expect from earlier games.
 
 - Each native is a **global function named after it**: `PlayerPedId()`, `GetEntityCoords(ped)`,
   `SetVehicleDensityMultiplierThisFrame(0.1)`. The function is built on first use.
@@ -597,6 +597,9 @@ earlier games.
   error that says so.
 - A native that is not available does not exist: calling it gives Lua's ordinary error ("attempt to call a nil value
   (global 'Name')").
+- When a native or a function of this API is **renamed**, its old name keeps working for one or more versions. The console
+  says once per resource which name to use now; rename it before the old one is removed, which the release notes announce.
+- An integer of 64 bits can also be given as text (`'0xE527E53C6FD1A159'`): a number only keeps 53 bits exactly.
 
 What scripts give and receive:
 

@@ -2,25 +2,25 @@
 name: BringVehicleToHalt
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: probable
 ---
 
 # BringVehicleToHalt
 
-Requests a controlled stop of the vehicle.
+Brakes a vehicle until it stops.
 
 ```lua
-BringVehicleToHalt(vehicle: Vehicle, distance: number, durationMs: integer, controlVertical: boolean, haltOption: boolean): void
+BringVehicleToHalt(vehicle: Vehicle, distance: number, duration: integer, controlVertical: boolean, haltOption: boolean): void
 ```
 
 ## Parameters
 
-- `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `distance` (number): Distance requested by the operation, in world distance units.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds.
-- `controlVertical` (boolean): Requests control of vertical velocity. Accepts true or false.
-- `haltOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `vehicle` (Vehicle): Number of the vehicle.
+- `distance` (number): Over how many metres to brake.
+- `duration` (integer): How long to hold it stopped, in seconds as in the previous game (not measured); -1: no limit. 0 does nothing.
+- `controlVertical` (boolean): true also holds its vertical speed.
+- `haltOption` (boolean): Unknown; false in game.
 
 ## Returns
 
@@ -28,4 +28,16 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 19/12/2026 in races. StopBringingVehicleToHalt lets it go before the end.
+
+## Example
+
+```lua
+-- The car of the player brakes over 20 metres, then is free again.
+local car = GetVehiclePedIsUsing(PlayerPedId())
+BringVehicleToHalt(car, 20.0, 3, false, false)
+Wait(3000)
+StopBringingVehicleToHalt(car)
+```
+
+See also: StopBringingVehicleToHalt, SetVehicleForwardSpeed

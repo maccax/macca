@@ -796,8 +796,13 @@ do
             local f = made[name]
             if f ~= nil then return f end
             local primitive = M.native(name)
-            if primitive == nil then return nil end
-            f = function(...) return report(primitive(...)) end
+            if primitive ~= nil then
+                f = function(...) return report(primitive(...)) end
+            else
+                -- Un ancien nom (natives/old-names.tsv) : la fonction d'aujourd'hui, et un mot à la console.
+                local current = type(name) == 'string' and M.renamed(name)
+                f = current and _G[current] or nil
+            end
             made[name] = f
             return f
         end,
@@ -958,7 +963,7 @@ if not IS_SERVER then
 
     -- L'écran de chargement : celui du jeu (la native) et celui du serveur avec lui, sauf s'il attend sa ressource
     -- (loadscreen_manual_shutdown) ; la page seule, même dans ce cas ; un message pour la page (du JSON), faux s'il
-    -- n'est plus là. Macca ne le ferme jamais de lui-même : c'est la ressource qui fait apparaître le joueur.
+    -- n'est plus là. Sinon, le pont le ferme quand le joueur est arrivé.
     function ShutdownLoadingScreen()
         local native = M.native('ShutdownLoadingScreen')
         if native then report(native()) end
@@ -983,6 +988,16 @@ if not IS_SERVER then
         return report(M.hud_hide(34, not truthy(shown), false))
     end
     function IsNuiFocusKeepingInput() return keep end
+
+    -- Les couches du monde par leur nom, ; leur numéro se calcule du nom. Un numéro en texte ('0x…') passe tel quel.
+    local function layer(name, what)
+        expect_text(name, what)
+        if name:match('^0[xX]%x+$') then return name end
+        return report(M.layer_id(name:lower()))
+    end
+    function RequestIpl(name) RequestIplHash(layer(name, 'RequestIpl (name of a layer)')) end
+    function RemoveIpl(name) RemoveIplHash(layer(name, 'RemoveIpl (name of a layer)')) end
+    function IsIplActive(name) return IsIplActiveHash(layer(name, 'IsIplActive (name of a layer)')) end
 end
 
 return { vectors = vectors, reference = reference }

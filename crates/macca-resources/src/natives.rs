@@ -14,6 +14,8 @@ use crate::value::{Tools, ScriptValue, to_lua};
 
 /// Une ligne par adaptateur, commune au pont et à la couche.
 const TABLE: &str = include_str!("../../../natives/natives.tsv");
+/// Les noms remplacés (ancien, nouveau, version du changement) : ils marchent jusqu'à leur retrait, annoncé dans les notes de version.
+const OLD_NAMES: &str = include_str!("../../../natives/old-names.tsv");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
@@ -212,6 +214,8 @@ pub struct TableNatives {
     exploration: HashMap<u32, Arc<Native>>,
     /// Leur numéro, par leur nom.
     exploration_ids: HashMap<String, u32>,
+    /// Les anciens noms, de natives ou de fonctions de la couche : le nouveau, et la version du changement.
+    old_names: HashMap<String, (String, String)>,
     /// Les natives en exploration sont permises : les essais seulement.
     pub allowed_exploration: bool,
     /// Les lignes refusées : fichier, numéro de ligne, raison.
@@ -238,7 +242,22 @@ impl TableNatives {
                 _ => t.add(&format!("natives.tsv:{}", i + 1), line),
             }
         }
+        t.add_old_names(OLD_NAMES);
         t
+    }
+
+    /// Ajoute des noms remplacés : une ligne `#` ou l'en-tête, puis `ancien<TAB>nouveau<TAB>version`.
+    pub fn add_old_names(&mut self, text: &str) {
+        for line in text.lines().filter(|l| !l.starts_with('#') && !l.starts_with("ancien\t")) {
+            if let [old, new, since] = line.trim_end().split('\t').collect::<Vec<_>>()[..] {
+                self.old_names.insert(old.to_owned(), (new.to_owned(), since.to_owned()));
+            }
+        }
+    }
+
+    /// Le nom d'aujourd'hui d'un ancien nom, et la version du changement.
+    pub fn renamed(&self, old: &str) -> Option<(&str, &str)> {
+        self.old_names.get(old).map(|(new, since)| (new.as_str(), since.as_str()))
     }
 
     /// Ajoute les lignes d'un fichier (`origin` : son nom, pour les refus). Lignes vides et lignes `#` ignorées.
@@ -372,6 +391,17 @@ fn mark_fits(mark: Kind, returned: Kind) -> bool {
 fn kind_mark(v: &Value) -> Option<Kind> {
     let Value::LightUserData(p) = v else { return None };
     MARKS.iter().enumerate().find(|(i, _)| mark(*i) == Value::LightUserData(*p)).map(|(_, (_, g))| *g)
+}
+
+/// Un entier de 64 bits : un nombre, ou son texte `'0x…'` (16 chiffres au plus), un nombre de Luau n'en gardant que 53.
+fn wide(v: &Value) -> Option<u64> {
+    let Value::String(s) = v else { return integer(v).map(|n| n as u64) };
+    let text = s.to_str().ok()?;
+    let digits = text.strip_prefix("0x").or_else(|| text.strip_prefix("0X"))?;
+    if digits.is_empty() || digits.len() > 16 || !digits.bytes().all(|b| b.is_ascii_hexdigit()) {
+        return None;
+    }
+    u64::from_str_radix(digits, 16).ok()
 }
 
 /// Une entité donnée à un appel bas niveau (`Citizen.EntityRef(number)`), pour la distinguer d'un entier.
@@ -548,7 +578,7 @@ impl Native {
                             block.arguments[slot] = u64::from(n as u32);
                         }
                         Kind::Integer64 => {
-                            block.arguments[slot] = integer(&v).ok_or_else(|| expected("an integer", &v))? as u64;
+                            block.arguments[slot] = wide(&v).ok_or_else(|| expected("an integer or '0x…' text", &v))?;
                         }
                         Kind::Float => {
                             //
@@ -669,7 +699,8 @@ pub(crate) fn invoke(
         }
         Some(Value::String(s)) => {
             let t = s.to_string_lossy();
-            table.find(&t).map(|n| n.id).or_else(|| table.experimental(&t)).or_else(|| read_id(&t))
+            let current = table.renamed(&t).and_then(|(new, _)| table.find(new));
+            table.find(&t).or(current).map(|n| n.id).or_else(|| table.experimental(&t)).or_else(|| read_id(&t))
         }
         _ => None,
     }
@@ -882,6 +913,22 @@ mod tests {
         assert!(t.find("C").is_none());
     }
 
+    /// Un ancien nom mène à une native ouverte ou à une fonction de la couche, et n'est jamais redonné à autre chose tant qu'il
+    /// attend d'être retiré.
+    #[test]
+    fn old_names_lead_to_a_current_one() {
+        let t = TableNatives::builtin();
+        let pages = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference/functions");
+        let exists = |n: &str| t.find(n).is_some() || pages.join(format!("{n}.md")).exists();
+        let rows = OLD_NAMES.lines().filter(|l| !l.starts_with('#') && !l.starts_with("ancien\t") && !l.is_empty());
+        assert_eq!(rows.clone().count(), t.old_names.len(), "une ligne mal écrite ou en double");
+        for (old, (new, since)) in &t.old_names {
+            assert!(!exists(old) && t.experimental(old).is_none(), "{old} : un ancien nom redonné à autre chose");
+            assert!(exists(new), "{old} : son nouveau nom, {new}, n'existe pas");
+            assert!(since.split('.').count() == 3 && since.split('.').all(|n| n.parse::<u32>().is_ok()), "{old} : version {since}");
+        }
+    }
+
     /// Toute native ouverte aux scripts a sa page dans `docs/reference`, qui ne la dit pas expérimentale ; les fonctions de
     /// la couche qui prennent des valeurs à connaître (les éléments du HUD) aussi.
     #[test]
@@ -920,9 +967,9 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 333);
+        assert_eq!(t.count(), 359);
         // Le plancher de l'exploration suit les ouvertures.
-        assert!(t.exploration.len() >= 3090, "{}", t.exploration.len());
+        assert!(t.exploration.len() >= 3070, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
         assert!(!t.exploration.values().any(|n| n.name == "CrashNow" || n.name == "CreateSpeedVolume"));
         assert!(t.exploration.values().all(|n| n.exploration && !n.vm));

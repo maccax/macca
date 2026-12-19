@@ -27,6 +27,6 @@ Unsigned integer. Returns an unsigned value.
 
 Experimental client call.
 
-See also: FitNitrous, ClearAmbientVehicleDensityLimit
+See also: SetVehicleMod, ClearAmbientVehicleDensityLimit
 
 Nobody knows its real name yet: `Unnamed_14943` is a placeholder. An idea? Open an issue.

@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. The admin menu freezes the original character it keeps aside while you play another one.
+Client only. A vehicle released after a freeze stays hanging in the air until something touches it: a small push with ApplyForceToEntityCenterOfMass wakes it up.
 
 ## Example
 

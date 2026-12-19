@@ -2,28 +2,43 @@
 name: GetCurrentScriptedConversationLine
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetCurrentScriptedConversationLine
 
-Returns the current line index in a scripted conversation, or -1 if no line is available.
+Returns the line a conversation has reached.
 
 ```lua
-GetCurrentScriptedConversationLine(conversation: integer): integer
+GetCurrentScriptedConversationLine(conversation: Hash): integer
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
+- `conversation` (Hash): The conversation, by its number in the game data.
 
 ## Returns
 
-Signed line index, or -1 when no line is available.
+Number of the line being said, -1 when there is none.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 18/12/2026: Jason and Lucia talked.
 
-See also: IsScriptedConversationPlaying, StopScriptedConversation, CreateNewScriptedConversation, RestartScriptedConversation
+## Example
+
+```lua
+-- Two peds talk: the conversation and the two roles are hashes of the game data.
+local function talk(conversation, first, firstRole, second, secondRole)
+    if not CreateNewScriptedConversation(conversation) then return false end
+    PreloadScriptConversation(conversation)
+    AddPedToConversation(conversation, first, firstRole)
+    AddPedToConversation(conversation, second, secondRole)
+    local limit = GetGameTimer() + 15000
+    while not IsScriptedConversationLoaded(conversation) and GetGameTimer() < limit do Wait(50) end
+    return StartScriptConversation(conversation) ~= 5
+end
+```
+
+See also: CreateNewScriptedConversation, PreloadScriptConversation, AddPedToConversation, IsScriptedConversationLoaded, StartScriptConversation, IsScriptedConversationPlaying

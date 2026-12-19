@@ -166,6 +166,8 @@ pub(crate) struct Resource {
     measure: RefCell<Measure>,
     /// La dernière alerte de budget (son heure) et les dépassements tus depuis.
     budget_alert: Cell<(u64, u32)>,
+    /// Les anciens noms déjà signalés à la console.
+    old_names_told: RefCell<std::collections::HashSet<String>>,
     /// Le suivi du nettoyage de sa mémoire (`cleanup.rs`).
     tracked: OnceCell<Rc<cleanup::Tracked>>,
 }
@@ -647,6 +649,18 @@ impl Engine {
     fn error(&self, res: &Resource, what: &dyn fmt::Display, message: &str) {
         let message = crate::output::without_colors(message);
         self.output.alert(&format!("{} error in {what}: {message}", res.label));
+    }
+
+    /// Le nom d'aujourd'hui d'un ancien nom que `res` emploie ; dit une fois à la console.
+    pub(crate) fn renamed(&self, res: &Resource, old: &str) -> Option<String> {
+        let (new, since) = self.natives.renamed(old)?;
+        if res.old_names_told.borrow_mut().insert(old.to_owned()) {
+            self.output.alert(&format!(
+                "{} {old} is now called {new} (since {since}): the old name still works, but it will be removed. Rename it in this resource",
+                res.label
+            ));
+        }
+        Some(new.to_owned())
     }
 
     /// Une alerte qui peut se répéter très vite : écrite au plus une fois toutes les cinq secondes par `key`, avec le

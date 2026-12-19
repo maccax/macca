@@ -50,6 +50,8 @@ pub(crate) struct Bench {
     pub settings: Settings,
     /// Des natives d'essai, en plus de la table du dépôt.
     pub natives: String,
+    /// Des noms remplacés d'essai (`natives/old-names.tsv`).
+    pub old_names: String,
     output: Output,
     written: Arc<Mutex<Vec<String>>>,
     /// Les ressources écrites par [`Bench::resource`], dans l'ordre : le `resources.cfg` par défaut.
@@ -123,6 +125,7 @@ impl Bench {
             host: Arc::new(FakeHost::new()),
             settings,
             natives: String::new(),
+            old_names: String::new(),
             output,
             written,
             created: Vec::new(),
@@ -181,6 +184,7 @@ impl Bench {
     fn table(&self) -> Arc<TableNatives> {
         let mut t = TableNatives::builtin();
         t.add("essai.tsv", &self.natives);
+        t.add_old_names(&self.old_names);
         assert!(t.refusal.is_empty(), "{:?}", t.refusal);
         Arc::new(t)
     }
