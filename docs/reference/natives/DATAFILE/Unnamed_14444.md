@@ -3,30 +3,30 @@ name: Unnamed_14444
 kind: native
 category: DATAFILE
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14444
 
-Validates a parsed record and field, then attempts a typed read into caller-owned storage.
+Reads a numeric field as a float. Also accepts a signed integer.
 
 ```lua
-Unnamed_14444(recordId: uint32, fieldKey: uint32, result: output pointer, selector: uint32): boolean
+Unnamed_14444(recordId: uint32, fieldKey: uint32, selector: uint32): (boolean, number)
 ```
 
 ## Parameters
 
-- `recordId` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
-- `fieldKey` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
-- `result` (output pointer): Writable caller-owned storage. Its layout must match the operation.
-- `selector` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `recordId` (uint32): Parsed data record identifier.
+- `fieldKey` (uint32): Key of the field to find.
+- `selector` (uint32): Selector used for both lookup and reading.
 
 ## Returns
 
-True when the documented test succeeds, otherwise false.
+- `result` (boolean): result
+- `value` (number): value
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14444` is a placeholder. An idea? Open an issue.

@@ -3,7 +3,7 @@ name: Unnamed_13905
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13905
@@ -17,7 +17,7 @@ Unnamed_13905(recordId: integer, value: integer): void
 ## Parameters
 
 - `recordId` (integer): Identifier used to locate the record.
-- `value` (integer): 32-bit integer. The valid domain is unresolved.
+- `value` (integer): Time in seconds since the base year.
 
 ## Returns
 

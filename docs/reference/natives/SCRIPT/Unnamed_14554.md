@@ -3,12 +3,12 @@ name: Unnamed_14554
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14554
 
-Updates option 6 for a key owned by the current script.
+Updates option 6 for a key owned by the current context.
 
 ```lua
 Unnamed_14554(key: integer, enabled: boolean): void
@@ -16,8 +16,8 @@ Unnamed_14554(key: integer, enabled: boolean): void
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved. Observed values: 2130594151.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1, 0.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

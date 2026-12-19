@@ -3,7 +3,7 @@ name: Unnamed_14628
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14628
@@ -18,7 +18,7 @@ Unnamed_14628(recordKey: integer, entity: Entity, option: integer): boolean
 
 - `recordKey` (integer): Key of an entry in the shared registry.
 - `entity` (Entity): Entity whose component or state is accessed.
-- `option` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 0.
+- `option` (integer): 32-bit integer. The valid domain is unresolved.
 
 ## Returns
 

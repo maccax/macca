@@ -3,22 +3,22 @@ name: Unnamed_14898
 kind: native
 category: INVENTORY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14898
 
-Processes a structured inventory request and reports success. The descriptor must belong to the script runtime.
+Processes an inventory request in the active context and reports success.
 
 ```lua
-Unnamed_14898(inventoryId: integer, selector: integer, descriptor: script reference): boolean
+Unnamed_14898(inventoryId: integer, selector: integer, descriptor: int64): boolean
 ```
 
 ## Parameters
 
 - `inventoryId` (integer): Identifier of the inventory supplying the selected entry.
 - `selector` (integer): Selects a variant or field for this operation.
-- `descriptor` (script reference): Record supplied to the operation. Its complete layout is unresolved.
+- `descriptor` (int64): Eight-byte managed reference tied to the active context and passed by value.
 
 ## Returns
 

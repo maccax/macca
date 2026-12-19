@@ -3,21 +3,21 @@ name: Unnamed_14194
 kind: native
 category: PERSCHAR
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14194
 
-Builds a keyed entry and submits it to a character registry.
+Resolves a control within its group and submits a request to the control manager.
 
 ```lua
-Unnamed_14194(ownerId: integer, key: Hash): void
+Unnamed_14194(controlGroup: integer, controlHash: Hash): void
 ```
 
 ## Parameters
 
-- `ownerId` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 0.
-- `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved. Observed values: 130948705, 1433596806.
+- `controlGroup` (integer): Active control group.
+- `controlHash` (Hash): Control action key.
 
 ## Returns
 

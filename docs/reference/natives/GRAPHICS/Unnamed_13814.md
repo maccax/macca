@@ -3,7 +3,7 @@ name: Unnamed_13814
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13814
@@ -19,7 +19,7 @@ Unnamed_13814(selector: integer, option: integer, variant: integer, firstValue: 
 - `selector` (integer): Selects a variant or field for this operation.
 - `option` (integer): 32-bit integer. The valid domain is unresolved.
 - `variant` (integer): 32-bit integer. The valid domain is unresolved.
-- `firstValue` (number): Single-precision value. Units and limits are unresolved. Observed values: 0.
+- `firstValue` (number): Single-precision value. Units and limits are unresolved.
 - `secondValue` (number): Single-precision value. Units and limits are unresolved.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
 

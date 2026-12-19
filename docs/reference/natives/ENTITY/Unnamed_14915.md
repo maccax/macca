@@ -3,7 +3,7 @@ name: Unnamed_14915
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14915
@@ -16,9 +16,9 @@ Unnamed_14915(entryId: integer, selector: integer, enabled: boolean): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 - `selector` (integer): 32-bit integer. Its domain is unconfirmed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0, 1.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_13567
 kind: native
 category: PERSCHAR
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13567
@@ -16,7 +16,7 @@ Unnamed_13567(characterKey: uint32): int64
 
 ## Parameters
 
-- `characterKey` (uint32): Key used to look up the persistent character. Unsigned integer input. Its valid application range is unresolved. Observed values (0xD3D89735).
+- `characterKey` (uint32): Key used to look up the persistent character. Unsigned integer input. Its valid application range is unresolved.
 
 ## Returns
 

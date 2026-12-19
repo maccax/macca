@@ -260,14 +260,15 @@ impl Native {
                 arguments.push(Argument { name: name.to_owned(), kind, passing, default, cache: name.starts_with('_') });
             }
         }
-        // Une valeur qui passe par adresse se range d'abord en entier dans le bloc : elle doit y tenir aussi.
+        // Une valeur donnée par adresse se range d'abord en entier dans le bloc : elle doit y tenir aussi. Une sortie, non.
         let (mut slots, mut most) = (0, 0);
         for a in &arguments {
-            most = most.max(slots + a.kind.slots());
+            most = most.max(slots + if a.passing == Passing::Out { a.slots() } else { a.kind.slots() });
             slots += a.slots();
         }
-        if slots.max(most) > ARGUMENTS_SLOTS {
-            return Err(format!("{slots} argument slots, maximum {ARGUMENTS_SLOTS}"));
+        let most = slots.max(most);
+        if most > ARGUMENTS_SLOTS {
+            return Err(format!("{most} argument slots, maximum {ARGUMENTS_SLOTS}"));
         }
         let return_kind = Kind::read(c[3])
             .filter(|g| !matches!(g, Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef))
@@ -717,9 +718,14 @@ impl Native {
                 self.place(rank, &mut given, &mut block, slot, &mut guards, &mut objects, a)?;
             }
             if arg.passing != Passing::Value {
-                let value = slot..slot + arg.kind.slots();
-                let mut memory = variable(&block.arguments[value.clone()]);
-                block.arguments[value].fill(0);
+                let mut memory = if arg.passing == Passing::Out {
+                    variable(&vec![0; arg.kind.slots()])
+                } else {
+                    let value = slot..slot + arg.kind.slots();
+                    let memory = variable(&block.arguments[value.clone()]);
+                    block.arguments[value].fill(0);
+                    memory
+                };
                 block.arguments[slot] = memory.as_mut_ptr() as u64;
                 if arg.passing != Passing::In {
                     variables.push((arg.kind, objects.len()));
@@ -1260,9 +1266,9 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 2043);
+        assert_eq!(t.count(), 2141);
         // Le plancher de l'exploration suit les ouvertures.
-        assert!(t.exploration.len() >= 1650, "{}", t.exploration.len());
+        assert!(t.exploration.len() >= 1550, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
         assert!(!t.exploration.values().any(|n| n.name == "CrashNow" || n.name == "CreateSpeedVolume"));
         assert!(t.exploration.values().all(|n| n.exploration && !n.vm));

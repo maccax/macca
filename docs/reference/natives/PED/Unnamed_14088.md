@@ -3,7 +3,7 @@ name: Unnamed_14088
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14088
@@ -17,7 +17,7 @@ Unnamed_14088(ped: Ped, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 0, 1.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

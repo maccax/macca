@@ -3,7 +3,7 @@ name: Unnamed_13924
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13924
@@ -17,7 +17,7 @@ Unnamed_13924(group: Entity, enabled: boolean): void
 ## Parameters
 
 - `group` (Entity): Current world entity handle.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1, 0.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

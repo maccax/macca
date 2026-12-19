@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Client only. The admin menu removes the collision of the original character it keeps aside.
+Client and server. The admin menu removes the collision of the original character it keeps aside. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

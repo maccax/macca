@@ -3,7 +3,7 @@ name: Unnamed_13868
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13868
@@ -16,8 +16,8 @@ Unnamed_13868(entryId: integer, option: uint32, value: integer): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `option` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `entryId` (integer): Identifier of the entry to process.
+- `option` (uint32): Only the low byte is read.
 - `value` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns

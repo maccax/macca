@@ -3,7 +3,7 @@ name: Unnamed_13899
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13899
@@ -17,7 +17,7 @@ Unnamed_13899(entity: Entity, slotIndex: uint32): boolean
 ## Parameters
 
 - `entity` (Entity): Entity to resolve.
-- `slotIndex` (uint32): Entity slot to update. The complete index range is unknown. Observed: 2.
+- `slotIndex` (uint32): Slot index from zero through three.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_14081
 kind: native
 category: TASK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14081
@@ -17,7 +17,7 @@ Unnamed_14081(ped: Ped, option: boolean): boolean
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `option` (boolean): Switch accepting false or true. Its individual effect is unresolved. Observed values: 1.
+- `option` (boolean): Switch accepting false or true. Its individual effect is unresolved.
 
 ## Returns
 

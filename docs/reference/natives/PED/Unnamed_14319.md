@@ -3,7 +3,7 @@ name: Unnamed_14319
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14319
@@ -18,9 +18,9 @@ Unnamed_14319(position: vector3, radius: number, firstOption: boolean, secondOpt
 
 - `position` (vector3): Position used by the operation in x, y, z order.
 - `radius` (number): Spatial radius around the supplied position. Units are unresolved.
-- `firstOption` (boolean): Switch accepting false or true. Its individual effect is unresolved. Observed values: 1.
-- `secondOption` (boolean): Switch accepting false or true. Its individual effect is unresolved. Observed values: 0.
-- `thirdOption` (boolean): Switch accepting false or true. Its individual effect is unresolved. Observed values: 0.
+- `firstOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
+- `secondOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
+- `thirdOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_14814
 kind: native
 category: EVENT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14814
@@ -11,12 +11,12 @@ confidence: guess
 Builds a work item of type 13 for the selected entry and submits it to the shared handler.
 
 ```lua
-Unnamed_14814(entryId: integer): void
+Unnamed_14814(volumeId: integer): void
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `volumeId` (integer): Identifier of the target volume.
 
 ## Returns
 

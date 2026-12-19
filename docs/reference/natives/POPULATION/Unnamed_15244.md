@@ -3,7 +3,7 @@ name: Unnamed_15244
 kind: native
 category: POPULATION
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15244
@@ -16,7 +16,7 @@ Unnamed_15244(mode: integer, position: vector3, radius: number): void
 
 ## Parameters
 
-- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved. Observed values: 3, 2.
+- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved.
 - `position` (vector3): Position used by the operation in x, y, z order.
 - `radius` (number): Spatial radius around the supplied position. Units are unresolved.
 

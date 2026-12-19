@@ -1,0 +1,43 @@
+---
+name: StartParticleFxLoopedOnEntityWithOptions
+kind: native
+category: GRAPHICS
+status: stable
+confidence: verified
+---
+
+# StartParticleFxLoopedOnEntityWithOptions
+
+Starts an entity-attached particle effect with a local offset, rotation and scale.
+
+```lua
+StartParticleFxLoopedOnEntityWithOptions(effectKey: Hash, entity: Entity, offset: vector3, rotation: vector3, scale: number, axisX: boolean, axisY: boolean, axisZ: boolean, option: integer): integer
+```
+
+## Parameters
+
+- `effectKey` (Hash): Key identifying the particle effect definition.
+- `entity` (Entity): Entity whose component or state is accessed.
+- `offset` (vector3): Displacement in the attachment frame.
+- `rotation` (vector3): Rotation components. Angular convention unresolved.
+- `scale` (number): Scale factor.
+- `axisX` (boolean): First axis option. Its precise transform is unresolved.
+- `axisY` (boolean): Second axis option. Its precise transform is unresolved.
+- `axisZ` (boolean): Third axis option. Its precise transform is unresolved.
+- `option` (integer): 32-bit integer. The valid domain is unresolved.
+
+## Returns
+
+A value of type integer.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(StartParticleFxLoopedOnEntityWithOptions(effectKey, PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, true, true, true, 0))
+```
+
+See also: UseParticleFxAsset

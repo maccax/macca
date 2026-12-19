@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. In metres per second. Checked in game on 19/12/2026: repeated every tick for 3 s at 20 m/s, a car covers 60 m. SetEntityRotation erases it: give the velocity after the rotation. Do not give back every tick the vertical speed you just read: gravity is added each time (from -19 to -53 m/s in a few seconds on a flat road, 20/12/2026). Limit z, or write nothing when nothing changes.
+Client and server. In metres per second. Checked in game on 19/12/2026: repeated every tick for 3 s at 20 m/s, a car covers 60 m. SetEntityRotation erases it: give the velocity after the rotation. Do not give back every tick the vertical speed you just read: gravity is added each time (from -19 to -53 m/s in a few seconds on a flat road, 20/12/2026). Limit z, or write nothing when nothing changes. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

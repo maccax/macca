@@ -3,7 +3,7 @@ name: Unnamed_14083
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14083
@@ -11,12 +11,12 @@ confidence: guess
 Passes the supplied reference and a fixed scalar to a component operation.
 
 ```lua
-Unnamed_14083(arg1: bytes[16]): void
+Unnamed_14083(recordRef: bytes[16]): void
 ```
 
 ## Parameters
 
-- `arg1` (bytes[16]): Packed record. The field layout is unconfirmed.
+- `recordRef` (bytes[16]): Sixteen-byte reference passed by value.
 
 ## Returns
 

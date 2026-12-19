@@ -3,7 +3,7 @@ name: Unnamed_14383
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # Unnamed_14383
@@ -11,20 +11,20 @@ confidence: guess
 Copies a 16-byte field from a selected record into the caller's output and reports success.
 
 ```lua
-Unnamed_14383(recordId: integer, output: script reference): boolean
+Unnamed_14383(recordId: integer): (boolean, bytes[16])
 ```
 
 ## Parameters
 
 - `recordId` (integer): Identifier used to locate the record.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
 
 ## Returns
 
-The outcome of the test described here.
+- `result` (boolean): result
+- `output` (bytes[16]): output
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14383` is a placeholder. An idea? Open an issue.

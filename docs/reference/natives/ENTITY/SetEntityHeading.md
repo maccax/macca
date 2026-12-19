@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. In radians. On a moving vehicle, followed by SetEntityVelocity the same tick, the vehicle keeps its speed (checked in game on 19/12/2026); the other order was not tried.
+Client and server. In radians. On a moving vehicle, followed by SetEntityVelocity the same tick, the vehicle keeps its speed (checked in game on 19/12/2026); the other order was not tried. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

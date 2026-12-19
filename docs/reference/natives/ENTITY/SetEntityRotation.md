@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Client only. Checked in game on 19/12/2026: it sets the entity's velocity back to zero. On a moving vehicle, call SetEntityVelocity after it, never before.
+Client and server. Checked in game on 19/12/2026: it sets the entity's velocity back to zero. On a moving vehicle, call SetEntityVelocity after it, never before. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

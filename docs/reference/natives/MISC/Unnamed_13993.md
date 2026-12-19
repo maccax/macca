@@ -3,7 +3,7 @@ name: Unnamed_13993
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13993
@@ -17,7 +17,7 @@ Unnamed_13993(recordId: int64, enabled: boolean): void
 ## Parameters
 
 - `recordId` (int64): 64-bit value. Its interpretation is unconfirmed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0, 1.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

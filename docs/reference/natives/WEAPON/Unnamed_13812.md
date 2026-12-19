@@ -3,7 +3,7 @@ name: Unnamed_13812
 kind: native
 category: WEAPON
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13812
@@ -16,8 +16,8 @@ Unnamed_13812(ped: Ped, enabled: boolean): void
 
 ## Parameters
 
-- `ped` (Ped): Ped whose component is accessed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0.
+- `ped` (Ped): Ped affected by the command.
+- `enabled` (boolean): True selects mode zero, false selects mode two.
 
 ## Returns
 

@@ -3,21 +3,21 @@ name: Unnamed_15443
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15443
 
-Changes bit 6 of a player-related record when its state equals 1.
+Changes an incident option only in its active state.
 
 ```lua
-Unnamed_15443(playerIndex: integer, enabled: boolean): void
+Unnamed_15443(incidentId: integer, enabled: boolean): void
 ```
 
 ## Parameters
 
-- `playerIndex` (integer): 32-bit integer. Its domain is unconfirmed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 1.
+- `incidentId` (integer): Incident identifier to resolve.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

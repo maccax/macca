@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in a resource's menus on 18/12/2026 without error; its own effect was not checked apart. Used on a seller.
+Client and server. Called in a resource's menus on 18/12/2026 without error; its own effect was not checked apart. Used on a seller. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

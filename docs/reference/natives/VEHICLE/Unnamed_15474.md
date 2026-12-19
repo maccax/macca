@@ -3,7 +3,7 @@ name: Unnamed_15474
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15474
@@ -16,8 +16,8 @@ Unnamed_15474(vehicle: Vehicle, enabled: boolean): void
 
 ## Parameters
 
-- `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 1.
+- `vehicle` (Vehicle): Vehicle affected by the command.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

@@ -3,29 +3,29 @@ name: Unnamed_13864
 kind: native
 category: SCENARIO
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13864
 
-Looks up a scenario selection and writes a structured result with a validity flag.
+Processes a selection on an object and writes its code and validity.
 
 ```lua
-Unnamed_13864(descriptor: unknown, selector: integer, output: script reference): boolean
+Unnamed_13864(object: Entity, options: bytes[216]): (boolean, bytes[16])
 ```
 
 ## Parameters
 
-- `descriptor` (unknown): Record supplied to the operation. Its complete layout is unresolved.
-- `selector` (integer): Selects a variant or field for this operation.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
+- `object` (Entity): Active object of the required type.
+- `options` (bytes[216]): Aligned record of at least 211 bytes with selection data.
 
 ## Returns
 
-The outcome of the test described here.
+- `result` (boolean): result
+- `output` (bytes[16]): output
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_13864` is a placeholder. An idea? Open an issue.

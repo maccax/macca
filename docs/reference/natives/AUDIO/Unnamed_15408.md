@@ -3,7 +3,7 @@ name: Unnamed_15408
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15408
@@ -13,10 +13,6 @@ Checks a locked collection of audio records and returns its state as a boolean.
 ```lua
 Unnamed_15408(): boolean
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

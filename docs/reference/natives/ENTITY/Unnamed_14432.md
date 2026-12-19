@@ -3,7 +3,7 @@ name: Unnamed_14432
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14432
@@ -17,7 +17,7 @@ Unnamed_14432(entity: Entity, slotIndex: integer): void
 ## Parameters
 
 - `entity` (Entity): Entity to resolve.
-- `slotIndex` (integer): Entity slot to update. The complete index range is unknown. Observed: 4.
+- `slotIndex` (integer): An existing slot is required, index four observed, upper bound unknown.
 
 ## Returns
 

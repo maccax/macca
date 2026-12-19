@@ -3,7 +3,7 @@ name: Unnamed_14431
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14431
@@ -16,7 +16,7 @@ Unnamed_14431(modelId: Model): int64
 
 ## Parameters
 
-- `modelId` (Model): Model name, or its hash (GetHashKey).
+- `modelId` (Model): Identifier of the model to query.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_15268
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15268
@@ -18,7 +18,7 @@ Unnamed_15268(entity: Entity, value: integer, enabled: boolean): void
 
 - `entity` (Entity): Entity whose component or state is accessed.
 - `value` (integer): 32-bit integer. The valid domain is unresolved.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

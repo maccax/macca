@@ -3,7 +3,7 @@ name: Unnamed_14558
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14558
@@ -16,7 +16,7 @@ Unnamed_14558(slotIndex: uint32, entity: Entity): void
 
 ## Parameters
 
-- `slotIndex` (uint32): Entity slot to update. The complete index range is unknown.
+- `slotIndex` (uint32): Index from 0 through 31.
 - `entity` (Entity): Entity to resolve.
 
 ## Returns

@@ -3,7 +3,7 @@ name: Unnamed_13939
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13939
@@ -16,7 +16,7 @@ Unnamed_13939(ped: Ped, selector: integer): void
 
 ## Parameters
 
-- `ped` (Ped): Ped whose component is accessed.
+- `ped` (Ped): Ped affected by the command.
 - `selector` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns

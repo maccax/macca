@@ -3,7 +3,7 @@ name: Unnamed_13667
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13667
@@ -18,7 +18,7 @@ Unnamed_13667(vehicle: Vehicle, selector: integer, enabled: boolean): boolean
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
 - `selector` (integer): 32-bit integer. Its domain is unconfirmed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0, 1.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

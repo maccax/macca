@@ -3,20 +3,20 @@ name: Unnamed_15221
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15221
 
-Reads a 32-bit value from the record resolved for the identifier.
+Reads an integer from the persistent character definition.
 
 ```lua
-Unnamed_15221(entryId: integer): integer
+Unnamed_15221(characterHash: Hash): integer
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `characterHash` (Hash): Persistent character definition key.
 
 ## Returns
 

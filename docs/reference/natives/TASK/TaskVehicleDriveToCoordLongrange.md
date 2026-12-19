@@ -1,0 +1,40 @@
+---
+name: TaskVehicleDriveToCoordLongrange
+kind: native
+category: TASK
+status: stable
+confidence: strong
+---
+
+# TaskVehicleDriveToCoordLongrange
+
+Queues a vehicle-driving task towards a world destination with speed, driving flags and a distance parameter.
+
+```lua
+TaskVehicleDriveToCoordLongrange(driver: Ped, vehicle: Vehicle, destination: vector3, speed: number, drivingFlags: integer, distance: number): void
+```
+
+## Parameters
+
+- `driver` (Ped): Driver assigned to the task.
+- `vehicle` (Vehicle): Current vehicle handle.
+- `destination` (vector3): Destination in world coordinates in x, y, z order.
+- `speed` (number): Requested travel speed, unit unconfirmed.
+- `drivingFlags` (integer): Combined driving options for the trip.
+- `distance` (number): Distance passed to the task, likely the stopping tolerance.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskVehicleDriveToCoordLongrange(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, 1.0)
+```
+
+See also: ClearVehicleTasks, GetScriptTaskStatus

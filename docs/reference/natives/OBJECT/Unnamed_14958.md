@@ -3,7 +3,7 @@ name: Unnamed_14958
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14958
@@ -11,12 +11,12 @@ confidence: probable
 Reads a state byte from the selected object record, returning zero for a missing record.
 
 ```lua
-Unnamed_14958(recordId: integer): integer
+Unnamed_14958(recordId: integer): uint32
 ```
 
 ## Parameters
 
-- `recordId` (integer): Identifier used to locate the record. Observed values: 0xF10E895C.
+- `recordId` (integer): Identifier used to locate the record.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_15016
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15016
@@ -16,7 +16,7 @@ Unnamed_15016(entryId: integer): boolean
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_15079
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15079
@@ -16,7 +16,7 @@ Unnamed_15079(slotIndex: uint32, data: bytes[16]): void
 
 ## Parameters
 
-- `slotIndex` (uint32): Entity slot to update. The complete index range is unknown.
+- `slotIndex` (uint32): Index from 0 through 31.
 - `data` (bytes[16]): Packed record. The field layout is unconfirmed.
 
 ## Returns

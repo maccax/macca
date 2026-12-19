@@ -3,7 +3,7 @@ name: Unnamed_14690
 kind: native
 category: COLLECTABLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14690
@@ -17,7 +17,7 @@ Unnamed_14690(key: Hash, value: integer): void
 ## Parameters
 
 - `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `value` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 14.
+- `value` (integer): 32-bit integer. The valid domain is unresolved.
 
 ## Returns
 

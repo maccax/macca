@@ -3,20 +3,20 @@ name: Unnamed_14813
 kind: native
 category: CAM
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14813
 
-Checks a script-owned camera identifier, then consults a second registry if it is absent.
+Requires a match in the current context before consulting a second registry.
 
 ```lua
-Unnamed_14813(cameraId: integer): boolean
+Unnamed_14813(key: integer): boolean
 ```
 
 ## Parameters
 
-- `cameraId` (integer): Handle of the camera under consideration.
+- `key` (integer): Key tracked in the current context.
 
 ## Returns
 

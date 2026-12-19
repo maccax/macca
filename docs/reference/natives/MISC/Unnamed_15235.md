@@ -3,7 +3,7 @@ name: Unnamed_15235
 kind: native
 category: MISC
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15235
@@ -11,20 +11,20 @@ confidence: probable
 Looks up a keyed record and writes a managed value to the output.
 
 ```lua
-Unnamed_15235(recordKey: uint32, result: output pointer): void
+Unnamed_15235(recordKey: uint32, result: int64): int64
 ```
 
 ## Parameters
 
 - `recordKey` (uint32): Lookup key, matched on all 32 bits.
-- `result` (output pointer): Writable caller-owned storage. Its layout must match the operation.
+- `result` (int64): Initialized managed collection reference that can be reused or replaced.
 
 ## Returns
 
-No return value.
+- `result` (int64): result
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_15235` is a placeholder. An idea? Open an issue.

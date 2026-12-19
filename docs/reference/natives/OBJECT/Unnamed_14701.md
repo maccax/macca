@@ -3,7 +3,7 @@ name: Unnamed_14701
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14701
@@ -16,8 +16,8 @@ Unnamed_14701(doorId: int64, amount: number): void
 
 ## Parameters
 
-- `doorId` (int64): 64-bit value. Its interpretation is unconfirmed.
-- `amount` (number): Single-precision value. Its unit and bounds are unknown. Observed: 3, 5.
+- `doorId` (int64): Long door identifier obtained with GetDoorIdFromHash.
+- `amount` (number): Single-precision value. Its unit and bounds are unknown.
 
 ## Returns
 

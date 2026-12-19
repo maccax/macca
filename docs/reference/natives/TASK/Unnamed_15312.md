@@ -8,15 +8,15 @@ confidence: strong
 
 # Unnamed_15312
 
-Releases the supplied 16-byte scenario reference and clears the caller's copy.
+Releases an object of the expected type and clears the caller's reference.
 
 ```lua
-Unnamed_15312(pointRef: output pointer): void
+Unnamed_15312(object: Entity): void
 ```
 
 ## Parameters
 
-- `pointRef` (output pointer): Writable caller-owned storage. Its layout must match the operation.
+- `object` (Entity): Writable reference to an object of the expected type.
 
 ## Returns
 
@@ -24,6 +24,6 @@ No return value.
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_15312` is a placeholder. An idea? Open an issue.

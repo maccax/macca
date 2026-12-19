@@ -3,7 +3,7 @@ name: Unnamed_15492
 kind: native
 category: AUDIO
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15492
@@ -16,7 +16,7 @@ Unnamed_15492(entryId: integer): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 

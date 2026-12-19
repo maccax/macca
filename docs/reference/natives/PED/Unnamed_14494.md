@@ -3,7 +3,7 @@ name: Unnamed_14494
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14494
@@ -16,8 +16,8 @@ Unnamed_14494(ped: Ped, enabled: boolean): void
 
 ## Parameters
 
-- `ped` (Ped): Ped whose component is accessed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0, 1.
+- `ped` (Ped): Ped affected by the command.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

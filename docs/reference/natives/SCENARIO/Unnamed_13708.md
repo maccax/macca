@@ -3,12 +3,12 @@ name: Unnamed_13708
 kind: native
 category: SCENARIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13708
 
-Starts a timed script request for a keyed scenario selection and returns a handle to follow it.
+Starts a timed task by key and returns a tracking identifier.
 
 ```lua
 Unnamed_13708(key: integer, duration: integer, context: int64, taskToken: integer): int64
@@ -17,9 +17,9 @@ Unnamed_13708(key: integer, duration: integer, context: int64, taskToken: intege
 ## Parameters
 
 - `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `duration` (integer): Duration supplied to the request. Its time unit is unresolved. Observed values: 10000, 5000.
-- `context` (int64): 64-bit word. Its role or range is unresolved.
-- `taskToken` (integer): Token for the task type in the active script program. Observed values: 36804, 30839, 31378.
+- `duration` (integer): Delay added to the current counter, unit unconfirmed.
+- `context` (int64): Context passed to the task constructor.
+- `taskToken` (integer): Token for the task type in the active script program.
 
 ## Returns
 

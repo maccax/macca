@@ -3,7 +3,7 @@ name: Unnamed_14457
 kind: native
 category: FLOCK
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14457
@@ -18,7 +18,7 @@ Unnamed_14457(arg1: integer, arg2: integer, arg3: integer, arg4: boolean): integ
 
 - `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
 - `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg3` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 28.
+- `arg3` (integer): 32-bit integer. Its domain is unconfirmed.
 - `arg4` (boolean): Boolean switch. Its effect is unconfirmed.
 
 ## Returns

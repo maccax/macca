@@ -3,7 +3,7 @@ name: Unnamed_14082
 kind: native
 category: COLLECTABLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14082
@@ -17,8 +17,8 @@ Unnamed_14082(collectibleKey: Hash, amount: integer, enabled: boolean): void
 ## Parameters
 
 - `collectibleKey` (Hash): 32-bit key. The recognized set is unresolved.
-- `amount` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 1.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1, 0.
+- `amount` (integer): 32-bit integer. The valid domain is unresolved.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

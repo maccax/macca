@@ -3,7 +3,7 @@ name: Unnamed_14718
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14718
@@ -11,12 +11,12 @@ confidence: probable
 Resolves an entry and reads a floating-point property from its component.
 
 ```lua
-Unnamed_14718(entryId: integer): number
+Unnamed_14718(stationKey: integer): number
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `stationKey` (integer): Key of the radio station to resolve.
 
 ## Returns
 

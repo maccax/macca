@@ -3,7 +3,7 @@ name: Unnamed_15012
 kind: native
 category: CAMERA
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15012
@@ -16,7 +16,7 @@ Unnamed_15012(entryId: integer): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 

@@ -3,12 +3,12 @@ name: Unnamed_14209
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14209
 
-Registers a keyed value on the ped for the current script. The mode selects one of seven mappings, numbered 0 to 6.
+Registers a key on the ped for the calling thread. The mode selects one of seven mappings.
 
 ```lua
 Unnamed_14209(ped: Ped, key: integer, mode: uint32): void
@@ -18,7 +18,7 @@ Unnamed_14209(ped: Ped, key: integer, mode: uint32): void
 
 - `ped` (Ped): Current ped handle.
 - `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `mode` (uint32): Selects the execution mode. The complete enumeration is unresolved. Observed values: 6.
+- `mode` (uint32): Mode from zero to six. Its visual effect is unconfirmed.
 
 ## Returns
 

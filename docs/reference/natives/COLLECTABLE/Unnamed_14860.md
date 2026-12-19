@@ -3,28 +3,28 @@ name: Unnamed_14860
 kind: native
 category: COLLECTABLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14860
 
-Writes an identifier and an associated 64-bit field to a packed output record.
+Writes an identifier and an eight-byte value to the record. Always returns one.
 
 ```lua
-Unnamed_14860(entryId: integer, result: output pointer): unknown
+Unnamed_14860(entryId: integer): (int64, bytes[16])
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `result` (output pointer): Writable caller-owned storage. Its layout must match the operation.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 
-The return representation is unresolved.
+- `result` (int64): result
+- `result` (bytes[16]): result
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14860` is a placeholder. An idea? Open an issue.

@@ -3,7 +3,7 @@ name: Unnamed_14375
 kind: native
 category: VOLUME
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14375
@@ -16,8 +16,8 @@ Unnamed_14375(volume: integer, flags: uint32): boolean
 
 ## Parameters
 
-- `volume` (integer): 32-bit integer. Its domain is unconfirmed.
-- `flags` (uint32): Writable byte. Its upper two bits are inputs on success. Observed: 81920.
+- `volume` (integer): Volume to which the options apply.
+- `flags` (uint32): Volume settings mask, observed value 81920.
 
 ## Returns
 

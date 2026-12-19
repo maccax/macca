@@ -3,12 +3,12 @@ name: Unnamed_13827
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13827
 
-Processes a shared manager state using the switch and returns the resulting status.
+Processes a mission inventory request and returns its status.
 
 ```lua
 Unnamed_13827(enabled: boolean): boolean
@@ -16,7 +16,7 @@ Unnamed_13827(enabled: boolean): boolean
 
 ## Parameters
 
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0, 1.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

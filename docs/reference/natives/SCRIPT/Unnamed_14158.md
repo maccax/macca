@@ -3,7 +3,7 @@ name: Unnamed_14158
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14158
@@ -16,7 +16,7 @@ Unnamed_14158(entryId: integer): boolean
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 

@@ -3,20 +3,20 @@ name: Unnamed_14011
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14011
 
-Removes an active type-5 subrecord and refreshes its owner.
+Removes an active type-five extension from a volume and refreshes its owner.
 
 ```lua
-Unnamed_14011(recordId: integer): void
+Unnamed_14011(volumeId: integer): void
 ```
 
 ## Parameters
 
-- `recordId` (integer): Identifier used to locate the record.
+- `volumeId` (integer): Volume holding the component to remove.
 
 ## Returns
 

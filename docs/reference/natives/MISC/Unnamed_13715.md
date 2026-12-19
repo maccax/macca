@@ -3,7 +3,7 @@ name: Unnamed_13715
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13715
@@ -16,7 +16,7 @@ Unnamed_13715(entryId: integer, selector: integer): boolean
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 - `selector` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns

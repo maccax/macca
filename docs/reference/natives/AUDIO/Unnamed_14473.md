@@ -3,12 +3,12 @@ name: Unnamed_14473
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14473
 
-Marks one conversation slot as active. Slots 0 to 31 select individual entries, and other values reach a fallback slot.
+Marks the selected audio slot or the shared entry beyond the 32 individual slots.
 
 ```lua
 Unnamed_14473(slot: uint32): void
@@ -16,7 +16,7 @@ Unnamed_14473(slot: uint32): void
 
 ## Parameters
 
-- `slot` (uint32): Index selecting a slot in the relevant collection.
+- `slot` (uint32): Slot from zero to thirty-one. Higher values select the shared entry.
 
 ## Returns
 

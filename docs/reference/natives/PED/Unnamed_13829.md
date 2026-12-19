@@ -3,7 +3,7 @@ name: Unnamed_13829
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13829
@@ -16,9 +16,9 @@ Unnamed_13829(ped: Ped, selector: integer, amount: number): void
 
 ## Parameters
 
-- `ped` (Ped): Ped whose component is accessed.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 17.
-- `amount` (number): Single-precision value. Its unit and bounds are unknown. Observed: 1.0, 0.
+- `ped` (Ped): Ped affected by the command.
+- `selector` (integer): Index from 0 through 18, other values are rejected.
+- `amount` (number): Single-precision value. Its unit and bounds are unknown.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_15290
 kind: native
 category: MISC
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15290
@@ -16,7 +16,7 @@ Unnamed_15290(entryId: integer): uint32
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 

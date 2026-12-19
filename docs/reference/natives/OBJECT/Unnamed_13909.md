@@ -3,7 +3,7 @@ name: Unnamed_13909
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13909
@@ -16,7 +16,7 @@ Unnamed_13909(doorId: int64): boolean
 
 ## Parameters
 
-- `doorId` (int64): 64-bit value. Its interpretation is unconfirmed.
+- `doorId` (int64): Long door identifier obtained with GetDoorIdFromHash.
 
 ## Returns
 

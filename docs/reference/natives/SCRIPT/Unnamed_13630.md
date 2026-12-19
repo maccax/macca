@@ -3,7 +3,7 @@ name: Unnamed_13630
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13630
@@ -11,14 +11,14 @@ confidence: guess
 Resolves a script record, excludes one state and submits the packed argument with its selector.
 
 ```lua
-Unnamed_13630(arg1: integer, arg2: bytes[16], arg3: integer): void
+Unnamed_13630(threadId: integer, descriptor: bytes[16], selector: integer): void
 ```
 
 ## Parameters
 
-- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg2` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg3` (integer): 32-bit integer. Its domain is unconfirmed.
+- `threadId` (integer): Target script thread identifier.
+- `descriptor` (bytes[16]): Descriptor associated with the thread.
+- `selector` (integer): Context update selector.
 
 ## Returns
 

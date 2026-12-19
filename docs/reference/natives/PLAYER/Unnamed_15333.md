@@ -3,12 +3,12 @@ name: Unnamed_15333
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15333
 
-Applies the distinct action-property key 0xBF8732D7 to a resolved owner.
+Applies the distinct action-property key 3213308631 to a resolved owner.
 
 ```lua
 Unnamed_15333(ownerId: integer): void
@@ -16,7 +16,7 @@ Unnamed_15333(ownerId: integer): void
 
 ## Parameters
 
-- `ownerId` (integer): 32-bit integer. The valid domain is unresolved.
+- `ownerId` (integer): Action group still active before release.
 
 ## Returns
 

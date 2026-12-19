@@ -3,7 +3,7 @@ name: Unnamed_13641
 kind: native
 category: ITEMDATABASE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13641
@@ -17,7 +17,7 @@ Unnamed_13641(key: Hash, selector: integer): integer
 ## Parameters
 
 - `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `selector` (integer): Selects a variant or field for this operation. Observed values: 0.
+- `selector` (integer): Selects a variant or field for this operation.
 
 ## Returns
 

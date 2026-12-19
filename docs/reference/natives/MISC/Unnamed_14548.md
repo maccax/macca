@@ -3,7 +3,7 @@ name: Unnamed_14548
 kind: native
 category: MISC
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14548
@@ -11,20 +11,20 @@ confidence: probable
 Populates a managed output from an indexed collection and returns an integer result.
 
 ```lua
-Unnamed_14548(entryId: integer, result: output pointer): integer
+Unnamed_14548(entryId: integer): (integer, int64)
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `result` (output pointer): Writable caller-owned storage. Its layout must match the operation.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 
-Signed 32-bit result.
+- `result` (integer): result
+- `result` (int64): result
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14548` is a placeholder. An idea? Open an issue.

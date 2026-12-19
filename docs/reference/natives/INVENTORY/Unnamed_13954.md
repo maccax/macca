@@ -3,7 +3,7 @@ name: Unnamed_13954
 kind: native
 category: INVENTORY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13954
@@ -16,8 +16,8 @@ Unnamed_13954(inventoryId: integer, entryId: integer): boolean
 
 ## Parameters
 
-- `inventoryId` (integer): 32-bit integer. Its domain is unconfirmed.
-- `entryId` (integer): Identifier of the entry to release.
+- `inventoryId` (integer): Identifier of the inventory to search.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 

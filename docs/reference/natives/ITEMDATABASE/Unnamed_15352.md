@@ -3,7 +3,7 @@ name: Unnamed_15352
 kind: native
 category: ITEMDATABASE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15352
@@ -17,7 +17,7 @@ Unnamed_15352(key: Hash, value: integer): void
 ## Parameters
 
 - `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `value` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 14.
+- `value` (integer): 32-bit integer. The valid domain is unresolved.
 
 ## Returns
 

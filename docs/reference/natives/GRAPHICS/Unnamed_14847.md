@@ -3,21 +3,21 @@ name: Unnamed_14847
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14847
 
-Updates a key and its value in a shared graphics collection and forwards the update.
+Adds an entry key to the record group and reports the change.
 
 ```lua
-Unnamed_14847(entryId: integer, value: integer): void
+Unnamed_14847(groupId: integer, entryKey: integer): void
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `value` (integer): 32-bit integer. Its domain is unconfirmed.
+- `groupId` (integer): Destination record group.
+- `entryKey` (integer): Key of the entry to register.
 
 ## Returns
 

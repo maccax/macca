@@ -3,7 +3,7 @@ name: Unnamed_14189
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14189
@@ -11,20 +11,20 @@ confidence: guess
 Searches a registry for a nonzero key and fills its output on success.
 
 ```lua
-Unnamed_14189(key: Hash, output: script reference): boolean
+Unnamed_14189(key: Hash): (boolean, bytes[32])
 ```
 
 ## Parameters
 
 - `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
 
 ## Returns
 
-The outcome of the test described here.
+- `result` (boolean): result
+- `output` (bytes[32]): output
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14189` is a placeholder. An idea? Open an issue.

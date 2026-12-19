@@ -3,7 +3,7 @@ name: Unnamed_14816
 kind: native
 category: WEAPON
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14816
@@ -11,13 +11,13 @@ confidence: guess
 Tests a weapon-related item against the ped's active component.
 
 ```lua
-Unnamed_14816(ped: Ped, item: script reference): boolean
+Unnamed_14816(ped: Ped, item: bytes[16]): boolean
 ```
 
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `item` (script reference): Memory layout or ownership is unresolved.
+- `item` (bytes[16]): Four-word item identifier.
 
 ## Returns
 
@@ -25,7 +25,7 @@ The outcome of the test described here.
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 See also: IsWeaponThrowable
 

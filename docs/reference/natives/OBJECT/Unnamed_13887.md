@@ -3,7 +3,7 @@ name: Unnamed_13887
 kind: native
 category: OBJECT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13887
@@ -17,7 +17,7 @@ Unnamed_13887(key: integer, option: uint32): boolean
 ## Parameters
 
 - `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `option` (uint32): Unsigned 32-bit value. Observed values: 1.
+- `option` (uint32): Unsigned 32-bit value.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_13699
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13699
@@ -16,7 +16,7 @@ Unnamed_13699(entryId: integer, value: integer): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 - `value` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns

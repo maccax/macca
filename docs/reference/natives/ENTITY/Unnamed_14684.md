@@ -3,7 +3,7 @@ name: Unnamed_14684
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14684
@@ -16,7 +16,7 @@ Unnamed_14684(entryId: integer): uint32
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 

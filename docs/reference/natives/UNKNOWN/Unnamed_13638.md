@@ -3,7 +3,7 @@ name: Unnamed_13638
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13638
@@ -11,19 +11,16 @@ confidence: guess
 Collects up to 256 words into the caller's output collection and returns the resulting count.
 
 ```lua
-Unnamed_13638(output: script reference): uint32
+Unnamed_13638(): (uint32, int64)
 ```
-
-## Parameters
-
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
 
 ## Returns
 
-A value of type uint32.
+- `result` (uint32): result
+- `output` (int64): output
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_13638` is a placeholder. An idea? Open an issue.

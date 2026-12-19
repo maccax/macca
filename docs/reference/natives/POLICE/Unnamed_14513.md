@@ -3,12 +3,12 @@ name: Unnamed_14513
 kind: native
 category: POLICE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14513
 
-Queries an entity and an incident descriptor with several switches. An invalid selector takes the default result path.
+Queries a ped in relation to an incident. Returns one for a missing ped or an invalid short incident identifier.
 
 ```lua
 Unnamed_14513(ped: Ped, incidentId: uint32, selector: integer, firstOption: boolean, secondOption: boolean, thirdOption: boolean): uint32
@@ -19,8 +19,8 @@ Unnamed_14513(ped: Ped, incidentId: uint32, selector: integer, firstOption: bool
 - `ped` (Ped): Current ped handle.
 - `incidentId` (uint32): Incident identifier. A low half of 65535 selects the default result.
 - `selector` (integer): Selects a variant or field for this operation.
-- `firstOption` (boolean): Switch accepting false or true. Its individual effect is unresolved. Observed values: 0.
-- `secondOption` (boolean): Switch accepting false or true. Its individual effect is unresolved. Observed values: 1.
+- `firstOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
+- `secondOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
 - `thirdOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
 
 ## Returns

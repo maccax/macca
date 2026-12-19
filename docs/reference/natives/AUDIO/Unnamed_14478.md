@@ -3,20 +3,20 @@ name: Unnamed_14478
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14478
 
-Reads an integer from a selected audio entry, or zero if the entry is missing.
+Computes a difference for the last conversation entry. The unit is unknown.
 
 ```lua
-Unnamed_14478(entryId: integer): integer
+Unnamed_14478(conversationId: integer): integer
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `conversationId` (integer): Conversation to inspect.
 
 ## Returns
 

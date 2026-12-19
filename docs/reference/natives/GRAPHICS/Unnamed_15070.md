@@ -3,22 +3,22 @@ name: Unnamed_15070
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_15070
 
-Copies a small structured value into the selected graphics record when it can be resolved.
+Copies ten bytes into one of the two settings slots in a record group.
 
 ```lua
-Unnamed_15070(entryId: integer, selector: integer, source: pointer): boolean
+Unnamed_15070(groupId: integer, selector: integer, options: bytes[16]): boolean
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1.
-- `source` (pointer): Caller-owned storage with the required layout and lifetime.
+- `groupId` (integer): A valid existing group identifier is required.
+- `selector` (integer): Slot zero or one.
+- `options` (bytes[16]): Eight data bytes followed by two option bytes.
 
 ## Returns
 
@@ -26,6 +26,6 @@ True when the documented test succeeds, otherwise false.
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_15070` is a placeholder. An idea? Open an issue.

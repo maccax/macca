@@ -3,7 +3,7 @@ name: Unnamed_13972
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: strong
+confidence: verified
 ---
 
 # Unnamed_13972
@@ -11,19 +11,15 @@ confidence: strong
 Copies a shared 32-bit value into the caller's output word.
 
 ```lua
-Unnamed_13972(result: output pointer): void
+Unnamed_13972(): uint32
 ```
-
-## Parameters
-
-- `result` (output pointer): Writable caller-owned storage. Its layout must match the operation.
 
 ## Returns
 
-No return value.
+- `result` (uint32): result
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_13972` is a placeholder. An idea? Open an issue.

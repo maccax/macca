@@ -30,7 +30,7 @@ No return value.
 
 ## Notes
 
-Client only. The game's SET_ENTITY_COORDS (base name); the placement of an entity without its offset, three options and a number, is SetEntityCoordsNoOffset. Tried on 18/12/2026 with false, false, false, true, 0.0: the character is placed at the position asked.
+Client and server. The game's SET_ENTITY_COORDS (base name); the placement of an entity without its offset, three options and a number, is SetEntityCoordsNoOffset. Tried on 18/12/2026 with false, false, false, true, 0.0: the character is placed at the position asked. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

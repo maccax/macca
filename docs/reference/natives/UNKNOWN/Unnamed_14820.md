@@ -3,7 +3,7 @@ name: Unnamed_14820
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14820
@@ -17,8 +17,8 @@ Unnamed_14820(tableKey: Hash, entryKey: Hash, weight: number): void
 ## Parameters
 
 - `tableKey` (Hash): Nonzero key selecting the outer table.
-- `entryKey` (Hash): Key selecting a record in that table. Observed values: 0xA40C2AD1, 1796542690, 409752019.
-- `weight` (number): Weight in the inclusive interval 0 to 1. Other finite values are ignored. Observed values: 0.
+- `entryKey` (Hash): Key selecting a record in that table.
+- `weight` (number): Weight in the inclusive interval 0 to 1. Other finite values are ignored.
 
 ## Returns
 

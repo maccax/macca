@@ -3,7 +3,7 @@ name: Unnamed_13778
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13778
@@ -16,8 +16,8 @@ Unnamed_13778(channel: uint32, enabled: boolean): void
 
 ## Parameters
 
-- `channel` (uint32): Unsigned 32-bit value. Observed values: 4, 7.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1, 0.
+- `channel` (uint32): Unsigned 32-bit value.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

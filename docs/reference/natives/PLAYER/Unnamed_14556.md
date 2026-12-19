@@ -3,21 +3,21 @@ name: Unnamed_14556
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14556
 
-Writes the inverse of the switch into bit 1 of the player-related state.
+Stores the inverse of the option in the incident record.
 
 ```lua
-Unnamed_14556(playerIndex: integer, enabled: boolean): void
+Unnamed_14556(incidentId: integer, enabled: boolean): void
 ```
 
 ## Parameters
 
-- `playerIndex` (integer): 32-bit integer. Its domain is unconfirmed.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0.
+- `incidentId` (integer): Incident identifier to resolve.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

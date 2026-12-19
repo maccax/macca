@@ -3,7 +3,7 @@ name: Unnamed_15211
 kind: native
 category: CAMERA
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_15211

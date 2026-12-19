@@ -3,12 +3,12 @@ name: Unnamed_14172
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14172
 
-Processes a key under the active script manager and restores the previous thread context.
+Processes a key under the active manager and restores the previous thread context.
 
 ```lua
 Unnamed_14172(key: integer): void

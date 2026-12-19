@@ -1,0 +1,23 @@
+---
+name: RegisterWorldEventReference
+kind: native
+category: MISC
+status: experimental
+confidence: strong
+---
+
+# RegisterWorldEventReference
+
+Resolves a 16-byte record reference and registers its identifier in a shared collection. The record type is unconfirmed.
+
+```lua
+RegisterWorldEventReference(recordRef: bytes[16]): void
+```
+
+## Parameters
+
+- `recordRef` (bytes[16]): Binary record reference supplied by its owning system.
+
+## Returns
+
+No return value.

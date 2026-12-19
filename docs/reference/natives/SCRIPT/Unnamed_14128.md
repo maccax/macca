@@ -3,7 +3,7 @@ name: Unnamed_14128
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14128
@@ -16,7 +16,7 @@ Unnamed_14128(entryId: integer, selector: integer): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 - `selector` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns

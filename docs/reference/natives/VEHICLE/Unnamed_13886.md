@@ -3,7 +3,7 @@ name: Unnamed_13886
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13886
@@ -11,15 +11,15 @@ confidence: guess
 Resolves a vehicle, builds a component request and applies it using the supplied options.
 
 ```lua
-Unnamed_13886(vehicle: Vehicle, arg2: int64, arg3: integer, arg4: integer): void
+Unnamed_13886(vehicle: Vehicle, packedData: int64, arg3: integer, arg4: integer): void
 ```
 
 ## Parameters
 
-- `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `arg2` (int64): 64-bit value. Its interpretation is unconfirmed.
+- `vehicle` (Vehicle): Vehicle affected by the command.
+- `packedData` (int64): Two four-byte words packed in one slot.
 - `arg3` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg4` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 20.
+- `arg4` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns
 

@@ -3,20 +3,20 @@ name: Unnamed_15186
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15186
 
-Resolves a script program and passes its stored descriptor to an update controlled by the switch.
+Resolves a program and passes its stored descriptor to an update controlled by the switch.
 
 ```lua
-Unnamed_15186(scriptId: integer, enabled: boolean): void
+Unnamed_15186(programId: integer, enabled: boolean): void
 ```
 
 ## Parameters
 
-- `scriptId` (integer): 32-bit integer. The valid domain is unresolved.
+- `programId` (integer): Identifier of the program whose descriptor is used.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns

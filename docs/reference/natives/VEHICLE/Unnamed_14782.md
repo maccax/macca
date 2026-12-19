@@ -3,28 +3,28 @@ name: Unnamed_14782
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14782
 
-Fills a managed output from a resolved vehicle.
+Collects keys from the vehicle modification component.
 
 ```lua
-Unnamed_14782(vehicle: Vehicle, result: output pointer): void
+Unnamed_14782(vehicle: Vehicle, result: int64): int64
 ```
 
 ## Parameters
 
-- `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `result` (output pointer): Writable caller-owned storage. Its layout must match the operation.
+- `vehicle` (Vehicle): Vehicle affected by the command.
+- `result` (int64): Initialized managed collection reference that can be reused or replaced.
 
 ## Returns
 
-No return value.
+- `result` (int64): result
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14782` is a placeholder. An idea? Open an issue.

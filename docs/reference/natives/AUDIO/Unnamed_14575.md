@@ -3,29 +3,29 @@ name: Unnamed_14575
 kind: native
 category: AUDIO
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14575
 
-Uses the companion keyed audio lookup and reports whether the requested output was found.
+Looks up a group parameter of the second type and copies its value if the type matches.
 
 ```lua
-Unnamed_14575(groupKey: integer, entryKey: integer, result: output buffer): boolean
+Unnamed_14575(groupKey: integer, entryKey: integer): (boolean, integer)
 ```
 
 ## Parameters
 
-- `groupKey` (integer): Lookup key of the group. Signed 32-bit input. Its valid application range is unresolved.
-- `entryKey` (integer): Lookup key of the entry. Signed 32-bit input. Its valid application range is unresolved.
-- `result` (output buffer): Writable script-owned storage. A matching output binding is required.
+- `groupKey` (integer): Parameter group key.
+- `entryKey` (integer): Parameter key within that group.
 
 ## Returns
 
-Boolean result of the test.
+- `result` (boolean): result
+- `result` (integer): result
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14575` is a placeholder. An idea? Open an issue.

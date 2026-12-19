@@ -3,7 +3,7 @@ name: Unnamed_14318
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14318
@@ -16,8 +16,8 @@ Unnamed_14318(entryId: integer, selector: uint32): uint32
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `selector` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `entryId` (integer): Identifier of the entry to process.
+- `selector` (uint32): Select zero or one.
 
 ## Returns
 

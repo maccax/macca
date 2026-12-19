@@ -28,7 +28,7 @@ No return value.
 
 ## Notes
 
-Client only. A ped's maximum health can cap the assigned value. The source and two final flags require further testing.
+Client and server. A ped's maximum health can cap the assigned value. The source and two final flags require further testing. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

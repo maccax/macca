@@ -3,7 +3,7 @@ name: Unnamed_14689
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14689
@@ -17,7 +17,7 @@ Unnamed_14689(vehicle: Vehicle, propertyKey: Hash): boolean
 ## Parameters
 
 - `vehicle` (Vehicle): Current vehicle handle.
-- `propertyKey` (Hash): 32-bit key. The recognized set is unresolved. Observed values: 0xE6C55472.
+- `propertyKey` (Hash): 32-bit key. The recognized set is unresolved.
 
 ## Returns
 

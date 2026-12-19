@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. Check that the seat is free first (GetPedInVehicleSeat): an occupied seat may be refused. The new seat of the player's character reaches the server and the other players whatever moved it; the server refuses a seat another player holds and gives the player their own seat back.
+Client and server. Check that the seat is free first (GetPedInVehicleSeat): an occupied seat may be refused. The new seat of the player's character reaches the server and the other players whatever moved it; the server refuses a seat another player holds and gives the player their own seat back. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

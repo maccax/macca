@@ -1,0 +1,24 @@
+---
+name: SetScriptEventOptions
+kind: native
+category: SCRIPT
+status: experimental
+confidence: strong
+---
+
+# SetScriptEventOptions
+
+Passes event options by key in the current context.
+
+```lua
+SetScriptEventOptions(key: integer, payload: bytes[8]): void
+```
+
+## Parameters
+
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `payload` (bytes[8]): Eight-byte slot whose first six bytes carry the options.
+
+## Returns
+
+No return value.

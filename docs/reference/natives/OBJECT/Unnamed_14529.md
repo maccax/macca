@@ -3,22 +3,22 @@ name: Unnamed_14529
 kind: native
 category: OBJECT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14529
 
-Applies a descriptor to an object after checking its component and type.
+Applies a code and an option to an object after checking its component.
 
 ```lua
-Unnamed_14529(object: Entity, descriptor: script reference, enabled: boolean): void
+Unnamed_14529(object: bytes[16], code: integer, enabled: boolean): void
 ```
 
 ## Parameters
 
-- `object` (Entity): Current world entity handle.
-- `descriptor` (script reference): Record supplied to the operation. Its complete layout is unresolved.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1.
+- `object` (bytes[16]): Indirect sixteen-byte handle to a live object.
+- `code` (integer): Four-byte code passed to the component.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 
@@ -26,6 +26,6 @@ No return value.
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14529` is a placeholder. An idea? Open an issue.

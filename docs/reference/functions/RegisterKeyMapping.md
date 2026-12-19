@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Client only. One key per device for each command: call it once for the keyboard and once for the pad. The game receives the key too: to keep it for yourself, use DisableControlAction. Nothing runs while the console is open or a page has the focus. The names LUP_INDEX, RDOWN_INDEX, L1_INDEX and the others work for the pad. The pad and the mouse need a launcher that passes their buttons on (bridge-host, version 6); the keyboard always works.
+Client only. One key per device for each command: call it once for the keyboard and once for the pad. The game receives the key too: to keep it for yourself, use DisableControlAction. Nothing runs while the console is open or a page has the focus. The names LUP_INDEX, RDOWN_INDEX, L1_INDEX and the others work for the pad. The pad and the mouse need a launcher that passes their buttons on (bridge-host, version 6).
 
 ## Example
 

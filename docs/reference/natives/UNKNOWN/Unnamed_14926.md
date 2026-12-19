@@ -3,7 +3,7 @@ name: Unnamed_14926
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14926
@@ -21,7 +21,7 @@ Unnamed_14926(firstKey: integer, secondKey: integer, thirdKey: integer, descript
 - `thirdKey` (integer): 32-bit integer. The valid domain is unresolved.
 - `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is unresolved.
 - `ped` (Ped): Current ped handle.
-- `value` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 1493230482, 283923545, 0xBEB33E75.
+- `value` (integer): 32-bit integer. The valid domain is unresolved.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_15054
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15054
@@ -11,12 +11,12 @@ confidence: guess
 Resolves the supplied entry and requests a 32-bit property with both options cleared.
 
 ```lua
-Unnamed_15054(entryId: integer): integer
+Unnamed_15054(targetId: integer): integer
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `targetId` (integer): Valid draw target identifier.
 
 ## Returns
 

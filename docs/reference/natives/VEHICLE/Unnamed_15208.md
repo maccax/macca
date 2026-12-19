@@ -3,7 +3,7 @@ name: Unnamed_15208
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15208
@@ -17,7 +17,7 @@ Unnamed_15208(recordId: integer, enabled: boolean): void
 ## Parameters
 
 - `recordId` (integer): Identifier used to locate the record.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1, 0.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

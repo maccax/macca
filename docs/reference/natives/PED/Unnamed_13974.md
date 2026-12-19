@@ -3,7 +3,7 @@ name: Unnamed_13974
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13974
@@ -11,20 +11,19 @@ confidence: probable
 Copies data associated with a nested ped component into a managed record.
 
 ```lua
-Unnamed_13974(ped: Ped, record: pointer): void
+Unnamed_13974(ped: Ped): bytes[160]
 ```
 
 ## Parameters
 
-- `ped` (Ped): Ped whose component is accessed.
-- `record` (pointer): Caller-owned storage with the required layout and lifetime.
+- `ped` (Ped): Ped affected by the command.
 
 ## Returns
 
-No return value.
+- `record` (bytes[160]): record
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_13974` is a placeholder. An idea? Open an issue.

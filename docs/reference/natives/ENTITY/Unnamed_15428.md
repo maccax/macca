@@ -3,12 +3,12 @@ name: Unnamed_15428
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15428
 
-Evaluates a property of a dynamic entity against a floating-point argument.
+Tests a property of the dynamic entity against the supplied threshold.
 
 ```lua
 Unnamed_15428(entity: Entity, threshold: number): boolean

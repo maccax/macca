@@ -3,7 +3,7 @@ name: Unnamed_14345
 kind: native
 category: MISC
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14345
@@ -17,7 +17,7 @@ Unnamed_14345(recordKey: integer, value: uint32): void
 ## Parameters
 
 - `recordKey` (integer): Lookup key, matched on all 32 bits.
-- `value` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `value` (uint32): Byte to store under the key.
 
 ## Returns
 

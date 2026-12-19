@@ -3,20 +3,20 @@ name: Unnamed_13759
 kind: native
 category: CAM
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13759
 
-Creates a camera request from a descriptor, switches and a duration. The descriptor contains variable-size data.
+Filters a key list and registers a request with two options and a duration.
 
 ```lua
-Unnamed_13759(descriptor: unknown, firstOption: boolean, secondOption: boolean, duration: integer): uint32
+Unnamed_13759(descriptor: bytes[16], firstOption: boolean, secondOption: boolean, duration: integer): uint32
 ```
 
 ## Parameters
 
-- `descriptor` (unknown): Record supplied to the operation. Its complete layout is unresolved.
+- `descriptor` (bytes[16]): Inline descriptor containing a live reference to a key list and its count.
 - `firstOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
 - `secondOption` (boolean): Switch accepting false or true. Its individual effect is unresolved.
 - `duration` (integer): Duration supplied to the request. Its time unit is unresolved.

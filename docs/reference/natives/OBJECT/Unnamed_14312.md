@@ -3,7 +3,7 @@ name: Unnamed_14312
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14312
@@ -17,7 +17,7 @@ Unnamed_14312(object: Object, enabled: boolean): void
 ## Parameters
 
 - `object` (Object): World object to resolve.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 1, 0.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

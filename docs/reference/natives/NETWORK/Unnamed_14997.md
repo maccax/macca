@@ -3,7 +3,7 @@ name: Unnamed_14997
 kind: native
 category: NETWORK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14997
@@ -11,20 +11,20 @@ confidence: probable
 Writes a 32-bit result through the second argument while reporting a status byte.
 
 ```lua
-Unnamed_14997(selector: integer, result: output pointer): boolean
+Unnamed_14997(selector: integer): (boolean, integer)
 ```
 
 ## Parameters
 
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 0.
-- `result` (output pointer): Writable caller-owned storage. Its layout must match the operation.
+- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns
 
-True when the documented test succeeds, otherwise false.
+- `result` (boolean): result
+- `result` (integer): result
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14997` is a placeholder. An idea? Open an issue.

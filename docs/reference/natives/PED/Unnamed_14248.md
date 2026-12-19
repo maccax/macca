@@ -3,7 +3,7 @@ name: Unnamed_14248
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14248
@@ -19,7 +19,7 @@ Unnamed_14248(ped: Ped, firstValue: integer, secondValue: integer, option: integ
 - `ped` (Ped): Current ped handle.
 - `firstValue` (integer): 32-bit integer. The valid domain is unresolved.
 - `secondValue` (integer): 32-bit integer. The valid domain is unresolved.
-- `option` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 1.
+- `option` (integer): Request selector, observed value one.
 
 ## Returns
 

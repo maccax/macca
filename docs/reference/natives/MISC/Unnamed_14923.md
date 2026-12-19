@@ -3,7 +3,7 @@ name: Unnamed_14923
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14923
@@ -16,7 +16,7 @@ Unnamed_14923(entryId: integer, recordRef: bytes[16]): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 - `recordRef` (bytes[16]): Binary record reference supplied by its owning system.
 
 ## Returns

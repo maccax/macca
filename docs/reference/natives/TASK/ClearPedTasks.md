@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. The extra trailing zero sometimes supplied by callers is ignored. With the switch set, one additional cancellation path runs for states other than 3. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client and server. The extra trailing zero sometimes supplied by callers is ignored. With the switch set, one additional cancellation path runs for states other than 3. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

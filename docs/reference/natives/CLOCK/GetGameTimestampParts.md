@@ -38,4 +38,4 @@ local seconds, minutes, hours, dayOffset, month, yearOffset = GetGameTimestampPa
 print(seconds, minutes, hours, dayOffset, month, yearOffset)
 ```
 
-See also: Unnamed_15305
+See also: GetGameTimestampDifferenceParts

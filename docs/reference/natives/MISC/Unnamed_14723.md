@@ -3,12 +3,12 @@ name: Unnamed_14723
 kind: native
 category: MISC
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14723
 
-Checks whether an identifier resolves to a record.
+Checks whether the key identifies a record usable as a ped filter. A zero key fails.
 
 ```lua
 Unnamed_14723(entryId: integer): boolean
@@ -16,7 +16,7 @@ Unnamed_14723(entryId: integer): boolean
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Record key to check, also used by the combat filter.
 
 ## Returns
 

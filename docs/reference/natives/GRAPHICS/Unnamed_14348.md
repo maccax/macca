@@ -3,7 +3,7 @@ name: Unnamed_14348
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14348
@@ -11,7 +11,7 @@ confidence: probable
 Classifies a keyed resource into one of three states numbered 0, 1 and 2.
 
 ```lua
-Unnamed_14348(key: integer): integer
+Unnamed_14348(key: integer): uint32
 ```
 
 ## Parameters

@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only.
+Client and server. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

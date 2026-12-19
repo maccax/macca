@@ -3,7 +3,7 @@ name: Unnamed_14758
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14758
@@ -17,8 +17,8 @@ Unnamed_14758(ped: Ped, eventKey: Hash, option: boolean): boolean
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `eventKey` (Hash): Identifier of the event to resolve. 32-bit identifier for the lookup. Observed values (0x80779DF9, 0xEF92CE07).
-- `option` (boolean): Selects an option of the operation. Observed values (0).
+- `eventKey` (Hash): Identifier of the event to resolve. 32-bit identifier for the lookup.
+- `option` (boolean): Selects an option of the operation.
 
 ## Returns
 

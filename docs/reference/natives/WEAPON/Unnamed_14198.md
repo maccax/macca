@@ -3,7 +3,7 @@ name: Unnamed_14198
 kind: native
 category: WEAPON
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14198
@@ -11,13 +11,13 @@ confidence: probable
 Tests a resolved weapon item against a condition on the ped.
 
 ```lua
-Unnamed_14198(ped: Ped, itemData: pointer): boolean
+Unnamed_14198(ped: Ped, itemGuid: bytes[16]): boolean
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `itemData` (pointer): Caller-owned storage with the required layout and lifetime.
+- `itemGuid` (bytes[16]): Weapon instance identifier in four 32-bit words.
 
 ## Returns
 
@@ -25,6 +25,6 @@ True when the documented test succeeds, otherwise false.
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14198` is a placeholder. An idea? Open an issue.

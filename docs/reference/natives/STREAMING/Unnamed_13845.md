@@ -3,7 +3,7 @@ name: Unnamed_13845
 kind: native
 category: STREAMING
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13845
@@ -16,7 +16,7 @@ Unnamed_13845(entryId: integer): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 

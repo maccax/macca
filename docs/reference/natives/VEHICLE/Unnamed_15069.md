@@ -3,7 +3,7 @@ name: Unnamed_15069
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15069
@@ -16,7 +16,7 @@ Unnamed_15069(vehicle: Vehicle, amount: number): void
 
 ## Parameters
 
-- `vehicle` (Vehicle): Vehicle whose component is accessed.
+- `vehicle` (Vehicle): Vehicle affected by the command.
 - `amount` (number): Single-precision value. Its unit and bounds are unknown.
 
 ## Returns

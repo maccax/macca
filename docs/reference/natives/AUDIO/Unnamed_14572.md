@@ -3,7 +3,7 @@ name: Unnamed_14572
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14572
@@ -11,12 +11,12 @@ confidence: probable
 Resolves the selected audio entry and submits a 32-bit value to it.
 
 ```lua
-Unnamed_14572(entryId: integer, value: integer): void
+Unnamed_14572(stationKey: integer, value: integer): void
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `stationKey` (integer): Key of the radio station to resolve.
 - `value` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns

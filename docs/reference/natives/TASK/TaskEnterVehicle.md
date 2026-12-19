@@ -29,7 +29,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: the player walks to the door and sits at the seat asked (0, the first passenger), beside another player at the wheel. Flags 1 | 4 pull out an occupant (seen on the test bench); 0x4000 pulls no one out.
+Client and server. Seen in game on 18/12/2026: the player walks to the door and sits at the seat asked (0, the first passenger), beside another player at the wheel. Flags 1 | 4 pull out an occupant (seen on the test bench); 0x4000 pulls no one out. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

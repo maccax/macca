@@ -1,0 +1,37 @@
+---
+name: CreatePedTaskWithOptions
+kind: native
+category: TASK
+status: experimental
+confidence: strong
+---
+
+# CreatePedTaskWithOptions
+
+Builds a ped creation task with extra options and returns its identifier.
+
+```lua
+CreatePedTaskWithOptions(modelId: Model, position: vector3, heading: number, creationOptionA: boolean, creationOptionB: boolean, creationOptionC: boolean, extraData: int64, extraCode: integer, creationOptionD: boolean, context: bytes[16], taskToken: uint32): int64
+```
+
+## Parameters
+
+- `modelId` (Model): Long identifier of the model to create.
+- `position` (vector3): Spawn position for the ped.
+- `heading` (number): Initial heading, unit unconfirmed.
+- `creationOptionA` (boolean): Separate creation option, effect unconfirmed.
+- `creationOptionB` (boolean): Separate creation option, effect unconfirmed.
+- `creationOptionC` (boolean): Separate creation option, effect unconfirmed.
+- `extraData` (int64): Long part of the additional descriptor.
+- `extraCode` (integer): Final word of the additional descriptor.
+- `creationOptionD` (boolean): Separate creation option, effect unconfirmed.
+- `context` (bytes[16]): Creation context copied as sixteen bytes.
+- `taskToken` (uint32): Program token for this task.
+
+## Returns
+
+Identifier of the requested task.
+
+## Notes
+
+Requires a matching game-script task context and a valid prepared request.

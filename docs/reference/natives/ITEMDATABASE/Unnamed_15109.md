@@ -3,29 +3,29 @@ name: Unnamed_15109
 kind: native
 category: ITEMDATABASE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15109
 
-Copies a database record and its variable-length array into managed caller storage.
+Copies a database entry and builds two associated managed arrays.
 
 ```lua
-Unnamed_15109(itemKey: Hash, output: script reference, selector: integer): boolean
+Unnamed_15109(itemKey: Hash, selector: integer): (boolean, bytes[24])
 ```
 
 ## Parameters
 
 - `itemKey` (Hash): Key used to look up the item definition.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
-- `selector` (integer): Selects a variant or field for this operation. Observed values: 0.
+- `selector` (integer): Selects a variant or field for this operation.
 
 ## Returns
 
-The outcome of the test described here.
+- `result` (boolean): result
+- `output` (bytes[24]): output
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_15109` is a placeholder. An idea? Open an issue.

@@ -3,7 +3,7 @@ name: Unnamed_13881
 kind: native
 category: STATS
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13881
@@ -17,8 +17,8 @@ Unnamed_13881(firstValue: integer, secondValue: integer, thirdValue: integer): v
 ## Parameters
 
 - `firstValue` (integer): 32-bit integer. The valid domain is unresolved.
-- `secondValue` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 0.
-- `thirdValue` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 0.
+- `secondValue` (integer): 32-bit integer. The valid domain is unresolved.
+- `thirdValue` (integer): 32-bit integer. The valid domain is unresolved.
 
 ## Returns
 

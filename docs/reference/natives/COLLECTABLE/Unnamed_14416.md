@@ -3,7 +3,7 @@ name: Unnamed_14416
 kind: native
 category: COLLECTABLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14416
@@ -16,7 +16,7 @@ Unnamed_14416(categoryKey: Hash): integer
 
 ## Parameters
 
-- `categoryKey` (Hash): 32-bit key. The recognized set is unresolved. Observed values: 795695387.
+- `categoryKey` (Hash): 32-bit key. The recognized set is unresolved.
 
 ## Returns
 

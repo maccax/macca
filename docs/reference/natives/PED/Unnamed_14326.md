@@ -3,7 +3,7 @@ name: Unnamed_14326
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14326
@@ -17,7 +17,7 @@ Unnamed_14326(ped: Ped, mode: integer): void
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved. Observed values: 5.
+- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved.
 
 ## Returns
 

@@ -3,20 +3,20 @@ name: Unnamed_15332
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15332
 
-Validates an action identifier against one of two pools, including the generation of its slot.
+Checks an encoded reference and its slot occupancy in one of two pools.
 
 ```lua
-Unnamed_15332(actionId: integer): boolean
+Unnamed_15332(handle: integer): boolean
 ```
 
 ## Parameters
 
-- `actionId` (integer): 32-bit integer. The valid domain is unresolved.
+- `handle` (integer): Handle supplied by the original pool.
 
 ## Returns
 

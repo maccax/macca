@@ -3,7 +3,7 @@ name: Unnamed_13692
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13692
@@ -17,8 +17,8 @@ Unnamed_13692(entity: Entity, propertyKey: Hash, selector: integer): number
 ## Parameters
 
 - `entity` (Entity): Entity whose component or state is accessed.
-- `propertyKey` (Hash): 32-bit key. The recognized set is unresolved. Observed values: 590729953.
-- `selector` (integer): Selects a variant or field for this operation. Observed values: 100.
+- `propertyKey` (Hash): 32-bit key. The recognized set is unresolved.
+- `selector` (integer): Selects a variant or field for this operation.
 
 ## Returns
 

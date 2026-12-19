@@ -3,7 +3,7 @@ name: Unnamed_14475
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14475
@@ -17,7 +17,7 @@ Unnamed_14475(entity: Entity, enabled: boolean): void
 ## Parameters
 
 - `entity` (Entity): Entity to resolve.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

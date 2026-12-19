@@ -3,7 +3,7 @@ name: Unnamed_15386
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15386
@@ -16,7 +16,7 @@ Unnamed_15386(mode: integer): void
 
 ## Parameters
 
-- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved. Observed values: 4, 12.
+- `mode` (integer): Selects the execution mode. The complete enumeration is unresolved.
 
 ## Returns
 

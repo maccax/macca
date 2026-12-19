@@ -3,7 +3,7 @@ name: Unnamed_14324
 kind: native
 category: CAMERA
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14324
@@ -16,7 +16,7 @@ Unnamed_14324(entryId: int64, targetId: int64): void
 
 ## Parameters
 
-- `entryId` (int64): Identifier of the entry to release.
+- `entryId` (int64): Identifier of the entry to process.
 - `targetId` (int64): 64-bit value. Its interpretation is unconfirmed.
 
 ## Returns

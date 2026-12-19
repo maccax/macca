@@ -3,7 +3,7 @@ name: Unnamed_15307
 kind: native
 category: DATAFILE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15307
@@ -16,7 +16,7 @@ Unnamed_15307(entryId: integer): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_14020
 kind: native
 category: HUD
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14020
@@ -16,7 +16,7 @@ Unnamed_14020(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1, 0.
+- `enabled` (boolean): Switch applied to all slots.
 
 ## Returns
 

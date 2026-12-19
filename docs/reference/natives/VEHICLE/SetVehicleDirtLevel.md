@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Use the 0-1 scale. ResetAllVehicleDirt removes accumulated dirt.
+Client and server. Use the 0-1 scale. ResetAllVehicleDirt removes accumulated dirt. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

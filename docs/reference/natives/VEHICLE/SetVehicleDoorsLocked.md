@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. State 4 was seen in game on 19/12/2026: the driver cannot get out; with state 2 they can.
+Client and server. State 4 was seen in game on 19/12/2026: the driver cannot get out; with state 2 they can. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

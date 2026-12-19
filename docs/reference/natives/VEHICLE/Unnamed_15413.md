@@ -3,7 +3,7 @@ name: Unnamed_15413
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15413
@@ -17,7 +17,7 @@ Unnamed_15413(vehicle: Vehicle, componentKey: Hash): number
 ## Parameters
 
 - `vehicle` (Vehicle): Current vehicle handle.
-- `componentKey` (Hash): Key looked up in the vehicle component table. Observed values: 1269834692.
+- `componentKey` (Hash): Key looked up in the vehicle component table.
 
 ## Returns
 

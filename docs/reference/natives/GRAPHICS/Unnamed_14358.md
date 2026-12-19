@@ -3,7 +3,7 @@ name: Unnamed_14358
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14358
@@ -16,8 +16,8 @@ Unnamed_14358(entryId: integer, enabled: boolean): integer
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 1.
+- `entryId` (integer): Identifier of the entry to process.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

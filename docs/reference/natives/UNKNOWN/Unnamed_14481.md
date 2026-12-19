@@ -3,7 +3,7 @@ name: Unnamed_14481
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14481
@@ -18,7 +18,7 @@ Unnamed_14481(recordId: integer, value: integer, enabled: boolean): void
 
 - `recordId` (integer): Identifier used to locate the record.
 - `value` (integer): 32-bit integer. The valid domain is unresolved.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

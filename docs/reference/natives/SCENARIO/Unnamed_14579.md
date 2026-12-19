@@ -3,22 +3,22 @@ name: Unnamed_14579
 kind: native
 category: SCENARIO
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14579
 
-Starts a timed update associated with a scenario record and a position. Returns whether the record was accepted.
+Temporarily requests the phase associated with the nearest point less than 30 units away. Returns true if the request was recorded.
 
 ```lua
-Unnamed_14579(key: integer, position: vector3, duration: integer): boolean
+Unnamed_14579(key: integer, position: vector3, duration: uint32): boolean
 ```
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `position` (vector3): Position used by the operation in x, y, z order.
-- `duration` (integer): Duration supplied to the request. Its time unit is unresolved. Observed values: 10000.
+- `key` (integer): Key of the cycle to change.
+- `position` (vector3): Position used to select the nearest point in three dimensions.
+- `duration` (uint32): Duration in milliseconds. Use a positive value as zero selects the maximum duration.
 
 ## Returns
 

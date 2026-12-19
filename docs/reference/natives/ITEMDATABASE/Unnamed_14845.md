@@ -11,20 +11,19 @@ confidence: strong
 Copies a 24-byte record for the selected entry into caller-owned storage.
 
 ```lua
-Unnamed_14845(entryId: integer, result: output pointer): void
+Unnamed_14845(entryId: integer): bytes[24]
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `result` (output pointer): Writable caller-owned storage. Its layout must match the operation.
+- `entryId` (integer): Identifier of the entry to process.
 
 ## Returns
 
-No return value.
+- `result` (bytes[24]): result
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14845` is a placeholder. An idea? Open an issue.

@@ -3,7 +3,7 @@ name: Unnamed_14678
 kind: native
 category: CAMERA
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14678
@@ -16,7 +16,7 @@ Unnamed_14678(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

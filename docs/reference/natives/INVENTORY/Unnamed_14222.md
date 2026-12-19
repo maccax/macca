@@ -3,21 +3,21 @@ name: Unnamed_14222
 kind: native
 category: INVENTORY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14222
 
-Tests the supplied key against the resolved entity's item record.
+Checks a code on the ped component and returns false when unavailable.
 
 ```lua
-Unnamed_14222(entity: Entity, itemKey: Hash): boolean
+Unnamed_14222(ped: Ped, key: Hash): boolean
 ```
 
 ## Parameters
 
-- `entity` (Entity): Entity whose component or state is accessed.
-- `itemKey` (Hash): Key used to look up the item definition.
+- `ped` (Ped): Ped to check.
+- `key` (Hash): Code to check in the component.
 
 ## Returns
 

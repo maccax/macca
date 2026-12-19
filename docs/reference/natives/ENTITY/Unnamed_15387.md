@@ -3,7 +3,7 @@ name: Unnamed_15387
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15387

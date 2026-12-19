@@ -3,7 +3,7 @@ name: Unnamed_13572
 kind: native
 category: WORLD_EVENT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13572

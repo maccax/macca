@@ -3,7 +3,7 @@ name: Unnamed_14599
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14599
@@ -16,9 +16,9 @@ Unnamed_14599(entryId: integer, selector: uint32, enabled: boolean): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `selector` (uint32): Unsigned 32-bit value. Its domain is unconfirmed. Observed: 5.
-- `enabled` (boolean): Selects the state to apply, true or false.
+- `entryId` (integer): Identifier of the entry to process.
+- `selector` (uint32): Property selector from one through five.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

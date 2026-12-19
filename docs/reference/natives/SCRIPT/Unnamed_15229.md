@@ -3,7 +3,7 @@ name: Unnamed_15229
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15229
@@ -11,13 +11,13 @@ confidence: guess
 Tests whether the selected entry exists in a nested collection.
 
 ```lua
-Unnamed_15229(arg1: integer, arg2: integer): boolean
+Unnamed_15229(firstKey: integer, secondKey: integer): boolean
 ```
 
 ## Parameters
 
-- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg2` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 0.
+- `firstKey` (integer): First lookup key.
+- `secondKey` (integer): Second lookup key.
 
 ## Returns
 

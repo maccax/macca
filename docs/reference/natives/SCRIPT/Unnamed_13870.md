@@ -3,7 +3,7 @@ name: Unnamed_13870
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13870
@@ -16,7 +16,7 @@ Unnamed_13870(entryId: integer, recordRef: bytes[16], value: integer): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `entryId` (integer): Identifier of the entry to process.
 - `recordRef` (bytes[16]): Binary record reference supplied by its owning system.
 - `value` (integer): 32-bit integer. Its domain is unconfirmed.
 

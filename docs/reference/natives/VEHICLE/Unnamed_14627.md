@@ -3,7 +3,7 @@ name: Unnamed_14627
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14627
@@ -17,7 +17,7 @@ Unnamed_14627(vehicle: Vehicle, index: integer): Entity
 ## Parameters
 
 - `vehicle` (Vehicle): Current vehicle handle.
-- `index` (integer): Index into the selected sequence. The upper bound depends on the sequence. Observed values: 0.
+- `index` (integer): Zero-based index below both counts for the list.
 
 ## Returns
 

@@ -11,22 +11,22 @@ confidence: strong
 Validates a parsed field and copies its 32-bit payload into the output when the typed lookup succeeds.
 
 ```lua
-Unnamed_14213(recordId: uint32, fieldKey: uint32, wordOutput: output pointer, selector: uint32): boolean
+Unnamed_14213(recordId: uint32, fieldKey: uint32, selector: uint32): (boolean, uint32)
 ```
 
 ## Parameters
 
-- `recordId` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
-- `fieldKey` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
-- `wordOutput` (output pointer): Writable caller-owned storage. Its layout must match the operation.
-- `selector` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `recordId` (uint32): Parsed data record identifier.
+- `fieldKey` (uint32): Key of the field to find.
+- `selector` (uint32): Selector used for both lookup and reading.
 
 ## Returns
 
-True when the documented test succeeds, otherwise false.
+- `result` (boolean): result
+- `value` (uint32): value
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14213` is a placeholder. An idea? Open an issue.

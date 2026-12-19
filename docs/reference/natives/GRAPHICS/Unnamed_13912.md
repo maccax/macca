@@ -3,7 +3,7 @@ name: Unnamed_13912
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13912
@@ -16,8 +16,8 @@ Unnamed_13912(trackedPointId: integer, targetKey: integer): void
 
 ## Parameters
 
-- `trackedPointId` (integer): 32-bit integer. The valid domain is unresolved.
-- `targetKey` (integer): 32-bit integer. The valid domain is unresolved.
+- `trackedPointId` (integer): Existing tracked point identifier. Only the low sixteen bits are used.
+- `targetKey` (integer): Nonzero key of the target record.
 
 ## Returns
 

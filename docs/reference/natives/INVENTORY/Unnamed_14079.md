@@ -3,7 +3,7 @@ name: Unnamed_14079
 kind: native
 category: INVENTORY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14079
@@ -11,13 +11,12 @@ confidence: guess
 Tests an inventory descriptor including its embedded type byte.
 
 ```lua
-Unnamed_14079(descriptor: script reference, kind: integer): boolean
+Unnamed_14079(descriptor: bytes[16]): boolean
 ```
 
 ## Parameters
 
-- `descriptor` (script reference): Record supplied to the operation. Its complete layout is unresolved.
-- `kind` (integer): 32-bit integer. The valid domain is unresolved.
+- `descriptor` (bytes[16]): Twelve-byte inventory descriptor passed by value, with its type in the eleventh byte.
 
 ## Returns
 

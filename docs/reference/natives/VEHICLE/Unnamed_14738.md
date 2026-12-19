@@ -3,7 +3,7 @@ name: Unnamed_14738
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14738
@@ -17,7 +17,7 @@ Unnamed_14738(vehicle: Vehicle, enabled: boolean): void
 ## Parameters
 
 - `vehicle` (Vehicle): Current vehicle handle.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1, 0.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

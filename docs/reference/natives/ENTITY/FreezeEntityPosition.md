@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. A vehicle released after a freeze stays hanging in the air until something touches it: a small push with ApplyForceToEntityCenterOfMass wakes it up.
+Client and server. A vehicle released after a freeze stays hanging in the air until something touches it: a small push with ApplyForceToEntityCenterOfMass wakes it up. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. A vehicle released in mid-air stays there until ActivatePhysics (checked in game on 20/12/2026).
 
 ## Example
 

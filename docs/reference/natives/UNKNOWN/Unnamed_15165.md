@@ -3,7 +3,7 @@ name: Unnamed_15165
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15165
@@ -17,7 +17,7 @@ Unnamed_15165(keyHigh: integer, keyLow: integer): void
 ## Parameters
 
 - `keyHigh` (integer): 32-bit integer. The valid domain is unresolved.
-- `keyLow` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 0.
+- `keyLow` (integer): 32-bit integer. The valid domain is unresolved.
 
 ## Returns
 

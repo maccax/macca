@@ -3,7 +3,7 @@ name: Unnamed_15439
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15439
@@ -17,7 +17,7 @@ Unnamed_15439(ped: Ped, recordKey: integer): number
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `recordKey` (integer): Lookup key, matched on all 32 bits. Observed: 1.
+- `recordKey` (integer): Lookup key, matched on all 32 bits.
 
 ## Returns
 

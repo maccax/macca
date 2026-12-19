@@ -3,7 +3,7 @@ name: Unnamed_15106
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15106
@@ -16,7 +16,7 @@ Unnamed_15106(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0, 1.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

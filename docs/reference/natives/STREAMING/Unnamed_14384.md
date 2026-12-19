@@ -3,21 +3,21 @@ name: Unnamed_14384
 kind: native
 category: STREAMING
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14384
 
-Applies a switch to the selected streaming entry after resolving it.
+Passes an option to a service linked to the resolved volume.
 
 ```lua
-Unnamed_14384(entryId: integer, enabled: boolean): void
+Unnamed_14384(volumeId: integer, enabled: boolean): void
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0, 1.
+- `volumeId` (integer): Active volume to process.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

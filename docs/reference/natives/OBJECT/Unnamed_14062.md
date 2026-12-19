@@ -3,7 +3,7 @@ name: Unnamed_14062
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14062
@@ -17,7 +17,7 @@ Unnamed_14062(reference: bytes[16], selector: uint32): void
 ## Parameters
 
 - `reference` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `selector` (uint32): Selects a member or operation within the current context. Unsigned integer input. Its valid application range is unresolved. Observed values (2, 1).
+- `selector` (uint32): Selects a member or operation within the current context. Unsigned integer input. Its valid application range is unresolved.
 
 ## Returns
 

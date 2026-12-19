@@ -3,21 +3,21 @@ name: Unnamed_13654
 kind: native
 category: TASK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13654
 
-Chooses a scenario action from option bytes in the supplied record.
+Sends an action selection to the supplied object's component.
 
 ```lua
-Unnamed_13654(pointRef: bytes[16], options: pointer): void
+Unnamed_13654(object: Entity, options: bytes[16]): void
 ```
 
 ## Parameters
 
-- `pointRef` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `options` (pointer): Caller-owned storage with the required layout and lifetime.
+- `object` (Entity): Active object of the required subtype.
+- `options` (bytes[16]): At least nine bytes including a code and two one-byte selectors.
 
 ## Returns
 
@@ -25,6 +25,6 @@ No return value.
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_13654` is a placeholder. An idea? Open an issue.

@@ -3,7 +3,7 @@ name: Unnamed_15273
 kind: native
 category: HUD
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15273
@@ -19,7 +19,7 @@ Unnamed_15273(key: integer, firstValue: integer, secondValue: integer, option: i
 - `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved.
 - `firstValue` (integer): 32-bit integer. The valid domain is unresolved.
 - `secondValue` (integer): 32-bit integer. The valid domain is unresolved.
-- `option` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 0.
+- `option` (integer): 32-bit integer. The valid domain is unresolved.
 
 ## Returns
 

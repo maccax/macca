@@ -3,12 +3,12 @@ name: Unnamed_14403
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14403
 
-Applies the fixed action-property key 0xBC9641FE to a resolved owner.
+Applies the fixed action-property key 3163963902 to a resolved owner.
 
 ```lua
 Unnamed_14403(ownerId: integer): void
@@ -16,7 +16,7 @@ Unnamed_14403(ownerId: integer): void
 
 ## Parameters
 
-- `ownerId` (integer): 32-bit integer. The valid domain is unresolved.
+- `ownerId` (integer): Action group still active before release.
 
 ## Returns
 

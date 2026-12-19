@@ -3,7 +3,7 @@ name: Unnamed_14911
 kind: native
 category: CLOCK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14911

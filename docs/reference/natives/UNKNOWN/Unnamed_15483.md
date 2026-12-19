@@ -3,7 +3,7 @@ name: Unnamed_15483
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15483
@@ -16,7 +16,7 @@ Unnamed_15483(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1, 0.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

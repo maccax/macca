@@ -3,7 +3,7 @@ name: Unnamed_15205
 kind: native
 category: TASK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15205
@@ -16,7 +16,7 @@ Unnamed_15205(vehicle: Vehicle): boolean
 
 ## Parameters
 
-- `vehicle` (Vehicle): Current vehicle handle.
+- `vehicle` (Vehicle): Vehicle whose driving task is checked.
 
 ## Returns
 

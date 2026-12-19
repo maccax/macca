@@ -3,20 +3,20 @@ name: Unnamed_13830
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13830
 
-Tests a supplied reference using the default mode. The exact state being tested is unknown.
+Tests for water contact with different handling for some peds.
 
 ```lua
-Unnamed_13830(recordRef: bytes[16]): boolean
+Unnamed_13830(entity: Entity): boolean
 ```
 
 ## Parameters
 
-- `recordRef` (bytes[16]): Binary record reference supplied by its owning system.
+- `entity` (Entity): Dynamic entity to check.
 
 ## Returns
 

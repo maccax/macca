@@ -3,7 +3,7 @@ name: Unnamed_14670
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14670
@@ -16,8 +16,8 @@ Unnamed_14670(ped: Ped, key: integer, value: integer): void
 
 ## Parameters
 
-- `ped` (Ped): Ped whose component is accessed.
-- `key` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 0xE8830DC7.
+- `ped` (Ped): Ped affected by the command.
+- `key` (integer): 32-bit integer. Its domain is unconfirmed.
 - `value` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns

@@ -3,7 +3,7 @@ name: Unnamed_14607
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14607
@@ -17,9 +17,9 @@ Unnamed_14607(firstKey: integer, selector: integer, secondKey: integer, option: 
 ## Parameters
 
 - `firstKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `selector` (integer): Selects a variant or field for this operation. Observed values: 0xFFFFFFFF.
+- `selector` (integer): Selects a variant or field for this operation.
 - `secondKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `option` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 0xFFFFFFFF.
+- `option` (integer): 32-bit integer. The valid domain is unresolved.
 - `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is unresolved.
 
 ## Returns

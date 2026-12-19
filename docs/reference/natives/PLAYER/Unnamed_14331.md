@@ -3,7 +3,7 @@ name: Unnamed_14331
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14331
@@ -11,21 +11,21 @@ confidence: guess
 Retrieves a descriptor associated with the player and copies it to caller-owned output on success.
 
 ```lua
-Unnamed_14331(playerId: integer, output: script reference): boolean
+Unnamed_14331(playerId: uint32): (boolean, bytes[64])
 ```
 
 ## Parameters
 
-- `playerId` (integer): Identifies the player whose state is accessed.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
+- `playerId` (uint32): Index read as one byte.
 
 ## Returns
 
-The outcome of the test described here.
+- `result` (boolean): result
+- `output` (bytes[64]): output
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 See also: GetPlayerIndex
 

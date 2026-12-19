@@ -11,13 +11,13 @@ confidence: strong
 Applies data from a referenced record to a component of the ped.
 
 ```lua
-Unnamed_15212(ped: Ped, record: pointer): void
+Unnamed_15212(ped: Ped, record: bytes[104]): void
 ```
 
 ## Parameters
 
-- `ped` (Ped): Ped whose component is accessed.
-- `record` (pointer): Caller-owned storage with the required layout and lifetime.
+- `ped` (Ped): Ped affected by the command.
+- `record` (bytes[104]): Aligned record including two references and vectors.
 
 ## Returns
 
@@ -25,6 +25,6 @@ No return value.
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_15212` is a placeholder. An idea? Open an issue.

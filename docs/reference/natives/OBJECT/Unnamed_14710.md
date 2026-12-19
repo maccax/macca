@@ -3,12 +3,12 @@ name: Unnamed_14710
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14710
 
-Resolves a door entry and converts its stored 16-bit field to a floating-point value.
+Reads a factor used with the door model dimensions.
 
 ```lua
 Unnamed_14710(doorId: int64): number
@@ -16,7 +16,7 @@ Unnamed_14710(doorId: int64): number
 
 ## Parameters
 
-- `doorId` (int64): 64-bit value. Its interpretation is unconfirmed.
+- `doorId` (int64): Long door identifier obtained with GetDoorIdFromHash.
 
 ## Returns
 

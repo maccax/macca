@@ -3,7 +3,7 @@ name: Unnamed_13732
 kind: native
 category: MISC
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13732
@@ -16,7 +16,7 @@ Unnamed_13732(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0, 1.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: 0, 0 makes the ped open the door and get out normally.
+Client and server. Seen in game on 18/12/2026: 0, 0 makes the ped open the door and get out normally. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

@@ -3,7 +3,7 @@ name: Unnamed_14117
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14117
@@ -17,8 +17,8 @@ Unnamed_14117(entity: Entity, slot: uint32, value: integer): void
 ## Parameters
 
 - `entity` (Entity): Entity whose component or state is accessed.
-- `slot` (uint32): Property slot, from 0 to 3 inclusive. Observed values: 0.
-- `value` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 0xD272F95B.
+- `slot` (uint32): Property slot, from 0 to 3 inclusive.
+- `value` (integer): 32-bit integer. The valid domain is unresolved.
 
 ## Returns
 

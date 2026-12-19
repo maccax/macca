@@ -3,7 +3,7 @@ name: Unnamed_15327
 kind: native
 category: PATH
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15327
@@ -16,7 +16,7 @@ Unnamed_15327(coordinates: bytes[8]): boolean
 
 ## Parameters
 
-- `coordinates` (bytes[8]): Packed record. The field layout is unconfirmed.
+- `coordinates` (bytes[8]): Two four-byte floats packed in one slot.
 
 ## Returns
 

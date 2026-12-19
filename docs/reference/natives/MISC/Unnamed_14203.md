@@ -3,28 +3,28 @@ name: Unnamed_14203
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14203
 
-Submits a request containing three packed arguments, a scalar and several switches. The stored return slot has no established public meaning.
+Submits an effect for an entity and always returns zero.
 
 ```lua
-Unnamed_14203(arg1: integer, arg2: bytes[16], arg3: bytes[16], arg4: bytes[16], arg5: number, arg6: boolean, arg7: boolean, arg8: boolean, arg10: integer): unknown
+Unnamed_14203(effectKey: Hash, entity: Entity, offset: vector3, rotation: vector3, scale: number, axisX: boolean, axisY: boolean, axisZ: boolean, mode: integer): int64
 ```
 
 ## Parameters
 
-- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg2` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg3` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg4` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg5` (number): Single-precision value. Its unit and bounds are unknown.
-- `arg6` (boolean): Boolean switch. Its effect is unconfirmed.
-- `arg7` (boolean): Boolean switch. Its effect is unconfirmed.
-- `arg8` (boolean): Boolean switch. Its effect is unconfirmed.
-- `arg10` (integer): 32-bit integer. Its domain is unconfirmed.
+- `effectKey` (Hash): Hash of the loaded effect.
+- `entity` (Entity): Entity carrying the effect.
+- `offset` (vector3): Likely offset from the entity.
+- `rotation` (vector3): Likely orientation, unit unknown.
+- `scale` (number): Likely scale factor.
+- `axisX` (boolean): Likely switch for the X axis.
+- `axisY` (boolean): Likely switch for the Y axis.
+- `axisZ` (boolean): Likely switch for the Z axis.
+- `mode` (integer): Additional mode passed to the effect.
 
 ## Returns
 

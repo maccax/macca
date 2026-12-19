@@ -3,7 +3,7 @@ name: Unnamed_14825
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14825
@@ -11,12 +11,12 @@ confidence: guess
 Looks up an entry and derives a 32-bit value from its record.
 
 ```lua
-Unnamed_14825(arg1: integer): uint32
+Unnamed_14825(key: integer): uint32
 ```
 
 ## Parameters
 
-- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
+- `key` (integer): Key of the entry to inspect.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_14730
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14730
@@ -16,7 +16,7 @@ Unnamed_14730(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): True requests the enabled state and false the disabled state.
+- `enabled` (boolean): Manager option, effect unknown.
 
 ## Returns
 

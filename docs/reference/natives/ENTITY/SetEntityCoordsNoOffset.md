@@ -29,7 +29,7 @@ No return value.
 
 ## Notes
 
-Client only. A direct placement uses false, false, false, 0.0 after the position. The individual options are unconfirmed.
+Client and server. A direct placement uses false, false, false, 0.0 after the position. The individual options are unconfirmed. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

@@ -3,7 +3,7 @@ name: Unnamed_15091
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15091
@@ -17,7 +17,7 @@ Unnamed_15091(vehicle: Vehicle, amount: number): vector3
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `amount` (number): Single-precision value. Its unit and bounds are unknown. Observed: 1.0.
+- `amount` (number): Single-precision value. Its unit and bounds are unknown.
 
 ## Returns
 

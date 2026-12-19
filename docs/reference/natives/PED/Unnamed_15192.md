@@ -3,7 +3,7 @@ name: Unnamed_15192
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15192
@@ -16,7 +16,7 @@ Unnamed_15192(ped: Ped): void
 
 ## Parameters
 
-- `ped` (Ped): Ped whose component is accessed.
+- `ped` (Ped): Ped affected by the command.
 
 ## Returns
 

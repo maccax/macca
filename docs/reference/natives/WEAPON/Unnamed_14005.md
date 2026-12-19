@@ -3,7 +3,7 @@ name: Unnamed_14005
 kind: native
 category: WEAPON
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14005
@@ -11,22 +11,22 @@ confidence: guess
 Queries weapon-related state on a ped and writes an additional result when the item resolves.
 
 ```lua
-Unnamed_14005(ped: Ped, item: script reference, output: script reference): boolean
+Unnamed_14005(ped: Ped, item: bytes[16]): (boolean, bytes[8])
 ```
 
 ## Parameters
 
 - `ped` (Ped): Current ped handle.
-- `item` (script reference): Memory layout or ownership is unresolved.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
+- `item` (bytes[16]): Four-word item identifier.
 
 ## Returns
 
-The outcome of the test described here.
+- `result` (boolean): result
+- `output` (bytes[8]): output
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 See also: IsWeaponValid
 

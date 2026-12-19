@@ -3,7 +3,7 @@ name: Unnamed_14031
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # Unnamed_14031
@@ -11,21 +11,21 @@ confidence: guess
 Copies two neighboring 16-byte fields out of a record and reports whether it was found.
 
 ```lua
-Unnamed_14031(recordId: integer, firstOutput: script reference, secondOutput: script reference): boolean
+Unnamed_14031(recordId: integer): (boolean, bytes[16], bytes[16])
 ```
 
 ## Parameters
 
 - `recordId` (integer): Identifier used to locate the record.
-- `firstOutput` (script reference): Memory layout or ownership is unresolved.
-- `secondOutput` (script reference): Memory layout or ownership is unresolved.
 
 ## Returns
 
-The outcome of the test described here.
+- `result` (boolean): result
+- `firstOutput` (bytes[16]): firstOutput
+- `secondOutput` (bytes[16]): secondOutput
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14031` is a placeholder. An idea? Open an issue.

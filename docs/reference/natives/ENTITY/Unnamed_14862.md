@@ -3,20 +3,20 @@ name: Unnamed_14862
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14862
 
-Reads a 16-bit field of the selected component and returns it as an unsigned integer.
+Reads an unsigned sixteen-bit property from a volume extension.
 
 ```lua
-Unnamed_14862(entryId: integer): uint32
+Unnamed_14862(volumeId: integer): uint32
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `volumeId` (integer): Identifier of the target volume.
 
 ## Returns
 

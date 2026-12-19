@@ -3,15 +3,15 @@ name: Unnamed_14041
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14041
 
-Reads the state byte of a record. A missing record returns zero. The byte can be used in arithmetic.
+Reads the state flags of a record. Returns zero for a missing record.
 
 ```lua
-Unnamed_14041(recordId: integer): integer
+Unnamed_14041(recordId: integer): uint32
 ```
 
 ## Parameters

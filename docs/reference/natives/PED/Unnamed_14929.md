@@ -3,7 +3,7 @@ name: Unnamed_14929
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14929
@@ -16,10 +16,10 @@ Unnamed_14929(ped: Ped, selector: integer, enabled: boolean, value: number): voi
 
 ## Parameters
 
-- `ped` (Ped): Ped whose component is accessed.
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 9.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0, 1, -1.
-- `value` (number): Single-precision value. Its unit and bounds are unknown. Observed: -1, 1.5.
+- `ped` (Ped): Ped affected by the command.
+- `selector` (integer): 32-bit integer. Its domain is unconfirmed.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
+- `value` (number): Positive values are multiplied by one thousand and converted to integers, unit unconfirmed.
 
 ## Returns
 

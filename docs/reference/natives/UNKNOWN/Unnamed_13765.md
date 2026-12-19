@@ -3,7 +3,7 @@ name: Unnamed_13765
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13765
@@ -16,7 +16,7 @@ Unnamed_13765(value: integer): void
 
 ## Parameters
 
-- `value` (integer): 32-bit integer. The valid domain is unresolved. Observed values: 3, 4, 5.
+- `value` (integer): 32-bit integer. The valid domain is unresolved.
 
 ## Returns
 

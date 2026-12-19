@@ -3,29 +3,29 @@ name: Unnamed_13930
 kind: native
 category: ITEMDATABASE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13930
 
-Fills an output descriptor containing a database entry, its array length and element size.
+Fills two list descriptors for a database entry found by key.
 
 ```lua
-Unnamed_13930(key: Hash, output: script reference, selector: integer): boolean
+Unnamed_13930(key: Hash, selector: integer): (boolean, bytes[40])
 ```
 
 ## Parameters
 
 - `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
-- `selector` (integer): Selects a variant or field for this operation. Observed values: 0.
+- `selector` (integer): Selects a variant or field for this operation.
 
 ## Returns
 
-The outcome of the test described here.
+- `result` (boolean): result
+- `output` (bytes[40]): output
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_13930` is a placeholder. An idea? Open an issue.

@@ -3,7 +3,7 @@ name: Unnamed_14296
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14296
@@ -16,8 +16,8 @@ Unnamed_14296(ownerId: integer, key: Hash): void
 
 ## Parameters
 
-- `ownerId` (integer): 32-bit integer. The valid domain is unresolved.
-- `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved. Observed values: 0xB1351CEC, 520414173, 4514555.
+- `ownerId` (integer): Identifier of the action group to update.
+- `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
 
 ## Returns
 

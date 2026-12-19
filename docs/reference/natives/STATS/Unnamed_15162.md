@@ -3,7 +3,7 @@ name: Unnamed_15162
 kind: native
 category: STATS
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15162
@@ -16,7 +16,7 @@ Unnamed_15162(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 1, 0.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

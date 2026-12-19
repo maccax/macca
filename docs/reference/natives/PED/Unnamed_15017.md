@@ -3,7 +3,7 @@ name: Unnamed_15017
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15017
@@ -11,13 +11,13 @@ confidence: guess
 Builds and submits a composite request involving a ped and an entity, and reports its outcome.
 
 ```lua
-Unnamed_15017(arg1: Entity, arg2: pointer): boolean
+Unnamed_15017(entity: Entity, request: bytes[128]): boolean
 ```
 
 ## Parameters
 
-- `arg1` (Entity): Live entity reference. Its subtype is unconfirmed.
-- `arg2` (pointer): Caller-owned storage with the required layout and lifetime.
+- `entity` (Entity): Active entity used as a reference for the request.
+- `request` (bytes[128]): Initialized task record containing valid references.
 
 ## Returns
 
@@ -25,6 +25,6 @@ True when the documented test succeeds, otherwise false.
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_15017` is a placeholder. An idea? Open an issue.

@@ -3,21 +3,21 @@ name: Unnamed_13877
 kind: native
 category: PATH
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13877
 
-Builds a managed result for an indexed lookup with an optional switch.
+Builds a managed array of codes using the low five bits of the selector and an option.
 
 ```lua
-Unnamed_13877(entryId: integer, enabled: boolean): int64
+Unnamed_13877(selector: integer, enabled: boolean): int64
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release. Observed: 0.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 0.
+- `selector` (integer): Only the low five bits select a value from 0 through 31.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

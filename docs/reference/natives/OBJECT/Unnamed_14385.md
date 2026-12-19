@@ -3,7 +3,7 @@ name: Unnamed_14385
 kind: native
 category: OBJECT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14385
@@ -11,12 +11,12 @@ confidence: guess
 Looks up a world object from the supplied reference and reads a 32-bit result from its component.
 
 ```lua
-Unnamed_14385(objectRef: pointer): uint32
+Unnamed_14385(objectRef: bytes[16]): uint32
 ```
 
 ## Parameters
 
-- `objectRef` (pointer): Caller-owned storage with the required layout and lifetime.
+- `objectRef` (bytes[16]): Object reference passed by address, sixteen bytes.
 
 ## Returns
 
@@ -24,6 +24,6 @@ Unsigned 32-bit result.
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14385` is a placeholder. An idea? Open an issue.

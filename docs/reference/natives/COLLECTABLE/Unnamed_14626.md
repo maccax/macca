@@ -3,7 +3,7 @@ name: Unnamed_14626
 kind: native
 category: COLLECTABLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14626
@@ -17,7 +17,7 @@ Unnamed_14626(categoryKey: Hash, index: integer): integer
 ## Parameters
 
 - `categoryKey` (Hash): 32-bit key. The recognized set is unresolved.
-- `index` (integer): Index into the selected sequence. The upper bound depends on the sequence. Observed values: 0.
+- `index` (integer): Index into the selected sequence. The upper bound depends on the sequence.
 
 ## Returns
 

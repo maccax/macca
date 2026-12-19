@@ -3,12 +3,12 @@ name: Unnamed_14190
 kind: native
 category: SCENARIO
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14190
 
-Applies a floating-point value to a 16-byte scenario descriptor when the subsystem is available.
+Passes a sixteen-byte block and a number when the service is available.
 
 ```lua
 Unnamed_14190(descriptor: bytes[16], value: number): void
@@ -16,7 +16,7 @@ Unnamed_14190(descriptor: bytes[16], value: number): void
 
 ## Parameters
 
-- `descriptor` (bytes[16]): Record supplied to the operation. Its complete layout is unresolved.
+- `descriptor` (bytes[16]): Sixteen-byte spatial block.
 - `value` (number): Single-precision value. Units and limits are unresolved.
 
 ## Returns

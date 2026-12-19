@@ -3,7 +3,7 @@ name: Unnamed_14471
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14471
@@ -16,8 +16,8 @@ Unnamed_14471(key: Hash, value: integer): void
 
 ## Parameters
 
-- `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved. Observed values: InVehicle (0x579FFAC8), 766072000.
-- `value` (integer): 32-bit integer. The valid domain is unresolved. Observed values: Taxi (0xC703DB5F), Ferry (0x8830C741).
+- `key` (Hash): Lookup key for the selected registry. Its accepted keys are unresolved.
+- `value` (integer): 32-bit integer. The valid domain is unresolved.
 
 ## Returns
 

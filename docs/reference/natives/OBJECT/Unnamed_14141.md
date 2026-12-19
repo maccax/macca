@@ -3,7 +3,7 @@ name: Unnamed_14141
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14141
@@ -17,7 +17,7 @@ Unnamed_14141(pickup: Entity, enabled: boolean): void
 ## Parameters
 
 - `pickup` (Entity): Current world entity handle.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 0, 1.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

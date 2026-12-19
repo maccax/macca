@@ -3,7 +3,7 @@ name: Unnamed_15425
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15425
@@ -16,9 +16,9 @@ Unnamed_15425(entryId: integer, mask: uint32, enabled: boolean): void
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
-- `mask` (uint32): Unsigned 32-bit value. Its domain is unconfirmed. Observed: 1.
-- `enabled` (boolean): Selects the state to apply, true or false. Observed: 1.
+- `entryId` (integer): Identifier of the entry to process.
+- `mask` (uint32): Only the low bit is used.
+- `enabled` (boolean): Switch passed to the operation, exact effect unconfirmed.
 
 ## Returns
 

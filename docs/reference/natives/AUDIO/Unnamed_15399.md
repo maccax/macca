@@ -3,7 +3,7 @@ name: Unnamed_15399
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15399
@@ -17,7 +17,7 @@ Unnamed_15399(entity: Entity, option: boolean): boolean
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `option` (boolean): Selects an option of the operation. Observed values (0).
+- `option` (boolean): Selects an option of the operation.
 
 ## Returns
 

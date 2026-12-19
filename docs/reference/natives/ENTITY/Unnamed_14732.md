@@ -3,7 +3,7 @@ name: Unnamed_14732
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14732
@@ -18,7 +18,7 @@ Unnamed_14732(entity: Entity, otherEntity: Entity, mode: integer): void
 
 - `entity` (Entity): Entity to resolve.
 - `otherEntity` (Entity): Live entity reference. Its subtype is unconfirmed.
-- `mode` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 0, 1.
+- `mode` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns
 

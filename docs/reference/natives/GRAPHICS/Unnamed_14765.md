@@ -3,20 +3,20 @@ name: Unnamed_14765
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14765
 
-Clears a stored property of the selected entry and forwards the change to the graphics system.
+Clears the current group selection and reports the change.
 
 ```lua
-Unnamed_14765(entryId: integer): void
+Unnamed_14765(groupId: integer): void
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier of the entry to release.
+- `groupId` (integer): Group whose selection should be cleared.
 
 ## Returns
 

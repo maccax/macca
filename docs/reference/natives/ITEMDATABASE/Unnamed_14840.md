@@ -3,7 +3,7 @@ name: Unnamed_14840
 kind: native
 category: ITEMDATABASE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14840

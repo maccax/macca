@@ -3,7 +3,7 @@ name: Unnamed_15173
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15173
@@ -17,7 +17,7 @@ Unnamed_15173(ped: Ped, checkState: boolean): boolean
 ## Parameters
 
 - `ped` (Ped): Ped whose component is accessed.
-- `checkState` (boolean): Boolean switch. Its effect is unconfirmed. Observed: 0, 1.
+- `checkState` (boolean): Boolean switch. Its effect is unconfirmed.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_13658
 kind: native
 category: POPULATION
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13658
@@ -18,7 +18,7 @@ Unnamed_13658(position: vector3, radius: number, enabled: boolean): void
 
 - `position` (vector3): Position used by the operation in x, y, z order.
 - `radius` (number): Spatial radius around the supplied position. Units are unresolved.
-- `enabled` (boolean): True requests the enabled state and false the disabled state. Observed values: 0, 1.
+- `enabled` (boolean): True requests the enabled state and false the disabled state.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_14518
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14518
@@ -16,7 +16,7 @@ Unnamed_14518(value: integer): void
 
 ## Parameters
 
-- `value` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 10000.
+- `value` (integer): 32-bit integer. Its domain is unconfirmed.
 
 ## Returns
 

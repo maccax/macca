@@ -3,20 +3,20 @@ name: Unnamed_14412
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14412
 
-Tests the selected state on the current graphics context.
+Checks two flags in the selected GPS slot. Their meanings are unknown.
 
 ```lua
-Unnamed_14412(selector: integer): boolean
+Unnamed_14412(slot: integer): boolean
 ```
 
 ## Parameters
 
-- `selector` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 3.
+- `slot` (integer): Active GPS slot from 0 through 3, with no local bounds check.
 
 ## Returns
 

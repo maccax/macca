@@ -3,12 +3,12 @@ name: Unnamed_14274
 kind: native
 category: WORLD
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14274
 
-Queries a world position and returns the identifier of the selected spatial record, or zero if no record exists.
+Returns the spatial record key selected at the position or zero if none is found.
 
 ```lua
 Unnamed_14274(position: vector3): uint32
