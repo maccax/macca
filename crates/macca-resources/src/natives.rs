@@ -841,7 +841,12 @@ impl Native {
                         block.arguments[slot] = u64::from(n as u32);
                     }
                     Kind::Integer64 => {
-                        block.arguments[slot] = wide(&v).ok_or_else(|| expected("an integer or '0x…' text", &v))?;
+                        let n = wide(&v).ok_or_else(|| expected("an integer or '0x…' text", &v))?;
+                        // `inout(int64)` : un objet que le jeu gère et remplace lui-même. Tout autre nombre que 0 serait lu comme son adresse.
+                        if arg.passing == Passing::InOut && n != 0 {
+                            return Err(format!("{}: argument {} ({}) is made by the game: leave it out", self.name, rank + 1, arg.name));
+                        }
+                        block.arguments[slot] = n;
                     }
                     Kind::Model => {
                         block.arguments[slot] = model_id(&v, a.host).ok_or_else(|| expected("a model name or its hash", &v))?;

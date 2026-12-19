@@ -18,6 +18,7 @@ const TEST: &str = "Essai_Entier\t0x100\tn:entier\tentier\n\
                      Essai_Dates\t0x10c\tannee:inout(int), mois:inout(int)=12, juste:out(bool)\trien\n\
                      Essai_Fiche\t0x10d\tqui:out(entity), fiche:out(bytes(24)), code:out(hash), grand:out(int64), cle:in(16)\trien\n\
                      Essai_Modele\t0x10e\tmodele:modele\tmodele\n\
+                     Essai_Liste\t0x10f\tcle:hash, liste:inout(int64)\tbool\n\
                      Essai_Vm\t0x10a\t-\tentier\tsûr\tvm\n";
 
 const PED: [u64; 2] = [0xaaaa_bbbb_cccc_dddd, 0x1111];
@@ -305,6 +306,19 @@ fn values_written_by_address_come_after_the_result() {
     assert_eq!(read[..2], [vec![0; 4], vec![0; 12]]);
     assert_eq!(read[12], *b"une cle\0\0\0\0\0\0\0\0\0");
     assert_eq!(read[2..8], [int(1999), int(12), vec![0], int(-7), int(5), vec![0]]);
+}
+
+/// Un objet que le jeu gère : le script ne donne rien, ou 0 ; son nombre serait lu comme une adresse.
+#[test]
+fn an_object_of_the_game_is_never_given_by_a_script() {
+    let mut b = bench();
+    b.host.writes(0x10f, 1, &[0; 8]);
+    b.simple("sp-a", "Essai_Liste('cle') Essai_Liste('cle', 0) print(pcall(Essai_Liste, 'cle', -1)) print(pcall(Essai_Liste, 'cle', '0x10'))", "");
+    b.launch_client_alone();
+    for l in b.lines() {
+        assert!(l.contains("argument 2 (liste) is made by the game"), "{l}");
+    }
+    assert_eq!(b.host.read_before_writing(), [vec![0; 8], vec![0; 8]]);
 }
 
 /// Un modèle se donne par son nom, son empreinte (signée ou non) ou son identité en texte, et revient comme `GetHashKey`.
