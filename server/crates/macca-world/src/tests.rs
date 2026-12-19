@@ -1843,8 +1843,9 @@ fn worker_and_handle() {
             read_any_batch(l).unwrap().1.iter().any(|e| matches!(e, Entry::CompactPed(c) if c.position == [11.0, 0.0, 0.0]))
         })
     }));
-    assert!(p.snapshot().counters.poses_accepted >= 3);
-    assert!(p.snapshot().ticks >= 2, "le fil compte ses battements (deux au moins : la première pose, puis le relais de la seconde)");
+    // Le relais part avant que l'état du battement soit publié : sur un PC chargé, on le lisait trop tôt. Deux battements au moins : la
+    // première pose, puis le relais de la seconde.
+    assert!(wait_for(&us, || p.snapshot().counters.poses_accepted >= 3 && p.snapshot().ticks >= 2));
     // Le départ : retiré chez l'autre.
     p.departure(2);
     assert!(!p.exists(b));
