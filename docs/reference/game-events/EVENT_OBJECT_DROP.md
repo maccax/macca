@@ -1,10 +1,22 @@
 ---
 name: EVENT_OBJECT_DROP
 kind: game-event
-status: not-delivered-yet
+status: experimental
 confidence: strong
 ---
 
 # EVENT_OBJECT_DROP
 
 Identifies an object being dropped.
+
+```lua
+AddEventHandler('EVENT_OBJECT_DROP', function(data) end)
+```
+
+## Data
+
+`data` is an empty table: nothing in it is understood yet.
+
+Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
+
+Not seen in game yet: when it is sent is read from the code of the game.

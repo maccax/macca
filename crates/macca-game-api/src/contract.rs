@@ -401,6 +401,10 @@ macro_rules! contract {
             fn install();
             fn taken() -> Vec<(Ref, [f32; 3])>;
         }
+        mod events {
+            fn listen(kinds: &[[u32; 2]]);
+            fn take() -> Vec<Event>;
+        }
         mod programs {
             fn install() -> bool;
             fn cut(programs: &[u32]) -> bool;
@@ -512,6 +516,7 @@ pub mod names {
     pub use crate::shared::Ref;
     pub use crate::shared::doors::Seen;
     pub use crate::shared::gait::Profile;
+    pub use crate::shared::events::Event;
     pub use crate::shared::heard::{Blast, Impact, Line, Said};
     pub use crate::shared::models::{GameModel, ModelError, Status as ModelStatus};
     pub use crate::shared::natives::Rights;

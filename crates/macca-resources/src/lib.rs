@@ -15,6 +15,7 @@ pub mod kvp;
 pub mod manifest;
 pub mod models;
 mod engine;
+mod game_events;
 pub mod msgpack;
 pub mod natives;
 pub mod settings;

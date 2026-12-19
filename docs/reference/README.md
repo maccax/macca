@@ -4,7 +4,7 @@
 |---|---|
 | [natives/](natives/) | the natives of the game, by category |
 | [functions/](functions/) | the functions of Macca |
-| [game-events/](game-events/) | the events of the game (not sent to resources yet) |
+| [game-events/](game-events/) | the events of the game: damage, boarding a vehicle, camera fades... |
 | [events/](events/) | the events Macca sends to resources (a resource starting, a player joining...) |
 | [convars/](convars/) | the server settings, set in the `.cfg` files or at the console |
 | [commands/](commands/) | the commands of the server console, of the F8 consoles (the game's and the launcher's) and of the `.cfg` files |

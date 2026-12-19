@@ -20,6 +20,7 @@ use crate::rights::{Directive, Rights, Verdict};
 use crate::clock::Clock;
 use crate::host::{Host, LocalPlayer};
 use crate::manifest::Manifest;
+use crate::game_events;
 use crate::natives::{Entities, TableNatives};
 use crate::settings::Settings;
 use crate::resmon::{ResmonLine, Measure};
@@ -292,6 +293,9 @@ pub(crate) struct Engine {
     graveyard: RefCell<Vec<Rc<Resource>>>,
     /// Par événement, les ressources qui ont un gestionnaire ou une déclaration réseau.
     subscribers: RefCell<HashMap<Rc<str>, Vec<Rc<Resource>>>>,
+    /// Les abonnements ont changé depuis la dernière demande au jeu, et les événements du jeu demandés.
+    subscribers_changed: Cell<bool>,
+    game_events: RefCell<Vec<[u32; 2]>>,
     commands: RefCell<HashMap<String, Command>>,
     /// Les raccourcis (`RegisterKeyMapping`) : la ressource (son numéro), la commande, la touche Windows par défaut.
     shortcuts: RefCell<Vec<(u32, String, u16)>>,
@@ -460,6 +464,8 @@ impl Engine {
             per_name: RefCell::new(HashMap::new()),
             graveyard: RefCell::new(Vec::new()),
             subscribers: RefCell::new(HashMap::new()),
+            subscribers_changed: Cell::new(false),
+            game_events: RefCell::new(Vec::new()),
             commands: RefCell::new(HashMap::new()),
             shortcuts: RefCell::new(Vec::new()),
             convars: RefCell::new(BTreeMap::new()),
@@ -1065,6 +1071,7 @@ impl Engine {
             && !list.iter().any(|r| r.number == res.number)
         {
             list.push(res.clone());
+            self.subscribers_changed.set(true);
         }
         key
     }
@@ -1142,6 +1149,27 @@ impl Engine {
     /// annulé (`CancelEvent`).
     pub(crate) fn trigger(self: &Rc<Self>, name: &str, arguments: &[ScriptValue], source: Source) -> bool {
         self.distribute(name, Arguments::Values(arguments), source)
+    }
+
+    /// Les événements du jeu : demande ceux qu'une ressource écoute, et leur remet ceux arrivés.
+    pub(crate) fn deliver_game_events(self: &Rc<Self>) {
+        let Some(host) = self.host.clone() else { return };
+        if self.subscribers_changed.replace(false) {
+            let kinds = game_events::wanted(self.subscribers.borrow().keys().map(|name| &**name));
+            if *self.game_events.borrow() != kinds {
+                host.listen_game_events(&kinds);
+                *self.game_events.borrow_mut() = kinds;
+            }
+        }
+        if self.game_events.borrow().is_empty() {
+            return;
+        }
+        for (kind, bytes) in host.game_events() {
+            let Some(event) = game_events::known(kind) else { continue };
+            let data = event.data(&bytes, |reference| self.entities.borrow_mut().number(reference));
+            self.trigger(event.name, std::slice::from_ref(&data), Source::Locale);
+            self.trigger(game_events::ALL, &[event.name.into(), data], Source::Locale);
+        }
     }
 
     fn distribute(self: &Rc<Self>, name: &str, arguments: Arguments<'_>, source: Source) -> bool {
@@ -2048,6 +2076,7 @@ impl Engine {
                 list.retain(|r| r.number != res.number);
             }
             subscribers.retain(|_, list| !list.is_empty());
+            self.subscribers_changed.set(true);
         }
         let commands: Vec<Command> = {
             let mut c = self.commands.borrow_mut();

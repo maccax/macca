@@ -1,10 +1,22 @@
 ---
 name: EVENT_ITEM_INTERACTION_PLAYER_EVENT
 kind: game-event
-status: not-delivered-yet
+status: experimental
 confidence: strong
 ---
 
 # EVENT_ITEM_INTERACTION_PLAYER_EVENT
 
 Reports a player item interaction.
+
+```lua
+AddEventHandler('EVENT_ITEM_INTERACTION_PLAYER_EVENT', function(data) end)
+```
+
+## Data
+
+`data` is an empty table: nothing in it is understood yet.
+
+Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
+
+Not seen in game yet: when it is sent is read from the code of the game.

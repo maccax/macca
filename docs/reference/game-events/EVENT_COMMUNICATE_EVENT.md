@@ -1,10 +1,22 @@
 ---
 name: EVENT_COMMUNICATE_EVENT
 kind: game-event
-status: not-delivered-yet
+status: experimental
 confidence: probable
 ---
 
 # EVENT_COMMUNICATE_EVENT
 
 Event classified as communicate event.
+
+```lua
+AddEventHandler('EVENT_COMMUNICATE_EVENT', function(data) end)
+```
+
+## Data
+
+`data` is an empty table: nothing in it is understood yet.
+
+Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
+
+Not seen in game yet: when it is sent is read from the code of the game.

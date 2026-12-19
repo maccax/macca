@@ -1,10 +1,20 @@
 ---
 name: EVENT_INCIDENT_ENDED
 kind: game-event
-status: not-delivered-yet
+status: stable
 confidence: strong
 ---
 
 # EVENT_INCIDENT_ENDED
 
 Reports the end of an incident.
+
+```lua
+AddEventHandler('EVENT_INCIDENT_ENDED', function(data) end)
+```
+
+## Data
+
+`data` is an empty table: nothing in it is understood yet.
+
+Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.

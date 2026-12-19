@@ -328,6 +328,11 @@ pub mod game {
         pub use super::super::raw::grab::{install, taken};
     }
 
+    pub mod events {
+        pub use super::super::raw::events::{listen, take};
+        pub use crate::shared::events::*;
+    }
+
     pub mod programs {
         pub use super::super::raw::programs::{cut, install};
         pub use crate::shared::programs::*;

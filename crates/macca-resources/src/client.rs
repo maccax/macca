@@ -128,6 +128,7 @@ impl Client {
                 Order::Key(vk, pressed) => self.engine.key(vk, pressed),
             }
         }
+        self.engine.deliver_game_events();
         let now = self.engine.tick();
         if now >= self.snapshot_next.get() {
             self.snapshot_next.set(now + SNAPSHOT_PERIOD);
@@ -144,6 +145,7 @@ impl Client {
     /// Arrête toutes les ressources du client (la fin de la partie).
     pub fn stop(&self) {
         self.engine.all_stop();
+        self.engine.deliver_game_events();
     }
 
     /// L'heure du serveur estimée par cette couche, lisible de tout fil.

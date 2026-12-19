@@ -1,10 +1,22 @@
 ---
 name: EVENT_LOOT
 kind: game-event
-status: not-delivered-yet
+status: experimental
 confidence: strong
 ---
 
 # EVENT_LOOT
 
 Event classified as loot.
+
+```lua
+AddEventHandler('EVENT_LOOT', function(data) end)
+```
+
+## Data
+
+`data` is an empty table: nothing in it is understood yet.
+
+Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
+
+Not seen in game yet: when it is sent is read from the code of the game.

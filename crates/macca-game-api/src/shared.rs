@@ -220,6 +220,22 @@ pub mod doors {
     }
 }
 
+pub mod events {
+    /// Les données d'un événement du jeu, au plus.
+    pub const BYTES: usize = 128;
+
+    /// Un événement du jeu : l'empreinte de son nom, et ses `size` premiers octets de données (0 : illisibles, ou aucune).
+    #[repr(C)]
+    #[derive(Clone, Copy, Debug)]
+    pub struct Event {
+        pub kind: u32,
+        pub size: u32,
+        pub data: [u8; BYTES],
+    }
+
+    crate::plain!(Event);
+}
+
 pub mod programs {
     /// Ceux qu'une ressource peut couper, vérifiés en jeu un par un : les défis chronométrés. D'autres servent de bibliothèque
     /// aux scripts du jeu, qui attendent leur réponse : coupés, ils arrêtent le jeu.

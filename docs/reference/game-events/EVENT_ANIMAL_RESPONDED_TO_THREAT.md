@@ -1,10 +1,22 @@
 ---
 name: EVENT_ANIMAL_RESPONDED_TO_THREAT
 kind: game-event
-status: not-delivered-yet
+status: experimental
 confidence: strong
 ---
 
 # EVENT_ANIMAL_RESPONDED_TO_THREAT
 
 Event classified as animal responded to threat.
+
+```lua
+AddEventHandler('EVENT_ANIMAL_RESPONDED_TO_THREAT', function(data) end)
+```
+
+## Data
+
+`data` is an empty table: nothing in it is understood yet.
+
+Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.
+
+Not seen in game yet: when it is sent is read from the code of the game.

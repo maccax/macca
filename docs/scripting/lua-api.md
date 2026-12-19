@@ -214,6 +214,10 @@ The events the layer sends to resources (a resource starting or stopping, a play
 reference, one page each, with their side, arguments and an example: [events/](../reference/events/).
 `onResourceStarting` is the only one a handler can cancel (`CancelEvent()`: the resource does not start).
 
+The **events of the game** (damage, boarding a vehicle, camera fades...) reach client resources in two ways: a handler
+named after the event, which is the cheaper one, or `gameEventTriggered(name, data)` for all of them. Nothing is read
+while nobody listens. `data` only holds the fields that are understood: [game-events/](../reference/game-events/).
+
 Stopping a resource first stops the resources that depend on it; restarting it restarts them after. A resource may
 restart or stop itself (`ExecuteCommand('restart ' .. GetCurrentResourceName())`): the running script finishes, and
 the Lua state is destroyed after.

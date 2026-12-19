@@ -1,10 +1,22 @@
 ---
 name: EVENT_PED_EXITED_TRANSPORT
 kind: game-event
-status: not-delivered-yet
+status: stable
 confidence: strong
 ---
 
 # EVENT_PED_EXITED_TRANSPORT
 
 Reports that a ped has left a transport.
+
+```lua
+AddEventHandler('EVENT_PED_EXITED_TRANSPORT', function(data) end)
+```
+
+## Data
+
+- `transport` (entity handle): The vehicle.
+- `ped` (entity handle): The character.
+- `seatIndex` (integer): The seat: -1 the driver, 0 the front passenger, then the back seats.
+
+Also sent to [gameEventTriggered](../events/gameEventTriggered.md), with its name first.

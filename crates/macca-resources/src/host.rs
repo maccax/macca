@@ -237,6 +237,14 @@ pub trait Host: Send + Sync {
         Some(Err("unknown request".to_owned()))
     }
 
+    /// Les événements du jeu à remettre désormais (l'empreinte du nom, les octets de ses données) ; vide : aucun ne se lit.
+    fn listen_game_events(&self, _kinds: &[[u32; 2]]) {}
+
+    /// Ceux arrivés depuis la dernière lecture : l'empreinte du nom, et les données lues.
+    fn game_events(&self) -> Vec<(u32, Vec<u8>)> {
+        Vec::new()
+    }
+
     /// La charge d'un message d'entité du serveur (`macca_sync::EntityMessage`), pour le jeu.
     fn entity(&self, _payload: &[u8]) {}
 }
@@ -270,6 +278,9 @@ pub struct FakeHost {
     tasks: Mutex<HashMap<u64, u32>>,
     /// Les demandes d'affichage : (ressource, emplacement, caché, pour le tick) ; une levée : emplacement `u32::MAX`.
     hud: Mutex<Vec<(String, u32, bool, bool)>>,
+    /// Les événements du jeu demandés, et ceux à rendre.
+    listened: Mutex<Vec<[u32; 2]>>,
+    game_events: Mutex<Vec<(u32, Vec<u8>)>>,
     /// Les programmes du jeu coupés : (ressource, programme).
     programs: Mutex<Vec<(String, u32)>>,
 }
@@ -301,9 +312,20 @@ impl FakeHost {
         self.refusal.lock().unwrap_or_else(|e| e.into_inner()).insert(id, message.to_owned());
     }
 
+    /// Le jeu fait arriver cet événement.
+    pub fn game_event(&self, name: &str, data: &[u8]) {
+        let kind = crate::hash::joaat(name.as_bytes());
+        self.game_events.lock().unwrap_or_else(|e| e.into_inner()).push((kind, data.to_vec()));
+    }
+
     /// Les programmes du jeu coupés, et par qui.
     pub fn programs(&self) -> Vec<(String, u32)> {
         self.programs.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Les événements du jeu que la couche demande.
+    pub fn listened(&self) -> Vec<[u32; 2]> {
+        self.listened.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Un texte « dans la mémoire du jeu » à cette adresse.
@@ -423,6 +445,14 @@ impl Host for FakeHost {
 
     fn game_script_release(&self, resource: &str) {
         self.programs.lock().unwrap_or_else(|e| e.into_inner()).retain(|p| p.0 != resource);
+    }
+
+    fn listen_game_events(&self, kinds: &[[u32; 2]]) {
+        *self.listened.lock().unwrap_or_else(|e| e.into_inner()) = kinds.to_vec();
+    }
+
+    fn game_events(&self) -> Vec<(u32, Vec<u8>)> {
+        std::mem::take(&mut *self.game_events.lock().unwrap_or_else(|e| e.into_inner()))
     }
 
     fn loadscreen_close(&self, forced: bool) {

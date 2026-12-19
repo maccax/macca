@@ -252,3 +252,65 @@ fn host_triggers_event_side_client() {
     b.round();
     assert_eq!(b.lines(), ["[sp-a] prêt\t1.5\ttrue"]);
 }
+
+/// Les événements du jeu : rien ne se lit sans écouteur, chacun reçoit les siens, et l'arrêt du dernier éteint la lecture.
+#[test]
+fn game_events_reach_only_those_who_listen() {
+    let mut b = Bench::new();
+    b.simple("sp-none", "print('rien')", "");
+    b.simple(
+        "sp-seat",
+        r#"
+        AddEventHandler('EVENT_PED_ENTERED_TRANSPORT', function(data)
+            print(data.transport, data.ped, data.seatIndex, data.transport == data.ped, source == '')
+        end)
+        "#,
+        "",
+    );
+    b.simple(
+        "sp-all",
+        r#"
+        AddEventHandler('gameEventTriggered', function(name, data)
+            print(name, data.damage, data.source, data.victimPosition, data.ped)
+        end)
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    b.round();
+    assert_eq!(b.lines(), ["[sp-none] rien"]);
+    assert!(b.host.listened().len() > 400, "gameEventTriggered les demande tous");
+
+    let mut entered = vec![0u8; 36];
+    entered[0] = 7; // la voiture
+    entered[16] = 9; // le personnage
+    entered[32..].copy_from_slice(&(-1i32).to_le_bytes());
+    b.host.game_event("EVENT_PED_ENTERED_TRANSPORT", &entered);
+    let mut damaged = vec![0u8; 128];
+    damaged[0] = 9;
+    damaged[44..48].copy_from_slice(&12.5f32.to_le_bytes());
+    for (i, v) in [1.0f32, 2.0, 3.0].into_iter().enumerate() {
+        damaged[64 + 4 * i..68 + 4 * i].copy_from_slice(&v.to_le_bytes());
+    }
+    b.host.game_event("EVENT_ENTITY_DAMAGED", &damaged);
+    // Illisible (une entité disparue) : l'événement arrive, sans ses données.
+    b.host.game_event("EVENT_PED_CREATED", &[]);
+    b.host.game_event("EVENT_NOBODY_KNOWS", &[1, 2, 3, 4]);
+    b.round();
+    assert_eq!(
+        b.lines(),
+        [
+            "[sp-seat] 1\t2\t-1\tfalse\ttrue",
+            "[sp-all] EVENT_PED_ENTERED_TRANSPORT\tnil\tnil\tnil\t2",
+            "[sp-all] EVENT_ENTITY_DAMAGED\t12.5\t0\tvector3(1.0, 2.0, 3.0)\tnil",
+            "[sp-all] EVENT_PED_CREATED\tnil\tnil\tnil\tnil",
+        ]
+    );
+
+    b.command("stop sp-all");
+    b.rounds(2);
+    assert_eq!(b.host.listened(), [[0x9CC3_EB89, 36]], "ne reste que celui de sp-seat");
+    b.command("stop sp-seat");
+    b.rounds(2);
+    assert!(b.host.listened().is_empty());
+}
