@@ -68,12 +68,16 @@ struct Local {
     spawned: HashMap<u32, Vec<NetId>>,
     /// Les entités vivantes, par index.
     records: HashMap<u32, LocalRecord>,
+    /// Les témoins des entités surveillées, pas encore lus.
+    witnesses: Vec<(u32, NetId, bool)>,
 }
 
 /// Ce que le monde rend au fil des scripts : un numéro libre, ou une entité de population passée à un autre joueur.
 pub(crate) enum Ended {
     Retired(NetId),
     Handed(NetId, u32),
+    /// Ce joueur connaît cette entité surveillée, ou plus.
+    Witness(u32, NetId, bool),
 }
 
 /// Le monde cède directement les messages d'un battement au fil des scripts.
@@ -181,6 +185,7 @@ impl Handle {
                         l.spawned.values_mut().for_each(|all| all.retain(|&n| n != id));
                     }
                 }
+                Ended::Witness(player, id, knows) => l.witnesses.push((player, id, knows)),
                 Ended::Handed(id, heir) => {
                     l.spawned.values_mut().for_each(|all| all.retain(|&n| n != id));
                     l.spawned.entry(heir).or_default().push(id);
@@ -557,6 +562,17 @@ impl Handle {
         take_deliveries(&link.leaving, &mut self.local.borrow_mut())
     }
 
+    /// Suivre qui connaît cette entité ([`Handle::witnesses`]), ou cesser.
+    pub fn watch(&self, netid: NetId, on: bool) {
+        self.command(Command::Watch { netid, on });
+    }
+
+    /// Ce qui a changé depuis la dernière lecture : ce joueur connaît cette entité (il la voit ou la simule), ou plus. Des répétitions possibles.
+    pub fn witnesses(&self) -> Vec<(u32, NetId, bool)> {
+        self.collect_retired();
+        std::mem::take(&mut self.local.borrow_mut().witnesses)
+    }
+
     /// Le modèle du personnage de ce joueur, envoyé par son jeu : ceux qui le voient le recréent.
     pub fn set_ped_model(&self, player: u32, model: u64) {
         {
@@ -632,6 +648,14 @@ impl Handle {
         Some(State { kind: f.kind, model: f.model, owner, instance, pose })
     }
 
+    /// Toutes les entités connues, avec leur genre, dans l'ordre de leur naissance.
+    pub fn entities(&self) -> Vec<(NetId, u8)> {
+        self.collect_retired();
+        let mut all: Vec<_> = self.local.borrow().records.values().map(|f| (f.netid, f.kind)).collect();
+        all.sort_unstable_by_key(|(id, _)| (id.generation, id.index));
+        all
+    }
+
     /// Le dernier état publié par le fil ; vide quand la synchronisation dort.
     pub fn snapshot(&self) -> Arc<Snapshot> {
         self.snapshot.lock().unwrap_or_else(|e| e.into_inner()).clone()
@@ -705,7 +729,9 @@ fn run(
             }
         }
         world.tick(h, &*lane, &mut out);
-        for ended in world.retired.drain(..).map(Ended::Retired).chain(world.handed.drain(..).map(|(id, heir)| Ended::Handed(id, heir))) {
+        world.note_witnesses(&out, h.tick);
+        let ended = world.retired.drain(..).map(Ended::Retired).chain(world.handed.drain(..).map(|(id, heir)| Ended::Handed(id, heir)));
+        for ended in ended.chain(world.witnesses.drain(..).map(|(player, id, knows)| Ended::Witness(player, id, knows))) {
             if retired.send(ended).is_err() {
                 return;
             }

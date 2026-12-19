@@ -194,6 +194,16 @@ pub trait Host: Send + Sync {
         Vec::new()
     }
 
+    /// Le numéro d'une entité partagée, le même au serveur et chez tous les joueurs ; `None` : elle n'existe que dans mon jeu.
+    fn network_id(&self, _entity: [u64; 2]) -> Option<i64> {
+        None
+    }
+
+    /// L'entité de mon jeu qui porte ce numéro.
+    fn network_entity(&self, _id: i64) -> Option<[u64; 2]> {
+        None
+    }
+
     /// Ce qui se vérifie avant d'appeler une native fragile, une ligne par garde : numéro, nom, garde, raison. `entities` : chaque entité
     /// donnée doit exister ; `<argument><N` ou `<argument><=N` : de 0 à N.
     fn native_guards(&self) -> String {
@@ -329,6 +339,7 @@ pub struct FakeHost {
     /// Les commandes se lisent même coupées ; les appels faits ainsi.
     disabled_reads: (AtomicBool, Mutex<Vec<u32>>),
     others: Mutex<Vec<(u32, [u64; 2])>>,
+    shared: Mutex<Vec<(i64, [u64; 2])>>,
     texts: Mutex<HashMap<u64, Vec<u8>>>,
     time: AtomicU64,
     /// Fait à chaque appel, avec l'adresse (avancer l'horloge d'un essai, par exemple).
@@ -390,6 +401,11 @@ impl FakeHost {
     /// Les autres joueurs présents.
     pub fn show_players(&self, players: &[(u32, [u64; 2])]) {
         *self.others.lock().unwrap_or_else(|e| e.into_inner()) = players.to_vec();
+    }
+
+    /// Les entités partagées : leur numéro réseau, leur référence ici.
+    pub fn share_entities(&self, entities: &[(i64, [u64; 2])]) {
+        *self.shared.lock().unwrap_or_else(|e| e.into_inner()) = entities.to_vec();
     }
 
     /// Cette entité n'est plus dans le monde.
@@ -574,6 +590,14 @@ impl Host for FakeHost {
     /// Les modèles du catalogue (véhicules et personnages) existent, les autres non.
     fn read_disabled_controls(&self, on: bool) {
         self.disabled_reads.0.store(on, Relaxed);
+    }
+
+    fn network_id(&self, entity: [u64; 2]) -> Option<i64> {
+        self.shared.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|s| s.1 == entity).map(|s| s.0)
+    }
+
+    fn network_entity(&self, id: i64) -> Option<[u64; 2]> {
+        self.shared.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|s| s.0 == id).map(|s| s.1)
     }
 
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {

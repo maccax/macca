@@ -24,7 +24,7 @@ A list of entities, in no particular order.
 
 ## Notes
 
-Client only. The list is made anew at each call: ask once in a while, not on every frame. Objects ('CObject') are not available yet.
+Client and server. The list is made anew at each call: ask once in a while, not on every frame. Objects ('CObject') are not available yet. On the server, the lists hold what the players share.
 
 ## Example
 

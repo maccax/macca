@@ -8,21 +8,15 @@ use macca_sync::NetId;
 /// Les index tiennent sur 24 bits.
 pub const INDEX_MAX: u32 = 1 << 24;
 
-/// 28 bits : le numéro vu des scripts reste sous 2^52, exact en Lua. Un index arrivé là n'est plus réemployé.
-pub const GENERATION_MAX: u32 = 1 << 28;
+/// Un index arrivé là n'est plus réemployé.
+pub use macca_sync::GENERATION_MAX;
 
-/// `génération × 2^24 + index`, jamais 0 (une génération part de 1) : 0 reste « aucune entité ».
 pub fn script_id(id: NetId) -> i64 {
-    (i64::from(id.generation) << 24) | i64::from(id.index)
+    id.script_id()
 }
 
-/// `None` si ce nombre ne peut pas être un NetId.
 pub fn from_script_id(n: i64) -> Option<NetId> {
-    let generation = n >> 24;
-    if !(1..i64::from(GENERATION_MAX)).contains(&generation) {
-        return None;
-    }
-    Some(NetId { index: (n & 0xFF_FFFF) as u32, generation: generation as u32 })
+    NetId::from_script_id(n)
 }
 
 /// La génération d'un index monte à chaque destruction : un vieux paquet ou un vieux numéro gardé par un script ne

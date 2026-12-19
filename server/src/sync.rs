@@ -8,7 +8,7 @@ use std::sync::Arc;
 use macca_world::{TickTime, Handle, Settings, SpeedCheck, PopulationMode, ClockSource, Command, Loose, ids};
 use macca_resources::server::Server;
 use macca_resources::ScriptValue;
-use macca_resources::sync::{DAMAGE, EXPLOSION, EntityState, EntitySync};
+use macca_resources::sync::{DAMAGE, EXPLOSION, EntityKind, EntityState, EntitySync};
 use macca_sync::{EntityMessage, FastLane};
 
 use crate::launch::{convar, count};
@@ -274,8 +274,34 @@ impl EntitySync for Bridge {
     fn entity(&self, script_id: i64) -> Option<EntityState> {
         let e = self.0.state(ids::from_script_id(script_id)?)?;
         let (position, heading_degrees) = e.pose.unwrap_or(([0.0; 3], 0.0));
-        Some(EntityState { position, heading_degrees, owner: e.owner })
+        Some(EntityState { position, heading_degrees, owner: e.owner, kind: kind(e.kind), model: e.model })
     }
+
+    fn entities(&self) -> Vec<(i64, EntityKind)> {
+        self.0.entities().into_iter().map(|(id, k)| (ids::script_id(id), kind(k))).collect()
+    }
+
+    fn tells_witnesses(&self) -> bool {
+        self.0.awake()
+    }
+
+    fn watch(&self, script_id: i64, on: bool) {
+        if let Some(id) = ids::from_script_id(script_id) {
+            self.0.watch(id, on);
+        }
+    }
+
+    fn witnesses(&self) -> Vec<(u32, i64, bool)> {
+        self.0.witnesses().into_iter().map(|(player, id, knows)| (player, ids::script_id(id), knows)).collect()
+    }
+
+    fn seats(&self) -> Vec<(i64, i64, i8)> {
+        self.0.snapshot().seats.iter().map(|&(ped, vehicle, seat)| (ids::script_id(ped), ids::script_id(vehicle), seat)).collect()
+    }
+}
+
+fn kind(number: u8) -> EntityKind {
+    if number == macca_sync::KIND_VEHICLE { EntityKind::Vehicle } else { EntityKind::Ped }
 }
 
 /// Avant toute arrivée de joueur. Sans voie, ou si son fil ne démarre pas : endormie, et le journal le dit.
@@ -395,7 +421,7 @@ mod tests {
         assert_eq!(p.arrival(3, 0), None);
         let ped = p.ped(3).unwrap();
         assert_eq!(ped, 1 << 24, "l'index 0, la génération 1");
-        assert_eq!(p.entity(ped), Some(EntityState { position: [0.0; 3], heading_degrees: 0.0, owner: 3 }));
+        assert_eq!(p.entity(ped), Some(EntityState { owner: 3, ..EntityState::default() }));
         assert_eq!(p.entity(ped + 1), None);
         assert_eq!(p.entity(0), None);
         assert!(p.messages().is_empty());

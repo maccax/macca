@@ -5,7 +5,7 @@
 use std::sync::Arc;
 
 /// Ce que les scripts lisent d'une entité.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct EntityState {
     /// Sa dernière position acceptée, en mètres ; l'origine avant sa première pose.
     pub position: [f32; 3],
@@ -13,6 +13,16 @@ pub struct EntityState {
     pub heading_degrees: f32,
     /// Le joueur qui la simule ; 0 : le serveur.
     pub owner: u32,
+    pub kind: EntityKind,
+    /// Son modèle, par le code de 64 bits de son nom ([`crate::hash::code64`]) ; 0 : pas encore connu.
+    pub model: u64,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum EntityKind {
+    #[default]
+    Ped,
+    Vehicle,
 }
 
 /// Une seule lecture du véhicule effectivement conduit, de son mandat et de l'heure de sa pose.
@@ -67,6 +77,23 @@ pub trait EntitySync {
     /// Le numéro du personnage de ce joueur.
     fn ped(&self, player: u32) -> Option<i64>;
     fn entity(&self, script_id: i64) -> Option<EntityState>;
+    /// Toutes celles que le serveur connaît : les joueurs, leurs véhicules, la population partagée.
+    fn entities(&self) -> Vec<(i64, EntityKind)> {
+        Vec::new()
+    }
+    /// Elle sait dire qui connaît une entité : l'état d'une entité ne part alors qu'à ses témoins.
+    fn tells_witnesses(&self) -> bool {
+        false
+    }
+    fn watch(&self, _script_id: i64, _on: bool) {}
+    /// Depuis la dernière lecture : ce joueur connaît cette entité surveillée (il la voit ou la simule), ou plus. Des répétitions possibles.
+    fn witnesses(&self) -> Vec<(u32, i64, bool)> {
+        Vec::new()
+    }
+    /// Qui est assis où : le personnage, le véhicule, la place (−1 : le conducteur).
+    fn seats(&self) -> Vec<(i64, i64, i8)> {
+        Vec::new()
+    }
     /// Ce message d'un joueur, s'il est de ceux qu'un script peut refuser : son événement ([`PROPOSALS`]) et ses données.
     fn proposal(&self, _payload: &[u8]) -> Option<(&'static str, crate::value::ScriptValue)> {
         None

@@ -39,11 +39,28 @@ pub struct NetId {
     pub generation: u32,
 }
 
+/// 28 bits : le numéro vu des scripts reste sous 2^52, exact en Lua.
+pub const GENERATION_MAX: u32 = 1 << 28;
+
 impl NetId {
     pub const NONE: NetId = NetId { index: 0, generation: 0 };
 
     pub fn is_none(self) -> bool {
         self == NetId::NONE
+    }
+
+    /// Le numéro vu des scripts, au serveur comme chez les joueurs : `génération × 2^24 + index`, jamais 0 (une génération part de 1).
+    pub fn script_id(self) -> i64 {
+        (i64::from(self.generation) << 24) | i64::from(self.index)
+    }
+
+    /// `None` si ce nombre ne peut pas être un NetId.
+    pub fn from_script_id(n: i64) -> Option<NetId> {
+        let generation = n >> 24;
+        if !(1..i64::from(GENERATION_MAX)).contains(&generation) {
+            return None;
+        }
+        Some(NetId { index: (n & 0xFF_FFFF) as u32, generation: generation as u32 })
     }
 }
 

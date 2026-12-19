@@ -169,7 +169,6 @@ impl Host for GameHost {
         crate::hud::release(resource);
     }
 
-    // Les modèles : la demande se note tout de suite et avance à chaque image sur la voie moteur.
     fn native_guards(&self) -> String {
         crate::natives::guards()
     }
@@ -178,6 +177,7 @@ impl Host for GameHost {
         crate::game::exists(entity)
     }
 
+    // Les modèles : la demande se note tout de suite et avance à chaque image sur la voie moteur.
     fn model_id(&self, joaat: u32) -> Option<u64> {
         models::resolve(joaat).ok().map(|m| m.id)
     }
@@ -254,6 +254,14 @@ impl Host for GameHost {
 
     fn read_disabled_controls(&self, on: bool) {
         crate::game::pad::read_disabled(on);
+    }
+
+    fn network_id(&self, entity: [u64; 2]) -> Option<i64> {
+        crate::puppets::network::network_id(entity)
+    }
+
+    fn network_entity(&self, id: i64) -> Option<[u64; 2]> {
+        crate::puppets::network::network_entity(id)
     }
 
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {

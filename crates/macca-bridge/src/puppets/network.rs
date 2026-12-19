@@ -1874,6 +1874,23 @@ impl State {
     }
 }
 
+/// Le numéro réseau d'une entité de mon jeu, le même que pour les scripts du serveur ; `None` : elle n'est qu'ici.
+pub fn network_id(e: Ref) -> Option<i64> {
+    let guard = STATE.try_lock().ok()?;
+    let s = guard.as_ref()?;
+    let mine = s.me.map(|(id, _)| id).filter(|_| game::player_ped() == Some(e));
+    let id = mine.or_else(|| s.netid_of(e)).or_else(|| s.netid_of_vehicle(e))?;
+    (!id.is_none()).then(|| id.script_id())
+}
+
+/// L'entité de mon jeu qui porte ce numéro.
+pub fn network_entity(id: i64) -> Option<Ref> {
+    let id = NetId::from_script_id(id)?;
+    let guard = STATE.try_lock().ok()?;
+    let s = guard.as_ref()?;
+    s.entity_of(id).or_else(|| s.vehicle_of(id))
+}
+
 impl State {
     /// Le personnage d'un NetId, dans mon jeu : moi, la marionnette d'un joueur, ou un passant.
     fn entity_of(&self, id: NetId) -> Option<Ref> {

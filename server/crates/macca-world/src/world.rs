@@ -51,6 +51,8 @@ pub enum Command {
     /// Mandat 1 ; visible tout de suite avec une pose de départ.
     Create { netid: NetId, kind: u8, model: u64, owner: u32, instance: u32, pose: Option<Pose> },
     Destroy { netid: NetId },
+    /// Les scripts veulent savoir qui connaît cette entité ([`World::witnesses`]), ou ne le veulent plus.
+    Watch { netid: NetId, on: bool },
     /// Le créateur le retire. Le numéro ne revient au fil des scripts qu'une fois le véhicule vide.
     RetireVehicle { netid: NetId },
     /// Il ne simule plus cette entité de sa population (`Despawn`) : elle part pour tous, jamais redonnée (un véhicule occupé
@@ -568,6 +570,9 @@ pub struct DriverSample {
     pub instance: u32,
 }
 
+/// Une seconde avant de croire qu'un joueur ne connaît plus une entité surveillée.
+const WITNESS_TICKS: u64 = 60;
+
 /// Publié à chaque battement pour le fil des scripts.
 #[derive(Clone, Debug, Default)]
 pub struct Snapshot {
@@ -577,6 +582,8 @@ pub struct Snapshot {
     /// Triés par numéro de joueur. Son personnage distingue deux sessions du même numéro.
     characters: Vec<(u32, NetId, PlayerSample)>,
     drivers: Vec<(u32, NetId, DriverSample)>,
+    /// Qui est assis où : le personnage, le véhicule, la place (−1 : le conducteur).
+    pub seats: Vec<(NetId, NetId, i8)>,
     pub(crate) applied_commands: u64,
     pub counters: Counters,
     pub players: usize,
@@ -721,6 +728,12 @@ pub struct World {
     shown: HashMap<NetId, Vec<EntityMessage>>,
     /// Places annoncées par la population. Une confirmation de joueur libère uniquement sa place.
     npc_seats: HashMap<(NetId, i8), NetId>,
+    /// Les entités surveillées, et ce qui a changé : ce joueur la connaît (il la voit ou la simule), ou plus. Le fil des scripts écarte les
+    /// répétitions.
+    watched: HashSet<NetId>,
+    /// Celles à vérifier, et à quel battement.
+    reviews: HashMap<NetId, u64>,
+    pub(crate) witnesses: Vec<(u32, NetId, bool)>,
     /// Dernière confirmation de volant à vérifier à la clôture du battement.
     driving_due: HashMap<u32, NetId>,
     actions: HashMap<NetId, actions::Active>,
@@ -914,6 +927,9 @@ impl World {
             hit_rate: HashMap::new(),
             shown: HashMap::new(),
             npc_seats: HashMap::new(),
+            watched: HashSet::new(),
+            reviews: HashMap::new(),
+            witnesses: Vec::new(),
             driving_due: HashMap::new(),
             actions: HashMap::new(),
             life_resets: HashMap::new(),
@@ -1342,6 +1358,14 @@ impl World {
             Command::Clothes { player, pieces } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
                 self.show(ped, EntityMessage::Clothes { ped, pieces }, out);
+            }
+            Command::Watch { netid, on } => {
+                if !on {
+                    self.watched.remove(&netid);
+                    self.reviews.remove(&netid);
+                } else if self.watched.insert(netid) {
+                    self.tell_all_witnesses(netid, false);
+                }
             }
             Command::Resume { player } => {
                 // La voie fiable a gardé sa liste. Recaler les gestes encore actifs sans recréer les voisins.
@@ -2683,6 +2707,46 @@ impl World {
         self.tick_relay(h, lane, out);
     }
 
+    fn knows(&self, player: u32, netid: NetId) -> bool {
+        self.players.get(&player).is_some_and(|v| v.ped == netid || v.sees(netid))
+            || alive(&self.records, netid).is_some_and(|f| f.owner == player)
+    }
+
+    /// Ceux qui la connaissent maintenant ; avec `lost`, aussi ceux qui ne la connaissent pas.
+    fn tell_all_witnesses(&mut self, netid: NetId, lost: bool) {
+        let told = self.players.keys().map(|&player| (player, netid, self.knows(player, netid))).filter(|w| w.2 || lost);
+        let told: Vec<_> = told.collect();
+        self.witnesses.extend(told);
+    }
+
+    /// À la fin d'un battement : les témoins des entités surveillées, d'après ce qu'il dit aux joueurs. Une entrée en vue se dit tout de
+    /// suite. Une perte se vérifie après [`WITNESS_TICKS`] : un conducteur qui descend, un personnage qui change de modèle, disparaissent
+    /// une fraction de seconde avant d'être revus.
+    pub(crate) fn note_witnesses(&mut self, out: &[(u32, EntityMessage)], tick: u64) {
+        if self.watched.is_empty() {
+            return;
+        }
+        for (player, message) in out {
+            match *message {
+                EntityMessage::Create { netid, .. } if self.watched.contains(&netid) => self.witnesses.push((*player, netid, true)),
+                EntityMessage::Remove { netid }
+                | EntityMessage::Ownership { netid, .. }
+                | EntityMessage::Driving { vehicle: netid, .. }
+                | EntityMessage::Parked { vehicle: netid, .. }
+                    if self.watched.contains(&netid) =>
+                {
+                    self.reviews.insert(netid, tick + WITNESS_TICKS);
+                }
+                _ => {}
+            }
+        }
+        let due: Vec<NetId> = self.reviews.iter().filter(|r| *r.1 <= tick).map(|r| *r.0).collect();
+        for netid in due {
+            self.reviews.remove(&netid);
+            self.tell_all_witnesses(netid, true);
+        }
+    }
+
     /// La première moitié d'un battement : les zones dues.
     pub fn tick_zones(&mut self, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
         self.tell_rules(out);
@@ -3216,6 +3280,8 @@ impl World {
                 drivers.push((player, view.ped, sample));
             }
         }
-        Snapshot { tick: h.tick, entities, characters, drivers, counters: self.counters.clone(), players: self.players.len(), ..Snapshot::default() }
+        let players = self.players.values().filter_map(|view| view.seat.map(|(vehicle, seat)| (view.ped, vehicle, seat)));
+        let seats = players.chain(self.npc_seats.iter().map(|(&(vehicle, seat), &ped)| (ped, vehicle, seat))).collect();
+        Snapshot { tick: h.tick, entities, characters, drivers, seats, counters: self.counters.clone(), players: self.players.len(), ..Snapshot::default() }
     }
 }

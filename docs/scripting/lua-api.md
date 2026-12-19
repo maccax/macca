@@ -356,6 +356,12 @@ receives the current state. The client reads and does not write (an error says s
 network event (128 KiB). `AddStateBagChangeHandler`, `Entity(e).state`, `Player(p).state` and `LocalPlayer` do not
 exist.
 
+### Network IDs
+
+The number of an entity on the client is only good in that game. `NetworkGetNetworkIdFromEntity(entity)` gives one that
+is the same everywhere, and `NetworkGetEntityFromNetworkId(id)` finds the entity again (0 when it is not in your world).
+On the server the two numbers are the same. `VehToNet`, `NetToVeh`, `PedToNet` and `NetToPed` are short names.
+
 ## 9. What every resource expects
 
 ### Writing
@@ -413,6 +419,11 @@ A player number can be written as a number or a string (`GetPlayerName('1')`).
 | `GetEntityCoords(entity)` | server | its last accepted position (`vector3`), from the synchronization |
 | `GetEntityHeading(entity)` | server | its last accepted heading, in degrees |
 | `NetworkGetEntityOwner(entity)` | server | the player who simulates it; `-1` for none |
+| `GetAllVehicles()`, `GetAllPeds()` | server | the numbers of the vehicles and characters the players share |
+| `GetEntityModel(entity)`, `GetEntityType(entity)` | server | its model, its kind |
+| `GetVehiclePedIsUsing(ped)`, `GetPedInVehicleSeat(vehicle, seat)` | server | the vehicle of a character, the character in a seat |
+
+All of it comes from the games of the players: good to check a position, not to prove one.
 
 `GetPlayerDriverSample` returns `nil` for passengers, unknown players and pending changes of seat or
 instance. After a transfer, the world waits for a pose from the current driver. A repeated query may

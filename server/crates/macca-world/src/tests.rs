@@ -610,6 +610,55 @@ fn a_driver_gets_his_vehicle_and_others_see_his_seat() {
     assert!(s.m.record(car).is_none());
 }
 
+/// Qui connaît une voiture surveillée : son conducteur et ceux qui la voient, dits une fois ; une perte, seulement si elle dure.
+#[test]
+fn the_witnesses_of_a_watched_vehicle_follow_who_sees_and_who_drives() {
+    let mut s = Scene::new(Settings::default());
+    for player in 1..=3 {
+        s.arrival(player, 0);
+    }
+    s.place_at(1, [0.0; 3]);
+    s.place_at(2, [5.0, 0.0, 0.0]);
+    s.place_at(3, [1000.0, 0.0, 0.0]);
+    s.tick_n(2);
+    let car = s.ids.allocate().unwrap();
+    s.command(Command::Drive { player: 1, vehicle: car, model: 9, seat: -1, pose: Some(vehicle([1.0, 0.0, 0.0])) });
+    s.tick_n(7);
+    s.take();
+    // Comme le fil : les messages du battement, puis ses nouvelles.
+    let mut known = BTreeMap::new();
+    let mut lost = 0;
+    let mut turn = |s: &mut Scene, n: usize, known: &mut BTreeMap<u32, bool>| {
+        for _ in 0..n {
+            s.tick();
+            let (out, tick) = (s.take(), s.tick);
+            s.m.note_witnesses(&out, tick);
+            for (player, id, knows) in s.m.witnesses.drain(..) {
+                assert_eq!(id, car);
+                lost += u32::from(known.insert(player, knows) == Some(true) && !knows);
+            }
+        }
+        std::mem::take(&mut lost)
+    };
+    turn(&mut s, 2, &mut known);
+    assert!(known.is_empty() && s.m.witnesses.is_empty(), "rien tant que personne ne la surveille");
+    s.command(Command::Watch { netid: car, on: true });
+    turn(&mut s, 1, &mut known);
+    assert_eq!(known, BTreeMap::from([(1, true), (2, true)]), "le conducteur et son voisin");
+    // Il en descend : il la revoit avant que la perte soit crue.
+    s.command(Command::Drive { player: 1, vehicle: NetId::NONE, model: 0, seat: -3, pose: None });
+    assert_eq!((turn(&mut s, 130, &mut known), known[&1]), (0, true), "jamais perdue de vue");
+    // Le voisin s'en va, le troisième arrive.
+    s.place_at(2, [400.0, 0.0, 0.0]);
+    s.place_at(3, [20.0, 0.0, 0.0]);
+    assert_eq!(turn(&mut s, 80, &mut known), 1);
+    assert_eq!(known, BTreeMap::from([(1, true), (2, false), (3, true)]));
+    s.command(Command::Watch { netid: car, on: false });
+    s.place_at(3, [900.0, 0.0, 0.0]);
+    turn(&mut s, 80, &mut known);
+    assert!(known[&3], "plus rien ne se dit");
+}
+
 /// Celui qui arrive après le départ du conducteur a besoin d'une pose valide dès le Create.
 #[test]
 fn a_parked_vehicle_starts_in_its_current_epoch() {

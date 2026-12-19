@@ -78,7 +78,7 @@ impl EntitySync for Fake {
     }
 
     fn entity(&self, script_id: i64) -> Option<EntityState> {
-        (script_id == PED_1).then_some(EntityState { position: [1.0, 2.0, 3.5], heading_degrees: 90.0, owner: 1 })
+        (script_id == PED_1).then_some(EntityState { position: [1.0, 2.0, 3.5], heading_degrees: 90.0, owner: 1, ..EntityState::default() })
     }
 
     fn proposal(&self, payload: &[u8]) -> Option<(&'static str, crate::value::ScriptValue)> {

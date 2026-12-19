@@ -10,6 +10,7 @@ use std::sync::Arc;
 use mlua::{Function, Lua, MultiValue, StdLib, Table, Value, VmState};
 
 use super::{Side, State, Player, Engine, What, Response, Resource, Source, error_message};
+use crate::sync::EntityKind;
 use crate::manifest::{Manifest, path_on};
 use crate::natives::{Call, MARKS, MarkFloat, EntityReference, mark};
 use crate::resmon::Measure;
@@ -1328,6 +1329,30 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 Ok(vec![Value::Integer(if number != 0 && number == me { local } else { present(m, number).map_or(-1, |p| i64::from(p.0)) })])
             })?,
         )?;
+        // Le numéro d'une entité partagée : le même au serveur et chez chaque joueur ; 0 quand elle n'existe que dans mon jeu.
+        p.set(
+            "NetworkGetNetworkIdFromEntity",
+            links.report(lua, |_, m, _, a| {
+                let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                let id = reference.and_then(|r| m.host.as_deref()?.network_id(r));
+                Ok(vec![Value::Integer(id.unwrap_or(0))])
+            })?,
+        )?;
+        p.set(
+            "NetworkGetEntityFromNetworkId",
+            links.report(lua, |_, m, _, a| {
+                let id = integer(&a, 0, "network ID")?;
+                let reference = m.host.as_deref().and_then(|h| h.network_entity(id));
+                Ok(vec![Value::Integer(reference.map_or(0, |r| m.entities.borrow_mut().number(r)))])
+            })?,
+        )?;
+        p.set(
+            "NetworkDoesNetworkIdExist",
+            links.report(lua, |_, m, _, a| {
+                let id = integer(&a, 0, "network ID")?;
+                Ok(vec![Value::Boolean(m.host.as_deref().and_then(|h| h.network_entity(id)).is_some())])
+            })?,
+        )?;
         p.set(
             "GetPlayerName",
             links.report(lua, |lua, m, _, a| {
@@ -1596,6 +1621,59 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
             Ok(vec![Value::Number(entity_of(m, &a).map_or(0.0, |e| f64::from(e.heading_degrees)))])
         })?,
     )?;
+    // Les mêmes noms et les mêmes réponses que côté client : une ressource s'écrit pareil des deux côtés.
+    for (name, kind) in [("GetAllPeds", EntityKind::Ped), ("GetAllVehicles", EntityKind::Vehicle)] {
+        p.set(name, links.report(lua, move |lua, m, _, _| all_of(lua, m, kind))?)?;
+    }
+    p.set(
+        "GetGamePool",
+        links.report(lua, |lua, m, _, a| match text(&a, 0, "pool name")?.as_str() {
+            "CPed" => all_of(lua, m, EntityKind::Ped),
+            "CVehicle" => all_of(lua, m, EntityKind::Vehicle),
+            other => Err(format!("GetGamePool: '{other}' is not available on the server (CPed and CVehicle are)")),
+        })?,
+    )?;
+    p.set(
+        "GetEntityType",
+        links.report(lua, |_, m, _, a| {
+            let kind = entity_of(m, &a).map(|e| if e.kind == EntityKind::Vehicle { 2 } else { 1 });
+            Ok(vec![Value::Integer(kind.unwrap_or(0))])
+        })?,
+    )?;
+    p.set(
+        "GetEntityModel",
+        links.report(lua, |lua, m, _, a| Ok(vec![crate::natives::model_value(lua, entity_of(m, &a).map_or(0, |e| e.model), None)?]))?,
+    )?;
+    p.set(
+        "GetVehiclePedIsUsing",
+        links.report(lua, |_, m, _, a| {
+            let ped = integer(&a, 0, "ped")?;
+            let place = m.sync().map(|s| s.seats()).unwrap_or_default().into_iter().find(|s| s.0 == ped);
+            Ok(vec![Value::Integer(place.map_or(0, |s| s.1))])
+        })?,
+    )?;
+    p.set(
+        "GetPedInVehicleSeat",
+        links.report(lua, |_, m, _, a| {
+            let (vehicle, seat) = (integer(&a, 0, "vehicle")?, integer(&a, 1, "seat")?);
+            let place = m.sync().map(|s| s.seats()).unwrap_or_default().into_iter().find(|s| s.1 == vehicle && i64::from(s.2) == seat);
+            Ok(vec![Value::Integer(place.map_or(0, |s| s.0))])
+        })?,
+    )?;
+    // Ici, le numéro d'une entité est déjà son numéro réseau : les deux fonctions gardent le même code des deux côtés.
+    for name in ["NetworkGetNetworkIdFromEntity", "NetworkGetEntityFromNetworkId"] {
+        p.set(
+            name,
+            links.report(lua, |_, m, _, a| {
+                let number = integer_of(a.first()).unwrap_or(0);
+                Ok(vec![Value::Integer(if entity_of(m, &a).is_some() { number } else { 0 })])
+            })?,
+        )?;
+    }
+    p.set(
+        "NetworkDoesNetworkIdExist",
+        links.report(lua, |_, m, _, a| Ok(vec![Value::Boolean(entity_of(m, &a).is_some())]))?,
+    )?;
     // Le joueur qui simule l'entité ; -1 : le serveur, ou aucune entité.
     p.set(
         "NetworkGetEntityOwner",
@@ -1605,6 +1683,12 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
         })?,
     )?;
     Ok(())
+}
+
+fn all_of(lua: &Lua, m: &Engine, kind: EntityKind) -> Result<Vec<Value>, String> {
+    let all = m.sync().map(|s| s.entities()).unwrap_or_default();
+    let ids = all.into_iter().filter(|e| e.1 == kind).map(|e| e.0);
+    Ok(vec![Value::Table(lua.create_sequence_from(ids).map_err(lua_error)?)])
 }
 
 /// L'entité synchronisée dont le numéro est le premier argument.
