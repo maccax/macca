@@ -81,6 +81,11 @@ impl EntitySync for Fake {
         (script_id == PED_1).then_some(EntityState { position: [1.0, 2.0, 3.5], heading_degrees: 90.0, owner: 1 })
     }
 
+    fn proposal(&self, payload: &[u8]) -> Option<(&'static str, crate::value::ScriptValue)> {
+        self.calls.borrow_mut().push("proposition".into());
+        (payload == [66]).then_some((crate::sync::DAMAGE, crate::value::ScriptValue::Integer(40)))
+    }
+
     fn player_message(&self, player: u32, payload: &[u8]) {
         self.calls.borrow_mut().push(format!("message {player} {payload:?}"));
     }
@@ -182,6 +187,32 @@ fn welcome_functions_and_messages() {
     assert!(b.text().contains("[sp-s/server] dropped\t16777217"));
     let calls = fake.calls.borrow();
     assert_eq!(calls[calls.len() - 2..], ["personnage 1", "depart 1"]);
+}
+
+/// Un coup n'arrive au monde que si aucune ressource ne le refuse ; sans écoute, il passe sans être décodé.
+#[test]
+fn a_server_script_can_refuse_a_hit() {
+    let mut b = Bench::new();
+    b.simple("sp-s", "N = 0", "N = 0");
+    let fake = Rc::new(Fake::default());
+    b.sync = Some(fake.clone());
+    let outbox = Arc::new(Mutex::new(Vec::new()));
+    let o = outbox.clone();
+    let catalog = b.catalog();
+    b.launch_envelope(catalog.clone(), catalog, move |inside| Box::new(Spy { inside, seen_set: Arc::default(), outbox: o }));
+    let arrived = |b: &mut Bench| {
+        fake.calls.borrow_mut().clear();
+        outbox.lock().unwrap().push(Message::Entity { payload: Arc::from([66u8]) });
+        b.rounds(3);
+        let calls = fake.calls.borrow();
+        (calls.contains(&"proposition".to_owned()), calls.contains(&"message 1 [66]".to_owned()))
+    };
+    assert_eq!(arrived(&mut b), (false, true), "personne n'écoute");
+    b.server_side::<()>("sp-s", "AddEventHandler('weaponDamageEvent', function(sender, data) print('coup', sender, source, data) if REFUSE then CancelEvent() end end)");
+    assert_eq!(arrived(&mut b), (true, true), "vu, laissé");
+    assert!(b.text().contains("[sp-s/server] coup\t1\t1\t40"), "{}", b.text());
+    b.server_side::<()>("sp-s", "REFUSE = true");
+    assert_eq!(arrived(&mut b), (true, false), "refusé : le monde n'en sait rien");
 }
 
 #[test]

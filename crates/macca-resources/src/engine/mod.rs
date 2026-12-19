@@ -21,6 +21,7 @@ use crate::clock::Clock;
 use crate::host::{Host, LocalPlayer};
 use crate::manifest::Manifest;
 use crate::game_events;
+use crate::sync::{EntitySync, PROPOSALS};
 use crate::natives::{Entities, TableNatives};
 use crate::settings::Settings;
 use crate::resmon::{ResmonLine, Measure};
@@ -2339,7 +2340,9 @@ impl Engine {
             // Le modèle de son personnage, compté au débit du joueur comme un événement.
             Message::Entity { payload } => match self.admit(player, payload.len()) {
                 Ok(()) => {
-                    if let Some(s) = self.sync() {
+                    if let Some(s) = self.sync()
+                        && !self.refused_by_script(player, &payload, &*s)
+                    {
                         s.player_message(player, &payload);
                     }
                 }
@@ -2358,6 +2361,17 @@ impl Engine {
             }
             other => self.rare_alert("message", || format!("unexpected message from player {player}: {other:?}")),
         }
+    }
+
+    /// Un coup, une explosion : le serveur la montre d'abord aux ressources qui l'écoutent, et l'une d'elles peut la refuser. Sans écoute,
+    /// rien n'est décodé.
+    fn refused_by_script(self: &Rc<Self>, player: u32, payload: &[u8], sync: &dyn EntitySync) -> bool {
+        let watched = {
+            let subscribers = self.subscribers.borrow();
+            PROPOSALS.iter().any(|name| subscribers.contains_key(*name))
+        };
+        let Some((name, data)) = watched.then(|| sync.proposal(payload)).flatten() else { return false };
+        self.trigger(name, &[i64::from(player).into(), data], Source::Player(player))
     }
 
     /// Compte un événement de `weight` octets au débit du joueur.

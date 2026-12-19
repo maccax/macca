@@ -7,7 +7,8 @@ use std::sync::Arc;
 
 use macca_world::{TickTime, Handle, Settings, SpeedCheck, PopulationMode, ClockSource, Command, Loose, ids};
 use macca_resources::server::Server;
-use macca_resources::sync::{EntityState, EntitySync};
+use macca_resources::ScriptValue;
+use macca_resources::sync::{DAMAGE, EXPLOSION, EntityState, EntitySync};
 use macca_sync::{EntityMessage, FastLane};
 
 use crate::launch::{convar, count};
@@ -204,6 +205,31 @@ impl EntitySync for Bridge {
         self.0.ped(player).map(ids::script_id)
     }
 
+    fn proposal(&self, payload: &[u8]) -> Option<(&'static str, ScriptValue)> {
+        let table = |fields: Vec<(&str, ScriptValue)>| ScriptValue::Table(fields.into_iter().map(|(n, v)| (ScriptValue::text(n), v)).collect());
+        match EntityMessage::from_bytes(payload).ok()? {
+            EntityMessage::Hit { ped, damage, weapon, .. } | EntityMessage::HitAt { ped, damage, weapon, .. } => Some((
+                DAMAGE,
+                table(vec![
+                    ("hitGlobalId", ScriptValue::Integer(ids::script_id(ped))),
+                    ("weaponDamage", ScriptValue::Integer(damage.into())),
+                    ("weaponType", ScriptValue::Integer(weapon.cast_signed().into())),
+                ]),
+            )),
+            EntityMessage::Blast { kind, power, at, .. } if at.iter().all(|v| v.is_finite()) => Some((
+                EXPLOSION,
+                table(vec![
+                    ("explosionType", ScriptValue::Integer(kind.into())),
+                    ("damageScale", ScriptValue::Float(f64::from(power) / 100.0)),
+                    ("posX", ScriptValue::Float(at[0].into())),
+                    ("posY", ScriptValue::Float(at[1].into())),
+                    ("posZ", ScriptValue::Float(at[2].into())),
+                ]),
+            )),
+            _ => None,
+        }
+    }
+
     fn player_message(&self, player: u32, payload: &[u8]) {
         match EntityMessage::from_bytes(payload) {
             Ok(EntityMessage::PedModel { model }) => self.0.set_ped_model(player, model),
@@ -340,6 +366,26 @@ mod tests {
         assert_eq!((r.population, r.areas.join_m, r.areas.leave_m, r.areas.dwell_us), (PopulationMode::Local, 80.0, 120.0, 5_000_000));
         assert!(settings(&c(&[("population_mode", "partout")])).is_err());
         assert!(settings(&c(&[("population_areaLeaveMeters", "50")])).is_err(), "la sortie avant l'entrée");
+    }
+
+    #[test]
+    fn a_hit_and_an_explosion_are_shown_to_the_scripts_with_their_fields() {
+        let bridge = Bridge(Handle::asleep(), None);
+        let field = |data: &ScriptValue, name: &str| {
+            let ScriptValue::Table(t) = data else { panic!("{data:?}") };
+            t.iter().find(|f| f.0 == ScriptValue::text(name)).map(|f| f.1.clone())
+        };
+        let ped = macca_sync::NetId { index: 3, generation: 1 };
+        let hit = EntityMessage::Hit { ped, from: macca_sync::NetId::NONE, damage: 40, weapon: 0xfedc_ba98 };
+        let (name, data) = bridge.proposal(&hit.to_bytes()).unwrap();
+        assert_eq!((name, field(&data, "hitGlobalId")), (DAMAGE, Some(ScriptValue::Integer(ids::script_id(ped)))));
+        assert_eq!(field(&data, "weaponDamage"), Some(ScriptValue::Integer(40)));
+        assert_eq!(field(&data, "weaponType"), Some(ScriptValue::Integer(i64::from(0xfedc_ba98_u32.cast_signed()))), "signée, comme en Lua");
+        let blast = EntityMessage::Blast { ped: macca_sync::NetId::NONE, kind: 2, power: 150, at: [1.0, 2.0, 3.0] };
+        let (name, data) = bridge.proposal(&blast.to_bytes()).unwrap();
+        assert_eq!((name, field(&data, "damageScale"), field(&data, "posZ")), (EXPLOSION, Some(ScriptValue::Float(1.5)), Some(ScriptValue::Float(3.0))));
+        assert!(bridge.proposal(&EntityMessage::PedModel { model: 1 }.to_bytes()).is_none());
+        assert!(bridge.proposal(&[255, 0]).is_none(), "illisible");
     }
 
     /// Endormie : le personnage existe quand même, à l'origine, sans accueil ni message.

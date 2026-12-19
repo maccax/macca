@@ -58,6 +58,7 @@ fn every_event_of_the_layer_has_its_card() {
     let mut sent: Vec<&str> = engine.split("self.trigger(\"").skip(1).filter_map(|s| s.split('"').next()).collect();
     // Ceux dont le nom dépend du côté.
     sent.extend(["onServerResourceStart", "onClientResourceStart", "onServerResourceStop", "onClientResourceStop"]);
+    sent.extend(crate::sync::PROPOSALS);
     let missing: Vec<&str> = sent.into_iter().filter(|e| !page("events", e)).collect();
     assert!(missing.is_empty(), "événements sans page : {missing:?}");
 }

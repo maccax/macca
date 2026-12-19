@@ -37,6 +37,11 @@ pub struct PlayerSample {
     pub alive: bool,
 }
 
+/// Les événements qu'un script du serveur peut refuser (`CancelEvent`) avant que les autres joueurs en sachent rien.
+pub const DAMAGE: &str = "weaponDamageEvent";
+pub const EXPLOSION: &str = "explosionEvent";
+pub(crate) const PROPOSALS: [&str; 2] = [DAMAGE, EXPLOSION];
+
 pub trait EntitySync {
     /// Crée son personnage et rend l'accueil à n'envoyer qu'à lui ; `None` quand la synchronisation dort.
     fn arrival(&self, player: u32, instance: u32) -> Option<Arc<[u8]>>;
@@ -62,6 +67,10 @@ pub trait EntitySync {
     /// Le numéro du personnage de ce joueur.
     fn ped(&self, player: u32) -> Option<i64>;
     fn entity(&self, script_id: i64) -> Option<EntityState>;
+    /// Ce message d'un joueur, s'il est de ceux qu'un script peut refuser : son événement ([`PROPOSALS`]) et ses données.
+    fn proposal(&self, _payload: &[u8]) -> Option<(&'static str, crate::value::ScriptValue)> {
+        None
+    }
     /// Un message d'entité reçu de ce joueur (seul `PedModel` est permis).
     fn player_message(&self, _player: u32, _payload: &[u8]) {}
 }
