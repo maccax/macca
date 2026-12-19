@@ -185,6 +185,7 @@ struct State {
     /// moi : le vrai est là) ; ma place dite au serveur, et quand.
     my_vehicle: Option<MyVehicle>,
     mine: HashMap<NetId, Ref>,
+    borrowed: Borrowed,
     seat_sent: Option<(NetId, i8)>,
     drive_requests: DriveRequests,
     /// La place de chaque personnage, par son NetId (`Seat`).
@@ -368,6 +369,7 @@ fn session(net: Box<dyn Network>) -> State {
         vehicle_scratch: Vec::new(),
         my_vehicle: None,
         mine: HashMap::new(),
+        borrowed: Borrowed::default(),
         seat_sent: None,
         drive_requests: DriveRequests::default(),
         seats: HashMap::new(),
@@ -797,7 +799,42 @@ fn seat_holder(seats: &HashMap<NetId, (NetId, i8)>, players: &std::collections::
     seats.iter().find(|&(_, place)| *place == (vehicle, seat)).map(|(ped, _)| players.contains(ped))
 }
 
-/// Le NetId d'un véhicule d'ici : le mien, la copie de celui d'un autre, ou un de ma population.
+/// Le NetId d'un véhicule d'ici : le mien, la copie de celui d'un autre, ou un de ma population. Les copies que j'ai conduites :
+/// elles sont devenues des véhicules de mon jeu ([`State::mine`]). Retirées par le serveur (`Remove`), elles partent de mon jeu
+/// aussi ; sinon une voiture supprimée pour tous restait chez son dernier conducteur. Un instant après : un `Create` peut suivre.
+/// Le serveur retire aussi de ma vue la voiture dont je prends le volant : ce retrait-là ne compte pas.
+#[derive(Default)]
+struct Borrowed(HashMap<NetId, Option<u64>>);
+
+const BORROWED_MS: u64 = 1000;
+
+impl Borrowed {
+    /// Une copie que je conduis, ou une des miennes que le serveur me renvoie.
+    fn here(&mut self, id: NetId, copy: bool) {
+        match self.0.get_mut(&id) {
+            Some(gone) => *gone = None,
+            None if copy => {
+                self.0.insert(id, None);
+            }
+            None => {}
+        }
+    }
+
+    fn removed(&mut self, id: NetId, now_ms: u64, driven: Option<NetId>) {
+        if let Some(gone) = self.0.get_mut(&id).filter(|_| driven != Some(id)) {
+            gone.get_or_insert(now_ms);
+        }
+    }
+
+    /// Celles à ôter de mon jeu, sans celle que je conduis (`driven`).
+    fn due(&mut self, now_ms: u64, driven: Option<NetId>) -> Vec<NetId> {
+        let due = |id: &NetId, gone: &Option<u64>| Some(*id) != driven && gone.is_some_and(|at| now_ms >= at + BORROWED_MS);
+        let all: Vec<NetId> = self.0.iter().filter(|(id, gone)| due(id, gone)).map(|(id, _)| *id).collect();
+        self.0.retain(|id, _| !all.contains(id));
+        all
+    }
+}
+
 fn vehicle_netid(mine: &HashMap<NetId, Ref>, vehicles: &HashMap<u16, RemoteVehicle>, population: &super::population::Population, v: Ref) -> Option<NetId> {
     let own = mine.iter().find(|&(_, &local)| local == v).map(|(&id, _)| id);
     own.or_else(|| vehicles.values().find(|o| o.entity() == Some(v)).map(|o| o.netid)).or_else(|| population.netid_of(v))
@@ -1141,7 +1178,10 @@ impl State {
                 let puppet = Puppet::new(joaat);
                 self.remotes.insert(slot, Remote { netid, puppet, poses: VecDeque::new(), bodies: skeleton::film_of(netid), delay: Delay::default(), transits: VecDeque::new(), last: None, first, unknown, armed: 0, substitute: false, seen: None });
             }
-            EntityMessage::Remove { netid } => self.drop_netid(netid, None),
+            EntityMessage::Remove { netid } => {
+                self.borrowed.removed(netid, self.start.elapsed().as_millis() as u64, self.my_vehicle.as_ref().map(|v| v.netid));
+                self.drop_netid(netid, None);
+            }
             EntityMessage::Seat { ped, vehicle, seat } => {
                 if self.me.is_some_and(|(id, _)| id == ped) {
                     let Some(me) = game::player_ped() else { return };
@@ -1458,6 +1498,7 @@ impl State {
             return;
         }
         tracing::info!(target: "macca_bridge", "véhicules : je simule {vehicle:?} (mandat {epoch})");
+        self.borrowed.here(vehicle, self.vehicles.values().any(|v| v.netid == vehicle && v.is_copy_of(local)));
         self.mine.insert(vehicle, local);
         for copy in self.vehicles.values_mut().filter(|v| v.netid == vehicle) {
             copy.keep_local(local, epoch);
@@ -1470,6 +1511,7 @@ impl State {
         if let Some(mut old) = self.vehicles.remove(&slot) {
             old.remove();
         }
+        self.borrowed.here(netid, false);
         // Un véhicule de ma population qu'un autre joueur conduit maintenant : le vrai suit ses poses, sans copie.
         if let Some(local) = self.population.taken(&NetLink(&*self.net), netid) {
             tracing::info!(target: "macca_bridge", "population : {netid:?} conduit par un autre joueur, suivi dans sa case {slot}");
@@ -1999,6 +2041,7 @@ impl State {
         for e in game::deleted_by_scripts() {
             let Some(netid) = self.mine.iter().find(|&(_, &local)| local == e).map(|(&id, _)| id) else { continue };
             self.mine.remove(&netid);
+            self.borrowed.0.remove(&netid);
             for v in self.vehicles.values_mut().filter(|v| v.netid == netid) {
                 v.forget_original();
             }
@@ -2013,6 +2056,12 @@ impl State {
 
     fn drive(&mut self, now: SceneTime, local_ms: u64) {
         self.retire_deleted();
+        for netid in self.borrowed.due(local_ms, self.my_vehicle.as_ref().map(|v| v.netid)) {
+            if let Some(local) = self.mine.remove(&netid) {
+                tracing::info!(target: "macca_bridge", "véhicules : {netid:?}, que j'ai conduit, retiré par le serveur : ôté de mon jeu");
+                super::take_away(local, true);
+            }
+        }
         let Some(me) = game::player_ped() else { return };
         let inside = game::vehicle_of(me);
         let seat = inside.and_then(|_| game::seat(me)).map_or(-3, |s| s.clamp(-3, 15) as i8);
@@ -2314,6 +2363,27 @@ mod tests {
         }
         fn body_sender(&self) -> skeleton::Post { unreachable!() }
         fn write_population(&self, _: usize, _: Option<&macca_sync::Pose>) { unreachable!() }
+    }
+
+    #[test]
+    fn a_borrowed_car_leaves_my_game_a_moment_after_the_server_removes_it() {
+        let (car, own) = (NetId { index: 7, generation: 3 }, NetId { index: 8, generation: 1 });
+        let mut b = Borrowed::default();
+        b.here(car, true);
+        b.here(own, false);
+        // Le serveur la retire à qui en prend le volant.
+        b.removed(car, 100, Some(car));
+        b.removed(own, 100, None);
+        assert!(b.due(5000, Some(car)).is_empty(), "celle de mes scripts n'est jamais ôtée");
+        assert!(b.due(5000, None).is_empty(), "j'en descends : elle ne clignote pas");
+        // Hors de vue, puis de nouveau là.
+        b.removed(car, 6000, None);
+        b.here(car, false);
+        assert!(b.due(9000, None).is_empty());
+        b.removed(car, 9000, None);
+        assert!(b.due(9000 + BORROWED_MS - 1, None).is_empty());
+        assert_eq!(b.due(9000 + BORROWED_MS, None), [car]);
+        assert!(b.due(20_000, None).is_empty(), "une seule fois");
     }
 
     #[test]

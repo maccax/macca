@@ -885,6 +885,11 @@ impl RemoteVehicle {
 
     /// Le conducteur local a reçu son mandat pendant la recherche du modèle ou la création.
     /// Une tâche déjà terminée peut avoir produit précisément le véhicule dans lequel il est monté.
+    /// Une copie faite ici (pas un véhicule qui était déjà dans mon jeu).
+    pub(super) fn is_copy_of(&self, local: Ref) -> bool {
+        self.adopted.is_none() && self.entity() == Some(local)
+    }
+
     pub(super) fn keep_local(&mut self, local: Ref, epoch: u32) {
         if let State::Creating(task) = self.state && let Some(tasks::Status::Done(other)) = tasks::status(task) {
             // status a consommé la tâche. remove abandonne uniquement une création encore en cours.
