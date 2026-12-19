@@ -461,7 +461,9 @@ fn datagram_flood_fills_nothing() {
     let m = stats_of(&s);
     println!("inondation de 3 000 lots en {:?} : {consumed} rendus au relais ; {m:?}", start.elapsed());
     assert!(consumed <= crate::fast_lane::SERVER_QUEUE, "{consumed}");
-    assert!(m.batches_received <= 40, "au plus une demi-seconde de budget, puis le débit : {m:?}");
+    // Sur un PC chargé, l'inondation s'étale : le budget suit le temps passé.
+    let budget = f64::from(Settings::default().bytes_per_second) * (0.5 + start.elapsed().as_secs_f64());
+    assert!(m.bytes_received as f64 <= budget, "au plus une demi-seconde de budget, puis le débit : {budget} octets, {m:?}");
     assert!(m.dropped_flood > 500, "{m:?}");
     assert!(m.dropped_malformed >= 1, "{m:?}");
     assert!(c.close_reason().is_none() && s.monitor().players().contains(&player), "la connexion reste ouverte");
