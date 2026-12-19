@@ -30,6 +30,8 @@ pub enum Kind {
     /// Une entité par référence (`Entity*` du jeu précédent, `&entite` des scripts du jeu) : la couche pose sa référence de 16 octets
     /// dans une variable qu'elle tient le temps de l'appel, et passe son adresse ; le jeu peut l'effacer.
     EntityRef,
+    /// Un entier par référence (le `&repere` de RemoveBlip) : comme l'entité, le jeu lit la variable et peut l'effacer.
+    IntegerRef,
     Vector,
     Text,
     /// Des octets tels quels : leur nombre (un multiple de 8).
@@ -51,6 +53,7 @@ impl Kind {
             "hash" | "empreinte" => Kind::Hash,
             "entity" | "entite" => Kind::Entity,
             "entity&" | "entite&" => Kind::EntityRef,
+            "int&" | "entier&" => Kind::IntegerRef,
             "vector3" | "vecteur" => Kind::Vector,
             "string" | "texte" => Kind::Text,
             other => {
@@ -184,7 +187,7 @@ impl Native {
             return Err(format!("{slots} argument slots, maximum {ARGUMENTS_SLOTS}"));
         }
         let return_kind = Kind::read(c[3])
-            .filter(|g| !matches!(g, Kind::Block(_) | Kind::Address(_) | Kind::EntityRef))
+            .filter(|g| !matches!(g, Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef))
             .ok_or_else(|| format!("return type '{}': unknown type", c[3]))?;
         // Le niveau de sûreté : `open` s'appelle, `vm` demande une VM de scripts active, `experimental`
         // seulement par `Citizen.InvokeNative` avec le réglage ; tout autre mot refuse la ligne.
@@ -483,7 +486,7 @@ fn text_address(s: &mlua::LuaString, guards: &mut Vec<Vec<u8>>) -> u64 {
 fn read_return(lua: &Lua, kind: Kind, block: &NativeBlock, a: &Call) -> Result<MultiValue, String> {
     let r = block.returns;
     let v = match kind {
-        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef => return Ok(MultiValue::new()),
+        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef => return Ok(MultiValue::new()),
         Kind::Integer | Kind::Hash => Value::Integer(i64::from(r[0] as u32 as i32)),
         Kind::Natural => Value::Integer(i64::from(r[0] as u32)),
         Kind::Integer64 => Value::Integer(r[0] as i64),
@@ -508,7 +511,7 @@ fn read_return(lua: &Lua, kind: Kind, block: &NativeBlock, a: &Call) -> Result<M
 
 fn return_slots(kind: Kind) -> u32 {
     match kind {
-        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef => 0,
+        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef => 0,
         g => g.slots() as u32,
     }
 }
@@ -563,7 +566,8 @@ impl Native {
                 }
                 kind => {
                     let v = given.next().unwrap_or(Value::Nil);
-                    if matches!(v, Value::Nil) {
+                    // Un entier par référence n'a pas de défaut : le jeu lirait l'adresse 0.
+                    if matches!(v, Value::Nil) && kind != Kind::IntegerRef {
                         block.arguments[slot] = arg.default.unwrap_or(0);
                         slot += slots;
                         continue;
@@ -572,6 +576,11 @@ impl Native {
                         Kind::Integer => {
                             let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
                             block.arguments[slot] = n as i32 as i64 as u64;
+                        }
+                        Kind::IntegerRef => {
+                            let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
+                            objects.push(vec![u128::from(n as u32)]);
+                            block.arguments[slot] = objects.last().map_or(0, |w| w.as_ptr() as u64);
                         }
                         Kind::Natural => {
                             let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
@@ -842,6 +851,14 @@ mod tests {
     }
 
     #[test]
+    fn an_integer_by_reference_is_one_slot_and_never_a_return() {
+        assert_eq!(Kind::read("int&"), Some(Kind::IntegerRef));
+        assert_eq!(Kind::read("entier&"), Some(Kind::IntegerRef));
+        assert_eq!((Kind::IntegerRef.slots(), return_slots(Kind::IntegerRef)), (1, 0));
+        assert!(Native::read("X\t0x1\t-\tint&\tsûr").is_err());
+    }
+
+    #[test]
     fn an_address_argument_is_one_slot_and_an_aligned_object_set_to_zero() {
         assert_eq!(Kind::read("address(80)"), Some(Kind::Address(80)));
         assert_eq!(Kind::read("adresse(32)"), Some(Kind::Address(32)));
@@ -967,9 +984,9 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 359);
+        assert_eq!(t.count(), 378);
         // Le plancher de l'exploration suit les ouvertures.
-        assert!(t.exploration.len() >= 3070, "{}", t.exploration.len());
+        assert!(t.exploration.len() >= 3050, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
         assert!(!t.exploration.values().any(|n| n.name == "CrashNow" || n.name == "CreateSpeedVolume"));
         assert!(t.exploration.values().all(|n| n.exploration && !n.vm));

@@ -2,13 +2,13 @@
 name: IsAnySpeechPlaying
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # IsAnySpeechPlaying
 
-Tests whether the ped is speaking, including ambient and scripted speech.
+Tells whether a ped is speaking, alone or in a conversation.
 
 ```lua
 IsAnySpeechPlaying(ped: Ped): boolean
@@ -16,14 +16,22 @@ IsAnySpeechPlaying(ped: Ped): boolean
 
 ## Parameters
 
-- `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
+- `ped` (Ped): Number of the ped.
 
 ## Returns
 
-True if the ped is speaking, including ambient and scripted speech, otherwise false.
+true while the ped speaks, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 19/12/2026.
 
-See also: IsPedInAnyConversation, IsScriptedSpeechPlaying, IsAmbientSpeechPlaying, IsAmbientSpeechDisabled
+## Example
+
+```lua
+local ped = PlayerPedId()
+while IsAnySpeechPlaying(ped) do Wait(100) end
+print('silent')
+```
+
+See also: PlayPedAmbientSpeechNative, IsScriptedConversationPlaying

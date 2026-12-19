@@ -16,12 +16,12 @@ SetEntityCoordsNoOffset(entity: Entity, position: vector3, optionA: boolean, opt
 
 ## Parameters
 
-- `entity` (Entity): World entity to inspect or modify.
-- `position` (vector3): World position in x, y and z, in world distance units.
-- `optionA` (boolean): Additional option. Its gameplay effect remains unknown.
-- `optionB` (boolean): Additional option. Its gameplay effect remains unknown.
-- `optionC` (boolean): Additional option. Its gameplay effect remains unknown.
-- `optionD` (number): Additional option. Its gameplay effect remains unknown.
+- `entity` (Entity): Use an existing vehicle, ped or object.
+- `position` (vector3): Each horizontal coordinate must be strictly between -32768 and 32768. At or below -200, the game can recalculate height from X and Y. A move of more than 20 units can use a different path for a ped.
+- `optionA` (boolean): true probably keeps the current task of a character during the move.
+- `optionB` (boolean): true resets several internal states. What it looks like is still to be confirmed.
+- `optionC` (boolean): true probably makes the orientation of a character match its heading again after the move.
+- `optionD` (number): Leave 0.0: it only counts for a vehicle, with no known effect.
 
 ## Returns
 

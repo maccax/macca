@@ -17,7 +17,7 @@ PedRemoveSpeechRelationship(ped: Ped, relationshipHash: Hash): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `relationshipHash` (Hash): Identifier of a speech relationship definition. Observed values include 0x08B0B06A.
+- `relationshipHash` (Hash): Identifier of a speech relationship definition. Observed values include partnerfreeroam (0x08B0B06A).
 
 ## Returns
 

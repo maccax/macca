@@ -3,7 +3,7 @@ name: GetVehicleEngineHealth
 kind: native
 category: VEHICLE
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # GetVehicleEngineHealth
@@ -16,11 +16,11 @@ GetVehicleEngineHealth(vehicle: Vehicle): number
 
 ## Parameters
 
-- `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
+- `vehicle` (Vehicle): Check that the vehicle exists before reading engine health.
 
 ## Returns
 
-The engine condition on a scale of 0 to 1, with 1 for a new engine.
+The health of the engine, from 0 to 1. Also 1 when the vehicle does not exist; 2 is possible when the engine has nothing to measure.
 
 ## Notes
 

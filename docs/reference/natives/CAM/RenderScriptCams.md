@@ -16,11 +16,11 @@ RenderScriptCams(render: boolean, ease: boolean = false, durationMs: integer = 3
 
 ## Parameters
 
-- `render` (boolean): true uses the active script camera, false returns to gameplay rendering.
-- `ease` (boolean): true blends between views, false switches immediately. Default is false.
-- `durationMs` (integer): Transition duration in milliseconds when easing is enabled. Default is 3000.
-- `easePosition` (boolean): true includes position in the interpolation. The exact blend curve is unconfirmed. Default is true.
-- `option` (boolean): Additional option. Its gameplay effect remains unknown. Default is false.
+- `render` (boolean): True requests the active script camera. False returns the view to gameplay.
+- `ease` (boolean, false by default): true moves from one view to the other in durationMs; false switches at once.
+- `durationMs` (integer, 3000 by default): Blend duration in milliseconds when enabled. Negative values become zero.
+- `easePosition` (boolean, true by default): Controls whether position should blend. The curve is unconfirmed.
+- `option` (boolean, false by default): Only when going back to the game's view: true forgets the current request and goes straight back.
 
 ## Returns
 

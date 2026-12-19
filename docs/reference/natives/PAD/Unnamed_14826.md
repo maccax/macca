@@ -16,7 +16,7 @@ Unnamed_14826(recordId: integer): uint32
 
 ## Parameters
 
-- `recordId` (integer): Identifier used to find the record. Observed values (1465819044, 1495295997, 253441852, 733298462).
+- `recordId` (integer): Identifier used to find the record. Observed values (walkandtalk (0x575E9FA4), 1495295997, 253441852, 733298462).
 
 ## Returns
 

@@ -1003,6 +1003,15 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(pieces.into_iter().map(|(kit, variant)| vec![i64::from(kit), i64::from(variant)]).collect::<Vec<_>>())
         })?,
     )?;
+    // Les entités présentes (`GetGamePool`) : leurs numéros.
+    m.set(
+        "entity_pool",
+        links.direct(lua, |_, m, _, vehicles: bool| {
+            let present = m.host.as_deref().map(|h| h.entity_pool(vehicles)).unwrap_or_default();
+            let mut entities = m.entities.borrow_mut();
+            Ok(present.into_iter().map(|e| entities.number(e)).collect::<Vec<_>>())
+        })?,
+    )?;
     // L'état d'une tâche qui ne rend pas d'entité (un don) : finie, et la raison d'un échec.
     m.set(
         "task_done",
@@ -1042,6 +1051,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(Vec::new())
         })?,
     )?;
+    m.set("pause_menu", links.report(lua, |_, m, _, _| Ok(vec![Value::Boolean(m.host.as_deref().is_some_and(|h| h.pause_menu()))]))?)?;
     // Un programme du jeu coupé ou rendu (`SetGameScriptEnabled`) : son empreinte ou son nom.
     m.set(
         "game_script",

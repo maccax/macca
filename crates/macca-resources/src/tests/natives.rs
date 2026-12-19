@@ -245,6 +245,22 @@ fn native_per_image_in_loop() {
     assert!(b.lines().is_empty());
 }
 
+/// `RemoveBlip` prend l'adresse du numéro : la couche tient la variable, et rien ne part sans numéro.
+#[test]
+fn a_blip_goes_by_reference() {
+    const REMOVE_BLIP: u32 = 13512;
+    let mut b = bench();
+    b.simple("sp-a", "RemoveBlip(4242)\nprint(pcall(RemoveBlip))\nprint(pcall(RemoveBlip, 'x'))", "");
+    b.launch_client_alone();
+    let l = b.lines();
+    assert!(l[0].contains("argument 1 (blip): expected an integer, got nil"), "{}", l[0]);
+    assert!(l[1].contains("expected an integer"), "{}", l[1]);
+    let calls = b.host.calls();
+    assert_eq!((calls.len(), calls[0].id, calls[0].arguments.len(), calls[0].return_slots), (1, REMOVE_BLIP, 1, 0));
+    // Une adresse alignée, pas le numéro.
+    assert!(calls[0].arguments[0] > 0x10000 && calls[0].arguments[0].is_multiple_of(16));
+}
+
 #[test]
 fn low_level_call() {
     let mut b = bench();
@@ -359,6 +375,14 @@ fn a_layer_of_the_world_is_known_by_its_name() {
     let l = b.lines();
     assert_eq!(l[0], "[sp-a] true");
     assert!(l[1].contains("RequestIpl (name of a layer)"), "{}", l[1]);
+}
+
+#[test]
+fn a_resource_knows_that_the_pause_menu_is_open() {
+    let mut b = bench();
+    b.simple("sp-a", "print(IsPauseMenuActive())", "print(IsPauseMenuActive == nil)");
+    b.launch_client_alone();
+    assert_eq!(b.lines()[0], "[sp-a] true");
 }
 
 /// Un programme du jeu coupé par une ressource : refusé s'il est indispensable, rendu quand elle le dit ou s'arrête.

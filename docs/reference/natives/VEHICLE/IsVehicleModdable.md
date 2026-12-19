@@ -16,11 +16,11 @@ IsVehicleModdable(vehicle: Vehicle): boolean
 
 ## Parameters
 
-- `vehicle` (Vehicle): Number of the vehicle.
+- `vehicle` (Vehicle): Existing vehicle to check. A missing reference returns false.
 
 ## Returns
 
-true when the vehicle can take parts, otherwise false.
+true when the vehicle takes parts; false when it does not or does not exist. Check the part you want separately.
 
 ## Notes
 

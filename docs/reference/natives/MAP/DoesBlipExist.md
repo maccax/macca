@@ -2,13 +2,13 @@
 name: DoesBlipExist
 kind: native
 category: MAP
-status: experimental
-confidence: verified
+status: stable
+confidence: strong
 ---
 
 # DoesBlipExist
 
-Checks whether the map marker still exists. Zero returns false.
+Tells whether a map marker exists.
 
 ```lua
 DoesBlipExist(blip: integer): boolean
@@ -16,14 +16,23 @@ DoesBlipExist(blip: integer): boolean
 
 ## Parameters
 
-- `blip` (integer): Handle of a map marker, as returned when a marker is created.
+- `blip` (integer): Number of the map marker.
 
 ## Returns
 
-True for a live marker, false for an unknown or zero marker handle.
+true while the marker exists, false once it is removed.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 19/12/2026.
 
-See also: RemoveBlip, BlipAddModifier, SetBlipSprite, BlipAddForStyle
+## Example
+
+```lua
+local blip = BlipAddForCoords('blip_style_race_checkpoint', GetEntityCoords(PlayerPedId()))
+print(DoesBlipExist(blip)) -- true
+RemoveBlip(blip)
+print(DoesBlipExist(blip)) -- false
+```
+
+See also: BlipAddForCoords, SetBlipSprite, SetBlipNameFromTextFile, ClearBlip, RemoveBlip

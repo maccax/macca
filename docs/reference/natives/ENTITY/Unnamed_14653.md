@@ -18,7 +18,7 @@ Unnamed_14653(entity: Entity, typeCode: integer, filterKey: uint32): int64
 
 - `entity` (Entity): World entity to resolve.
 - `typeCode` (integer): Identifies the requested record type. Signed 32-bit input. Its valid application range is unresolved. Observed values (1).
-- `filterKey` (uint32): Key that filters the selected records. Unsigned integer input. Its valid application range is unresolved. Observed values (0, 0x831E3BE5).
+- `filterKey` (uint32): Key that filters the selected records. Unsigned integer input. Its valid application range is unresolved. Observed values (0, HUMAN_DUFFLE_BACK (0x831E3BE5)).
 
 ## Returns
 

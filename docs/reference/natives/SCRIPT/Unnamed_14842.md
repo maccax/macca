@@ -16,7 +16,7 @@ Unnamed_14842(eventKey: Hash, payload: bytes[8]): void
 
 ## Parameters
 
-- `eventKey` (Hash): Identifier of the event to resolve. 32-bit identifier for the lookup. Observed values (669725655, 0x8CED1179, 1564521101).
+- `eventKey` (Hash): Identifier of the event to resolve. 32-bit identifier for the lookup. Observed values (Main (0x27EB33D7), Interact (0x8CED1179), outro (0x5D40B28D)).
 - `payload` (bytes[8]): Inline 8-byte record. The internal layout is unresolved.
 
 ## Returns

@@ -1,17 +1,17 @@
 ---
-name: Unnamed_13764
+name: BacktraceLogValueInt
 kind: native
 category: UNKNOWN
 status: experimental
 confidence: guess
 ---
 
-# Unnamed_13764
+# BacktraceLogValueInt
 
 Passes the same 32-bit key in two positions of a managed operation. Its visible effect remains unresolved.
 
 ```lua
-Unnamed_13764(key: integer): void
+BacktraceLogValueInt(key: integer): void
 ```
 
 ## Parameters
@@ -21,5 +21,3 @@ Unnamed_13764(key: integer): void
 ## Returns
 
 No return value.
-
-Nobody knows its real name yet: `Unnamed_13764` is a placeholder. An idea? Open an issue.

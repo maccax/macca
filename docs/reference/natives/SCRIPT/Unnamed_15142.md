@@ -16,7 +16,7 @@ Unnamed_15142(key: integer, payload: bytes[8]): void
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved. Observed values: 0x8CED1179, 1564521101.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved. Observed values: Interact (0x8CED1179), 1564521101.
 - `payload` (bytes[8]): Inline payload with unresolved fields.
 
 ## Returns

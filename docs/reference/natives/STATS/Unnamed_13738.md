@@ -16,7 +16,7 @@ Unnamed_13738(statKey: Hash): void
 
 ## Parameters
 
-- `statKey` (Hash): Key used to resolve the statistic. 32-bit identifier for the lookup. Observed values (1166234150, 0xD96BFFE7, 0xDD245B9C, 0xC2286F01, 169451935).
+- `statKey` (Hash): Key used to resolve the statistic. 32-bit identifier for the lookup. Observed values (All (0x45835226), Appearance (0xD96BFFE7), Vehicle (0xDD245B9C), Clothing (0xC2286F01), Partner (0x0A19A19F)).
 
 ## Returns
 

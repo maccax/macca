@@ -1,17 +1,17 @@
 ---
-name: Unnamed_14067
+name: TaskLeadAndConverse
 kind: native
 category: TASK
 status: experimental
 confidence: guess
 ---
 
-# Unnamed_14067
+# TaskLeadAndConverse
 
 Constructs a ped task from a target, packed descriptors and motion parameters and queues it as task type 116.
 
 ```lua
-Unnamed_14067(owner: bytes[16], ped: Ped, motionA: bytes[32], motionB: bytes[32], motionC: bytes[32], motionD: bytes[32], enabled: boolean, firstValue: number, secondValue: number, thirdValue: number, fourthValue: number, fifthValue: number): void
+TaskLeadAndConverse(owner: bytes[16], ped: Ped, motionA: bytes[32], motionB: bytes[32], motionC: bytes[32], motionD: bytes[32], enabled: boolean, firstValue: number, secondValue: number, thirdValue: number, fourthValue: number, fifthValue: number): void
 ```
 
 ## Parameters
@@ -34,5 +34,3 @@ Unnamed_14067(owner: bytes[16], ped: Ped, motionA: bytes[32], motionB: bytes[32]
 No return value.
 
 See also: GetIsWaypointRecordingLoaded, GetScriptTaskStatus, TaskFollowNavMeshToCoord
-
-Nobody knows its real name yet: `Unnamed_14067` is a placeholder. An idea? Open an issue.

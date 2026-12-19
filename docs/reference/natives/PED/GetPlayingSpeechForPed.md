@@ -1,17 +1,17 @@
 ---
-name: Unnamed_15020
+name: GetPlayingSpeechForPed
 kind: native
 category: PED
 status: experimental
 confidence: probable
 ---
 
-# Unnamed_15020
+# GetPlayingSpeechForPed
 
 Extracts a packed integer state from a component of the ped.
 
 ```lua
-Unnamed_15020(ped: Ped): uint32
+GetPlayingSpeechForPed(ped: Ped): uint32
 ```
 
 ## Parameters
@@ -21,5 +21,3 @@ Unnamed_15020(ped: Ped): uint32
 ## Returns
 
 Unsigned 32-bit result.
-
-Nobody knows its real name yet: `Unnamed_15020` is a placeholder. An idea? Open an issue.

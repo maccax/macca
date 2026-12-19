@@ -3,7 +3,7 @@ name: SetLoadingScreenDone
 kind: native
 category: SCRIPT
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # SetLoadingScreenDone

@@ -2,13 +2,13 @@
 name: GetControlNormal
 kind: native
 category: PAD
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # GetControlNormal
 
-Samples the current normalized value of an input action.
+Returns how far a stick, a trigger or the mouse is pushed.
 
 ```lua
 GetControlNormal(controlGroup: integer, controlHash: Hash): number
@@ -16,15 +16,27 @@ GetControlNormal(controlGroup: integer, controlHash: Hash): number
 
 ## Parameters
 
-- `controlGroup` (integer): Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Observed literals include 0, 2.
-- `controlHash` (Hash): Input action name or its 32-bit hash, for example input_look_lr for the horizontal look axis. Observed literals include 0x8FD015D8 (input_move_up_only), 0xD27782E3 (input_move_down_only), 0xA987235F (input_look_lr), 0x4D8FB4C1 (input_move_lr), 0xD2047988 (input_look_ud).
+- `controlGroup` (integer): Group of the controls; the game gives 0 or 2.
+- `controlHash` (Hash): Name of the control, for example input_look_lr, or its key.
 
 ## Returns
 
-Unitless normalized strength from -1 to 1, with zero at rest for a centered axis.
+From -1.0 to 1.0, 0.0 at rest.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 19/12/2026.
 
-See also: SetInputExclusive, GetControlHowLongAgo, GetControlUnboundNormal
+## Example
+
+```lua
+CreateThread(function()
+    while true do
+        Wait(0)
+        local look = GetControlNormal(2, 'input_look_lr')
+        if math.abs(look) > 0.5 then print(look) end
+    end
+end)
+```
+
+See also: IsControlPressed, SetControlValueNextFrame

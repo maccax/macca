@@ -2,13 +2,13 @@
 name: ClearBlip
 kind: native
 category: MAP
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # ClearBlip
 
-Clears associated state on the marker. Returns true if there was attached state to clear.
+Clears what is attached to a map marker. The marker stays.
 
 ```lua
 ClearBlip(blip: integer): boolean
@@ -16,14 +16,21 @@ ClearBlip(blip: integer): boolean
 
 ## Parameters
 
-- `blip` (integer): Handle of a map marker, as returned when a marker is created.
+- `blip` (integer): Number of the map marker.
 
 ## Returns
 
-True when the engine accepts the operation, otherwise false.
+true when there was something to clear, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 19/12/2026. The marker still exists afterwards: use RemoveBlip to take it off the map.
 
-See also: DoesBlipExist, RemoveBlip, BlipAddModifier, SetBlipSprite
+## Example
+
+```lua
+local blip = BlipAddForCoords('blip_style_race_checkpoint', GetEntityCoords(PlayerPedId()))
+print(ClearBlip(blip))
+```
+
+See also: BlipAddForCoords, DoesBlipExist, SetBlipSprite, SetBlipNameFromTextFile, RemoveBlip

@@ -3,7 +3,7 @@ name: SetAmmoInClip
 kind: native
 category: WEAPON
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # SetAmmoInClip
@@ -16,13 +16,13 @@ SetAmmoInClip(ped: Ped, guid: in<WeaponGuid>, rounds: integer): boolean
 
 ## Parameters
 
-- `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `guid` (in<WeaponGuid>): Identifier of one weapon instance in this character's inventory. Pass the four words obtained for that instance.
-- `rounds` (integer): Requested number of rounds in the clip. Use a nonnegative count. Capacity and available ammunition can limit it.
+- `ped` (Ped): Ped who owns the weapon. Its inventory must be available.
+- `guid` (in<WeaponGuid>): Pass all four words of the weapon instance ID. Each pair must contain at least one nonzero word.
+- `rounds` (integer): Requested rounds, limited by clip capacity and available ammo. Avoid negative values. One path clamps them to zero while another can store them.
 
 ## Returns
 
-true when the update succeeds. Read the clip again for the applied count.
+False means lookup failed. Even after true, read the clip to check the actual count.
 
 ## Notes
 

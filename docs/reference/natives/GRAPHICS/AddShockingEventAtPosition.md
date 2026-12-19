@@ -1,17 +1,17 @@
 ---
-name: Unnamed_14040
+name: AddShockingEventAtPosition
 kind: native
 category: GRAPHICS
 status: experimental
 confidence: guess
 ---
 
-# Unnamed_14040
+# AddShockingEventAtPosition
 
 Builds a configurable effect request at a position, including several floating-point settings. Returns an integer identifier.
 
 ```lua
-Unnamed_14040(arg1: integer, arg2: vector3, arg3: number, arg4: number, arg5: number, arg6: number, arg7: number, arg8: number, arg9: number, arg10: bytes[16], arg11: number, arg12: integer, arg13: integer): integer
+AddShockingEventAtPosition(arg1: integer, arg2: vector3, arg3: number, arg4: number, arg5: number, arg6: number, arg7: number, arg8: number, arg9: number, arg10: bytes[16], arg11: number, arg12: integer, arg13: integer): integer
 ```
 
 ## Parameters
@@ -33,5 +33,3 @@ Unnamed_14040(arg1: integer, arg2: vector3, arg3: number, arg4: number, arg5: nu
 ## Returns
 
 Signed 32-bit result.
-
-Nobody knows its real name yet: `Unnamed_14040` is a placeholder. An idea? Open an issue.

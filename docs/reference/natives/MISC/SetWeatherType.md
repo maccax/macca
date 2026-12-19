@@ -16,13 +16,13 @@ SetWeatherType(weatherType: Hash, optionA: boolean = true, optionB: boolean = tr
 
 ## Parameters
 
-- `weatherType` (Hash): Weather name or hash, e.g. "am_clear" or "thunderstorm".
-- `optionA` (boolean): Additional option. Its gameplay effect remains unknown. Default is true.
-- `optionB` (boolean): Additional option. Its gameplay effect remains unknown. Default is true.
-- `transition` (boolean): Selects the weather transition path. false is used for immediate changes.
-- `duration` (number): Weather transition duration. Use 0.0 for an immediate change. Its unit is unconfirmed.
-- `optionE` (boolean): Additional option. Its gameplay effect remains unknown.
-- `optionF` (boolean): Additional option. Its gameplay effect remains unknown.
+- `weatherType` (Hash): Use a known weather type. Even an unknown key can reset pending settings.
+- `optionA` (boolean, true by default): With optionB true and no transition: sets the weather at once. Alone: looks for this weather in the game's schedule, with no effect if it is not there. Both false: nothing changes.
+- `optionB` (boolean, true by default): See optionA. Alone: keeps the requested weather in memory without changing the one you see.
+- `transition` (boolean): true, with a duration: moves gradually to this weather; optionA, optionB and optionE no longer count.
+- `duration` (number): How long the transition takes, in seconds. 0: no transition, even when transition is true. Never negative.
+- `optionE` (boolean): Counts only without a transition, with optionA and optionB true. What it looks like is unknown.
+- `optionF` (boolean): true resets two values related to rain. What they look like is unknown.
 
 ## Returns
 

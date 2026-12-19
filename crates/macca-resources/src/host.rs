@@ -169,6 +169,11 @@ pub trait Host: Send + Sync {
     /// La ressource s'arrête : ses emplacements cachés sont rendus au jeu.
     fn hud_release(&self, _resource: &str) {}
 
+    /// `IsPauseMenuActive` : le menu pause du jeu est ouvert.
+    fn pause_menu(&self) -> bool {
+        false
+    }
+
     /// `SetGameScriptEnabled` : ce programme du jeu ne s'exécute plus, ou de nouveau, pour cette ressource.
     fn game_script(&self, _resource: &str, _program: u32, _enabled: bool) -> Result<(), String> {
         Err("no game host available".to_owned())
@@ -230,6 +235,11 @@ pub trait Host: Send + Sync {
     /// `GetPedClothes` : les pièces de vêtement (kit, variante) que porte ce personnage, dans l'ordre du jeu.
     fn ped_clothes(&self, _ped: [u64; 2]) -> Option<Vec<(u32, u32)>> {
         None
+    }
+
+    /// `GetGamePool` : les entités présentes autour du joueur, par leur référence ; `vehicles` : les véhicules, sinon les personnages.
+    fn entity_pool(&self, _vehicles: bool) -> Vec<[u64; 2]> {
+        Vec::new()
     }
 
     /// Où en est une demande : `None` en cours ; faite, la référence de l'entité (16 octets) ; sinon la raison.
@@ -419,6 +429,10 @@ impl Host for FakeHost {
         self.hud.lock().unwrap_or_else(|e| e.into_inner()).push((resource.to_owned(), slot, hidden, frame));
     }
 
+    fn pause_menu(&self) -> bool {
+        true
+    }
+
     fn hud_release(&self, resource: &str) {
         self.hud.lock().unwrap_or_else(|e| e.into_inner()).push((resource.to_owned(), u32::MAX, false, false));
     }
@@ -528,6 +542,11 @@ impl Host for FakeHost {
 
     fn piece_task(&self, ped: [u64; 2], _kit: u32, _variant: u32) -> Result<u64, String> {
         self.outfit_task(ped, 0)
+    }
+
+    /// Trois personnages, deux véhicules.
+    fn entity_pool(&self, vehicles: bool) -> Vec<[u64; 2]> {
+        if vehicles { vec![[0x7E50_0001, 1], [0x7E50_0002, 2]] } else { vec![[0x7E60_0001, 1], [0x7E60_0002, 2], [0x7E60_0003, 3]] }
     }
 
     /// Toute entité simulée porte deux pièces.

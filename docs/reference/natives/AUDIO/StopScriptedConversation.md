@@ -2,36 +2,36 @@
 name: StopScriptedConversation
 kind: native
 category: AUDIO
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # StopScriptedConversation
 
-Requests a stop and returns the current line index, or -1 when the conversation is missing.
+Stops a conversation.
 
 ```lua
-StopScriptedConversation(conversation: integer, finishLine: boolean, stopOption: boolean): integer
+StopScriptedConversation(conversation: Hash, finishLine: boolean = false, stopOption: boolean = false): integer
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
-- `finishLine` (boolean): Candidate switch for waiting until the current line ends. Timing requires confirmation. Observed examples include false, true.
-- `stopOption` (boolean): Playback stop switch. Its individual effect is unresolved. Observed examples include false.
+- `conversation` (Hash): Conversation identifier. Zero and removed conversations are not found.
+- `finishLine` (boolean, false by default): false stops at once; true probably lets the current line finish.
+- `stopOption` (boolean, false by default): true cuts at the next marker of the playback; when there is none, finishLine decides.
 
 ## Returns
 
-Current line index at the stop request. A missing conversation gives -1.
+The rank of the current line, 0 included; -1 when the conversation is not found.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Seen in game on 19/12/2026.
 
 ## Example
 
 ```lua
--- Experimental signature.
+if IsScriptedConversationPlaying(conversation) then StopScriptedConversation(conversation) end
 ```
 
-See also: IsScriptedConversationPlaying, GetCurrentScriptedConversationLine, CreateNewScriptedConversation, RestartScriptedConversation
+See also: StartScriptConversation, IsScriptedConversationPlaying, GetCurrentScriptedConversationLine

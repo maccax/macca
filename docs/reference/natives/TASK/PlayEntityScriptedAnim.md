@@ -32,7 +32,7 @@ Client only. Seen in game on 18/12/2026: Jason's and Lucia's gestures play; with
 ```lua
 -- Jason's nod, upper body only over walking or idling (filter 0x35B1D869, bit 0 of the mask at +0x40), softer blends.
 local anim = string.pack('<I8I4I4fffI4ffi4I4I4I4I8I8I8f',
-    0, 0x6CEC3DA5, 0x4D343186, 0, 1, 1, 0x35B1D869, 0.5, 0.6, -1, 0, 0, 0, 0, 1, 0, -1)
+    0, GetHashKey('gameplay@gestures@amb@jason@standing'), GetHashKey('j_greet_nod_001'), 0, 1, 1, 0x35B1D869, 0.5, 0.6, -1, 0, 0, 0, 0, 1, 0, -1)
 PlayEntityScriptedAnim(PlayerPedId(), anim)
 ```
 

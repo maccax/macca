@@ -349,6 +349,7 @@ macro_rules! contract {
             fn hide(id: u32, on: bool);
             fn install() -> bool;
             fn radar_hidden() -> Option<bool>;
+            fn pause_menu() -> bool;
             fn state(id: u32) -> Option<(u32, u32)>;
         }
         mod save {

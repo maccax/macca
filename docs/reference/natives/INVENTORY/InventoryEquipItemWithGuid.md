@@ -19,7 +19,7 @@ InventoryEquipItemWithGuid(inventoryId: integer, itemGuid: in<ItemGuid>, equippe
 - `inventoryId` (integer): Inventory identifier, obtainable from InventoryGetInventoryIdFromPed. An unavailable inventory can be reported as -1.
 - `itemGuid` (in<ItemGuid>): Unique identifier of the existing inventory instance, supplied by reference as four ordered 32-bit words.
 - `equipped` (boolean): Desired equipment state, true to equip and false to unequip.
-- `reasonHash` (Hash): Reason or context key supplied to the equip transaction. The key 0xE4DF46D5 corresponds to default. Observed literals include 0xE4DF46D5 (default), 0xC2BB4AFA.
+- `reasonHash` (Hash): Reason or context key supplied to the equip transaction. The key 0xE4DF46D5 corresponds to default. Observed literals include 0xE4DF46D5 (default), equip (0xC2BB4AFA).
 
 ## Returns
 

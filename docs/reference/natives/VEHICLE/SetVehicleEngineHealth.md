@@ -3,7 +3,7 @@ name: SetVehicleEngineHealth
 kind: native
 category: VEHICLE
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # SetVehicleEngineHealth
@@ -16,8 +16,8 @@ SetVehicleEngineHealth(vehicle: Vehicle, engineHealth: number): void
 
 ## Parameters
 
-- `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
-- `engineHealth` (number): Engine condition, 0.0-1.0. 1.0 is new.
+- `vehicle` (Vehicle): Vehicle whose engine parts should be updated.
+- `engineHealth` (number): Relative engine health. Use 1 for undamaged and 0 for full damage on the normal scale. Stay between 0 and 1.
 
 ## Returns
 

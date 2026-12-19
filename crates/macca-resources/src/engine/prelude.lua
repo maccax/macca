@@ -859,6 +859,12 @@ if not IS_SERVER then
             if reason then print(('SetPedOutfit: %s'):format(tostring(reason))) end
         end)
     end
+    -- GetGamePool('CPed' | 'CVehicle') : les personnages ou les véhicules présents, dans une liste neuve.
+    function GetGamePool(name)
+        if name == 'CPed' then return M.entity_pool(false) end
+        if name == 'CVehicle' then return M.entity_pool(true) end
+        error(("GetGamePool: '%s' is not available, expected 'CPed' or 'CVehicle'"):format(tostring(name)), 2)
+    end
     -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante }, … } (Jason et Lucia sont habillés
     -- par pièces). SetPedClothes : les pose une à une par une tâche du jeu, sans attendre ; un échec se dit à la console.
     function GetPedClothes(ped)
@@ -988,6 +994,8 @@ if not IS_SERVER then
         return report(M.hud_hide(34, not truthy(shown), false))
     end
     function IsNuiFocusKeepingInput() return keep end
+    -- Le menu pause du jeu, ouvert par le joueur.
+    function IsPauseMenuActive() return report(M.pause_menu()) end
 
     -- Un programme du jeu (un de ses scripts) coupé jusqu'à ce qu'on le rende ou que la ressource s'arrête : un défi qui se lance
     -- par-dessus une course. À couper avant qu'il commence : coupé en plein travail, il laisse à l'écran ce qu'il y a mis.

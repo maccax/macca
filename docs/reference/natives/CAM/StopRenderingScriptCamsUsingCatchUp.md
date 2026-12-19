@@ -2,13 +2,13 @@
 name: StopRenderingScriptCamsUsingCatchUp
 kind: native
 category: CAM
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # StopRenderingScriptCamsUsingCatchUp
 
-Ends scripted-camera rendering using the gameplay camera's catch-up transition.
+Leaves a scripted camera: the camera of the game starts from its place and catches up.
 
 ```lua
 StopRenderingScriptCamsUsingCatchUp(catchUpOption: boolean, catchUpValue: number, blendMode: integer, finalOption: boolean): void
@@ -16,13 +16,27 @@ StopRenderingScriptCamsUsingCatchUp(catchUpOption: boolean, catchUpValue: number
 
 ## Parameters
 
-- `catchUpOption` (boolean): Selects one of two camera recovery paths. The visual difference is unconfirmed.
-- `catchUpValue` (number): Floating-point transition setting. Its scale and unit are unconfirmed. Observed value 0.
-- `blendMode` (integer): Integer transition mode. The complete mode list is unknown. Observed value 31.
-- `finalOption` (boolean): Boolean transition option. Its visual effect is unconfirmed.
+- `catchUpOption` (boolean): Chooses between two ways back to the camera of the game; the difference is not confirmed.
+- `catchUpValue` (number): Setting of the transition, unit not confirmed; 0.0 works.
+- `blendMode` (integer): Kind of transition; 0 works, the game gives 31.
+- `finalOption` (boolean): Not confirmed; the game gives true.
 
 ## Returns
 
 No return value.
 
-See also: IsInterpolatingFromScriptCams, IsInterpolatingToScriptCams, IsCamInterpolating
+## Notes
+
+Client only. Seen in game on 19/12/2026.
+
+## Example
+
+```lua
+local cam = CreateCamera('DEFAULT_SCRIPTED_CAMERA', true)
+RenderScriptCams(true)
+Wait(3000)
+StopRenderingScriptCamsUsingCatchUp(true, 0.0, 0, true)
+DestroyCam(cam)
+```
+
+See also: RenderScriptCams, CreateCamera, DestroyCam, SetGameplayCamRelativeHeading

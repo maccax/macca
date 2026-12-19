@@ -31,7 +31,7 @@ Client only. Seen in game on 18/12/2026: returns a speech number (0 for the firs
 
 ```lua
 local speech = string.pack('<I8I8I4I4i4I4i4I4I4I8I8I4I4BBBBI4I4',
-    0, 0, 0x4F245DC9, 0x2FE5AF54, 1, 0xA7D938A5, 0, 4, 2, 0, 0, 2, 2, 1, 1, 1, 0, 0, 0)
+    0, 0, 0x4F245DC9, GetHashKey('Lucia'), 1, 0xA7D938A5, 0, 4, 2, 0, 0, 2, 2, 1, 1, 1, 0, 0, 0)
 local id = CreateNewScriptedPedAmbientSpeech(PlayerPedId(), speech)
 -- PlaySoundFromScriptedPedAmbientSpeech (12573, experimental) plays it.
 ```

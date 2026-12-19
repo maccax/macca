@@ -17,7 +17,7 @@ Unnamed_15534(sceneIndex: uint32, variableHash: Hash, value: number): void
 ## Parameters
 
 - `sceneIndex` (uint32): Index returned by RequestAudioScene (14170).
-- `variableHash` (Hash): Hash of a variable of the scene (0xE865CDE8 for the menu scene of the research).
+- `variableHash` (Hash): Hash of a variable of the scene (apply (0xE865CDE8) for the menu scene of the research).
 - `value` (number): Value, applied at the next audio update.
 
 ## Returns
@@ -31,7 +31,7 @@ Client only. Experimental: a server on your own PC, called by number with Macca.
 ## Example
 
 ```lua
-Macca.InvokeNative(15534, scene, 0xE865CDE8, 1.0)
+Macca.InvokeNative(15534, scene, GetHashKey('apply'), 1.0)
 ```
 
 See also: StartAudioScene, Unnamed_15538

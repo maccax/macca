@@ -16,7 +16,7 @@ Unnamed_15308(firstCode: integer, secondCode: integer): boolean
 
 ## Parameters
 
-- `firstCode` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (0xF238661C).
+- `firstCode` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (WEAPONSPEC_SHOTGUN_PUMPACTION_DEFAULT (0xF238661C)).
 - `secondCode` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (0).
 
 ## Returns

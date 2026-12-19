@@ -2,36 +2,37 @@
 name: SetBlipSprite
 kind: native
 category: MAP
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetBlipSprite
 
-Selects the icon drawn for a map marker.
+Changes the icon of a map marker.
 
 ```lua
-SetBlipSprite(blip: integer, spriteHash: Hash, spriteOption: boolean): void
+SetBlipSprite(blip: integer, spriteHash: Hash, spriteOption: boolean = false): void
 ```
 
 ## Parameters
 
-- `blip` (integer): Handle of a map marker, as returned when a marker is created.
-- `spriteHash` (Hash): Name key of the marker icon to display. Common examples include 0x057A44AF, 0xE999C33F, 0x2ACF9578, 0x45F4316D, 0x0605EE31, 0x0985827F, 0x7FF8CC47, 0x8514E071, 0x338A29B8, 0x1BB6695D, 0x0D26C6C3, 0x55CACA67.
-- `spriteOption` (boolean): Switch forwarded to the marker or map operation. Its visual effect remains unconfirmed. Observed examples include true, false.
+- `blip` (integer): Handle of an existing blip. The update can be queued.
+- `spriteHash` (Hash): Icon hash. Zero leaves the blip unchanged.
+- `spriteOption` (boolean, false by default): True also sets the name from the icon hash. Use false to keep a custom name.
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Seen in game on 19/12/2026. Unlike the previous game, the icon is a hash, not a number.
 
 ## Example
 
 ```lua
--- Experimental signature.
+local blip = BlipAddForCoords('blip_style_race_checkpoint', GetEntityCoords(PlayerPedId()))
+SetBlipSprite(blip, 'blip_ambient_american_football')
 ```
 
-See also: DoesBlipExist, RemoveBlip, BlipAddModifier, BlipAddForStyle
+See also: BlipAddForCoords, DoesBlipExist, SetBlipNameFromTextFile, ClearBlip, RemoveBlip

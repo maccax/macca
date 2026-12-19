@@ -16,8 +16,8 @@ ForceIdleCamOff(optionA: boolean, optionB: boolean): void
 
 ## Parameters
 
-- `optionA` (boolean): false, with optionB false, forces the idle camera off.
-- `optionB` (boolean): see optionA.
+- `optionA` (boolean): Blocks the idle camera in both cases; true leaves an exception, whose visible effect is still to be confirmed. Give false.
+- `optionB` (boolean): true seems to forget that the player has just acted. Give false.
 
 ## Returns
 

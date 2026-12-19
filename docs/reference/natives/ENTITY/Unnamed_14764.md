@@ -17,7 +17,7 @@ Unnamed_14764(entity: Entity, selector: integer): unknown
 ## Parameters
 
 - `entity` (Entity): World entity reference.
-- `selector` (integer): Code selecting an entry, mode or field. Observed literals include 0xE7D84DD3, 0x831E3BE5, -1.08327e+06f, 0xE4B1CF68, 1267266678.
+- `selector` (integer): Code selecting an entry, mode or field. Observed literals include HUMAN_RUCKSACK_BACK (0xE7D84DD3), HUMAN_DUFFLE_BACK (0x831E3BE5), -1.08327e+06f, HUMAN_RIGHT_HAND (0xE4B1CF68), 1267266678.
 
 ## Returns
 

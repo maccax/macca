@@ -16,10 +16,10 @@ SetClockTime(hours: integer, minutes: integer, seconds: integer, prepare: boolea
 
 ## Parameters
 
-- `hours` (integer): Hour on the game clock, 0-23.
-- `minutes` (integer): Minute within the hour, 0-59.
-- `seconds` (integer): Second within the minute, 0-59.
-- `prepare` (boolean): true performs an extra clock preparation step, false sets the time directly. Its visible effect is unknown.
+- `hours` (integer): Hour from 0 to 23. An invalid component prevents the entire time update.
+- `minutes` (integer): Minutes from 0 to 59, with no automatic carry.
+- `seconds` (integer): Seconds from 0 to 59. A valid update resets milliseconds to zero.
+- `prepare` (boolean): True also reports the forward time jump, crossing midnight if needed. False sets the time directly.
 
 ## Returns
 

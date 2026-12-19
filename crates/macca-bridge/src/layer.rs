@@ -38,6 +38,10 @@ struct GameHost {
     exploration: bool,
 }
 
+/// Celles qui font tomber le jeu quand leur entité n'existe plus : `ApplyForceToEntityCenterOfMass`, qui lit ses enfants sans la
+/// vérifier.
+const NEEDS_ITS_ENTITY: [u32; 1] = [10050];
+
 impl Host for GameHost {
     fn page_open(&self, page: &macca_resources::ResourcePage) {
         crate::overlay::pages::open(page);
@@ -88,6 +92,9 @@ impl Host for GameHost {
         let args = block.arguments.get(..block.argument_slots as usize).ok_or("more than 32 argument slots")?;
         if block.return_slots > 2 {
             return Err("return slot count does not match the typed native table".into());
+        }
+        if NEEDS_ITS_ENTITY.contains(&id) && !args.first_chunk().is_some_and(|e| crate::game::exists(*e)) {
+            return Err("this entity does not exist anymore".into());
         }
         let returns = script::call(id, args, block.return_slots).ok_or("the bridge refused the call")?;
         block.returns = returns;
@@ -147,6 +154,10 @@ impl Host for GameHost {
 
     fn game_script_release(&self, resource: &str) {
         crate::programs::release(resource);
+    }
+
+    fn pause_menu(&self) -> bool {
+        crate::game::hud::pause_menu()
     }
 
     fn hud_release(&self, resource: &str) {
@@ -212,6 +223,12 @@ impl Host for GameHost {
 
     fn ped_clothes(&self, ped: [u64; 2]) -> Option<Vec<(u32, u32)>> {
         crate::game::body::ped_of(ped).and_then(crate::game::clothes::worn)
+    }
+
+    fn entity_pool(&self, vehicles: bool) -> Vec<[u64; 2]> {
+        use crate::game::pools;
+        let pool = if vehicles { pools::VEHICLE_POOL } else { pools::PED_POOL };
+        pools::alive(pool).into_iter().map(crate::script::reference).filter(|r| r[0] != 0).collect()
     }
 
     fn outfit_task(&self, ped: [u64; 2], outfit: u32) -> Result<u64, String> {

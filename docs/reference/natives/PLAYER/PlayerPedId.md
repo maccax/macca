@@ -3,7 +3,7 @@ name: PlayerPedId
 kind: native
 category: PLAYER
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # PlayerPedId
@@ -16,7 +16,7 @@ PlayerPedId(): Ped
 
 ## Returns
 
-The local player's ped handle, or 0 when unavailable.
+Returns the local player's ped or zero if unavailable. Read it again after a character change.
 
 ## Notes
 

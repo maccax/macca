@@ -17,7 +17,7 @@ GetVehicleMod(vehicle: Vehicle, category: Hash): Hash
 ## Parameters
 
 - `vehicle` (Vehicle): Number of the vehicle.
-- `category` (Hash): Category of the part (rims, hood, exhaust...).
+- `category` (Hash): Category of the part, by its name: rims, livery, bonnet, boot, bumper_f, bumper_r, exhaust, engine, brakes, paint1_colour, light_tint_front...
 
 ## Returns
 
@@ -31,8 +31,7 @@ Client only. Seen in game on 18/12/2026 in a workshop. Unlike the previous game,
 
 ```lua
 local car = GetVehiclePedIsUsing(PlayerPedId())
-local category = 0x00000000 -- the category to read
-print(GetVehicleMod(car, category))
+print(GetVehicleMod(car, 'rims'))
 ```
 
 See also: SetVehicleMod, RemoveVehicleMod, GetVehicleModKit

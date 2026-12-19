@@ -3,7 +3,7 @@ name: SetRandomBoats
 kind: native
 category: VEHICLE
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # SetRandomBoats
@@ -16,7 +16,7 @@ SetRandomBoats(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): true enables the stated behaviour, false disables it.
+- `enabled` (boolean): true lets the boats of the traffic sail, false does not.
 
 ## Returns
 

@@ -2,13 +2,13 @@
 name: BlipAddForCoords
 kind: native
 category: MAP
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # BlipAddForCoords
 
-Creates a styled marker at a world position and returns its handle.
+Places a marker on the map, with a style of the game.
 
 ```lua
 BlipAddForCoords(styleHash: Hash, position: vector3): integer
@@ -16,15 +16,23 @@ BlipAddForCoords(styleHash: Hash, position: vector3): integer
 
 ## Parameters
 
-- `styleHash` (Hash): Name key of a map marker style. Observed examples include 0xC8A4C90E, 0xE4229E31, 0x1985F6BB.
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `styleHash` (Hash): Name of the style, or its key. Seen: blip_style_race_checkpoint, blip_style_race_finish, blip_style_activity_priority.
+- `position` (vector3): Where the marker is placed.
 
 ## Returns
 
-A handle for the new map marker.
+Number of the marker.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 19/12/2026.
 
-See also: DoesBlipExist, RemoveBlip, BlipAddModifier, SetBlipSprite
+## Example
+
+```lua
+local blip = BlipAddForCoords('blip_style_race_checkpoint', GetEntityCoords(PlayerPedId()))
+Wait(10000)
+RemoveBlip(blip)
+```
+
+See also: DoesBlipExist, SetBlipSprite, SetBlipNameFromTextFile, ClearBlip, RemoveBlip

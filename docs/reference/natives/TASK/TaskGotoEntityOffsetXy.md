@@ -1,17 +1,17 @@
 ---
-name: Unnamed_14279
+name: TaskGotoEntityOffsetXy
 kind: native
 category: TASK
 status: experimental
 confidence: guess
 ---
 
-# Unnamed_14279
+# TaskGotoEntityOffsetXy
 
 Builds a movement task directed at an entity, with scalar settings and mode flags.
 
 ```lua
-Unnamed_14279(arg1: bytes[16], arg2: Entity, arg3: integer, arg4: number, arg5: number, arg6: number, arg7: number, arg8: integer): void
+TaskGotoEntityOffsetXy(arg1: bytes[16], arg2: Entity, arg3: integer, arg4: number, arg5: number, arg6: number, arg7: number, arg8: integer): void
 ```
 
 ## Parameters
@@ -28,5 +28,3 @@ Unnamed_14279(arg1: bytes[16], arg2: Entity, arg3: integer, arg4: number, arg5: 
 ## Returns
 
 No return value.
-
-Nobody knows its real name yet: `Unnamed_14279` is a placeholder. An idea? Open an issue.

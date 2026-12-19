@@ -16,7 +16,7 @@ Unnamed_13985(groupKey: Hash, entryKey: uint32): boolean
 
 ## Parameters
 
-- `groupKey` (Hash): Lookup key of the group. 32-bit identifier for the lookup. Observed values (394931607, 0xF6401A74, 0xB5D2F29D, 597010101, 410882361, 1016708232).
+- `groupKey` (Hash): Lookup key of the group. 32-bit identifier for the lookup. Observed values (BasketballHoopsKellyCounty (0x178A2D97), BasketballHoopsLeonardCounty (0xF6401A74), BasketballHoopsLummoxCounty (0xB5D2F29D), BasketballHoopsMarianaCounty (0x2395A6B5), BasketballHoopsViceDaleCounty (0x187D9139), 1016708232).
 - `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
 
 ## Returns

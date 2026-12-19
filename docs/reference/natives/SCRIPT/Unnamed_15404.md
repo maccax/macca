@@ -16,7 +16,7 @@ Unnamed_15404(eventKey: Hash, values: input buffer): void
 
 ## Parameters
 
-- `eventKey` (Hash): Identifier of the event to resolve. 32-bit identifier for the lookup. Observed values (394931607, 0xF6401A74, 0xB5D2F29D, 597010101, 410882361).
+- `eventKey` (Hash): Identifier of the event to resolve. 32-bit identifier for the lookup. Observed values (BasketballHoopsKellyCounty (0x178A2D97), BasketballHoopsLeonardCounty (0xF6401A74), BasketballHoopsLummoxCounty (0xB5D2F29D), BasketballHoopsMarianaCounty (0x2395A6B5), BasketballHoopsViceDaleCounty (0x187D9139)).
 - `values` (input buffer): Readable script-owned storage. A matching buffer binding is required.
 
 ## Returns

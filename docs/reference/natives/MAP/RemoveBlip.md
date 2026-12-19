@@ -2,34 +2,36 @@
 name: RemoveBlip
 kind: native
 category: MAP
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RemoveBlip
 
-Removes a map marker through its handle slot and clears the slot on success.
+Takes a marker off the map.
 
 ```lua
-RemoveBlip(blipRef: int64): void
+RemoveBlip(blip: integer): void
 ```
 
 ## Parameters
 
-- `blipRef` (int64): Blip ref.
+- `blip` (integer): Number of the map marker.
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding. Signature revised on 18/12/2026 from the reverse study; the description may predate it.
+Client only. Seen in game on 19/12/2026. Give the number itself; do not use it afterwards.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local blip = BlipAddForCoords('blip_style_race_checkpoint', GetEntityCoords(PlayerPedId()))
+Wait(10000)
+RemoveBlip(blip)
 ```
 
-See also: DoesBlipExist, BlipAddModifier, SetBlipSprite, BlipAddForStyle
+See also: BlipAddForCoords, DoesBlipExist, SetBlipSprite, SetBlipNameFromTextFile, ClearBlip

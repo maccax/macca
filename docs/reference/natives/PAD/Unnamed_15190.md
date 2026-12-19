@@ -17,7 +17,7 @@ Unnamed_15190(controlGroup: integer, controlHash: Hash): void
 ## Parameters
 
 - `controlGroup` (integer): Input group. Callers use 0 and 2. Observed values (0, 2).
-- `controlHash` (Hash): Hash identifying a control action in the input group. Observed values (0xF8982F00, 0xAC4BD4F1, 0x9B995AE2, 604083099, 0xE356F3E4, 0xFBD7B3E6).
+- `controlHash` (Hash): Hash identifying a control action in the input group. Observed values (0xF8982F00, 0xAC4BD4F1, 0x9B995AE2, INPUT_HUD_QUICK_SELECT_QUICK_USE_PRIMARY (0x2401939B), INPUT_HUD_QUICK_SELECT_QUICK_USE_SECONDARY (0xE356F3E4), INPUT_GAME_MENU_OPTION (0xFBD7B3E6)).
 
 ## Returns
 

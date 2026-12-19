@@ -17,7 +17,7 @@ GiveWeaponCollectionToPed(ped: Ped, collectionHash: Hash, loadoutHash: Hash): vo
 ## Parameters
 
 - `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `collectionHash` (Hash): Equipment collection selector. Observed values are 0, 0xAFEF2A99 and 0x9311DED4. Zero selects the default collection identifier on the inventory path.
+- `collectionHash` (Hash): Equipment collection selector. Observed values are 0, LOADOUT_DEFAULT (0xAFEF2A99) and PISTOL_CHANCE_FOR_KNIFE (0x9311DED4). Zero selects the default collection identifier on the inventory path.
 - `loadoutHash` (Hash): Inventory context accompanying the collection. Use the name loadout (107295453). Other contexts are unverified.
 
 ## Returns

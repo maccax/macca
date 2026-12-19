@@ -16,7 +16,7 @@ Unnamed_14977(lookupCode: uint32): Entity
 
 ## Parameters
 
-- `lookupCode` (uint32): Key used in the lookup. Observed literals include 2130594151, 120274932, 0xD058819F.
+- `lookupCode` (uint32): Key used in the lookup. Observed literals include 2130594151, Player_Jason (0x072B3FF4), Player_Lucia (0xD058819F).
 
 ## Returns
 

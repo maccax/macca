@@ -2,13 +2,13 @@
 name: IsCinematicCamRendering
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # IsCinematicCamRendering
 
-Checks whether the cinematic camera is rendering the current view.
+Tells whether the cinematic camera of the game is showing the view.
 
 ```lua
 IsCinematicCamRendering(): boolean
@@ -16,10 +16,16 @@ IsCinematicCamRendering(): boolean
 
 ## Returns
 
-True if the cinematic camera is rendering the current view.
+true when the cinematic camera shows the view, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 19/12/2026.
 
-See also: GetFinalRenderedCamCoord, GetFinalRenderedCamRot, IsFirstPersonAimCamActive, IsAimCamActive
+## Example
+
+```lua
+if IsCinematicCamRendering() then print('cinematic camera') end
+```
+
+See also: StopRenderingScriptCamsUsingCatchUp, GetFinalRenderedCamCoord

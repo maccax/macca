@@ -16,7 +16,7 @@ GetVehicleModCategory(mod: Hash): Hash
 
 ## Parameters
 
-- `mod` (Hash): Key of the part.
+- `mod` (Hash): The part: its name, for example rim_street_003, or its key, as GetVehicleMod returns it.
 
 ## Returns
 
@@ -29,9 +29,7 @@ Client only. Read from the code of the game; not checked apart in game yet.
 ## Example
 
 ```lua
-local car = GetVehiclePedIsUsing(PlayerPedId())
-local part = 0xF39F2510 -- a livery of the Sultan
-print(GetVehicleMod(car, GetVehicleModCategory(part)) == part)
+print(GetVehicleModCategory('rim_street_003') == GetHashKey('rims'))
 ```
 
 See also: GetVehicleMod, SetVehicleMod

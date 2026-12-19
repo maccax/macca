@@ -3,7 +3,7 @@ name: SetVehicleBodyHealth
 kind: native
 category: VEHICLE
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # SetVehicleBodyHealth
@@ -16,8 +16,8 @@ SetVehicleBodyHealth(vehicle: Vehicle, bodyHealth: number): void
 
 ## Parameters
 
-- `vehicle` (Vehicle): Vehicle to inspect or modify. Use an existing vehicle handle.
-- `bodyHealth` (number): Bodywork condition, 0.0-1.0. 1.0 is new.
+- `vehicle` (Vehicle): Vehicle whose body condition should change.
+- `bodyHealth` (number): Relative body health. Use 1 to request an undamaged body. The reading can differ from the requested value.
 
 ## Returns
 

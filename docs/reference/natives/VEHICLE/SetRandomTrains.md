@@ -3,7 +3,7 @@ name: SetRandomTrains
 kind: native
 category: VEHICLE
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # SetRandomTrains
@@ -16,7 +16,7 @@ SetRandomTrains(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): true enables the stated behaviour, false disables it.
+- `enabled` (boolean): true lets the trains run, without bringing one at once; false stops them.
 
 ## Returns
 

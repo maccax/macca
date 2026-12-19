@@ -16,7 +16,7 @@ Unnamed_15207(bindingCode: uint32, bindingValue: managed value): void
 
 ## Parameters
 
-- `bindingCode` (uint32): Lookup key in the script binding service. Observed literals include 1806531058, 0xE1B6886F, 347537322, 589705963, 649469953.
+- `bindingCode` (uint32): Lookup key in the script binding service. Observed literals include Feed (0x6BAD79F2), photoMode (0xE1B6886F), PROGRESS_MENU (0x14B6FFAA), ARCADE_GAME (0x232632EB), 649469953.
 - `bindingValue` (managed value): Managed value associated with the binding key.
 
 ## Returns

@@ -16,11 +16,11 @@ SetEntityHealth(entity: Entity, health: integer, sourceEntity: Entity, optionA: 
 
 ## Parameters
 
-- `entity` (Entity): World entity to inspect or modify.
-- `health` (integer): Nonnegative hit points. The ped's maximum health can limit the value applied.
-- `sourceEntity` (Entity): Presumed source of the health change. The attribution rules are unknown.
-- `optionA` (boolean): Additional option. Its gameplay effect remains unknown.
-- `optionB` (boolean): Additional option. Its gameplay effect remains unknown.
+- `entity` (Entity): A character or an object. Vehicles are ignored: see SetVehicleBodyHealth and SetVehicleEngineHealth.
+- `health` (integer): The health points wanted, never negative (ignored otherwise). Depending on the character, its maximum limits the request or rises with it.
+- `sourceEntity` (Entity): Source used only for a decrease handled as damage. Zero leaves the source empty.
+- `optionA` (boolean): true respects the protection of a character: when it has one, zero is refused and the loss does not count as damage.
+- `optionB` (boolean): True lets a decrease count as damage. False requests a direct health change.
 
 ## Returns
 

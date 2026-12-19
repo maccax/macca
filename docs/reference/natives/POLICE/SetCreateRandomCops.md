@@ -3,7 +3,7 @@ name: SetCreateRandomCops
 kind: native
 category: POLICE
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # SetCreateRandomCops
@@ -16,7 +16,7 @@ SetCreateRandomCops(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): true enables the stated behaviour, false disables it.
+- `enabled` (boolean): true lets police officers appear in the streets, false does not.
 
 ## Returns
 

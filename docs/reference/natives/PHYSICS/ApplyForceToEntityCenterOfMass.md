@@ -16,12 +16,12 @@ ApplyForceToEntityCenterOfMass(entity: Entity, forceType: integer, force: vector
 
 ## Parameters
 
-- `entity` (Entity): World entity to inspect or modify.
-- `forceType` (integer): Force mode. Mode 1 is used for an impulse. The full list of modes is unconfirmed.
-- `force` (vector3): Force components along x, y and z. The scale depends on the force mode.
-- `localForce` (boolean): true interprets the force along the entity's axes, false in world axes.
-- `scaleByMass` (boolean): true requests mass scaling, false leaves that scaling off.
-- `applyToChildren` (boolean): Whether to include child entities. Propagation depends on the attachment.
+- `entity` (Entity): An entity that exists: Macca refuses the call otherwise.
+- `forceType` (integer): 0 a force at the center of mass; 1 an impulse; 4 makes the entity turn; 5 an impulse that makes it turn. The others do nothing.
+- `force` (vector3): Vector to apply. Its scale depends on the mode.
+- `localForce` (boolean): False uses world axes. True uses the entity's axes.
+- `scaleByMass` (boolean): true takes the mass into account (for 4 and 5, axis by axis).
+- `applyToChildren` (boolean): true applies the same force to the entities attached to it.
 
 ## Returns
 

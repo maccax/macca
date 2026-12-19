@@ -2,13 +2,13 @@
 name: UseParticleFxAsset
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # UseParticleFxAsset
 
-Selects a particle asset before starting its effects.
+Chooses the file in which the next effect is looked up.
 
 ```lua
 UseParticleFxAsset(assetHash: Hash): void
@@ -16,7 +16,7 @@ UseParticleFxAsset(assetHash: Hash): void
 
 ## Parameters
 
-- `assetHash` (Hash): 32-bit identifier of the particle asset. Examples include 0xFE711564 and 0x26DAEB37.
+- `assetHash` (Hash): Name of the effect file, for example scr_act_race_st, or its key.
 
 ## Returns
 
@@ -24,6 +24,19 @@ No return value.
 
 ## Notes
 
-Select the asset immediately before starting the effect.
+Client only. Seen in game on 19/12/2026. Call it again just before each effect.
 
-See also: DoesParticleFxLoopedExist, StopParticleFxLooped, RemoveParticleFx, SetParticleFxLoopedEvolution
+## Example
+
+```lua
+local file, name = 'scr_act_race_st', 'scr_act_race_st_checkpoint_smoke'
+RequestNamedPtfxAsset(file)
+while not HasNamedPtfxAssetLoaded(file) do Wait(0) end
+UseParticleFxAsset(file)
+local smoke = StartParticleFxLoopedAtCoord(name, GetEntityCoords(PlayerPedId()), vector3(0.0, 0.0, 0.0), 1.0, false, false, false)
+SetParticleFxLoopedColour(smoke, 1.0, 0.2, 0.6)
+Wait(5000)
+StopParticleFxLooped(smoke)
+```
+
+See also: RequestNamedPtfxAsset, HasNamedPtfxAssetLoaded, StartParticleFxLoopedAtCoord, SetParticleFxLoopedColour, StopParticleFxLooped

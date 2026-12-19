@@ -8,7 +8,7 @@ confidence: strong
 
 # IsScriptedConversionOngoing
 
-Tests whether the scripted conversation is still in progress.
+Tells whether a conversation is paused and ready to start again.
 
 ```lua
 IsScriptedConversionOngoing(conversation: integer): boolean
@@ -20,7 +20,7 @@ IsScriptedConversionOngoing(conversation: integer): boolean
 
 ## Returns
 
-True if the scripted conversation is still in progress, otherwise false.
+true when the conversation is paused and can start again, otherwise false; false while it plays.
 
 ## Notes
 

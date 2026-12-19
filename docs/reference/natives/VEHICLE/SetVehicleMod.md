@@ -17,7 +17,7 @@ SetVehicleMod(vehicle: Vehicle, mod: Hash): void
 ## Parameters
 
 - `vehicle` (Vehicle): Number of the vehicle.
-- `mod` (Hash): Key of the part, as GetVehicleMod returns it.
+- `mod` (Hash): The part: its name, for example rim_street_003, or its key, as GetVehicleMod returns it.
 
 ## Returns
 
@@ -31,10 +31,9 @@ Client only. Seen in game on 18/12/2026 in a workshop. The key says its category
 
 ```lua
 local car = GetVehiclePedIsUsing(PlayerPedId())
-local category, new = 0x00000000, 0x00000000 -- the category, the part
-local old = GetVehicleMod(car, category)
-if old ~= 0 then RemoveVehicleMod(car, old) end
-SetVehicleMod(car, new)
+local old = GetVehicleMod(car, 'rims')
+if old ~= 0 and old ~= -1 then RemoveVehicleMod(car, old) end
+SetVehicleMod(car, 'rim_street_003')
 ```
 
 See also: GetVehicleMod, RemoveVehicleMod, GetVehicleModKit

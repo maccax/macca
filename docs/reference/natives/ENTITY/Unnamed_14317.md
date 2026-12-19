@@ -17,7 +17,7 @@ Unnamed_14317(entity: Entity, selector: integer): boolean
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved. Observed values (298468673).
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved. Observed values (law (0x11CA4541)).
 
 ## Returns
 

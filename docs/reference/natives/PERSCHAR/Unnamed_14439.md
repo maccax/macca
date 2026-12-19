@@ -16,7 +16,7 @@ Unnamed_14439(characterId: integer, enabled: boolean): void
 
 ## Parameters
 
-- `characterId` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (629037996, 803581780).
+- `characterId` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (Jason (0x257E5BAC), Lucia (0x2FE5AF54)).
 - `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
 
 ## Returns

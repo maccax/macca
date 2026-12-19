@@ -206,6 +206,23 @@ fn resource_dresses_ped() {
     assert!(!lines.iter().any(|l| l.contains("SetPedOutfit: no ped")), "{lines:?}");
 }
 
+/// Les personnages et les véhicules présents : un numéro par entité, le même à chaque lecture.
+#[test]
+fn resource_reads_the_pools_of_the_game() {
+    let mut b = Bench::new();
+    let code = r#"
+        local peds, cars = GetGamePool('CPed'), GetGamePool('CVehicle')
+        local again = GetGamePool('CPed')
+        print('présents', #peds, #cars, peds[1] ~= peds[2], peds[1] == again[1], peds ~= again)
+        print(pcall(GetGamePool, 'CObject'))
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert_eq!(lines[0], "[sp-a] présents\t3\t2\ttrue\ttrue\ttrue", "un numéro par entité, le même à chaque lecture");
+    assert!(lines[1].contains("false") && lines[1].contains("'CObject' is not available"), "{}", lines[1]);
+}
+
 /// Les pièces se lisent en liste de { kit, variante } et se posent une à une ; un personnage inconnu se dit.
 #[test]
 fn resource_copies_clothes() {

@@ -16,7 +16,7 @@ Unnamed_14743(inventoryKey: Hash): integer
 
 ## Parameters
 
-- `inventoryKey` (Hash): 32-bit name hash. Observed: 0xD058819F, 120274932.
+- `inventoryKey` (Hash): 32-bit name hash. Observed: Player_Lucia (0xD058819F), 120274932.
 
 ## Returns
 

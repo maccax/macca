@@ -16,7 +16,7 @@ Unnamed_14663(key: integer): void
 
 ## Parameters
 
-- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved. Observed values: 0x8CED1179, 1564521101.
+- `key` (integer): Lookup key for the selected registry. Its accepted keys are unresolved. Observed values: Interact (0x8CED1179), 1564521101.
 
 ## Returns
 

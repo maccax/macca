@@ -30,7 +30,7 @@ Client only. Opened with the menu sounds on 18/12/2026; not tried on its own.
 ## Example
 
 ```lua
-if DoesSoundSetHaveSound(set, 0xDCC558BB) then --[[ NAV_UP is in the set ]] end
+if DoesSoundSetHaveSound(set, 'NAV_UP') then --[[ NAV_UP is in the set ]] end
 ```
 
 See also: RequestSoundSet, CreateSound

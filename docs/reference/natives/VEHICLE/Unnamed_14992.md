@@ -17,7 +17,7 @@ Unnamed_14992(vehicle: Vehicle, partGroupHash: Hash, result: output pointer): bo
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `partGroupHash` (Hash): 32-bit name hash. Observed: 0x85BE39BE, 0xC647B0E0.
+- `partGroupHash` (Hash): 32-bit name hash. Observed: Tyres (0x85BE39BE), engines (0xC647B0E0).
 - `result` (output pointer): Writable caller-owned storage. Its layout must match the operation.
 
 ## Returns

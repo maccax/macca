@@ -17,7 +17,7 @@ Unnamed_15430(entity: Entity, selector: uint32, recordOut: output buffer (40 byt
 ## Parameters
 
 - `entity` (Entity): World entity reference.
-- `selector` (uint32): Code selecting an entry, mode or field. Observed literals include -1.08327e+06f, 0xE4B1CF68, 0x831E3BE5, 0xC1F58EBE, 0x8824E6E8.
+- `selector` (uint32): Code selecting an entry, mode or field. Observed literals include -1.08327e+06f, HUMAN_RIGHT_HAND (0xE4B1CF68), HUMAN_DUFFLE_BACK (0x831E3BE5), 0xC1F58EBE, 0x8824E6E8.
 - `recordOut` (output buffer (40 bytes minimum)): Writable caller-owned record storage.
 
 ## Returns

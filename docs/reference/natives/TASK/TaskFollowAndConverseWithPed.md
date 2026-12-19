@@ -1,17 +1,17 @@
 ---
-name: Unnamed_15258
+name: TaskFollowAndConverseWithPed
 kind: native
 category: TASK
 status: experimental
 confidence: guess
 ---
 
-# Unnamed_15258
+# TaskFollowAndConverseWithPed
 
 Builds a task descriptor from references, floating-point settings and flags. It forces an additional option bit.
 
 ```lua
-Unnamed_15258(arg1: bytes[16], arg2: Entity, arg5: number, arg6: number, arg7: int64, arg8: number, arg9: number, arg10: number, arg11: number, arg12: integer, arg13: bytes[16]): void
+TaskFollowAndConverseWithPed(arg1: bytes[16], arg2: Entity, arg5: number, arg6: number, arg7: int64, arg8: number, arg9: number, arg10: number, arg11: number, arg12: integer, arg13: bytes[16]): void
 ```
 
 ## Parameters
@@ -37,5 +37,3 @@ No return value.
 Experimental client call.
 
 See also: TaskFleePed
-
-Nobody knows its real name yet: `Unnamed_15258` is a placeholder. An idea? Open an issue.

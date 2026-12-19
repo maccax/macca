@@ -17,7 +17,7 @@ Unnamed_13958(descriptor: script reference, filterKey: Hash): boolean
 ## Parameters
 
 - `descriptor` (script reference): Record supplied to the operation. Its complete layout is unresolved.
-- `filterKey` (Hash): Key used when filtering collection members. Observed values: 0xA7BCE98F.
+- `filterKey` (Hash): Key used when filtering collection members. Observed values: Property (0xA7BCE98F).
 
 ## Returns
 
