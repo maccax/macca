@@ -2,8 +2,8 @@
 name: TaskPutPedDirectlyIntoCover
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # TaskPutPedDirectlyIntoCover
@@ -29,4 +29,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskPutPedDirectlyIntoCover(PlayerPedId(), GetEntityCoords(PlayerPedId()), 0, true, 0, true)
+```

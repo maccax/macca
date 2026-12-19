@@ -2,7 +2,7 @@
 name: GetDefaultItemSlotInfo
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,6 +26,12 @@ The matching slot key. A failed match returns the key for slotid_none (0xA121210
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetDefaultItemSlotInfo(itemHash, parentItemHash))
+```
 
 See also: InventoryGetInventoryItemCompatibleSlots, ItemDatabaseGetHasSlotCount, GetItemSlotMaxCount

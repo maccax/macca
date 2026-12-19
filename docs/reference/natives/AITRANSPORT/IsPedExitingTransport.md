@@ -2,7 +2,7 @@
 name: IsPedExitingTransport
 kind: native
 category: AITRANSPORT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ True when the checked exit-task state is active.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedExitingTransport(PlayerPedId(), PlayerPedId()))
+```
 
 See also: IsPedEnteringTransport, SetPedUseTransportSeatPreference, TaskExitTransport, GetPedInTransportSeat, SetPedOffTransportSeat, TaskEnterTransport, ClearAllSeatPreferenceSlots, IsPedOnTransportEntity, IsTransportSeatOccupied

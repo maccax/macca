@@ -2,7 +2,7 @@
 name: IsExplosionInVolume
 kind: native
 category: FIRE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ true when a matching explosion is contained in the volume.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsExplosionInVolume(0, 0))
+```
 
 See also: IsExplosionInSphere, IsExplosionInArea, IsExplosionActiveInArea

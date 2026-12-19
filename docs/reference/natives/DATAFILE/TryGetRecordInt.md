@@ -3,7 +3,7 @@ name: TryGetRecordInt
 kind: native
 category: DATAFILE
 status: experimental
-confidence: strong
+confidence: verified
 ---
 
 # TryGetRecordInt
@@ -11,20 +11,20 @@ confidence: strong
 Reads an integer field, or converts a supported floating-point field to a signed integer, into the caller's output word.
 
 ```lua
-TryGetRecordInt(recordId: uint32, fieldKey: uint32, integerOutput: output pointer, selector: uint32): boolean
+TryGetRecordInt(recordId: uint32, fieldKey: uint32, selector: uint32): (boolean, integer)
 ```
 
 ## Parameters
 
-- `recordId` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
-- `fieldKey` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
-- `integerOutput` (output pointer): Writable caller-owned storage. Its layout must match the operation.
-- `selector` (uint32): Unsigned 32-bit value. Its domain is unconfirmed.
+- `recordId` (uint32): Key of the record to read.
+- `fieldKey` (uint32): Key of the requested field.
+- `selector` (uint32): Lookup selector, range unconfirmed.
 
 ## Returns
 
-True when the documented test succeeds, otherwise false.
+- `found` (boolean): True if the field could be read as the requested type.
+- `integerOutput` (integer): Integer read directly or obtained by truncation.
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.

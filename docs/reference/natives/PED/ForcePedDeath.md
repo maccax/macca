@@ -2,8 +2,8 @@
 name: ForcePedDeath
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # ForcePedDeath
@@ -11,13 +11,13 @@ confidence: probable
 Requests the ped's death with a source ped and weapon identifier.
 
 ```lua
-ForcePedDeath(ped: Ped, targetPed: Ped, weaponHash: Hash): void
+ForcePedDeath(ped: Ped, killerPed: Ped, weaponHash: Hash = 0): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `targetPed` (Ped): Ped attributed as the source of the death.
+- `killerPed` (Ped): Ped credited with the death.
 - `weaponHash` (Hash): Weapon identifier. For a stun query, zero is used without a specific weapon. Observed values include 0x00000000.
 
 ## Returns
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+ForcePedDeath(PlayerPedId(), PlayerPedId())
+```
 
 See also: DoesEntityExist, IsEntityAPed

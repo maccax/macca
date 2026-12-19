@@ -3,7 +3,7 @@ name: StatIdGetInt
 kind: native
 category: STATS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # StatIdGetInt
@@ -11,27 +11,20 @@ confidence: probable
 Reads the integer value of a compound statistic.
 
 ```lua
-StatIdGetInt(statId: in<StatId>, outInteger: out<int32>): boolean
+StatIdGetInt(statId: bytes[16]): (boolean, integer)
 ```
 
 ## Parameters
 
-- `statId` (in<StatId>): Compound statistic key passed by reference. Three successive 32-bit words select the record. A nonzero third word undergoes a separate lookup.
-- `outInteger` (out<int32>): Writable signed 32-bit result. Consume the value after a successful read.
+- `statId` (bytes[16]): Stat ID made up of three 32-bit words.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outInteger` (integer): Integer stat value.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
-
-## Example
-
-```lua
--- StatIdGetInt requires a typed game binding.
--- True on successful lookup. Read the output only after success.
-```
+Client only.
 
 See also: StatIdIsValid, StatIdGetFloat, StatIdSetInt

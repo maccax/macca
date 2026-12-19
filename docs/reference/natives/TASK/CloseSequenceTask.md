@@ -2,7 +2,7 @@
 name: CloseSequenceTask
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ No return value.
 
 ## Notes
 
-Client only. Requires the owning script VM and access to VM calls. Close the sequence in the script context that opened it.
+Client only. Requires the owning script VM and access to VM calls. Close the sequence in the script context that opened it. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+CloseSequenceTask(0)
+```

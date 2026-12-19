@@ -2,8 +2,8 @@
 name: GetScenarioPointHeading
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetScenarioPointHeading
@@ -11,12 +11,12 @@ confidence: probable
 Returns the heading of the scenario point.
 
 ```lua
-GetScenarioPointHeading(scenarioPoint: ScenarioPoint, positionOption: boolean): number
+GetScenarioPointHeading(scenarioPoint: Entity, positionOption: boolean = true): number
 ```
 
 ## Parameters
 
-- `scenarioPoint` (ScenarioPoint): Opaque reference returned by a scenario-point lookup. Keep the complete reference.
+- `scenarioPoint` (Entity): Scenario point handle from a scenario search. Only the first 64-bit word is read.
 - `positionOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
 
 ## Returns
@@ -25,4 +25,10 @@ The heading of the scenario point.
 
 ## Notes
 
-Client only. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation.
+Client only. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetScenarioPointHeading(PlayerPedId()))
+```

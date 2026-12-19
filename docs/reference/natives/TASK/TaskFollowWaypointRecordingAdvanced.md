@@ -3,7 +3,7 @@ name: TaskFollowWaypointRecordingAdvanced
 kind: native
 category: TASK
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # TaskFollowWaypointRecordingAdvanced
@@ -26,9 +26,3 @@ No return value.
 ## Notes
 
 Client only. Record contents need confirmation before use. The extended recording settings occupy 96 inline bytes.
-
-## Example
-
-```lua
--- TaskFollowWaypointRecordingAdvanced requires a verified, initialised record.
-```

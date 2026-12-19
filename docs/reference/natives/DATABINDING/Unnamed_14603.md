@@ -3,7 +3,7 @@ name: Unnamed_14603
 kind: native
 category: DATABINDING
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # Unnamed_14603
@@ -16,7 +16,7 @@ Unnamed_14603(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed literals include 0, 1.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

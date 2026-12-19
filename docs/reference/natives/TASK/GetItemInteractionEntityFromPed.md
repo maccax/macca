@@ -2,7 +2,7 @@
 name: GetItemInteractionEntityFromPed
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,4 +25,10 @@ The entity used in the ped's selected item interaction.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetItemInteractionEntityFromPed(PlayerPedId(), 0))
+```

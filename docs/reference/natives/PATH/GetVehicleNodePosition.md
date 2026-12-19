@@ -2,8 +2,8 @@
 name: GetVehicleNodePosition
 kind: native
 category: PATH
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetVehicleNodePosition
@@ -11,24 +11,24 @@ confidence: guess
 Writes the vehicle navigation node's world position to the destination vector.
 
 ```lua
-GetVehicleNodePosition(nodeId: integer, positionOut: out vector3): void
+GetVehicleNodePosition(nodeId: integer): vector3
 ```
 
 ## Parameters
 
 - `nodeId` (integer): Vehicle navigation node identifier returned by a node lookup.
-- `positionOut` (out vector3): Writable destination for a world-space position. Read it after a successful lookup.
 
 ## Returns
 
-No direct return value.
+- `positionOut` (vector3): Resulting world position.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Checked in game on 19/12/2026: the position of the node, on the closest road.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local positionOut = GetVehicleNodePosition(0)
+print(positionOut)
 ```

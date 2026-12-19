@@ -3,7 +3,7 @@ name: Unnamed_14987
 kind: native
 category: TASK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14987
@@ -17,7 +17,7 @@ Unnamed_14987(entity: Entity, value: integer): void
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `value` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `value` (integer): Integer setting, skipped if it already matches.
 
 ## Returns
 

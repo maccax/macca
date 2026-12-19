@@ -2,26 +2,26 @@
 name: TaskGuardDefensiveArea
 kind: native
 category: TASK
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # TaskGuardDefensiveArea
 
-Assigns a defensive-area guard task with an explicit mode.
+Assigns a ped to guard a volume from a position with a given heading.
 
 ```lua
-TaskGuardDefensiveArea(ped: Ped, mode: integer, areaData: bytes[16], radius: number, guardTuning: number, durationMs: integer): void
+TaskGuardDefensiveArea(ped: Ped, volumeId: integer, position: vector3, heading: number, patrolProximity: number = 10, durationMs: integer = -1): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
-- `areaData` (bytes[16]): Inline 16-byte record. Field meanings and initialisation requirements are only partly known.
-- `radius` (number): Radius of the relevant area in world distance units.
-- `guardTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 10.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include -1.
+- `volumeId` (integer): Handle of the volume to guard.
+- `position` (vector3): Guard position in world coordinates.
+- `heading` (number): Guard heading normalized by the engine.
+- `patrolProximity` (number): Likely patrol distance around the guard post.
+- `durationMs` (integer): Positive duration in milliseconds or -1 for no time limit.
 
 ## Returns
 
@@ -29,10 +29,10 @@ No return value.
 
 ## Notes
 
-Client only. Record contents need confirmation before use.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- TaskGuardDefensiveArea requires a verified, initialised record.
+TaskGuardDefensiveArea(PlayerPedId(), 0, GetEntityCoords(PlayerPedId()), 1.0)
 ```

@@ -2,8 +2,8 @@
 name: ItemDatabaseFillOutItemEffectIdInfo
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # ItemDatabaseFillOutItemEffectIdInfo
@@ -11,28 +11,28 @@ confidence: probable
 Copies the definition of an individual item effect.
 
 ```lua
-ItemDatabaseFillOutItemEffectIdInfo(effectHash: Hash, outEffectInfo: out<EffectInfo>, reserved: integer = 0): boolean
+ItemDatabaseFillOutItemEffectIdInfo(effectHash: Hash, reserved: integer = 0): (boolean, bytes[32])
 ```
 
 ## Parameters
 
 - `effectHash` (Hash): Identifier of one effect, as listed for an item.
-- `outEffectInfo` (out<EffectInfo>): Writable individual effect definition, seven 32-bit words.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outEffectInfo` (bytes[32]): Seven words describing the effect.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseFillOutItemEffectIdInfo requires a typed game binding.
--- True on successful lookup. Read the output only after success.
+local success, outEffectInfo = ItemDatabaseFillOutItemEffectIdInfo(effectHash)
+print(success, outEffectInfo)
 ```
 
 See also: ItemDatabaseFillOutItemEffectIds

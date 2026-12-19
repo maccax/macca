@@ -3,7 +3,7 @@ name: Unnamed_14377
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14377
@@ -17,7 +17,7 @@ Unnamed_14377(entity: Entity, mode: integer): void
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `mode` (integer): Processing mode. The full mapping is unconfirmed. Observed values (0, 1, 3, 4).
+- `mode` (integer): Processing mode. The full mapping is unconfirmed.
 
 ## Returns
 

@@ -2,8 +2,8 @@
 name: SetPedCombatStyle
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetPedCombatStyle
@@ -11,7 +11,7 @@ confidence: probable
 Applies a combat style with a slot and duration.
 
 ```lua
-SetPedCombatStyle(ped: Ped, styleHash: Hash, styleSlot: integer, duration: number): void
+SetPedCombatStyle(ped: Ped, styleHash: Hash, styleSlot: integer = 1, duration: number = -1): void
 ```
 
 ## Parameters
@@ -27,6 +27,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetPedCombatStyle(PlayerPedId(), styleHash)
+```
 
 See also: SetPedCombatStyleMod, ClearPedCombatStyle, ClearPedCombatStyleMod

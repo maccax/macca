@@ -2,7 +2,7 @@
 name: GetGpsBlipRouteLength
 kind: native
 category: PATH
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -20,6 +20,12 @@ Route distance truncated to a whole world-distance unit.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetGpsBlipRouteLength())
+```
 
 See also: IsWaypointActive, GetWaypointCoords, GetGpsBlipRouteFound, SetWaypointOff

@@ -11,13 +11,13 @@ confidence: probable
 Checks the supplied key and model identifier together. The second argument can come directly from an entity model query.
 
 ```lua
-Unnamed_15247(recordKey: integer, modelId: int64): boolean
+Unnamed_15247(recordKey: integer, modelId: Model): boolean
 ```
 
 ## Parameters
 
 - `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
-- `modelId` (int64): Model identifier used by this operation. Eight-byte input. Its encoding is unresolved.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 

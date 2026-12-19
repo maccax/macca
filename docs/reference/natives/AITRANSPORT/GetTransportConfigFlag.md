@@ -2,7 +2,7 @@
 name: GetTransportConfigFlag
 kind: native
 category: AITRANSPORT
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ True when the selected bit is set.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetTransportConfigFlag(PlayerPedId(), 0))
+```
 
 See also: SetTransportConfigFlag

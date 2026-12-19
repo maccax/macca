@@ -3,7 +3,7 @@ name: Unnamed_14114
 kind: native
 category: EVENT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14114
@@ -17,7 +17,7 @@ Unnamed_14114(entity: Entity, selector: integer): boolean
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `selector` (integer): Selects the record to inspect. Observed values (0).
+- `selector` (integer): Selects the record to inspect.
 
 ## Returns
 

@@ -2,7 +2,7 @@
 name: ParsedDataIsFileLoaded
 kind: native
 category: DATAFILE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ True when the request has usable data.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ParsedDataIsFileLoaded(0))
+```
 
 See also: ParsedDataUnloadFile, ParsedDataLoadFileHash, ParsedDataGetNumChildren

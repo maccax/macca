@@ -2,8 +2,8 @@
 name: TaskTurnPedToFaceEntity
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # TaskTurnPedToFaceEntity
@@ -27,4 +27,10 @@ No return value.
 
 ## Notes
 
-Client only. The final public parameter is a float. Its physical meaning is unconfirmed.
+Client only. The final public parameter is a float. Its physical meaning is unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskTurnPedToFaceEntity(PlayerPedId(), PlayerPedId(), 0, 1.0)
+```

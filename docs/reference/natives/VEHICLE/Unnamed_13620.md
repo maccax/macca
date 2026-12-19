@@ -3,7 +3,7 @@ name: Unnamed_13620
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13620
@@ -17,7 +17,7 @@ Unnamed_13620(vehicle: Vehicle, enabled: boolean): void
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the target vehicle.
-- `enabled` (boolean): Switch passed to the operation. Observed values (0).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

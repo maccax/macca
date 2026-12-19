@@ -80,7 +80,7 @@ impl Layer {
         for r in &catalog.notes {
             output.alert(r);
         }
-        let mut natives = TableNatives::builtin();
+        let mut natives = TableNatives::guarded_by(&host.native_guards());
         natives.allowed_exploration = settings.natives_exploration;
         if let Some(folder) = &settings.natives {
             natives.add_folder(folder);
@@ -215,7 +215,7 @@ impl Layer {
             output.alert(&format!("{name}: {e}"));
         }
         // Les natives du programme seulement, sans dossier de tables ; l'exploration suit les réglages du jeu.
-        let mut natives = TableNatives::builtin();
+        let mut natives = TableNatives::guarded_by(&host.native_guards());
         natives.allowed_exploration = settings.natives_exploration;
         let natives = Arc::new(natives);
         tracing::info!(

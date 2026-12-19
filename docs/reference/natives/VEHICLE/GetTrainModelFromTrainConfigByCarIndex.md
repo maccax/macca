@@ -2,8 +2,8 @@
 name: GetTrainModelFromTrainConfigByCarIndex
 kind: native
 category: VEHICLE
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetTrainModelFromTrainConfigByCarIndex
@@ -11,7 +11,7 @@ confidence: probable
 Returns the model identifier at a position in the train configuration.
 
 ```lua
-GetTrainModelFromTrainConfigByCarIndex(configHash: Hash, carriageIndex: integer): int64
+GetTrainModelFromTrainConfigByCarIndex(configHash: Hash, carriageIndex: integer): Model
 ```
 
 ## Parameters
@@ -21,8 +21,14 @@ GetTrainModelFromTrainConfigByCarIndex(configHash: Hash, carriageIndex: integer)
 
 ## Returns
 
-The model identifier at a position in the train configuration.
+The hash of the model at that position in the train, like GetHashKey.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetTrainModelFromTrainConfigByCarIndex(configHash, 0))
+```

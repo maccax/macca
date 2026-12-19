@@ -2,8 +2,8 @@
 name: SetCamParams
 kind: native
 category: CAM
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetCamParams
@@ -11,24 +11,34 @@ confidence: probable
 Applies position, rotation and field of view to a scripted camera with optional interpolation.
 
 ```lua
-SetCamParams(camera: Cam, position: vector3, rotation: vector3, fov: number, durationMs: integer, positionCurve: integer, rotationCurve: integer, rotationOrder: integer, optionA: boolean, optionB: boolean): void
+SetCamParams(camera: Cam, position: vector3, rotation: vector3, fov: number, durationMs: integer, positionCurve: integer, rotationCurve: integer, rotationOrder: integer, updateWhenInstant: boolean = true, interpolationOption: boolean = false): void
 ```
 
 ## Parameters
 
-- `camera` (Cam): Live scripted camera handle obtained from camera creation.
+- `camera` (Cam): Camera handle returned at creation.
 - `position` (vector3): World position in metres, in x, y, z order.
 - `rotation` (vector3): Euler rotation in degrees about x, y and z.
 - `fov` (number): Camera field of view in degrees.
 - `durationMs` (integer): Duration in milliseconds. Observed value 0.
 - `positionCurve` (integer): Interpolation curve selector applied to the position channel. Accepted selectors are 0-41. Observed values 21, 30.
 - `rotationCurve` (integer): Interpolation curve selector for orientation and related channels. Accepted selectors are 0-41. Observed value 21.
-- `rotationOrder` (integer): Euler axis-order selector. Mode 2 is used for script cameras. Observed value 2.
-- `optionA` (boolean): Marks position and orientation for an immediate update when the transition duration is zero. All observed calls set it to true.
-- `optionB` (boolean): Option passed when setting up the interpolating camera. All observed calls use false. The visual difference is unconfirmed.
+- `rotationOrder` (integer): Euler axis order. A value of 2 has been observed.
+- `updateWhenInstant` (boolean): Marks position and orientation for an immediate update when the transition duration is zero. All observed calls set it to true.
+- `interpolationOption` (boolean): Option passed when setting up the interpolating camera. All observed calls use false. The visual difference is unconfirmed.
 
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetCamParams(cam, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, 0, 0, 0)
+```
 
 See also: SetCamFov, CreateCameraWithParams, GetCamFov, SetCamActiveWithInterp

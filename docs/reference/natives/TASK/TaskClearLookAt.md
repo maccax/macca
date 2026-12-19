@@ -2,7 +2,7 @@
 name: TaskClearLookAt
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,4 +24,10 @@ No return value.
 
 ## Notes
 
-Client only. The target is cleared without waiting for the ped to turn its head back.
+Client only. The target is cleared without waiting for the ped to turn its head back. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskClearLookAt(PlayerPedId())
+```

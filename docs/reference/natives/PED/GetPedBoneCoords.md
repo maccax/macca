@@ -2,7 +2,7 @@
 name: GetPedBoneCoords
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,6 +26,12 @@ Bone position with the local offset applied, in world coordinates. The missing-b
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPedBoneCoords(PlayerPedId(), 0, GetEntityCoords(PlayerPedId())))
+```
 
 See also: GetPedBoneIndex, GetPedLastDamageBone

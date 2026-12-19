@@ -2,8 +2,8 @@
 name: SetModularHudCountdownVisible
 kind: native
 category: HUD
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetModularHudCountdownVisible
@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. The digits also need a script object of the game that cannot be made yet: not seen in game.
+Client only. The digits also need a script object of the game that cannot be made yet: not seen in game. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 

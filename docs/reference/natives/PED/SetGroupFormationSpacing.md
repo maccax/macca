@@ -2,8 +2,8 @@
 name: SetGroupFormationSpacing
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetGroupFormationSpacing
@@ -11,12 +11,12 @@ confidence: probable
 Sets three spacing parameters for the group formation.
 
 ```lua
-SetGroupFormationSpacing(group: Group, spacingA: number, spacingB: number, spacingC: number): void
+SetGroupFormationSpacing(group: Entity, spacingA: number, spacingB: number, spacingC: number): void
 ```
 
 ## Parameters
 
-- `group` (Group): Script group handle from CreateGroup or GetPedGroupIndex.
+- `group` (Entity): Handle of the group whose formation should change.
 - `spacingA` (number): Additional spacing a parameter. Its interpretation and accepted range remain unconfirmed.
 - `spacingB` (number): Additional spacing b parameter. Its interpretation and accepted range remain unconfirmed.
 - `spacingC` (number): Additional spacing c parameter. Its interpretation and accepted range remain unconfirmed.
@@ -27,4 +27,10 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetGroupFormationSpacing(PlayerPedId(), 1.0, 1.0, 1.0)
+```

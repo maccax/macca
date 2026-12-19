@@ -3,12 +3,12 @@ name: Unnamed_15391
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15391
 
-Updates a signed property on the dynamic entity and reports success. Negative values select a separate path.
+Sets an entity value used during loot setup. Negative values follow a separate path.
 
 ```lua
 Unnamed_15391(entity: Entity, value: integer): boolean
@@ -17,7 +17,7 @@ Unnamed_15391(entity: Entity, value: integer): boolean
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `value` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (23, 200).
+- `value` (integer): Setting observed at 23 or 200 during loot setup, unit unknown.
 
 ## Returns
 

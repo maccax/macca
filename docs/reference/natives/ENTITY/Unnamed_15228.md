@@ -3,7 +3,7 @@ name: Unnamed_15228
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15228
@@ -18,7 +18,7 @@ Unnamed_15228(entity: Entity, selector: integer, option: boolean): boolean
 
 - `entity` (Entity): Handle of the target entity.
 - `selector` (integer): Selects the record to inspect.
-- `option` (boolean): Boolean in position 3. Its exact role is unresolved. Observed values (1, 0).
+- `option` (boolean): Changes how the coordinates are processed.
 
 ## Returns
 

@@ -2,7 +2,7 @@
 name: NavmeshRequestedPathQueryStatus
 kind: native
 category: PATH
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ Status 0 for an unknown or nonpositive path ID, otherwise 1 or 2 according to th
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(NavmeshRequestedPathQueryStatus(0))
+```
 
 See also: NavmeshClearRequestedPath, NavmeshRequestPath, NavmeshRequestedPathWaypointByIndex, NavmeshRequestedPathNumWaypoints

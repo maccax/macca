@@ -3,7 +3,7 @@ name: Unnamed_15444
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # Unnamed_15444
@@ -11,7 +11,7 @@ confidence: guess
 Allocates and initializes a managed object using the current script context and returns its reference.
 
 ```lua
-Unnamed_15444(): managed object
+Unnamed_15444(): int64
 ```
 
 ## Returns

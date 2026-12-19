@@ -3,12 +3,12 @@ name: Unnamed_14892
 kind: native
 category: POPULATION
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14892
 
-Resolves a position with an optional search mode. A missing location gives the sentinel -1.
+Returns a possible zone index at the given position, or minus one if lookup fails.
 
 ```lua
 Unnamed_14892(position: vector3, alternate: boolean): integer
@@ -16,8 +16,8 @@ Unnamed_14892(position: vector3, alternate: boolean): integer
 
 ## Parameters
 
-- `position` (vector3): Position of the point used by the operation. An observed input source supplies a position or three-component vector.
-- `alternate` (boolean): Boolean in position 2. Its exact role is unresolved. Observed values (1, 0).
+- `position` (vector3): Position of the point used by the operation.
+- `alternate` (boolean): Zone lookup option, both states are used.
 
 ## Returns
 

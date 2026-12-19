@@ -3,7 +3,7 @@ name: CanStartItemInteraction
 kind: native
 category: TASK
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # CanStartItemInteraction
@@ -11,24 +11,19 @@ confidence: guess
 Checks whether the ped can start the described item interaction.
 
 ```lua
-CanStartItemInteraction(ped: Ped, interactionData: record reference): boolean
+CanStartItemInteraction(ped: Ped, interactionData: bytes[72]): (boolean, bytes[72])
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `interactionData` (record reference): Prepared data for this action, passed by reference. Its field layout is incomplete.
+- `interactionData` (bytes[72]): Item definition, interaction selection and options.
 
 ## Returns
 
-true if the ped can start the described item interaction, otherwise false.
+- `allowed` (boolean): True if the ped can start the described item interaction, otherwise false.
+- `interactionData` (bytes[72]): Record after the interaction choice may have been resolved.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout. The interaction descriptor carries item settings and several one-byte options.
-
-## Example
-
-```lua
--- CanStartItemInteraction requires a typed binding for reference arguments.
-```
+Client only. The interaction descriptor carries item settings and several one-byte options.

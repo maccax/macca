@@ -3,12 +3,12 @@ name: Unnamed_14055
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14055
 
-Looks up a three-code key. Passing zero in the last position selects the script context's code.
+Checks an association of three codes. Zero in the last position selects the current context.
 
 ```lua
 Unnamed_14055(firstCode: integer, secondCode: integer, contextCode: integer): boolean
@@ -16,9 +16,9 @@ Unnamed_14055(firstCode: integer, secondCode: integer, contextCode: integer): bo
 
 ## Parameters
 
-- `firstCode` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `secondCode` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
-- `contextCode` (integer): Signed 32-bit integer in position 3. Its exact role is unresolved.
+- `firstCode` (integer): First part of the association key.
+- `secondCode` (integer): Second part of the association key.
+- `contextCode` (integer): Context code, zero selects the current context.
 
 ## Returns
 

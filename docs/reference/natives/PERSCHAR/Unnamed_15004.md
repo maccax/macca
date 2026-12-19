@@ -3,7 +3,7 @@ name: Unnamed_15004
 kind: native
 category: PERSCHAR
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15004
@@ -11,7 +11,7 @@ confidence: guess
 Resolves matching entries for two codes and returns a managed result or zero.
 
 ```lua
-Unnamed_15004(firstCode: uint32, secondCode: uint32): managed object
+Unnamed_15004(firstCode: uint32, secondCode: uint32): int64
 ```
 
 ## Parameters

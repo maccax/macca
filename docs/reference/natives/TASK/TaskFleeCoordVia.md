@@ -2,7 +2,7 @@
 name: TaskFleeCoordVia
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: probable
 ---
 
@@ -11,7 +11,7 @@ confidence: probable
 Directs the ped to flee a position via a second point.
 
 ```lua
-TaskFleeCoordVia(ped: Ped, position: vector3, viaPosition: vector3, fleeMode: integer, fleeFlags: int64): void
+TaskFleeCoordVia(ped: Ped, position: vector3, viaPosition: vector3, fleeMode: integer, fleeFlags: int64 = 0): void
 ```
 
 ## Parameters
@@ -28,4 +28,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskFleeCoordVia(PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0)
+```

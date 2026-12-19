@@ -3,7 +3,7 @@ name: NetworkResurrectLocalPlayer
 kind: native
 category: NETWORK
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # NetworkResurrectLocalPlayer
@@ -11,7 +11,7 @@ confidence: probable
 Builds a resurrection request for the local player and submits it locally, including in single-player.
 
 ```lua
-NetworkResurrectLocalPlayer(position: vector3, heading: number, spawnOption: integer, relativeEntity: Entity, spawnFlag: boolean): void
+NetworkResurrectLocalPlayer(position: vector3, heading: number, spawnOption: integer, relativeEntity: Entity, spawnFlag: boolean = true): void
 ```
 
 ## Parameters

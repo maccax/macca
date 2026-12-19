@@ -2,7 +2,7 @@
 name: GetPerscharModelName
 kind: native
 category: PERSCHAR
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -11,7 +11,7 @@ confidence: verified
 Looks up the 64-bit model identifier associated with a persistent-character definition.
 
 ```lua
-GetPerscharModelName(characterHash: Hash): int64
+GetPerscharModelName(characterHash: Hash): Model
 ```
 
 ## Parameters
@@ -20,10 +20,16 @@ GetPerscharModelName(characterHash: Hash): int64
 
 ## Returns
 
-64-bit model identifier, or 0 when unavailable.
+The hash of the character's model, like GetHashKey, or 0 when unavailable.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPerscharModelName(characterHash))
+```
 
 See also: SetPerscharSchedule, ResetPerscharSchedule

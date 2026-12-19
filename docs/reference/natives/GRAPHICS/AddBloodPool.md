@@ -3,7 +3,7 @@ name: AddBloodPool
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # AddBloodPool

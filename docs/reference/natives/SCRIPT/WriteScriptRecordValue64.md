@@ -2,7 +2,7 @@
 name: WriteScriptRecordValue64
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -23,3 +23,13 @@ WriteScriptRecordValue64(recordId: uint32, fieldIndex: uint32, value: int64): vo
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+WriteScriptRecordValue64(0, 0, 0)
+```

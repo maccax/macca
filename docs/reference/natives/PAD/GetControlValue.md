@@ -2,7 +2,7 @@
 name: GetControlValue
 kind: native
 category: PAD
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ Integer strength. For normalized input -1, 0 and 1, the results are 0, 127 and 2
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. The names of the controls are in [controls.md](../../controls.md).
+
+## Example
+
+```lua
+print(GetControlValue(0, controlHash))
+```
 
 See also: EnableControlAction, IsControlJustReleased, IsControlReleased

@@ -2,8 +2,8 @@
 name: AddExplosion
 kind: native
 category: FIRE
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # AddExplosion
@@ -11,7 +11,7 @@ confidence: probable
 Creates an explosion at a world position.
 
 ```lua
-AddExplosion(position: vector3, explosionType: integer, damageScale: number, audible: boolean, invisible: boolean, shakeScale: number): void
+AddExplosion(position: vector3, explosionType: integer, damageScale: number, audible: boolean, invisible: boolean, shakeScale: number = 1.0): void
 ```
 
 ## Parameters
@@ -29,6 +29,12 @@ No return value.
 
 ## Notes
 
-Experimental client call. Type 13 has a distinct effect path. Type 55 is also used.
+Client only. Type 13 has a distinct effect path. Type 55 is also used. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+AddExplosion(GetEntityCoords(PlayerPedId()), 0, 1.0, true, true)
+```
 
 See also: AddOwnedExplosion, AddExplosionWithUserVfx, IsExplosionInSphere

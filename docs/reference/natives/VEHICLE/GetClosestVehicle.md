@@ -11,14 +11,14 @@ confidence: probable
 Finds a vehicle near a world position using the model and search filters.
 
 ```lua
-GetClosestVehicle(position: vector3, radius: number, modelId: int64, searchFlags: uint32): Vehicle
+GetClosestVehicle(position: vector3, radius: number, modelId: Model, searchFlags: uint32): Vehicle
 ```
 
 ## Parameters
 
 - `position` (vector3): World position in x, y, z order.
 - `radius` (number): Radius of the relevant area in world distance units.
-- `modelId` (int64): 64-bit model identity. For an existing vehicle use GetEntityModel(vehicle). Preserve the returned value.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 - `searchFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
 
 ## Returns

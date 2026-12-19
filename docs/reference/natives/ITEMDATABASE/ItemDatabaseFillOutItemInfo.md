@@ -2,8 +2,8 @@
 name: ItemDatabaseFillOutItemInfo
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # ItemDatabaseFillOutItemInfo
@@ -11,28 +11,28 @@ confidence: probable
 Copies the basic catalogue fields of an item into an output record.
 
 ```lua
-ItemDatabaseFillOutItemInfo(itemHash: Hash, outItemInfo: out<ItemInfo>, reserved: integer = 0): boolean
+ItemDatabaseFillOutItemInfo(itemHash: Hash, reserved: integer = 0): (boolean, bytes[40])
 ```
 
 ## Parameters
 
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
-- `outItemInfo` (out<ItemInfo>): Writable basic item record. The lookup fills 36 bytes, including item and category keys.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outItemInfo` (bytes[40]): Item key, category and other catalogue properties in 36 data bytes.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseFillOutItemInfo requires a typed game binding.
--- True on successful lookup. Read the output only after success.
+local success, outItemInfo = ItemDatabaseFillOutItemInfo(itemHash)
+print(success, outItemInfo)
 ```
 
 See also: ItemDatabaseIsKeyValid, ItemDatabaseDoesItemHaveTag, ItemDatabaseFillOutItemByName

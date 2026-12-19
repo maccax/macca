@@ -2,8 +2,8 @@
 name: GetClockTimeFromDayPhase
 kind: native
 category: CLOCK
-status: experimental
-confidence: strong
+status: stable
+confidence: verified
 ---
 
 # GetClockTimeFromDayPhase
@@ -11,20 +11,26 @@ confidence: strong
 Maps a day phase through a piecewise time curve and writes hours, minutes and seconds as separate integers.
 
 ```lua
-GetClockTimeFromDayPhase(dayPhase: number, hoursOut: output buffer (4 bytes minimum), minutesOut: output buffer (4 bytes minimum), secondsOut: output buffer (4 bytes minimum)): void
+GetClockTimeFromDayPhase(dayPhase: number): (integer, integer, integer)
 ```
 
 ## Parameters
 
-- `dayPhase` (number): Input for the day-to-clock conversion curve. Its range is unresolved. Observed literals include 0.25f, 0.75f.
-- `hoursOut` (output buffer (4 bytes minimum)): Writable caller-owned hours storage.
-- `minutesOut` (output buffer (4 bytes minimum)): Writable caller-owned minutes storage.
-- `secondsOut` (output buffer (4 bytes minimum)): Writable caller-owned seconds storage.
+- `dayPhase` (number): Fraction of the day to convert using the time curve.
 
 ## Returns
 
-No return value.
+- `hoursOut` (integer): Hour component.
+- `minutesOut` (integer): Minute component.
+- `secondsOut` (integer): Second component.
 
 ## Notes
 
-Experimental client call. The available Lua binding cannot express the full signature.
+Client only. Checked in game on 19/12/2026: 0.5 gives 12:31.
+
+## Example
+
+```lua
+local hoursOut, minutesOut, secondsOut = GetClockTimeFromDayPhase(1.0)
+print(hoursOut, minutesOut, secondsOut)
+```

@@ -3,26 +3,26 @@ name: FindScriptBindingOwnerByCode
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # FindScriptBindingOwnerByCode
 
-Looks up a script binding and supplies an additional result through caller-owned storage.
+Looks up the owner of a binding by its code.
 
 ```lua
-FindScriptBindingOwnerByCode(bindingCode: integer, output: script reference): integer
+FindScriptBindingOwnerByCode(bindingCode: integer): (integer, integer)
 ```
 
 ## Parameters
 
 - `bindingCode` (integer): 32-bit integer. The valid domain is unresolved.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
 
 ## Returns
 
-A value of type integer.
+- `owner` (integer): Owner value, zero if absent.
+- `binding` (integer): Associated binding number or -1.
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.

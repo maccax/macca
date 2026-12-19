@@ -2,8 +2,8 @@
 name: GetHasPlayerDiscoveredCharacterNameSp
 kind: native
 category: PLAYER
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetHasPlayerDiscoveredCharacterNameSp
@@ -26,6 +26,12 @@ true if the player has discovered this character name, otherwise false.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetHasPlayerDiscoveredCharacterNameSp(0, 0, discoveryHash))
+```
 
 See also: GetPlayerIndex

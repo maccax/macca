@@ -14,6 +14,10 @@ const TEST: &str = "Essai_Entier\t0x100\tn:entier\tentier\n\
                      Essai_Bloc\t0x107\tb:bloc(16), n:entier\trien\n\
                      Essai_Cache\t0x108\ta:entier, _fixe:entier=77, _libre:entier64, b:bool=vrai, c:reel=1.5\trien\n\
                      Essai_Vecteurs\t0x109\ta:vecteur, n:entier, b:vecteur\tvecteur\n\
+                     Essai_Sol\t0x10b\tposition:vecteur, hauteur:out(float), normale:out(vector3)\tbool\n\
+                     Essai_Dates\t0x10c\tannee:inout(int), mois:inout(int)=12, juste:out(bool)\trien\n\
+                     Essai_Fiche\t0x10d\tqui:out(entity), fiche:out(bytes(24)), code:out(hash), grand:out(int64), cle:in(16)\trien\n\
+                     Essai_Modele\t0x10e\tmodele:modele\tmodele\n\
                      Essai_Vm\t0x10a\t-\tentier\tsûr\tvm\n";
 
 const PED: [u64; 2] = [0xaaaa_bbbb_cccc_dddd, 0x1111];
@@ -139,8 +143,8 @@ fn each_kind_argument_and_return() {
     b.launch_client_alone();
     let l = b.lines();
     assert_eq!(l[0], "[sp-a] -7\t4294967289\t-2.5\ttrue\ttrue");
-    // Luau : un entier de 64 bits devient un réel, exact jusqu'à 2^53 seulement.
-    assert_eq!(l[1], "[sp-a] 9223372036854776000\t-1216765807\t-1216765807\ttexte du jeu");
+    // Un nombre de Luau est exact jusqu'à 2^53 : au-delà, la valeur vient en texte, entière.
+    assert_eq!(l[1], "[sp-a] 0x7fffffffffffffff\t-1216765807\t-1216765807\ttexte du jeu");
     assert_eq!(l[2], "[sp-a] vector3(1.0, 2.0, 3.0)");
     let a: Vec<Vec<u64>> = b.host.calls().into_iter().map(|a| a.arguments).collect();
     assert_eq!(a[0], [(-7i64) as u64]);
@@ -259,6 +263,123 @@ fn a_blip_goes_by_reference() {
     assert_eq!((calls.len(), calls[0].id, calls[0].arguments.len(), calls[0].return_slots), (1, REMOVE_BLIP, 1, 0));
     // Une adresse alignée, pas le numéro.
     assert!(calls[0].arguments[0] > 0x10000 && calls[0].arguments[0].is_multiple_of(16));
+}
+
+/// Une native qui écrit par adresse rend ses valeurs après son résultat, dans l'ordre ; le script ne donne que ce qu'elle lit.
+#[test]
+fn values_written_by_address_come_after_the_result() {
+    let mut b = bench();
+    b.host.returns(0x10b, [1, 0, 0, 0]);
+    b.host.writes(0x10b, 2, &12.5f32.to_le_bytes());
+    b.host.writes(0x10b, 3, &[0.0f32, 0.5, 1.0].iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>());
+    b.host.writes(0x10c, 0, &2026i32.to_le_bytes());
+    b.host.writes(0x10c, 1, &(-3i32).to_le_bytes());
+    b.host.writes(0x10c, 2, &[1]);
+    b.host.writes(0x10d, 0, &PED.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>());
+    b.host.writes(0x10d, 1, b"vingt-quatre octets, oui");
+    b.host.writes(0x10d, 2, &0x8000_0001u32.to_le_bytes());
+    b.host.writes(0x10d, 3, &(-5i64).to_le_bytes());
+    b.host.writes(0x10d, 4, &[0; 16]);
+    b.simple(
+        "sp-a",
+        r#"
+        print(Essai_Sol(vector3(1, 2, 3)))
+        print(Essai_Dates(1999))
+        print(Essai_Dates(-7, 5))
+        local qui, fiche, code, grand, reste = Essai_Fiche('une cle')
+        print(qui == PlayerPedId(), fiche, #fiche, code == -2147483647, grand, reste)
+        print(pcall(Essai_Dates, 'texte'))
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let l = b.lines();
+    assert_eq!(l[0], "[sp-a] true\t12.5\tvector3(0.0, 0.5, 1.0)");
+    assert_eq!(l[1], "[sp-a] 2026\t-3\ttrue");
+    assert_eq!(l[2], "[sp-a] 2026\t-3\ttrue");
+    assert_eq!(l[3], "[sp-a] true\tvingt-quatre octets, oui\t24\ttrue\t-5\tnil");
+    assert!(l[4].contains("argument 1 (annee): expected an integer"), "{}", l[4]);
+    let int = |n: i32| n.to_le_bytes().to_vec();
+    let read = b.host.read_before_writing();
+    // Les sorties pures sont à zéro ; ce que le script donne, ou le défaut, est dans la variable avant l'appel.
+    assert_eq!(read[..2], [vec![0; 4], vec![0; 12]]);
+    assert_eq!(read[12], *b"une cle\0\0\0\0\0\0\0\0\0");
+    assert_eq!(read[2..8], [int(1999), int(12), vec![0], int(-7), int(5), vec![0]]);
+}
+
+/// Un modèle se donne par son nom, son empreinte (signée ou non) ou son identité en texte, et revient comme `GetHashKey`.
+#[test]
+fn a_model_goes_by_its_name_or_its_hash() {
+    let mut b = bench();
+    let akane = crate::hash::joaat(b"akane");
+    let id = u64::from(akane) << 32 | u64::from(akane);
+    b.host.returns(0x10e, [id, 0, 0, 0]);
+    b.simple(
+        "sp-a",
+        r#"
+        local hash = GetHashKey('akane')
+        print(Essai_Modele('akane') == hash, Essai_Modele(hash) == hash, Essai_Modele(hash % 4294967296) == hash)
+        Essai_Modele('0xE527E53C6FD1A159')
+        Essai_Modele('pas_un_modele')
+        print(pcall(Essai_Modele, vector3(1, 2, 3)))
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let l = b.lines();
+    assert_eq!(l[0], "[sp-a] true\ttrue\ttrue");
+    assert!(l[1].contains("expected a model name or its hash"), "{}", l[1]);
+    let given: Vec<u64> = b.host.calls().iter().map(|c| c.arguments[0]).collect();
+    assert_eq!(given, [id, id, id, 0xe527_e53c_6fd1_a159, u64::from(crate::hash::joaat(b"pas_un_modele"))]);
+}
+
+/// Une native gardée n'atteint pas le jeu avec une entité disparue : elle ne fait rien, sans erreur.
+#[test]
+fn a_guarded_native_never_reaches_the_game_with_a_missing_entity() {
+    let mut b = bench();
+    b.simple(
+        "sp-a",
+        r#"
+        ped, push = PlayerPedId(), ApplyForceToEntityCenterOfMass
+        push(ped, 1, vector3(0, 1, 0), true, true, false)
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let pushes = |b: &Bench| b.host.calls().iter().filter(|c| c.id == 10050).count();
+    assert_eq!(pushes(&b), 1);
+    b.host.entity_gone(PED);
+    let answers = "select('#', push(ped, 1, vector3(0, 1, 0), true, true, false)) + select('#', push(0, 1, vector3(0, 1, 0), true, true, false))";
+    assert_eq!(b.client_side::<i64>("sp-a", answers), 0);
+    assert_eq!(pushes(&b), 0);
+}
+
+/// Une commande coupée se lit par sa lecture à part, qui ne touche que son propre appel.
+#[test]
+fn a_disabled_control_can_still_be_read() {
+    let mut b = bench();
+    b.simple("sp-a", "", "");
+    b.launch_client_alone();
+    let reads = "IsControlPressed(0, 'input_jump') == IsDisabledControlPressed(0, 'input_jump') and GetDisabledControlNormal(0, 'input_look_lr') == 0";
+    assert!(b.client_side::<bool>("sp-a", reads));
+    b.client_side::<()>("sp-a", "IsControlJustPressed(0, 'input_jump')");
+    assert_eq!(b.host.calls().iter().map(|c| c.id).collect::<Vec<_>>(), [10667, 10667, 10323, 10665]);
+    assert_eq!(b.host.read_disabled(), [10667, 10323]);
+}
+
+/// Les autres joueurs présents : leur indice est leur numéro sur le serveur, leur personnage une entité comme une autre.
+#[test]
+fn the_other_players_are_listed_with_their_ped() {
+    let mut b = bench();
+    b.host.show_players(&[(7, [0x77, 1]), (9, [0x99, 1])]);
+    b.simple("sp-a", "", "");
+    b.launch();
+    assert_eq!(b.client_side::<String>("sp-a", "table.concat(GetActivePlayers(), ' ')"), "0 7 9");
+    let seen = "GetPlayerPed(7) ~= 0 and GetPlayerPed(7) ~= GetPlayerPed(9) and GetPlayerPed(8) == 0 and GetPlayerPed(0) == PlayerPedId() \
+        and NetworkGetPlayerIndexFromPed(GetPlayerPed(9)) == 9 and NetworkGetPlayerIndexFromPed(PlayerPedId()) == 0 \
+        and GetPlayerServerId(7) == 7 and GetPlayerServerId(8) == 0 and GetPlayerFromServerId(9) == 9 and GetPlayerFromServerId(8) == -1 \
+        and NetworkIsPlayerActive(7) and NetworkIsPlayerActive(0) and not NetworkIsPlayerActive(8)";
+    assert!(b.client_side::<bool>("sp-a", seen));
 }
 
 #[test]

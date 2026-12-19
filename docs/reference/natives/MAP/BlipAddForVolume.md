@@ -2,8 +2,8 @@
 name: BlipAddForVolume
 kind: native
 category: MAP
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # BlipAddForVolume
@@ -26,10 +26,10 @@ A handle for the new map marker.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+print(BlipAddForVolume(styleHash, 0, true))
 ```

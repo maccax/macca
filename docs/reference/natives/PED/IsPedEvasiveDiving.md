@@ -2,8 +2,8 @@
 name: IsPedEvasiveDiving
 kind: native
 category: PED
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # IsPedEvasiveDiving
@@ -11,26 +11,27 @@ confidence: guess
 Checks for an evasive dive and writes the entity being evaded.
 
 ```lua
-IsPedEvasiveDiving(ped: Ped, outEntity: out<Entity>): boolean
+IsPedEvasiveDiving(ped: Ped): (boolean, Entity)
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `outEntity` (out<Entity>): Writable storage for the resulting entity reference.
 
 ## Returns
 
-true if an evasive dive and writes the entity being evaded is detected, otherwise false.
+- `active` (boolean): True if an evasive dive and writes the entity being evaded is detected, otherwise false.
+- `outEntity` (Entity): Entity being avoided if known, otherwise zero.
 
 ## Notes
 
-Native contract only. The Lua binding cannot supply the required writable storage.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Writable storage is required by IsPedEvasiveDiving.
+local active, outEntity = IsPedEvasiveDiving(PlayerPedId())
+print(active, outEntity)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

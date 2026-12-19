@@ -2,7 +2,7 @@
 name: IsDoorClosed
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ True if the door's opening magnitude is below its closed threshold.
 
 ## Notes
 
-Client only. The closed threshold is an absolute opening value below 0.005. An unresolved door yields false.
+Client only. The closed threshold is an absolute opening value below 0.005. An unresolved door yields false. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsDoorClosed(0))
+```

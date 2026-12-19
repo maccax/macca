@@ -3,7 +3,7 @@ name: Unnamed_13863
 kind: native
 category: DATABINDING
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13863
@@ -11,12 +11,12 @@ confidence: guess
 Applies an integer to the active binding context during an item localization lookup.
 
 ```lua
-Unnamed_13863(arg1: integer): void
+Unnamed_13863(value: integer): void
 ```
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `value` (integer): New binding value, ignored when unchanged.
 
 ## Returns
 

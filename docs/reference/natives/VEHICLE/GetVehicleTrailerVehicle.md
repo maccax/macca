@@ -2,8 +2,8 @@
 name: GetVehicleTrailerVehicle
 kind: native
 category: VEHICLE
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetVehicleTrailerVehicle
@@ -11,24 +11,25 @@ confidence: guess
 Writes the trailer attached to the towing vehicle and reports whether it was found.
 
 ```lua
-GetVehicleTrailerVehicle(vehicle: Vehicle, trailerOut: out<Vehicle>): boolean
+GetVehicleTrailerVehicle(vehicle: Vehicle): (boolean, Entity)
 ```
 
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `trailerOut` (out<Vehicle>): Writable output for the trailer reference.
 
 ## Returns
 
-true when the operation reports success, otherwise false.
+- `found` (boolean): True if the vehicle has a trailer.
+- `trailerOut` (Entity): Trailer attached to the vehicle.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- GetVehicleTrailerVehicle requires a typed binding for reference arguments.
+local found, trailerOut = GetVehicleTrailerVehicle(GetVehiclePedIsUsing(PlayerPedId()))
+print(found, trailerOut)
 ```

@@ -2,8 +2,8 @@
 name: AttachVolumeToEntity
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # AttachVolumeToEntity
@@ -11,7 +11,7 @@ confidence: probable
 Attaches a volume to an entity using a translation and rotation.
 
 ```lua
-AttachVolumeToEntity(volumeId: integer, entity: Entity, offset: vector3, rotation: vector3, rotationOrder: integer, attachOption: boolean): void
+AttachVolumeToEntity(volumeId: integer, entity: Entity, offset: vector3, rotation: vector3, rotationOrder: integer = 2, attachOption: boolean = true): void
 ```
 
 ## Parameters
@@ -29,4 +29,10 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+AttachVolumeToEntity(0, PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+```

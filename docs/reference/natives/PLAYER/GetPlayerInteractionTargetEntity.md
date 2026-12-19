@@ -2,8 +2,8 @@
 name: GetPlayerInteractionTargetEntity
 kind: native
 category: PLAYER
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetPlayerInteractionTargetEntity
@@ -11,28 +11,29 @@ confidence: guess
 Finds the player's interaction target and writes its entity reference to the output.
 
 ```lua
-GetPlayerInteractionTargetEntity(player: uint32, outEntity: out<Entity>, targetOptionA: boolean, targetOptionB: boolean): boolean
+GetPlayerInteractionTargetEntity(player: uint32, targetOptionA: boolean = false, targetOptionB: boolean = false): (boolean, Entity)
 ```
 
 ## Parameters
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
-- `outEntity` (out<Entity>): Writable storage for the resulting entity reference.
-- `targetOptionA` (boolean): Additional target a switch. The effect of each state is unresolved. Observed values include false.
-- `targetOptionB` (boolean): Additional target b switch. The effect of each state is unresolved. Observed values include false.
+- `targetOptionA` (boolean): Additional target a switch. The effect of each state is unresolved.
+- `targetOptionB` (boolean): Additional target b switch. The effect of each state is unresolved.
 
 ## Returns
 
-true if the lookup succeeds. Read the separate output only for a successful lookup.
+- `found` (boolean): True if the lookup succeeds. Read the separate output only for a successful lookup.
+- `outEntity` (Entity): Entity selected by the query.
 
 ## Notes
 
-Native contract only. The Lua binding cannot supply the required writable storage.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Writable storage is required by GetPlayerInteractionTargetEntity.
+local found, outEntity = GetPlayerInteractionTargetEntity(0)
+print(found, outEntity)
 ```
 
 See also: GetEntityPlayerIsFreeAimingAt, IsPlayerFreeAimingAtEntity, GetPlayerFreeAimClosestEntity, GetPlayerTargetEntity, IsPlayerFreeAiming

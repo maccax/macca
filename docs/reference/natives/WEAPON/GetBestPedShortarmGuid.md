@@ -2,8 +2,8 @@
 name: GetBestPedShortarmGuid
 kind: native
 category: WEAPON
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetBestPedShortarmGuid
@@ -11,28 +11,28 @@ confidence: probable
 Writes the inventory identifier of the selected sidearm.
 
 ```lua
-GetBestPedShortarmGuid(ped: Ped, outGuid: out<WeaponGuid>, ignoreEmptyAmmo: boolean, selectionMode: boolean): void
+GetBestPedShortarmGuid(ped: Ped, ignoreEmptyAmmo: boolean, selectionMode: boolean): bytes[16]
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `outGuid` (out<WeaponGuid>): Writable space for an inventory instance identifier made of four consecutive 32-bit words.
-- `ignoreEmptyAmmo` (boolean): true allows candidates with an empty ammunition reserve to pass the ammunition check. false applies the check for weapons using limited ammunition.
+- `ignoreEmptyAmmo` (boolean): True allows candidates with an empty ammunition reserve to pass the ammunition check. false applies the check for weapons using limited ammunition.
 - `selectionMode` (boolean): Selects inventory search mode 1 when true and mode 2 when false. Its effect on the search order is unconfirmed.
 
 ## Returns
 
-No return value.
+- `outGuid` (bytes[16]): Instance ID as four 32-bit words.
 
 ## Notes
 
-Native contract only. A typed binding must provide the indirect argument and keep its storage alive during the call. If selection fails, the output is left untouched.
+Client only. If selection fails, the output is left untouched. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- GetBestPedShortarmGuid requires typed storage for outGuid.
+local outGuid = GetBestPedShortarmGuid(PlayerPedId(), true, true)
+print(outGuid)
 ```
 
 See also: GetBestPedWeapon, GetBestPedWeaponInGroup, GetBestPedWeaponInInventory

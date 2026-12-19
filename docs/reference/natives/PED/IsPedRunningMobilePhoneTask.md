@@ -2,8 +2,8 @@
 name: IsPedRunningMobilePhoneTask
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # IsPedRunningMobilePhoneTask
@@ -11,7 +11,7 @@ confidence: probable
 Checks for a mobile phone task on the ped.
 
 ```lua
-IsPedRunningMobilePhoneTask(ped: Ped, phoneFilter: boolean): boolean
+IsPedRunningMobilePhoneTask(ped: Ped, phoneFilter: boolean = false): boolean
 ```
 
 ## Parameters
@@ -25,6 +25,12 @@ true when the phone task matches the supplied filter.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedRunningMobilePhoneTask(PlayerPedId()))
+```
 
 See also: DoesEntityExist, IsEntityAPed

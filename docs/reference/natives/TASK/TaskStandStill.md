@@ -2,7 +2,7 @@
 name: TaskStandStill
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Client only. Use a positive number of milliseconds, or -1 for an indefinite standstill. Zero and values below -1 do not install the task.
+Client only. Use a positive number of milliseconds, or -1 for an indefinite standstill. Zero and values below -1 do not install the task. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskStandStill(PlayerPedId(), 0)
+```
 
 See also: GetScriptTaskStatus, IsPedStill

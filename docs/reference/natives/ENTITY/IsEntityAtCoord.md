@@ -2,8 +2,8 @@
 name: IsEntityAtCoord
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # IsEntityAtCoord
@@ -29,4 +29,10 @@ True if the entity lies within the tolerances around the given position.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsEntityAtCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), true, true, 0))
+```

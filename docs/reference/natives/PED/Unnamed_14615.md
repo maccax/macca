@@ -3,20 +3,20 @@ name: Unnamed_14615
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14615
 
-Resolves a compact component index and constructs a multiword result for the ped. Its public type is unresolved.
+Returns an entity associated with the ped. It may be the surface supporting the ped.
 
 ```lua
-Unnamed_14615(ped: Ped): bytes[16]
+Unnamed_14615(ped: Ped): Entity
 ```
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
+- `ped` (Ped): Handle of the target ped.
 
 ## Returns
 

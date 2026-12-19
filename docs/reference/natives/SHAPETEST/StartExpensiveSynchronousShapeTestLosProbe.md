@@ -2,7 +2,7 @@
 name: StartExpensiveSynchronousShapeTestLosProbe
 kind: native
 category: SHAPETEST
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -28,6 +28,12 @@ A handle for the synchronous line-of-sight probe.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(StartExpensiveSynchronousShapeTestLosProbe(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0, PlayerPedId(), 0))
+```
 
 See also: GetShapeTestResult, StartShapeTestLosProbe, StartShapeTestBox

@@ -2,8 +2,8 @@
 name: SetPedCombatStyleMod
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetPedCombatStyleMod
@@ -11,7 +11,7 @@ confidence: probable
 Applies a timed modifier to the ped's combat style.
 
 ```lua
-SetPedCombatStyleMod(ped: Ped, styleModHash: Hash, duration: number): void
+SetPedCombatStyleMod(ped: Ped, styleModHash: Hash, duration: number = -1): void
 ```
 
 ## Parameters
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetPedCombatStyleMod(PlayerPedId(), styleModHash)
+```
 
 See also: ClearPedCombatStyle, ClearPedCombatStyleMod, SetPedCombatStyle

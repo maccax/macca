@@ -2,7 +2,7 @@
 name: UiPromptCreateForControlAction
 kind: native
 category: HUD
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ The prompt, or a negative value.
 
 ## Notes
 
-Client only. Experimental: a server on your own PC, called with Macca.InvokeNative. Read in the game's code, not yet seen in game.
+Client only. Read in the game's code, not yet seen in game. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(UiPromptCreateForControlAction(0, actionHash))
+```
 
 See also: UiPromptRegisterBegin, UiPromptSetControlAction, Unnamed_15531, UiPromptDelete

@@ -2,8 +2,8 @@
 name: AddExplosionWithUserVfx
 kind: native
 category: FIRE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # AddExplosionWithUserVfx
@@ -30,6 +30,12 @@ No return value.
 
 ## Notes
 
-Experimental client call. Type 26 has a separate processing path.
+Client only. Type 26 has a separate processing path. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+AddExplosionWithUserVfx(GetEntityCoords(PlayerPedId()), 0, 0, 1.0, true, true, 1.0)
+```
 
 See also: AddOwnedExplosion, AddExplosion, IsExplosionInSphere

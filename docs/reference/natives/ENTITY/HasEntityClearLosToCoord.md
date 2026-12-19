@@ -2,8 +2,8 @@
 name: HasEntityClearLosToCoord
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # HasEntityClearLosToCoord
@@ -27,4 +27,10 @@ True if there is a clear line of sight from the entity to the world point.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(HasEntityClearLosToCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()), true, true))
+```

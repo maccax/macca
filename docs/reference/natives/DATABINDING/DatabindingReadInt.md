@@ -2,7 +2,7 @@
 name: DatabindingReadInt
 kind: native
 category: DATABINDING
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ Signed integer stored in the UI entry.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DatabindingReadInt(0))
+```
 
 See also: DatabindingWriteDataInt, DatabindingAddDataIntByHash, DatabindingRemoveDataEntry

@@ -2,8 +2,8 @@
 name: SetPedOffTransportSeat
 kind: native
 category: AITRANSPORT
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetPedOffTransportSeat
@@ -22,5 +22,15 @@ SetPedOffTransportSeat(ped: Ped, detachMode: integer): void
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetPedOffTransportSeat(PlayerPedId(), 0)
+```
 
 See also: IsPedExitingTransport, IsPedEnteringTransport, SetPedUseTransportSeatPreference, TaskExitTransport, GetPedInTransportSeat, TaskEnterTransport, ClearAllSeatPreferenceSlots, IsPedOnTransportEntity, IsTransportSeatOccupied

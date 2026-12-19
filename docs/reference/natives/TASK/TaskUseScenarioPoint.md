@@ -2,8 +2,8 @@
 name: TaskUseScenarioPoint
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # TaskUseScenarioPoint
@@ -11,13 +11,13 @@ confidence: probable
 Directs the ped to use a particular scenario point.
 
 ```lua
-TaskUseScenarioPoint(ped: Ped, scenarioPoint: ScenarioPoint, scenarioMode: integer, durationMs: integer, optionA: boolean, optionB: boolean, optionC: integer, optionD: boolean, blend: number, optionE: boolean, optionF: boolean): void
+TaskUseScenarioPoint(ped: Ped, scenarioPoint: Entity, scenarioMode: integer, durationMs: integer, optionA: boolean, optionB: boolean, optionC: integer, optionD: boolean, blend: number, optionE: boolean, optionF: boolean): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `scenarioPoint` (ScenarioPoint): Opaque reference returned by a scenario-point lookup. Keep the complete reference.
+- `scenarioPoint` (Entity): Scenario point handle from a scenario search. Only the first 64-bit word is read.
 - `scenarioMode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
 - `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include 0.
 - `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
@@ -34,4 +34,10 @@ No return value.
 
 ## Notes
 
-Client only. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation.
+Client only. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskUseScenarioPoint(PlayerPedId(), PlayerPedId(), 0, 0, true, true, 0, true, 1.0, true, true)
+```

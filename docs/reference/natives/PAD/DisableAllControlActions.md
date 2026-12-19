@@ -2,13 +2,13 @@
 name: DisableAllControlActions
 kind: native
 category: PAD
-status: stable
-confidence: strong
+status: experimental
+confidence: probable
 ---
 
 # DisableAllControlActions
 
-Suppresses all input actions in a control group for the current frame.
+Its name is wrong: it does not cut the controls. It clears flags on a component of the player.
 
 ```lua
 DisableAllControlActions(controlGroup: integer): void
@@ -16,7 +16,7 @@ DisableAllControlActions(controlGroup: integer): void
 
 ## Parameters
 
-- `controlGroup` (integer): Input group identifier. Groups 0 and 2 occur in input queries.
+- `controlGroup` (integer): The flags to clear, not a control group.
 
 ## Returns
 
@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in a resource's menus on 18/12/2026 without error; its own effect was not checked apart. Alone, it does not stop the phone coming out behind a menu: SetInputExclusive does.
+Client only. On 19/12/2026, called every tick with a held key: the player keeps walking and the key is still read. Closed until its real name is known. Cut each control with DisableControlAction.
 
 ## Example
 
@@ -32,4 +32,4 @@ Client only. Called in a resource's menus on 18/12/2026 without error; its own e
 DisableAllControlActions(0) -- each frame
 ```
 
-See also: IsControlPressed, IsControlJustPressed, DisableControlAction
+See also: DisableControlAction

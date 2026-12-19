@@ -2,7 +2,7 @@
 name: EventsUiIsPending
 kind: native
 category: UIEVENTS
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -21,5 +21,15 @@ EventsUiIsPending(channel: Hash): boolean
 ## Returns
 
 True if a message is available.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(EventsUiIsPending(channel))
+```
 
 See also: EventsUiPeekMessage, EventsUiPopMessage

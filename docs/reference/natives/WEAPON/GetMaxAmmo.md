@@ -2,8 +2,8 @@
 name: GetMaxAmmo
 kind: native
 category: WEAPON
-status: experimental
-confidence: strong
+status: stable
+confidence: verified
 ---
 
 # GetMaxAmmo
@@ -11,27 +11,28 @@ confidence: strong
 Looks up the character's ammunition limit for a weapon definition.
 
 ```lua
-GetMaxAmmo(ped: Ped, outMax: out<integer>, weaponHash: Hash): boolean
+GetMaxAmmo(ped: Ped, weaponHash: Hash): (boolean, integer)
 ```
 
 ## Parameters
 
-- `ped` (Ped): Ped whose ammo capacity is calculated. A missing ped can yield zero even on success.
-- `outMax` (out<integer>): Provide a writable four-byte output. It stays unchanged if the definition is unknown. Keep the signed value. The calculation can pass through -1, whose meaning is unconfirmed.
-- `weaponHash` (Hash): Weapon definition hash used to look up the ammo type.
+- `ped` (Ped): Character whose equipment or state is being inspected or changed.
+- `weaponHash` (Hash): Weapon definition name or hash, for example weaponspec_autorifle_special_default.
 
 ## Returns
 
-True means the definition was found and the output was written. Capacity may be zero.
+- `found` (boolean): True if the weapon definition exists. The limit may be zero.
+- `outMax` (integer): Maximum ammunition for this weapon.
 
 ## Notes
 
-Native contract only. A typed binding must provide the indirect argument and keep its storage alive during the call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- GetMaxAmmo requires typed storage for outMax.
+local found, outMax = GetMaxAmmo(PlayerPedId(), 'weaponspec_pistol_default')
+print(found, outMax)
 ```
 
 See also: GetMaxAmmoInClip, SetAmmoInClip, GetAmmoInClipByInventoryUid

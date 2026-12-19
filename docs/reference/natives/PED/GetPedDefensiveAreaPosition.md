@@ -2,8 +2,8 @@
 name: GetPedDefensiveAreaPosition
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # GetPedDefensiveAreaPosition
@@ -25,6 +25,12 @@ World position returned for the selected defensive area.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPedDefensiveAreaPosition(PlayerPedId(), true))
+```
 
 See also: SetPedDefensiveSphereAttachedToEntity, SetPedSphereDefensiveArea, IsPedDefensiveAreaActive, RemovePedDefensiveArea

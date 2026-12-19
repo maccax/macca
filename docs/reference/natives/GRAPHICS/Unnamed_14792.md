@@ -3,7 +3,7 @@ name: Unnamed_14792
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14792
@@ -17,7 +17,7 @@ Unnamed_14792(selector: uint32, enabled: boolean): void
 ## Parameters
 
 - `selector` (uint32): Selects the record to inspect.
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

@@ -2,7 +2,7 @@
 name: SetTextRenderId
 kind: native
 category: DRAW
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ No return value.
 
 ## Notes
 
-Select the prior render target again when drawing is complete.
+Client only. Select the prior render target again when drawing is complete. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetTextRenderId(0)
+```
 
 See also: DrawRectRt, DrawSpriteUv, DrawSpriteAlphaModeUv, DrawSpriteHash64Uv

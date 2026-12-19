@@ -3,21 +3,21 @@ name: Unnamed_15308
 kind: native
 category: UNLOCK
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15308
 
-Tests unlock-related state for a pair of codes after checking that the service is available.
+Checks an additional unlock condition. The second input does not change the test in this version.
 
 ```lua
-Unnamed_15308(firstCode: integer, secondCode: integer): boolean
+Unnamed_15308(unlockHash: Hash, reserved: integer): boolean
 ```
 
 ## Parameters
 
-- `firstCode` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (WEAPONSPEC_SHOTGUN_PUMPACTION_DEFAULT (0xF238661C)).
-- `secondCode` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (0).
+- `unlockHash` (Hash): Unlock key to test.
+- `reserved` (integer): Word read but overwritten before the check, zero observed.
 
 ## Returns
 

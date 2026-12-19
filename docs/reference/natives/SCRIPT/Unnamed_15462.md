@@ -3,7 +3,7 @@ name: Unnamed_15462
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15462
@@ -17,7 +17,7 @@ Unnamed_15462(recordCode: uint32, entryCode: uint32): integer
 ## Parameters
 
 - `recordCode` (uint32): Code identifying the requested record.
-- `entryCode` (uint32): Key of the entry in the selected collection. Observed literals include 0, 0xFFFFFFFF.
+- `entryCode` (uint32): Key of the entry in the selected collection.
 
 ## Returns
 

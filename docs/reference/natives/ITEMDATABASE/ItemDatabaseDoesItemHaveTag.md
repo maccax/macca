@@ -2,7 +2,7 @@
 name: ItemDatabaseDoesItemHaveTag
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,6 +26,12 @@ True if the item has the requested tag. A missing item or tag returns false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ItemDatabaseDoesItemHaveTag(itemHash, tagHash))
+```
 
 See also: ItemDatabaseFillOutItemInfo, ItemDatabaseIsKeyValid, ItemDatabaseFillOutItemByName

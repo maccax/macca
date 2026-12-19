@@ -3,7 +3,7 @@ name: Unnamed_15339
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15339
@@ -17,8 +17,8 @@ Unnamed_15339(ped: Ped, selector: integer, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `selector` (integer): Selects the record to inspect. Observed values (3, 0, 1, 2).
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `selector` (integer): Selects the record to inspect.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

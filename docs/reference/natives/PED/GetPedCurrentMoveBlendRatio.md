@@ -2,8 +2,8 @@
 name: GetPedCurrentMoveBlendRatio
 kind: native
 category: PED
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetPedCurrentMoveBlendRatio
@@ -11,27 +11,28 @@ confidence: guess
 Writes the current movement blend components.
 
 ```lua
-GetPedCurrentMoveBlendRatio(ped: Ped, outBlendX: out<number>, outBlendY: out<number>): boolean
+GetPedCurrentMoveBlendRatio(ped: Ped): (boolean, number, number)
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `outBlendX` (out<number>): Writable output for the BlendX component.
-- `outBlendY` (out<number>): Writable output for the BlendY component.
 
 ## Returns
 
-true if the lookup succeeds. Read the separate output only for a successful lookup.
+- `found` (boolean): True if the lookup succeeds. Read the separate output only for a successful lookup.
+- `outBlendX` (number): X component of the movement blend.
+- `outBlendY` (number): Y component of the movement blend.
 
 ## Notes
 
-Native contract only. The Lua binding cannot supply the required writable storage.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Writable storage is required by GetPedCurrentMoveBlendRatio.
+local found, outBlendX, outBlendY = GetPedCurrentMoveBlendRatio(PlayerPedId())
+print(found, outBlendX, outBlendY)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

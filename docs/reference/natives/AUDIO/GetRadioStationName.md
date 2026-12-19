@@ -2,7 +2,7 @@
 name: GetRadioStationName
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ The 32-bit station name key. A station without a name record can give zero.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetRadioStationName(0))
+```

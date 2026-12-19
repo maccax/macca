@@ -2,8 +2,8 @@
 name: SetAmmoInClip
 kind: native
 category: WEAPON
-status: experimental
-confidence: strong
+status: stable
+confidence: verified
 ---
 
 # SetAmmoInClip
@@ -11,27 +11,27 @@ confidence: strong
 Requests a clip count for a particular inventory weapon.
 
 ```lua
-SetAmmoInClip(ped: Ped, guid: in<WeaponGuid>, rounds: integer): boolean
+SetAmmoInClip(ped: Ped, guid: bytes[16], rounds: integer): boolean
 ```
 
 ## Parameters
 
-- `ped` (Ped): Ped who owns the weapon. Its inventory must be available.
-- `guid` (in<WeaponGuid>): Pass all four words of the weapon instance ID. Each pair must contain at least one nonzero word.
-- `rounds` (integer): Requested rounds, limited by clip capacity and available ammo. Avoid negative values. One path clamps them to zero while another can store them.
+- `ped` (Ped): Character whose equipment or state is being inspected or changed.
+- `guid` (bytes[16]): Identifier of one weapon instance in this character's inventory. Pass the four words obtained for that instance.
+- `rounds` (integer): Requested number of rounds in the clip. Use a nonnegative count. Capacity and available ammunition can limit it.
 
 ## Returns
 
-False means lookup failed. Even after true, read the clip to check the actual count.
+True when the update succeeds. Read the clip again for the applied count.
 
 ## Notes
 
-Native contract only. A typed binding must provide the indirect argument and keep its storage alive during the call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- SetAmmoInClip requires typed storage for guid.
+print(SetAmmoInClip(PlayerPedId(), guid, 0))
 ```
 
 See also: GetMaxAmmo, GetMaxAmmoInClip, GetAmmoInClipByInventoryUid

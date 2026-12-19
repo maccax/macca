@@ -3,7 +3,7 @@ name: Unnamed_14970
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14970
@@ -17,7 +17,7 @@ Unnamed_14970(vehicle: Vehicle, alternate: boolean): number
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the target vehicle.
-- `alternate` (boolean): Boolean in position 2. Its exact role is unresolved. Observed values (0).
+- `alternate` (boolean): Selects one of the two vehicle measurements.
 
 ## Returns
 

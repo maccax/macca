@@ -2,8 +2,8 @@
 name: DecorSetString
 kind: native
 category: DECORATOR
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # DecorSetString
@@ -26,6 +26,12 @@ True if the entity resolves for writing. Check the key separately to confirm sto
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DecorSetString(PlayerPedId(), key, 0))
+```
 
 See also: DecorIsRegisteredAsType, DecorExistOn, DecorGetInt

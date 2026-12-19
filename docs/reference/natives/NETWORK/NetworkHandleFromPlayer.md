@@ -2,8 +2,8 @@
 name: NetworkHandleFromPlayer
 kind: native
 category: NETWORK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # NetworkHandleFromPlayer
@@ -11,20 +11,26 @@ confidence: probable
 Writes the local profile identity when available. Single-player ignores the supplied player index.
 
 ```lua
-NetworkHandleFromPlayer(playerIndex: uint32, handleOut: GamerHandle output): void
+NetworkHandleFromPlayer(playerIndex: uint32 = 0): bytes[16]
 ```
 
 ## Parameters
 
-- `playerIndex` (uint32): Player slot, encoded in the low byte. Use 0 for the local player. 255 denotes an unassigned player.
-- `handleOut` (GamerHandle output): Writable destination for the serialized gamer identity. Its storage must be provided by the identity system.
+- `playerIndex` (uint32): Player slot ignored for the local lookup.
 
 ## Returns
 
-No return value.
+- `handleOut` (bytes[16]): 12-byte serialized identity when available.
 
 ## Notes
 
-A compatible binding for the game object or writable output is required.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local handleOut = NetworkHandleFromPlayer()
+print(handleOut)
+```
 
 See also: NetworkHashFromGamerHandle, NetworkIsHandleValid, NetworkGetLocalHandle, NetworkAreHandlesTheSame, NetworkHandleFromMemberId, NetworkHandleFromUserId

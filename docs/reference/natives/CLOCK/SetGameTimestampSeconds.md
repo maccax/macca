@@ -3,7 +3,7 @@ name: SetGameTimestampSeconds
 kind: native
 category: CLOCK
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # SetGameTimestampSeconds
@@ -11,18 +11,18 @@ confidence: guess
 Replaces the seconds component of a packed timestamp in place. Use seconds 0 through 59.
 
 ```lua
-SetGameTimestampSeconds(timestamp: input/output buffer, seconds: integer): void
+SetGameTimestampSeconds(timestamp: integer, seconds: integer): integer
 ```
 
 ## Parameters
 
-- `timestamp` (input/output buffer): Four-byte packed timestamp, read and replaced in the same buffer.
-- `seconds` (integer): Replacement seconds field of the packed timestamp, 0 through 59. Observed values (0).
+- `timestamp` (integer): Packed timestamp in seconds since 1970.
+- `seconds` (integer): Seconds from 0 to 59.
 
 ## Returns
 
-No return value.
+- `timestamp` (integer): Updated timestamp.
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.

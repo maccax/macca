@@ -2,7 +2,7 @@
 name: GetCurrentTargetForPed
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ Handle of the current combat target, or 0 if the ped has no target.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetCurrentTargetForPed(PlayerPedId()))
+```
 
 See also: DoesEntityExist, IsEntityAPed

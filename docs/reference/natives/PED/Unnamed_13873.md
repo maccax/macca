@@ -3,7 +3,7 @@ name: Unnamed_13873
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13873
@@ -11,7 +11,7 @@ confidence: guess
 Reads a 16-byte result from a related character component through a second generated-entry lookup.
 
 ```lua
-Unnamed_13873(ped: Ped): unknown
+Unnamed_13873(ped: Ped): Entity
 ```
 
 ## Parameters

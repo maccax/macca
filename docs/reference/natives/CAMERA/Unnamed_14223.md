@@ -3,20 +3,20 @@ name: Unnamed_14223
 kind: native
 category: CAMERA
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14223
 
-Checks a record selected by a 64-bit value during camera-related processing.
+Tests a combination of door states separate from its opening ratio.
 
 ```lua
-Unnamed_14223(arg1: int64): boolean
+Unnamed_14223(doorId: int64): boolean
 ```
 
 ## Parameters
 
-- `arg1` (int64): 64-bit value in position 1. Its exact role is unresolved.
+- `doorId` (int64): Long door ID.
 
 ## Returns
 

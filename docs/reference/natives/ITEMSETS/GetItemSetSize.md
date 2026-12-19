@@ -2,7 +2,7 @@
 name: GetItemSetSize
 kind: native
 category: ITEMSETS
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ Current number of entries, or zero for an invalid set. The cleanup mode can remo
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetItemSetSize(0))
+```
 
 See also: IsItemSetValid, GetIndexedItemInItemSet, CreateItemSet

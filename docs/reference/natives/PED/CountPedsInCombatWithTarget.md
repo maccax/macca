@@ -2,8 +2,8 @@
 name: CountPedsInCombatWithTarget
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # CountPedsInCombatWithTarget
@@ -25,6 +25,12 @@ Number of matching attackers. A missing target gives 0.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CountPedsInCombatWithTarget(PlayerPedId(), 0))
+```
 
 See also: CountPedsInCombatWithTargetWithinRadius

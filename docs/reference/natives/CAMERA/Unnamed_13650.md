@@ -3,23 +3,23 @@ name: Unnamed_13650
 kind: native
 category: CAMERA
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13650
 
-Applies three floating-point settings and a switch during scripted camera processing. Their axes or units are unresolved.
+Passes three numbers and an option during a camera transition. The axes and units are unknown.
 
 ```lua
-Unnamed_13650(arg1: number, arg2: number, arg3: number, flag4: boolean): void
+Unnamed_13650(firstValue: number, secondValue: number, thirdValue: number, option: boolean): void
 ```
 
 ## Parameters
 
-- `arg1` (number): Single-precision number in position 1. Its exact role is unresolved. Unit unconfirmed.
-- `arg2` (number): Single-precision number in position 2. Its exact role is unresolved. Unit unconfirmed. Observed values (0, -0.22).
-- `arg3` (number): Single-precision number in position 3. Its exact role is unresolved. Unit unconfirmed. Observed values (0).
-- `flag4` (boolean): Boolean in position 4. Its exact role is unresolved. Observed values (0, 1).
+- `firstValue` (number): First setting taken from the active camera.
+- `secondValue` (number): Second setting, zero and minus 0.22 observed.
+- `thirdValue` (number): Third setting, zero observed.
+- `option` (boolean): Transition option, both states are used.
 
 ## Returns
 

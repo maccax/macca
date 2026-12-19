@@ -3,7 +3,7 @@ name: Unnamed_14975
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14975
@@ -16,7 +16,7 @@ Unnamed_14975(code: integer): uint32
 
 ## Parameters
 
-- `code` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `code` (integer): Lookup key in the table with a fallback entry.
 
 ## Returns
 

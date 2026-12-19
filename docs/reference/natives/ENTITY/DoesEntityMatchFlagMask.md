@@ -2,7 +2,7 @@
 name: DoesEntityMatchFlagMask
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ Boolean. Tests whether the entity has every requested bit among the low 60 bits 
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DoesEntityMatchFlagMask(PlayerPedId(), 0))
+```
 
 See also: GetEntityMaxHealth, GetEntityModel

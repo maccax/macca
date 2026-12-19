@@ -3,7 +3,7 @@ name: Unnamed_14810
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14810
@@ -16,7 +16,7 @@ Unnamed_14810(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

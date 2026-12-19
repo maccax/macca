@@ -2,7 +2,7 @@
 name: IsEntityOnFire
 kind: native
 category: FIRE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ true when the entity is burning.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsEntityOnFire(PlayerPedId()))
+```
 
 See also: StopEntityFire, StartEntityFire, IsEntityBeingDamagedByFire

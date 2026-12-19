@@ -2,7 +2,7 @@
 name: GetVehiclePropSet
 kind: native
 category: PROPSET
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ The prop-set reference in the selected vehicle slot, or 0 if empty.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetVehiclePropSet(GetVehiclePedIsUsing(PlayerPedId()), 0))
+```
 
 See also: AddPropSetForVehicle, DeletePropSet

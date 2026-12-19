@@ -2,7 +2,7 @@
 name: SimulatedRouteExists
 kind: native
 category: PATH
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,4 +24,10 @@ True for an existing simulated route, false for an invalid handle.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(SimulatedRouteExists(0))
+```

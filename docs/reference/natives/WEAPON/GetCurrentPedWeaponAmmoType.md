@@ -2,7 +2,7 @@
 name: GetCurrentPedWeaponAmmoType
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ Ammunition type hash, or 0 if either reference or its configuration is unavailab
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetCurrentPedWeaponAmmoType(PlayerPedId(), PlayerPedId()))
+```
 
 See also: GetAmmoRecommendedTypeForWeapon, GetCurrentAmmoTypeFromGuid, GetPedAmmoTypeFromWeapon

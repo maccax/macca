@@ -2,35 +2,36 @@
 name: GetPedLastDamageBone
 kind: native
 category: PED
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetPedLastDamageBone
 
-Looks up the last damaged bone and writes its identifier on success.
+Finds the last damaged bone. Check the result before using the bone ID.
 
 ```lua
-GetPedLastDamageBone(ped: Ped, outBone: out<integer>): boolean
+GetPedLastDamageBone(ped: Ped): (boolean, Hash)
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `outBone` (out<integer>): Writable storage for the last damaged bone identifier.
 
 ## Returns
 
-true if the lookup succeeds. Read the separate output only for a successful lookup.
+- `found` (boolean): True if the lookup succeeds. Read the separate output only for a successful lookup.
+- `outBone` (Hash): Bone ID, valid on success.
 
 ## Notes
 
-Native contract only. The Lua binding cannot supply the required writable storage.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Writable storage is required by GetPedLastDamageBone.
+local found, outBone = GetPedLastDamageBone(PlayerPedId())
+print(found, outBone)
 ```
 
 See also: GetPedBoneIndex, GetPedBoneCoords

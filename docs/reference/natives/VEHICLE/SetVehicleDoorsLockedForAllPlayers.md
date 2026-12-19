@@ -3,7 +3,7 @@ name: SetVehicleDoorsLockedForAllPlayers
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # SetVehicleDoorsLockedForAllPlayers

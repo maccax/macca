@@ -2,7 +2,7 @@
 name: IsScriptBindingCountPositive
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -21,3 +21,13 @@ IsScriptBindingCountPositive(bindingId: uint32): boolean
 ## Returns
 
 Returns true if the binding exists and its signed reference count is strictly positive.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsScriptBindingCountPositive(0))
+```

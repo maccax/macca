@@ -3,12 +3,12 @@ name: GetScriptFloatWithDefault
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # GetScriptFloatWithDefault
 
-Looks up a floating-point value at a script byte offset and uses the supplied fallback on the inactive-service path.
+Reads a floating-point setting at a byte offset. Returns the supplied fallback when the service is inactive.
 
 ```lua
 GetScriptFloatWithDefault(byteOffset: uint32, defaultValue: number): number
@@ -16,8 +16,8 @@ GetScriptFloatWithDefault(byteOffset: uint32, defaultValue: number): number
 
 ## Parameters
 
-- `byteOffset` (uint32): Offset in bytes from the script data base.
-- `defaultValue` (number): Floating-point fallback. Observed literals include 50f, -60f, 0.1f, 5f, 2.5f.
+- `byteOffset` (uint32): Byte offset of a known field. The valid read range has not been established.
+- `defaultValue` (number): Fallback value when the service is inactive.
 
 ## Returns
 

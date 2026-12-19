@@ -3,7 +3,7 @@ name: Unnamed_15238
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15238
@@ -18,7 +18,7 @@ Unnamed_15238(ped: Ped, selector: integer, option: boolean): integer
 
 - `ped` (Ped): Live character reference.
 - `selector` (integer): Code selecting an entry, mode or field.
-- `option` (boolean): Switch that selects a processing path. Its gameplay meaning is unresolved. Observed literals include 0, 1.
+- `option` (boolean): Switch that selects a processing path. Its gameplay meaning is unresolved.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: SetDisableRandomTrainsThisFrame
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # SetDisableRandomTrainsThisFrame

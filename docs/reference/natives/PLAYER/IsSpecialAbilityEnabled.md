@@ -2,8 +2,8 @@
 name: IsSpecialAbilityEnabled
 kind: native
 category: PLAYER
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # IsSpecialAbilityEnabled
@@ -25,6 +25,12 @@ true if the selected special-ability slot is enabled, otherwise false.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsSpecialAbilityEnabled(PlayerPedId(), 0))
+```
 
 See also: SpecialAbilitySetDisabled, IsSpecialAbilityActive, SetSpecialAbilityType, SpecialAbilitySetActivate

@@ -2,8 +2,8 @@
 name: RemoveAllShockingEvents
 kind: native
 category: EVENT
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # RemoveAllShockingEvents
@@ -11,7 +11,7 @@ confidence: probable
 Removes shocking events eligible under the ownership option.
 
 ```lua
-RemoveAllShockingEvents(restrictOwner: boolean): void
+RemoveAllShockingEvents(restrictOwner: boolean = false): void
 ```
 
 ## Parameters
@@ -21,3 +21,13 @@ RemoveAllShockingEvents(restrictOwner: boolean): void
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+RemoveAllShockingEvents()
+```

@@ -3,7 +3,7 @@ name: Unnamed_15163
 kind: native
 category: MAP
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15163
@@ -16,7 +16,7 @@ Unnamed_15163(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

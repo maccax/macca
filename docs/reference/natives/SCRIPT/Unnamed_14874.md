@@ -11,7 +11,7 @@ confidence: strong
 Creates a managed collection and populates it through an enumeration callback.
 
 ```lua
-Unnamed_14874(): managed object
+Unnamed_14874(): int64
 ```
 
 ## Returns

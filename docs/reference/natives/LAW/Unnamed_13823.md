@@ -3,23 +3,23 @@ name: Unnamed_13823
 kind: native
 category: LAW
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13823
 
-Queries a floating-point property using an identifier and option flags. The internal call reorders two switches.
+Returns a value related to a law enforcement search. Options select a set and either a variant or a shared value.
 
 ```lua
-Unnamed_13823(arg1: integer, flag2: boolean, flag3: boolean, flag4: boolean): number
+Unnamed_13823(profileId: integer, alternate: boolean, secondSet: boolean, override: boolean): number
 ```
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `flag2` (boolean): Boolean in position 2. Its exact role is unresolved. Observed values (0).
-- `flag3` (boolean): Boolean in position 3. Its exact role is unresolved. Observed values (1, 0).
-- `flag4` (boolean): Boolean in position 4. Its exact role is unresolved. Observed values (0).
+- `profileId` (integer): Search record ID.
+- `alternate` (boolean): Selects a variant within the series except in override mode.
+- `secondSet` (boolean): Selects one of two value sets.
+- `override` (boolean): Forces a value shared by both variants of the selected set.
 
 ## Returns
 

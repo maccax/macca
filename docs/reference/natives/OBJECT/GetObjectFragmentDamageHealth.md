@@ -2,8 +2,8 @@
 name: GetObjectFragmentDamageHealth
 kind: native
 category: OBJECT
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # GetObjectFragmentDamageHealth
@@ -26,4 +26,10 @@ The fragment damage-health reading for the object.
 
 ## Notes
 
-Experimental client call. An unresolved object yields 1.0.
+Client only. An unresolved object yields 1.0. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetObjectFragmentDamageHealth(object, true, true))
+```

@@ -2,7 +2,7 @@
 name: EventGetTimeSinceEvent
 kind: native
 category: EVENT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,3 +24,13 @@ EventGetTimeSinceEvent(ped: Ped, historyType: integer, historyBank: integer, tra
 ## Returns
 
 Elapsed clock units, or -1 if the timestamp is unavailable.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(EventGetTimeSinceEvent(PlayerPedId(), 0, 0, 0))
+```

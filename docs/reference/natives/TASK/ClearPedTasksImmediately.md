@@ -2,8 +2,8 @@
 name: ClearPedTasksImmediately
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # ClearPedTasksImmediately
@@ -11,7 +11,7 @@ confidence: probable
 Interrupts the ped's current tasks immediately.
 
 ```lua
-ClearPedTasksImmediately(ped: Ped, clearOption: boolean, immediateOption: boolean): void
+ClearPedTasksImmediately(ped: Ped, clearOption: boolean, immediateOption: boolean = true): void
 ```
 
 ## Parameters
@@ -26,4 +26,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+ClearPedTasksImmediately(PlayerPedId(), true)
+```

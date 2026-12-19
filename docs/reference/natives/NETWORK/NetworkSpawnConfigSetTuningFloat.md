@@ -3,7 +3,7 @@ name: NetworkSpawnConfigSetTuningFloat
 kind: native
 category: NETWORK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # NetworkSpawnConfigSetTuningFloat

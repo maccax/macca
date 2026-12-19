@@ -3,7 +3,7 @@ name: Unnamed_14008
 kind: native
 category: PERSCHAR
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14008
@@ -16,7 +16,7 @@ Unnamed_14008(recordId: integer): integer
 
 ## Parameters
 
-- `recordId` (integer): Identifier used to find the record. Observed values (0x86199A43, 2121053362).
+- `recordId` (integer): Identifier used to find the record.
 
 ## Returns
 

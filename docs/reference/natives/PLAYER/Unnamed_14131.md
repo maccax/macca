@@ -3,7 +3,7 @@ name: Unnamed_14131
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14131
@@ -17,7 +17,7 @@ Unnamed_14131(actionId: integer, code: integer): boolean
 ## Parameters
 
 - `actionId` (integer): Key in the player action registry.
-- `code` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `code` (integer): Expected code on the action record.
 
 ## Returns
 

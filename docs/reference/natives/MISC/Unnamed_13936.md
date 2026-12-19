@@ -11,12 +11,12 @@ confidence: guess
 Resolves a model identifier and constructs a result from two additional 16-byte inputs.
 
 ```lua
-Unnamed_13936(modelId: int64, first: bytes[16], second: bytes[16]): int64
+Unnamed_13936(modelId: Model, first: bytes[16], second: bytes[16]): int64
 ```
 
 ## Parameters
 
-- `modelId` (int64): Model identifier used by this operation. Eight-byte input. Its encoding is unresolved.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 - `first` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
 - `second` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
 

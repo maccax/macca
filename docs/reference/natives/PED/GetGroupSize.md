@@ -3,7 +3,7 @@ name: GetGroupSize
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # GetGroupSize
@@ -11,25 +11,18 @@ confidence: guess
 Writes leader presence and follower count for a group.
 
 ```lua
-GetGroupSize(group: Group, hasLeader: out<boolean>, followerCount: out<integer>): void
+GetGroupSize(group: Entity): (integer, integer)
 ```
 
 ## Parameters
 
-- `group` (Group): Script group handle from CreateGroup or GetPedGroupIndex.
-- `hasLeader` (out<boolean>): Output for whether the group has a leader.
-- `followerCount` (out<integer>): Output count of followers in the group.
+- `group` (Entity): Script group handle from CreateGroup or GetPedGroupIndex.
 
 ## Returns
 
-No return value.
+- `hasLeader` (integer): 1 if the group has a leader, otherwise 0.
+- `followerCount` (integer): Number of members excluding the leader.
 
 ## Notes
 
-Native contract only. The Lua binding cannot supply the required writable storage.
-
-## Example
-
-```lua
--- Writable storage is required by GetGroupSize.
-```
+Client only.

@@ -2,7 +2,7 @@
 name: ParsedDataGetNumChildren
 kind: native
 category: DATAFILE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ Child count, or zero for a missing file or node.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ParsedDataGetNumChildren(0, 0))
+```
 
 See also: ParsedDataUnloadFile, ParsedDataIsFileLoaded, ParsedDataLoadFileHash

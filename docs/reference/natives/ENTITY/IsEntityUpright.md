@@ -2,7 +2,7 @@
 name: IsEntityUpright
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,4 +25,10 @@ True if the entity's up axis lies within the requested tilt from vertical.
 
 ## Notes
 
-Client only. A tilt of pi/2 accepts an entity on its side within floating-point tolerance.
+Client only. A tilt of pi/2 accepts an entity on its side within floating-point tolerance. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsEntityUpright(PlayerPedId(), 1.0))
+```

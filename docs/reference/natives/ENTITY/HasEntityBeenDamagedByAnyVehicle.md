@@ -2,7 +2,7 @@
 name: HasEntityBeenDamagedByAnyVehicle
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ True if the entity's damage history includes a vehicle.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(HasEntityBeenDamagedByAnyVehicle(PlayerPedId()))
+```

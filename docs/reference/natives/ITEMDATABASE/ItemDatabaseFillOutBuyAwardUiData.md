@@ -2,8 +2,8 @@
 name: ItemDatabaseFillOutBuyAwardUiData
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # ItemDatabaseFillOutBuyAwardUiData
@@ -11,28 +11,28 @@ confidence: probable
 Reads the display data of a buyable award.
 
 ```lua
-ItemDatabaseFillOutBuyAwardUiData(awardHash: Hash, outUiData: out<DisplayData>, reserved: integer = 0): boolean
+ItemDatabaseFillOutBuyAwardUiData(awardHash: Hash, reserved: integer = 0): (boolean, bytes[24])
 ```
 
 ## Parameters
 
 - `awardHash` (Hash): Catalogue key of the award being queried.
-- `outUiData` (out<DisplayData>): Writable display-data record. Its managed fields require a correctly initialized destination.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outUiData` (bytes[24]): Display data or an empty record.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseFillOutBuyAwardUiData requires a typed game binding.
--- True on successful lookup. Read the output only after success.
+local success, outUiData = ItemDatabaseFillOutBuyAwardUiData(awardHash)
+print(success, outUiData)
 ```
 
 See also: ItemDatabaseFillOutBundleUiData, ItemDatabaseFillOutUiData

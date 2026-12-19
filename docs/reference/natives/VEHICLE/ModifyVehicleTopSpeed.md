@@ -2,7 +2,7 @@
 name: ModifyVehicleTopSpeed
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Client only. The adjustment is clamped to -99 through 100. Zero is observed. The exact speed conversion remains unconfirmed.
+Client only. The adjustment is clamped to -99 through 100. Zero is observed. The exact speed conversion remains unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+ModifyVehicleTopSpeed(GetVehiclePedIsUsing(PlayerPedId()), 1.0)
+```
 
 See also: GetVehicleEstimatedMaxSpeed

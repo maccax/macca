@@ -2,7 +2,7 @@
 name: SetCurrentPedVehicleWeapon
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ true when the seat accepts the selection or the clear request.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(SetCurrentPedVehicleWeapon(PlayerPedId(), 'weaponspec_pistol_default'))
+```
 
 See also: GetCurrentPedVehicleWeapon

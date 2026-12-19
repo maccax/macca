@@ -2,7 +2,7 @@
 name: GetHoldToReelSettingEnabled
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -20,4 +20,10 @@ Returns the current hold-to-reel fishing setting as an integer.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetHoldToReelSettingEnabled())
+```

@@ -2,8 +2,8 @@
 name: GetCurrentPedVehicleWeapon
 kind: native
 category: WEAPON
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetCurrentPedVehicleWeapon
@@ -11,26 +11,27 @@ confidence: probable
 Looks up the vehicle weapon selected for the character's seat.
 
 ```lua
-GetCurrentPedVehicleWeapon(ped: Ped, outWeapon: out<Hash>): boolean
+GetCurrentPedVehicleWeapon(ped: Ped): (boolean, Hash)
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `outWeapon` (out<Hash>): Writable 32-bit destination for the weapon definition hash.
 
 ## Returns
 
-true when a vehicle weapon hash was written.
+- `found` (boolean): True when a vehicle weapon hash was written.
+- `outWeapon` (Hash): Selected weapon hash.
 
 ## Notes
 
-Native contract only. A typed binding must provide the indirect argument and keep its storage alive during the call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- GetCurrentPedVehicleWeapon requires typed storage for outWeapon.
+local found, outWeapon = GetCurrentPedVehicleWeapon(PlayerPedId())
+print(found, outWeapon)
 ```
 
 See also: SetCurrentPedVehicleWeapon

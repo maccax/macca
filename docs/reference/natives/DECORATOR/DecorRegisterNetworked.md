@@ -3,7 +3,7 @@ name: DecorRegisterNetworked
 kind: native
 category: DECORATOR
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # DecorRegisterNetworked
@@ -11,7 +11,7 @@ confidence: probable
 Registers a typed decorator with an explicit registration flag.
 
 ```lua
-DecorRegisterNetworked(key: Hash, decorType: integer, registrationFlag: boolean): void
+DecorRegisterNetworked(key: Hash, decorType: integer, registrationFlag: boolean = false): void
 ```
 
 ## Parameters

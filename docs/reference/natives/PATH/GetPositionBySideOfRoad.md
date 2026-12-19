@@ -2,8 +2,8 @@
 name: GetPositionBySideOfRoad
 kind: native
 category: PATH
-status: experimental
-confidence: guess
+status: stable
+confidence: strong
 ---
 
 # GetPositionBySideOfRoad
@@ -11,25 +11,26 @@ confidence: guess
 Finds a roadside point using a side selector and reports whether the search succeeded.
 
 ```lua
-GetPositionBySideOfRoad(position: vector3, side: integer, positionOut: out vector3): boolean
+GetPositionBySideOfRoad(position: vector3, side: integer): (boolean, vector3)
 ```
 
 ## Parameters
 
 - `position` (vector3): World-space location as x, y and z in world distance units.
-- `side` (integer): Side-of-road selector. The correspondence between sign and road side is unconfirmed. Observed examples include 0, 0xFFFFFFFF, 1.
-- `positionOut` (out vector3): Writable destination for a world-space position. Read it after a successful lookup.
+- `side` (integer): Road side, -1, 0 or 1. The exact mapping is unknown.
 
 ## Returns
 
-True for a successful query. Consume the output fields only on success.
+- `found` (boolean): True for a successful query. Consume the output fields only on success.
+- `positionOut` (vector3): Resulting world position.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local found, positionOut = GetPositionBySideOfRoad(GetEntityCoords(PlayerPedId()), 0)
+print(found, positionOut)
 ```

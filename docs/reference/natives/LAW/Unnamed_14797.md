@@ -3,12 +3,12 @@ name: Unnamed_14797
 kind: native
 category: LAW
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14797
 
-Updates the resolved entity and its associated state during law-related processing.
+Updates the ped's law enforcement state. This may be part of clearing a wanted level.
 
 ```lua
 Unnamed_14797(entity: Entity): void
@@ -16,7 +16,7 @@ Unnamed_14797(entity: Entity): void
 
 ## Parameters
 
-- `entity` (Entity): Handle of the target entity. An observed input source supplies a ped.
+- `entity` (Entity): Handle of the target entity.
 
 ## Returns
 

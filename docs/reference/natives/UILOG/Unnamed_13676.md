@@ -3,7 +3,7 @@ name: Unnamed_13676
 kind: native
 category: UILOG
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13676
@@ -11,12 +11,12 @@ confidence: guess
 Submits an integer in the active UI context during objective-log processing.
 
 ```lua
-Unnamed_13676(arg1: integer): void
+Unnamed_13676(code: integer): void
 ```
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (0, 5).
+- `code` (integer): Objective log code, zero and five observed.
 
 ## Returns
 

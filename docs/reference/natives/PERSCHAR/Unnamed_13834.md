@@ -3,21 +3,21 @@ name: Unnamed_13834
 kind: native
 category: PERSCHAR
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13834
 
-Traverses the persistent-character manager's populated buckets to process its character records.
+Visits occupied records in the manager and applies the same operation to each. Its effect on each record is unknown.
 
 ```lua
-Unnamed_13834(arg1: integer, arg2: integer): void
+Unnamed_13834(firstCode: integer, secondCode: integer): void
 ```
 
 ## Parameters
 
-- `arg1` (integer): The purpose of this input is unresolved.
-- `arg2` (integer): The purpose of this input is unresolved.
+- `firstCode` (integer): First value passed to each occupied record.
+- `secondCode` (integer): Second value passed to each occupied record.
 
 ## Returns
 

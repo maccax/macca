@@ -3,7 +3,7 @@ name: Unnamed_13774
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13774
@@ -18,7 +18,7 @@ Unnamed_13774(entity: Entity, firstCode: uint32, secondCode: uint32): boolean
 
 - `entity` (Entity): World entity reference.
 - `firstCode` (uint32): First code of the lookup or association.
-- `secondCode` (uint32): Second code of the lookup or association. Observed literals include 0, 2.
+- `secondCode` (uint32): Second code of the lookup or association.
 
 ## Returns
 

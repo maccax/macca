@@ -3,7 +3,7 @@ name: SetItemInteractionState
 kind: native
 category: TASK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # SetItemInteractionState
@@ -11,7 +11,7 @@ confidence: probable
 Changes the ped's item-interaction state.
 
 ```lua
-SetItemInteractionState(ped: Ped, stateId: integer, blend: number): void
+SetItemInteractionState(ped: Ped, stateId: integer, blend: number = 0.25): void
 ```
 
 ## Parameters

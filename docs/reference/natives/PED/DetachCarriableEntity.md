@@ -2,8 +2,8 @@
 name: DetachCarriableEntity
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # DetachCarriableEntity
@@ -11,7 +11,7 @@ confidence: probable
 Detaches an entity that can be carried.
 
 ```lua
-DetachCarriableEntity(entity: Entity, detachOption: boolean): void
+DetachCarriableEntity(entity: Entity, detachOption: boolean = false): void
 ```
 
 ## Parameters
@@ -25,4 +25,10 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+DetachCarriableEntity(PlayerPedId())
+```

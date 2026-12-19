@@ -2,7 +2,7 @@
 name: GetTemperCondition
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ Condition code: 0 for ordinary, 1 and 2 for distressed variants, 3 for irredeema
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetTemperCondition(characterHash))
+```
 
 See also: GetTemperLevel, GetTemperValue, SetTemperValue, SetTemperCondition

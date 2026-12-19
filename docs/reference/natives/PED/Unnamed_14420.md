@@ -3,7 +3,7 @@ name: Unnamed_14420
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14420
@@ -18,7 +18,7 @@ Unnamed_14420(ped: Ped, entryCode: uint32, bitIndex: uint32): boolean
 
 - `ped` (Ped): Live character reference.
 - `entryCode` (uint32): Key of the entry in the selected collection.
-- `bitIndex` (uint32): Bit position in the record bitset. Observed literals include 3, 0, 2, 9, 15.
+- `bitIndex` (uint32): Bit position in the record bitset.
 
 ## Returns
 

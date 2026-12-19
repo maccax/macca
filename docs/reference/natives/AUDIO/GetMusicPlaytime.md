@@ -2,7 +2,7 @@
 name: GetMusicPlaytime
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -20,4 +20,10 @@ Whole milliseconds, or -1 if unavailable.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetMusicPlaytime())
+```

@@ -2,7 +2,7 @@
 name: ShouldUse24HourClock
 kind: native
 category: MISC
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -20,4 +20,10 @@ True if the time display uses a 24-hour clock, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ShouldUse24HourClock())
+```

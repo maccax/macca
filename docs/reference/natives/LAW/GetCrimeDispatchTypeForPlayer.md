@@ -2,7 +2,7 @@
 name: GetCrimeDispatchTypeForPlayer
 kind: native
 category: LAW
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ GetCrimeDispatchTypeForPlayer(playerPed: Ped, incidentKey: integer, includeFilte
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetCrimeDispatchTypeForPlayer(PlayerPedId(), 0, true))
+```
 
 See also: IsLawIncidentActive, GetTimeSinceLastSeenByLaw, HasPlayerBeenFoundByLawActiveSearch

@@ -3,7 +3,7 @@ name: SetObjectPhysicsParams
 kind: native
 category: OBJECT
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # SetObjectPhysicsParams

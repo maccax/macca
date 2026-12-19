@@ -3,7 +3,7 @@ name: Unnamed_14111
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14111
@@ -17,7 +17,7 @@ Unnamed_14111(ped: Ped, bitIndex: uint32): void
 ## Parameters
 
 - `ped` (Ped): Live character reference.
-- `bitIndex` (uint32): Bit position in the record bitset. Observed literals include 14, 37, 13, 94, 1.
+- `bitIndex` (uint32): Bit position in the record bitset.
 
 ## Returns
 

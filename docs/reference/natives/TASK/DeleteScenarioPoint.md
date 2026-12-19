@@ -3,7 +3,7 @@ name: DeleteScenarioPoint
 kind: native
 category: TASK
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # DeleteScenarioPoint
@@ -11,12 +11,12 @@ confidence: guess
 Removes a scenario point managed by the script.
 
 ```lua
-DeleteScenarioPoint(scenarioRef: inout<ScenarioPoint>): void
+DeleteScenarioPoint(scenarioPoint: bytes[16]): void
 ```
 
 ## Parameters
 
-- `scenarioRef` (inout<ScenarioPoint>): Reference storage for a scenario point owned by the script.
+- `scenarioPoint` (bytes[16]): Full reference to the scenario point to remove.
 
 ## Returns
 
@@ -24,10 +24,4 @@ No return value.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout.
-
-## Example
-
-```lua
--- DeleteScenarioPoint requires a typed binding for reference arguments.
-```
+Client only.

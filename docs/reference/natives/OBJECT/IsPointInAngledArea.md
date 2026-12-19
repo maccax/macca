@@ -2,8 +2,8 @@
 name: IsPointInAngledArea
 kind: native
 category: OBJECT
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # IsPointInAngledArea
@@ -11,7 +11,7 @@ confidence: probable
 Tests whether the point lies inside the angled area.
 
 ```lua
-IsPointInAngledArea(position: vector3, startPoint: vector3, endPoint: vector3, width: number, areaOption: boolean, includeZ: boolean): boolean
+IsPointInAngledArea(position: vector3, startPoint: vector3, endPoint: vector3, width: number, areaOption: boolean = false, includeZ: boolean): boolean
 ```
 
 ## Parameters
@@ -29,4 +29,10 @@ True if the point lies inside the angled area.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPointInAngledArea(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0))
+```

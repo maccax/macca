@@ -3,7 +3,7 @@ name: InventoryGetFullInventoryItemData
 kind: native
 category: INVENTORY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # InventoryGetFullInventoryItemData
@@ -11,13 +11,13 @@ confidence: probable
 Looks up the full game-managed data for one item instance.
 
 ```lua
-InventoryGetFullInventoryItemData(inventoryId: integer, itemGuid: in<ItemGuid>): GameItemData?
+InventoryGetFullInventoryItemData(inventoryId: integer, itemGuid: bytes[16]): int64
 ```
 
 ## Parameters
 
-- `inventoryId` (integer): Inventory identifier, obtainable from InventoryGetInventoryIdFromPed. An unavailable inventory can be reported as -1.
-- `itemGuid` (in<ItemGuid>): Unique identifier of the existing inventory instance, supplied by reference as four ordered 32-bit words.
+- `inventoryId` (integer): ID of the inventory to use.
+- `itemGuid` (bytes[16]): Unique identifier of the existing inventory instance, supplied by reference as four ordered 32-bit words.
 
 ## Returns
 
@@ -25,13 +25,6 @@ Game-managed instance data or a null reference. Its lifetime and Lua representat
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
-
-## Example
-
-```lua
--- InventoryGetFullInventoryItemData requires a typed game binding.
--- Game-managed instance data or a null reference. Its lifetime and Lua representation are unresolved.
-```
+Client only.
 
 See also: InventoryGetInventoryItem, InventoryGetItemFromCollectionIndex, InventoryGetChildrenInSlotCount

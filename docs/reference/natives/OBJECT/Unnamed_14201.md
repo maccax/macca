@@ -3,7 +3,7 @@ name: Unnamed_14201
 kind: native
 category: OBJECT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14201
@@ -17,8 +17,8 @@ Unnamed_14201(entity: Entity, firstCode: integer, secondCode: integer, enabled: 
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `firstCode` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
-- `secondCode` (integer): Signed 32-bit integer in position 3. Its exact role is unresolved.
+- `firstCode` (integer): First word of the composite key.
+- `secondCode` (integer): Second word of the composite key.
 - `enabled` (boolean): Switch passed to the operation.
 
 ## Returns

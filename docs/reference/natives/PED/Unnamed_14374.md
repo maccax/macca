@@ -3,7 +3,7 @@ name: Unnamed_14374
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14374
@@ -16,8 +16,8 @@ Unnamed_14374(ped: Ped, mode: uint32): void
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `mode` (uint32): Processing mode. The full mapping is unconfirmed. Observed values (6, 1, 2, 4).
+- `ped` (Ped): Handle of the target ped.
+- `mode` (uint32): Processing mode. The full mapping is unconfirmed.
 
 ## Returns
 

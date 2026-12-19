@@ -3,7 +3,7 @@ name: Unnamed_15098
 kind: native
 category: WEAPON
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15098

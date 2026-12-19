@@ -3,21 +3,21 @@ name: Unnamed_13780
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13780
 
-Resolves an action and applies the second nonzero code through the player action manager.
+Passes a nonzero key to the player action group manager.
 
 ```lua
-Unnamed_13780(actionId: integer, code: integer): void
+Unnamed_13780(groupId: integer, code: Hash): void
 ```
 
 ## Parameters
 
-- `actionId` (integer): Key in the player action registry.
-- `code` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (0xB1351CEC, 1124532426, 1478971265, 0xAB10E2ED, 1921676022, 0xB6184691, 2002116896, 520414173, 1222936530, 1128864516).
+- `groupId` (integer): Group ID obtained when setting up actions.
+- `code` (Hash): Nonzero key applied to the group after creation.
 
 ## Returns
 

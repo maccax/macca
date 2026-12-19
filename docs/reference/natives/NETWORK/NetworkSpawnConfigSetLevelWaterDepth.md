@@ -3,7 +3,7 @@ name: NetworkSpawnConfigSetLevelWaterDepth
 kind: native
 category: NETWORK
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # NetworkSpawnConfigSetLevelWaterDepth

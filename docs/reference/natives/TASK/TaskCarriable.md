@@ -2,8 +2,8 @@
 name: TaskCarriable
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # TaskCarriable
@@ -11,16 +11,16 @@ confidence: probable
 Assigns an action involving a carriable entity.
 
 ```lua
-TaskCarriable(ped: Ped, actionHash: Hash, targetEntity: Entity, mode: integer, optionA: integer): void
+TaskCarriable(carriable: Entity, carryConfig: Hash, carrier: Entity, slot: integer, flags: uint32): void
 ```
 
 ## Parameters
 
-- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `actionHash` (Hash): 32-bit identifier of the requested carriable action. Observed values include 0xF381087C, 0.
-- `targetEntity` (Entity): Entity used as the target or reference for the action.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed. Observed values include 0.
-- `optionA` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed. Observed values include 0.
+- `carriable` (Entity): Entity to carry or release.
+- `carryConfig` (Hash): Key for the carrying configuration.
+- `carrier` (Entity): Ped carrying the entity.
+- `slot` (integer): Requested carry slot.
+- `flags` (uint32): Carry options. Individual bits are only partly understood.
 
 ## Returns
 
@@ -28,4 +28,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskCarriable(PlayerPedId(), carryConfig, PlayerPedId(), 0, 0)
+```

@@ -3,7 +3,7 @@ name: Unnamed_15334
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15334
@@ -17,8 +17,8 @@ Unnamed_15334(entity: Entity, slot: integer, value: integer): void
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `slot` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
-- `value` (integer): Signed 32-bit integer in position 3. Its exact role is unresolved.
+- `slot` (integer): Slot from zero to three.
+- `value` (integer): Integer stored in that slot.
 
 ## Returns
 

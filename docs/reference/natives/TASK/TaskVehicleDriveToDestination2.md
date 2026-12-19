@@ -2,8 +2,8 @@
 name: TaskVehicleDriveToDestination2
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskVehicleDriveToDestination2
@@ -11,7 +11,7 @@ confidence: probable
 Sets a driving destination using the shorter destination-task form.
 
 ```lua
-TaskVehicleDriveToDestination2(vehicle: Vehicle, destination: vector3, speed: number, drivingStyle: uint32, mode: integer, stopDistance: number, approachDistance: number): void
+TaskVehicleDriveToDestination2(vehicle: Vehicle, destination: vector3, speed: number, drivingStyle: uint32, mode: integer, stopDistance: number, approachDistance: number = 1.0): void
 ```
 
 ## Parameters
@@ -30,4 +30,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskVehicleDriveToDestination2(GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, 0, 1.0)
+```

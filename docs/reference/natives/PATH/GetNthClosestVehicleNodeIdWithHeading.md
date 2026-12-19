@@ -2,36 +2,37 @@
 name: GetNthClosestVehicleNodeIdWithHeading
 kind: native
 category: PATH
-status: experimental
-confidence: guess
+status: stable
+confidence: strong
 ---
 
 # GetNthClosestVehicleNodeIdWithHeading
 
-Returns the selected nearby node ID and writes its position and heading. Failure can give -1.
+Gets a nearby node by rank and returns its ID, heading and lane count.
 
 ```lua
-GetNthClosestVehicleNodeIdWithHeading(position: vector3, rank: integer, positionOut: out vector3, headingOut: out number, nodeFlags: integer): integer
+GetNthClosestVehicleNodeIdWithHeading(position: vector3, rank: integer, nodeFlags: integer = 1): (integer, number, integer)
 ```
 
 ## Parameters
 
 - `position` (vector3): World-space location as x, y and z in world distance units.
 - `rank` (integer): Rank of the candidate node in the proximity search.
-- `positionOut` (out vector3): Writable destination for a world-space position. Read it after a successful lookup.
-- `headingOut` (out number): Writable orientation associated with the selected road location. The angular unit is unconfirmed.
 - `nodeFlags` (integer): Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
 
 ## Returns
 
-A vehicle node ID, or -1 when the search fails.
+- `nodeId` (integer): A vehicle node ID, or -1 when the search fails.
+- `heading` (number): Heading at the selected point.
+- `laneCount` (integer): Lane count for the selected direction.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Checked in game on 19/12/2026: the number of the closest road node, to pass to GetVehicleNodePosition.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local nodeId, heading, laneCount = GetNthClosestVehicleNodeIdWithHeading(GetEntityCoords(PlayerPedId()), 0)
+print(nodeId, heading, laneCount)
 ```

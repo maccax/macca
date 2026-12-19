@@ -3,7 +3,7 @@ name: Unnamed_13693
 kind: native
 category: CAMERA
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13693

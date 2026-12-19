@@ -2,38 +2,38 @@
 name: GetColorFromName
 kind: native
 category: HUD
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetColorFromName
 
-Looks up a named colour and writes its four RGBA channels.
+Gets the red, green, blue and alpha components of a named color, each from 0 to 255.
 
 ```lua
-GetColorFromName(colorHash: Hash, red: int32*, green: int32*, blue: int32*, alphaByte: int32*): void
+GetColorFromName(colorHash: Hash): (integer, integer, integer, integer)
 ```
 
 ## Parameters
 
 - `colorHash` (Hash): 32-bit identifier of the named colour.
-- `red` (int32*): Red intensity in byte units, 0-255.
-- `green` (int32*): Green intensity in byte units, 0-255.
-- `blue` (int32*): Blue intensity in byte units, 0-255.
-- `alphaByte` (int32*): Opacity in byte units, 0 transparent and 255 opaque.
 
 ## Returns
 
-No return value.
+- `red` (integer): Red from 0 to 255.
+- `green` (integer): Green from 0 to 255.
+- `blue` (integer): Blue from 0 to 255.
+- `alphaByte` (integer): Opacity from 0 to 255.
 
 ## Notes
 
-The current Lua interface cannot marshal the required native storage.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- The current Lua interface cannot marshal the required native storage.
+local red, green, blue, alphaByte = GetColorFromName(colorHash)
+print(red, green, blue, alphaByte)
 ```
 
 See also: DrawRectRt, SetLightsColorForEntity

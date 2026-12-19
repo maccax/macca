@@ -3,24 +3,24 @@ name: Unnamed_14037
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14037
 
-Queries a second character component with a selector and switches. A missing character yields status 1.
+Checks a second character condition. Returns three if the lookup succeeds and the value meets the threshold, otherwise one. The quantity measured is unknown.
 
 ```lua
-Unnamed_14037(ped: Ped, arg2: integer, arg3: boolean, arg5: boolean, arg6: boolean): uint32
+Unnamed_14037(ped: Ped, selector: integer, optionA: boolean, optionB: boolean, optionC: boolean): uint32
 ```
 
 ## Parameters
 
 - `ped` (Ped): Live character reference.
-- `arg2` (integer): The purpose of this input is unresolved.
-- `arg3` (boolean): Switch tested against zero. The affected state is unresolved.
-- `arg5` (boolean): Switch tested against zero. The affected state is unresolved. Observed literals include 1.
-- `arg6` (boolean): Switch tested against zero. The affected state is unresolved. Observed literals include 0, 1.
+- `selector` (integer): Lookup key. Zero selects the context default.
+- `optionA` (boolean): First lookup option. Its effect is unknown.
+- `optionB` (boolean): Second lookup option, independent of the first.
+- `optionC` (boolean): Last lookup option. Its effect is unknown.
 
 ## Returns
 

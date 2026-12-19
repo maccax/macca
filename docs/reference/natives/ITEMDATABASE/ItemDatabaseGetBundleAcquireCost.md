@@ -2,8 +2,8 @@
 name: ItemDatabaseGetBundleAcquireCost
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # ItemDatabaseGetBundleAcquireCost
@@ -11,29 +11,29 @@ confidence: probable
 Reads one acquisition-cost entry for a bundle.
 
 ```lua
-ItemDatabaseGetBundleAcquireCost(bundleHash: Hash, costIndex: integer, outCost: out<AcquisitionCost>, reserved: integer = 0): boolean
+ItemDatabaseGetBundleAcquireCost(bundleHash: Hash, costIndex: integer, reserved: integer = 0): (boolean, bytes[32])
 ```
 
 ## Parameters
 
 - `bundleHash` (Hash): Key of a bundle definition in the catalogue.
 - `costIndex` (integer): Zero-based index below the acquisition-cost count for this key.
-- `outCost` (out<AcquisitionCost>): Writable cost record, including managed lists of cost components.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outCost` (bytes[32]): Cost record, including managed lists of cost components.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseGetBundleAcquireCost requires a typed game binding.
--- True on successful lookup. Read the output only after success.
+local success, outCost = ItemDatabaseGetBundleAcquireCost(bundleHash, 0)
+print(success, outCost)
 ```
 
 See also: ItemDatabaseGetAcquireCost, ItemDatabaseGetAcquireCostsCount

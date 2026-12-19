@@ -2,8 +2,8 @@
 name: ForceLawOnLocalPlayerImmediately
 kind: native
 category: LAW
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # ForceLawOnLocalPlayerImmediately
@@ -23,5 +23,15 @@ ForceLawOnLocalPlayerImmediately(playerPed: Ped, lawKey: integer, responseKey: i
 ## Returns
 
 Response identifier, or -1 on failure.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ForceLawOnLocalPlayerImmediately(PlayerPedId(), 0, 0))
+```
 
 See also: EnableDispatchLaw2, SetCustomLawDispatchResponse, CreateLawDispatchResponseForCoords

@@ -2,8 +2,8 @@
 name: TaskGoToCoordAnyMeans
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskGoToCoordAnyMeans
@@ -11,7 +11,7 @@ confidence: probable
 Directs the ped to reach a destination using available means of travel.
 
 ```lua
-TaskGoToCoordAnyMeans(ped: Ped, destination: vector3, moveBlendRatio: number, vehicle: Vehicle, drivingStyle: uint32, range: number): void
+TaskGoToCoordAnyMeans(ped: Ped, destination: vector3, moveBlendRatio: number, vehicle: Vehicle, drivingStyle: uint32 = 1065091, range: number = -1): void
 ```
 
 ## Parameters
@@ -29,4 +29,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskGoToCoordAnyMeans(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, GetVehiclePedIsUsing(PlayerPedId()))
+```

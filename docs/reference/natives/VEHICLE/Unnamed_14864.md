@@ -3,7 +3,7 @@ name: Unnamed_14864
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14864
@@ -17,7 +17,7 @@ Unnamed_14864(vehicle: Vehicle, enabled: boolean): void
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the target vehicle.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

@@ -2,7 +2,7 @@
 name: GetCombatFloat
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ One floating-point combat parameter.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetCombatFloat(PlayerPedId(), 0))
+```
 
 See also: SetCombatFloat

@@ -2,8 +2,8 @@
 name: TaskInvestigate
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskInvestigate
@@ -26,4 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. The investigation target can be a world position. The apparent duration supplied by one caller is ignored on this build.
+Client only. The investigation target can be a world position. The apparent duration supplied by one caller is ignored on this build. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskInvestigate(PlayerPedId(), GetEntityCoords(PlayerPedId()), 0)
+```

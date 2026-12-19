@@ -2,7 +2,7 @@
 name: GetNavmeshRouteResult
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ The result code of the ped's navigation route request.
 
 ## Notes
 
-Client only. A ped without a matching route can return 0. Another branch returns 3. The remaining codes need behavioural confirmation.
+Client only. A ped without a matching route can return 0. Another branch returns 3. The remaining codes need behavioural confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetNavmeshRouteResult(PlayerPedId()))
+```

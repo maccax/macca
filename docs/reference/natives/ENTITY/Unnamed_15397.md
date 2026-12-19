@@ -3,12 +3,12 @@ name: Unnamed_15397
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15397
 
-Sets or clears flag 0x100000 on a component of the entity.
+Turns an entity component setting on or off. Its effect on the entity's presence in the world is unknown.
 
 ```lua
 Unnamed_15397(entity: Entity, enabled: boolean): void
@@ -17,7 +17,7 @@ Unnamed_15397(entity: Entity, enabled: boolean): void
 ## Parameters
 
 - `entity` (Entity): World entity reference.
-- `enabled` (boolean): Switch passed to the operation. Observed literals include 0, 1.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

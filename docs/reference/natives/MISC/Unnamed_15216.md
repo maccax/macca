@@ -3,12 +3,12 @@ name: Unnamed_15216
 kind: native
 category: MISC
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15216
 
-Checks operation status for selector 0 or 1. Larger unsigned selectors return false.
+Checks a flag of the selected save operation. It may indicate a pending request.
 
 ```lua
 Unnamed_15216(selector: uint32): boolean
@@ -16,7 +16,7 @@ Unnamed_15216(selector: uint32): boolean
 
 ## Parameters
 
-- `selector` (uint32): Selects the record to inspect. Observed values (0, 1).
+- `selector` (uint32): Save operation, zero or one.
 
 ## Returns
 

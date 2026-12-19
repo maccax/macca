@@ -2,8 +2,8 @@
 name: SetPedIsIgnoredByAutoOpenDoors
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetPedIsIgnoredByAutoOpenDoors
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetPedIsIgnoredByAutoOpenDoors(PlayerPedId(), true)
+```
 
 See also: DoesEntityExist, IsEntityAPed

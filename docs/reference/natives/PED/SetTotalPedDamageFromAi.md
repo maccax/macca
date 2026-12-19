@@ -2,7 +2,7 @@
 name: SetTotalPedDamageFromAi
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetTotalPedDamageFromAi(PlayerPedId(), 1.0)
+```
 
 See also: GetTotalPedDamageFromAi

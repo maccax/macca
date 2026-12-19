@@ -65,6 +65,7 @@ macro_rules! contract {
         }
         mod natives {
             fn rights(id: u32) -> Option<Rights>;
+            fn guards() -> String;
         }
         mod memory {
             fn read_memory(address: u64, n: usize) -> Option<Vec<u8>>;
@@ -433,6 +434,9 @@ macro_rules! contract {
         }
 
         // Ce qui se tient d'un passage à l'autre : `*_take` rend un numéro, à rendre par `*_free`.
+        mod pad {
+            fn read_disabled(on: bool);
+        }
         mod controls {
             fn horn(v: Ref) -> bool;
             fn let_full_beam(v: Ref, allowed: bool) -> bool;

@@ -2,13 +2,13 @@
 name: GetWeaponObjectModeId
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: probable
 ---
 
 # GetWeaponObjectModeId
 
-Retrieves a 32-bit key from a weapon object's component. Missing objects or components yield zero.
+Returns a 32-bit key from a weapon object, or zero if the object or component is missing.
 
 ```lua
 GetWeaponObjectModeId(weaponObject: Entity): uint32
@@ -16,7 +16,7 @@ GetWeaponObjectModeId(weaponObject: Entity): uint32
 
 ## Parameters
 
-- `weaponObject` (Entity): Current world entity handle.
+- `weaponObject` (Entity): Live weapon object whose component is queried.
 
 ## Returns
 
@@ -24,6 +24,12 @@ A value of type uint32.
 
 ## Notes
 
-The client has no matching result marker for this type.
+Client only. The client has no matching result marker for this type. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetWeaponObjectModeId(PlayerPedId()))
+```
 
 See also: GetAmmoInPedWeaponFromGuid

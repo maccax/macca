@@ -2,8 +2,8 @@
 name: SetPlayerDefenseTypeModifier
 kind: native
 category: PLAYER
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetPlayerDefenseTypeModifier
@@ -11,7 +11,7 @@ confidence: probable
 Sets the player's defense modifier for a damage category.
 
 ```lua
-SetPlayerDefenseTypeModifier(player: uint32, defenseType: integer, multiplier: number): void
+SetPlayerDefenseTypeModifier(player: uint32, defenseType: integer = 10, multiplier: number): void
 ```
 
 ## Parameters
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetPlayerDefenseTypeModifier(0)
+```
 
 See also: GetPlayerIndex

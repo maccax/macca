@@ -2,8 +2,8 @@
 name: AttachEntityToEntity
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # AttachEntityToEntity
@@ -11,7 +11,7 @@ confidence: probable
 Attaches a child entity to a parent at a bone-relative offset and orientation.
 
 ```lua
-AttachEntityToEntity(child: Entity, parent: Entity, boneIndex: integer, offset: vector3, rotation: vector3, attachmentOption: boolean, softPin: boolean, collisionEnabled: boolean, attachmentMode: boolean, rotationOrder: integer): void
+AttachEntityToEntity(child: Entity, parent: Entity, boneIndex: integer, offset: vector3, rotation: vector3, attachmentOption: boolean = false, softPin: boolean = false, collisionEnabled: boolean = false, attachmentMode: boolean = false, rotationOrder: integer = 2): void
 ```
 
 ## Parameters
@@ -33,6 +33,12 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+AttachEntityToEntity(PlayerPedId(), PlayerPedId(), 0, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+```
 
 See also: SetEntityCollision, GetEntityBoneIndexByName, IsEntityAttached

@@ -2,8 +2,8 @@
 name: AddOwnedExplosion
 kind: native
 category: FIRE
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # AddOwnedExplosion
@@ -11,7 +11,7 @@ confidence: probable
 Creates an explosion at a world position and attributes it to an entity.
 
 ```lua
-AddOwnedExplosion(owner: Entity, position: vector3, explosionType: integer, damageScale: number, audible: boolean, invisible: boolean, shakeScale: number): void
+AddOwnedExplosion(owner: Entity, position: vector3, explosionType: integer, damageScale: number, audible: boolean = true, invisible: boolean = false, shakeScale: number = 1.0): void
 ```
 
 ## Parameters
@@ -30,6 +30,12 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+AddOwnedExplosion(PlayerPedId(), GetEntityCoords(PlayerPedId()), 0, 1.0)
+```
 
 See also: AddExplosion, AddExplosionWithUserVfx, IsExplosionInSphere

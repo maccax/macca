@@ -2,7 +2,7 @@
 name: GetPedBlackboardHash
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ Hash value associated with a blackboard key.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPedBlackboardHash(PlayerPedId(), key))
+```
 
 See also: SetPedBlackboardHash, RemovePedBlackboardHash

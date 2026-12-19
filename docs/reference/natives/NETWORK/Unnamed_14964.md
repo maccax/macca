@@ -3,7 +3,7 @@ name: Unnamed_14964
 kind: native
 category: NETWORK
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # Unnamed_14964
@@ -11,12 +11,8 @@ confidence: guess
 Performs no operation in this version. Callers supply a value which the adapter never reads.
 
 ```lua
-Unnamed_14964(unused: unknown): void
+Unnamed_14964(): void
 ```
-
-## Parameters
-
-- `unused` (unknown): Callers supply this position. The adapter ignores its value.
 
 ## Returns
 

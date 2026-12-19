@@ -3,7 +3,7 @@ name: Unnamed_14683
 kind: native
 category: DATABINDING
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14683
@@ -11,12 +11,12 @@ confidence: guess
 Applies a numeric input to the current binding context during localization lookup.
 
 ```lua
-Unnamed_14683(arg1: integer): void
+Unnamed_14683(value: integer): void
 ```
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `value` (integer): Value received by the first notification variant.
 
 ## Returns
 

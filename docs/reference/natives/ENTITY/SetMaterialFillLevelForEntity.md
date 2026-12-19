@@ -3,7 +3,7 @@ name: SetMaterialFillLevelForEntity
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # SetMaterialFillLevelForEntity

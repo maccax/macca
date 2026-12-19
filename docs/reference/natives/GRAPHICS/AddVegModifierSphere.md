@@ -20,7 +20,7 @@ AddVegModifierSphere(position: vector3, radius: number, modifierFlags: integer, 
 - `radius` (number): Sphere or interaction radius in world metres. Use a nonnegative distance.
 - `modifierFlags` (integer): Vegetation modification flags. Bit values may be combined. The role of each bit is unconfirmed.
 - `layerFlags` (integer): Vegetation layer or category mask. Individual bit meanings are unconfirmed.
-- `ownerData` (bytes[16]): 16-byte association record. All zeroes omit the optional association. Other record layouts are unconfirmed.
+- `ownerData` (bytes[16]): 16-byte block. A nonzero value requests registration with an unidentified owner.
 
 ## Returns
 

@@ -2,8 +2,8 @@
 name: GetPedDefensiveVolume
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # GetPedDefensiveVolume
@@ -25,6 +25,12 @@ Identifier of a defensive volume assigned to the ped.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPedDefensiveVolume(PlayerPedId(), true))
+```
 
 See also: DoesEntityExist, IsEntityAPed

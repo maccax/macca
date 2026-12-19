@@ -2,8 +2,8 @@
 name: ItemDatabaseGetItemPriceModifiers
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # ItemDatabaseGetItemPriceModifiers
@@ -11,28 +11,28 @@ confidence: probable
 Copies the price modifiers attached to an item.
 
 ```lua
-ItemDatabaseGetItemPriceModifiers(itemHash: Hash, outModifiers: out<Modifiers>, reserved: integer = 0): boolean
+ItemDatabaseGetItemPriceModifiers(itemHash: Hash, reserved: integer = 0): (boolean, bytes[8])
 ```
 
 ## Parameters
 
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
-- `outModifiers` (out<Modifiers>): Writable price or cost modifier record. Its complete layout depends on the catalogue entry.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outModifiers` (bytes[8]): Price or cost modifier record. Its complete layout depends on the catalogue entry.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseGetItemPriceModifiers requires a typed game binding.
--- True on successful lookup. Read the output only after success.
+local success, outModifiers = ItemDatabaseGetItemPriceModifiers(itemHash)
+print(success, outModifiers)
 ```
 
 See also: ItemDatabaseGetAwardUnlockFlagCount, ItemDatabaseGetAwardCostModifiers, ItemDatabaseFillOutBuyAwardAcquireCosts

@@ -3,7 +3,7 @@ name: Unnamed_15296
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15296
@@ -16,7 +16,7 @@ Unnamed_15296(vehicle: Vehicle): uint32
 
 ## Parameters
 
-- `vehicle` (Vehicle): Handle of the target vehicle. An observed input source supplies a vehicle.
+- `vehicle` (Vehicle): Handle of the target vehicle.
 
 ## Returns
 

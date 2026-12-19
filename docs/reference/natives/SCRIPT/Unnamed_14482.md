@@ -3,12 +3,12 @@ name: Unnamed_14482
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14482
 
-Switches script-record options according to a recognized code. Different codes select different flag masks.
+Turns record options on or off according to the supplied code.
 
 ```lua
 Unnamed_14482(code: integer, enabled: boolean): void
@@ -16,8 +16,8 @@ Unnamed_14482(code: integer, enabled: boolean): void
 
 ## Parameters
 
-- `code` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (152162655, 975168204, 887674248, 1175858938, 1891780687).
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `code` (integer): Code identifying the affected options.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

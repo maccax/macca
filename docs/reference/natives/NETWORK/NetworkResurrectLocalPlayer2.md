@@ -3,7 +3,7 @@ name: NetworkResurrectLocalPlayer2
 kind: native
 category: NETWORK
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # NetworkResurrectLocalPlayer2

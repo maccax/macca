@@ -3,7 +3,7 @@ name: Unnamed_13653
 kind: native
 category: DATABINDING
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13653
@@ -16,8 +16,8 @@ Unnamed_13653(firstCode: uint32, secondCode: uint32): void
 
 ## Parameters
 
-- `firstCode` (uint32): First code of the lookup or association. Observed literals include 0, 1, 2, 3, 4.
-- `secondCode` (uint32): Second code of the lookup or association. Observed literals include 0, 2.
+- `firstCode` (uint32): First code of the lookup or association.
+- `secondCode` (uint32): Second code of the lookup or association.
 
 ## Returns
 

@@ -2,7 +2,7 @@
 name: DecorRegister
 kind: native
 category: DECORATOR
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Client only. Registration can be closed. Check DecorIsRegisteredAsType after registering.
+Client only. Registration can be closed. Check DecorIsRegisteredAsType after registering. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+DecorRegister(key, 0)
+```
 
 See also: DecorIsRegisteredAsType, DecorExistOn, DecorGetInt

@@ -2,7 +2,7 @@
 name: AttachCamToEntity
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,6 +27,12 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+AttachCamToEntity(cam, PlayerPedId(), GetEntityCoords(PlayerPedId()), true)
+```
 
 See also: PointCamAtEntity, AttachCamToPedBone, PointCamAtCoord, StopCamPointing

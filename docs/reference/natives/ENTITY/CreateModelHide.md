@@ -2,8 +2,8 @@
 name: CreateModelHide
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # CreateModelHide
@@ -11,14 +11,14 @@ confidence: probable
 Hides matching model instances in a region.
 
 ```lua
-CreateModelHide(position: vector3, radius: number, modelId: int64, hideOption: boolean, extraHideOption: boolean): void
+CreateModelHide(position: vector3, radius: number, modelId: Model, hideOption: boolean, extraHideOption: boolean): void
 ```
 
 ## Parameters
 
 - `position` (vector3): World position in metres, ordered x, y, z.
 - `radius` (number): Nonnegative distance in metres.
-- `modelId` (int64): 64-bit model identifier. For substitutions, supply the original and replacement in that order.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 - `hideOption` (boolean): Model-region option. Its effect across streaming or reload is unconfirmed.
 - `extraHideOption` (boolean): Model-region option. Its effect across streaming or reload is unconfirmed.
 
@@ -28,4 +28,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+CreateModelHide(GetEntityCoords(PlayerPedId()), 1.0, 'akane', true, true)
+```

@@ -2,8 +2,8 @@
 name: ItemDatabaseFillOutItemByName
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # ItemDatabaseFillOutItemByName
@@ -11,28 +11,28 @@ confidence: probable
 Builds the detailed catalogue record for an item name hash.
 
 ```lua
-ItemDatabaseFillOutItemByName(itemHash: Hash, outItemDetails: out<ItemDetails>, reserved: integer = 0): boolean
+ItemDatabaseFillOutItemByName(itemHash: Hash, reserved: integer = 0): (boolean, bytes[88])
 ```
 
 ## Parameters
 
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
-- `outItemDetails` (out<ItemDetails>): Writable detailed item record with game-managed fields. Its full layout is unresolved.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outItemDetails` (bytes[88]): Full record, related lists and display data.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseFillOutItemByName requires a typed game binding.
--- True on successful lookup. Read the output only after success.
+local success, outItemDetails = ItemDatabaseFillOutItemByName(itemHash)
+print(success, outItemDetails)
 ```
 
 See also: ItemDatabaseDoesItemHaveTag, ItemDatabaseFillOutItemInfo, ItemDatabaseIsKeyValid

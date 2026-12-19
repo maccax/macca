@@ -11,12 +11,12 @@ confidence: strong
 Creates a managed list and copies the selected collection's 32-bit elements into it.
 
 ```lua
-Unnamed_15083(recordId: uint32): managed object
+Unnamed_15083(recordId: uint32): int64
 ```
 
 ## Parameters
 
-- `recordId` (uint32): Identifier of the record to resolve. Observed literals include 1340023016.
+- `recordId` (uint32): Identifier of the record to resolve.
 
 ## Returns
 

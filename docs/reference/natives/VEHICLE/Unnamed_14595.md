@@ -3,7 +3,7 @@ name: Unnamed_14595
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14595
@@ -17,7 +17,7 @@ Unnamed_14595(ped: Ped, setting: integer): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `setting` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (2, 3, 0).
+- `setting` (integer): Mode applied to the ped, zero, two and three observed.
 
 ## Returns
 

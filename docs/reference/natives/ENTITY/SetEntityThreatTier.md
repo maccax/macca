@@ -2,8 +2,8 @@
 name: SetEntityThreatTier
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetEntityThreatTier
@@ -11,7 +11,7 @@ confidence: probable
 Assigns a threat tier to this entity.
 
 ```lua
-SetEntityThreatTier(entity: Entity, tier: integer, threatOption: boolean): void
+SetEntityThreatTier(entity: Entity, tier: integer = 2, threatOption: boolean = false): void
 ```
 
 ## Parameters
@@ -26,4 +26,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetEntityThreatTier(PlayerPedId())
+```

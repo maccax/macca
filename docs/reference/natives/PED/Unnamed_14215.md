@@ -3,7 +3,7 @@ name: Unnamed_14215
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14215
@@ -16,7 +16,7 @@ Unnamed_14215(ped: Ped): uint32
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
+- `ped` (Ped): Handle of the target ped.
 
 ## Returns
 

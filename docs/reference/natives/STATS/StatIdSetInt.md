@@ -3,7 +3,7 @@ name: StatIdSetInt
 kind: native
 category: STATS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # StatIdSetInt
@@ -11,12 +11,12 @@ confidence: probable
 Sets an integer statistic to an absolute value.
 
 ```lua
-StatIdSetInt(statId: in<StatId>, integerValue: integer): boolean
+StatIdSetInt(statId: bytes[16], integerValue: integer): boolean
 ```
 
 ## Parameters
 
-- `statId` (in<StatId>): Compound statistic key passed by reference. Three successive 32-bit words select the record. A nonzero third word undergoes a separate lookup.
+- `statId` (bytes[16]): Stat ID made up of three 32-bit words.
 - `integerValue` (integer): New absolute signed value. Valid gameplay limits depend on the statistic.
 
 ## Returns
@@ -25,13 +25,6 @@ True when the statistic write succeeds.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
-
-## Example
-
-```lua
--- StatIdSetInt requires a typed game binding.
--- True when the statistic write succeeds.
-```
+Client only.
 
 See also: StatIdIncrementInt, StatIdGetFloat, StatIdIsValid

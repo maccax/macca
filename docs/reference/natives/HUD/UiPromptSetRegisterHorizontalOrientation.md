@@ -2,7 +2,7 @@
 name: UiPromptSetRegisterHorizontalOrientation
 kind: native
 category: HUD
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -20,6 +20,12 @@ Registration token used to clear the horizontal orientation.
 
 ## Notes
 
-Release the registration with UiPromptClearHorizontalOrientation.
+Client only. Release the registration with UiPromptClearHorizontalOrientation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(UiPromptSetRegisterHorizontalOrientation())
+```
 
 See also: UiPromptClearHorizontalOrientation

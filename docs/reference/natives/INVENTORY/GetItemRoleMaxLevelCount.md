@@ -2,8 +2,8 @@
 name: GetItemRoleMaxLevelCount
 kind: native
 category: INVENTORY
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetItemRoleMaxLevelCount
@@ -18,7 +18,7 @@ GetItemRoleMaxLevelCount(inventoryId: integer, itemHash: Hash, roleKey: Hash = 0
 
 - `inventoryId` (integer): Inventory identifier, obtainable from InventoryGetInventoryIdFromPed. An unavailable inventory can be reported as -1.
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
-- `roleKey` (Hash): Optional lookup key selecting a role-level entry. Zero lets the game resolve the rule from the item. Observed literals include 0x00000000.
+- `roleKey` (Hash): Optional role level key. Zero lets the engine determine the rule from the item.
 
 ## Returns
 
@@ -26,4 +26,10 @@ Accumulated quantity under the selected rule, or zero for an unavailable invento
 
 ## Notes
 
-Experimental signature.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetItemRoleMaxLevelCount(0, itemHash))
+```

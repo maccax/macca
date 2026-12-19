@@ -2,8 +2,8 @@
 name: SetEventTrackerForPed
 kind: native
 category: EVENT
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetEventTrackerForPed
@@ -23,3 +23,13 @@ SetEventTrackerForPed(ped: Ped, trackerProfile: Hash, trackerSlot: integer): voi
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetEventTrackerForPed(PlayerPedId(), trackerProfile, 0)
+```

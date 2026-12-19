@@ -3,12 +3,12 @@ name: Unnamed_14943
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14943
 
-Resolves a vehicle and processes a shared registry with an option and a capacity check. Returns an unsigned value.
+Stores vehicle data in a limited registry and returns an ID. Its use for restoration is unconfirmed.
 
 ```lua
 Unnamed_14943(vehicle: Vehicle, option: boolean): uint32
@@ -17,7 +17,7 @@ Unnamed_14943(vehicle: Vehicle, option: boolean): uint32
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the target vehicle.
-- `option` (boolean): Boolean in position 2. Its exact role is unresolved. Observed values (1, 0).
+- `option` (boolean): Temporary registry option, exact behavior unconfirmed.
 
 ## Returns
 

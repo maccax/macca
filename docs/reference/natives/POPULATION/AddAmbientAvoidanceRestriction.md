@@ -2,8 +2,8 @@
 name: AddAmbientAvoidanceRestriction
 kind: native
 category: POPULATION
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # AddAmbientAvoidanceRestriction
@@ -11,22 +11,31 @@ confidence: probable
 Adds an ambient avoidance restriction to a volume using two population masks and optional filters.
 
 ```lua
-AddAmbientAvoidanceRestriction(volumeId: integer, firstMask: uint32, secondMask: uint32, restrictionKey: integer, firstFilter: integer, secondFilter: integer, restrictionMode: integer, compatibility: integer): void
+AddAmbientAvoidanceRestriction(volumeId: integer, includeFlags: uint32, excludeFlags: uint32, restrictionKey: integer, firstFilter: integer, secondFilter: integer, restrictionMode: integer): void
 ```
 
 ## Parameters
 
 - `volumeId` (integer): Existing volume identifier for the population restriction.
-- `firstMask` (uint32): Population selection mask. The low 29 bits are retained. Meanings of individual bits are unconfirmed.
-- `secondMask` (uint32): Population selection mask. The low 29 bits are retained. Meanings of individual bits are unconfirmed.
+- `includeFlags` (uint32): Population inclusion mask. Only the low 29 bits are retained.
+- `excludeFlags` (uint32): Population exclusion mask. Only the low 29 bits are retained.
 - `restrictionKey` (integer): Optional restriction lookup key. Zero omits the lookup. The key list is unconfirmed.
 - `firstFilter` (integer): Filter value passed to a separate population restriction filter. The accepted values are unconfirmed.
 - `secondFilter` (integer): Filter value passed to a separate population restriction filter. The accepted values are unconfirmed.
 - `restrictionMode` (integer): Mode used to create the restriction entry. Zero occurs. Other modes are unconfirmed.
-- `compatibility` (integer): Trailing script argument, observed as zero. Ignored in this version.
 
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+AddAmbientAvoidanceRestriction(0, 0, 0, 0, 0, 0, 0)
+```
 
 See also: RemoveAmbientAvoidanceRestriction, SetPedShouldIgnoreAvoidanceVolumes

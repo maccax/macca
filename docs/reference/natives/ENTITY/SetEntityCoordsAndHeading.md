@@ -2,8 +2,8 @@
 name: SetEntityCoordsAndHeading
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetEntityCoordsAndHeading
@@ -11,7 +11,7 @@ confidence: probable
 Sets the entity's world position and heading together.
 
 ```lua
-SetEntityCoordsAndHeading(entity: Entity, position: vector3, heading: number, moveOptionA: boolean, moveOptionB: boolean, placementValue: number): void
+SetEntityCoordsAndHeading(entity: Entity, position: vector3, heading: number, moveOptionA: boolean = false, moveOptionB: boolean = true, placementValue: number = -1): void
 ```
 
 ## Parameters
@@ -29,6 +29,12 @@ No return value.
 
 ## Notes
 
-Experimental client call. Heading is checked against an absolute limit of eight times pi.
+Client only. Heading is checked against an absolute limit of eight times pi. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetEntityCoordsAndHeading(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0)
+```
 
 See also: SetEntityShouldFreezeWaitingOnCollision

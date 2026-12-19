@@ -2,8 +2,8 @@
 name: GetPedRegisterProp
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetPedRegisterProp
@@ -11,7 +11,7 @@ confidence: probable
 Looks up a prop registered to the ped, optionally detaching it.
 
 ```lua
-GetPedRegisterProp(ped: Ped, propHash: Hash, detachProp: boolean): Entity
+GetPedRegisterProp(ped: Ped, propHash: Hash, detachProp: boolean = false): Entity
 ```
 
 ## Parameters
@@ -26,6 +26,12 @@ Handle of the registered prop, or 0 if the lookup fails.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPedRegisterProp(PlayerPedId(), propHash))
+```
 
 See also: GetPedLastDroppedHat

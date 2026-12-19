@@ -11,7 +11,7 @@ confidence: probable
 Creates a vegetation modifier using the shape of an existing zone.
 
 ```lua
-AddVegModifierZone(zone: integer, modifierFlags: integer, layerFlags: integer, ownerData: bytes[16]): integer
+AddVegModifierZone(zone: integer, modifierFlags: integer = 2, layerFlags: integer, ownerData: bytes[16]): integer
 ```
 
 ## Parameters
@@ -19,7 +19,7 @@ AddVegModifierZone(zone: integer, modifierFlags: integer, layerFlags: integer, o
 - `zone` (integer): Identifier for the existing volume that provides the zone shape.
 - `modifierFlags` (integer): Vegetation modification flags. Bit values may be combined. The role of each bit is unconfirmed. Observed value 2.
 - `layerFlags` (integer): Vegetation layer or category mask. Individual bit meanings are unconfirmed. Observed value 288.
-- `ownerData` (bytes[16]): 16-byte association record. All zeroes omit the optional association. Other record layouts are unconfirmed.
+- `ownerData` (bytes[16]): 16-byte block. A nonzero value requests registration with an unidentified owner.
 
 ## Returns
 

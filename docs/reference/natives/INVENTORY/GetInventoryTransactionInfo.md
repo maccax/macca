@@ -2,8 +2,8 @@
 name: GetInventoryTransactionInfo
 kind: native
 category: INVENTORY
-status: experimental
-confidence: strong
+status: stable
+confidence: verified
 ---
 
 # GetInventoryTransactionInfo
@@ -11,19 +11,26 @@ confidence: strong
 Copies a four-word transaction summary for a transaction in state 5 or 6. Two words give the counts of detail tables.
 
 ```lua
-GetInventoryTransactionInfo(inventoryId: uint32, transactionId: uint32, headerOut: output buffer (16 bytes minimum)): boolean
+GetInventoryTransactionInfo(inventoryId: uint32, transactionId: uint32): (boolean, bytes[16])
 ```
 
 ## Parameters
 
-- `inventoryId` (uint32): Inventory identifier encoded in 32 bits.
-- `transactionId` (uint32): Identifier of a transaction belonging to this inventory.
-- `headerOut` (output buffer (16 bytes minimum)): Writable caller-owned header storage.
+- `inventoryId` (uint32): ID of the inventory to use.
+- `transactionId` (uint32): Transaction ID in this inventory.
 
 ## Returns
 
-Boolean result of the operation.
+- `success` (boolean): True if the transaction summary is available.
+- `headerOut` (bytes[16]): Summary with both table sizes.
 
 ## Notes
 
-Experimental client call. The available Lua binding cannot express the full signature.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local success, headerOut = GetInventoryTransactionInfo(0, 0)
+print(success, headerOut)
+```

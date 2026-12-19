@@ -2,8 +2,8 @@
 name: TaskGoToCoordWhileAimingAtCoord
 kind: native
 category: TASK
-status: experimental
-confidence: guess
+status: stable
+confidence: strong
 ---
 
 # TaskGoToCoordWhileAimingAtCoord
@@ -11,7 +11,7 @@ confidence: guess
 Moves the ped towards one position while aiming at another.
 
 ```lua
-TaskGoToCoordWhileAimingAtCoord(ped: Ped, destination: vector3, aimPosition: vector3, moveBlendRatio: number, stopDistance: number, mode: integer, aimFlags: uint32, optionA: integer, aimData: bytes[16]): void
+TaskGoToCoordWhileAimingAtCoord(ped: Ped, destination: vector3, aimPosition: vector3, moveBlendRatio: number, stopDistance: number, mode: integer, aimFlags: uint32, optionA: integer, destinationEntity: Entity): void
 ```
 
 ## Parameters
@@ -24,7 +24,7 @@ TaskGoToCoordWhileAimingAtCoord(ped: Ped, destination: vector3, aimPosition: vec
 - `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
 - `aimFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
 - `optionA` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
-- `aimData` (bytes[16]): Inline 16-byte record. Field meanings and initialisation requirements are only partly known.
+- `destinationEntity` (Entity): Reference for a relative destination. Zero keeps the destination in world coordinates.
 
 ## Returns
 
@@ -32,10 +32,10 @@ No return value.
 
 ## Notes
 
-Client only. Record contents need confirmation before use.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- TaskGoToCoordWhileAimingAtCoord requires a verified, initialised record.
+TaskGoToCoordWhileAimingAtCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 1.0, 0, 0, 0, PlayerPedId())
 ```

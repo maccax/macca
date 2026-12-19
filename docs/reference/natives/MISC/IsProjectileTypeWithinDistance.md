@@ -2,8 +2,8 @@
 name: IsProjectileTypeWithinDistance
 kind: native
 category: MISC
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # IsProjectileTypeWithinDistance
@@ -27,10 +27,10 @@ Checks for projectiles of a given type within a radius.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+print(IsProjectileTypeWithinDistance(GetEntityCoords(PlayerPedId()), projectileHash, 1.0, true))
 ```

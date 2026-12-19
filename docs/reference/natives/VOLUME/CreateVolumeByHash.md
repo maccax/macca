@@ -2,7 +2,7 @@
 name: CreateVolumeByHash
 kind: native
 category: VOLUME
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,6 +27,12 @@ A handle for the newly created volume.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CreateVolumeByHash(shapeHash, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId())))
+```
 
 See also: DoesVolumeExist, DeleteVolume, IsPointInVolume, GetVolumeCoords

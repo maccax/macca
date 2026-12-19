@@ -2,8 +2,8 @@
 name: SetObjectInteractionPreset
 kind: native
 category: OBJECT
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetObjectInteractionPreset
@@ -11,7 +11,7 @@ confidence: probable
 Selects an interaction preset for the object.
 
 ```lua
-SetObjectInteractionPreset(object: Object, presetId: integer): void
+SetObjectInteractionPreset(object: Object, presetId: integer = 0): void
 ```
 
 ## Parameters
@@ -25,4 +25,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetObjectInteractionPreset(object)
+```

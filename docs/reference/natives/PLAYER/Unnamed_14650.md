@@ -3,7 +3,7 @@ name: Unnamed_14650
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14650
@@ -16,8 +16,8 @@ Unnamed_14650(ped: Ped, value: number): void
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `value` (number): Single-precision number in position 2. Its exact role is unresolved. Unit unconfirmed. Observed values (15).
+- `ped` (Ped): Handle of the target ped.
+- `value` (number): Numeric setting, fifteen observed, unit unknown.
 
 ## Returns
 

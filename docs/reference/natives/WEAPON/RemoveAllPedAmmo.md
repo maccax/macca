@@ -2,7 +2,7 @@
 name: RemoveAllPedAmmo
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ No return value.
 
 ## Notes
 
-Client only. The effect on rounds already loaded in each clip needs confirmation.
+Client only. The effect on rounds already loaded in each clip needs confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+RemoveAllPedAmmo(PlayerPedId())
+```
 
 See also: IsPedWeaponReadyToShoot, MakePedReload, RefillAmmoInCurrentPedWeapon

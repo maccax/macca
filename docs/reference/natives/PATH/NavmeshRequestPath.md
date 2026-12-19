@@ -2,7 +2,7 @@
 name: NavmeshRequestPath
 kind: native
 category: PATH
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,6 +27,12 @@ ID used to inspect or release the path request.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(NavmeshRequestPath(PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0))
+```
 
 See also: NavmeshClearRequestedPath, NavmeshRequestedPathQueryStatus, NavmeshRequestedPathWaypointByIndex, NavmeshRequestedPathNumWaypoints

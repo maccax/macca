@@ -2,7 +2,7 @@
 name: UnreserveAmbientPeds
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ No return value.
 
 ## Notes
 
-Requires an active game script VM and its owning program.
+Client only. Requires an active game script VM and its owning program. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+UnreserveAmbientPeds(0)
+```
 
 See also: GetNumReservedAmbientPedsDesired, ReserveAmbientPeds, ReserveAmbientPedsTotal, AreAllAmbientPedReservationsReady, GetNumReservedAmbientPedsReady

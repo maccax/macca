@@ -3,7 +3,7 @@ name: Unnamed_15167
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15167
@@ -16,7 +16,7 @@ Unnamed_15167(recordCode: uint32): void
 
 ## Parameters
 
-- `recordCode` (uint32): Code identifying the requested record.
+- `recordCode` (uint32): Key associated with the observed end of the effect.
 
 ## Returns
 

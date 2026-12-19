@@ -11,12 +11,12 @@ confidence: verified
 Tests whether a model belongs to the helicopter vehicle class.
 
 ```lua
-IsThisModelAHelicopter(modelId: int64): boolean
+IsThisModelAHelicopter(modelId: Model): boolean
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identifier, obtainable from a world entity.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 

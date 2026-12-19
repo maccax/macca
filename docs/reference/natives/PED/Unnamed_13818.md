@@ -3,7 +3,7 @@ name: Unnamed_13818
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13818
@@ -17,7 +17,7 @@ Unnamed_13818(ped: Ped, value: integer): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `value` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `value` (integer): Integer setting passed to the ped component.
 
 ## Returns
 

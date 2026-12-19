@@ -3,7 +3,7 @@ name: Unnamed_14922
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14922
@@ -16,7 +16,7 @@ Unnamed_14922(ped: Ped): boolean
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
+- `ped` (Ped): Handle of the target ped.
 
 ## Returns
 

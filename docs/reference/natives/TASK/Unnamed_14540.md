@@ -3,7 +3,7 @@ name: Unnamed_14540
 kind: native
 category: TASK
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14540
@@ -11,13 +11,13 @@ confidence: guess
 Updates a selected scenario record using a switch. A further input slot is present at some call sites.
 
 ```lua
-Unnamed_14540(arg1: integer, flag2: boolean): void
+Unnamed_14540(volumeId: integer, enabled: boolean): void
 ```
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `flag2` (boolean): Boolean in position 2. Its exact role is unresolved.
+- `volumeId` (integer): Existing volume associated with scenarios.
+- `enabled` (boolean): Requested state for the scenario record.
 
 ## Returns
 

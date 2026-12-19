@@ -2,8 +2,8 @@
 name: BreakEntityGlass
 kind: native
 category: PHYSICS
-status: experimental
-confidence: guess
+status: stable
+confidence: probable
 ---
 
 # BreakEntityGlass
@@ -29,4 +29,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+BreakEntityGlass(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, GetEntityCoords(PlayerPedId()), 0, true)
+```

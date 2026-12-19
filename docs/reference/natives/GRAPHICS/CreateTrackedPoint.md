@@ -2,7 +2,7 @@
 name: CreateTrackedPoint
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -20,6 +20,12 @@ Visibility tracking handle to update, query and release.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CreateTrackedPoint())
+```
 
 See also: DestroyTrackedPoint, IsTrackedPointVisible, SetTrackedPointInfo, NumPixelsVisibleAtTrackedPoint

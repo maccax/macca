@@ -1,0 +1,30 @@
+---
+name: BlipAddForVolumeWithOptions
+kind: native
+category: MAP
+status: experimental
+confidence: strong
+---
+
+# BlipAddForVolumeWithOptions
+
+Creates a blip for a volume with two options. Returns zero if the volume is missing.
+
+```lua
+BlipAddForVolumeWithOptions(styleHash: Hash, volumeId: integer, firstOption: boolean, secondOption: boolean): integer
+```
+
+## Parameters
+
+- `styleHash` (Hash): Blip style key.
+- `volumeId` (integer): Volume supplying the shape.
+- `firstOption` (boolean): First creation option, both states observed.
+- `secondOption` (boolean): Second option, false in observed uses.
+
+## Returns
+
+Signed 32-bit integer. Processes two map selectors and two flags and returns a signed value used around blips.
+
+## Notes
+
+Experimental client call.

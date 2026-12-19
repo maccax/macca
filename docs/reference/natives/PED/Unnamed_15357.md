@@ -3,7 +3,7 @@ name: Unnamed_15357
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15357
@@ -17,7 +17,7 @@ Unnamed_15357(ped: Ped, entryCode: uint32): void
 ## Parameters
 
 - `ped` (Ped): Live character reference.
-- `entryCode` (uint32): Key of the entry in the selected collection. Observed literals include 562541715, 1131430845, 530709670, 1732353774, 1845076941.
+- `entryCode` (uint32): Key of the entry in the selected collection.
 
 ## Returns
 

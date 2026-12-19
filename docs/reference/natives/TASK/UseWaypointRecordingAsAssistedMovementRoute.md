@@ -3,7 +3,7 @@ name: UseWaypointRecordingAsAssistedMovementRoute
 kind: native
 category: TASK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # UseWaypointRecordingAsAssistedMovementRoute

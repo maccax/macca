@@ -2,7 +2,7 @@
 name: TaskFleePed
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,4 +27,10 @@ No return value.
 
 ## Notes
 
-Client only. Mode and flags are separate. Preserve all bits of the flag word when reusing a configuration.
+Client only. Mode and flags are separate. Preserve all bits of the flag word when reusing a configuration. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskFleePed(PlayerPedId(), PlayerPedId(), 0, 0)
+```

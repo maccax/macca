@@ -3,12 +3,12 @@ name: SetRemovePedNetworked
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # SetRemovePedNetworked
 
-Schedules networked removal of a ped owned by the calling script.
+Schedules network removal of a ped owned by the caller.
 
 ```lua
 SetRemovePedNetworked(ped: Ped, delayMs: integer): void

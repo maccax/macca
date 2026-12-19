@@ -2,8 +2,8 @@
 name: HasPedShotRecently
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # HasPedShotRecently
@@ -25,6 +25,12 @@ true if the ped fired during a time window, otherwise false.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(HasPedShotRecently(PlayerPedId(), 1.0))
+```
 
 See also: DoesEntityExist, IsEntityAPed

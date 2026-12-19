@@ -2,8 +2,8 @@
 name: NavmeshRequestedPathWaypointsTerrain
 kind: native
 category: PATH
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # NavmeshRequestedPathWaypointsTerrain
@@ -16,7 +16,7 @@ NavmeshRequestedPathWaypointsTerrain(path: integer): integer
 
 ## Parameters
 
-- `path` (integer): Request ID returned by NavmeshRequestPath. Use it within the script that owns the request.
+- `path` (integer): Path request ID. Use it in the context that created the request.
 
 ## Returns
 
@@ -24,10 +24,10 @@ Terrain code for a completed path, or zero when the path result is unavailable.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+print(NavmeshRequestedPathWaypointsTerrain(0))
 ```

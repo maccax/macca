@@ -28,6 +28,6 @@ No return value.
 
 Client only. Experimental: a server on your own PC, called by number with Macca.InvokeNative. Read in the game's code (reverse study of 18/12/2026, one call site), not yet tried in game.
 
-See also: Unnamed_15534
+See also: SetAudioSceneVariable
 
 Nobody knows its real name yet: `Unnamed_15538` is a placeholder. An idea? Open an issue.

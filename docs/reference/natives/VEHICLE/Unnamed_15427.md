@@ -3,7 +3,7 @@ name: Unnamed_15427
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15427
@@ -11,12 +11,12 @@ confidence: guess
 Resolves a vehicle model and converts one of its definition fields to a managed result.
 
 ```lua
-Unnamed_15427(modelId: int64): managed object
+Unnamed_15427(modelId: Model): int64
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identifier, obtainable from a world entity.
+- `modelId` (Model): 64-bit model identifier, obtainable from a world entity.
 
 ## Returns
 

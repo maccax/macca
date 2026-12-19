@@ -2,7 +2,7 @@
 name: GetDayOfMonthFromTimestamp
 kind: native
 category: CLOCK
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ Signed 32-bit integer. Returns the day of the month, 1 through 31, from a nonneg
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetDayOfMonthFromTimestamp(0))
+```
 
 See also: GetClockSeconds, GetClockMinutes

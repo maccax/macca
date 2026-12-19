@@ -2,7 +2,7 @@
 name: HasNitrous
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ True if the vehicle has nitrous fitted.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(HasNitrous(GetVehiclePedIsUsing(PlayerPedId())))
+```
 
 See also: SetVehicleMod, SetNitrousLevel

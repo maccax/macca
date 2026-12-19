@@ -2,7 +2,7 @@
 name: ClearPedTasks
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,4 +25,10 @@ No return value.
 
 ## Notes
 
-Client only. The extra trailing zero sometimes supplied by callers is ignored. With the switch set, one additional cancellation path runs for states other than 3.
+Client only. The extra trailing zero sometimes supplied by callers is ignored. With the switch set, one additional cancellation path runs for states other than 3. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+ClearPedTasks(PlayerPedId(), true)
+```

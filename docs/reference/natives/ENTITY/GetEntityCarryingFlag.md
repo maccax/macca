@@ -2,7 +2,7 @@
 name: GetEntityCarryingFlag
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ True if all selected carrying flags are set on the entity.
 
 ## Notes
 
-Client only. On a resolved entity the empty mask tests true.
+Client only. On a resolved entity the empty mask tests true. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetEntityCarryingFlag(PlayerPedId(), 0))
+```
 
 See also: SetEntityCarryingFlag, GetIsAnimal

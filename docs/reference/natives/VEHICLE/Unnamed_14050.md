@@ -3,7 +3,7 @@ name: Unnamed_14050
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14050
@@ -16,8 +16,8 @@ Unnamed_14050(vehicle: Vehicle, index: integer): void
 
 ## Parameters
 
-- `vehicle` (Vehicle): Handle of the target vehicle. An observed input source supplies a vehicle.
-- `index` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (0, 1).
+- `vehicle` (Vehicle): Handle of the target vehicle.
+- `index` (integer): Selection index, observed values are zero and one.
 
 ## Returns
 

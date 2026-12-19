@@ -2,8 +2,8 @@
 name: SetPedLawBehaviour
 kind: native
 category: LAW
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetPedLawBehaviour
@@ -22,3 +22,13 @@ SetPedLawBehaviour(ped: Ped, behaviourKey: integer): void
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetPedLawBehaviour(PlayerPedId(), 0)
+```

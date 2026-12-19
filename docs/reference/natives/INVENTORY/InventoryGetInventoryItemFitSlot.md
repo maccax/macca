@@ -3,7 +3,7 @@ name: InventoryGetInventoryItemFitSlot
 kind: native
 category: INVENTORY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # InventoryGetInventoryItemFitSlot
@@ -11,28 +11,22 @@ confidence: probable
 Lists the slots into which an item can fit.
 
 ```lua
-InventoryGetInventoryItemFitSlot(itemHash: Hash, outSlots: inout<SlotList>, reserved: integer = 0): boolean
+InventoryGetInventoryItemFitSlot(itemHash: Hash, outSlots: bytes[8], reserved: integer = 0): (boolean, bytes[8])
 ```
 
 ## Parameters
 
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
-- `outSlots` (inout<SlotList>): Initialized list reference to receive slot keys. The game can resize or replace its backing storage.
+- `outSlots` (bytes[8]): Initialized list reference to receive slot keys. The game can resize or replace its backing storage.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outSlots` (bytes[8]): List of matching slot keys.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
-
-## Example
-
-```lua
--- InventoryGetInventoryItemFitSlot requires a typed game binding.
--- True on successful lookup. Read the output only after success.
-```
+Client only.
 
 See also: ItemDatabaseGetHasSlotInfo, GetItemSlotMaxCount, ItemDatabaseGetHasSlotCount

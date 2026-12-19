@@ -2,7 +2,7 @@
 name: CollectableCategoryGetNumTurnedIn
 kind: native
 category: COLLECTABLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ Number handed in for the selected category or subcategory. A missing entry retur
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CollectableCategoryGetNumTurnedIn(categoryHash))
+```
 
 See also: CollectableGetNumTurnedIn, CollectableIncrementNumFound, CollectableGetSubcategory

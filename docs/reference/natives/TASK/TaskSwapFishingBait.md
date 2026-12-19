@@ -2,8 +2,8 @@
 name: TaskSwapFishingBait
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # TaskSwapFishingBait
@@ -26,4 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. A 32-bit slot and a separate 64-bit bait value are stored in the task.
+Client only. A 32-bit slot and a separate 64-bit bait value are stored in the task. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskSwapFishingBait(PlayerPedId(), 0, 0)
+```

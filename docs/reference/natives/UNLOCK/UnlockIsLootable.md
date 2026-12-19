@@ -2,7 +2,7 @@
 name: UnlockIsLootable
 kind: native
 category: UNLOCK
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ True if the unlock exists and has the lootable flag.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(UnlockIsLootable(unlockHash))
+```
 
 See also: UnlockIsNew, UnlockIsVisible, UnlockIsUnlocked

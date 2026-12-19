@@ -2,8 +2,8 @@
 name: UiPromptContextSetVolume
 kind: native
 category: HUD
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # UiPromptContextSetVolume
@@ -22,5 +22,15 @@ UiPromptContextSetVolume(prompt: integer, volume: Entity): void
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+UiPromptContextSetVolume(0, PlayerPedId())
+```
 
 See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptSetAllowedAction

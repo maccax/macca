@@ -2,7 +2,7 @@
 name: GetItemType
 kind: native
 category: MISC
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ Item type code from 0 through 13. Known values include 0 for unknown, 2 for a ge
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetItemType(0))
+```

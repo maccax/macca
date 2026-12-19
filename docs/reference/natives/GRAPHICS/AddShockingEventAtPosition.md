@@ -3,32 +3,32 @@ name: AddShockingEventAtPosition
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # AddShockingEventAtPosition
 
-Builds a configurable effect request at a position, including several floating-point settings. Returns an integer identifier.
+Requests an event that may trigger reactions from bystanders and returns its ID.
 
 ```lua
-AddShockingEventAtPosition(arg1: integer, arg2: vector3, arg3: number, arg4: number, arg5: number, arg6: number, arg7: number, arg8: number, arg9: number, arg10: bytes[16], arg11: number, arg12: integer, arg13: integer): integer
+AddShockingEventAtPosition(eventType: integer, position: vector3, duration: number, effectValueA: number, effectValueB: number, effectValueC: number, effectValueD: number, effectValueE: number, effectValueF: number, offset: vector3, effectValueG: number, eventOptionA: integer, eventOptionB: integer): integer
 ```
 
 ## Parameters
 
-- `arg1` (integer): 32-bit integer. Its domain is unconfirmed.
-- `arg2` (vector3): Three components. Their coordinate system and units are unconfirmed.
-- `arg3` (number): Single-precision value. Its unit and bounds are unknown.
-- `arg4` (number): Single-precision value. Its unit and bounds are unknown.
-- `arg5` (number): Single-precision value. Its unit and bounds are unknown.
-- `arg6` (number): Single-precision value. Its unit and bounds are unknown.
-- `arg7` (number): Single-precision value. Its unit and bounds are unknown. Observed: -1.
-- `arg8` (number): Single-precision value. Its unit and bounds are unknown. Observed: -1.
-- `arg9` (number): Single-precision value. Its unit and bounds are unknown. Observed: -1.
-- `arg10` (bytes[16]): Packed record. The field layout is unconfirmed.
-- `arg11` (number): Single-precision value. Its unit and bounds are unknown. Observed: -1.
-- `arg12` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 0xFFFFFFFF.
-- `arg13` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 0xFFFFFFFF.
+- `eventType` (integer): Event type code.
+- `position` (vector3): Base position in the world.
+- `duration` (number): First real value, likely a duration. Unit unknown.
+- `effectValueA` (number): Event setting 2. Its meaning is unknown.
+- `effectValueB` (number): Event setting 3. Its meaning is unknown.
+- `effectValueC` (number): Event setting 4. Its meaning is unknown.
+- `effectValueD` (number): Event setting 5. Its meaning is unknown. -1 was observed.
+- `effectValueE` (number): Event setting 6. Its meaning is unknown. -1 was observed.
+- `effectValueF` (number): Event setting 7. Its meaning is unknown. -1 was observed.
+- `offset` (vector3): Offset added to the base position.
+- `effectValueG` (number): Event setting 8. Its meaning is unknown. -1 was observed.
+- `eventOptionA` (integer): First final selector. A value of -1 was observed.
+- `eventOptionB` (integer): Second final selector. A value of -1 was observed.
 
 ## Returns
 

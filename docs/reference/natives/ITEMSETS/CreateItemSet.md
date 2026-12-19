@@ -2,7 +2,7 @@
 name: CreateItemSet
 kind: native
 category: ITEMSETS
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ A new item-set handle. Check it with IsItemSetValid and release it with DestroyI
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CreateItemSet(true))
+```
 
 See also: DestroyItemSet, GetIndexedItemInItemSet, IsItemSetValid

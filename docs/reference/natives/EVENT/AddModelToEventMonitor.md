@@ -2,8 +2,8 @@
 name: AddModelToEventMonitor
 kind: native
 category: EVENT
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # AddModelToEventMonitor
@@ -11,12 +11,12 @@ confidence: probable
 Adds a model to the event monitor or updates its two flags.
 
 ```lua
-AddModelToEventMonitor(modelId: int64, firstFlag: boolean, secondFlag: boolean): void
+AddModelToEventMonitor(modelId: Model, firstFlag: boolean, secondFlag: boolean): void
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identifier stored in the monitor.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 - `firstFlag` (boolean): First monitor flag. Its effect is unresolved.
 - `secondFlag` (boolean): Second monitor flag. Its effect is unresolved.
 
@@ -26,4 +26,10 @@ No return value.
 
 ## Notes
 
-The monitor holds up to 64 models.
+Client only. The monitor holds up to 64 models. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+AddModelToEventMonitor('akane', true, true)
+```

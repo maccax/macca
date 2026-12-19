@@ -2,13 +2,13 @@
 name: SetVehicleFullbeam
 kind: native
 category: VEHICLE
-status: experimental
-confidence: guess
+status: stable
+confidence: probable
 ---
 
 # SetVehicleFullbeam
 
-Toggles the vehicle's presumed high-beam setting.
+Changes a vehicle lighting setting. Its effect on the high beams is unconfirmed.
 
 ```lua
 SetVehicleFullbeam(vehicle: Vehicle, enabled: boolean): void
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Client only. The effect on high-beam range awaits confirmation.
+Client only. The effect on high-beam range awaits confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetVehicleFullbeam(GetVehiclePedIsUsing(PlayerPedId()), true)
+```
 
 See also: SetVehicleHasUnbreakableLights, SetVehicleLights

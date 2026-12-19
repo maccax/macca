@@ -2,7 +2,7 @@
 name: IsPedRespondingToEvent
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -22,3 +22,13 @@ IsPedRespondingToEvent(ped: Ped, eventOrdinal: integer): boolean
 ## Returns
 
 True if the ped is responding.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedRespondingToEvent(PlayerPedId(), 0))
+```

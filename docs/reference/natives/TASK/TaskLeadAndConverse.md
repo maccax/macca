@@ -3,25 +3,22 @@ name: TaskLeadAndConverse
 kind: native
 category: TASK
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # TaskLeadAndConverse
 
-Constructs a ped task from a target, packed descriptors and motion parameters and queues it as task type 116.
+Asks the ped to lead the way while talking.
 
 ```lua
-TaskLeadAndConverse(owner: bytes[16], ped: Ped, motionA: bytes[32], motionB: bytes[32], motionC: bytes[32], motionD: bytes[32], enabled: boolean, firstValue: number, secondValue: number, thirdValue: number, fourthValue: number, fifthValue: number): void
+TaskLeadAndConverse(leader: Entity, targetPed: Ped, movementData: bytes[128], enabled: boolean, firstValue: number, secondValue: number, thirdValue: number, fourthValue: number, fifthValue: number): void
 ```
 
 ## Parameters
 
-- `owner` (bytes[16]): Inline payload with unresolved fields.
-- `ped` (Ped): Current ped handle.
-- `motionA` (bytes[32]): Inline payload with unresolved fields.
-- `motionB` (bytes[32]): Inline payload with unresolved fields.
-- `motionC` (bytes[32]): Inline payload with unresolved fields.
-- `motionD` (bytes[32]): Inline payload with unresolved fields.
+- `leader` (Entity): Ped leading the movement.
+- `targetPed` (Ped): Other ped taking part in the conversation.
+- `movementData` (bytes[128]): 128-byte structure containing an entity reference. Its layout is only partially known.
 - `enabled` (boolean): True requests the enabled state and false the disabled state.
 - `firstValue` (number): Single-precision value. Units and limits are unresolved.
 - `secondValue` (number): Single-precision value. Units and limits are unresolved.

@@ -3,12 +3,12 @@ name: Unnamed_14944
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14944
 
-Writes a 16-byte script record using type tag 7.
+Passes a sixteen-byte record to the type seven writer.
 
 ```lua
 Unnamed_14944(record: bytes[16]): void
@@ -16,7 +16,7 @@ Unnamed_14944(record: bytes[16]): void
 
 ## Parameters
 
-- `record` (bytes[16]): Opaque by-value data in position 1. Its exact role is unresolved.
+- `record` (bytes[16]): Complete sixteen-byte record passed by value.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_15033
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15033
@@ -16,9 +16,9 @@ Unnamed_15033(firstEntity: Entity, selector: integer, secondEntity: Entity): voi
 
 ## Parameters
 
-- `firstEntity` (Entity): First entity reference. An observed input source supplies a ped.
-- `selector` (integer): Selects the record to inspect. Observed values (0, 4, 1, 2, 3).
-- `secondEntity` (Entity): Second entity reference. An observed input source supplies a ped.
+- `firstEntity` (Entity): First entity reference.
+- `selector` (integer): Selects the record to inspect.
+- `secondEntity` (Entity): Second entity reference.
 
 ## Returns
 

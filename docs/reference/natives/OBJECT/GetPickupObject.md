@@ -2,7 +2,7 @@
 name: GetPickupObject
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ The pickup's world object, or 0 if it cannot be resolved.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPickupObject(pickup))
+```
 
 See also: CreatePickup, DoesPickupExist, DoesPickupObjectExist

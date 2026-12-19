@@ -11,7 +11,7 @@ confidence: verified
 Returns the entity's full 64-bit model identifier.
 
 ```lua
-GetEntityModel(entity: Entity): int64
+GetEntityModel(entity: Entity): Model
 ```
 
 ## Parameters
@@ -20,11 +20,11 @@ GetEntityModel(entity: Entity): int64
 
 ## Returns
 
-The entity's full 64-bit model identifier.
+The model's hash, like GetHashKey: `GetEntityModel(entity) == GetHashKey('akane')`. A model without a known name gives its 64-bit identity as text ('0x...'). 0 without an entity.
 
 ## Notes
 
-Client only. Preserve all 64 bits when passing this model identity on. A catalogue lookup uses a separate 32-bit key.
+Client only. Pass the result as it is to the natives that take a model.
 
 ## Example
 

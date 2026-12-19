@@ -3,7 +3,7 @@ name: Unnamed_14304
 kind: native
 category: DATABINDING
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14304
@@ -11,12 +11,12 @@ confidence: probable
 Builds a binding notification for the current managed context and submits the resulting command.
 
 ```lua
-Unnamed_14304(bindingValue: managed value): void
+Unnamed_14304(bindingValue: int64): void
 ```
 
 ## Parameters
 
-- `bindingValue` (managed value): Managed value associated with the binding key.
+- `bindingValue` (int64): Managed value associated with the binding key.
 
 ## Returns
 

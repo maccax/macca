@@ -2,7 +2,7 @@
 name: CollectableGetNumFound
 kind: native
 category: COLLECTABLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ Number of finds for the specified collectable, or zero on a missing entry.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CollectableGetNumFound(collectableHash))
+```
 
 See also: CollectableGetCategory, CollectableCategoryGetNumFound, CollectableCategoryGetNumCollectables

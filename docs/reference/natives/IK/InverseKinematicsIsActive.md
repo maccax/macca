@@ -2,7 +2,7 @@
 name: InverseKinematicsIsActive
 kind: native
 category: IK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ True if any solver associated with the selector is active.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(InverseKinematicsIsActive(PlayerPedId(), 0))
+```
 
 See also: InverseKinematicsRequestLookAt, InverseKinematicsPointAt, InverseKinematicsSetDisabledForPed

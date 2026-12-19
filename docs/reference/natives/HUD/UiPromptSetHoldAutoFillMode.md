@@ -2,7 +2,7 @@
 name: UiPromptSetHoldAutoFillMode
 kind: native
 category: HUD
-status: experimental
+status: stable
 confidence: probable
 ---
 
@@ -11,17 +11,27 @@ confidence: probable
 Configures automatic progress for a hold prompt.
 
 ```lua
-UiPromptSetHoldAutoFillMode(prompt: integer, holdSetting: integer, fillSetting: integer): void
+UiPromptSetHoldAutoFillMode(prompt: integer, autoFillTime: integer, holdTime: integer): void
 ```
 
 ## Parameters
 
 - `prompt` (integer): Prompt handle returned by UiPromptRegisterBegin.
-- `holdSetting` (integer): First nonnegative hold autofill timing setting. Its time base is unconfirmed.
-- `fillSetting` (integer): Second nonnegative autofill setting. The exact unit depends on the interaction mode.
+- `autoFillTime` (integer): First timing value, likely for automatic filling. Its unit is unknown.
+- `holdTime` (integer): Second timing value, likely for holding the control. Its unit is unknown.
 
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+UiPromptSetHoldAutoFillMode(0, 0, 0)
+```
 
 See also: UiPromptSetHoldIndefinitelyMode, UiPromptSetMashAutoFillMode, UiPromptSetMashIndefinitelyMode, UiPromptSetMashManualMode

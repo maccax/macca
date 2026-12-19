@@ -2,8 +2,8 @@
 name: FindScenarioOfTypeHash
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # FindScenarioOfTypeHash
@@ -11,7 +11,7 @@ confidence: probable
 Finds a nearby scenario point of the requested type.
 
 ```lua
-FindScenarioOfTypeHash(position: vector3, scenarioHash: Hash, radius: number, searchOption: boolean, optionA: boolean): ScenarioPoint
+FindScenarioOfTypeHash(position: vector3, scenarioHash: Hash, radius: number, searchOption: boolean, optionA: boolean): Entity
 ```
 
 ## Parameters
@@ -28,4 +28,10 @@ Scenario-point reference.
 
 ## Notes
 
-Client only. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation.
+Client only. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(FindScenarioOfTypeHash(GetEntityCoords(PlayerPedId()), scenarioHash, 1.0, true, true))
+```

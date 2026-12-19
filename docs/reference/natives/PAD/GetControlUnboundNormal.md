@@ -2,7 +2,7 @@
 name: GetControlUnboundNormal
 kind: native
 category: PAD
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ Unitless action value before clamping. No fixed output interval has been establi
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. The names of the controls are in [controls.md](../../controls.md).
+
+## Example
+
+```lua
+print(GetControlUnboundNormal(0, controlHash))
+```
 
 See also: GetControlHowLongAgo, IsUsingKeyboardAndMouse, StopControlShake

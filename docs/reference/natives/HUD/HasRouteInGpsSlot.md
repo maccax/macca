@@ -24,7 +24,7 @@ true if the selected GPS slot contains a route, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. 0 to 3. Beyond that, nothing happens.
 
 ## Example
 

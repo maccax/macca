@@ -2,8 +2,8 @@
 name: GetClosestVehicleNodeWithHeading
 kind: native
 category: PATH
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetClosestVehicleNodeWithHeading
@@ -11,26 +11,27 @@ confidence: guess
 Finds a nearby vehicle node and writes its position and heading on success.
 
 ```lua
-GetClosestVehicleNodeWithHeading(position: vector3, positionOut: out vector3, headingOut: out number, nodeFlags: integer): boolean
+GetClosestVehicleNodeWithHeading(position: vector3, nodeFlags: integer = 1): (boolean, vector3, number)
 ```
 
 ## Parameters
 
 - `position` (vector3): World-space location as x, y and z in world distance units.
-- `positionOut` (out vector3): Writable destination for a world-space position. Read it after a successful lookup.
-- `headingOut` (out number): Writable orientation associated with the selected road location. The angular unit is unconfirmed.
 - `nodeFlags` (integer): Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
 
 ## Returns
 
-True for a successful query. Consume the output fields only on success.
+- `found` (boolean): True for a successful query. Consume the output fields only on success.
+- `positionOut` (vector3): Resulting world position.
+- `headingOut` (number): Heading at the selected point.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local found, positionOut, headingOut = GetClosestVehicleNodeWithHeading(GetEntityCoords(PlayerPedId()))
+print(found, positionOut, headingOut)
 ```

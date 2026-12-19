@@ -2,7 +2,7 @@
 name: ItemDatabaseGetBundleItemCount
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ Number of immediate entries at the bundle root, or zero for a missing bundle.
 
 ## Notes
 
-Client only. The named call reads the root. Nested selection requires a structured path.
+Client only. The named call reads the root. Nested selection requires a structured path. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ItemDatabaseGetBundleItemCount(bundleHash))
+```
 
 See also: ItemDatabaseGetBundleItemInfo, ItemDatabaseGetBundleAcquireCostsCount, ItemDatabaseGetBundleId

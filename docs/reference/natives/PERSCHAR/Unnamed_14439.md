@@ -3,7 +3,7 @@ name: Unnamed_14439
 kind: native
 category: PERSCHAR
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14439
@@ -16,8 +16,8 @@ Unnamed_14439(characterId: integer, enabled: boolean): void
 
 ## Parameters
 
-- `characterId` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (Jason (0x257E5BAC), Lucia (0x2FE5AF54)).
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `characterId` (integer): Persistent character record ID.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

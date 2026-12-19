@@ -2,7 +2,7 @@
 name: WasPedKilledByTakedown
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ true if a takedown killed the ped, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(WasPedKilledByTakedown(PlayerPedId()))
+```
 
 See also: DoesEntityExist, IsEntityAPed

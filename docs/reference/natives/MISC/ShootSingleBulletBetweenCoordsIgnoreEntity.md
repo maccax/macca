@@ -2,8 +2,8 @@
 name: ShootSingleBulletBetweenCoordsIgnoreEntity
 kind: native
 category: MISC
-status: experimental
-confidence: guess
+status: stable
+confidence: strong
 ---
 
 # ShootSingleBulletBetweenCoordsIgnoreEntity
@@ -11,7 +11,7 @@ confidence: guess
 Requests a simulated shot between two points with an entity exclusion.
 
 ```lua
-ShootSingleBulletBetweenCoordsIgnoreEntity(start: vector3, destination: vector3, damage: integer, shotOption: boolean, weaponHash: Hash, owner: Entity, audible: boolean, speed: number, shotFlag: boolean, ignoreEntity: Entity, exclusionData: string): void
+ShootSingleBulletBetweenCoordsIgnoreEntity(start: vector3, destination: vector3, damage: integer, shotOption: boolean, weaponHash: Hash, owner: Entity, audible: boolean, speed: number, shotFlag: boolean, ignoreEntity: Entity, secondaryEntity: Entity): void
 ```
 
 ## Parameters
@@ -21,12 +21,12 @@ ShootSingleBulletBetweenCoordsIgnoreEntity(start: vector3, destination: vector3,
 - `damage` (integer): Simulated damage magnitude associated with the shot.
 - `shotOption` (boolean): Additional simulated shot switch. Its effect is unresolved.
 - `weaponHash` (Hash): 32-bit key selecting the simulated projectile or weapon type.
-- `owner` (Entity): World entity credited with the simulated shot.
+- `owner` (Entity): Ped credited with the shot. The lookup expects a valid ped.
 - `audible` (boolean): Candidate switch for audible projectile effects.
 - `speed` (number): Simulated projectile speed. Its physical unit and accepted bounds are unconfirmed.
 - `shotFlag` (boolean): Additional simulated shot switch. Its effect is unresolved.
 - `ignoreEntity` (Entity): Entity reference to exclude from the query or simulation, subject to confirmation for this variant.
-- `exclusionData` (string): Sixteen bytes copied as one argument. Field meanings and the accepted layout remain unconfirmed.
+- `secondaryEntity` (Entity): Second entity resolved while processing the shot. It likely provides an extra filter.
 
 ## Returns
 
@@ -34,10 +34,10 @@ No direct return value.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+ShootSingleBulletBetweenCoordsIgnoreEntity(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0, true, 'weaponspec_pistol_default', PlayerPedId(), true, 1.0, true, PlayerPedId(), PlayerPedId())
 ```

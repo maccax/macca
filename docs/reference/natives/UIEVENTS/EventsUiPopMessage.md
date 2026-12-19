@@ -2,7 +2,7 @@
 name: EventsUiPopMessage
 kind: native
 category: UIEVENTS
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -21,5 +21,15 @@ EventsUiPopMessage(channel: Hash): void
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+EventsUiPopMessage(channel)
+```
 
 See also: EventsUiIsPending, EventsUiPeekMessage

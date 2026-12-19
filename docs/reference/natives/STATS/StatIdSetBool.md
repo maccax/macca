@@ -3,7 +3,7 @@ name: StatIdSetBool
 kind: native
 category: STATS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # StatIdSetBool
@@ -11,12 +11,12 @@ confidence: probable
 Sets a boolean statistic.
 
 ```lua
-StatIdSetBool(statId: in<StatId>, boolValue: boolean): boolean
+StatIdSetBool(statId: bytes[16], boolValue: boolean): boolean
 ```
 
 ## Parameters
 
-- `statId` (in<StatId>): Compound statistic key passed by reference. Three successive 32-bit words select the record. A nonzero third word undergoes a separate lookup.
+- `statId` (bytes[16]): Stat ID made up of three 32-bit words.
 - `boolValue` (boolean): New absolute value, true or false, for a boolean statistic.
 
 ## Returns
@@ -25,13 +25,6 @@ True when the statistic write succeeds.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
-
-## Example
-
-```lua
--- StatIdSetBool requires a typed game binding.
--- True when the statistic write succeeds.
-```
+Client only.
 
 See also: StatIdSetFloat, StatIdIncrementFloat, StatIdGetBool

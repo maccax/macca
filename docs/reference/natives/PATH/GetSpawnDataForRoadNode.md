@@ -2,8 +2,8 @@
 name: GetSpawnDataForRoadNode
 kind: native
 category: PATH
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetSpawnDataForRoadNode
@@ -11,26 +11,26 @@ confidence: guess
 Writes a spawn position and heading associated with a road node.
 
 ```lua
-GetSpawnDataForRoadNode(nodeId: integer, referencePoint: vector3, positionOut: out vector3, headingOut: out number): void
+GetSpawnDataForRoadNode(nodeId: integer, referencePoint: vector3): (vector3, number)
 ```
 
 ## Parameters
 
 - `nodeId` (integer): Vehicle navigation node identifier returned by a node lookup.
 - `referencePoint` (vector3): World-space location as x, y and z in world distance units.
-- `positionOut` (out vector3): Writable destination for a world-space position. Read it after a successful lookup.
-- `headingOut` (out number): Writable orientation associated with the selected road location. The angular unit is unconfirmed.
 
 ## Returns
 
-No direct return value.
+- `positionOut` (vector3): Resulting world position.
+- `headingOut` (number): Heading at the selected point.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Checked in game on 19/12/2026: a starting place in the lane, four metres from the node, and its heading.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local positionOut, headingOut = GetSpawnDataForRoadNode(0, GetEntityCoords(PlayerPedId()))
+print(positionOut, headingOut)
 ```

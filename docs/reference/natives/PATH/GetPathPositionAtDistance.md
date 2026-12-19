@@ -11,20 +11,20 @@ confidence: strong
 Interpolates a world position at the requested distance along the path. A second vector output is optional.
 
 ```lua
-GetPathPositionAtDistance(pathId: uint32, distance: number, positionOut: output pointer, optionalVector: output pointer): boolean
+GetPathPositionAtDistance(pathId: uint32, distance: number): (boolean, vector3, vector3)
 ```
 
 ## Parameters
 
 - `pathId` (uint32): Identifier used to resolve the path.
-- `distance` (number): Distance measured along the path. The conversion to metres is unconfirmed. Observed values (0, 1.0).
-- `positionOut` (output pointer): Writable storage for the calculated position. The observed memory access extends at least 16 bytes from the base.
-- `optionalVector` (output pointer): Optional storage for the second vector. A null reference skips this output.
+- `distance` (number): Distance measured along the path. The conversion to metres is unconfirmed.
 
 ## Returns
 
-Boolean.
+- `found` (boolean): True if the path could be sampled.
+- `positionOut` (vector3): Resulting world position.
+- `optionalVector` (vector3): Second interpolated vector, likely the direction.
 
 ## Notes
 
-Experimental client call. The current Lua binding cannot represent the complete call.
+Experimental client call.

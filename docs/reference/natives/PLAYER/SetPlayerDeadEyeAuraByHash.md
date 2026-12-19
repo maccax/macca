@@ -3,7 +3,7 @@ name: SetPlayerDeadEyeAuraByHash
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # SetPlayerDeadEyeAuraByHash

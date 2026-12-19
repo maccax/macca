@@ -3,7 +3,7 @@ name: Unnamed_15040
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15040
@@ -16,8 +16,8 @@ Unnamed_15040(ped: Ped, enabled: boolean): void
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `ped` (Ped): Handle of the target ped.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

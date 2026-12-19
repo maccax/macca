@@ -2,8 +2,8 @@
 name: SetPedLassoHogtieFlag
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetPedLassoHogtieFlag
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. flagIndex goes from 0 to 31. Beyond that, nothing happens.
+
+## Example
+
+```lua
+SetPedLassoHogtieFlag(PlayerPedId(), 0, true)
+```
 
 See also: DoesEntityExist, IsEntityAPed

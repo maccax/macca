@@ -2,7 +2,7 @@
 name: IsPedEnteringTransport
 kind: native
 category: AITRANSPORT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ True when the entry and target checks pass.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedEnteringTransport(PlayerPedId(), PlayerPedId(), true))
+```
 
 See also: IsPedExitingTransport, SetPedUseTransportSeatPreference, TaskExitTransport, GetPedInTransportSeat, SetPedOffTransportSeat, TaskEnterTransport, ClearAllSeatPreferenceSlots, IsPedOnTransportEntity, IsTransportSeatOccupied

@@ -2,7 +2,7 @@
 name: CollectableCategoryGetNumCollectables
 kind: native
 category: COLLECTABLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ Total number of defined collectables in the selected category or subcategory. A 
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CollectableCategoryGetNumCollectables(categoryHash))
+```
 
 See also: CollectableGetSubcategory, CollectableCategoryGetNumFound, CollectableIncrementNumFound

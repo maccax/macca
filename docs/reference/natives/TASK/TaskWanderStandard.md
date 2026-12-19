@@ -2,8 +2,8 @@
 name: TaskWanderStandard
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskWanderStandard
@@ -26,4 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. 40000 is an observed value of the floating-point setting. Its unit is unconfirmed.
+Client only. 40000 is an observed value of the floating-point setting. Its unit is unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskWanderStandard(PlayerPedId(), 1.0, 0)
+```

@@ -3,7 +3,7 @@ name: Unnamed_14948
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14948
@@ -17,7 +17,7 @@ Unnamed_14948(subjectId: uint32, bitIndex: uint32): boolean
 ## Parameters
 
 - `subjectId` (uint32): Identifier used to resolve the subject of the query.
-- `bitIndex` (uint32): Bit position in the record bitset. Observed literals include 8, 22, 18.
+- `bitIndex` (uint32): Bit position in the record bitset.
 
 ## Returns
 

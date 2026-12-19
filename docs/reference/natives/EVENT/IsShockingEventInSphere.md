@@ -2,7 +2,7 @@
 name: IsShockingEventInSphere
 kind: native
 category: EVENT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -23,3 +23,13 @@ IsShockingEventInSphere(eventOrdinal: integer, center: vector3, radius: number):
 ## Returns
 
 True if a matching stimulus is within range.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsShockingEventInSphere(0, GetEntityCoords(PlayerPedId()), 1.0))
+```

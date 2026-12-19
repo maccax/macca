@@ -3,20 +3,20 @@ name: Unnamed_15465
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15465
 
-Reads the adjacent unsigned byte from the same indexed record as the classification. Its values and valid index range remain unresolved.
+Reads a single-byte code in a photo mode light's settings. Its exact role is unknown.
 
 ```lua
-Unnamed_15465(index: uint32): integer
+Unnamed_15465(lightIndex: uint32): uint32
 ```
 
 ## Parameters
 
-- `index` (uint32): Unsigned integer in position 1. Its exact role is unresolved.
+- `lightIndex` (uint32): Valid index of an existing photo mode light.
 
 ## Returns
 

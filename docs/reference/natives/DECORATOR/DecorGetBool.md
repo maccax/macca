@@ -2,7 +2,7 @@
 name: DecorGetBool
 kind: native
 category: DECORATOR
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ True if the boolean stored on the entity is true.
 
 ## Notes
 
-Client only. An absent or unreadable boolean yields false. Check DecorExistOn when absence matters.
+Client only. An absent or unreadable boolean yields false. Check DecorExistOn when absence matters. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DecorGetBool(PlayerPedId(), key))
+```
 
 See also: DecorIsRegisteredAsType, DecorExistOn, DecorGetInt

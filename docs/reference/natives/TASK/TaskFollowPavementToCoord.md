@@ -3,7 +3,7 @@ name: TaskFollowPavementToCoord
 kind: native
 category: TASK
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # TaskFollowPavementToCoord
@@ -17,7 +17,7 @@ TaskFollowPavementToCoord(ped: Ped, pavementData: bytes[32]): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `pavementData` (bytes[32]): Inline 32-byte record. Field meanings and initialisation requirements are only partly known.
+- `pavementData` (bytes[32]): 32-byte block containing a destination and a positive timeout or -1.
 
 ## Returns
 

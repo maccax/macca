@@ -2,7 +2,7 @@
 name: TaskPerformSequence2
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,4 +27,10 @@ No return value.
 
 ## Notes
 
-Client only. Requires the owning script VM and access to VM calls. Use a sequence owned by the current script. Pairs such as 0.10 and 0.11 occur. Their exact playback interpretation is unconfirmed.
+Client only. Requires the owning script VM and access to VM calls. Use a sequence owned by the current script. Pairs such as 0.10 and 0.11 occur. Their exact playback interpretation is unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskPerformSequence2(PlayerPedId(), 0, 1.0, 1.0)
+```

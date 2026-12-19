@@ -3,7 +3,7 @@ name: Unnamed_14729
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14729
@@ -16,7 +16,7 @@ Unnamed_14729(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed values (0).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

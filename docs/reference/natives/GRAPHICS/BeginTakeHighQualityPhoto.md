@@ -2,7 +2,7 @@
 name: BeginTakeHighQualityPhoto
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -20,6 +20,12 @@ Boolean result of the capture request. Poll the capture status for completion.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(BeginTakeHighQualityPhoto())
+```
 
 See also: FreeMemoryForHighQualityPhoto, QueueOperationToCreateSortedListOfPhotos, GetCurrentNumberOfLocalPhotos, GetStatusOfSortedListOperation

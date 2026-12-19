@@ -3,7 +3,7 @@ name: Unnamed_15183
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15183
@@ -17,7 +17,7 @@ Unnamed_15183(ped: Ped, value: number): void
 ## Parameters
 
 - `ped` (Ped): Live character reference.
-- `value` (number): Value supplied to the operation. Its domain is unresolved. Observed literals include 0, 0.25f, 1.0f, 0.5f.
+- `value` (number): Value supplied to the operation. Its domain is unresolved.
 
 ## Returns
 

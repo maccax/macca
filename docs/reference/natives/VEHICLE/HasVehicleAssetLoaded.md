@@ -2,7 +2,7 @@
 name: HasVehicleAssetLoaded
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -11,12 +11,12 @@ confidence: strong
 Checks whether the requested vehicle asset is loaded.
 
 ```lua
-HasVehicleAssetLoaded(modelId: int64): boolean
+HasVehicleAssetLoaded(modelId: Model): boolean
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identity. For an existing vehicle use GetEntityModel(vehicle). Preserve the returned value.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 
@@ -24,4 +24,10 @@ true if the requested vehicle asset is loaded, otherwise false.
 
 ## Notes
 
-Client only. Requires the owning script VM and access to VM calls. Look up the request from its owning script. A missing request gives false.
+Client only. Requires the owning script VM and access to VM calls. Look up the request from its owning script. A missing request gives false. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(HasVehicleAssetLoaded(0))
+```

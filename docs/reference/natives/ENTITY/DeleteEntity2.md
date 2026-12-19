@@ -2,8 +2,8 @@
 name: DeleteEntity2
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # DeleteEntity2
@@ -24,6 +24,12 @@ No return value.
 
 ## Notes
 
-Client only. Experimental. The entity is given by value: it does not remove a vehicle, a character or an attached object (tests of 10, 13 and 14/12/2026). Use DeleteEntity.
+Client only. The entity is given by value: it does not remove a vehicle, a character or an attached object (tests of 10, 13 and 14/12/2026). Use DeleteEntity. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+DeleteEntity2(PlayerPedId())
+```
 
 See also: DoesEntityExist, IsEntityDead

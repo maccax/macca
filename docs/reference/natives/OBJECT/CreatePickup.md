@@ -2,8 +2,8 @@
 name: CreatePickup
 kind: native
 category: OBJECT
-status: experimental
-confidence: guess
+status: stable
+confidence: probable
 ---
 
 # CreatePickup
@@ -11,7 +11,7 @@ confidence: guess
 Creates a pickup at a world position and returns its reference.
 
 ```lua
-CreatePickup(pickupType: Hash, position: vector3, pickupFlags: integer, quantity: integer, scriptCheck: boolean, modelId: int64, pickupOption: integer, pickupValue: number, relatedEntity: Entity, pickupMode: integer): Pickup
+CreatePickup(pickupType: Hash, position: vector3, pickupFlags: integer, quantity: integer, scriptCheck: boolean, modelId: Model, pickupOption: integer, pickupValue: number, relatedEntity: Entity, pickupMode: integer): Entity
 ```
 
 ## Parameters
@@ -20,8 +20,8 @@ CreatePickup(pickupType: Hash, position: vector3, pickupFlags: integer, quantity
 - `position` (vector3): World position in metres, ordered x, y, z.
 - `pickupFlags` (integer): Creation flags. The low bit is cleared before the request. Observed values (10).
 - `quantity` (integer): Nonnegative values enable the pickup's value setup branch. The unit depends on the pickup. Observed values (1).
-- `scriptCheck` (boolean): True requires an additional check on the current script context. Observed values (0).
-- `modelId` (int64): 64-bit model identifier. For substitutions, supply the original and replacement in that order.
+- `scriptCheck` (boolean): Requests a check on the calling context.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 - `pickupOption` (integer): Additional integer pickup setting. Zero leaves the corresponding optional branch inactive. Observed values (0).
 - `pickupValue` (number): Scalar stored on the new pickup. Its unit remains unconfirmed. Observed values (0).
 - `relatedEntity` (Entity): Optional related entity for creation, or 0 for an empty reference.
@@ -33,6 +33,12 @@ Pickup reference, or 0 if creation fails.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CreatePickup(pickupType, GetEntityCoords(PlayerPedId()), 0, 0, true, 'akane', 0, 1.0, PlayerPedId(), 0))
+```
 
 See also: DoesPickupExist, DoesPickupObjectExist, GetPickupObject

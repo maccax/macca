@@ -40,9 +40,9 @@ struct GameHost {
     exploration: bool,
 }
 
-/// Celles qui font tomber le jeu quand leur entité n'existe plus : `ApplyForceToEntityCenterOfMass`, qui lit ses enfants sans la
-/// vérifier.
-const NEEDS_ITS_ENTITY: [u32; 1] = [10050];
+/// `GetSeatPedIsTryingToEnter` : qui ne monte nulle part n'a aucun siège, et la couche le rend elle-même.
+const SEAT_PED_IS_TRYING_TO_ENTER: u32 = 10540;
+const NO_SEAT: i32 = -3;
 
 impl Host for GameHost {
     fn page_open(&self, page: &macca_resources::ResourcePage) {
@@ -88,15 +88,18 @@ impl Host for GameHost {
         if n.vm {
             return Err("natives marked 'vm' are disabled".into());
         }
-        if n.held_back {
+        // En développement, elle s'appelle : c'est ainsi que le moment où le moteur la lit se vérifie.
+        if n.held_back && !self.exploration {
             return Err("the engine read phase for this native has not been verified".into());
         }
         let args = block.arguments.get(..block.argument_slots as usize).ok_or("more than 32 argument slots")?;
         if block.return_slots > 2 {
             return Err("return slot count does not match the typed native table".into());
         }
-        if NEEDS_ITS_ENTITY.contains(&id) && !args.first_chunk().is_some_and(|e| crate::game::exists(*e)) {
-            return Err("this entity does not exist anymore".into());
+        if id == SEAT_PED_IS_TRYING_TO_ENTER {
+            let seat = args.first_chunk().and_then(|e| crate::game::entering(*e)).map_or(NO_SEAT, |v| i32::from(v.1));
+            block.returns = [seat as u32 as u64, 0, 0, 0];
+            return Ok(());
         }
         let returns = script::call(id, args, block.return_slots).ok_or("the bridge refused the call")?;
         block.returns = returns;
@@ -167,6 +170,22 @@ impl Host for GameHost {
     }
 
     // Les modèles : la demande se note tout de suite et avance à chaque image sur la voie moteur.
+    fn native_guards(&self) -> String {
+        crate::natives::guards()
+    }
+
+    fn entity_exists(&self, entity: [u64; 2]) -> bool {
+        crate::game::exists(entity)
+    }
+
+    fn model_id(&self, joaat: u32) -> Option<u64> {
+        models::resolve(joaat).ok().map(|m| m.id)
+    }
+
+    fn model_hash(&self, id: u64) -> Option<u32> {
+        models::joaat_of(id)
+    }
+
     fn valid_model(&self, joaat: u32) -> bool {
         models::resolve(joaat).is_ok()
     }
@@ -231,6 +250,10 @@ impl Host for GameHost {
         use crate::game::pools;
         let pool = if vehicles { pools::VEHICLE_POOL } else { pools::PED_POOL };
         pools::alive(pool).into_iter().map(crate::script::reference).filter(|r| r[0] != 0).collect()
+    }
+
+    fn read_disabled_controls(&self, on: bool) {
+        crate::game::pad::read_disabled(on);
     }
 
     fn outfit_task(&self, ped: [u64; 2], outfit: u32) -> Result<u64, String> {

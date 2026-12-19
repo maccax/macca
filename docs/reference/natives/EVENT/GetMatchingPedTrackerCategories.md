@@ -3,25 +3,25 @@ name: GetMatchingPedTrackerCategories
 kind: native
 category: EVENT
 status: experimental
-confidence: strong
+confidence: verified
 ---
 
 # GetMatchingPedTrackerCategories
 
-Tests the requested tracker categories against an entity and writes the matching bits.
+Checks which tracking categories match for two peds.
 
 ```lua
-GetMatchingPedTrackerCategories(ped: Ped, target: Entity, mask: int64, matchedMask: output uint64, testOption: boolean): boolean
+GetMatchingPedTrackerCategories(ped: Ped, target: Entity, mask: int64, testOption: boolean = false): (boolean, int64)
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped whose reaction, profile or event history is used.
-- `target` (Entity): Other entity whose tracked relation is tested.
+- `target` (Entity): Second ped in the test.
 - `mask` (int64): Candidate categories in the low 51 bits.
-- `matchedMask` (output uint64): Receives the subset of matching bits.
 - `testOption` (boolean): Option passed to each category test. Its gameplay meaning is unresolved.
 
 ## Returns
 
-True if at least one category matched.
+- `matched` (boolean): True if at least one category matched.
+- `matchedMask` (int64): Matching bits from the mask, zero if none.

@@ -3,7 +3,7 @@ name: Unnamed_14212
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14212
@@ -18,8 +18,8 @@ Unnamed_14212(firstEntity: Entity, secondEntity: Entity, firstOption: boolean, s
 
 - `firstEntity` (Entity): First entity reference.
 - `secondEntity` (Entity): Second entity reference.
-- `firstOption` (boolean): Boolean in position 3. Its exact role is unresolved.
-- `secondOption` (boolean): Boolean in position 4. Its exact role is unresolved.
+- `firstOption` (boolean): First relationship option, true in a grouping path.
+- `secondOption` (boolean): Second relationship option, false in that path.
 
 ## Returns
 

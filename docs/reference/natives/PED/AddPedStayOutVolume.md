@@ -2,7 +2,7 @@
 name: AddPedStayOutVolume
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ Zero on this version, including after registering a volume.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(AddPedStayOutVolume(PlayerPedId(), 0))
+```
 
 See also: RemovePedStayOutVolume

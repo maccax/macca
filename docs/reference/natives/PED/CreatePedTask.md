@@ -11,12 +11,12 @@ confidence: strong
 Submits a ped creation task in the owning game script. The immediate result identifies the task. The completed task supplies the ped.
 
 ```lua
-CreatePedTask(modelId: int64, position: vector3, heading: number, taskToken: uint32): int64
+CreatePedTask(modelId: Model, position: vector3, heading: number, taskToken: uint32): int64
 ```
 
 ## Parameters
 
-- `modelId` (int64): Resolved 64-bit model identifier for a loaded ped model. Keep the identifier intact.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 - `position` (vector3): World-space position, in x, y, z order, in world units.
 - `heading` (number): World heading in radians.
 - `taskToken` (uint32): Owner token obtained for this task type in the active game script.

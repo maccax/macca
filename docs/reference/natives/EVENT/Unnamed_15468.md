@@ -3,7 +3,7 @@ name: Unnamed_15468
 kind: native
 category: EVENT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15468
@@ -17,7 +17,7 @@ Unnamed_15468(eventId: bytes[16], selector: integer): boolean
 ## Parameters
 
 - `eventId` (bytes[16]): Identifier of the event instance.
-- `selector` (integer): Selects the record to inspect. Observed values (0, 1).
+- `selector` (integer): Selects the record to inspect.
 
 ## Returns
 

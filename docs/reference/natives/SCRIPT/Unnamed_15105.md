@@ -3,12 +3,12 @@ name: Unnamed_15105
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15105
 
-Applies a boolean setting to thread-local script state and changes related state fields.
+Runs an operation in a temporary thread context and restores the previous context.
 
 ```lua
 Unnamed_15105(enabled: boolean): void
@@ -16,7 +16,7 @@ Unnamed_15105(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed values (0).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

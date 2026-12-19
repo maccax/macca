@@ -2,8 +2,8 @@
 name: GetClosestPed
 kind: native
 category: PED
-status: experimental
-confidence: guess
+status: stable
+confidence: strong
 ---
 
 # GetClosestPed
@@ -11,7 +11,7 @@ confidence: guess
 Searches for the closest matching ped and writes its reference.
 
 ```lua
-GetClosestPed(position: vector3, radius: number, searchOptionA: boolean, searchOptionB: boolean, outPed: out<Ped>, searchOptionC: boolean, searchOptionD: boolean, searchOptionE: boolean, searchOptionF: boolean): boolean
+GetClosestPed(position: vector3, radius: number, searchOptionA: boolean, searchOptionB: boolean, searchOptionC: boolean, searchOptionD: boolean, searchOptionE: boolean, searchOptionF: boolean): (boolean, Ped)
 ```
 
 ## Parameters
@@ -20,7 +20,6 @@ GetClosestPed(position: vector3, radius: number, searchOptionA: boolean, searchO
 - `radius` (number): Radius measured from the supplied centre, in world distance units.
 - `searchOptionA` (boolean): Additional search a switch. The effect of each state is unresolved.
 - `searchOptionB` (boolean): Additional search b switch. The effect of each state is unresolved.
-- `outPed` (out<Ped>): Writable storage for the closest matching ped reference.
 - `searchOptionC` (boolean): Additional search c switch. The effect of each state is unresolved.
 - `searchOptionD` (boolean): Additional search d switch. The effect of each state is unresolved.
 - `searchOptionE` (boolean): Additional search e switch. The effect of each state is unresolved.
@@ -28,14 +27,16 @@ GetClosestPed(position: vector3, radius: number, searchOptionA: boolean, searchO
 
 ## Returns
 
-true if the lookup succeeds. Read the separate output only for a successful lookup.
+- `found` (boolean): True if the lookup succeeds. Read the separate output only for a successful lookup.
+- `outPed` (Ped): Nearest matching ped or zero.
 
 ## Notes
 
-Native contract only. The Lua binding cannot supply the required writable storage.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Writable storage is required by GetClosestPed.
+local found, outPed = GetClosestPed(GetEntityCoords(PlayerPedId()), 1.0, true, true, true, true, true, true)
+print(found, outPed)
 ```

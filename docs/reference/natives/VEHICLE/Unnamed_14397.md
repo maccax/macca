@@ -3,7 +3,7 @@ name: Unnamed_14397
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14397
@@ -17,7 +17,7 @@ Unnamed_14397(vehicle: Vehicle, enabled: boolean): void
 ## Parameters
 
 - `vehicle` (Vehicle): Live vehicle reference.
-- `enabled` (boolean): Switch passed to the operation. Observed literals include 0, 1.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

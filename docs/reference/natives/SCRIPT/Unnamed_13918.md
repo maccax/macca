@@ -3,7 +3,7 @@ name: Unnamed_13918
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13918
@@ -17,7 +17,7 @@ Unnamed_13918(recordCode: uint32, enabled: boolean): void
 ## Parameters
 
 - `recordCode` (uint32): Code identifying the requested record.
-- `enabled` (boolean): Switch passed to the operation. Observed literals include 0, 1.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

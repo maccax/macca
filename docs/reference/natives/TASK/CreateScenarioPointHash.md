@@ -2,7 +2,7 @@
 name: CreateScenarioPointHash
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -29,4 +29,10 @@ The new scenario-point reference.
 
 ## Notes
 
-Client only. Requires the owning script VM and access to VM calls. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation. Pass 0 for a new point identity. The result belongs to the creating script. A failed creation returns an empty reference.
+Client only. Requires the owning script VM and access to VM calls. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation. Pass 0 for a new point identity. The result belongs to the creating script. A failed creation returns an empty reference. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CreateScenarioPointHash(requestedPoint, scenarioHash, GetEntityCoords(PlayerPedId()), 1.0, 1.0, true))
+```

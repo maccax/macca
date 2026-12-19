@@ -2,7 +2,7 @@
 name: TaskVehicleDriveWander
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -28,4 +28,10 @@ No return value.
 
 ## Notes
 
-Client only. The driving style is a combination of flags. The last argument is a true/false switch. The speed unit and the switch's effect are unconfirmed.
+Client only. The driving style is a combination of flags. The last argument is a true/false switch. The speed unit and the switch's effect are unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskVehicleDriveWander(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), 1.0, 0, true)
+```

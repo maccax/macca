@@ -2,7 +2,7 @@
 name: DatabindingAddDataContainerFromPathByHash
 kind: native
 category: DATABINDING
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ Handle of the newly created UI data entry.
 
 ## Notes
 
-The Lua form creates a child at the root. A non-empty parent path requires a native path descriptor.
+Client only. The Lua form creates a child at the root. A non-empty parent path requires a native path descriptor. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DatabindingAddDataContainerFromPathByHash(entryHash))
+```
 
 See also: DatabindingRemoveDataEntry, DatabindingWriteDataFloat, DatabindingAddDataContainerByHash

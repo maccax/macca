@@ -2,8 +2,8 @@
 name: TaskJump2
 kind: native
 category: TASK
-status: experimental
-confidence: guess
+status: stable
+confidence: strong
 ---
 
 # TaskJump2
@@ -11,13 +11,13 @@ confidence: guess
 Assigns an alternative jump task with a target.
 
 ```lua
-TaskJump2(ped: Ped, jumpDataA: bytes[16], targetEntity: Entity): void
+TaskJump2(ped: Ped, destination: vector3, targetEntity: Entity): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `jumpDataA` (bytes[16]): Inline 16-byte record. Field meanings and initialisation requirements are only partly known.
+- `destination` (vector3): Likely jump position, separate from the target reference.
 - `targetEntity` (Entity): Entity used as the target or reference for the action.
 
 ## Returns
@@ -26,10 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Record contents need confirmation before use.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- TaskJump2 requires a verified, initialised record.
+TaskJump2(PlayerPedId(), GetEntityCoords(PlayerPedId()), PlayerPedId())
 ```

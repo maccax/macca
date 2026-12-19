@@ -3,7 +3,7 @@ name: StatIdSetFloat
 kind: native
 category: STATS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # StatIdSetFloat
@@ -11,12 +11,12 @@ confidence: probable
 Sets a floating-point statistic to an absolute value.
 
 ```lua
-StatIdSetFloat(statId: in<StatId>, floatValue: number): boolean
+StatIdSetFloat(statId: bytes[16], floatValue: number): boolean
 ```
 
 ## Parameters
 
-- `statId` (in<StatId>): Compound statistic key passed by reference. Three successive 32-bit words select the record. A nonzero third word undergoes a separate lookup.
+- `statId` (bytes[16]): Stat ID made up of three 32-bit words.
 - `floatValue` (number): New absolute single-precision value. Units and permitted gameplay range depend on the statistic.
 
 ## Returns
@@ -25,13 +25,6 @@ True when the statistic write succeeds.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
-
-## Example
-
-```lua
--- StatIdSetFloat requires a typed game binding.
--- True when the statistic write succeeds.
-```
+Client only.
 
 See also: StatIdSetBool, StatIdIncrementFloat, StatIdGetBool

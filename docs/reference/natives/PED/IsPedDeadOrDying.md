@@ -2,7 +2,7 @@
 name: IsPedDeadOrDying
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ true if the ped is dead, dying or no longer resolves to a ped.
 
 ## Notes
 
-This version reads the ped alone.
+Client only. This version reads the ped alone. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedDeadOrDying(PlayerPedId()))
+```
 
 See also: WasPedKnockedOut, IsPedFatallyInjured

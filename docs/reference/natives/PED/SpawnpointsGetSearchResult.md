@@ -3,7 +3,7 @@ name: SpawnpointsGetSearchResult
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # SpawnpointsGetSearchResult
@@ -11,28 +11,21 @@ confidence: guess
 Reads a spawn search result into three separate coordinates.
 
 ```lua
-SpawnpointsGetSearchResult(resultIndex: integer, outX: out<number>, outY: out<number>, outZ: out<number>): void
+SpawnpointsGetSearchResult(resultIndex: integer): (number, number, number)
 ```
 
 ## Parameters
 
 - `resultIndex` (integer): Index of the spawn-point result to read.
-- `outX` (out<number>): Writable output for the X component.
-- `outY` (out<number>): Writable output for the Y component.
-- `outZ` (out<number>): Writable output for the Z component.
 
 ## Returns
 
-No return value.
+- `outX` (number): X coordinate.
+- `outY` (number): Y coordinate.
+- `outZ` (number): Z coordinate.
 
 ## Notes
 
-Native contract only. The Lua binding cannot supply the required writable storage.
-
-## Example
-
-```lua
--- Writable storage is required by SpawnpointsGetSearchResult.
-```
+Client only.
 
 See also: SpawnpointsIsSearchActive, SpawnpointsIsSearchComplete, SpawnpointsIsSearchFailed, SpawnpointsStartSearch, SpawnpointsCancelSearch

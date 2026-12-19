@@ -3,7 +3,7 @@ name: Unnamed_15038
 kind: native
 category: EVENT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15038
@@ -16,8 +16,8 @@ Unnamed_15038(instanceId: integer, code: integer): void
 
 ## Parameters
 
-- `instanceId` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `code` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (13, 12, 1, 6, 14, 5, 8, 7, 9).
+- `instanceId` (integer): Compact ID containing the instance generation.
+- `code` (integer): Code sent to the event, several values from one through fourteen observed.
 
 ## Returns
 

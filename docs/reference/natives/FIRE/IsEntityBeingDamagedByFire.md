@@ -2,7 +2,7 @@
 name: IsEntityBeingDamagedByFire
 kind: native
 category: FIRE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ true when the entity has a matching fire-damage entry.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsEntityBeingDamagedByFire(PlayerPedId()))
+```
 
 See also: IsEntityOnFire, StopEntityFire, StartEntityFire

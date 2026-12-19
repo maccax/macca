@@ -8,15 +8,15 @@ confidence: strong
 
 # Unnamed_14503
 
-Tests a managed object's property against the script field manager. An absent object or manager yields false.
+Appears to check whether the object is registered with the binding manager. Returns false if the manager or object is missing.
 
 ```lua
-Unnamed_14503(scriptObject: managed object): boolean
+Unnamed_14503(scriptObject: int64): boolean
 ```
 
 ## Parameters
 
-- `scriptObject` (managed object): Live object reference supplied by the script VM.
+- `scriptObject` (int64): Live object reference supplied by the script VM.
 
 ## Returns
 

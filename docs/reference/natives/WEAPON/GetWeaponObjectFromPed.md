@@ -2,7 +2,7 @@
 name: GetWeaponObjectFromPed
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ Weapon object handle, or 0 if no object can be produced.
 
 ## Notes
 
-Client only. Obtaining the object can change its world state.
+Client only. Obtaining the object can change its world state. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetWeaponObjectFromPed(PlayerPedId()))
+```
 
 See also: GetCurrentPedWeaponEntityIndex

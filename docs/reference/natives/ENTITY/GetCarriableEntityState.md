@@ -2,7 +2,7 @@
 name: GetCarriableEntityState
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ The state code of the carriable entity, including code 6 in observed comparisons
 
 ## Notes
 
-Client only. State codes include 0, 1, 3 and 6. Their full meanings are unconfirmed.
+Client only. State codes include 0, 1, 3 and 6. Their full meanings are unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetCarriableEntityState(PlayerPedId()))
+```

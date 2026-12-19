@@ -3,7 +3,7 @@ name: TaskGrapple
 kind: native
 category: TASK
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # TaskGrapple
@@ -11,12 +11,12 @@ confidence: guess
 Submits a grappling task and returns the constant 1.
 
 ```lua
-TaskGrapple(grappleData: record reference): integer
+TaskGrapple(grappleData: bytes[72]): integer
 ```
 
 ## Parameters
 
-- `grappleData` (record reference): Prepared data for this action, passed by reference. Its field layout is incomplete.
+- `grappleData` (bytes[72]): Participants and grappling settings.
 
 ## Returns
 
@@ -24,10 +24,4 @@ The integer 1, including when no task was installed.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout.
-
-## Example
-
-```lua
--- TaskGrapple requires a typed binding for reference arguments.
-```
+Client only.

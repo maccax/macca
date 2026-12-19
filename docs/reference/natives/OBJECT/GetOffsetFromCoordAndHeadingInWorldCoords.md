@@ -2,7 +2,7 @@
 name: GetOffsetFromCoordAndHeadingInWorldCoords
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,6 +26,12 @@ The world position obtained by rotating the local offset about the vertical axis
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetOffsetFromCoordAndHeadingInWorldCoords(GetEntityCoords(PlayerPedId()), 1.0, GetEntityCoords(PlayerPedId())))
+```
 
 See also: GetOffsetFromEntityInWorldCoords, GetOffsetFromEntityGivenWorldCoords, DoesPickupExist

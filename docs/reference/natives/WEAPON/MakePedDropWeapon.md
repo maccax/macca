@@ -2,8 +2,8 @@
 name: MakePedDropWeapon
 kind: native
 category: WEAPON
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # MakePedDropWeapon
@@ -11,7 +11,7 @@ confidence: probable
 Drops the weapon from the selected attachment point and retrieves its world object.
 
 ```lua
-MakePedDropWeapon(ped: Ped, dropOption: boolean, attachPoint: integer, updatePrimary: boolean, processObject: boolean): Entity
+MakePedDropWeapon(ped: Ped, dropOption: boolean = true, attachPoint: integer = 0, updatePrimary: boolean = false, processObject: boolean = false): Entity
 ```
 
 ## Parameters
@@ -28,6 +28,12 @@ Dropped weapon object handle, or 0 when no object was created.
 
 ## Notes
 
-Experimental client call. An observed profile uses true, 0, false, false after the character.
+Client only. An observed profile uses true, 0, false, false after the character. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(MakePedDropWeapon(PlayerPedId()))
+```
 
 See also: SetAllowAnyWeaponDrop, SetPedDropsInventoryWeapon, SetPedDropsWeaponsWhenDead

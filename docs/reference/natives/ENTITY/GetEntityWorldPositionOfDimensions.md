@@ -2,8 +2,8 @@
 name: GetEntityWorldPositionOfDimensions
 kind: native
 category: ENTITY
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetEntityWorldPositionOfDimensions
@@ -11,27 +11,27 @@ confidence: guess
 Writes two world positions describing the bounds of the entity.
 
 ```lua
-GetEntityWorldPositionOfDimensions(entity: Entity, minOut: out<vector3>, maxOut: out<vector3>): void
+GetEntityWorldPositionOfDimensions(entity: Entity): (vector3, vector3)
 ```
 
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `minOut` (out<vector3>): Writable 16-byte vector for the corresponding bound in world coordinates, in metres.
-- `maxOut` (out<vector3>): Writable 16-byte vector for the corresponding bound in world coordinates, in metres.
 
 ## Returns
 
-No return value.
+- `minOut` (vector3): First corner in world space.
+- `maxOut` (vector3): Opposite corner in world space.
 
 ## Notes
 
-Native contract only. Lua cannot supply the required storage.
+Client only. Checked in game on 19/12/2026: the two corners of a parked car, in the world.
 
 ## Example
 
 ```lua
--- GetEntityWorldPositionOfDimensions requires writable native storage.
+local minOut, maxOut = GetEntityWorldPositionOfDimensions(PlayerPedId())
+print(minOut, maxOut)
 ```
 
 See also: GetEntityForwardVector, GetWorldPositionOfEntityBone

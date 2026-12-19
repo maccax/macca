@@ -3,7 +3,7 @@ name: Unnamed_14780
 kind: native
 category: PERSCHAR
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14780
@@ -11,13 +11,13 @@ confidence: guess
 Updates a numeric property on a resolved persistent-character record and links the change to its state.
 
 ```lua
-Unnamed_14780(characterId: integer, value: integer): void
+Unnamed_14780(characterId: Hash, value: integer): void
 ```
 
 ## Parameters
 
-- `characterId` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `value` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (0).
+- `characterId` (Hash): Persistent character key.
+- `value` (integer): Value applied before retasking, possible schedule role.
 
 ## Returns
 

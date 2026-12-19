@@ -2,7 +2,7 @@
 name: IsInteriorReady
 kind: native
 category: INTERIOR
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ True if the specified interior is ready for use, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsInteriorReady(0))
+```
 
 See also: GetInteriorFromEntity, IsValidInterior, GetInteriorAtCoords, IsInteriorEntitySetActive

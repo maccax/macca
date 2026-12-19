@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Call it every frame for each menu command a resource reads. Seen in game on 18/12/2026: with it, the pad's cross no longer brings up the game's phone behind a resource's menu; DisableAllControlActions and DisableControlAction did not prevent it.
+Client only. Call it every frame for each menu command a resource reads. Seen in game on 18/12/2026: with it, the pad's cross no longer brings up the game's phone behind a resource's menu; DisableControlAction did not prevent it. It does not stop the pause menu: SetPauseMenuDisabled does. The names of the controls are in [controls.md](../../controls.md).
 
 ## Example
 

@@ -2,8 +2,8 @@
 name: GetStreetNameAtCoord
 kind: native
 category: PATH
-status: experimental
-confidence: guess
+status: stable
+confidence: strong
 ---
 
 # GetStreetNameAtCoord
@@ -11,25 +11,26 @@ confidence: guess
 Writes name keys for the street and the crossing road near the given point.
 
 ```lua
-GetStreetNameAtCoord(position: vector3, streetKey: out Hash, crossingKey: out Hash): void
+GetStreetNameAtCoord(position: vector3, streetKey: Hash = 0): (Hash, Hash)
 ```
 
 ## Parameters
 
 - `position` (vector3): World-space location as x, y and z in world distance units.
-- `streetKey` (out Hash): Writable 32-bit name key for the indicated road.
-- `crossingKey` (out Hash): Writable 32-bit name key for the indicated road.
+- `streetKey` (Hash): Initial street key. Use zero.
 
 ## Returns
 
-No direct return value.
+- `streetKey` (Hash): Street name key.
+- `crossingKey` (Hash): Name key of a second distinct street, if present.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local streetKey, crossingKey = GetStreetNameAtCoord(GetEntityCoords(PlayerPedId()))
+print(streetKey, crossingKey)
 ```

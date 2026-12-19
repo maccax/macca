@@ -3,7 +3,7 @@ name: Unnamed_13727
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13727
@@ -17,7 +17,7 @@ Unnamed_13727(entryId: integer, enabled: boolean): boolean
 ## Parameters
 
 - `entryId` (integer): Identifier of the registry entry.
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

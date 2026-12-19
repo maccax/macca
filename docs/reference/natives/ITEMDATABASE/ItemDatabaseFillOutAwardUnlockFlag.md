@@ -2,8 +2,8 @@
 name: ItemDatabaseFillOutAwardUnlockFlag
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # ItemDatabaseFillOutAwardUnlockFlag
@@ -11,29 +11,29 @@ confidence: probable
 Reads one unlock-flag record attached to an award.
 
 ```lua
-ItemDatabaseFillOutAwardUnlockFlag(awardHash: Hash, flagIndex: integer, outFlag: out<UnlockFlag>, reserved: integer = 0): boolean
+ItemDatabaseFillOutAwardUnlockFlag(awardHash: Hash, flagIndex: integer, reserved: integer = 0): (boolean, bytes[16])
 ```
 
 ## Parameters
 
 - `awardHash` (Hash): Catalogue key of the award being queried.
 - `flagIndex` (integer): Zero-based index below the award's unlock-flag count. Observed literals include 0.
-- `outFlag` (out<UnlockFlag>): Writable award flag record. Use the contained key to identify the unlock.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outFlag` (bytes[16]): Award flag record. Use the contained key to identify the unlock.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseFillOutAwardUnlockFlag requires a typed game binding.
--- True on successful lookup. Read the output only after success.
+local success, outFlag = ItemDatabaseFillOutAwardUnlockFlag(awardHash, 0)
+print(success, outFlag)
 ```
 
 See also: ItemDatabaseFillOutBuyAwardAcquireCosts, ItemDatabaseIsBuyableAwardValid, ItemDatabaseGetAwardItemCount

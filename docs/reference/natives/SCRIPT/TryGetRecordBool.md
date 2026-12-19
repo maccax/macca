@@ -3,28 +3,28 @@ name: TryGetRecordBool
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # TryGetRecordBool
 
-Looks up a typed field and writes its value to the caller's output on success.
+Reads a boolean field from a record.
 
 ```lua
-TryGetRecordBool(recordKey: integer, fieldKey: integer, output: script reference, selector: integer): boolean
+TryGetRecordBool(recordKey: uint32, fieldKey: uint32, selector: uint32): (boolean, boolean)
 ```
 
 ## Parameters
 
-- `recordKey` (integer): Key of an entry in the shared registry.
-- `fieldKey` (integer): 32-bit integer. The valid domain is unresolved.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
-- `selector` (integer): Selects a variant or field for this operation.
+- `recordKey` (uint32): Key of the record to read.
+- `fieldKey` (uint32): Key of the requested field.
+- `selector` (uint32): Lookup selector, range unconfirmed.
 
 ## Returns
 
-The outcome of the test described here.
+- `found` (boolean): True if the field could be read as the requested type.
+- `output` (boolean): Boolean field value.
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only.

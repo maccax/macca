@@ -2,8 +2,8 @@
 name: AddNavmeshBlockingObject
 kind: native
 category: PATH
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # AddNavmeshBlockingObject
@@ -27,12 +27,12 @@ A navigation obstacle handle to use for later updates or removal.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+print(AddNavmeshBlockingObject(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0))
 ```
 
 See also: DoesNavmeshBlockingObjectExist, RemoveNavmeshBlockingObject, UpdateNavmeshBlockingObject

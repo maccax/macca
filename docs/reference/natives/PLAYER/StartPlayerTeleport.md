@@ -2,8 +2,8 @@
 name: StartPlayerTeleport
 kind: native
 category: PLAYER
-status: experimental
-confidence: guess
+status: stable
+confidence: probable
 ---
 
 # StartPlayerTeleport
@@ -31,6 +31,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+StartPlayerTeleport(0, GetEntityCoords(PlayerPedId()), 1.0, true, true, true, true, true)
+```
 
 See also: IsPlayerTeleportActive, UpdatePlayerTeleport, StopPlayerTeleport

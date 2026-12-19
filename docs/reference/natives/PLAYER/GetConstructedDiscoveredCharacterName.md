@@ -2,8 +2,8 @@
 name: GetConstructedDiscoveredCharacterName
 kind: native
 category: PLAYER
-status: experimental
-confidence: guess
+status: stable
+confidence: probable
 ---
 
 # GetConstructedDiscoveredCharacterName
@@ -11,12 +11,12 @@ confidence: guess
 Builds a discovered character name identifier. Failure returns zero.
 
 ```lua
-GetConstructedDiscoveredCharacterName(nameSource: int64, modelSelector: integer, outfitSelector: integer): integer
+GetConstructedDiscoveredCharacterName(nameSource: int64, modelSelector: integer = 0, outfitSelector: integer): integer
 ```
 
 ## Parameters
 
-- `nameSource` (int64): 64-bit input used to resolve the name source. Its domain is unconfirmed.
+- `nameSource` (int64): 64-bit model ID used to look up the name.
 - `modelSelector` (integer): Selector for the model component of the name. Its meaning is provisional.
 - `outfitSelector` (integer): Selector for the outfit component of the name. Its meaning is provisional.
 
@@ -26,4 +26,10 @@ Constructed name identifier, or 0 on failure.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetConstructedDiscoveredCharacterName(0))
+```

@@ -2,8 +2,8 @@
 name: AddScenarioBlockingVolume
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # AddScenarioBlockingVolume
@@ -25,6 +25,12 @@ Blocking-area identifier, or -1 for an unresolved volume.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(AddScenarioBlockingVolume(0, 0))
+```
 
 See also: RemoveScenarioBlockingArea, IsScenarioBlockingAreaValid

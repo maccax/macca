@@ -2,8 +2,8 @@
 name: PedEmotionalPresetLocoMotion
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # PedEmotionalPresetLocoMotion
@@ -11,7 +11,7 @@ confidence: probable
 Requests a locomotion preset with an optional target and expiry time.
 
 ```lua
-PedEmotionalPresetLocoMotion(ped: Ped, presetHash: Hash, targetPed: Ped, durationMs: integer, flags: integer): void
+PedEmotionalPresetLocoMotion(ped: Ped, presetHash: Hash, targetPed: Ped, durationMs: integer, flags: integer = 4): void
 ```
 
 ## Parameters
@@ -28,6 +28,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+PedEmotionalPresetLocoMotion(PlayerPedId(), presetHash, PlayerPedId(), 0)
+```
 
 See also: DoesEntityExist, IsEntityAPed

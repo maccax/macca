@@ -2,8 +2,8 @@
 name: GetInventoryTransactionEntry
 kind: native
 category: INVENTORY
-status: experimental
-confidence: strong
+status: stable
+confidence: verified
 ---
 
 # GetInventoryTransactionEntry
@@ -11,20 +11,27 @@ confidence: strong
 Copies details of an indexed transaction entry while the transaction is in state 5 or 6. Output includes two GUIDs, quantity and change.
 
 ```lua
-GetInventoryTransactionEntry(inventoryId: uint32, transactionId: uint32, entryIndex: integer, entryOut: output buffer (69 bytes minimum)): boolean
+GetInventoryTransactionEntry(inventoryId: uint32, transactionId: uint32, entryIndex: integer): (boolean, bytes[72])
 ```
 
 ## Parameters
 
-- `inventoryId` (uint32): Inventory identifier encoded in 32 bits.
-- `transactionId` (uint32): Identifier of a transaction belonging to this inventory.
-- `entryIndex` (integer): Index of the entry within the selected collection.
-- `entryOut` (output buffer (69 bytes minimum)): Writable caller-owned entry storage.
+- `inventoryId` (uint32): ID of the inventory to use.
+- `transactionId` (uint32): Transaction ID in this inventory.
+- `entryIndex` (integer): Zero-based entry index.
 
 ## Returns
 
-Boolean result of the operation.
+- `success` (boolean): True if the entry was copied.
+- `entryOut` (bytes[72]): Entry with IDs, quantity and change.
 
 ## Notes
 
-Experimental client call. The available Lua binding cannot express the full signature.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local success, entryOut = GetInventoryTransactionEntry(0, 0, 0)
+print(success, entryOut)
+```

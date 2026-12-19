@@ -2,7 +2,7 @@
 name: GetNumberOfScriptEvents
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ Selected entries. An empty filter returns zero.
 
 ## Notes
 
-Counting another group replaces this selection.
+Client only. Counting another group replaces this selection. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetNumberOfScriptEvents(0))
+```
 
 See also: ReadScriptEventTypes, ReadScriptEventData

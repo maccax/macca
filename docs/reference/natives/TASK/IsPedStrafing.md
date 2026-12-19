@@ -2,7 +2,7 @@
 name: IsPedStrafing
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ true if the ped is moving sideways in a strafe, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedStrafing(PlayerPedId()))
+```
 
 See also: IsPedStopped, IsPedSprinting

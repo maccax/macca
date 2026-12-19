@@ -2,7 +2,7 @@
 name: ItemDatabaseGetBundleId
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ The bundle key associated with the item, or zero if it has no matching bundle.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ItemDatabaseGetBundleId(itemHash))
+```
 
 See also: ItemDatabaseGetBundleAcquireCostsCount, ItemDatabaseGetBundleItemCount, ItemDatabaseGetBundleItemInfo

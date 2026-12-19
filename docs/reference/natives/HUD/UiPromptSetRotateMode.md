@@ -2,8 +2,8 @@
 name: UiPromptSetRotateMode
 kind: native
 category: HUD
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # UiPromptSetRotateMode
@@ -23,5 +23,15 @@ UiPromptSetRotateMode(prompt: integer, rotationAmount: number, rotationMode: int
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+UiPromptSetRotateMode(0, 1.0, 0)
+```
 
 See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetVolume

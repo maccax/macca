@@ -182,7 +182,7 @@ impl Bench {
     }
 
     fn table(&self) -> Arc<TableNatives> {
-        let mut t = TableNatives::builtin();
+        let mut t = TableNatives::guarded_by("10050\tApplyForceToEntityCenterOfMass\tentities\tessai");
         t.add("essai.tsv", &self.natives);
         t.add_old_names(&self.old_names);
         assert!(t.refusal.is_empty(), "{:?}", t.refusal);

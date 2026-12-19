@@ -2,7 +2,7 @@
 name: IsTrackedPointVisible
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ True when more than ten pixels are visible for this point.
 
 ## Notes
 
-Visibility requires more than ten visible pixels.
+Client only. Visibility requires more than ten visible pixels. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsTrackedPointVisible(0))
+```
 
 See also: DestroyTrackedPoint, CreateTrackedPoint, SetTrackedPointInfo, NumPixelsVisibleAtTrackedPoint

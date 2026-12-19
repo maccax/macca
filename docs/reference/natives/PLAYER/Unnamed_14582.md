@@ -3,7 +3,7 @@ name: Unnamed_14582
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14582
@@ -11,14 +11,13 @@ confidence: guess
 Applies a switch for one of three recognized codes. Code zero clears the effective switch. A third input at the call sites is ignored.
 
 ```lua
-Unnamed_14582(code: integer, enabled: boolean, unused: integer): void
+Unnamed_14582(code: integer, enabled: boolean): void
 ```
 
 ## Parameters
 
-- `code` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (0).
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
-- `unused` (integer): Callers supply this position. The adapter ignores its value. Observed values (0xFFFFFFFF).
+- `code` (integer): Command code, zero disables the setting.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

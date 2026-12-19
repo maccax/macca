@@ -2,8 +2,8 @@
 name: StartShapeTestCapsule
 kind: native
 category: SHAPETEST
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # StartShapeTestCapsule
@@ -29,6 +29,12 @@ A handle for a capsule collision test.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(StartShapeTestCapsule(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, PlayerPedId(), 0))
+```
 
 See also: GetShapeTestResult, StartShapeTestLosProbe, StartExpensiveSynchronousShapeTestLosProbe

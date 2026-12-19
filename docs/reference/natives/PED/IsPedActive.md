@@ -2,7 +2,7 @@
 name: IsPedActive
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,4 +25,10 @@ True when the requested ped activity filters pass.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedActive(PlayerPedId(), 0))
+```

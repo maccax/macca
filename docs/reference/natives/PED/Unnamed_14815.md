@@ -3,7 +3,7 @@ name: Unnamed_14815
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14815
@@ -16,8 +16,8 @@ Unnamed_14815(ped: Ped, value: int64): void
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `value` (int64): 64-bit value in position 2. Its exact role is unresolved. Observed values (3, 2, 10).
+- `ped` (Ped): Handle of the target ped.
+- `value` (int64): Long value, two, three and ten observed.
 
 ## Returns
 

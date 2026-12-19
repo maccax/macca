@@ -3,7 +3,7 @@ name: Unnamed_13616
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13616
@@ -16,7 +16,7 @@ Unnamed_13616(ped: Ped, recordId: integer): boolean
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
+- `ped` (Ped): Handle of the target ped.
 - `recordId` (integer): Identifier used to find the record.
 
 ## Returns

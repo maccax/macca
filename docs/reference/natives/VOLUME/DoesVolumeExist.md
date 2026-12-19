@@ -2,7 +2,7 @@
 name: DoesVolumeExist
 kind: native
 category: VOLUME
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ True for a registered volume. An invalid handle, including -1, gives false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DoesVolumeExist(0))
+```
 
 See also: DeleteVolume, CreateVolumeByHash, IsPointInVolume, GetVolumeCoords

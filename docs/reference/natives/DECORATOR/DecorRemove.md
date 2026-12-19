@@ -2,7 +2,7 @@
 name: DecorRemove
 kind: native
 category: DECORATOR
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ True if removal reports success.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DecorRemove(PlayerPedId(), key))
+```
 
 See also: DecorIsRegisteredAsType, DecorExistOn, DecorGetInt

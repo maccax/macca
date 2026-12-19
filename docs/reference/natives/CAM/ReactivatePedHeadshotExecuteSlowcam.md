@@ -2,7 +2,7 @@
 name: ReactivatePedHeadshotExecuteSlowcam
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: probable
 ---
 
@@ -23,5 +23,15 @@ ReactivatePedHeadshotExecuteSlowcam(ped: Ped, optionA: boolean, optionB: boolean
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+ReactivatePedHeadshotExecuteSlowcam(PlayerPedId(), true, true)
+```
 
 See also: IsFirstPersonAimCamActive, IsAimCamActive

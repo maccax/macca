@@ -2,8 +2,8 @@
 name: DeleteWorldEventInstance
 kind: native
 category: WORLD_EVENT
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # DeleteWorldEventInstance
@@ -24,4 +24,10 @@ No return value.
 
 ## Notes
 
-World-event instances have their own lifetime.
+Client only. World-event instances have their own lifetime. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+DeleteWorldEventInstance(0)
+```

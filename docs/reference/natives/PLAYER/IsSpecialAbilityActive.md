@@ -2,7 +2,7 @@
 name: IsSpecialAbilityActive
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ true if the selected special ability is active, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsSpecialAbilityActive(PlayerPedId(), 0))
+```
 
 See also: SpecialAbilitySetDisabled, SetSpecialAbilityType, IsSpecialAbilityEnabled, SpecialAbilitySetActivate

@@ -3,20 +3,20 @@ name: Unnamed_14895
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14895
 
-Looks up the supplied code in vehicle-type definitions and returns an unsigned property. Zero or a missing registry gives zero.
+Returns a vehicle type key used when preparing text. Returns zero on lookup failure.
 
 ```lua
-Unnamed_14895(typeCode: integer): uint32
+Unnamed_14895(typeCode: Hash): Hash
 ```
 
 ## Parameters
 
-- `typeCode` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `typeCode` (Hash): Vehicle type key.
 
 ## Returns
 

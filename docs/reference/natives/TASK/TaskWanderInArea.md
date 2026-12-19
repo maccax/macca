@@ -2,8 +2,8 @@
 name: TaskWanderInArea
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskWanderInArea
@@ -29,4 +29,10 @@ No return value.
 
 ## Notes
 
-Client only. The first wander timing or distance setting must be less than or equal to the second. Their individual units are unconfirmed.
+Client only. The first wander timing or distance setting must be less than or equal to the second. Their individual units are unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskWanderInArea(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, 1.0, 1.0, true)
+```

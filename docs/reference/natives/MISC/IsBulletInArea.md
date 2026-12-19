@@ -2,8 +2,8 @@
 name: IsBulletInArea
 kind: native
 category: MISC
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # IsBulletInArea
@@ -26,10 +26,10 @@ Checks for bullets in a spherical region with an optional ownership filter.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+print(IsBulletInArea(GetEntityCoords(PlayerPedId()), 1.0, true))
 ```

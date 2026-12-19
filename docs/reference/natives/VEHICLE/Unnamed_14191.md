@@ -3,7 +3,7 @@ name: Unnamed_14191
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14191
@@ -17,7 +17,7 @@ Unnamed_14191(vehicle: Vehicle, componentId: integer): boolean
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the target vehicle.
-- `componentId` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `componentId` (integer): Vehicle component ID to check.
 
 ## Returns
 

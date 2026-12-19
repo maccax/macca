@@ -3,7 +3,7 @@ name: Unnamed_14243
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14243
@@ -11,7 +11,7 @@ confidence: guess
 Enumerates entries belonging to the character and returns them in a newly allocated managed list.
 
 ```lua
-Unnamed_14243(ped: Ped): managed object
+Unnamed_14243(ped: Ped): int64
 ```
 
 ## Parameters

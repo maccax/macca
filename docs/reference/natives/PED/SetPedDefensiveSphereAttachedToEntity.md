@@ -2,8 +2,8 @@
 name: SetPedDefensiveSphereAttachedToEntity
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetPedDefensiveSphereAttachedToEntity
@@ -11,7 +11,7 @@ confidence: probable
 Attaches the ped's spherical defensive area to an entity.
 
 ```lua
-SetPedDefensiveSphereAttachedToEntity(ped: Ped, entity: Entity, offset: vector3, radius: number, areaOptionA: boolean, areaOptionB: boolean): void
+SetPedDefensiveSphereAttachedToEntity(ped: Ped, entity: Entity, offset: vector3, radius: number, areaOptionA: boolean = false, areaOptionB: boolean): void
 ```
 
 ## Parameters
@@ -29,6 +29,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetPedDefensiveSphereAttachedToEntity(PlayerPedId(), PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0)
+```
 
 See also: SetPedSphereDefensiveArea, GetPedDefensiveAreaPosition, IsPedDefensiveAreaActive, RemovePedDefensiveArea

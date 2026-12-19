@@ -2,7 +2,7 @@
 name: GetEntityPopulationType
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ The population classification code for the entity.
 
 ## Notes
 
-Client only. Code 8 is distinguished. A complete list of population classes is unavailable.
+Client only. Code 8 is distinguished. A complete list of population classes is unavailable. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetEntityPopulationType(PlayerPedId()))
+```
 
 See also: IsEntityAMissionEntity

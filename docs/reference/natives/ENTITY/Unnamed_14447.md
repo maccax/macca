@@ -3,7 +3,7 @@ name: Unnamed_14447
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14447
@@ -16,8 +16,8 @@ Unnamed_14447(entity: Entity, selector: integer): boolean
 
 ## Parameters
 
-- `entity` (Entity): Handle of the target entity. An observed input source supplies a ped.
-- `selector` (integer): Selects the record to inspect. Observed values (0, 4).
+- `entity` (Entity): Handle of the target entity.
+- `selector` (integer): Selects the record to inspect.
 
 ## Returns
 

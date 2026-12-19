@@ -2,8 +2,8 @@
 name: SetPedAsNoLongerNeeded
 kind: native
 category: ENTITY
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # SetPedAsNoLongerNeeded
@@ -11,12 +11,12 @@ confidence: guess
 Releases the script's claim on the ped and can clear the supplied reference.
 
 ```lua
-SetPedAsNoLongerNeeded(pedRef: inout<Ped>): void
+SetPedAsNoLongerNeeded(pedRef: Ped): void
 ```
 
 ## Parameters
 
-- `pedRef` (inout<Ped>): Writable storage containing the current 16-byte reference. The operation can clear it.
+- `pedRef` (Ped): Storage containing the current 16-byte reference. The operation can clear it.
 
 ## Returns
 
@@ -24,12 +24,12 @@ No return value.
 
 ## Notes
 
-Native contract only. Lua cannot supply the required storage.
+Client only. Checked in game on 19/12/2026: the ped is given back to the game, which removed it at once.
 
 ## Example
 
 ```lua
--- SetPedAsNoLongerNeeded requires writable native storage.
+SetPedAsNoLongerNeeded(PlayerPedId())
 ```
 
 See also: SetVehicleAsNoLongerNeeded, DoesThreadOwnThisEntity, SetEntityAsMissionEntity

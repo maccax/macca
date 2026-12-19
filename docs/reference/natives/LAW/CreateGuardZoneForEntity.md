@@ -2,8 +2,8 @@
 name: CreateGuardZoneForEntity
 kind: native
 category: LAW
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # CreateGuardZoneForEntity
@@ -22,3 +22,13 @@ CreateGuardZoneForEntity(guardZoneHash: Hash, entity: Entity): boolean
 ## Returns
 
 True on successful zone creation, provisionally.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CreateGuardZoneForEntity(guardZoneHash, PlayerPedId()))
+```

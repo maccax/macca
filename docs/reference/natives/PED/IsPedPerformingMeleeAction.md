@@ -2,8 +2,8 @@
 name: IsPedPerformingMeleeAction
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # IsPedPerformingMeleeAction
@@ -11,7 +11,7 @@ confidence: probable
 Checks the current melee action by hash, or by matching any requested action bit when the hash is zero.
 
 ```lua
-IsPedPerformingMeleeAction(ped: Ped, actionMask: uint32, actionHash: Hash): boolean
+IsPedPerformingMeleeAction(ped: Ped, actionMask: uint32, actionHash: Hash = 0): boolean
 ```
 
 ## Parameters
@@ -26,6 +26,12 @@ true if the current melee action matches the hash or one of the requested action
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedPerformingMeleeAction(PlayerPedId(), 0))
+```
 
 See also: DoesEntityExist, IsEntityAPed

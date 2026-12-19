@@ -3,7 +3,7 @@ name: Unnamed_13712
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13712
@@ -17,7 +17,7 @@ Unnamed_13712(vehicle: Vehicle, value: integer): void
 ## Parameters
 
 - `vehicle` (Vehicle): Handle of the target vehicle.
-- `value` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `value` (integer): Integer setting converted before application to the vehicle.
 
 ## Returns
 

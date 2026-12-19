@@ -2,7 +2,7 @@
 name: GetVehicleModelNumberOfSeats
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -11,12 +11,12 @@ confidence: verified
 Returns the number of seats defined by a vehicle model.
 
 ```lua
-GetVehicleModelNumberOfSeats(modelId: int64): integer
+GetVehicleModelNumberOfSeats(modelId: Model): integer
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identity. For an existing vehicle use GetEntityModel(vehicle). Preserve the returned value.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 
@@ -24,4 +24,10 @@ The number of seats defined by a vehicle model.
 
 ## Notes
 
-Client only. An unresolved model or a model outside the vehicle class gives 0.
+Client only. An unresolved model or a model outside the vehicle class gives 0. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetVehicleModelNumberOfSeats(0))
+```

@@ -11,12 +11,12 @@ confidence: verified
 Tests whether a model belongs to the bicycle vehicle class.
 
 ```lua
-IsThisModelABicycle(modelId: int64): boolean
+IsThisModelABicycle(modelId: Model): boolean
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identifier, obtainable from a world entity.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 

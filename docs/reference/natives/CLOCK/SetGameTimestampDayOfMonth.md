@@ -3,7 +3,7 @@ name: SetGameTimestampDayOfMonth
 kind: native
 category: CLOCK
 status: experimental
-confidence: strong
+confidence: verified
 ---
 
 # SetGameTimestampDayOfMonth
@@ -11,18 +11,18 @@ confidence: strong
 Replaces the day of the month in a 32-bit timestamp and writes it back. Days start at 1.
 
 ```lua
-SetGameTimestampDayOfMonth(timestamp: output pointer, dayOfMonth: integer): void
+SetGameTimestampDayOfMonth(timestamp: integer, dayOfMonth: integer = 1): integer
 ```
 
 ## Parameters
 
-- `timestamp` (output pointer): Writable caller-owned storage. Its layout must match the operation.
-- `dayOfMonth` (integer): 32-bit integer. Its domain is unconfirmed. Observed: 1.
+- `timestamp` (integer): Packed timestamp in seconds since 1970.
+- `dayOfMonth` (integer): Day of the month starting at 1.
 
 ## Returns
 
-No return value.
+- `timestamp` (integer): Updated timestamp.
 
 ## Notes
 
-A typed binding with caller-owned storage is required.
+Client only.

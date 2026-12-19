@@ -3,7 +3,7 @@ name: Unnamed_13803
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13803
@@ -11,7 +11,7 @@ confidence: guess
 Resolves a generated entry for a character and copies a 16-byte component result.
 
 ```lua
-Unnamed_13803(ped: Ped): unknown
+Unnamed_13803(ped: Ped): Entity
 ```
 
 ## Parameters

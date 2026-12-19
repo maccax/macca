@@ -3,7 +3,7 @@ name: Unnamed_13932
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13932
@@ -16,9 +16,9 @@ Unnamed_13932(ped: Ped, mode: integer, enabled: boolean): void
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `mode` (integer): Processing mode. The full mapping is unconfirmed. Observed values (0, 2).
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `ped` (Ped): Handle of the target ped.
+- `mode` (integer): Processing mode. The full mapping is unconfirmed.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

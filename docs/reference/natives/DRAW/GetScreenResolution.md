@@ -2,8 +2,8 @@
 name: GetScreenResolution
 kind: native
 category: DRAW
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetScreenResolution
@@ -11,26 +11,23 @@ confidence: guess
 Writes the current render width and height in pixels.
 
 ```lua
-GetScreenResolution(width: int32*, height: int32*): void
+GetScreenResolution(): (integer, integer)
 ```
-
-## Parameters
-
-- `width` (int32*): Writable 32-bit integer receiving the render width in pixels.
-- `height` (int32*): Writable 32-bit integer receiving the render height in pixels.
 
 ## Returns
 
-No return value.
+- `width` (integer): Width in pixels.
+- `height` (integer): Height in pixels.
 
 ## Notes
 
-The current Lua interface cannot marshal the required native storage.
+Client only. Checked in game on 19/12/2026: the size of the game picture, 3840 by 2160.
 
 ## Example
 
 ```lua
--- The current Lua interface cannot marshal the required native storage.
+local width, height = GetScreenResolution()
+print(width, height)
 ```
 
 See also: GetAspectRatio, GetHudScreenPositionFromWorldPosition, GetScreenCoordFromWorldCoord

@@ -3,12 +3,12 @@ name: Unnamed_14734
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14734
 
-Resolves a player action and invokes its handler when the action exists. The use of the second input is unresolved.
+Removes a matching value from one of the player action lists. The role of this specific list is unknown.
 
 ```lua
 Unnamed_14734(actionId: integer, value: int64): void
@@ -17,7 +17,7 @@ Unnamed_14734(actionId: integer, value: int64): void
 ## Parameters
 
 - `actionId` (integer): Existing player action identifier.
-- `value` (int64): Value supplied to the operation. Its domain is unresolved.
+- `value` (int64): Long value matched against the list entries for removal.
 
 ## Returns
 

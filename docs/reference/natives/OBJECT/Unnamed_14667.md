@@ -3,7 +3,7 @@ name: Unnamed_14667
 kind: native
 category: OBJECT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14667
@@ -16,7 +16,7 @@ Unnamed_14667(entity: Entity): boolean
 
 ## Parameters
 
-- `entity` (Entity): Handle of the target entity. An observed input source supplies a ped.
+- `entity` (Entity): Handle of the target entity.
 
 ## Returns
 

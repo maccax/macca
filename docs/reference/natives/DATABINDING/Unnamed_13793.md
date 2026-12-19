@@ -3,7 +3,7 @@ name: Unnamed_13793
 kind: native
 category: DATABINDING
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13793
@@ -11,12 +11,12 @@ confidence: guess
 Passes an integer to the active data binding context while assembling localized item data.
 
 ```lua
-Unnamed_13793(arg1: integer): void
+Unnamed_13793(value: integer): void
 ```
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `value` (integer): Value received by the second notification variant.
 
 ## Returns
 

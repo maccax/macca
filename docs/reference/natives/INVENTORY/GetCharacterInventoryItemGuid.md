@@ -2,29 +2,35 @@
 name: GetCharacterInventoryItemGuid
 kind: native
 category: INVENTORY
-status: experimental
-confidence: guess
+status: stable
+confidence: strong
 ---
 
 # GetCharacterInventoryItemGuid
 
-Writes the active inventory record's two-word identifier into the caller's buffer.
+Gets the inventory item ID associated with the character.
 
 ```lua
-GetCharacterInventoryItemGuid(inventoryId: integer, output: script reference): void
+GetCharacterInventoryItemGuid(inventoryId: integer): bytes[16]
 ```
 
 ## Parameters
 
-- `inventoryId` (integer): Identifier of the inventory supplying the selected entry.
-- `output` (script reference): Caller-owned writable output. Its complete layout is unresolved.
+- `inventoryId` (integer): ID of the inventory to use.
 
 ## Returns
 
-No return value.
+- `guidOut` (bytes[16]): Instance ID as four 32-bit words.
 
 ## Notes
 
-A complete Lua binding is unavailable.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local guidOut = GetCharacterInventoryItemGuid(0)
+print(guidOut)
+```
 
 See also: InventoryGetInventoryItem, InventoryGetChildrenInSlotCount

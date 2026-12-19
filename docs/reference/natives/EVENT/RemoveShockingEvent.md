@@ -2,7 +2,7 @@
 name: RemoveShockingEvent
 kind: native
 category: EVENT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -21,3 +21,13 @@ RemoveShockingEvent(eventId: integer): boolean
 ## Returns
 
 True when an entry was removed.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(RemoveShockingEvent(0))
+```

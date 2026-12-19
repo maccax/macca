@@ -3,20 +3,20 @@ name: BacktraceLogValueInt
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # BacktraceLogValueInt
 
-Passes the same 32-bit key in two positions of a managed operation. Its visible effect remains unresolved.
+Passes an integer to a diagnostic service. Whether the value is retained is unknown.
 
 ```lua
-BacktraceLogValueInt(key: integer): void
+BacktraceLogValueInt(value: integer): void
 ```
 
 ## Parameters
 
-- `key` (integer): Signed 32-bit input. Its valid application range is unresolved.
+- `value` (integer): 32-bit diagnostic value. Avoid personal information.
 
 ## Returns
 

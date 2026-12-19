@@ -2,7 +2,7 @@
 name: GetIsTaskActive
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,4 +25,10 @@ true if the ped is running the specified task, otherwise false.
 
 ## Notes
 
-Client only. Use a task index from the task system. A script-task status query can use a different identifier.
+Client only. Use a task index from the task system. A script-task status query can use a different identifier. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetIsTaskActive(PlayerPedId(), 0))
+```

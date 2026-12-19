@@ -2,8 +2,8 @@
 name: GetWaterHeight
 kind: native
 category: WATER
-status: experimental
-confidence: guess
+status: stable
+confidence: strong
 ---
 
 # GetWaterHeight
@@ -11,26 +11,27 @@ confidence: guess
 Looks up the water surface elevation including waves. Returns whether water was found.
 
 ```lua
-GetWaterHeight(position: vector3, height: out number): boolean
+GetWaterHeight(position: vector3): (boolean, number)
 ```
 
 ## Parameters
 
 - `position` (vector3): World-space location as x, y and z in world distance units.
-- `height` (out number): Writable floating-point elevation in world units along the vertical axis.
 
 ## Returns
 
-True for a successful query. Consume the output fields only on success.
+- `found` (boolean): True for a successful query. Consume the output fields only on success.
+- `height` (number): Water surface elevation.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local found, height = GetWaterHeight(GetEntityCoords(PlayerPedId()))
+print(found, height)
 ```
 
 See also: GetGroundZAndNormalFor3dCoord, TestVerticalProbeAgainstAllWater, GetWaterHeightNoWaves, GetGroundZAndMaterialFor3dCoord

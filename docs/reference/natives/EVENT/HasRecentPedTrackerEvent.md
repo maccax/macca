@@ -2,7 +2,7 @@
 name: HasRecentPedTrackerEvent
 kind: native
 category: EVENT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,3 +24,13 @@ HasRecentPedTrackerEvent(ped: Ped, historyType: integer, timeWindow: number, his
 ## Returns
 
 True while the event timestamp plus the window is later than the current clock.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(HasRecentPedTrackerEvent(PlayerPedId(), 0, 1.0, 0))
+```

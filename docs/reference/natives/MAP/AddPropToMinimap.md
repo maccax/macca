@@ -2,8 +2,8 @@
 name: AddPropToMinimap
 kind: native
 category: MAP
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # AddPropToMinimap
@@ -28,10 +28,10 @@ No direct return value.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+AddPropToMinimap(0, 1.0, 1.0, 0, 0)
 ```

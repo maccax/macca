@@ -2,8 +2,8 @@
 name: GetInventoryRootItemGuid
 kind: native
 category: INVENTORY
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetInventoryRootItemGuid
@@ -11,18 +11,24 @@ confidence: guess
 Writes the root item's 16-byte identifier when the inventory and root entry exist. Failure leaves the output intact.
 
 ```lua
-GetInventoryRootItemGuid(inventoryId: uint32, itemGuid: output buffer): void
+GetInventoryRootItemGuid(inventoryId: uint32): bytes[16]
 ```
 
 ## Parameters
 
-- `inventoryId` (uint32): Identifies the inventory to use. Unsigned integer input. Its valid application range is unresolved.
-- `itemGuid` (output buffer): Writable 16-byte root item identifier. A failed lookup leaves the buffer intact.
+- `inventoryId` (uint32): ID of the inventory to use.
 
 ## Returns
 
-No return value.
+- `itemGuid` (bytes[16]): Instance ID as four 32-bit words.
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local itemGuid = GetInventoryRootItemGuid(0)
+print(itemGuid)
+```

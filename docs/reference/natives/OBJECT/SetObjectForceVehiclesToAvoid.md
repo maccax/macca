@@ -3,7 +3,7 @@ name: SetObjectForceVehiclesToAvoid
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # SetObjectForceVehiclesToAvoid

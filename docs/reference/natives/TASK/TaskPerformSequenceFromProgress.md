@@ -2,7 +2,7 @@
 name: TaskPerformSequenceFromProgress
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,4 +27,10 @@ No return value.
 
 ## Notes
 
-Client only. Requires the owning script VM and access to VM calls. The internal start index must be below 16. Nonnegative end indices must also be below 16.
+Client only. Requires the owning script VM and access to VM calls. The internal start index must be below 16. Nonnegative end indices must also be below 16. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskPerformSequenceFromProgress(PlayerPedId(), 0, 0, 0)
+```

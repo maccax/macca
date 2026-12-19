@@ -2,8 +2,8 @@
 name: SetGameTimestampHours
 kind: native
 category: CLOCK
-status: experimental
-confidence: strong
+status: stable
+confidence: verified
 ---
 
 # SetGameTimestampHours
@@ -11,18 +11,25 @@ confidence: strong
 Replaces the hour component of a caller-owned timestamp. Supply an hour from 0 to 23.
 
 ```lua
-SetGameTimestampHours(timestamp: in/out pointer, hour: integer): void
+SetGameTimestampHours(timestamp: integer, hour: integer): integer
 ```
 
 ## Parameters
 
-- `timestamp` (in/out pointer): Whole seconds since 1 January 1970. Calendar component queries are established for nonnegative values. The observed memory access extends at least 4 bytes from the base.
-- `hour` (integer): Replacement hour, from 0 through 23. Observed values (0, 12, 17, 8).
+- `timestamp` (integer): Packed timestamp in seconds since 1970.
+- `hour` (integer): Hour from 0 to 23.
 
 ## Returns
 
-No return value.
+- `timestamp` (integer): Updated timestamp.
 
 ## Notes
 
-Experimental client call. The current Lua binding cannot represent the complete call.
+Client only. Checked in game on 19/12/2026: the hour replaced in the returned date.
+
+## Example
+
+```lua
+local timestamp = SetGameTimestampHours(0, 0)
+print(timestamp)
+```

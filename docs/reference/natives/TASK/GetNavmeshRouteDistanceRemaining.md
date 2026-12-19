@@ -2,34 +2,35 @@
 name: GetNavmeshRouteDistanceRemaining
 kind: native
 category: TASK
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetNavmeshRouteDistanceRemaining
 
-Reports the remaining route distance and whether a path is available.
+Gets the remaining route distance and whether the route is ready.
 
 ```lua
-GetNavmeshRouteDistanceRemaining(ped: Ped, distanceOut: out<number>, readyOut: out<boolean>): uint32
+GetNavmeshRouteDistanceRemaining(ped: Ped): (uint32, number, integer)
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `distanceOut` (out<number>): Writable output for the remaining route distance.
-- `readyOut` (out<boolean>): Writable output for the route-ready flag.
 
 ## Returns
 
-A route status code. The distance and readiness have separate output parameters.
+- `status` (uint32): A route status code. The distance and readiness have separate output parameters.
+- `distanceOut` (number): Remaining route distance.
+- `readyOut` (integer): 32-bit route readiness flag.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- GetNavmeshRouteDistanceRemaining requires a typed binding for reference arguments.
+local status, distanceOut, readyOut = GetNavmeshRouteDistanceRemaining(PlayerPedId())
+print(status, distanceOut, readyOut)
 ```

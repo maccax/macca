@@ -2,7 +2,7 @@
 name: GetEntitiesNearPoint
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,6 +27,12 @@ Number of matching entities added to the item set.
 
 ## Notes
 
-Client only. The item set accepts at most 256 entries on this path.
+Client only. The item set accepts at most 256 entries on this path. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetEntitiesNearPoint(GetEntityCoords(PlayerPedId()), 1.0, 0, 0))
+```
 
 See also: GetEntitiesInVolume, GetMatchingEntities

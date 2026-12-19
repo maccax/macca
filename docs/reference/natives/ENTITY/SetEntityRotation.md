@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Checked in game on 19/12/2026: it sets the entity's velocity back to zero. On a moving vehicle, call SetEntityVelocity after it, never before.
 
 ## Example
 
@@ -38,4 +38,4 @@ local function levelEntity(entity)
 end
 ```
 
-See also: GetEntityCoords, GetEntityRotation, SetVehicleOnGroundProperly
+See also: SetEntityVelocity, GetEntityRotation, SetEntityHeading, GetEntityCoords, SetVehicleOnGroundProperly

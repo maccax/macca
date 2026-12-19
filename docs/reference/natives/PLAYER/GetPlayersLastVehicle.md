@@ -2,7 +2,7 @@
 name: GetPlayersLastVehicle
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -20,4 +20,10 @@ Vehicle handle, or 0 if the player has no recorded vehicle.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPlayersLastVehicle())
+```

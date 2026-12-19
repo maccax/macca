@@ -2,8 +2,8 @@
 name: TaskUseNearestScenarioToCoord
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # TaskUseNearestScenarioToCoord
@@ -11,7 +11,7 @@ confidence: probable
 Directs the ped to use a scenario near a position.
 
 ```lua
-TaskUseNearestScenarioToCoord(ped: Ped, position: vector3, radius: number, durationMs: integer, optionA: boolean, optionB: boolean, optionC: boolean, optionD: boolean): void
+TaskUseNearestScenarioToCoord(ped: Ped, position: vector3, radius: number, durationMs: integer, optionA: boolean, optionB: boolean, optionC: boolean = false, optionD: boolean = false): void
 ```
 
 ## Parameters
@@ -31,4 +31,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskUseNearestScenarioToCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, 0, true, true)
+```

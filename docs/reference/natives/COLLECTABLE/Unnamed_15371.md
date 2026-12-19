@@ -3,7 +3,7 @@ name: Unnamed_15371
 kind: native
 category: COLLECTABLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15371

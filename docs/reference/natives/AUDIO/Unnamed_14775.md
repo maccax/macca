@@ -3,7 +3,7 @@ name: Unnamed_14775
 kind: native
 category: AUDIO
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14775
@@ -17,7 +17,7 @@ Unnamed_14775(subject: bytes[16], slot: uint32): void
 ## Parameters
 
 - `subject` (bytes[16]): 16-byte subject reference resolved by the service.
-- `slot` (uint32): Destination slot, 0 through 3 inclusive. Observed literals include 0.
+- `slot` (uint32): Destination slot, 0 through 3 inclusive.
 
 ## Returns
 

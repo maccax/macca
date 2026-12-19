@@ -2,7 +2,7 @@
 name: GetSeatPedIsTryingToEnter
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ Target seat index, or -3 when unavailable.
 
 ## Notes
 
-Client only. Crashes the game on a crowd ped that has no task data (read of a null pointer): call it only for players or peds you created.
+Client only. Gives -3 for a ped that is not getting into a vehicle: Macca answers without calling the game, which would stop.
+
+## Example
+
+```lua
+print(GetSeatPedIsTryingToEnter(PlayerPedId()))
+```
 
 See also: IsPedInVehicle, IsPedInAnyVehicle, GetSeatPedIsUsing, SetPedIntoVehicle, GetVehiclePedIsEntering

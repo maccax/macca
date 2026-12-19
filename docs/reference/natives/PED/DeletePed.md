@@ -2,21 +2,21 @@
 name: DeletePed
 kind: native
 category: PED
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # DeletePed
 
-Requests removal of a ped through a writable reference. The engine can clear the caller's reference.
+Requests removal of the ped and clears the reference if accepted.
 
 ```lua
-DeletePed(pedRef: inout<Ped>): void
+DeletePed(pedRef: Ped): void
 ```
 
 ## Parameters
 
-- `pedRef` (inout<Ped>): Writable ped reference. The engine reads the current handle and may clear it.
+- `pedRef` (Ped): Ped reference. The engine reads the current handle and may clear it.
 
 ## Returns
 
@@ -24,10 +24,10 @@ No return value.
 
 ## Notes
 
-Native contract only. The Lua binding cannot supply the required writable storage.
+Client only. Checked in game on 19/12/2026: the ped is gone.
 
 ## Example
 
 ```lua
--- Writable storage is required by DeletePed.
+DeletePed(PlayerPedId())
 ```

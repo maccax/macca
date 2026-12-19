@@ -2,8 +2,8 @@
 name: GetCurrWeatherState
 kind: native
 category: MISC
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetCurrWeatherState
@@ -11,27 +11,24 @@ confidence: guess
 Writes the source weather, destination weather and current transition weight.
 
 ```lua
-GetCurrWeatherState(fromWeather: out Hash, toWeather: out Hash, blend: out number): void
+GetCurrWeatherState(): (Hash, Hash, number)
 ```
-
-## Parameters
-
-- `fromWeather` (out Hash): Source or destination weather name key as indicated, in transition order.
-- `toWeather` (out Hash): Source or destination weather name key as indicated, in transition order.
-- `blend` (out number): Weather transition weight, expressed as a floating-point fraction.
 
 ## Returns
 
-No direct return value.
+- `fromWeather` (Hash): Starting weather hash.
+- `toWeather` (Hash): Target weather hash.
+- `blend` (number): Transition progress.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local fromWeather, toWeather, blend = GetCurrWeatherState()
+print(fromWeather, toWeather, blend)
 ```
 
 See also: GetRainLevel, ClearWeatherTypePersist, SetCurrWeatherState, SetRain

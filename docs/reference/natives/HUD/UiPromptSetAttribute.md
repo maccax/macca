@@ -2,7 +2,7 @@
 name: UiPromptSetAttribute
 kind: native
 category: HUD
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Attribute 0 is the enabled flag. Use a known attribute index.
+Client only. Attribute 0 is the enabled flag. Use a known attribute index. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+UiPromptSetAttribute(0, 0, true)
+```
 
 See also: UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetVolume, UiPromptSetAllowedAction

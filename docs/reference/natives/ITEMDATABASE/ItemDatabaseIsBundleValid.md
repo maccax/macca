@@ -2,7 +2,7 @@
 name: ItemDatabaseIsBundleValid
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ True if the key resolves to a definition in this catalogue.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ItemDatabaseIsBundleValid(bundleHash))
+```
 
 See also: ItemDatabaseGetBundleId, ItemDatabaseGetBundleAcquireCostsCount, ItemDatabaseGetBundleItemCount

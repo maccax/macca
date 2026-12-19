@@ -2,7 +2,7 @@
 name: StartShapeTestLosProbe
 kind: native
 category: SHAPETEST
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -28,6 +28,12 @@ A handle for the line-of-sight shape test between the two points.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(StartShapeTestLosProbe(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0, PlayerPedId(), 0))
+```
 
 See also: GetShapeTestResult, StartExpensiveSynchronousShapeTestLosProbe, StartShapeTestBox

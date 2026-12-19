@@ -2,8 +2,8 @@
 name: ApplyForceToEntity
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # ApplyForceToEntity
@@ -11,7 +11,7 @@ confidence: probable
 Applies a force at an offset from the entity's origin.
 
 ```lua
-ApplyForceToEntity(entity: Entity, forceType: integer, force: vector3, offset: vector3, component: integer, localForce: boolean, offsetOption: boolean, scaleByMass: boolean, audioOption: boolean, scaleByTime: boolean): void
+ApplyForceToEntity(entity: Entity, forceType: integer, force: vector3, offset: vector3, component: integer = 0, localForce: boolean = false, offsetOption: boolean = true, scaleByMass: boolean = true, audioOption: boolean = false, scaleByTime: boolean): void
 ```
 
 ## Parameters
@@ -33,6 +33,12 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+ApplyForceToEntity(PlayerPedId(), 0, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+```
 
 See also: GetOffsetFromEntityInWorldCoords, SetEntityNoCollisionEntity

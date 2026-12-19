@@ -2,7 +2,7 @@
 name: IsPedGettingUp
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ true if the ped is getting up, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedGettingUp(PlayerPedId()))
+```
 
 See also: IsPedInWrithe, IsPedFatallyInjured

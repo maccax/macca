@@ -26,7 +26,7 @@ true if the control input was accepted for the next frame, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Repeated for 120 ms on input_frontend_cancel (group 2), it closed the pause menu of the game (one try, 19/12/2026).
 
 ## Example
 

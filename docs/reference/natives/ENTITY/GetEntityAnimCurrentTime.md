@@ -2,8 +2,8 @@
 name: GetEntityAnimCurrentTime
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # GetEntityAnimCurrentTime
@@ -26,4 +26,10 @@ The current playback position of the matching animation.
 
 ## Notes
 
-Experimental client call. Playback variables are clamped to 0-1 when available. A fallback reads the current animation task value.
+Client only. Playback variables are clamped to 0-1 when available. A fallback reads the current animation task value. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetEntityAnimCurrentTime(PlayerPedId(), animDict, clip))
+```

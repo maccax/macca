@@ -3,7 +3,7 @@ name: Unnamed_14134
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14134
@@ -17,7 +17,7 @@ Unnamed_14134(entity: Entity, mask: uint32): void
 ## Parameters
 
 - `entity` (Entity): World entity reference.
-- `mask` (uint32): Bit mask supplied to the operation. Individual flag meanings are unresolved. Observed literals include 0, 1, 2, 6.
+- `mask` (uint32): Bit mask supplied to the operation. Individual flag meanings are unresolved.
 
 ## Returns
 

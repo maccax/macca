@@ -2,8 +2,8 @@
 name: GetInventoryCategoryItemGuid
 kind: native
 category: INVENTORY
-status: experimental
-confidence: strong
+status: stable
+confidence: verified
 ---
 
 # GetInventoryCategoryItemGuid
@@ -11,19 +11,26 @@ confidence: strong
 Copies the inventory item GUID for a category numbered 0 through 12. Supply storage for four 32-bit words.
 
 ```lua
-GetInventoryCategoryItemGuid(inventoryId: uint32, categoryIndex: integer, guidOut: output buffer (16 bytes minimum)): boolean
+GetInventoryCategoryItemGuid(inventoryId: uint32, categoryIndex: integer): (boolean, bytes[16])
 ```
 
 ## Parameters
 
-- `inventoryId` (uint32): Inventory identifier encoded in 32 bits.
-- `categoryIndex` (integer): Category selected by its integer index. Observed literals include 4, 1, 7, 0, 8.
-- `guidOut` (output buffer (16 bytes minimum)): Writable caller-owned guid storage.
+- `inventoryId` (uint32): ID of the inventory to use.
+- `categoryIndex` (integer): Category index from 0 through 12.
 
 ## Returns
 
-Boolean result of the operation.
+- `found` (boolean): True if an instance was found for this category.
+- `guidOut` (bytes[16]): Instance ID as four 32-bit words.
 
 ## Notes
 
-Experimental client call. The available Lua binding cannot express the full signature.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local found, guidOut = GetInventoryCategoryItemGuid(0, 0)
+print(found, guidOut)
+```

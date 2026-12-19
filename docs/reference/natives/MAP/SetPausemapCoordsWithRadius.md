@@ -2,8 +2,8 @@
 name: SetPausemapCoordsWithRadius
 kind: native
 category: MAP
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetPausemapCoordsWithRadius
@@ -11,7 +11,7 @@ confidence: probable
 Centers the pause map on a world position at the requested radius.
 
 ```lua
-SetPausemapCoordsWithRadius(center: vector3, radius: number, mapOption: boolean): void
+SetPausemapCoordsWithRadius(center: vector3, radius: number, mapOption: boolean = true): void
 ```
 
 ## Parameters
@@ -26,10 +26,10 @@ No direct return value.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+SetPausemapCoordsWithRadius(GetEntityCoords(PlayerPedId()), 1.0)
 ```

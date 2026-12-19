@@ -2,8 +2,8 @@
 name: UiPromptSetMashWithResistanceMode
 kind: native
 category: HUD
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # UiPromptSetMashWithResistanceMode
@@ -24,5 +24,15 @@ UiPromptSetMashWithResistanceMode(prompt: integer, pressCount: integer, resistan
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+UiPromptSetMashWithResistanceMode(0, 0, 1.0, 1.0)
+```
 
 See also: UiPromptSetHoldAutoFillMode, UiPromptSetHoldIndefinitelyMode, UiPromptSetMashAutoFillMode, UiPromptSetMashIndefinitelyMode

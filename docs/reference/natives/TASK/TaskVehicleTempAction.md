@@ -2,7 +2,7 @@
 name: TaskVehicleTempAction
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,4 +27,10 @@ No return value.
 
 ## Notes
 
-Client only. Action codes 3, 22, 33, 34 and 38 occur with timed manoeuvres. Their individual effects are unconfirmed.
+Client only. Action codes 3, 22, 33, 34 and 38 occur with timed manoeuvres. Their individual effects are unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskVehicleTempAction(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), 0, 0)
+```

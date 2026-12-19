@@ -3,7 +3,7 @@ name: Unnamed_14746
 kind: native
 category: MISC
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14746
@@ -16,7 +16,7 @@ Unnamed_14746(code: integer): boolean
 
 ## Parameters
 
-- `code` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `code` (integer): Key to check for membership.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: StatIdGetBool
 kind: native
 category: STATS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # StatIdGetBool
@@ -11,27 +11,20 @@ confidence: probable
 Reads a boolean statistic into the output flag.
 
 ```lua
-StatIdGetBool(statId: in<StatId>, outBool: out<boolean>): boolean
+StatIdGetBool(statId: bytes[16]): (boolean, boolean)
 ```
 
 ## Parameters
 
-- `statId` (in<StatId>): Compound statistic key passed by reference. Three successive 32-bit words select the record. A nonzero third word undergoes a separate lookup.
-- `outBool` (out<boolean>): Writable boolean destination. The game writes one byte on success.
+- `statId` (bytes[16]): Stat ID made up of three 32-bit words.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outBool` (boolean): Boolean stat value.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
-
-## Example
-
-```lua
--- StatIdGetBool requires a typed game binding.
--- True on successful lookup. Read the output only after success.
-```
+Client only.
 
 See also: StatIdIncrementInt, StatIdIncrementFloat, StatIdSetInt

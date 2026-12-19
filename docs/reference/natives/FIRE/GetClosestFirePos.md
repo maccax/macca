@@ -2,8 +2,8 @@
 name: GetClosestFirePos
 kind: native
 category: FIRE
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetClosestFirePos
@@ -11,26 +11,28 @@ confidence: probable
 Finds the position of the closest active fire to the supplied point.
 
 ```lua
-GetClosestFirePos(outPosition: out<vector3>, position: vector3): boolean
+GetClosestFirePos(firePosition: vector3, position: vector3): (boolean, vector3)
 ```
 
 ## Parameters
 
-- `outPosition` (out<vector3>): Writable, 16-byte aligned vector storage for the closest fire. Initialise it before the call and use the result only on success.
+- `firePosition` (vector3): Initial vector. Set it to zero.
 - `position` (vector3): World coordinates in metres, in x, y, z order.
 
 ## Returns
 
-true when the nearest position was written. On failure the destination is left untouched.
+- `found` (boolean): True when the nearest position was written. On failure the destination is left untouched.
+- `firePosition` (vector3): Position of the nearest fire.
 
 ## Notes
 
-Native contract only. A typed binding must provide the indirect argument and keep its storage alive during the call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- GetClosestFirePos requires typed storage for outPosition.
+local found, firePosition = GetClosestFirePos(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+print(found, firePosition)
 ```
 
 See also: StartScriptFire, StopFireInRange, GetNumberOfFiresInRange

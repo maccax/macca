@@ -3,7 +3,7 @@ name: Unnamed_15246
 kind: native
 category: CAMERA
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15246
@@ -17,7 +17,7 @@ Unnamed_15246(recordId: integer, index: uint32): uint32
 ## Parameters
 
 - `recordId` (integer): Identifier used to find the record.
-- `index` (uint32): Unsigned integer in position 2. Its exact role is unresolved. Observed values (0, 0xFFFFFFFF).
+- `index` (uint32): Index checked against the size, zero and the maximum unsigned value observed.
 
 ## Returns
 

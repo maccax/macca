@@ -2,8 +2,8 @@
 name: ShootSingleBulletBetweenCoords
 kind: native
 category: MISC
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # ShootSingleBulletBetweenCoords
@@ -21,7 +21,7 @@ ShootSingleBulletBetweenCoords(start: vector3, destination: vector3, damage: int
 - `damage` (integer): Simulated damage magnitude associated with the shot.
 - `shotOption` (boolean): Additional simulated shot switch. Its effect is unresolved.
 - `weaponHash` (Hash): 32-bit key selecting the simulated projectile or weapon type.
-- `owner` (Entity): World entity credited with the simulated shot.
+- `owner` (Entity): Ped credited with the shot. The lookup expects a valid ped.
 - `audible` (boolean): Candidate switch for audible projectile effects.
 - `speed` (number): Simulated projectile speed. Its physical unit and accepted bounds are unconfirmed.
 - `shotFlag` (boolean): Additional simulated shot switch. Its effect is unresolved.
@@ -32,10 +32,10 @@ No direct return value.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+ShootSingleBulletBetweenCoords(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0, true, 'weaponspec_pistol_default', PlayerPedId(), true, 1.0, true)
 ```

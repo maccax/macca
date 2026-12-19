@@ -3,21 +3,21 @@ name: Unnamed_14180
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14180
 
-Updates thread-local script state using an identifier and a switch, and returns a condition.
+Temporarily switches the thread context to handle a request and restores the previous values.
 
 ```lua
-Unnamed_14180(arg1: integer, flag2: boolean): boolean
+Unnamed_14180(entryId: integer, option: boolean): boolean
 ```
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
-- `flag2` (boolean): Boolean in position 2. Its exact role is unresolved.
+- `entryId` (integer): ID processed under the temporary context.
+- `option` (boolean): Processing option on the current thread.
 
 ## Returns
 

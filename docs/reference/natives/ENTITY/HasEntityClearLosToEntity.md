@@ -2,8 +2,8 @@
 name: HasEntityClearLosToEntity
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # HasEntityClearLosToEntity
@@ -27,4 +27,10 @@ True if there is a clear line of sight from source to target under the selected 
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(HasEntityClearLosToEntity(PlayerPedId(), PlayerPedId(), true, true))
+```

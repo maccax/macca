@@ -2,7 +2,7 @@
 name: StopEntityAnim
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: probable
 ---
 
@@ -17,8 +17,8 @@ StopEntityAnim(entity: Entity, animDict: Hash, clip: Hash, blendValue: number): 
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `animDict` (Hash): 32-bit identifier of the animation dictionary or its clip, respectively. Use a matching pair.
-- `clip` (Hash): 32-bit identifier of the animation dictionary or its clip, respectively. Use a matching pair.
+- `animDict` (Hash): First animation key, likely the dictionary.
+- `clip` (Hash): Second animation key, likely the clip.
 - `blendValue` (number): Nonnegative values request a blend setting before stopping. The time scale is unconfirmed.
 
 ## Returns
@@ -27,4 +27,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+StopEntityAnim(PlayerPedId(), animDict, clip, 1.0)
+```

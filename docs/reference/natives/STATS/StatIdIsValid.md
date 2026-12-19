@@ -3,7 +3,7 @@ name: StatIdIsValid
 kind: native
 category: STATS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # StatIdIsValid
@@ -11,12 +11,12 @@ confidence: probable
 Validates the complete statistic identifier.
 
 ```lua
-StatIdIsValid(statId: in<StatId>): boolean
+StatIdIsValid(statId: bytes[16]): boolean
 ```
 
 ## Parameters
 
-- `statId` (in<StatId>): Compound statistic key passed by reference. Three successive 32-bit words select the record. A nonzero third word undergoes a separate lookup.
+- `statId` (bytes[16]): Stat ID made up of three 32-bit words.
 
 ## Returns
 
@@ -24,13 +24,6 @@ True if the compound identifier resolves to a valid statistic.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
-
-## Example
-
-```lua
--- StatIdIsValid requires a typed game binding.
--- True if the compound identifier resolves to a valid statistic.
-```
+Client only.
 
 See also: StatIdGetFloat, StatIdGetInt, StatIdSetInt

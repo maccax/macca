@@ -2,8 +2,8 @@
 name: GetNumCarsFromTrainConfig
 kind: native
 category: VEHICLE
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetNumCarsFromTrainConfig
@@ -24,10 +24,10 @@ The carriage count specified by a train configuration.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- The experimental interface has no result marker for this unsigned return value.
+print(GetNumCarsFromTrainConfig(configHash))
 ```

@@ -2,8 +2,8 @@
 name: IsPedDefensiveAreaActive
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # IsPedDefensiveAreaActive
@@ -25,6 +25,12 @@ true if a defensive area is active for the ped, otherwise false.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedDefensiveAreaActive(PlayerPedId(), true))
+```
 
 See also: SetPedDefensiveSphereAttachedToEntity, SetPedSphereDefensiveArea, GetPedDefensiveAreaPosition, RemovePedDefensiveArea

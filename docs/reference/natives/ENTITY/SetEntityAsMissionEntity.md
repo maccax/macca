@@ -2,13 +2,13 @@
 name: SetEntityAsMissionEntity
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetEntityAsMissionEntity
 
-Assigns the entity to the current mission script.
+Gives the caller control of the entity for the mission.
 
 ```lua
 SetEntityAsMissionEntity(entity: Entity, hostOption: boolean, takeOwnership: boolean): void
@@ -18,7 +18,7 @@ SetEntityAsMissionEntity(entity: Entity, hostOption: boolean, takeOwnership: boo
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
 - `hostOption` (boolean): Mission ownership option forwarded when an existing claim is reassigned. Its effect on each host type is unconfirmed. Observed values (1, 0).
-- `takeOwnership` (boolean): Allows the transfer branch when another script holds the existing claim. Observed values (1, 0).
+- `takeOwnership` (boolean): Allows control to be transferred from a previous owner.
 
 ## Returns
 
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetEntityAsMissionEntity(PlayerPedId(), true, true)
+```
 
 See also: DoesThreadOwnThisEntity, IsEntityAMissionEntity, HasAnimEventFired

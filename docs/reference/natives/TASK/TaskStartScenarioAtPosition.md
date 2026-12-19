@@ -2,8 +2,8 @@
 name: TaskStartScenarioAtPosition
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskStartScenarioAtPosition
@@ -11,7 +11,7 @@ confidence: probable
 Starts a scenario at a specified position and heading.
 
 ```lua
-TaskStartScenarioAtPosition(ped: Ped, scenarioHash: Hash, position: vector3, heading: number, durationMs: integer, playIntro: boolean, warp: boolean, optionA: integer, blend: number, optionB: boolean): void
+TaskStartScenarioAtPosition(ped: Ped, scenarioHash: Hash, position: vector3, heading: number, durationMs: integer, playIntro: boolean, warp: boolean, optionA: integer, blend: number, optionB: boolean = false): void
 ```
 
 ## Parameters
@@ -33,4 +33,10 @@ No return value.
 
 ## Notes
 
-Client only. The duration is in milliseconds. The scenario is identified by a 32-bit hash.
+Client only. The duration is in milliseconds. The scenario is identified by a 32-bit hash. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskStartScenarioAtPosition(PlayerPedId(), scenarioHash, GetEntityCoords(PlayerPedId()), 1.0, 0, true, true, 0, 1.0)
+```

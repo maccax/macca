@@ -3,7 +3,7 @@ name: Unnamed_14144
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14144
@@ -11,14 +11,14 @@ confidence: guess
 Tests a hash and two integer settings against the current state. Two zero selectors block one path.
 
 ```lua
-Unnamed_14144(hash1: Hash, arg2: integer, arg3: integer): boolean
+Unnamed_14144(key: Hash, firstSelector: integer, secondSelector: integer): boolean
 ```
 
 ## Parameters
 
-- `hash1` (Hash): 32-bit hash in position 1. Its exact role is unresolved.
-- `arg2` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
-- `arg3` (integer): Signed 32-bit integer in position 3. Its exact role is unresolved.
+- `key` (Hash): Hash checked in the active context.
+- `firstSelector` (integer): First test setting, a pair of zeros is handled separately.
+- `secondSelector` (integer): Second setting combined with the first.
 
 ## Returns
 

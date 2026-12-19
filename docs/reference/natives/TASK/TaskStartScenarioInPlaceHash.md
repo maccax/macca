@@ -2,8 +2,8 @@
 name: TaskStartScenarioInPlaceHash
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskStartScenarioInPlaceHash
@@ -30,4 +30,10 @@ No return value.
 
 ## Notes
 
-Client only. The duration is expressed in milliseconds. A negative duration follows a separate path.
+Client only. The duration is expressed in milliseconds. A negative duration follows a separate path. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskStartScenarioInPlaceHash(PlayerPedId(), scenarioHash, 0, true, 0, 1.0, true)
+```

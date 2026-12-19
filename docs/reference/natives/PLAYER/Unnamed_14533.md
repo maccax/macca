@@ -27,6 +27,6 @@ Integer from the matching entry, or zero if absent.
 
 Experimental client call. Signature revised on 18/12/2026 from the reverse study; the description may predate it.
 
-See also: Unnamed_15316
+See also: GetPlayerActionIdFromGroup
 
 Nobody knows its real name yet: `Unnamed_14533` is a placeholder. An idea? Open an issue.

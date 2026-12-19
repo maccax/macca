@@ -2,7 +2,7 @@
 name: GetVolumeLockRequestStatus
 kind: native
 category: VOLUME
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ The lock request's status word, or zero when no status is resolved. Reading stat
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetVolumeLockRequestStatus(0))
+```

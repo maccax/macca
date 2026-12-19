@@ -2,8 +2,8 @@
 name: PinClosestMapEntity
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # PinClosestMapEntity
@@ -11,13 +11,13 @@ confidence: probable
 Returns a pin for the nearest matching map entity, or 0 if unavailable.
 
 ```lua
-PinClosestMapEntity(modelId: int64, position: Entity, pinFlags: integer): integer
+PinClosestMapEntity(modelId: Model, position: vector3, pinFlags: integer): integer
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identifier. For substitutions, supply the original and replacement in that order.
-- `position` (Entity): World position in metres, ordered x, y, z.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
+- `position` (vector3): Search center in world coordinates. The spatial role of this block is inferred.
 - `pinFlags` (integer): Search flags for the nearest matching map instance. Individual bits are unconfirmed. Observed values (11, 13, 15, 5, 9).
 
 ## Returns
@@ -26,6 +26,12 @@ A pin for the nearest matching map entity, or 0 if unavailable.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(PinClosestMapEntity('akane', GetEntityCoords(PlayerPedId()), 0))
+```
 
 See also: UnpinMapEntity, IsMapEntityPinned, GetPinnedMapEntity

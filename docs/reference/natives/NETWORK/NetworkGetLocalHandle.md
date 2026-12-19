@@ -2,8 +2,8 @@
 name: NetworkGetLocalHandle
 kind: native
 category: NETWORK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # NetworkGetLocalHandle
@@ -11,19 +11,22 @@ confidence: probable
 Writes the local gamer identity when a local profile is available. With no profile the destination is untouched.
 
 ```lua
-NetworkGetLocalHandle(handleOut: GamerHandle output): void
+NetworkGetLocalHandle(): bytes[16]
 ```
-
-## Parameters
-
-- `handleOut` (GamerHandle output): Writable destination for the serialized gamer identity. Its storage must be provided by the identity system.
 
 ## Returns
 
-No return value.
+- `handleOut` (bytes[16]): 12-byte serialized identity when available.
 
 ## Notes
 
-A compatible binding for the game object or writable output is required.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local handleOut = NetworkGetLocalHandle()
+print(handleOut)
+```
 
 See also: NetworkHashFromGamerHandle, NetworkIsHandleValid, NetworkHandleFromPlayer, NetworkAreHandlesTheSame, NetworkHandleFromMemberId, NetworkHandleFromUserId

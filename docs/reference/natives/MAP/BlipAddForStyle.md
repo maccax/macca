@@ -2,7 +2,7 @@
 name: BlipAddForStyle
 kind: native
 category: MAP
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ A handle for the new map marker.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(BlipAddForStyle(styleHash))
+```
 
 See also: DoesBlipExist, RemoveBlip, BlipAddModifier, SetBlipSprite

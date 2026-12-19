@@ -3,7 +3,7 @@ name: Unnamed_15151
 kind: native
 category: STATS
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15151
@@ -16,8 +16,8 @@ Unnamed_15151(groupCode: integer, entryId: integer): boolean
 
 ## Parameters
 
-- `groupCode` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved. Observed values (881675234).
-- `entryId` (integer): Identifier of the registry entry. Observed values (0xF13A1508, 0xB8672363, 9095474, 0xE37DF98C, 0xD51B5CC7, 0xD5005C95, 0xA3730F04, 0xDCAA0171, -2.62735e+06).
+- `groupCode` (integer): Code of the statistics group to look up.
+- `entryId` (integer): Identifier of the registry entry.
 
 ## Returns
 

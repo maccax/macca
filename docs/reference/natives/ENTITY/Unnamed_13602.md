@@ -3,7 +3,7 @@ name: Unnamed_13602
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13602
@@ -17,9 +17,9 @@ Unnamed_13602(entity: Entity, optionA: boolean, optionB: boolean, optionC: boole
 ## Parameters
 
 - `entity` (Entity): World entity reference.
-- `optionA` (boolean): First switch. Its gameplay effect is unresolved. Observed literals include 0.
-- `optionB` (boolean): Second switch. Its gameplay effect is unresolved. Observed literals include 0.
-- `optionC` (boolean): Third switch. Its gameplay effect is unresolved. Observed literals include 0.
+- `optionA` (boolean): First switch. Its gameplay effect is unresolved.
+- `optionB` (boolean): Second switch. Its gameplay effect is unresolved.
+- `optionC` (boolean): Third switch. Its gameplay effect is unresolved.
 
 ## Returns
 

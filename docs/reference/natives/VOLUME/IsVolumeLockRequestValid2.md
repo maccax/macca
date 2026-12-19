@@ -2,7 +2,7 @@
 name: IsVolumeLockRequestValid2
 kind: native
 category: VOLUME
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ True if a volume lock request is still recognized, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsVolumeLockRequestValid2(0))
+```

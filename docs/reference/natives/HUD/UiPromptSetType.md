@@ -2,8 +2,8 @@
 name: UiPromptSetType
 kind: native
 category: HUD
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # UiPromptSetType
@@ -22,5 +22,15 @@ UiPromptSetType(prompt: integer, typeIndex: integer): void
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+UiPromptSetType(0, 0)
+```
 
 See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetVolume

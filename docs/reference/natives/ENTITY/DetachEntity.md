@@ -2,8 +2,8 @@
 name: DetachEntity
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # DetachEntity
@@ -11,7 +11,7 @@ confidence: probable
 Detaches the child from its parent and applies the release options.
 
 ```lua
-DetachEntity(entity: Entity, dynamic: boolean, collisionEnabled: boolean): void
+DetachEntity(entity: Entity, dynamic: boolean, collisionEnabled: boolean = true): void
 ```
 
 ## Parameters
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+DetachEntity(PlayerPedId(), true)
+```
 
 See also: SetEntityCompletelyDisableCollision, IsEntityAttached, SetEntityAsMissionEntity

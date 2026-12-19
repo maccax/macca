@@ -3,7 +3,7 @@ name: Unnamed_13959
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13959
@@ -17,8 +17,8 @@ Unnamed_13959(vehicle: Vehicle, entryIndex: integer, value: integer): void
 ## Parameters
 
 - `vehicle` (Vehicle): Live vehicle reference.
-- `entryIndex` (integer): Index of the entry within the selected collection. Observed literals include 0, 1, 2, 3.
-- `value` (integer): Value supplied to the operation. Its domain is unresolved. Observed literals include 5000, 10000, 1000, 12000, 8000.
+- `entryIndex` (integer): Index of the entry within the selected collection.
+- `value` (integer): Value supplied to the operation. Its domain is unresolved.
 
 ## Returns
 

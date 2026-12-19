@@ -2,8 +2,8 @@
 name: DeactivateInteriorEntitySet
 kind: native
 category: INTERIOR
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # DeactivateInteriorEntitySet
@@ -11,7 +11,7 @@ confidence: probable
 Deactivates the specified interior entity set.
 
 ```lua
-DeactivateInteriorEntitySet(interior: integer, setHash: Hash, updateOption: boolean): void
+DeactivateInteriorEntitySet(interior: integer, setHash: Hash, updateOption: boolean = true): void
 ```
 
 ## Parameters
@@ -26,10 +26,10 @@ No direct return value.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+DeactivateInteriorEntitySet(0, setHash)
 ```

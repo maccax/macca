@@ -3,7 +3,7 @@ name: Unnamed_13982
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13982
@@ -16,8 +16,8 @@ Unnamed_13982(ped: Ped, value: number): void
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `value` (number): Single-precision number in position 2. Its exact role is unresolved. Unit unconfirmed. Observed values (0, 1.0, 0.2).
+- `ped` (Ped): Handle of the target ped.
+- `value` (number): Secondary wetness setting, zero and one observed.
 
 ## Returns
 

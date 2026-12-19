@@ -2,7 +2,7 @@
 name: TaskVehicleEscort
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -30,4 +30,10 @@ No return value.
 
 ## Notes
 
-Client only. A following distance of -1 occurs. Use a separate lead vehicle and an assigned driver.
+Client only. A following distance of -1 occurs. Use a separate lead vehicle and an assigned driver. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskVehicleEscort(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetVehiclePedIsUsing(PlayerPedId()), 0, 1.0, 0, 1.0)
+```

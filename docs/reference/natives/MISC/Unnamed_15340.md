@@ -3,20 +3,20 @@ name: Unnamed_15340
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15340
 
-Looks up a keyed record and returns its unsigned property, or zero when absent.
+Returns the code used to classify the event group, or zero if its record is missing.
 
 ```lua
-Unnamed_15340(recordId: integer): uint32
+Unnamed_15340(groupId: integer): uint32
 ```
 
 ## Parameters
 
-- `recordId` (integer): Identifier used to find the record.
+- `groupId` (integer): Group obtained from the event definition.
 
 ## Returns
 

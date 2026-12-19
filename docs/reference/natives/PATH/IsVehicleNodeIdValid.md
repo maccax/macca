@@ -2,7 +2,7 @@
 name: IsVehicleNodeIdValid
 kind: native
 category: PATH
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,4 +24,10 @@ Tests the node identifier's low 16 bits. The value with all 16 bits set is inval
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsVehicleNodeIdValid(0))
+```

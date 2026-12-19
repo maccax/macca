@@ -2,8 +2,8 @@
 name: SetGameTimestampMinutes
 kind: native
 category: CLOCK
-status: experimental
-confidence: strong
+status: stable
+confidence: verified
 ---
 
 # SetGameTimestampMinutes
@@ -11,18 +11,25 @@ confidence: strong
 Replaces the minute component of a caller-owned timestamp. Supply a minute from 0 to 59.
 
 ```lua
-SetGameTimestampMinutes(timestamp: in/out pointer, minute: integer): void
+SetGameTimestampMinutes(timestamp: integer, minute: integer): integer
 ```
 
 ## Parameters
 
-- `timestamp` (in/out pointer): Whole seconds since 1 January 1970. Calendar component queries are established for nonnegative values. The observed memory access extends at least 4 bytes from the base.
-- `minute` (integer): Replacement minute, from 0 through 59. Observed values (0).
+- `timestamp` (integer): Packed timestamp in seconds since 1970.
+- `minute` (integer): Minute from 0 to 59.
 
 ## Returns
 
-No return value.
+- `timestamp` (integer): Updated timestamp.
 
 ## Notes
 
-Experimental client call. The current Lua binding cannot represent the complete call.
+Client only. Checked in game on 19/12/2026: the minutes replaced in the returned date.
+
+## Example
+
+```lua
+local timestamp = SetGameTimestampMinutes(0, 0)
+print(timestamp)
+```

@@ -115,6 +115,9 @@ pub enum ModelState {
     Failure(String),
 }
 
+/// Le numéro du menu pause dans [`Host::hud_hide`], juste après les 125 emplacements de l'affichage.
+pub const PAUSE_MENU_SLOT: u32 = 125;
+
 pub trait Host: Send + Sync {
     /// Appelle la native de ce numéro avec ce bloc, qui reçoit le retour.
     /// Seulement depuis le tick du client ; une adresse hors du code du jeu est refusée, jamais appelée.
@@ -183,6 +186,34 @@ pub trait Host: Send + Sync {
     fn game_script_release(&self, _resource: &str) {}
 
     /// `IsModelValid` : le registre des modèles du jeu a-t-il ce modèle (son empreinte joaat) ? Par défaut : non.
+    /// Pendant l'appel qui suit, les commandes se lisent même coupées (`IsDisabledControlPressed`).
+    fn read_disabled_controls(&self, _on: bool) {}
+
+    /// Les autres joueurs présents ici : leur numéro sur le serveur, et leur personnage dans mon monde.
+    fn other_players(&self) -> Vec<(u32, [u64; 2])> {
+        Vec::new()
+    }
+
+    /// Ce qui se vérifie avant d'appeler une native fragile, une ligne par garde : numéro, nom, garde, raison. `entities` : chaque entité
+    /// donnée doit exister ; `<argument><N` ou `<argument><=N` : de 0 à N.
+    fn native_guards(&self) -> String {
+        String::new()
+    }
+
+    /// L'entité de cette référence est-elle encore là ? (La garde `entities`.)
+    fn entity_exists(&self, _entity: [u64; 2]) -> bool {
+        true
+    }
+
+    /// L'identité de 64 bits du modèle de cette empreinte, celle que le jeu demande à ses natives ; et l'empreinte d'une identité.
+    fn model_id(&self, _joaat: u32) -> Option<u64> {
+        None
+    }
+
+    fn model_hash(&self, _id: u64) -> Option<u32> {
+        None
+    }
+
     fn valid_model(&self, _joaat: u32) -> bool {
         false
     }
@@ -289,7 +320,15 @@ pub struct NoteCall {
 pub struct FakeHost {
     calls: Mutex<Vec<NoteCall>>,
     returns: Mutex<HashMap<u32, [u64; RETURN_SLOTS]>>,
+    /// Ce qu'une native écrit à l'adresse donnée dans cette case ; et ce qu'elle y avait lu.
+    writes: Mutex<HashMap<u32, Vec<(usize, Vec<u8>)>>>,
+    reads: Mutex<Vec<Vec<u8>>>,
     refusal: Mutex<HashMap<u32, String>>,
+    /// Les entités qui ne sont plus là ; les autres joueurs présents.
+    gone: Mutex<Vec<[u64; 2]>>,
+    /// Les commandes se lisent même coupées ; les appels faits ainsi.
+    disabled_reads: (AtomicBool, Mutex<Vec<u32>>),
+    others: Mutex<Vec<(u32, [u64; 2])>>,
     texts: Mutex<HashMap<u64, Vec<u8>>>,
     time: AtomicU64,
     /// Fait à chaque appel, avec l'adresse (avancer l'horloge d'un essai, par exemple).
@@ -331,6 +370,31 @@ impl FakeHost {
     /// Ce que la native `id` rendra désormais.
     pub fn returns(&self, id: u32, returns: [u64; RETURN_SLOTS]) {
         self.returns.lock().unwrap_or_else(|e| e.into_inner()).insert(id, returns);
+    }
+
+    /// La native `id` écrira ces octets à l'adresse reçue dans la case `slot` (un argument `out`).
+    pub fn writes(&self, id: u32, slot: usize, bytes: &[u8]) {
+        self.writes.lock().unwrap_or_else(|e| e.into_inner()).entry(id).or_default().push((slot, bytes.to_vec()));
+    }
+
+    /// Ce que les natives ont trouvé, à chaque écriture, dans la variable qu'elles allaient remplir.
+    pub fn read_before_writing(&self) -> Vec<Vec<u8>> {
+        self.reads.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Les natives appelées en lisant même les commandes coupées.
+    pub fn read_disabled(&self) -> Vec<u32> {
+        self.disabled_reads.1.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Les autres joueurs présents.
+    pub fn show_players(&self, players: &[(u32, [u64; 2])]) {
+        *self.others.lock().unwrap_or_else(|e| e.into_inner()) = players.to_vec();
+    }
+
+    /// Cette entité n'est plus dans le monde.
+    pub fn entity_gone(&self, entity: [u64; 2]) {
+        self.gone.lock().unwrap_or_else(|e| e.into_inner()).push(entity);
     }
 
     /// La native `id` sera refusée avec ce message.
@@ -394,6 +458,9 @@ impl FakeHost {
 
 impl Host for FakeHost {
     fn call_native(&self, id: u32, block: &mut NativeBlock) -> Result<(), String> {
+        if self.disabled_reads.0.load(Relaxed) {
+            self.disabled_reads.1.lock().unwrap_or_else(|e| e.into_inner()).push(id);
+        }
         if !self.mute.load(Relaxed) {
             if let Some(f) = &*self.at_each_call.lock().unwrap_or_else(|e| e.into_inner()) {
                 f(id);
@@ -409,6 +476,16 @@ impl Host for FakeHost {
         }
         if let Some(returns) = self.returns.lock().unwrap_or_else(|e| e.into_inner()).get(&id) {
             block.returns = *returns;
+        }
+        for (slot, bytes) in self.writes.lock().unwrap_or_else(|e| e.into_inner()).get(&id).into_iter().flatten() {
+            let at = block.arguments[*slot] as *mut u8;
+            assert!(!at.is_null() && (at as usize).is_multiple_of(16), "une variable alignée sur 16");
+            // SAFETY: la couche tient à cette adresse une variable d'au moins 64 octets, jusqu'au retour de la native.
+            unsafe {
+                let memory = std::slice::from_raw_parts_mut(at, bytes.len());
+                self.reads.lock().unwrap_or_else(|e| e.into_inner()).push(memory.to_vec());
+                memory.copy_from_slice(bytes);
+            }
         }
         Ok(())
     }
@@ -495,6 +572,27 @@ impl Host for FakeHost {
     }
 
     /// Les modèles du catalogue (véhicules et personnages) existent, les autres non.
+    fn read_disabled_controls(&self, on: bool) {
+        self.disabled_reads.0.store(on, Relaxed);
+    }
+
+    fn other_players(&self) -> Vec<(u32, [u64; 2])> {
+        self.others.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn entity_exists(&self, entity: [u64; 2]) -> bool {
+        entity != [0, 0] && !self.gone.lock().unwrap_or_else(|e| e.into_inner()).contains(&entity)
+    }
+
+    /// L'identité d'un modèle du catalogue, dans les essais : son empreinte dans les deux moitiés.
+    fn model_id(&self, joaat: u32) -> Option<u64> {
+        self.valid_model(joaat).then_some(u64::from(joaat) << 32 | u64::from(joaat))
+    }
+
+    fn model_hash(&self, id: u64) -> Option<u32> {
+        (self.model_id(id as u32) == Some(id)).then_some(id as u32)
+    }
+
     fn valid_model(&self, joaat: u32) -> bool {
         use crate::models::{Kind, list};
         [Kind::Vehicles, Kind::Peds].into_iter().any(|g| list(g).iter().any(|m| m.hash == joaat))

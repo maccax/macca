@@ -3,7 +3,7 @@ name: Unnamed_15188
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15188

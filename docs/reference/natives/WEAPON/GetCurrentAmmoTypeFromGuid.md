@@ -2,8 +2,8 @@
 name: GetCurrentAmmoTypeFromGuid
 kind: native
 category: WEAPON
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetCurrentAmmoTypeFromGuid
@@ -11,13 +11,13 @@ confidence: probable
 Reads the ammunition type selected for one inventory weapon instance.
 
 ```lua
-GetCurrentAmmoTypeFromGuid(ped: Ped, guid: in<WeaponGuid>): Hash
+GetCurrentAmmoTypeFromGuid(ped: Ped, guid: bytes[16]): Hash
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `guid` (in<WeaponGuid>): Identifier of one weapon instance in this character's inventory. Pass the four words obtained for that instance.
+- `guid` (bytes[16]): Identifier of one weapon instance in this character's inventory. Pass the four words obtained for that instance.
 
 ## Returns
 
@@ -25,12 +25,12 @@ Selected ammunition type hash, or 0 if the lookup fails.
 
 ## Notes
 
-Native contract only. A typed binding must provide the indirect argument and keep its storage alive during the call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- GetCurrentAmmoTypeFromGuid requires typed storage for guid.
+print(GetCurrentAmmoTypeFromGuid(PlayerPedId(), guid))
 ```
 
 See also: GetAmmoRecommendedTypeForWeapon, GetPedAmmoTypeFromWeapon, SetAmmoTypeForPedWeapon

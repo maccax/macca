@@ -3,21 +3,21 @@ name: Unnamed_13716
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13716
 
-Attaches a nonzero numeric setting to an action record and updates the action manager.
+Prepares an entry for a nonzero key and updates the action group.
 
 ```lua
-Unnamed_13716(actionId: integer, value: integer): void
+Unnamed_13716(groupId: integer, code: Hash): void
 ```
 
 ## Parameters
 
-- `actionId` (integer): Key in the player action registry.
-- `value` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (Invisible (0xFCA95EB4), 694122714, 0xD57DBD31, 0xD2684CB6, 161345673, 0, 214205085).
+- `groupId` (integer): Group ID obtained when setting up actions.
+- `code` (Hash): Key to associate with the group, zero is ignored.
 
 ## Returns
 

@@ -2,7 +2,7 @@
 name: NavmeshRequestedPathWaypointByIndex
 kind: native
 category: PATH
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ A three-component position in world coordinates.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(NavmeshRequestedPathWaypointByIndex(0, 0))
+```
 
 See also: NavmeshClearRequestedPath, NavmeshRequestPath, NavmeshRequestedPathQueryStatus, NavmeshRequestedPathNumWaypoints

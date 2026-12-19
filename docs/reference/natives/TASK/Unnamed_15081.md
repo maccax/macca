@@ -3,7 +3,7 @@ name: Unnamed_15081
 kind: native
 category: TASK
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15081
@@ -17,10 +17,10 @@ Unnamed_15081(ped: Ped, firstOption: boolean, secondOption: boolean, thirdOption
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `firstOption` (boolean): Boolean in position 2. Its exact role is unresolved.
-- `secondOption` (boolean): Boolean in position 3. Its exact role is unresolved.
-- `thirdOption` (boolean): Boolean in position 4. Its exact role is unresolved.
-- `fourthOption` (boolean): Boolean in position 5. Its exact role is unresolved.
+- `firstOption` (boolean): First switch, before the reserved slot.
+- `secondOption` (boolean): First switch after the reserved slot.
+- `thirdOption` (boolean): Next independent switch, effect unknown.
+- `fourthOption` (boolean): Last switch passed to the task.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_14325
 kind: native
 category: PERSCHAR
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14325
@@ -17,8 +17,8 @@ Unnamed_14325(firstCode: uint32, secondCode: uint32, enabled: boolean): void
 ## Parameters
 
 - `firstCode` (uint32): First code of the lookup or association.
-- `secondCode` (uint32): Second code of the lookup or association. Observed literals include 0x9D26590D, 0xEBB951C3.
-- `enabled` (boolean): Switch passed to the operation. Observed literals include 0, 1.
+- `secondCode` (uint32): Second code of the lookup or association.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

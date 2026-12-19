@@ -2,8 +2,8 @@
 name: IsPedOnVehicle
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # IsPedOnVehicle
@@ -25,6 +25,12 @@ true if the ped is on a vehicle, otherwise false.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedOnVehicle(PlayerPedId(), true))
+```
 
 See also: IsPedInVehicle, IsPedOnSpecificVehicle

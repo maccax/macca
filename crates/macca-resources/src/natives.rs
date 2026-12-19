@@ -17,6 +17,40 @@ const TABLE: &str = include_str!("../../../natives/natives.tsv");
 /// Les noms remplacés (ancien, nouveau, version du changement) : ils marchent jusqu'à leur retrait, annoncé dans les notes de version.
 const OLD_NAMES: &str = include_str!("../../../natives/old-names.tsv");
 
+/// Les lectures d'une commande même coupée (`DisableControlAction`), que cette version du jeu n'a plus : la lecture ordinaire, faite avec
+/// le bit qui ignore la coupure.
+const DISABLED_READS: [(&str, &str); 6] = [
+    ("IsDisabledControlPressed", "IsControlPressed"),
+    ("IsDisabledControlReleased", "IsControlReleased"),
+    ("IsDisabledControlJustPressed", "IsControlJustPressed"),
+    ("IsDisabledControlJustReleased", "IsControlJustReleased"),
+    ("GetDisabledControlNormal", "GetControlNormal"),
+    ("GetDisabledControlUnboundNormal", "GetControlUnboundNormal"),
+];
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum Guard {
+    /// Chaque entité donnée doit exister.
+    Entities,
+    /// L'entier de cet argument (son rang) va de 0 à ce nombre.
+    UpTo(usize, i64),
+}
+
+impl Guard {
+    fn read(text: &str, native: &Native) -> Option<Guard> {
+        if text == "entities" {
+            return native.arguments.iter().any(|a| a.kind == Kind::Entity).then_some(Guard::Entities);
+        }
+        let (name, limit) = text.split_once('<')?;
+        let rank = native.arguments.iter().position(|a| a.name == name && a.passing == Passing::Value && a.kind.slots() == 1)?;
+        let last = match limit.strip_prefix('=') {
+            Some(n) => n.parse().ok()?,
+            None => limit.parse::<i64>().ok()? - 1,
+        };
+        (last >= 0).then_some(Guard::UpTo(rank, last))
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Nothing,
@@ -26,6 +60,9 @@ pub enum Kind {
     Bool,
     Integer64,
     Hash,
+    /// Un modèle. Le jeu veut son identité de 64 bits, qu'un nombre de Luau ne garde pas en entier : le script donne son nom ou son
+    /// empreinte (`GetHashKey`), et la reçoit ; l'identité passe aussi en texte (`'0x…'`).
+    Model,
     Entity,
     /// Une entité par référence (`Entity*` du jeu précédent, `&entite` des scripts du jeu) : la couche pose sa référence de 16 octets
     /// dans une variable qu'elle tient le temps de l'appel, et passe son adresse ; le jeu peut l'effacer.
@@ -51,6 +88,7 @@ impl Kind {
             "bool" => Kind::Bool,
             "int64" | "entier64" => Kind::Integer64,
             "hash" | "empreinte" => Kind::Hash,
+            "model" | "modele" => Kind::Model,
             "entity" | "entite" => Kind::Entity,
             "entity&" | "entite&" => Kind::EntityRef,
             "int&" | "entier&" => Kind::IntegerRef,
@@ -78,14 +116,51 @@ impl Kind {
     }
 }
 
+/// Comment la native reçoit un argument : sa valeur, ou l'adresse d'une variable tenue par la couche, dont la valeur est rendue
+/// au script après le résultat (`local found, z = …`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Passing {
+    Value,
+    /// `in(hash)`, `in(16)` (des octets) : la native lit une valeur à une adresse alignée sur 16 ; rien ne revient.
+    In,
+    /// `out(float)` : la native écrit seulement ; le script ne donne rien.
+    Out,
+    /// `inout(int)` : elle lit d'abord ce que le script donne.
+    InOut,
+}
+
+impl Passing {
+    /// Le genre entre parenthèses, et comment il passe. Un texte, une référence ou une adresse ne se rendent pas ainsi.
+    fn read(text: &str) -> Option<(Kind, Passing)> {
+        let by_address = [("in(", Passing::In), ("lu(", Passing::In), ("out(", Passing::Out), ("sortie(", Passing::Out), ("inout(", Passing::InOut), ("modifie(", Passing::InOut)];
+        for (start, passing) in by_address {
+            if let Some(inner) = text.strip_prefix(start) {
+                let inner = inner.strip_suffix(')')?;
+                let kind = if inner.starts_with(|c: char| c.is_ascii_digit()) { Kind::read(&format!("bytes({inner})"))? } else { Kind::read(inner)? };
+                let simple = !matches!(kind, Kind::Nothing | Kind::Text | Kind::EntityRef | Kind::IntegerRef | Kind::Address(_));
+                return simple.then_some((kind, passing));
+            }
+        }
+        Kind::read(text).map(|kind| (kind, Passing::Value))
+    }
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub struct Argument {
     pub name: String,
     pub kind: Kind,
+    pub passing: Passing,
     /// La case posée quand le script ne donne rien.
     pub default: Option<u64>,
     /// Une case que le script ne donne jamais.
     pub cache: bool,
+}
+
+impl Argument {
+    /// Les cases que l'argument prend dans le bloc : une seule, son adresse, quand il passe par adresse.
+    fn slots(&self) -> usize {
+        if self.passing == Passing::Value { self.kind.slots() } else { 1 }
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -96,6 +171,9 @@ pub struct Native {
     pub arguments: Vec<Argument>,
     pub return_kind: Kind,
     pub certainty: String,
+    pub guards: Vec<Guard>,
+    /// Lit les commandes même coupées ([`DISABLED_READS`]).
+    pub reads_disabled: bool,
     /// Demande une VM de scripts active.
     pub vm: bool,
     /// En exploration (signature probable) : seulement par `Citizen.InvokeNative`, avec le réglage.
@@ -169,8 +247,8 @@ impl Native {
                 if !is_name(name) {
                     return Err(format!("argument '{a}': '{name}' is not a valid name"));
                 }
-                let kind = Kind::read(kind)
-                    .filter(|g| *g != Kind::Nothing)
+                let (kind, passing) = Passing::read(kind)
+                    .filter(|g| g.0 != Kind::Nothing)
                     .ok_or_else(|| format!("argument '{a}': unknown type"))?;
                 let default = match default {
                     Some(d) => Some(
@@ -179,11 +257,16 @@ impl Native {
                     ),
                     None => None,
                 };
-                arguments.push(Argument { name: name.to_owned(), kind, default, cache: name.starts_with('_') });
+                arguments.push(Argument { name: name.to_owned(), kind, passing, default, cache: name.starts_with('_') });
             }
         }
-        let slots: usize = arguments.iter().map(|a| a.kind.slots()).sum();
-        if slots > ARGUMENTS_SLOTS {
+        // Une valeur qui passe par adresse se range d'abord en entier dans le bloc : elle doit y tenir aussi.
+        let (mut slots, mut most) = (0, 0);
+        for a in &arguments {
+            most = most.max(slots + a.kind.slots());
+            slots += a.slots();
+        }
+        if slots.max(most) > ARGUMENTS_SLOTS {
             return Err(format!("{slots} argument slots, maximum {ARGUMENTS_SLOTS}"));
         }
         let return_kind = Kind::read(c[3])
@@ -203,6 +286,8 @@ impl Native {
             arguments,
             return_kind,
             certainty: c.get(4).copied().unwrap_or("").to_owned(),
+            guards: Vec::new(),
+            reads_disabled: false,
             vm,
             exploration,
         })
@@ -213,6 +298,8 @@ impl Native {
 #[derive(Clone, Debug, Default)]
 pub struct TableNatives {
     per_name: HashMap<String, Arc<Native>>,
+    /// Les lectures des commandes coupées, par leur nom.
+    disabled_reads: HashMap<String, Arc<Native>>,
     /// Les natives en exploration, par numéro : seulement par `Citizen.InvokeNative`.
     exploration: HashMap<u32, Arc<Native>>,
     /// Leur numéro, par leur nom.
@@ -234,6 +321,11 @@ impl TableNatives {
 
     /// La table du dépôt, compilée dans le programme.
     pub fn builtin() -> TableNatives {
+        TableNatives::guarded_by("")
+    }
+
+    /// La même, avec ce que l'hôte vérifie avant d'appeler une native fragile ([`crate::host::Host::native_guards`]).
+    pub fn guarded_by(guards: &str) -> TableNatives {
         let mut t = TableNatives::default();
         for (i, line) in TABLE.lines().enumerate().filter(|(_, l)| !l.starts_with('#') && !l.is_empty()) {
             // En exploration, une native ne devient pas une fonction ; son nom sert aux messages.
@@ -246,7 +338,31 @@ impl TableNatives {
             }
         }
         t.add_old_names(OLD_NAMES);
+        t.add_guards(guards);
+        for (name, read) in DISABLED_READS {
+            match t.per_name.get(read) {
+                Some(n) => {
+                    let native = Native { name: name.to_owned(), reads_disabled: true, ..(**n).clone() };
+                    t.disabled_reads.insert(name.to_owned(), Arc::new(native));
+                }
+                None => t.refusal.push(format!("{name}: {read} is not open")),
+            }
+        }
         t
+    }
+
+    /// Les gardes, une par ligne : numéro, nom, garde, raison. Une ligne qui ne correspond à aucune native est refusée.
+    fn add_guards(&mut self, text: &str) {
+        for line in text.lines().filter(|l| !l.starts_with('#') && !l.starts_with("id\t") && !l.is_empty()) {
+            let c: Vec<&str> = line.split('\t').collect();
+            let native = c.first().and_then(|id| read_id(id)).and_then(|id| {
+                self.per_name.values_mut().find(|n| n.id == id).or_else(|| self.exploration.get_mut(&id))
+            });
+            match native.and_then(|n| Some((Guard::read(c.get(2)?, n)?, n))) {
+                Some((guard, native)) if c.len() == 4 && c[1] == native.name => Arc::make_mut(native).guards.push(guard),
+                _ => self.refusal.push(format!("guards: {line}")),
+            }
+        }
     }
 
     /// Ajoute des noms remplacés : une ligne `#` ou l'en-tête, puis `ancien<TAB>nouveau<TAB>version`.
@@ -300,7 +416,7 @@ impl TableNatives {
     }
 
     pub fn find(&self, name: &str) -> Option<&Arc<Native>> {
-        self.per_name.get(name)
+        self.per_name.get(name).or_else(|| self.disabled_reads.get(name))
     }
 
     /// Le numéro d'une native en exploration, par son nom (`Unnamed_…` pour celles qui n'en ont pas encore).
@@ -388,7 +504,9 @@ pub(crate) fn mark(rank: usize) -> Value {
 /// Le marqueur de retour d'un appel convient-il au retour de la native ? `ResultAsInteger` vaut aussi pour un entier non
 /// signé et une empreinte (CreateNewScriptedPedAmbientSpeech était refusée, 18/12/2026).
 fn mark_fits(mark: Kind, returned: Kind) -> bool {
-    mark == returned || (mark == Kind::Integer && matches!(returned, Kind::Natural | Kind::Hash))
+    mark == returned
+        || (mark == Kind::Integer && matches!(returned, Kind::Natural | Kind::Hash | Kind::Model))
+        || (mark == Kind::Integer64 && returned == Kind::Model)
 }
 
 fn kind_mark(v: &Value) -> Option<Kind> {
@@ -405,6 +523,31 @@ fn wide(v: &Value) -> Option<u64> {
         return None;
     }
     u64::from_str_radix(digits, 16).ok()
+}
+
+/// Une valeur de 64 bits en texte, '0x…', comme [`wide`] la relit.
+fn wide_text(lua: &Lua, n: u64) -> Result<Value, String> {
+    lua.create_string(format!("0x{n:016x}")).map(Value::String).map_err(|e| e.to_string())
+}
+
+/// L'identité de 64 bits d'un modèle donné par son nom, son empreinte, ou elle-même en texte. Un modèle inconnu garde son empreinte :
+/// le jeu répond qu'il n'existe pas.
+fn model_id(v: &Value, host: &dyn Host) -> Option<u64> {
+    let hash = match v {
+        Value::String(s) => match wide(v) {
+            Some(id) => u32::try_from(id).map_err(|_| id),
+            None => Ok(crate::hash::joaat(&s.as_bytes())),
+        },
+        _ => {
+            let n = integer(v)?;
+            u32::try_from(n).or_else(|_| i32::try_from(n).map(|n| n as u32)).map_err(|_| n as u64)
+        }
+    };
+    Some(match hash {
+        Ok(0) => 0,
+        Ok(hash) => host.model_id(hash).unwrap_or(u64::from(hash)),
+        Err(id) => id,
+    })
 }
 
 /// Une entité donnée à un appel bas niveau (`Citizen.EntityRef(number)`), pour la distinguer d'un entier.
@@ -484,12 +627,27 @@ fn text_address(s: &mlua::LuaString, guards: &mut Vec<Vec<u8>>) -> u64 {
 
 /// Lit le retour d'un bloc selon son genre.
 fn read_return(lua: &Lua, kind: Kind, block: &NativeBlock, a: &Call) -> Result<MultiValue, String> {
-    let r = block.returns;
-    let v = match kind {
-        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef => return Ok(MultiValue::new()),
+    match kind {
+        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef => Ok(MultiValue::new()),
+        kind => Ok(MultiValue::from_vec(vec![read_value(lua, kind, [block.returns[0], block.returns[1]], a)?])),
+    }
+}
+
+/// Une valeur du jeu, dans deux cases, rendue au script.
+fn read_value(lua: &Lua, kind: Kind, r: [u64; 2], a: &Call) -> Result<Value, String> {
+    Ok(match kind {
+        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef => Value::Nil,
         Kind::Integer | Kind::Hash => Value::Integer(i64::from(r[0] as u32 as i32)),
         Kind::Natural => Value::Integer(i64::from(r[0] as u32)),
+        // Au-delà de 2^53 un nombre de Luau s'arrondit : en texte, comme il se donne.
+        Kind::Integer64 if (r[0] as i64).unsigned_abs() > 1 << 53 => wide_text(lua, r[0])?,
         Kind::Integer64 => Value::Integer(r[0] as i64),
+        // L'empreinte, comme `GetHashKey` ; un modèle que rien ne nomme garde son identité, en texte.
+        Kind::Model => match (r[0], a.host.model_hash(r[0])) {
+            (0, _) => Value::Integer(0),
+            (_, Some(hash)) => Value::Integer(i64::from(hash as i32)),
+            (id, None) => wide_text(lua, id)?,
+        },
         Kind::Float => Value::Number(f64::from(f32::from_bits(r[0] as u32))),
         Kind::Bool => Value::Boolean(r[0] != 0),
         Kind::Entity => Value::Integer(a.entities.borrow_mut().number([r[0], r[1]])),
@@ -505,8 +663,28 @@ fn read_return(lua: &Lua, kind: Kind, block: &NativeBlock, a: &Call) -> Result<M
                 None => Value::Nil,
             },
         },
-    };
-    Ok(MultiValue::from_vec(vec![v]))
+    })
+}
+
+/// La variable d'un argument par adresse, alignée sur 16, commençant par les cases données. De la place en plus : une native qui
+/// écrit un peu plus que prévu ne touche pas la mémoire d'à côté.
+fn variable(slots: &[u64]) -> Vec<u128> {
+    let mut memory: Vec<u128> = slots.chunks(2).map(|c| u128::from(c[0]) | u128::from(c.get(1).copied().unwrap_or(0)) << 64).collect();
+    memory.resize(memory.len() + 4, 0);
+    memory
+}
+
+/// Ce qu'une native a laissé dans la variable d'un argument.
+fn read_variable(lua: &Lua, kind: Kind, memory: &[u128], a: &Call) -> Result<Value, String> {
+    match kind {
+        Kind::Block(n) => {
+            let bytes: Vec<u8> = memory.iter().flat_map(|w| w.to_le_bytes()).take(usize::from(n)).collect();
+            lua.create_string(&bytes).map(Value::String).map_err(|e| e.to_string())
+        }
+        // Un booléen s'écrit sur un octet.
+        Kind::Bool => Ok(Value::Boolean(memory[0] as u8 != 0)),
+        kind => read_value(lua, kind, [memory[0] as u64, (memory[0] >> 64) as u64], a),
+    }
 }
 
 fn return_slots(kind: Kind) -> u32 {
@@ -525,145 +703,190 @@ impl Native {
         let mut objects: Vec<Vec<u128>> = Vec::new();
         let mut given = arguments.into_iter().peekable();
         let mut slot = 0usize;
+        // Les variables à rendre au script : leur genre, leur rang dans `objects`.
+        let mut variables: Vec<(Kind, usize)> = Vec::new();
         for (rank, arg) in self.arguments.iter().enumerate() {
-            let expected = |what: &str, v: &Value| -> String {
-                format!("{}: argument {} ({}): expected {what}, got {}", self.name, rank + 1, arg.name, v.type_name())
-            };
-            let slots = arg.kind.slots();
             if arg.cache {
                 block.arguments[slot] = arg.default.unwrap_or(0);
-                slot += slots;
-                continue;
+            } else if arg.passing != Passing::Out {
+                self.place(rank, &mut given, &mut block, slot, &mut guards, &mut objects, a)?;
             }
-            match arg.kind {
-                Kind::Vector => {
-                    let c = match given.peek() {
-                        Some(Value::Vector(v)) => {
-                            let c = [f64::from(v.x()), f64::from(v.y()), f64::from(v.z())];
-                            given.next();
-                            c
-                        }
-                        Some(Value::Table(t)) => {
-                            let c = table_vector(t, a.tools)
-                                .ok_or_else(|| expected("a vector or three numbers", &Value::Table(t.clone())))?;
-                            given.next();
-                            c
-                        }
-                        _ => {
-                            let mut c = [0.0; 3];
-                            for x in &mut c {
-                                match given.next() {
-                                    None | Some(Value::Nil) => {}
-                                    Some(v) => {
-                                        *x = count(&v).ok_or_else(|| expected("a vector or three numbers", &v))?;
-                                    }
-                                }
-                            }
-                            c
-                        }
-                    };
-                    block.arguments[slot..slot + 2].copy_from_slice(&vector_slots(c));
+            if arg.passing != Passing::Value {
+                let value = slot..slot + arg.kind.slots();
+                let mut memory = variable(&block.arguments[value.clone()]);
+                block.arguments[value].fill(0);
+                block.arguments[slot] = memory.as_mut_ptr() as u64;
+                if arg.passing != Passing::In {
+                    variables.push((arg.kind, objects.len()));
                 }
-                kind => {
-                    let v = given.next().unwrap_or(Value::Nil);
-                    // Un entier par référence n'a pas de défaut : le jeu lirait l'adresse 0.
-                    if matches!(v, Value::Nil) && kind != Kind::IntegerRef {
-                        block.arguments[slot] = arg.default.unwrap_or(0);
-                        slot += slots;
-                        continue;
+                objects.push(memory);
+            }
+            slot += arg.slots();
+        }
+        block.argument_slots = slot as u32;
+        block.return_slots = return_slots(self.return_kind);
+        // Refusée par sa garde, la native n'est pas appelée : elle rend zéro, comme pour une entité qu'elle ne trouve pas.
+        if self.guards.iter().all(|g| self.passes(g, &block, a)) {
+            if self.reads_disabled {
+                a.host.read_disabled_controls(true);
+            }
+            let called = a.host.call_native(self.id, &mut block);
+            if self.reads_disabled {
+                a.host.read_disabled_controls(false);
+            }
+            called.map_err(|e| format!("{}: {e}", self.name))?;
+        }
+        let mut result = read_return(lua, self.return_kind, &block, a)?;
+        for (kind, rank) in variables {
+            result.push_back(read_variable(lua, kind, &objects[rank], a)?);
+        }
+        drop(guards);
+        drop(objects);
+        Ok(result)
+    }
+
+    fn passes(&self, guard: &Guard, block: &NativeBlock, a: &Call) -> bool {
+        let mut slot = 0;
+        for (rank, arg) in self.arguments.iter().enumerate() {
+            let given = block.arguments[slot];
+            let good = match guard {
+                Guard::Entities => {
+                    arg.kind != Kind::Entity || arg.passing != Passing::Value || a.host.entity_exists([given, block.arguments[slot + 1]])
+                }
+                Guard::UpTo(at, last) => rank != *at || (0..=*last).contains(&(given as i64)),
+            };
+            if !good {
+                return false;
+            }
+            slot += arg.slots();
+        }
+        true
+    }
+
+    /// Convertit l'argument de ce rang et le pose dans ses cases.
+    #[allow(clippy::too_many_arguments)]
+    fn place(
+        &self,
+        rank: usize,
+        given: &mut std::iter::Peekable<impl Iterator<Item = Value>>,
+        block: &mut NativeBlock,
+        slot: usize,
+        guards: &mut Vec<Vec<u8>>,
+        objects: &mut Vec<Vec<u128>>,
+        a: &Call,
+    ) -> Result<(), String> {
+        let arg = &self.arguments[rank];
+        let expected = |what: &str, v: &Value| -> String {
+            format!("{}: argument {} ({}): expected {what}, got {}", self.name, rank + 1, arg.name, v.type_name())
+        };
+        match arg.kind {
+            Kind::Vector => {
+                let c = match given.peek() {
+                    Some(Value::Vector(v)) => {
+                        let c = [f64::from(v.x()), f64::from(v.y()), f64::from(v.z())];
+                        given.next();
+                        c
                     }
-                    match kind {
-                        Kind::Integer => {
-                            let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
-                            block.arguments[slot] = n as i32 as i64 as u64;
+                    Some(Value::Table(t)) => {
+                        let c = table_vector(t, a.tools)
+                            .ok_or_else(|| expected("a vector or three numbers", &Value::Table(t.clone())))?;
+                        given.next();
+                        c
+                    }
+                    _ => {
+                        let mut c = [0.0; 3];
+                        for x in &mut c {
+                            match given.next() {
+                                None | Some(Value::Nil) => {}
+                                Some(v) => {
+                                    *x = count(&v).ok_or_else(|| expected("a vector or three numbers", &v))?;
+                                }
+                            }
                         }
-                        Kind::IntegerRef => {
-                            let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
-                            objects.push(vec![u128::from(n as u32)]);
+                        c
+                    }
+                };
+                block.arguments[slot..slot + 2].copy_from_slice(&vector_slots(c));
+            }
+            kind => {
+                let v = given.next().unwrap_or(Value::Nil);
+                // Un entier par référence n'a pas de défaut : le jeu lirait l'adresse 0.
+                if matches!(v, Value::Nil) && kind != Kind::IntegerRef {
+                    block.arguments[slot] = arg.default.unwrap_or(0);
+                    return Ok(());
+                }
+                match kind {
+                    Kind::Integer => {
+                        let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
+                        block.arguments[slot] = n as i32 as i64 as u64;
+                    }
+                    Kind::IntegerRef => {
+                        let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
+                        objects.push(vec![u128::from(n as u32)]);
+                        block.arguments[slot] = objects.last().map_or(0, |w| w.as_ptr() as u64);
+                    }
+                    Kind::Natural => {
+                        let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
+                        block.arguments[slot] = u64::from(n as u32);
+                    }
+                    Kind::Integer64 => {
+                        block.arguments[slot] = wide(&v).ok_or_else(|| expected("an integer or '0x…' text", &v))?;
+                    }
+                    Kind::Model => {
+                        block.arguments[slot] = model_id(&v, a.host).ok_or_else(|| expected("a model name or its hash", &v))?;
+                    }
+                    Kind::Float => {
+                        //
+                        let x = match &v {
+                            Value::UserData(u) if u.is::<MarkFloat>() => u.borrow::<MarkFloat>().map(|r| r.0).ok(),
+                            other => count(other),
+                        }
+                        .ok_or_else(|| expected("a number", &v))?;
+                        if !x.is_finite() || x.abs() > f64::from(f32::MAX) {
+                            return Err(expected("a finite number", &v));
+                        }
+                        block.arguments[slot] = float_32(x);
+                    }
+                    Kind::Bool => {
+                        block.arguments[slot] = match &v {
+                            Value::Boolean(b) => u64::from(*b),
+                            other => u64::from(integer(other).ok_or_else(|| expected("a boolean", other))? != 0),
+                        }
+                    }
+                    Kind::Hash => {
+                        block.arguments[slot] = match &v {
+                            Value::String(s) => u64::from(crate::hash::joaat(&s.as_bytes())),
+                            other => {
+                                let n = integer(other).ok_or_else(|| expected("a name or a hash", other))?;
+                                u64::from(n as u32)
+                            }
+                        }
+                    }
+                    Kind::Entity | Kind::EntityRef => {
+                        let number = integer(&v).ok_or_else(|| expected("an entity", &v))?;
+                        let reference = a.entities.borrow().reference(number).ok_or_else(|| {
+                            format!(
+                                "{}: argument {} ({}): {number} is not an entity returned by a native",
+                                self.name,
+                                rank + 1,
+                                arg.name
+                            )
+                        })?;
+                        if arg.kind == Kind::EntityRef {
+                            // La variable, alignée sur 16 comme celles des scripts, vit jusqu'au retour.
+                            objects.push(vec![u128::from(reference[0]) | (u128::from(reference[1]) << 64)]);
                             block.arguments[slot] = objects.last().map_or(0, |w| w.as_ptr() as u64);
+                        } else {
+                            block.arguments[slot..slot + 2].copy_from_slice(&reference);
                         }
-                        Kind::Natural => {
-                            let n = integer(&v).ok_or_else(|| expected("an integer", &v))?;
-                            block.arguments[slot] = u64::from(n as u32);
-                        }
-                        Kind::Integer64 => {
-                            block.arguments[slot] = wide(&v).ok_or_else(|| expected("an integer or '0x…' text", &v))?;
-                        }
-                        Kind::Float => {
-                            //
-                            let x = match &v {
-                                Value::UserData(u) if u.is::<MarkFloat>() => u.borrow::<MarkFloat>().map(|r| r.0).ok(),
-                                other => count(other),
-                            }
-                            .ok_or_else(|| expected("a number", &v))?;
-                            if !x.is_finite() || x.abs() > f64::from(f32::MAX) {
-                                return Err(expected("a finite number", &v));
-                            }
-                            block.arguments[slot] = float_32(x);
-                        }
-                        Kind::Bool => {
-                            block.arguments[slot] = match &v {
-                                Value::Boolean(b) => u64::from(*b),
-                                other => u64::from(integer(other).ok_or_else(|| expected("a boolean", other))? != 0),
-                            }
-                        }
-                        Kind::Hash => {
-                            block.arguments[slot] = match &v {
-                                Value::String(s) => u64::from(crate::hash::joaat(&s.as_bytes())),
-                                other => {
-                                    let n = integer(other).ok_or_else(|| expected("a name or a hash", other))?;
-                                    u64::from(n as u32)
-                                }
-                            }
-                        }
-                        Kind::Entity | Kind::EntityRef => {
-                            let number = integer(&v).ok_or_else(|| expected("an entity", &v))?;
-                            let reference = a.entities.borrow().reference(number).ok_or_else(|| {
-                                format!(
-                                    "{}: argument {} ({}): {number} is not an entity returned by a native",
-                                    self.name,
-                                    rank + 1,
-                                    arg.name
-                                )
-                            })?;
-                            if arg.kind == Kind::EntityRef {
-                                // La variable, alignée sur 16 comme celles des scripts, vit jusqu'au retour.
-                                objects.push(vec![u128::from(reference[0]) | (u128::from(reference[1]) << 64)]);
-                                block.arguments[slot] = objects.last().map_or(0, |w| w.as_ptr() as u64);
-                            } else {
-                                block.arguments[slot..slot + 2].copy_from_slice(&reference);
-                            }
-                        }
-                        Kind::Text => match &v {
-                            Value::String(s) => block.arguments[slot] = text_address(s, &mut guards),
-                            other => return Err(expected("a string", other)),
-                        },
-                        Kind::Block(n) => match &v {
-                            Value::String(s) => {
-                                let bytes = s.as_bytes();
-                                if bytes.len() > usize::from(n) {
-                                    return Err(format!(
-                                        "{}: argument {} ({}): {} bytes given, maximum {n}",
-                                        self.name,
-                                        rank + 1,
-                                        arg.name,
-                                        bytes.len()
-                                    ));
-                                }
-                                for (i, chunk) in bytes.chunks(8).enumerate() {
-                                    let mut m = [0u8; 8];
-                                    m[..chunk.len()].copy_from_slice(chunk);
-                                    block.arguments[slot + i] = u64::from_le_bytes(m);
-                                }
-                            }
-                            other => return Err(expected("a byte string (string.pack)", other)),
-                        },
-                        Kind::Address(n) => {
-                            let bytes: &[u8] = match &v {
-                                Value::String(s) => &s.as_bytes(),
-                                Value::Nil => &[],
-                                other => return Err(expected("a byte string (string.pack) or nil", other)),
-                            };
+                    }
+                    Kind::Text => match &v {
+                        Value::String(s) => block.arguments[slot] = text_address(s, guards),
+                        other => return Err(expected("a string", other)),
+                    },
+                    Kind::Block(n) => match &v {
+                        Value::String(s) => {
+                            let bytes = s.as_bytes();
                             if bytes.len() > usize::from(n) {
                                 return Err(format!(
                                     "{}: argument {} ({}): {} bytes given, maximum {n}",
@@ -673,21 +896,36 @@ impl Native {
                                     bytes.len()
                                 ));
                             }
-                            block.arguments[slot] = object_address(bytes, n, &mut objects);
+                            for (i, chunk) in bytes.chunks(8).enumerate() {
+                                let mut m = [0u8; 8];
+                                m[..chunk.len()].copy_from_slice(chunk);
+                                block.arguments[slot + i] = u64::from_le_bytes(m);
+                            }
                         }
-                        Kind::Nothing | Kind::Vector => {}
+                        other => return Err(expected("a byte string (string.pack)", other)),
+                    },
+                    Kind::Address(n) => {
+                        let bytes: &[u8] = match &v {
+                            Value::String(s) => &s.as_bytes(),
+                            Value::Nil => &[],
+                            other => return Err(expected("a byte string (string.pack) or nil", other)),
+                        };
+                        if bytes.len() > usize::from(n) {
+                            return Err(format!(
+                                "{}: argument {} ({}): {} bytes given, maximum {n}",
+                                self.name,
+                                rank + 1,
+                                arg.name,
+                                bytes.len()
+                            ));
+                        }
+                        block.arguments[slot] = object_address(bytes, n, objects);
                     }
+                    Kind::Nothing | Kind::Vector => {}
                 }
             }
-            slot += slots;
         }
-        block.argument_slots = slot as u32;
-        block.return_slots = return_slots(self.return_kind);
-        a.host.call_native(self.id, &mut block).map_err(|e| format!("{}: {e}", self.name))?;
-        let result = read_return(lua, self.return_kind, &block, a);
-        drop(guards);
-        drop(objects);
-        result
+        Ok(())
     }
 }
 
@@ -750,8 +988,11 @@ pub(crate) fn invoke(
         if return_mark.is_some_and(|g| !mark_fits(g, native.return_kind)) {
             return Err(format!("{}: incompatible return type marker", native.name));
         }
-        let result = native.call(lua, MultiValue::from_vec(args), a)?;
-        return Ok(if return_mark.is_some() { result } else { MultiValue::new() });
+        let mut result = native.call(lua, MultiValue::from_vec(args), a)?;
+        if return_mark.is_none() && native.return_kind != Kind::Nothing {
+            result.pop_front();
+        }
+        return Ok(result);
     }
     let mut block = NativeBlock::default();
     let mut guards: Vec<Vec<u8>> = Vec::new();
@@ -848,6 +1089,36 @@ mod tests {
         assert_eq!(Kind::read("entite&"), Some(Kind::EntityRef));
         assert_eq!(Kind::EntityRef.slots(), 1);
         assert_eq!(return_slots(Kind::EntityRef), 0);
+    }
+
+    #[test]
+    fn a_value_by_address_is_one_slot_and_never_a_return() {
+        assert_eq!(Passing::read("out(vector3)"), Some((Kind::Vector, Passing::Out)));
+        assert_eq!(Passing::read("sortie(reel)"), Some((Kind::Float, Passing::Out)));
+        assert_eq!(Passing::read("modifie(entier)"), Some((Kind::Integer, Passing::InOut)));
+        assert_eq!(Passing::read("out(bytes(32))"), Some((Kind::Block(32), Passing::Out)));
+        assert_eq!(Passing::read("in(16)"), Some((Kind::Block(16), Passing::In)));
+        assert_eq!(Passing::read("lu(empreinte)"), Some((Kind::Hash, Passing::In)));
+        for refused in ["in(15)", "in()", "out(string)", "out(void)", "out(entity&)", "out(address(16))", "out(float", "out()"] {
+            assert_eq!(Passing::read(refused), None, "{refused}");
+        }
+        let n = Native::read("X\t1\tat:vector3, z:out(float), normal:out(vector3)\tbool").unwrap();
+        assert_eq!(n.arguments.iter().map(Argument::slots).collect::<Vec<_>>(), [2, 1, 1]);
+        assert!(Native::read("X\t1\t-\tout(float)").is_err());
+        // Le bloc de 256 octets tient juste ; après une case, il ne tient plus.
+        assert!(Native::read("X\t1\tb:inout(bytes(256))\tvoid").is_ok());
+        assert!(Native::read("X\t1\ta:int, b:inout(bytes(256))\tvoid").is_err());
+    }
+
+    #[test]
+    fn every_guard_fits_its_native() {
+        let mut t = TableNatives::default();
+        t.add("essai", "Essai\t7\tqui:entity, place:int, force:float\tvoid");
+        t.add_guards("7\tEssai\tentities\tr\n7\tEssai\tplace<13\tr\n7\tEssai\tplace<=12\tr");
+        assert_eq!(t.find("Essai").unwrap().guards, [Guard::Entities, Guard::UpTo(1, 12), Guard::UpTo(1, 12)]);
+        assert!(t.refusal.is_empty(), "{:?}", t.refusal);
+        t.add_guards("7\tAutre\tentities\tr\n8\tEssai\tentities\tr\n7\tEssai\tqui<3\tr\n7\tEssai\tplace<0\tr\n7\tEssai\tplace\tr");
+        assert_eq!((t.refusal.len(), t.find("Essai").unwrap().guards.len()), (5, 3));
     }
 
     #[test]
@@ -984,17 +1255,17 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 378);
+        assert_eq!(t.count(), 1886);
         // Le plancher de l'exploration suit les ouvertures.
-        assert!(t.exploration.len() >= 3050, "{}", t.exploration.len());
+        assert!(t.exploration.len() >= 1700, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
         assert!(!t.exploration.values().any(|n| n.name == "CrashNow" || n.name == "CreateSpeedVolume"));
         assert!(t.exploration.values().all(|n| n.exploration && !n.vm));
-        assert!(t.find("SetVehicleFullbeam").is_none());
-        assert!(t.exploration.values().any(|n| n.name == "SetVehicleFullbeam"));
+        assert!(t.find("SetVehicleDoorsLockedForAllPlayers").is_none());
+        assert!(t.exploration.values().any(|n| n.name == "SetVehicleDoorsLockedForAllPlayers"));
         // Une native sans nom garde un nom provisoire, celui de son numéro.
         assert!(t.exploration.values().filter(|n| n.name.starts_with("Unnamed_")).all(|n| n.name == format!("Unnamed_{}", n.id)));
-        assert_eq!(t.experimental("SetVehicleFullbeam"), t.exploration.values().find(|n| n.name == "SetVehicleFullbeam").map(|n| n.id));
+        assert_eq!(t.experimental("SetVehicleDoorsLockedForAllPlayers"), t.exploration.values().find(|n| n.name == "SetVehicleDoorsLockedForAllPlayers").map(|n| n.id));
         assert_eq!(t.experimental("PlayerPedId"), None);
         assert!(t.find("GetVehiclePedIsUsing").is_some());
         let n = t.find("PlayerPedId").unwrap();

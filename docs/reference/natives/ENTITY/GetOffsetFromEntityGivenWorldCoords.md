@@ -2,7 +2,7 @@
 name: GetOffsetFromEntityGivenWorldCoords
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ The local offset of a world point from the entity's origin, in metres.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetOffsetFromEntityGivenWorldCoords(PlayerPedId(), GetEntityCoords(PlayerPedId())))
+```
 
 See also: GetOffsetFromCoordAndHeadingInWorldCoords, GetOffsetFromEntityInWorldCoords, GetWorldPositionOfEntityBone

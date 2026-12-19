@@ -2,7 +2,7 @@
 name: SkipToNextScriptedConversationLine
 kind: native
 category: AUDIO
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ No direct return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SkipToNextScriptedConversationLine(0)
+```
 
 See also: IsScriptedConversationPlaying, StopScriptedConversation, GetCurrentScriptedConversationLine, CreateNewScriptedConversation

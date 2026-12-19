@@ -2,8 +2,8 @@
 name: TaskVehicleDriveToDestination
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskVehicleDriveToDestination
@@ -33,4 +33,10 @@ No return value.
 
 ## Notes
 
-Client only. The destination is a world position.
+Client only. The destination is a world position. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskVehicleDriveToDestination(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, 0, 1.0, 1.0, true, true)
+```

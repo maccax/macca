@@ -2,7 +2,7 @@
 name: DatabindingAddDataBoolByHash
 kind: native
 category: DATABINDING
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ Handle of the newly created UI data entry.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DatabindingAddDataBoolByHash(0, entryHash, true))
+```
 
 See also: DatabindingWriteDataBool, DatabindingReadDataBool, DatabindingRemoveDataEntry

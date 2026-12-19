@@ -2,7 +2,7 @@
 name: GetVehiclePartGroupDamage
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -22,3 +22,13 @@ GetVehiclePartGroupDamage(vehicle: Vehicle, partGroupHash: Hash): number
 ## Returns
 
 Single-precision number. Its unit is unconfirmed.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetVehiclePartGroupDamage(GetVehiclePedIsUsing(PlayerPedId()), partGroupHash))
+```

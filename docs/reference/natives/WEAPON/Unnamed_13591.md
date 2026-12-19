@@ -3,7 +3,7 @@ name: Unnamed_13591
 kind: native
 category: WEAPON
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13591
@@ -17,7 +17,7 @@ Unnamed_13591(ped: Ped, selector: integer): boolean
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `selector` (integer): Selects the record to inspect. Observed values (0, 9, 10).
+- `selector` (integer): Selects the record to inspect.
 
 ## Returns
 

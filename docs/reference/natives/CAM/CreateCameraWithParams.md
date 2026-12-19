@@ -2,7 +2,7 @@
 name: CreateCameraWithParams
 kind: native
 category: CAM
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -29,6 +29,12 @@ Camera handle. Check it with DoesCamExist before use.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CreateCameraWithParams(cameraType, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, true, 0))
+```
 
 See also: SetCamFov, SetCamParams, GetCamFov, SetCamActiveWithInterp

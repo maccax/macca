@@ -3,7 +3,7 @@ name: GetEntityVelocity
 kind: native
 category: ENTITY
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # GetEntityVelocity
@@ -25,7 +25,7 @@ The entity's velocity components in metres per second.
 
 ## Notes
 
-Client only.
+Client only. In metres per second. Checked in game on 19/12/2026 on a moving car.
 
 ## Example
 
@@ -34,4 +34,4 @@ local v = GetEntityVelocity(PlayerPedId(), -1)
 print(v.x, v.y, v.z)
 ```
 
-See also: GetEntitySpeed, ApplyForceToEntity, GetEntityForwardVector, GetEntitySpeedVector
+See also: SetEntityVelocity, GetEntitySpeed, ApplyForceToEntity, GetEntityForwardVector, GetEntitySpeedVector

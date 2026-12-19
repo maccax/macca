@@ -2,8 +2,8 @@
 name: CreateModelSwap
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # CreateModelSwap
@@ -18,8 +18,8 @@ CreateModelSwap(position: vector3, radius: number, originalModel: int64, replace
 
 - `position` (vector3): World position in metres, ordered x, y, z.
 - `radius` (number): Nonnegative distance in metres.
-- `originalModel` (int64): 64-bit model identifier. For substitutions, supply the original and replacement in that order.
-- `replacementModel` (int64): 64-bit model identifier. For substitutions, supply the original and replacement in that order.
+- `originalModel` (int64): Full ID of the original model.
+- `replacementModel` (int64): Full ID of the replacement model.
 - `swapOption` (boolean): Model-region option. Its effect across streaming or reload is unconfirmed.
 
 ## Returns
@@ -28,4 +28,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+CreateModelSwap(GetEntityCoords(PlayerPedId()), 1.0, 0, 0, true)
+```

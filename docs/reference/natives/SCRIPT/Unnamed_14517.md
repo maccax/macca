@@ -3,7 +3,7 @@ name: Unnamed_14517
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14517
@@ -16,8 +16,8 @@ Unnamed_14517(recordId: integer, value: integer): void
 
 ## Parameters
 
-- `recordId` (integer): Identifier used to find the record. Observed values (Player_Lucia (0xD058819F)).
-- `value` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (2, 1, 3, 4, 0).
+- `recordId` (integer): Identifier used to find the record.
+- `value` (integer): Update value, integers zero through four observed.
 
 ## Returns
 

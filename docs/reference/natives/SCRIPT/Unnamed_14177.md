@@ -3,7 +3,7 @@ name: Unnamed_14177
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14177
@@ -17,7 +17,7 @@ Unnamed_14177(recordId: uint32, expectedValue: integer): boolean
 ## Parameters
 
 - `recordId` (uint32): Identifier of the record to resolve.
-- `expectedValue` (integer): Integer to compare with the first word of the record. Observed literals include 0, 2, 4, 1, 3.
+- `expectedValue` (integer): Integer to compare with the first word of the record.
 
 ## Returns
 

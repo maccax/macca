@@ -2,7 +2,7 @@
 name: HasScenarioTypeLoaded
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ True if the requested scenario type is loaded, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(HasScenarioTypeLoaded(scenarioHash))
+```

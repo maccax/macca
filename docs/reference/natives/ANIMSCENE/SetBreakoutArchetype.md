@@ -2,8 +2,8 @@
 name: SetBreakoutArchetype
 kind: native
 category: ANIMSCENE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetBreakoutArchetype
@@ -22,5 +22,15 @@ SetBreakoutArchetype(entity: Entity, archetypeKey: integer): integer
 ## Returns
 
 Operation result code, or zero when unavailable.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(SetBreakoutArchetype(PlayerPedId(), 0))
+```
 
 See also: IsEntityPlayingAnimScene

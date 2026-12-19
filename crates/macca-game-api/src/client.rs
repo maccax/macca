@@ -195,7 +195,7 @@ pub mod script {
 }
 
 pub mod natives {
-    pub use super::raw::natives::rights;
+    pub use super::raw::natives::{guards, rights};
     pub use crate::shared::natives::Rights;
 }
 
@@ -316,6 +316,10 @@ pub mod game {
     pub mod pools {
         pub use super::super::raw::pools::*;
         pub use crate::shared::pools::*;
+    }
+
+    pub mod pad {
+        pub use super::super::raw::pad::*;
     }
 
     pub mod hud {

@@ -2,7 +2,7 @@
 name: IsControlReleased
 kind: native
 category: PAD
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ True while the action is released.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. The names of the controls are in [controls.md](../../controls.md).
+
+## Example
+
+```lua
+print(IsControlReleased(0, controlHash))
+```
 
 See also: IsControlJustReleased, IsLookInverted, GetControlValue

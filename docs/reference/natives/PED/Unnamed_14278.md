@@ -3,7 +3,7 @@ name: Unnamed_14278
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14278
@@ -17,7 +17,7 @@ Unnamed_14278(firstPed: Entity, targetEntity: Entity): boolean
 ## Parameters
 
 - `firstPed` (Entity): Reference to the first ped.
-- `targetEntity` (Entity): Entity reference in position 2. Its exact role is unresolved.
+- `targetEntity` (Entity): Perception target, usually another ped.
 
 ## Returns
 

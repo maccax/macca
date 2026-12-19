@@ -2,7 +2,7 @@
 name: GetBestPedWeaponInGroup
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ Definition hash of the selected weapon, or 0 if no candidate is found.
 
 ## Notes
 
-Client only. The inventory search mode is fixed to 1. The known pistol-group profile allows an empty ammunition reserve.
+Client only. The inventory search mode is fixed to 1. The known pistol-group profile allows an empty ammunition reserve. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetBestPedWeaponInGroup(PlayerPedId(), groupHash, true))
+```
 
 See also: GetBestPedWeapon, GetBestPedWeaponInInventory, GetBestPedShortarmGuid

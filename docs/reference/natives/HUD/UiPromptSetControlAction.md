@@ -2,7 +2,7 @@
 name: UiPromptSetControlAction
 kind: native
 category: HUD
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ Integer action-binding result. An unresolved prompt returns 4. Other codes are u
 
 ## Notes
 
-Code 4 is returned if the prompt cannot be resolved.
+Client only. Code 4 is returned if the prompt cannot be resolved. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(UiPromptSetControlAction(0, actionHash))
+```
 
 See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetVolume

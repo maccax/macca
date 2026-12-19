@@ -3,7 +3,7 @@ name: TaskEnterCover
 kind: native
 category: AICOVERPOINT
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # TaskEnterCover

@@ -2,7 +2,7 @@
 name: ItemDatabaseGetAwardItemCount
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ Number of item entries in the award, from 0 through 65535. Zero also covers a mi
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ItemDatabaseGetAwardItemCount(awardHash))
+```
 
 See also: ItemDatabaseFillOutAwardItemInfo, ItemDatabaseIsBuyableAwardValid, ItemDatabaseFillOutAwardUnlockFlag

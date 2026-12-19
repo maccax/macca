@@ -2,8 +2,8 @@
 name: ItemDatabaseFillOutAwardItemInfo
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # ItemDatabaseFillOutAwardItemInfo
@@ -11,29 +11,29 @@ confidence: probable
 Reads one item entry in an award definition.
 
 ```lua
-ItemDatabaseFillOutAwardItemInfo(awardHash: Hash, awardItemIndex: integer, outAwardItem: out<AwardItem>, reserved: integer = 0): boolean
+ItemDatabaseFillOutAwardItemInfo(awardHash: Hash, awardItemIndex: integer, reserved: integer = 0): (boolean, bytes[16])
 ```
 
 ## Parameters
 
 - `awardHash` (Hash): Catalogue key of the award being queried.
-- `awardItemIndex` (integer): Zero-based index below the number of items in the award. Observed literals include 0.
-- `outAwardItem` (out<AwardItem>): Writable award-item record containing the item key and accompanying fields. At least 12 bytes are written.
+- `awardItemIndex` (integer): Zero-based index below the number of items in the award.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outAwardItem` (bytes[16]): Item key and two award values.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseFillOutAwardItemInfo requires a typed game binding.
--- True on successful lookup. Read the output only after success.
+local success, outAwardItem = ItemDatabaseFillOutAwardItemInfo(awardHash, 0)
+print(success, outAwardItem)
 ```
 
 See also: ItemDatabaseGetAwardItemCount, ItemDatabaseIsBuyableAwardValid, ItemDatabaseFillOutAwardUnlockFlag

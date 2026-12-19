@@ -2,8 +2,8 @@
 name: GetShapeTestResult
 kind: native
 category: SHAPETEST
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetShapeTestResult
@@ -11,30 +11,31 @@ confidence: guess
 Polls a shape test and fills the hit outputs when its result is ready.
 
 ```lua
-GetShapeTestResult(testHandle: integer, hitOut: out<boolean>, pointOut: out<vector3>, normalOut: out<vector3>, entityOut: out<Entity>, filterHit: boolean): uint32
+GetShapeTestResult(testHandle: integer, filterHit: boolean = false): (uint32, integer, vector3, vector3, Entity)
 ```
 
 ## Parameters
 
 - `testHandle` (integer): Handle returned by a shape-test creation call. Poll it while pending.
-- `hitOut` (out<boolean>): Writable 32-bit hit flag. Inspect it after completion.
-- `pointOut` (out<vector3>): Writable 16-byte vector for the impact position in world metres. Read after a completed hit.
-- `normalOut` (out<vector3>): Writable 16-byte direction vector for the surface normal at impact. Read after a completed hit.
-- `entityOut` (out<Entity>): Writable 16-byte reference for the hit entity. An empty result is possible.
-- `filterHit` (boolean): True restricts the returned entity by class. False leaves the entity filter off. Observed values (0).
+- `filterHit` (boolean): Restrict the reported entity by class. The hit is still reported.
 
 ## Returns
 
-Unsigned status code, 0 invalid, 1 pending, 2 completed.
+- `status` (uint32): Unsigned status code, 0 invalid, 1 pending, 2 completed.
+- `hit` (integer): 1 for a hit, 0 for a miss. Wait for status 2.
+- `point` (vector3): Impact position when hit is 1.
+- `normal` (vector3): Surface normal when hit is 1.
+- `entityHit` (Entity): Hit entity, possibly zero even on a hit.
 
 ## Notes
 
-Native contract only. Lua cannot supply the required storage. Status 0 means invalid or discarded, 1 pending and 2 completed. Read the hit flag first. On a confirmed hit, the point and normal are copied from the completed result.
+Client only. Status 0 means invalid or discarded, 1 pending and 2 completed. Read the hit flag first. On a confirmed hit, the point and normal are copied from the completed result. Checked in game on 19/12/2026: a ray from the player hits at the right place, with its normal; the entity hit may stay 0.
 
 ## Example
 
 ```lua
--- GetShapeTestResult requires writable native storage.
+local status, hit, point, normal, entityHit = GetShapeTestResult(0)
+print(status, hit, point, normal, entityHit)
 ```
 
 See also: StartShapeTestLosProbe, StartExpensiveSynchronousShapeTestLosProbe, StartShapeTestBox

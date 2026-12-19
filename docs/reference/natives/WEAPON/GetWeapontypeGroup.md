@@ -2,7 +2,7 @@
 name: GetWeapontypeGroup
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ Group hash, or 0 for an unknown definition. Examples include rifle 0x39D5C192 an
 
 ## Notes
 
-Client only. Other group values include 0xC715F939, 0xDCE4BB7D and 0x992827F7.
+Client only. Other group values include 0xC715F939, 0xDCE4BB7D and 0x992827F7. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetWeapontypeGroup('weaponspec_pistol_default'))
+```
 
 See also: IsWeaponValid, IsWeaponAGun, IsWeaponMeleeWeapon

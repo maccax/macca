@@ -2,8 +2,8 @@
 name: ForcePedAiAndAnimationUpdate
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # ForcePedAiAndAnimationUpdate
@@ -11,7 +11,7 @@ confidence: probable
 Requests an AI and animation update for the ped.
 
 ```lua
-ForcePedAiAndAnimationUpdate(ped: Ped, updateOptionA: boolean, updateOptionB: boolean): void
+ForcePedAiAndAnimationUpdate(ped: Ped, updateOptionA: boolean = false, updateOptionB: boolean = false): void
 ```
 
 ## Parameters
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+ForcePedAiAndAnimationUpdate(PlayerPedId())
+```
 
 See also: DoesEntityExist, IsEntityAPed

@@ -3,7 +3,7 @@ name: Unnamed_14202
 kind: native
 category: LAW
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14202
@@ -16,8 +16,8 @@ Unnamed_14202(entity: Entity, enabled: boolean): void
 
 ## Parameters
 
-- `entity` (Entity): Handle of the target entity. An observed input source supplies a ped.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `entity` (Entity): Handle of the target entity.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

@@ -2,7 +2,7 @@
 name: IsThisModelAQuadbike
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -11,15 +11,25 @@ confidence: verified
 Returns true for a vehicle model in the quadbike class.
 
 ```lua
-IsThisModelAQuadbike(modelId: int64): boolean
+IsThisModelAQuadbike(modelId: Model): boolean
 ```
 
 ## Parameters
 
-- `modelId` (int64): Model identifier used by this operation. Eight-byte input. Its encoding is unresolved.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 
 Returns true for a vehicle model in the quadbike class.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsThisModelAQuadbike(0))
+```
 
 See also: IsThisModelACar

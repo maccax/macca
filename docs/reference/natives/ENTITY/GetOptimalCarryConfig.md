@@ -2,7 +2,7 @@
 name: GetOptimalCarryConfig
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,4 +25,10 @@ The carry configuration identifier for the selected slot, or zero if unavailable
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetOptimalCarryConfig(PlayerPedId(), 0))
+```

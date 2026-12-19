@@ -2,7 +2,7 @@
 name: ItemDatabaseGetItemPathset
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,4 +26,10 @@ The associated path-set key, or 0 when no entry matches.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ItemDatabaseGetItemPathset(itemHash, pathKey))
+```

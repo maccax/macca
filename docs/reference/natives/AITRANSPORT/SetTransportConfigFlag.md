@@ -2,7 +2,7 @@
 name: SetTransportConfigFlag
 kind: native
 category: AITRANSPORT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. configFlag goes from 0 to 96. Beyond that, nothing happens.
+
+## Example
+
+```lua
+SetTransportConfigFlag(PlayerPedId(), 0, true)
+```
 
 See also: GetTransportConfigFlag

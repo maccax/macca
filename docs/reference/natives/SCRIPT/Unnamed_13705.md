@@ -11,7 +11,7 @@ confidence: strong
 Allocates and initializes a managed script object of a fixed type.
 
 ```lua
-Unnamed_13705(): managed object
+Unnamed_13705(): int64
 ```
 
 ## Returns

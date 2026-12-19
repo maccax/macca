@@ -2,8 +2,8 @@
 name: PlayPain
 kind: native
 category: AUDIO
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # PlayPain
@@ -27,10 +27,10 @@ No direct return value.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+PlayPain(PlayerPedId(), 0, 1.0, true)
 ```

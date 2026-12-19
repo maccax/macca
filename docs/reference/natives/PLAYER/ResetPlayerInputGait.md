@@ -2,7 +2,7 @@
 name: ResetPlayerInputGait
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Only the local player (PlayerId()) counts. Beyond that, nothing happens.
+
+## Example
+
+```lua
+ResetPlayerInputGait(0)
+```
 
 See also: GetPlayerIndex

@@ -2,7 +2,7 @@
 name: StopEntityFire
 kind: native
 category: FIRE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Client only. Observed option pairs are false/true and false/false.
+Client only. Observed option pairs are false/true and false/false. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+StopEntityFire(PlayerPedId(), true, true)
+```
 
 See also: IsEntityOnFire, StartEntityFire, IsEntityBeingDamagedByFire

@@ -3,7 +3,7 @@ name: Unnamed_14616
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14616
@@ -17,7 +17,7 @@ Unnamed_14616(ped: Ped, firstCode: uint32, secondCode: uint32): void
 ## Parameters
 
 - `ped` (Ped): Live character reference.
-- `firstCode` (uint32): First code of the lookup or association. Observed literals include 2, 11, 0.
+- `firstCode` (uint32): First code of the lookup or association.
 - `secondCode` (uint32): Second code of the lookup or association.
 
 ## Returns

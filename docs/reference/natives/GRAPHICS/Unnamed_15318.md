@@ -3,12 +3,12 @@ name: Unnamed_15318
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_15318
 
-Tests whether two counters in shared state differ. The condition tested by scripts is known, but the counters' gameplay meaning is unresolved.
+Tests whether two global counters differ. Their role is unknown.
 
 ```lua
 Unnamed_15318(): boolean

@@ -2,8 +2,8 @@
 name: GetDiscoverableNameHashAndTypeForEntity
 kind: native
 category: PLAYER
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetDiscoverableNameHashAndTypeForEntity
@@ -11,24 +11,25 @@ confidence: guess
 Looks up an entity's discoverable name and writes its type to an output argument.
 
 ```lua
-GetDiscoverableNameHashAndTypeForEntity(entity: Entity, nameType: out<integer>): Hash
+GetDiscoverableNameHashAndTypeForEntity(entity: Entity): (Hash, integer)
 ```
 
 ## Parameters
 
 - `entity` (Entity): World entity used as the target or attachment reference.
-- `nameType` (out<integer>): Writable name category. Failure writes 4.
 
 ## Returns
 
-Discovered name hash, or 0 on failure. The separate output receives its category.
+- `nameHash` (Hash): Discovered name hash, or 0 on failure. The separate output receives its category.
+- `nameType` (integer): Name type, 4 as a fallback.
 
 ## Notes
 
-Native contract only. The Lua binding cannot supply the required writable storage.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Writable storage is required by GetDiscoverableNameHashAndTypeForEntity.
+local nameHash, nameType = GetDiscoverableNameHashAndTypeForEntity(PlayerPedId())
+print(nameHash, nameType)
 ```

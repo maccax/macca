@@ -2,7 +2,7 @@
 name: SetVehicleWetLevel
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Client only. Finite values are clamped to the interval 0 through 1.
+Client only. Finite values are clamped to the interval 0 through 1. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetVehicleWetLevel(GetVehiclePedIsUsing(PlayerPedId()), 1.0)
+```
 
 See also: SetVehicleMudLevel

@@ -2,7 +2,7 @@
 name: GetEntitySpeedVector
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,4 +25,10 @@ The velocity components in metres per second in the selected frame.
 
 ## Notes
 
-Client only. Use relative velocity to distinguish forward and sideways motion.
+Client only. Use relative velocity to distinguish forward and sideways motion. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetEntitySpeedVector(PlayerPedId(), true))
+```

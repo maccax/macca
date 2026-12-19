@@ -3,7 +3,7 @@ name: Unnamed_13631
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13631
@@ -16,7 +16,7 @@ Unnamed_13631(recordId: uint32): void
 
 ## Parameters
 
-- `recordId` (uint32): Identifier of the record to resolve. Observed literals include 0x9BC72F84, 0xBC87004F, 0xF9333451, 0xF4051205, 0xCFBF2E3D.
+- `recordId` (uint32): Identifier of the record to resolve.
 
 ## Returns
 

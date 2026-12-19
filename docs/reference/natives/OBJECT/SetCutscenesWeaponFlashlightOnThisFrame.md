@@ -3,7 +3,7 @@ name: SetCutscenesWeaponFlashlightOnThisFrame
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # SetCutscenesWeaponFlashlightOnThisFrame

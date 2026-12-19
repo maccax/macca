@@ -2,7 +2,7 @@
 name: ItemDatabaseGetPriorityAccessAward
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ True if a priority-access award record exists for the key.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ItemDatabaseGetPriorityAccessAward(awardHash))
+```
 
 See also: ItemDatabaseFillOutAwardItemInfo, ItemDatabaseGetAwardItemCount, ItemDatabaseIsBuyableAwardValid

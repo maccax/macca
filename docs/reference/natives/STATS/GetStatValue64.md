@@ -3,7 +3,7 @@ name: GetStatValue64
 kind: native
 category: STATS
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # GetStatValue64
@@ -11,18 +11,18 @@ confidence: guess
 Reads eight bytes from a statistic selected by its descriptor. The boolean reports whether the read succeeded.
 
 ```lua
-GetStatValue64(statDescriptor: input buffer, value: output buffer): boolean
+GetStatValue64(statDescriptor: bytes[16]): (boolean, int64)
 ```
 
 ## Parameters
 
-- `statDescriptor` (input buffer): Readable statistic descriptor used to construct a 12-byte lookup record.
-- `value` (output buffer): Writable output storage of 8 bytes.
+- `statDescriptor` (bytes[16]): Stat ID made up of three 32-bit words.
 
 ## Returns
 
-Boolean result of the test.
+- `success` (boolean): True if the stat was read.
+- `value` (int64): 64-bit value or zero on failure.
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.

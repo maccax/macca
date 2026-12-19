@@ -2,7 +2,7 @@
 name: GetAmmoRecommendedTypeForWeapon
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ Ammunition type hash, or 0 if none can be resolved.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetAmmoRecommendedTypeForWeapon('weaponspec_pistol_default'))
+```
 
 See also: GetCurrentAmmoTypeFromGuid, GetPedAmmoTypeFromWeapon, SetAmmoTypeForPedWeapon

@@ -3,7 +3,7 @@ name: TaskGoStraightToCoord
 kind: native
 category: TASK
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # TaskGoStraightToCoord
@@ -17,7 +17,7 @@ TaskGoStraightToCoord(ped: Ped, movementData: bytes[80]): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `movementData` (bytes[80]): Inline 80-byte record. Field meanings and initialisation requirements are only partly known.
+- `movementData` (bytes[80]): 80-byte block containing a destination, duration, optional reference and alternate direction.
 
 ## Returns
 

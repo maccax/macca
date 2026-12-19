@@ -2,8 +2,8 @@
 name: UilogPrintCachedObjective
 kind: native
 category: UILOG
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # UilogPrintCachedObjective
@@ -21,5 +21,15 @@ UilogPrintCachedObjective(displayOption: integer): void
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+UilogPrintCachedObjective(0)
+```
 
 See also: UilogClearCachedObjective

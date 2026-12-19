@@ -2,7 +2,7 @@
 name: SetModelAsNoLongerNeeded
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -11,12 +11,12 @@ confidence: verified
 Releases the calling script's claim on a streaming model. Other users can keep it resident.
 
 ```lua
-SetModelAsNoLongerNeeded(modelId: int64): void
+SetModelAsNoLongerNeeded(modelId: Model): void
 ```
 
 ## Parameters
 
-- `modelId` (int64): Full 64-bit streaming model identifier, obtainable from GetEntityModel on an existing entity.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 
@@ -24,6 +24,12 @@ No direct return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetModelAsNoLongerNeeded(0)
+```
 
 See also: GetModelDimensions, RequestModel, IsModelAVehicle, IsModelValid

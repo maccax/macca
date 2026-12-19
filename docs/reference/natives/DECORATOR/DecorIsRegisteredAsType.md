@@ -2,7 +2,7 @@
 name: DecorIsRegisteredAsType
 kind: native
 category: DECORATOR
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ True if the decorator key is registered with the requested type.
 
 ## Notes
 
-Client only. 2 selects booleans and 3 selects integers.
+Client only. 2 selects booleans and 3 selects integers. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DecorIsRegisteredAsType(key, 0))
+```
 
 See also: DecorExistOn, DecorGetInt, DecorGetBool

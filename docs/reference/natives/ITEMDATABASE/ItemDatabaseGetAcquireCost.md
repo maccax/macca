@@ -2,8 +2,8 @@
 name: ItemDatabaseGetAcquireCost
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # ItemDatabaseGetAcquireCost
@@ -11,30 +11,30 @@ confidence: probable
 Reads one entry from an item's list of acquisition costs.
 
 ```lua
-ItemDatabaseGetAcquireCost(itemHash: Hash, costIndex: integer, outCost: out<AcquisitionCost>, costOption: integer = 0, costContext: integer = 0): boolean
+ItemDatabaseGetAcquireCost(itemHash: Hash, costIndex: integer, costOption: integer = 0, costContext: integer = 0): (boolean, bytes[32])
 ```
 
 ## Parameters
 
 - `itemHash` (Hash): Item definition key. Use the registered name or its 32-bit hash.
 - `costIndex` (integer): Zero-based index below the acquisition-cost count for this key.
-- `outCost` (out<AcquisitionCost>): Writable cost record, including managed lists of cost components.
 - `costOption` (integer): Compatibility selector for the cost context. This read uses the basic cost path and does not consult the selector. Pass 0. Observed literals include 0.
 - `costContext` (integer): Additional evaluation context. Pass 0. This basic cost lookup bypasses contextual evaluation. Observed literals include 0.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outCost` (bytes[32]): Cost record, including managed lists of cost components.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseGetAcquireCost requires a typed game binding.
--- True on successful lookup. Read the output only after success.
+local success, outCost = ItemDatabaseGetAcquireCost(itemHash, 0)
+print(success, outCost)
 ```
 
 See also: ItemDatabaseGetAcquireCostsCount, ItemDatabaseGetBundleAcquireCost

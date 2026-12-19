@@ -2,7 +2,7 @@
 name: GetPedBlackboardScriptInt
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ Signed integer from the script channel of the ped's blackboard.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPedBlackboardScriptInt(PlayerPedId(), key))
+```
 
 See also: SetPedBlackboardInt, RemovePedBlackboardInt

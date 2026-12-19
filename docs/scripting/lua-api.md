@@ -609,10 +609,11 @@ What scripts give and receive:
 
 | Kind | From Lua | To Lua |
 |---|---|---|
-| integer, unsigned, 64-bit integer | an integer (a whole float, a boolean) | an integer |
+| integer, unsigned, 64-bit integer | an integer (a whole float, a boolean) | an integer; a 64-bit one too large to stay exact, as text (`'0x...'`) |
 | float | a number | a float |
 | bool | a boolean (or 0 / 1) | a boolean |
 | hash | a name (hashed with joaat) or a number | a signed integer |
+| model | a name or a hash | its hash: `GetEntityModel(car) == GetHashKey('akane')` |
 | entity | an entity number | an entity number |
 | vector | a `vector3`, **or three numbers in a row** | a `vector3` |
 | string | a string | a string |
@@ -625,6 +626,15 @@ What scripts give and receive:
 - Some natives need one of the game's own script machines to be running: those calls are refused.
 - `GetEntityHeading` and `SetEntityHeading` are in **radians**; `GetVehicleEngineHealth` returns a share between 0
   and 1.
+
+### Values written by address
+
+Some natives write part of their answer into variables of the caller. Macca holds these variables: pass only what the
+native reads, and take the values after the result, in the order of its page.
+
+```lua
+local minimum, maximum = GetModelDimensions(GetHashKey('akane'))
+```
 
 ### Low-level call
 

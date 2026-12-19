@@ -2,8 +2,8 @@
 name: GetForcedWeather
 kind: native
 category: MISC
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetForcedWeather
@@ -11,26 +11,23 @@ confidence: guess
 Writes the two forced-weather keys. An unset entry gives zero.
 
 ```lua
-GetForcedWeather(forcedWeather: out Hash, secondaryWeather: out Hash): void
+GetForcedWeather(): (Hash, Hash)
 ```
-
-## Parameters
-
-- `forcedWeather` (out Hash): Writable name key for this forced-weather slot, or zero if unset.
-- `secondaryWeather` (out Hash): Writable name key for this forced-weather slot, or zero if unset.
 
 ## Returns
 
-No direct return value.
+- `forcedWeather` (Hash): Forced weather, zero if unset.
+- `secondaryWeather` (Hash): Secondary forced weather or zero.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local forcedWeather, secondaryWeather = GetForcedWeather()
+print(forcedWeather, secondaryWeather)
 ```
 
 See also: GetRainLevel, GetCurrWeatherState, ClearWeatherTypePersist, SetCurrWeatherState

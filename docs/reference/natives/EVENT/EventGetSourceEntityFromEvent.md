@@ -2,7 +2,7 @@
 name: EventGetSourceEntityFromEvent
 kind: native
 category: EVENT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,3 +24,13 @@ EventGetSourceEntityFromEvent(ped: Ped, historyType: integer, historyBank: integ
 ## Returns
 
 Source entity, or zero if the record or source is unavailable.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(EventGetSourceEntityFromEvent(PlayerPedId(), 0, 0, 0))
+```

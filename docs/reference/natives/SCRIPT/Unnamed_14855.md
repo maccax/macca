@@ -3,22 +3,22 @@ name: Unnamed_14855
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14855
 
-Searches a table and records a three-word entry on the matching path. The returned status reflects the selected path.
+Submits three values when the service is available and then stores them in a list. The return value indicates whether the service was available at the time of the request.
 
 ```lua
-Unnamed_14855(firstCode: uint32, secondCode: uint32, value: integer): uint32
+Unnamed_14855(firstCode: uint32, secondCode: uint32, value: integer): boolean
 ```
 
 ## Parameters
 
 - `firstCode` (uint32): First code of the lookup or association.
 - `secondCode` (uint32): Second code of the lookup or association.
-- `value` (integer): Value supplied to the operation. Its domain is unresolved.
+- `value` (integer): Third request value. Zero is replaced by a default.
 
 ## Returns
 

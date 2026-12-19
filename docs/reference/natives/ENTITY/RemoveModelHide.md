@@ -2,8 +2,8 @@
 name: RemoveModelHide
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # RemoveModelHide
@@ -11,14 +11,14 @@ confidence: probable
 Removes a matching model hide from the specified area.
 
 ```lua
-RemoveModelHide(position: vector3, radius: number, modelId: int64, removeOption: boolean): void
+RemoveModelHide(position: vector3, radius: number, modelId: Model, removeOption: boolean): void
 ```
 
 ## Parameters
 
 - `position` (vector3): World position in metres, ordered x, y, z.
 - `radius` (number): Nonnegative distance in metres.
-- `modelId` (int64): 64-bit model identifier. For substitutions, supply the original and replacement in that order.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 - `removeOption` (boolean): Model-region option. Its effect across streaming or reload is unconfirmed.
 
 ## Returns
@@ -27,4 +27,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+RemoveModelHide(GetEntityCoords(PlayerPedId()), 1.0, 'akane', true)
+```

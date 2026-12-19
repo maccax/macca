@@ -3,7 +3,7 @@ name: Unnamed_14236
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14236
@@ -16,8 +16,8 @@ Unnamed_14236(ped: Ped, alternate: boolean): boolean
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `alternate` (boolean): Boolean in position 2. Its exact role is unresolved. Observed values (0, 1).
+- `ped` (Ped): Handle of the target ped.
+- `alternate` (boolean): Selects a check on the instance or its ID.
 
 ## Returns
 

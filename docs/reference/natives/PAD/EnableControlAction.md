@@ -2,8 +2,8 @@
 name: EnableControlAction
 kind: native
 category: PAD
-status: experimental
-confidence: strong
+status: stable
+confidence: verified
 ---
 
 # EnableControlAction
@@ -25,6 +25,13 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Checked in game on 19/12/2026: it gives back, in the same tick, a control cut by DisableControlAction with false. Cut with true, it was not given back. The names of the controls are in [controls.md](../../controls.md).
 
-See also: GetControlValue, IsControlJustReleased, IsControlReleased
+## Example
+
+```lua
+DisableControlAction(0, 'input_jump', false)
+if canJump then EnableControlAction(0, 'input_jump') end
+```
+
+See also: DisableControlAction, GetControlValue, IsControlReleased

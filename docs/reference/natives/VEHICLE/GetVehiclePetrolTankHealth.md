@@ -2,7 +2,7 @@
 name: GetVehiclePetrolTankHealth
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ The health of the fuel tank.
 
 ## Notes
 
-Client only. The tank health fraction is computed as one minus the damage value.
+Client only. The tank health fraction is computed as one minus the damage value. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetVehiclePetrolTankHealth(GetVehiclePedIsUsing(PlayerPedId())))
+```
 
 See also: SetVehiclePetrolTankHealth

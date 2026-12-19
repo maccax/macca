@@ -2,8 +2,8 @@
 name: GetScreenCoordFromWorldCoord
 kind: native
 category: DRAW
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetScreenCoordFromWorldCoord
@@ -11,27 +11,28 @@ confidence: guess
 Projects a world point onto the screen and reports projection success.
 
 ```lua
-GetScreenCoordFromWorldCoord(position: vector3, screenX: float*, screenY: float*): boolean
+GetScreenCoordFromWorldCoord(position: vector3): (boolean, number, number)
 ```
 
 ## Parameters
 
 - `position` (vector3): World position in metres, in x, y, z order.
-- `screenX` (float*): Writable single-precision horizontal screen coordinate. The visible width is represented in normalized units.
-- `screenY` (float*): Writable single-precision vertical screen coordinate. The visible height is represented in normalized units.
 
 ## Returns
 
-True on a successful screen projection.
+- `projected` (boolean): True on a successful screen projection.
+- `screenX` (number): Projected horizontal coordinate.
+- `screenY` (number): Projected vertical coordinate.
 
 ## Notes
 
-A failed projection can write -1 to both output coordinates. The current Lua interface cannot marshal the required native storage.
+Client only. A failed projection can write -1 to both output coordinates. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- The current Lua interface cannot marshal the required native storage.
+local projected, screenX, screenY = GetScreenCoordFromWorldCoord(GetEntityCoords(PlayerPedId()))
+print(projected, screenX, screenY)
 ```
 
 See also: GetScreenResolution, GetAspectRatio, GetHudScreenPositionFromWorldPosition, IsSphereVisible

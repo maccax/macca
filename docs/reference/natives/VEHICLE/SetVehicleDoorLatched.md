@@ -2,8 +2,8 @@
 name: SetVehicleDoorLatched
 kind: native
 category: VEHICLE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetVehicleDoorLatched
@@ -28,4 +28,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetVehicleDoorLatched(GetVehiclePedIsUsing(PlayerPedId()), 0, true, true, true)
+```

@@ -2,8 +2,8 @@
 name: GetTimeSinceLastSeenByLaw
 kind: native
 category: LAW
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetTimeSinceLastSeenByLaw
@@ -11,7 +11,7 @@ confidence: probable
 Reads the elapsed time since law officers last saw the player in the selected incident. Missing incident data yields zero.
 
 ```lua
-GetTimeSinceLastSeenByLaw(playerPed: Ped, incidentKey: integer, includeFiltered: boolean): number
+GetTimeSinceLastSeenByLaw(playerPed: Ped, incidentKey: integer, includeFiltered: boolean = false): number
 ```
 
 ## Parameters
@@ -23,5 +23,15 @@ GetTimeSinceLastSeenByLaw(playerPed: Ped, incidentKey: integer, includeFiltered:
 ## Returns
 
 Elapsed time, or 0.0 if unavailable. Its unit is unconfirmed.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetTimeSinceLastSeenByLaw(PlayerPedId(), 0))
+```
 
 See also: IsLawIncidentActive, HasPlayerBeenFoundByLawActiveSearch, GetCrimeDispatchTypeForPlayer

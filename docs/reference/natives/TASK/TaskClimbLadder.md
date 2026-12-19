@@ -3,7 +3,7 @@ name: TaskClimbLadder
 kind: native
 category: TASK
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # TaskClimbLadder
@@ -31,9 +31,3 @@ No return value.
 ## Notes
 
 Client only. Record contents need confirmation before use.
-
-## Example
-
-```lua
--- TaskClimbLadder requires a verified, initialised record.
-```

@@ -2,8 +2,8 @@
 name: ItemDatabaseGetComponentItem
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # ItemDatabaseGetComponentItem
@@ -11,28 +11,28 @@ confidence: probable
 Reads the catalogue item at a position in a database collection.
 
 ```lua
-ItemDatabaseGetComponentItem(databaseCollection: integer, collectionIndex: integer, outItemHash: out<Hash>): boolean
+ItemDatabaseGetComponentItem(databaseCollection: integer, collectionIndex: integer): (boolean, Hash)
 ```
 
 ## Parameters
 
 - `databaseCollection` (integer): Live catalogue collection handle, from 0 through 4. Inventory collections have a separate set of handles.
 - `collectionIndex` (integer): Zero-based index below the size returned when the collection was created.
-- `outItemHash` (out<Hash>): Writable 32-bit item key at the selected collection index.
 
 ## Returns
 
-True on successful lookup. Read the output only after success.
+- `success` (boolean): True on successful lookup. Read the output only after success.
+- `outItemHash` (Hash): Item key at the requested index.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseGetComponentItem requires a typed game binding.
--- True on successful lookup. Read the output only after success.
+local success, outItemHash = ItemDatabaseGetComponentItem(0, 0)
+print(success, outItemHash)
 ```
 
 See also: ItemDatabaseCreateItemCollection, ItemDatabaseReleaseItemCollection

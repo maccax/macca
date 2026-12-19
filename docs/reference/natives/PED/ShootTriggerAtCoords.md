@@ -2,8 +2,8 @@
 name: ShootTriggerAtCoords
 kind: native
 category: PED
-status: experimental
-confidence: guess
+status: stable
+confidence: probable
 ---
 
 # ShootTriggerAtCoords
@@ -29,6 +29,12 @@ Three-component result. Its physical interpretation remains unconfirmed.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ShootTriggerAtCoords(PlayerPedId(), GetEntityCoords(PlayerPedId()), true, 1.0, 0, 1.0))
+```
 
 See also: DoesEntityExist, IsEntityAPed

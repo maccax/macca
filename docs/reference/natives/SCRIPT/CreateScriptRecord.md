@@ -2,7 +2,7 @@
 name: CreateScriptRecord
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ Unsigned 32-bit result.
 
 ## Notes
 
-The current result markers cannot retrieve this unsigned result. The example discards it.
+Client only. The current result markers cannot retrieve this unsigned result. The example discards it. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(CreateScriptRecord(schemaKey))
+```

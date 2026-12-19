@@ -3,7 +3,7 @@ name: Unnamed_14467
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14467
@@ -11,12 +11,12 @@ confidence: guess
 Passes a local copy of a numeric setting to the shared handler.
 
 ```lua
-Unnamed_14467(arg1: integer): void
+Unnamed_14467(value: integer): void
 ```
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `value` (integer): Setting passed to the manager as a local copy.
 
 ## Returns
 

@@ -2,8 +2,8 @@
 name: TaskVehicleDriveStraightToPoint
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskVehicleDriveStraightToPoint
@@ -30,4 +30,10 @@ No return value.
 
 ## Notes
 
-Client only. The second input is the vehicle. A position is supplied separately for the destination.
+Client only. The second input is the vehicle. A position is supplied separately for the destination. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskVehicleDriveStraightToPoint(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 1.0, 0, true)
+```

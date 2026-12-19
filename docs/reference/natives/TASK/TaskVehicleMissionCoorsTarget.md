@@ -2,8 +2,8 @@
 name: TaskVehicleMissionCoorsTarget
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskVehicleMissionCoorsTarget
@@ -32,4 +32,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskVehicleMissionCoorsTarget(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0, 1.0, 0, 1.0, 1.0, true)
+```

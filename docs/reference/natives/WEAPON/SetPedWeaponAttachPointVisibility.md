@@ -2,7 +2,7 @@
 name: SetPedWeaponAttachPointVisibility
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ No return value.
 
 ## Notes
 
-Client only. Attachment point 14 is used with both visibility settings.
+Client only. Attachment point 14 is used with both visibility settings. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetPedWeaponAttachPointVisibility(PlayerPedId(), 0, true)
+```
 
 See also: HidePedWeapons, SetPedCurrentWeaponVisible, IsPedCurrentWeaponHolstered

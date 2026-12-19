@@ -2,7 +2,7 @@
 name: SetVehiclePetrolTankHealth
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Client only. A value of 1 corresponds to zero tank damage. A value of 0 corresponds to a damage value of 1.
+Client only. A value of 1 corresponds to zero tank damage. A value of 0 corresponds to a damage value of 1. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetVehiclePetrolTankHealth(GetVehiclePedIsUsing(PlayerPedId()), 1.0)
+```
 
 See also: GetVehiclePetrolTankHealth

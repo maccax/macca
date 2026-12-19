@@ -2,8 +2,8 @@
 name: GetPosixTime
 kind: native
 category: CLOCK
-status: experimental
-confidence: guess
+status: stable
+confidence: strong
 ---
 
 # GetPosixTime
@@ -11,28 +11,25 @@ confidence: guess
 Writes six calendar and time components from the system clock. The time zone is unconfirmed.
 
 ```lua
-GetPosixTime(year: out integer, month: out integer, day: out integer, hour: out integer, minute: out integer, second: out integer): void
+GetPosixTime(): (integer, integer, integer, integer, integer, integer)
 ```
-
-## Parameters
-
-- `year` (out integer): Calendar year as a whole number.
-- `month` (out integer): Month component of the calendar date.
-- `day` (out integer): Day of the month.
-- `hour` (out integer): Clock component in the unit indicated by its name.
-- `minute` (out integer): Clock component in the unit indicated by its name.
-- `second` (out integer): Clock component in the unit indicated by its name.
 
 ## Returns
 
-No direct return value.
+- `year` (integer): System year.
+- `month` (integer): System month.
+- `day` (integer): Day of the month.
+- `hour` (integer): Hour component.
+- `minute` (integer): Minute component.
+- `second` (integer): Second component.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Checked in game on 19/12/2026: the real time, in universal time.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local year, month, day, hour, minute, second = GetPosixTime()
+print(year, month, day, hour, minute, second)
 ```

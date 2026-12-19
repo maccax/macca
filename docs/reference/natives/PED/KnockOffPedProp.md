@@ -2,8 +2,8 @@
 name: KnockOffPedProp
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # KnockOffPedProp
@@ -11,7 +11,7 @@ confidence: probable
 Requests removal of a worn prop from the ped.
 
 ```lua
-KnockOffPedProp(ped: Ped, propOptionA: boolean, propOptionB: boolean, propOptionC: boolean): void
+KnockOffPedProp(ped: Ped, propOptionA: boolean, propOptionB: boolean, propOptionC: boolean = false): void
 ```
 
 ## Parameters
@@ -27,6 +27,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+KnockOffPedProp(PlayerPedId(), true, true)
+```
 
 See also: DoesEntityExist, IsEntityAPed

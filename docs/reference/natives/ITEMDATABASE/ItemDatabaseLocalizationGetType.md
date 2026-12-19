@@ -2,7 +2,7 @@
 name: ItemDatabaseLocalizationGetType
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,6 +26,12 @@ The label type key at the requested index, or zero when unavailable.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ItemDatabaseLocalizationGetType(itemHash, 0))
+```
 
 See also: ItemDatabaseLocalizationGetNumLabelTypes, ItemDatabaseLocalizationGetValue, ItemDatabaseLocalizationGetNumValues

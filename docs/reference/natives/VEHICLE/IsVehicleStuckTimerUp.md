@@ -2,7 +2,7 @@
 name: IsVehicleStuckTimerUp
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,4 +26,10 @@ true if the selected stuck timer has reached the specified time, otherwise false
 
 ## Notes
 
-Client only. Timer indices 0 through 3 occur in queries. The comparison time is capped at 65535 milliseconds.
+Client only. Timer indices 0 through 3 occur in queries. The comparison time is capped at 65535 milliseconds. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsVehicleStuckTimerUp(GetVehiclePedIsUsing(PlayerPedId()), 0, 0))
+```

@@ -3,7 +3,7 @@ name: Unnamed_13719
 kind: native
 category: INVENTORY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13719

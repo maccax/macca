@@ -11,12 +11,12 @@ confidence: verified
 Tests whether a model belongs to the plane vehicle class.
 
 ```lua
-IsThisModelAPlane(modelId: int64): boolean
+IsThisModelAPlane(modelId: Model): boolean
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identifier, obtainable from a world entity.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 

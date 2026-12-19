@@ -2,7 +2,7 @@
 name: DoesParticleFxLoopedExist
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ True if a looped particle effect still exists.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DoesParticleFxLoopedExist(0))
+```
 
 See also: UseParticleFxAsset, StopParticleFxLooped, RemoveParticleFx, SetParticleFxLoopedEvolution

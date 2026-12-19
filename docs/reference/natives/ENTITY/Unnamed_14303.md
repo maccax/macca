@@ -3,7 +3,7 @@ name: Unnamed_14303
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14303
@@ -17,7 +17,7 @@ Unnamed_14303(entity: Entity, enabled: boolean): void
 ## Parameters
 
 - `entity` (Entity): World entity reference.
-- `enabled` (boolean): Switch passed to the operation. Observed literals include 1, 0.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

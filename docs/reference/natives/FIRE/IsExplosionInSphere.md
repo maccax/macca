@@ -2,7 +2,7 @@
 name: IsExplosionInSphere
 kind: native
 category: FIRE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,6 +26,12 @@ true when the sphere contains a matching explosion centre.
 
 ## Notes
 
-Client only. The centre must be strictly inside the radius.
+Client only. The centre must be strictly inside the radius. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsExplosionInSphere(0, GetEntityCoords(PlayerPedId()), 1.0))
+```
 
 See also: AddOwnedExplosion, AddExplosion, AddExplosionWithUserVfx

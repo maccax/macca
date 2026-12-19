@@ -2,36 +2,36 @@
 name: GetModelDimensions
 kind: native
 category: MISC
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # GetModelDimensions
 
-Writes the two corners of the model's local bounding box when the model can be resolved.
+Gets the opposite corners of the model's local bounding box. An unknown model leaves both outputs unchanged.
 
 ```lua
-GetModelDimensions(modelId: int64, lower: out vector3, upper: out vector3): void
+GetModelDimensions(modelHash: Model): (vector3, vector3)
 ```
 
 ## Parameters
 
-- `modelId` (int64): Full 64-bit streaming model identifier, obtainable from GetEntityModel on an existing entity.
-- `lower` (out vector3): Writable corner with minimum x, y and z in model-local coordinates.
-- `upper` (out vector3): Writable corner with maximum x, y and z in model-local coordinates.
+- `modelHash` (Model): 64-bit model ID.
 
 ## Returns
 
-No direct return value.
+- `minimum` (vector3): Lower corner in model space.
+- `maximum` (vector3): Upper corner in model space.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
+Client only. Checked in game on 19/12/2026: the two corners of a car 2 m wide, 4.2 m long and 1.6 m high; a ped has no box and gives two zeros.
 
 ## Example
 
 ```lua
--- No supported Lua call for this operation.
+local minimum, maximum = GetModelDimensions('akane')
+print(minimum, maximum)
 ```
 
 See also: SetModelAsNoLongerNeeded, RequestModel, IsModelAVehicle, IsModelValid

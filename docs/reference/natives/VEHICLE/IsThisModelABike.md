@@ -2,7 +2,7 @@
 name: IsThisModelABike
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -11,12 +11,12 @@ confidence: verified
 Returns true for motorcycle and bicycle models. An unknown model or a different vehicle class gives false.
 
 ```lua
-IsThisModelABike(modelId: int64): boolean
+IsThisModelABike(modelId: Model): boolean
 ```
 
 ## Parameters
 
-- `modelId` (int64): Identifier accepted by the model registry.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 
@@ -24,4 +24,10 @@ Boolean. Returns true for motorcycle and bicycle models.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsThisModelABike(0))
+```

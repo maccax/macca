@@ -2,8 +2,8 @@
 name: SetEntityCoordsAndHeadingNoOffset
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetEntityCoordsAndHeadingNoOffset
@@ -11,7 +11,7 @@ confidence: probable
 Sets world position and heading without the usual placement offset.
 
 ```lua
-SetEntityCoordsAndHeadingNoOffset(entity: Entity, position: vector3, heading: number, moveOptionA: boolean, moveOptionB: boolean, placementValue: number): void
+SetEntityCoordsAndHeadingNoOffset(entity: Entity, position: vector3, heading: number, moveOptionA: boolean, moveOptionB: boolean = true, placementValue: number = -1): void
 ```
 
 ## Parameters
@@ -29,6 +29,12 @@ No return value.
 
 ## Notes
 
-Experimental client call. Heading is checked against an absolute limit of eight times pi.
+Client only. Heading is checked against an absolute limit of eight times pi. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetEntityCoordsAndHeadingNoOffset(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, true)
+```
 
 See also: PlaceEntityOnGroundProperly, SetEntityDynamic

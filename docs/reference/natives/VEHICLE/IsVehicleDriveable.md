@@ -2,7 +2,7 @@
 name: IsVehicleDriveable
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ true if the vehicle can still be driven, otherwise false.
 
 ## Notes
 
-Client only. With both checks off, a missing vehicle still gives false. Each switch can independently exclude a vehicle. The specific fault tested by each switch is unconfirmed.
+Client only. With both checks off, a missing vehicle still gives false. Each switch can independently exclude a vehicle. The specific fault tested by each switch is unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsVehicleDriveable(GetVehiclePedIsUsing(PlayerPedId()), true, true))
+```
 
 See also: SetVehicleUndriveable

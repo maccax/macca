@@ -2,7 +2,7 @@
 name: GetDefaultUnarmedWeaponHash
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ Default unarmed weapon hash, or 0 if the lookup fails.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetDefaultUnarmedWeaponHash(PlayerPedId()))
+```
 
 See also: GetPedCurrentHeldWeapon, IsWeaponValid

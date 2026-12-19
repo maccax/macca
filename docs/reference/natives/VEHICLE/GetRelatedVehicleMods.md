@@ -1,0 +1,31 @@
+---
+name: GetRelatedVehicleMods
+kind: native
+category: VEHICLE
+status: experimental
+confidence: strong
+---
+
+# GetRelatedVehicleMods
+
+Looks up mod keys related to the supplied definition and fills the managed array.
+
+```lua
+GetRelatedVehicleMods(modHash: Hash, relatedMods: int64): (boolean, int64)
+```
+
+## Parameters
+
+- `modHash` (Hash): Vehicle mod key to look up.
+- `relatedMods` (int64): Writable reference to a managed array of mod keys.
+
+## Returns
+
+- `result` (boolean): result
+- `relatedMods` (int64): relatedMods
+
+## Notes
+
+Experimental client call.
+
+See also: GetVehicleDoorAngleRatio, GetVehicleDoorLockStatus

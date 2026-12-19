@@ -2,7 +2,7 @@
 name: GetPedBlackboardBool
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ The Boolean value associated with the supplied key.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPedBlackboardBool(PlayerPedId(), key))
+```
 
 See also: SetPedBlackboardBool, GetPedBlackboardScriptBool, RemovePedBlackboardBool

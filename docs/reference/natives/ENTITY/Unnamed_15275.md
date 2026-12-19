@@ -3,7 +3,7 @@ name: Unnamed_15275
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15275
@@ -11,19 +11,19 @@ confidence: guess
 Resolves and processes the input reference and writes zero back to caller-owned storage.
 
 ```lua
-Unnamed_15275(reference: output buffer): void
+Unnamed_15275(reference: int64): int64
 ```
 
 ## Parameters
 
-- `reference` (output buffer): Caller-owned reference that is cleared by the operation.
+- `reference` (int64): Eight-byte reference read and then cleared.
 
 ## Returns
 
-No return value.
+- `reference` (int64): reference
 
 ## Notes
 
-Experimental client call. The available Lua binding cannot express the full signature.
+Experimental client call.
 
 Nobody knows its real name yet: `Unnamed_15275` is a placeholder. An idea? Open an issue.

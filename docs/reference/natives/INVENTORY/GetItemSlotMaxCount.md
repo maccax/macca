@@ -2,7 +2,7 @@
 name: GetItemSlotMaxCount
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ Capacity in item units. Zero is returned when no item definition or applicable c
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetItemSlotMaxCount(itemHash, slotHash))
+```
 
 See also: ItemDatabaseGetHasSlotCount, InventoryGetInventoryItemCompatibleSlots, InventoryGetInventoryItemFitSlot

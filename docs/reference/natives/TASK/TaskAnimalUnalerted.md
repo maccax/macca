@@ -2,8 +2,8 @@
 name: TaskAnimalUnalerted
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # TaskAnimalUnalerted
@@ -11,7 +11,7 @@ confidence: probable
 Assigns an unalerted behaviour to an animal ped.
 
 ```lua
-TaskAnimalUnalerted(ped: Ped, durationMs: integer, behaviourId: integer, optionA: boolean, optionB: boolean): void
+TaskAnimalUnalerted(ped: Ped, durationMs: integer = -1, behaviourId: integer, optionA: boolean, optionB: boolean = false): void
 ```
 
 ## Parameters
@@ -28,4 +28,10 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskAnimalUnalerted(PlayerPedId())
+```

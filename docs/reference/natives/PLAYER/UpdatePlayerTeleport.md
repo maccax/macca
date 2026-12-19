@@ -2,8 +2,8 @@
 name: UpdatePlayerTeleport
 kind: native
 category: PLAYER
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # UpdatePlayerTeleport
@@ -24,6 +24,12 @@ Teleport update status. The exact transition indicated by true remains unconfirm
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(UpdatePlayerTeleport(0))
+```
 
 See also: StartPlayerTeleport, IsPlayerTeleportActive, StopPlayerTeleport

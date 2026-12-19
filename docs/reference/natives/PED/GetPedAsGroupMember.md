@@ -2,7 +2,7 @@
 name: GetPedAsGroupMember
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ Handle of the group member at that slot, or 0 when absent.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPedAsGroupMember(group, 0))
+```
 
 See also: SetGroupFormation, GetGroupFormation, SetFormationAutoAssignPosition, IsPedGroupLeader

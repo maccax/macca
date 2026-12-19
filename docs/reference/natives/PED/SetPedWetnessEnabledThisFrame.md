@@ -3,7 +3,7 @@ name: SetPedWetnessEnabledThisFrame
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # SetPedWetnessEnabledThisFrame

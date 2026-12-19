@@ -3,7 +3,7 @@ name: Unnamed_14869
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14869
@@ -16,8 +16,8 @@ Unnamed_14869(object: Entity, value: integer): void
 
 ## Parameters
 
-- `object` (Entity): Entity reference in position 1. Its exact role is unresolved.
-- `value` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `object` (Entity): Handle of the object to update.
+- `value` (integer): Integer setting applied after looking up the component.
 
 ## Returns
 

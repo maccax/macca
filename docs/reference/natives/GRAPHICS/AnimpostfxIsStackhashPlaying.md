@@ -2,7 +2,7 @@
 name: AnimpostfxIsStackhashPlaying
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ True if the specified post-processing stack is playing.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(AnimpostfxIsStackhashPlaying(stackHash))
+```
 
 See also: AnimpostfxStopStackhashPostfx, AnimpostfxPlayTag, AnimpostfxSetStrength, AnimpostfxPreloadPostfxByStackhash

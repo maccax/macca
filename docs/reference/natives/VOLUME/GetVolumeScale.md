@@ -2,7 +2,7 @@
 name: GetVolumeScale
 kind: native
 category: VOLUME
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ Three local-axis scale components. A failed lookup gives a zero vector.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetVolumeScale(0))
+```
 
 See also: DoesVolumeExist, DeleteVolume, CreateVolumeByHash, IsPointInVolume

@@ -2,7 +2,7 @@
 name: SetVehicleMudLevel
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ No return value.
 
 ## Notes
 
-Client only. Use values from 0 (clean) to 1 (maximum mud). Values outside the interval are ignored.
+Client only. Use values from 0 (clean) to 1 (maximum mud). Values outside the interval are ignored. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetVehicleMudLevel(GetVehiclePedIsUsing(PlayerPedId()), 1.0)
+```
 
 See also: SetVehicleWetLevel

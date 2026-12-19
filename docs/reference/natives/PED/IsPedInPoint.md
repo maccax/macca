@@ -2,8 +2,8 @@
 name: IsPedInPoint
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # IsPedInPoint
@@ -11,7 +11,7 @@ confidence: probable
 Searches for another living ped around a point and tests its relationship to the supplied ped. The exact relationship remains unconfirmed.
 
 ```lua
-IsPedInPoint(ped: Ped, position: vector3, radius: number, areaOption: boolean): boolean
+IsPedInPoint(ped: Ped, position: vector3, radius: number, areaOption: boolean = false): boolean
 ```
 
 ## Parameters
@@ -27,6 +27,12 @@ true if a living candidate near the point passes the relationship test against t
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedInPoint(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0))
+```
 
 See also: DoesEntityExist, IsEntityAPed

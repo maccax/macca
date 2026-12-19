@@ -3,12 +3,12 @@ name: Unnamed_14143
 kind: native
 category: PERSCHAR
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14143
 
-Updates a persistent character's linked records after checking the current script owner.
+Requests deactivation of persistent character records when ownership permits. Character removal is separate.
 
 ```lua
 Unnamed_14143(character: Entity): void

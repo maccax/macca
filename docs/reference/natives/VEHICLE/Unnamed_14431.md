@@ -11,12 +11,12 @@ confidence: probable
 Retrieves the second associated identifier from the same model record.
 
 ```lua
-Unnamed_14431(modelId: int64): int64
+Unnamed_14431(modelId: Model): int64
 ```
 
 ## Parameters
 
-- `modelId` (int64): Identifier of the model to query.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 

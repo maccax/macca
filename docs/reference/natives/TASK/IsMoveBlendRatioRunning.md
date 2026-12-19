@@ -2,7 +2,7 @@
 name: IsMoveBlendRatioRunning
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ true when the operation reports success, otherwise false.
 
 ## Notes
 
-Client only. Running includes 1.501 and excludes 2.001, using single-precision comparisons.
+Client only. Running includes 1.501 and excludes 2.001, using single-precision comparisons. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsMoveBlendRatioRunning(1.0))
+```
 
 See also: IsMoveBlendRatioSprinting

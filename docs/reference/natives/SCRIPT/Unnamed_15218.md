@@ -3,7 +3,7 @@ name: Unnamed_15218
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15218
@@ -11,12 +11,12 @@ confidence: probable
 Creates a managed script object of a fixed type and initializes its descriptor.
 
 ```lua
-Unnamed_15218(inputValue: managed value): managed object
+Unnamed_15218(inputValue: int64): int64
 ```
 
 ## Parameters
 
-- `inputValue` (managed value): Value supplied by the script VM.
+- `inputValue` (int64): Value supplied by the script VM.
 
 ## Returns
 

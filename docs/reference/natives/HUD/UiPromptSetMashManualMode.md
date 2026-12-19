@@ -2,8 +2,8 @@
 name: UiPromptSetMashManualMode
 kind: native
 category: HUD
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # UiPromptSetMashManualMode
@@ -28,6 +28,12 @@ No return value.
 
 ## Notes
 
-The first three settings correspond to the individual gain, decay and pressed-growth controls.
+Client only. The first three settings correspond to the individual gain, decay and pressed-growth controls. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+UiPromptSetMashManualMode(0, 1.0, 1.0, 1.0, 1.0)
+```
 
 See also: UiPromptSetHoldAutoFillMode, UiPromptSetHoldIndefinitelyMode, UiPromptSetMashAutoFillMode, UiPromptSetMashIndefinitelyMode

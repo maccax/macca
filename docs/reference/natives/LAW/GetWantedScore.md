@@ -2,7 +2,7 @@
 name: GetWantedScore
 kind: native
 category: LAW
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,4 +24,10 @@ Wanted score in points, or -1 if unavailable.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetWantedScore(PlayerPedId()))
+```

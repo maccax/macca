@@ -11,7 +11,7 @@ confidence: strong
 Allocates a managed object of a fixed type and initializes its payload.
 
 ```lua
-Unnamed_15392(): managed object
+Unnamed_15392(): int64
 ```
 
 ## Returns

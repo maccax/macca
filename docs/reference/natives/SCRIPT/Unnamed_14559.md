@@ -3,7 +3,7 @@ name: Unnamed_14559
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14559
@@ -16,7 +16,7 @@ Unnamed_14559(recordCode: uint32): void
 
 ## Parameters
 
-- `recordCode` (uint32): Code identifying the requested record. Observed literals include 1936038976, 0xAD13367F.
+- `recordCode` (uint32): Code identifying the requested record.
 
 ## Returns
 

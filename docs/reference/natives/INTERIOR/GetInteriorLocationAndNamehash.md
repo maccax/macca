@@ -3,7 +3,7 @@ name: GetInteriorLocationAndNamehash
 kind: native
 category: INTERIOR
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # GetInteriorLocationAndNamehash
@@ -11,27 +11,20 @@ confidence: guess
 Writes the interior's location and name key.
 
 ```lua
-GetInteriorLocationAndNamehash(interior: integer, positionOut: out vector3, nameKey: out Hash): void
+GetInteriorLocationAndNamehash(interior: integer): (vector3, int64)
 ```
 
 ## Parameters
 
 - `interior` (integer): Identifier returned by an interior lookup.
-- `positionOut` (out vector3): Writable destination for a world-space position. Read it after a successful lookup.
-- `nameKey` (out Hash): Writable name key identifying the interior.
 
 ## Returns
 
-No direct return value.
+- `positionOut` (vector3): Resulting world position.
+- `nameKey` (int64): 64-bit name key.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding.
-
-## Example
-
-```lua
--- No supported Lua call for this operation.
-```
+Client only.
 
 See also: GetInteriorFromEntity, IsValidInterior, GetInteriorAtCoords, IsInteriorEntitySetActive

@@ -2,21 +2,21 @@
 name: DeleteVehicle
 kind: native
 category: VEHICLE
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # DeleteVehicle
 
-Removes the vehicle and clears the original vehicle reference.
+Requests vehicle removal and clears the supplied reference.
 
 ```lua
-DeleteVehicle(vehicleRef: inout<Vehicle>): void
+DeleteVehicle(vehicleRef: Vehicle): void
 ```
 
 ## Parameters
 
-- `vehicleRef` (inout<Vehicle>): Writable 16-byte vehicle reference. Deletion clears it.
+- `vehicleRef` (Vehicle): 16-byte vehicle reference. Deletion clears it.
 
 ## Returns
 
@@ -24,12 +24,12 @@ No return value.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout. The caller must own a writable vehicle reference. Deletion clears both words of that reference.
+Client only. Deletion clears both words of that reference. Checked in game on 19/12/2026: the car is gone.
 
 ## Example
 
 ```lua
--- DeleteVehicle requires a typed binding for reference arguments.
+DeleteVehicle(GetVehiclePedIsUsing(PlayerPedId()))
 ```
 
 See also: DeleteEntity

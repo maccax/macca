@@ -3,7 +3,7 @@ name: Unnamed_14241
 kind: native
 category: OBJECT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14241
@@ -16,7 +16,7 @@ Unnamed_14241(object: Entity): boolean
 
 ## Parameters
 
-- `object` (Entity): Entity reference in position 1. Its exact role is unresolved.
+- `object` (Entity): Handle of the object to check.
 
 ## Returns
 

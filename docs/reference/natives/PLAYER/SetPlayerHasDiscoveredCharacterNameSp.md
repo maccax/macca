@@ -2,8 +2,8 @@
 name: SetPlayerHasDiscoveredCharacterNameSp
 kind: native
 category: PLAYER
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SetPlayerHasDiscoveredCharacterNameSp
@@ -11,7 +11,7 @@ confidence: probable
 Records discovery of a character name and optionally triggers a notification.
 
 ```lua
-SetPlayerHasDiscoveredCharacterNameSp(player: uint32, discoveryType: integer, discoveryHash: Hash, notifyOnDiscovery: boolean, forceNotify: boolean): void
+SetPlayerHasDiscoveredCharacterNameSp(player: uint32, discoveryType: integer, discoveryHash: Hash, notifyOnDiscovery: boolean = false, forceNotify: boolean = false): void
 ```
 
 ## Parameters
@@ -28,6 +28,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetPlayerHasDiscoveredCharacterNameSp(0, 0, discoveryHash)
+```
 
 See also: GetPlayerIndex

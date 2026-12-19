@@ -3,21 +3,21 @@ name: Unnamed_14590
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14590
 
-Invokes a record handler in submode 7 or 8, selected by the switch.
+Sends one of two door commands depending on the switch. The precise effect is unknown.
 
 ```lua
-Unnamed_14590(recordValue: int64, alternate: boolean): void
+Unnamed_14590(doorId: int64, alternate: boolean): void
 ```
 
 ## Parameters
 
-- `recordValue` (int64): Value passed to the selected record handler.
-- `alternate` (boolean): Selects the alternative processing path. Observed literals include 1, 0.
+- `doorId` (int64): Resolved door ID.
+- `alternate` (boolean): Selects the alternative processing path.
 
 ## Returns
 

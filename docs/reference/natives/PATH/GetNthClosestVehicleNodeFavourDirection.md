@@ -3,26 +3,26 @@ name: GetNthClosestVehicleNodeFavourDirection
 kind: native
 category: PATH
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # GetNthClosestVehicleNodeFavourDirection
 
-Searches nearby nodes in a preferred direction and writes the selected node data.
+Finds a nearby road node in the direction of a second point and writes its position and a likely heading.
 
 ```lua
-GetNthClosestVehicleNodeFavourDirection(position: vector3, direction: vector3, rank: integer, nodeOut: int64, headingOut: int64, optionsRef: int64, flags: uint32): boolean
+GetNthClosestVehicleNodeFavourDirection(position: vector3, preferredPoint: vector3, rank: integer = 0, nodeOut: address[16], headingOut: address[4], optionsRef: address[80], flags: uint32 = 1): boolean
 ```
 
 ## Parameters
 
 - `position` (vector3): World-space location as x, y and z in world distance units.
-- `direction` (vector3): Direction.
+- `preferredPoint` (vector3): Second world point. Its horizontal displacement from the start defines the preferred direction.
 - `rank` (integer): Rank of the candidate node in the proximity search. Observed examples include 0.
-- `nodeOut` (int64): Node out.
-- `headingOut` (int64): Heading out.
-- `optionsRef` (int64): Options ref.
-- `flags` (uint32): Flags.
+- `nodeOut` (address[16]): Writable 16-byte buffer aligned to 16 bytes for the selected position.
+- `headingOut` (address[4]): Four-byte output for a single-precision number, likely a heading.
+- `optionsRef` (address[80]): 80-byte structure aligned to 16 bytes, including spatial data and masks. The full layout is unknown.
+- `flags` (uint32): Search options. The engine also sets the bits with values 256 and 512.
 
 ## Returns
 
@@ -30,10 +30,4 @@ True for a successful query. Consume the output fields only on success.
 
 ## Notes
 
-Research signature only. This calling convention has no supported Lua binding. Signature revised on 18/12/2026 from the reverse study; the description may predate it.
-
-## Example
-
-```lua
--- No supported Lua call for this operation.
-```
+Research signature only. This calling convention has no supported Lua binding.

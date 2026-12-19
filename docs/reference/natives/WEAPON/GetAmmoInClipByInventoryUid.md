@@ -2,8 +2,8 @@
 name: GetAmmoInClipByInventoryUid
 kind: native
 category: WEAPON
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # GetAmmoInClipByInventoryUid
@@ -11,27 +11,28 @@ confidence: probable
 Reads the clip count for a specific inventory weapon.
 
 ```lua
-GetAmmoInClipByInventoryUid(ped: Ped, outRounds: out<integer>, guid: in<WeaponGuid>): boolean
+GetAmmoInClipByInventoryUid(ped: Ped, guid: bytes[16]): (boolean, integer)
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `outRounds` (out<integer>): Writable 32-bit destination for the number of rounds in the clip.
-- `guid` (in<WeaponGuid>): Identifier of one weapon instance in this character's inventory. Pass the four words obtained for that instance.
+- `guid` (bytes[16]): Identifier of one weapon instance in this character's inventory. Pass the four words obtained for that instance.
 
 ## Returns
 
-true when the clip count was obtained.
+- `found` (boolean): True when the clip count was obtained.
+- `outRounds` (integer): Number of rounds in the clip.
 
 ## Notes
 
-Native contract only. A typed binding must provide the indirect argument and keep its storage alive during the call.
+Client only. Checked in game on 19/12/2026: 17 rounds in the pistol's magazine.
 
 ## Example
 
 ```lua
--- GetAmmoInClipByInventoryUid requires typed storage for outRounds and guid.
+local found, outRounds = GetAmmoInClipByInventoryUid(PlayerPedId(), guid)
+print(found, outRounds)
 ```
 
 See also: GetMaxAmmo, GetMaxAmmoInClip, SetAmmoInClip

@@ -2,8 +2,8 @@
 name: ItemDatabaseFillOutBundleUiData
 kind: native
 category: ITEMDATABASE
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # ItemDatabaseFillOutBundleUiData
@@ -11,28 +11,28 @@ confidence: probable
 Fills the display record for a bundle.
 
 ```lua
-ItemDatabaseFillOutBundleUiData(bundleHash: Hash, outUiData: out<DisplayData>, reserved: integer = 0): boolean
+ItemDatabaseFillOutBundleUiData(bundleHash: Hash, reserved: integer = 0): (boolean, bytes[24])
 ```
 
 ## Parameters
 
 - `bundleHash` (Hash): Key of a bundle definition in the catalogue.
-- `outUiData` (out<DisplayData>): Writable display-data record. Its managed fields require a correctly initialized destination.
 - `reserved` (integer): Compatibility argument. Pass 0, the value used for this lookup.
 
 ## Returns
 
-Always true after the call completes. Inspect the output to determine whether display data exists.
+- `completed` (boolean): Always true, even for an empty record.
+- `outUiData` (bytes[24]): Display data or an empty record.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ItemDatabaseFillOutBundleUiData requires a typed game binding.
--- Always true after the call completes. Inspect the output to determine whether display data exists.
+local completed, outUiData = ItemDatabaseFillOutBundleUiData(bundleHash)
+print(completed, outUiData)
 ```
 
 See also: ItemDatabaseFillOutUiData, ItemDatabaseFillOutBuyAwardUiData

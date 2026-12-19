@@ -2,8 +2,8 @@
 name: PreventCollectionOfPortablePickup
 kind: native
 category: OBJECT
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # PreventCollectionOfPortablePickup
@@ -11,12 +11,12 @@ confidence: probable
 Changes a portable pickup's collection restriction.
 
 ```lua
-PreventCollectionOfPortablePickup(pickup: Pickup, blocked: boolean, alternateCollection: boolean): void
+PreventCollectionOfPortablePickup(pickup: Entity, blocked: boolean, alternateCollection: boolean): void
 ```
 
 ## Parameters
 
-- `pickup` (Pickup): Pickup record returned by creation. Its visible object can be retrieved separately.
+- `pickup` (Entity): Pickup record returned by creation. Its visible object can be retrieved separately.
 - `blocked` (boolean): True suppresses the behaviour. False lifts the restriction.
 - `alternateCollection` (boolean): Changes which of two collection restrictions the call updates.
 
@@ -26,4 +26,10 @@ No return value.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+PreventCollectionOfPortablePickup(PlayerPedId(), true, true)
+```

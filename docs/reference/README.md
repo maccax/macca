@@ -9,6 +9,7 @@
 | [convars/](convars/) | the server settings, set in the `.cfg` files or at the console |
 | [commands/](commands/) | the commands of the server console, of the F8 consoles (the game's and the launcher's) and of the `.cfg` files |
 | [types.md](types.md) | the types used in signatures |
+| [controls.md](controls.md) | the names of the controls, for `IsControlPressed` and the like |
 
 `status: stable` can be called today; `experimental` cannot yet. `confidence` says how sure we are of the page:
 `verified`, `strong`, `probable` or `guess`.

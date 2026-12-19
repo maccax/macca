@@ -3,7 +3,7 @@ name: SetEntityAsNoLongerNeeded
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # SetEntityAsNoLongerNeeded
@@ -11,12 +11,12 @@ confidence: guess
 Releases the script's claim on the supplied entity.
 
 ```lua
-SetEntityAsNoLongerNeeded(entityRef: inout<Entity>): void
+SetEntityAsNoLongerNeeded(entityRef: Entity): void
 ```
 
 ## Parameters
 
-- `entityRef` (inout<Entity>): Writable storage containing the current 16-byte reference. The operation can clear it.
+- `entityRef` (Entity): Storage containing the current 16-byte reference. The operation can clear it.
 
 ## Returns
 
@@ -24,10 +24,4 @@ No return value.
 
 ## Notes
 
-Native contract only. Lua cannot supply the required storage.
-
-## Example
-
-```lua
--- SetEntityAsNoLongerNeeded requires writable native storage.
-```
+Client only.

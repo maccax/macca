@@ -2,7 +2,7 @@
 name: ItemDatabaseLocalizationGetValue
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -27,6 +27,12 @@ A localization value key, or zero for a missing type or invalid index.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ItemDatabaseLocalizationGetValue(itemHash, labelType, 0))
+```
 
 See also: ItemDatabaseLocalizationGetNumValues, ItemDatabaseLocalizationGetNumLabelTypes, ItemDatabaseLocalizationGetType

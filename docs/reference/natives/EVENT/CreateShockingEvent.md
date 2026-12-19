@@ -3,7 +3,7 @@ name: CreateShockingEvent
 kind: native
 category: EVENT
 status: experimental
-confidence: strong
+confidence: probable
 ---
 
 # CreateShockingEvent
@@ -11,12 +11,12 @@ confidence: strong
 Creates a stimulus that nearby game AI can react to.
 
 ```lua
-CreateShockingEvent(descriptor: shocking event descriptor): integer
+CreateShockingEvent(descriptor: bytes[152]): integer
 ```
 
 ## Parameters
 
-- `descriptor` (shocking event descriptor): Packed input describing the reaction stimulus. The type selector is its first word.
+- `descriptor` (bytes[152]): Packed input describing the reaction stimulus. The type selector is its first word.
 
 ## Returns
 

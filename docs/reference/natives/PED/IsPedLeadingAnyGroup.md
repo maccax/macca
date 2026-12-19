@@ -2,8 +2,8 @@
 name: IsPedLeadingAnyGroup
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # IsPedLeadingAnyGroup
@@ -25,6 +25,12 @@ true if the ped leads a group, otherwise false.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedLeadingAnyGroup(PlayerPedId(), true))
+```
 
 See also: DoesEntityExist, IsEntityAPed

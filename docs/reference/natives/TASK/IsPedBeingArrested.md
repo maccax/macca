@@ -3,7 +3,7 @@ name: IsPedBeingArrested
 kind: native
 category: TASK
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # IsPedBeingArrested

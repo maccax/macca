@@ -2,7 +2,7 @@
 name: RequestPropSet2
 kind: native
 category: PROPSET
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ Boolean request result. Use HasPropSetLoaded2 to check readiness.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(RequestPropSet2(propSetKey))
+```
 
 See also: HasPropSetLoaded2

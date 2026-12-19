@@ -2,8 +2,8 @@
 name: SimulatePlayerInputGait
 kind: native
 category: PLAYER
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # SimulatePlayerInputGait
@@ -11,7 +11,7 @@ confidence: probable
 Simulates movement input at a specified speed and heading.
 
 ```lua
-SimulatePlayerInputGait(player: uint32, speed: number, durationMs: integer, heading: number, gaitOptionA: boolean, gaitOptionB: boolean): void
+SimulatePlayerInputGait(player: uint32, speed: number, durationMs: integer, heading: number, gaitOptionA: boolean, gaitOptionB: boolean = false): void
 ```
 
 ## Parameters
@@ -29,6 +29,12 @@ No return value.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SimulatePlayerInputGait(0, 1.0, 0, 1.0, true)
+```
 
 See also: GetPlayerIndex

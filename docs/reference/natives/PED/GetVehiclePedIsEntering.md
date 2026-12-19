@@ -3,7 +3,7 @@ name: GetVehiclePedIsEntering
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # GetVehiclePedIsEntering
@@ -25,6 +25,6 @@ Handle of the vehicle the ped is trying to enter, or 0 when unavailable.
 
 ## Notes
 
-Experimental. Crashes the game on a crowd ped that has no task data (read of a null pointer): call it only for players or peds you created.
+Client only. 0 for a ped that is not getting in anywhere, a passer-by included.
 
 See also: IsPedInVehicle, IsPedInAnyVehicle, GetSeatPedIsUsing, SetPedIntoVehicle, IsPedSittingInVehicle

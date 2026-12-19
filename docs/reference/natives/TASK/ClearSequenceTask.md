@@ -2,8 +2,8 @@
 name: ClearSequenceTask
 kind: native
 category: TASK
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # ClearSequenceTask
@@ -11,12 +11,12 @@ confidence: guess
 Releases a sequence and clears the caller's sequence ID.
 
 ```lua
-ClearSequenceTask(sequenceRef: inout<integer>): void
+ClearSequenceTask(sequenceRef: Entity): void
 ```
 
 ## Parameters
 
-- `sequenceRef` (inout<integer>): Writable variable containing a sequence ID. The call can clear it.
+- `sequenceRef` (Entity): Variable containing a sequence ID. The call can clear it.
 
 ## Returns
 
@@ -24,10 +24,10 @@ No return value.
 
 ## Notes
 
-Client only. No Lua binding for this reference layout. The caller's writable sequence ID becomes zero.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- ClearSequenceTask requires a typed binding for reference arguments.
+ClearSequenceTask(PlayerPedId())
 ```

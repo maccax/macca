@@ -3,7 +3,7 @@ name: CreatePlayerActionFromDescriptors
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: probable
 ---
 
 # CreatePlayerActionFromDescriptors
@@ -11,13 +11,13 @@ confidence: guess
 Creates a player action from a target descriptor and an action descriptor. Returns the new action identifier, or zero on failure.
 
 ```lua
-CreatePlayerActionFromDescriptors(targetDescriptor: input buffer, actionDescriptor: input buffer): integer
+CreatePlayerActionFromDescriptors(targetDescriptor: bytes[40], actionDescriptor: bytes[104]): integer
 ```
 
 ## Parameters
 
-- `targetDescriptor` (input buffer): Readable script-owned storage. A matching buffer binding is required.
-- `actionDescriptor` (input buffer): Readable script-owned storage. A matching buffer binding is required.
+- `targetDescriptor` (bytes[40]): Target reference, position and targeting mode.
+- `actionDescriptor` (bytes[104]): Action type, references and settings.
 
 ## Returns
 
@@ -25,4 +25,4 @@ Returns the new action identifier, or zero on failure.
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.

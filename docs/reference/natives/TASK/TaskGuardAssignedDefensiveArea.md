@@ -2,8 +2,8 @@
 name: TaskGuardAssignedDefensiveArea
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # TaskGuardAssignedDefensiveArea
@@ -11,7 +11,7 @@ confidence: probable
 Assigns the ped to guard a designated defensive area.
 
 ```lua
-TaskGuardAssignedDefensiveArea(ped: Ped, position: vector3, radius: number, guardTuning: number, durationMs: integer): void
+TaskGuardAssignedDefensiveArea(ped: Ped, position: vector3, radius: number, guardTuning: number, durationMs: integer = -1): void
 ```
 
 ## Parameters
@@ -28,4 +28,10 @@ No return value.
 
 ## Notes
 
-Client only. The area can be specified by a world position.
+Client only. The area can be specified by a world position. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskGuardAssignedDefensiveArea(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, 1.0)
+```

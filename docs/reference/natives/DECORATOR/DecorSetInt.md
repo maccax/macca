@@ -2,7 +2,7 @@
 name: DecorSetInt
 kind: native
 category: DECORATOR
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -26,6 +26,12 @@ True if the entity resolves for writing. Read the key back to confirm storage.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DecorSetInt(PlayerPedId(), key, 0))
+```
 
 See also: DecorIsRegisteredAsType, DecorExistOn, DecorGetInt

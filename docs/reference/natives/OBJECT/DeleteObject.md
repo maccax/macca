@@ -3,20 +3,20 @@ name: DeleteObject
 kind: native
 category: OBJECT
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # DeleteObject
 
-Deletes the object designated by the writable reference.
+Requests object removal and clears the supplied reference.
 
 ```lua
-DeleteObject(objectRef: inout<Object>): void
+DeleteObject(objectRef: Entity): void
 ```
 
 ## Parameters
 
-- `objectRef` (inout<Object>): Writable storage containing the current 16-byte reference. The operation can clear it.
+- `objectRef` (Entity): Storage containing the current 16-byte reference. The operation can clear it.
 
 ## Returns
 
@@ -24,12 +24,6 @@ No return value.
 
 ## Notes
 
-Native contract only. Lua cannot supply the required storage.
-
-## Example
-
-```lua
--- DeleteObject requires writable native storage.
-```
+Client only.
 
 See also: SetObjectTintIndex

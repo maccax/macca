@@ -3,7 +3,7 @@ name: StatIdIncrementFloat
 kind: native
 category: STATS
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # StatIdIncrementFloat
@@ -11,12 +11,12 @@ confidence: probable
 Adds a floating-point delta to a statistic.
 
 ```lua
-StatIdIncrementFloat(statId: in<StatId>, floatDelta: number): void
+StatIdIncrementFloat(statId: bytes[16], floatDelta: number): void
 ```
 
 ## Parameters
 
-- `statId` (in<StatId>): Compound statistic key passed by reference. Three successive 32-bit words select the record. A nonzero third word undergoes a separate lookup.
+- `statId` (bytes[16]): Stat ID made up of three 32-bit words.
 - `floatDelta` (number): Single-precision amount to add, in the units of this statistic.
 
 ## Returns
@@ -25,13 +25,6 @@ No return value.
 
 ## Notes
 
-Research signature. Reference parameters describe game values. This version has no named Lua binding for the complete operation.
-
-## Example
-
-```lua
--- StatIdIncrementFloat requires a typed game binding.
--- No return value.
-```
+Client only.
 
 See also: StatIdSetBool, StatIdSetFloat, StatIdGetBool

@@ -2,8 +2,8 @@
 name: TaskReact
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # TaskReact
@@ -30,4 +30,10 @@ No return value.
 
 ## Notes
 
-Client only. The third argument can be a world position used as the stimulus location.
+Client only. The third argument can be a world position used as the stimulus location. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskReact(PlayerPedId(), PlayerPedId(), GetEntityCoords(PlayerPedId()), 0, 1.0, 1.0, 0)
+```

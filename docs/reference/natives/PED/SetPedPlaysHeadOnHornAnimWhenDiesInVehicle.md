@@ -3,12 +3,12 @@ name: SetPedPlaysHeadOnHornAnimWhenDiesInVehicle
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # SetPedPlaysHeadOnHornAnimWhenDiesInVehicle
 
-Resolves the ped. A change to the head-on-horn animation has not been established for this version.
+Resolves the ped without changing the horn animation.
 
 ```lua
 SetPedPlaysHeadOnHornAnimWhenDiesInVehicle(ped: Ped): void

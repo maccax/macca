@@ -2,7 +2,7 @@
 name: PedHasUseScenarioTask
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ true if the ped has a task to use a scenario, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(PedHasUseScenarioTask(PlayerPedId()))
+```

@@ -2,7 +2,7 @@
 name: GetHashOfThisScriptName
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -20,6 +20,12 @@ Name hash of the currently executing game program.
 
 ## Notes
 
-Client only. Requires a valid current game script thread.
+Client only. Requires a valid current game script thread. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetHashOfThisScriptName())
+```
 
 See also: SetScriptWithNameHashAsNoLongerNeeded, IsThreadExitRequested, StartNewScriptWithNameHash, SetThisThreadPriority

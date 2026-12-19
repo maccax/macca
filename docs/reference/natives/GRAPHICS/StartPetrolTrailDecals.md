@@ -2,8 +2,8 @@
 name: StartPetrolTrailDecals
 kind: native
 category: GRAPHICS
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # StartPetrolTrailDecals
@@ -22,5 +22,15 @@ StartPetrolTrailDecals(trailType: integer, trailValue: number): void
 ## Returns
 
 No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+StartPetrolTrailDecals(0, 1.0)
+```
 
 See also: AddPetrolTrailDecalInfo, EndPetrolTrailDecals

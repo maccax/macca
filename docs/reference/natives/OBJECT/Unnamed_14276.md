@@ -11,12 +11,12 @@ confidence: probable
 Queues an object-related script task using a model, placement data, options and an owner token. Returns a task result.
 
 ```lua
-Unnamed_14276(modelId: int64, placement: bytes[16], firstOption: boolean, secondOption: boolean, thirdOption: boolean, mode: integer, context: int64, taskToken: uint32): int64
+Unnamed_14276(modelId: Model, placement: bytes[16], firstOption: boolean, secondOption: boolean, thirdOption: boolean, mode: integer, context: int64, taskToken: uint32): int64
 ```
 
 ## Parameters
 
-- `modelId` (int64): Model identifier used by this operation. Eight-byte input. Its encoding is unresolved.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 - `placement` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
 - `firstOption` (boolean): Switch accepting true or false.
 - `secondOption` (boolean): Switch accepting true or false.

@@ -2,7 +2,7 @@
 name: GetPinnedMapEntity
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ The entity associated with a ready map pin, or 0 if unavailable.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPinnedMapEntity(0))
+```
 
 See also: UnpinMapEntity, IsMapEntityPinned, PinClosestMapEntity

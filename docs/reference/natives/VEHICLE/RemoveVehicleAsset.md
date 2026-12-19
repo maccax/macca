@@ -2,7 +2,7 @@
 name: RemoveVehicleAsset
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -11,12 +11,12 @@ confidence: strong
 Releases a requested vehicle asset.
 
 ```lua
-RemoveVehicleAsset(modelId: int64): void
+RemoveVehicleAsset(modelId: Model): void
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identity. For an existing vehicle use GetEntityModel(vehicle). Preserve the returned value.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 
@@ -24,4 +24,10 @@ No return value.
 
 ## Notes
 
-Client only. Requires the owning script VM and access to VM calls. Release the request in the same script that acquired the vehicle asset.
+Client only. Requires the owning script VM and access to VM calls. Release the request in the same script that acquired the vehicle asset. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+RemoveVehicleAsset(0)
+```

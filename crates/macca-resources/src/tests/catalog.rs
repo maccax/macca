@@ -206,7 +206,7 @@ fn resource_dresses_ped() {
     assert!(!lines.iter().any(|l| l.contains("SetPedOutfit: no ped")), "{lines:?}");
 }
 
-/// Les personnages et les véhicules présents : un numéro par entité, le même à chaque lecture.
+/// Les personnages et les véhicules présents ; ce que le jeu ne donne pas se dit.
 #[test]
 fn resource_reads_the_pools_of_the_game() {
     let mut b = Bench::new();

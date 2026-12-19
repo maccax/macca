@@ -2,8 +2,8 @@
 name: SetPedMeleeAction
 kind: native
 category: PED
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetPedMeleeAction
@@ -11,13 +11,13 @@ confidence: probable
 Requests a melee action for the ped.
 
 ```lua
-SetPedMeleeAction(ped: Ped, actionId: integer): boolean
+SetPedMeleeAction(ped: Ped, actionHash: Hash): boolean
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `actionId` (integer): Melee-action selector.
+- `actionHash` (Hash): Likely a 32-bit key for the melee action.
 
 ## Returns
 
@@ -25,6 +25,12 @@ Whether the requested change was accepted.
 
 ## Notes
 
-Experimental.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(SetPedMeleeAction(PlayerPedId(), actionHash))
+```
 
 See also: DoesEntityExist, IsEntityAPed

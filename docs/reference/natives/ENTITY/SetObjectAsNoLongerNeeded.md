@@ -3,7 +3,7 @@ name: SetObjectAsNoLongerNeeded
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # SetObjectAsNoLongerNeeded
@@ -11,12 +11,12 @@ confidence: guess
 Releases the script's claim on an object and can clear the supplied reference.
 
 ```lua
-SetObjectAsNoLongerNeeded(objectRef: inout<Object>): void
+SetObjectAsNoLongerNeeded(objectRef: Entity): void
 ```
 
 ## Parameters
 
-- `objectRef` (inout<Object>): Writable storage containing the current 16-byte reference. The operation can clear it.
+- `objectRef` (Entity): Storage containing the current 16-byte reference. The operation can clear it.
 
 ## Returns
 
@@ -24,12 +24,6 @@ No return value.
 
 ## Notes
 
-Native contract only. Lua cannot supply the required storage.
-
-## Example
-
-```lua
--- SetObjectAsNoLongerNeeded requires writable native storage.
-```
+Client only.
 
 See also: UnpinMapEntity, DoesThreadOwnThisEntity

@@ -3,7 +3,7 @@ name: Unnamed_13871
 kind: native
 category: ITEMDATABASE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13871
@@ -16,7 +16,7 @@ Unnamed_13871(scope: uint32, itemKey: integer): boolean
 
 ## Parameters
 
-- `scope` (uint32): Scope selector narrowed to eight bits. Observed values (0).
+- `scope` (uint32): Scope selector narrowed to eight bits.
 - `itemKey` (integer): Key of the item definition.
 
 ## Returns

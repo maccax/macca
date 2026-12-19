@@ -11,12 +11,12 @@ confidence: strong
 Tests a model flag for vehicle subtypes 9, 10 and 11. Subtype 9 includes boats. The flag's role is unresolved.
 
 ```lua
-Unnamed_14739(modelId: int64): boolean
+Unnamed_14739(modelId: Model): boolean
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identifier, obtainable from a world entity.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 

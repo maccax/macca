@@ -16,7 +16,7 @@ ApplyForceToEntityCenterOfMass(entity: Entity, forceType: integer, force: vector
 
 ## Parameters
 
-- `entity` (Entity): An entity that exists: Macca refuses the call otherwise.
+- `entity` (Entity): An entity that exists: otherwise nothing happens.
 - `forceType` (integer): 0 a force at the center of mass; 1 an impulse; 4 makes the entity turn; 5 an impulse that makes it turn. The others do nothing.
 - `force` (vector3): Vector to apply. Its scale depends on the mode.
 - `localForce` (boolean): False uses world axes. True uses the entity's axes.

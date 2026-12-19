@@ -2,7 +2,7 @@
 name: IsMapEntityPinned
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ True if the map pin has reached the state in which its entity can be retrieved.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsMapEntityPinned(0))
+```
 
 See also: UnpinMapEntity, GetPinnedMapEntity, PinClosestMapEntity

@@ -3,7 +3,7 @@ name: AddBloodPoolsForPedWithParams
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # AddBloodPoolsForPedWithParams

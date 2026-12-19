@@ -2,7 +2,7 @@
 name: SetPedUseTransportSeatPreference
 kind: native
 category: AITRANSPORT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -28,6 +28,12 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetPedUseTransportSeatPreference(PlayerPedId(), PlayerPedId(), 0, 0, 0)
+```
 
 See also: IsPedExitingTransport, IsPedEnteringTransport, TaskExitTransport, GetPedInTransportSeat, SetPedOffTransportSeat, TaskEnterTransport, ClearAllSeatPreferenceSlots, IsPedOnTransportEntity, IsTransportSeatOccupied

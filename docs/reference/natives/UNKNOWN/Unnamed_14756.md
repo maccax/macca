@@ -3,7 +3,7 @@ name: Unnamed_14756
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14756
@@ -16,7 +16,7 @@ Unnamed_14756(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed literals include 0, 1.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

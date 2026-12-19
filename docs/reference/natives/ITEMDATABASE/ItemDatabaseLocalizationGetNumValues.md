@@ -2,7 +2,7 @@
 name: ItemDatabaseLocalizationGetNumValues
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,6 +26,12 @@ Number of values for that label type, from 0 through 65535. Zero if the type is 
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ItemDatabaseLocalizationGetNumValues(itemHash, labelType))
+```
 
 See also: ItemDatabaseLocalizationGetValue, ItemDatabaseLocalizationGetNumLabelTypes, ItemDatabaseLocalizationGetType

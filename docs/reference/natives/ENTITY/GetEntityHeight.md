@@ -2,8 +2,8 @@
 name: GetEntityHeight
 kind: native
 category: ENTITY
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # GetEntityHeight
@@ -11,7 +11,7 @@ confidence: probable
 Returns a height at the specified sample point, in world distance units.
 
 ```lua
-GetEntityHeight(entity: Entity, position: vector3, atTop: boolean, worldSpace: boolean): number
+GetEntityHeight(entity: Entity, position: vector3, atTop: boolean = true, worldSpace: boolean = true): number
 ```
 
 ## Parameters
@@ -27,4 +27,10 @@ A height at the specified sample point, in world distance units.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetEntityHeight(PlayerPedId(), GetEntityCoords(PlayerPedId())))
+```

@@ -2,8 +2,8 @@
 name: SetFishingBait
 kind: native
 category: TASK
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # SetFishingBait
@@ -26,4 +26,10 @@ true when the operation reports success, otherwise false.
 
 ## Notes
 
-Client only. Slots 0 and 1 follow different bait update paths. The bait value is carried in one 64-bit word.
+Client only. Slots 0 and 1 follow different bait update paths. The bait value is carried in one 64-bit word. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(SetFishingBait(PlayerPedId(), 0, 0))
+```

@@ -2,7 +2,7 @@
 name: GetTimeDifference
 kind: native
 category: NETWORK
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ Signed difference in milliseconds for readings from either network clock.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetTimeDifference(0, 0))
+```
 
 See also: GetNetworkTime, GetNetworkTimeAccurate

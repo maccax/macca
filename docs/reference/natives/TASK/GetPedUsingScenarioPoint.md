@@ -2,7 +2,7 @@
 name: GetPedUsingScenarioPoint
 kind: native
 category: TASK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ The ped using a scenario point, or an empty reference.
 
 ## Notes
 
-Client only. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation.
+Client only. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPedUsingScenarioPoint(scenarioPoint))
+```

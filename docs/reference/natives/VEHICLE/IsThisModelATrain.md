@@ -2,7 +2,7 @@
 name: IsThisModelATrain
 kind: native
 category: VEHICLE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -11,12 +11,12 @@ confidence: strong
 Checks whether the model is classified as a train.
 
 ```lua
-IsThisModelATrain(modelId: int64): boolean
+IsThisModelATrain(modelId: Model): boolean
 ```
 
 ## Parameters
 
-- `modelId` (int64): 64-bit model identity. For an existing vehicle use GetEntityModel(vehicle). Preserve the returned value.
+- `modelId` (Model): Model name, or its hash (GetHashKey).
 
 ## Returns
 
@@ -24,4 +24,10 @@ true if the model is classified as a train, otherwise false.
 
 ## Notes
 
-Client only. A non-vehicle model gives false.
+Client only. A non-vehicle model gives false. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsThisModelATrain(0))
+```

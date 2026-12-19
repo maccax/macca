@@ -2,8 +2,8 @@
 name: ActivateInteriorEntitySet
 kind: native
 category: INTERIOR
-status: experimental
-confidence: probable
+status: stable
+confidence: verified
 ---
 
 # ActivateInteriorEntitySet
@@ -11,7 +11,7 @@ confidence: probable
 Activates an interior entity set with a variant and an update option.
 
 ```lua
-ActivateInteriorEntitySet(interior: integer, setHash: Hash, variant: integer, updateOption: boolean): void
+ActivateInteriorEntitySet(interior: integer, setHash: Hash, variant: integer = 0, updateOption: boolean = true): void
 ```
 
 ## Parameters
@@ -27,10 +27,10 @@ No direct return value.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
--- Experimental signature.
+ActivateInteriorEntitySet(0, setHash)
 ```

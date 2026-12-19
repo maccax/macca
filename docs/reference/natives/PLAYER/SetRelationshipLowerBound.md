@@ -2,7 +2,7 @@
 name: SetRelationshipLowerBound
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetRelationshipLowerBound(0)
+```
 
 See also: FlowFlag, GetRelationshipStatInt, SetRelationshipLevel, SetRelationshipState, Breakdown, GetRelationshipState, GetRelationshipValue, ClearRelationshipLowerBound, ClearRelationshipUpperBound, SetRelationshipUpperBound

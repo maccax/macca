@@ -2,7 +2,7 @@
 name: IsPlayerBeingArrested
 kind: native
 category: PLAYER
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,6 +25,12 @@ true for an arrest state matched by the selected test.
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPlayerBeingArrested(PlayerPedId(), true))
+```
 
 See also: DoesEntityExist, IsEntityAPed

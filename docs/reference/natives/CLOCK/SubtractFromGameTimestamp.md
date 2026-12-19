@@ -2,8 +2,8 @@
 name: SubtractFromGameTimestamp
 kind: native
 category: CLOCK
-status: experimental
-confidence: guess
+status: stable
+confidence: verified
 ---
 
 # SubtractFromGameTimestamp
@@ -11,23 +11,30 @@ confidence: guess
 Subtracts signed calendar and time components from a packed timestamp and writes the revised timestamp back.
 
 ```lua
-SubtractFromGameTimestamp(timestamp: input/output buffer, seconds: integer, minutes: integer, hours: integer, days: integer, months: integer, years: integer): void
+SubtractFromGameTimestamp(timestamp: integer, seconds: integer, minutes: integer, hours: integer, days: integer, months: integer, years: integer): integer
 ```
 
 ## Parameters
 
-- `timestamp` (input/output buffer): Four-byte packed timestamp, read and replaced in the same buffer.
-- `seconds` (integer): Signed number of seconds to subtract. Observed values (0).
-- `minutes` (integer): Signed number of minutes to subtract. Observed values (0).
-- `hours` (integer): Signed number of hours to subtract. Observed values (0, 1).
-- `days` (integer): Signed number of days to subtract. Observed values (0).
-- `months` (integer): Signed number of calendar months to subtract. Observed values (0).
-- `years` (integer): Signed number of calendar years to subtract. Observed values (0).
+- `timestamp` (integer): Packed timestamp in seconds since 1970.
+- `seconds` (integer): Seconds to subtract.
+- `minutes` (integer): Minutes to subtract.
+- `hours` (integer): Hours to subtract.
+- `days` (integer): Days to subtract.
+- `months` (integer): Months to subtract.
+- `years` (integer): Years to subtract.
 
 ## Returns
 
-No return value.
+- `timestamp` (integer): Updated timestamp.
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only. Checked in game on 19/12/2026: one hour taken off the returned date.
+
+## Example
+
+```lua
+local timestamp = SubtractFromGameTimestamp(0, 0, 0, 0, 0, 0, 0)
+print(timestamp)
+```
