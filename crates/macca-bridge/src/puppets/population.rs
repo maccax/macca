@@ -182,6 +182,17 @@ pub(super) fn densities_for(rules: &Rules, role: Role) -> [f32; 3] {
     if role == Role::Receiver { [rules.densities[0] * OWN_ANIMALS, 0.0, 0.0] } else { rules.densities }
 }
 
+/// Les garées ne sont plus coupées depuis REFILL_MS : le jeu les refait, une fois. Un rôle qui change encore entre-temps repousse ou annule.
+const REFILL_MS: u64 = 1500;
+fn refill_due(was_cut: &mut bool, due: &mut Option<u64>, cut: bool, now_ms: u64) -> bool {
+    if std::mem::replace(was_cut, cut) && !cut {
+        *due = Some(now_ms + REFILL_MS);
+    } else if cut {
+        *due = None;
+    }
+    due.take_if(|at| now_ms >= *at).is_some()
+}
+
 /// Ce qui se coupe dans mon jeu : tout chez un receveur ; sinon, ce dont la densité vaut 0 (elle ne fait qu'arrêter les naissances).
 pub(super) fn cut_for(rules: &Rules, role: Role) -> Kinds {
     if role == Role::Receiver {
@@ -333,6 +344,9 @@ pub struct Population {
     /// Les réglages du serveur, et quand ils ont été relus ; les densités données au moteur.
     rules: Rules,
     rules_ms: Option<u64>,
+    /// Les garées sont coupées ; et quand le jeu refait celles que la coupe a effacées.
+    parked_cut: bool,
+    refill_ms: Option<u64>,
     applied: Option<[f32; 3]>,
     /// Ma source (le personnage de mon fournisseur), ceux qui reçoivent la mienne, mon rôle.
     source: Option<NetId>,
@@ -360,7 +374,7 @@ impl Default for Population {
             memory_positions: false,
             condemned: HashSet::new(), refused: HashSet::new(), inherited: HashMap::new(), given: HashSet::new(),
             returned: VecDeque::new(), now_ms: 0,
-            rules: Rules::default(), rules_ms: None, applied: None,
+            rules: Rules::default(), rules_ms: None, parked_cut: false, refill_ms: None, applied: None,
             source: None, followers: HashSet::new(), role: Role::Unknown,
             suppress: Suppress::default(),
             bench_ms: 0,
@@ -620,6 +634,10 @@ impl Population {
         }
         self.apply_densities(densities_for(&self.rules, role));
         let cut = cut_for(&self.rules, role);
+        if refill_due(&mut self.parked_cut, &mut self.refill_ms, cut.parked, now_ms) {
+            tracing::info!(target: "macca_bridge", "population : les voitures garées reviennent");
+            game::crowd::fill_vehicles();
+        }
         let (shared, inherited) = (&self.shared, &self.inherited);
         self.suppress.update(cut, a.me, a.exclude, &|e| shared.contains_key(&e) || inherited.contains_key(&e), a.copies, now_ms);
         let others: Vec<[f32; 3]> = a.players.iter().map(|p| p.1).collect();
@@ -977,6 +995,17 @@ mod tests {
         let slot = p.free_slots.pop().unwrap();
         p.shared.insert(e, Shared::new(kind, State::Live { netid, epoch: 1, slot }));
         (netid, slot)
+    }
+
+    /// Receveur puis seul : les garées effacées reviennent une fois, pas si le rôle change de nouveau entre-temps.
+    #[test]
+    fn the_parked_cars_come_back_once_after_the_cut() {
+        let (mut was, mut due) = (false, None);
+        let mut step = |cut, now| refill_due(&mut was, &mut due, cut, now);
+        assert!(!step(false, 0) && !step(false, 9000), "jamais coupées : rien");
+        assert!(!step(true, 10_000) && !step(false, 11_000) && !step(false, 12_000));
+        assert!(step(false, 12_500) && !step(false, 12_501) && !step(false, 60_000), "une fois");
+        assert!(!step(true, 70_000) && !step(false, 71_000) && !step(true, 71_500) && !step(true, 90_000), "coupées de nouveau : annulé");
     }
 
     #[test]

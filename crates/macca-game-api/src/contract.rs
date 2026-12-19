@@ -335,6 +335,7 @@ macro_rules! contract {
             fn animal(e: Ref) -> bool;
             fn at_post(point: Ref) -> Option<Ref>;
             fn bird(e: Ref) -> bool;
+            fn fill_vehicles();
             fn free(e: Ref, walking: bool);
             fn height(e: Ref) -> Option<f32>;
             fn hide(e: Ref, hidden: bool);
