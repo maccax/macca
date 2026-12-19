@@ -1,7 +1,7 @@
 //! L'écran de chargement du multijoueur : par défaut le nôtre, intégré au pont (la liste de ce qui se
 //! charge), ouvert dès le lancement ; celui du serveur à sa place dès l'arrivée de ses ressources, si l'une en déclare
-//! un (`loadscreen`). Par-dessus le jeu et ses pages, sans prendre les entrées. Le pont ne le ferme jamais de lui-même :
-//! une ressource le ferme (`ShutdownLoadingScreen`, sauf `loadscreen_manual_shutdown 'yes'` ; `ShutdownLoadingScreenNui`),
+//! un (`loadscreen`). Par-dessus le jeu et ses pages, sans prendre les entrées. Qui le ferme :
+//! une ressource (`ShutdownLoadingScreen`, sauf `loadscreen_manual_shutdown 'yes'` ; `ShutdownLoadingScreenNui`)
 //! ou le pont quand le jeu a fini son arrivée (la caméra près du joueur, au plus AUTO_CLOSE_MS après la couche prête),
 //! et le son du jeu, s'il est coupé au départ, revient alors. La page reçoit :
 //! `{"type":"loadingLog","code":…}` (connecting, downloading, resources, game, home, session, player, world, scripts,

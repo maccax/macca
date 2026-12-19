@@ -20,7 +20,7 @@ No return value.
 
 ## Notes
 
-Client only. Macca closes the loading screen once the player has arrived; the resource that spawns the player calls this to close it earlier, once the player is placed (macca-spawn does). ShutdownLoadingScreenNui closes only the page.
+Client only. Macca closes the loading screen once the player has arrived (the game camera has joined the player, or 30 s after the client is ready); call this to close it earlier, once your resource has placed the player. ShutdownLoadingScreenNui closes only the page.
 
 ## Example
 

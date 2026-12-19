@@ -171,6 +171,12 @@ impl Host for GameHost {
             models::Status::Nothing => ModelState::Nothing,
             models::Status::Pending => ModelState::InProgress,
             models::Status::Loaded => ModelState::Loaded,
+            // Pas chargé à temps (jeu occupé) : un script demande une fois puis attend sans fin, la demande repart donc.
+            models::Status::Failure(models::ModelError::Delay) => {
+                tracing::info!(target: "macca_bridge", "couche : modèle {joaat:#x} toujours pas chargé, redemandé");
+                models::ask(joaat);
+                ModelState::InProgress
+            }
             models::Status::Failure(e) => ModelState::Failure(format!("{e:?}")),
         }
     }

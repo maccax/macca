@@ -1,8 +1,8 @@
-//! Ce que dit son joueur de son corps, en plus de sa pose : la place du décor qu'il a prise (`acts::POSTED`, pour sa copie
-//! au-delà du corps copié), et hors du sol, l'échelle ou le parachute (`acts::LADDER`, `acts::parachute`). Le rail mène alors
-//! aussi la hauteur de la marionnette, sans remise en place pour la hauteur ; au-delà de la portée du corps copié, le jeu joue le
-//! geste par sa tâche (`TASK_CLIMB_LADDER`, `TASK_SKY_DIVE`, `TASK_PARACHUTE`). Ici, les décisions seules : la marionnette et
-//! l'envoyeur lisent et donnent au jeu.
+//! Ce que dit son joueur de son corps, en plus de sa pose : la place du décor qu'il a prise (`acts::POSTED`, pour sa copie au-delà
+//! du corps copié), et hors du sol, l'échelle ou le parachute (`acts::LADDER`, `acts::parachute`). Le rail mène alors
+//! aussi la hauteur de la marionnette, sans remise en place pour la hauteur ; au-delà de la portée du corps copié, le jeu joue
+//! le geste par sa tâche (`TASK_CLIMB_LADDER`, `TASK_SKY_DIVE`, `TASK_PARACHUTE`). Ici, les décisions seules :
+//! la marionnette et l'envoyeur lisent et donnent au jeu.
 
 use macca_sync::acts;
 use macca_sync::flags::CLIMB;
@@ -11,8 +11,8 @@ use macca_sync::flags::CLIMB;
 const LADDER_TOLD_MS: u64 = 3000;
 /// La tâche du jeu est vérifiée ce temps après l'ordre.
 const CHECK_MS: u64 = 300;
-/// Menée par sa tâche, la copie est remise à sa pose au-delà de ça : sur l'échelle (1,5 m) ; en l'air, la voile l'emporte à sa
-/// façon.
+/// Menée par sa tâche, la copie est remise à sa pose au-delà de ça : sur l'échelle ; en l'air, la voile l'emporte
+/// à sa façon.
 const LADDER_SLACK_M: f32 = 1.5;
 const SKY_SLACK_M: f32 = 3.0;
 /// Sur son rail en l'air, remise à sa pose au-delà de ça (une annonce arrivée tard, un rail lâché).

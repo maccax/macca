@@ -1478,8 +1478,8 @@ impl State {
             self.vehicles.insert(slot, RemoteVehicle::adopt(netid, model, local));
             return;
         }
-        // Receveur : la voiture garée de mon jeu, du même modèle à la même place, devient la copie ; sinon la
-        // copie naîtrait sur elle, et le jeu la refuse.
+        // Receveur : la voiture garée de mon jeu, du même modèle à la même place, devient la copie ; sinon la copie naîtrait sur
+        // elle, et le jeu la refuse.
         if self.population.role() == super::population::Role::Receiver
             && let Some(local) = parked.and_then(|at| self.own_parked(model, at))
         {

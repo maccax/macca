@@ -529,8 +529,8 @@ impl Ride {
 /// Les drapeaux de personnage au-delà de celui-ci ne sont pas pris (le jeu précédent en a moins de 500).
 const FLAG_MAX: u32 = 512;
 
-/// `MACCA_PUPPET_FLAGS` : la liste des drapeaux à poser sur les marionnettes des joueurs, vide par défaut. Numérotation du jeu,
-/// pas encore mesurée : 3 ne peut être sorti de son véhicule, 32 ne réagit pas à une prise, 51 ne passe pas
+/// `MACCA_PUPPET_FLAGS` : la liste des drapeaux à poser sur les marionnettes des joueurs, vide par défaut. Numérotation du jeu
+/// jamais mesurée par nous : 3 ne peut être sorti de son véhicule, 32 ne réagit pas à une prise, 51 ne passe pas
 /// de lui-même au volant, 140, 215 reste dans le véhicule qu'on lui prend. Le 3 seulement si le banc montre qu'il ne fait pas
 /// refuser toute la voiture.
 pub(super) fn puppet_flags() -> &'static [u32] {

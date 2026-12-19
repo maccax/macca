@@ -1442,8 +1442,8 @@ impl RemoteVehicle {
     }
 
     /// La marionnette du joueur que le serveur met au volant (`wanted` ; aucune quand ce volant est à moi) en est la seule
-    /// conductrice tant qu'elle y est assise : le jeu d'un passager ne lance plus de lui-même la prise du volant.
-    /// Effacée dès qu'elle n'y est plus.
+    /// conductrice tant qu'elle y est assise : le jeu d'un passager ne lance plus de lui-même la prise du volant. Effacée dès
+    /// qu'elle n'y est plus.
     pub(super) fn keep_exclusive(&mut self, wanted: Option<Ref>, now_ms: u64) {
         let Some(v) = self.entity() else { return };
         match self.exclusive.next(wanted, now_ms) {

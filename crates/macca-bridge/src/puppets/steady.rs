@@ -1,6 +1,6 @@
 //! Hors de la portée du corps copié, les gestes d'une marionnette tenus un instant : une pose qui perd la visée, l'accroupi ou
 //! une allure le temps d'un paquet ne redonne plus une tâche de marche à chaque fois (au-delà de 30 m, chaque ordre la presque
-//! arrêtait). Une allure qui monte passe tout de
+//! arrêtait) : une allure qui monte passe tout de
 //! suite, une qui descend est tenue ; la visée qui cesse aussi. Sans le jeu.
 
 use super::driver::{Gait, Pose};
