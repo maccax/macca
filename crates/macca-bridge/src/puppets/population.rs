@@ -1,8 +1,8 @@
 //! La population partagée par zones : le serveur dit à chacun qui fournit sa population (`Source`). Trois rôles :
 //! - **fournisseur** : il publie ce que son jeu fait vivre autour de lui et de ceux qui le suivent ; le serveur le numérote à son nom
 //!   (`Spawn`, `Spawned`), les autres le voient en marionnettes et en copies ;
-//! - **receveur** : il ne publie rien ; sa population est coupée (densités à 0 par le moteur, cachée puis effacée : [`super::suppress`]) ;
-//!   il montre les copies de celle de son fournisseur ;
+//! - **receveur** : il ne publie rien ; sa population est coupée (par les densités du moteur, cachée puis effacée : [`super::suppress`]),
+//!   sauf ses animaux ; il montre les copies de celle de son fournisseur ;
 //! - **local** (`population_mode local`, ou pas encore de source) : sa population aux densités du serveur, rien de partagé.
 //!
 //! Seule la population du jeu se partage ([`shareable`]) ; les animaux et les entités des scripts restent chez chacun.
@@ -171,9 +171,15 @@ pub(super) fn role_of(mode: Mode, source: Option<NetId>, me: Option<NetId>) -> R
     }
 }
 
-/// Les densités données au moteur : celles du serveur ; aucune pour un receveur (la population vient de son fournisseur).
+/// Un receveur laisse naître cette part de la foule de son jeu : la coupe en retire les passants et lui laisse ses animaux, que
+/// le partage n'envoie pas. Mesuré au banc : 36 animaux pour 0,4 image/s à la moitié, 113 pour 3 images/s en entier. Partagés,
+/// ils prenaient la place des passants (57 → 13).
+const OWN_ANIMALS: f32 = 0.5;
+
+/// Les densités données au moteur : celles du serveur ; pour un receveur (la population vient de son fournisseur), de quoi garder ses
+/// animaux.
 pub(super) fn densities_for(rules: &Rules, role: Role) -> [f32; 3] {
-    if role == Role::Receiver { [0.0; 3] } else { rules.densities }
+    if role == Role::Receiver { [rules.densities[0] * OWN_ANIMALS, 0.0, 0.0] } else { rules.densities }
 }
 
 /// Ce qui se coupe dans mon jeu : tout chez un receveur ; sinon, ce dont la densité vaut 0 (elle ne fait qu'arrêter les naissances).
@@ -1025,7 +1031,9 @@ mod tests {
     #[test]
     fn a_receiver_cuts_all_of_its_population_and_the_others_only_what_is_at_zero() {
         let rules = Rules { mode: Mode::Shared, densities: [0.1, 0.0, 0.5] };
-        assert_eq!(densities_for(&rules, Role::Receiver), [0.0; 3]);
+        assert_eq!(densities_for(&rules, Role::Receiver), [0.1 * OWN_ANIMALS, 0.0, 0.0], "de quoi garder ses animaux, la coupe retire le reste");
+        let nobody = Rules { densities: [0.0; 3], ..rules };
+        assert_eq!(densities_for(&nobody, Role::Receiver), [0.0; 3], "la population coupée par le serveur l'est pour tous");
         for role in [Role::Provider, Role::Local, Role::Unknown] {
             assert_eq!(densities_for(&rules, role), [0.1, 0.0, 0.5]);
             assert_eq!(cut_for(&rules, role), Kinds { peds: false, traffic: true, parked: false });
