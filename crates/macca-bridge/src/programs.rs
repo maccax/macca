@@ -8,9 +8,16 @@ use std::time::{Duration, Instant};
 use crate::game::programs;
 use crate::scripts;
 
+/// Le serveur, parmi ceux qui cachent un élément du HUD : aucune ressource ne porte ce nom.
+const SERVER: &str = "(server)";
 const MODE: &str = "game_scripts";
 const DISABLED: &str = "game_disabledScripts";
 const ENABLED: &str = "game_enabledScripts";
+const MESSAGES: &str = "game_messages";
+/// Les messages que le jeu affiche de lui-même (la faim, un texto, « Carte mise à jour »), par leur emplacement : aide, mission,
+/// bandeaux, notifications, « shard », tâche, centre de notifications. Les scripts indispensables en envoient encore. Pas les
+/// sous-titres (27), les transactions (30), le lieu (25, 33) ni le chrono d'une course (32).
+const FEEDS: [u32; 14] = [23, 24, 26, 28, 29, 45, 47, 51, 52, 65, 66, 76, 82, 89];
 const EVERY: Duration = Duration::from_secs(1);
 
 /// Ce que l'on sait des scripts (`macca-scripts.dll`) ; sans elle, aucun n'est vérifié et aucun ne se coupe.
@@ -106,22 +113,25 @@ pub fn release(resource: &str) {
 /// À chaque image : les réglages du serveur, relus toutes les secondes ; un `setr` les change en cours de partie. Un script refusé est dit
 /// une fois, les autres réglages s'appliquent.
 pub fn turn(exploration: bool) {
-    static LAST: Mutex<(Option<Instant>, [String; 3])> = Mutex::new((None, [const { String::new() }; 3]));
+    static LAST: Mutex<(Option<Instant>, [String; 4])> = Mutex::new((None, [const { String::new() }; 4]));
     let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
     if last.0.is_some_and(|at| at.elapsed() < EVERY) {
         return;
     }
     last.0 = Some(Instant::now());
     // Pas encore lisible (le verrou est pris) ou absente : la valeur d'avant.
-    let now = [MODE, DISABLED, ENABLED].map(macca_resources::convar_client);
-    let now: [String; 3] = std::array::from_fn(|k| now[k].clone().unwrap_or_else(|| last.1[k].clone()));
+    let now = [MODE, DISABLED, ENABLED, MESSAGES].map(macca_resources::convar_client);
+    let now: [String; 4] = std::array::from_fn(|k| now[k].clone().unwrap_or_else(|| last.1[k].clone()));
     if now == last.1 {
         return;
     }
-    let minimal = minimal(&KNOWN, &now[0], exploration).unwrap_or_else(|e| {
+    let minimal = minimal(&KNOWN, &now[0]).unwrap_or_else(|e| {
         tracing::warn!(target: "macca_bridge", "{MODE} : {e}");
         false
     });
+    for slot in FEEDS {
+        crate::hud::request(SERVER, slot, silent(&now[3], minimal), false);
+    }
     let (off, unknown) = listed(&now[1], scripts::family);
     let (off, refused): (BTreeSet<u32>, BTreeSet<u32>) = off.into_iter().partition(|p| allowed(&KNOWN, *p, exploration).is_ok());
     if let Some(Err(why)) = refused.first().map(|p| allowed(&KNOWN, *p, exploration)) {
@@ -140,13 +150,21 @@ pub fn turn(exploration: bool) {
     last.1 = now;
 }
 
-/// Le mode minimal n'est pas encore vérifié en jeu : en développement seulement.
-fn minimal(known: &Known, mode: &str, exploration: bool) -> Result<bool, &'static str> {
+/// Les messages du jeu sont tus : 0 toujours, 1 jamais ; sans réglage (ou -1), dans le monde sans scripts.
+fn silent(messages: &str, minimal: bool) -> bool {
+    match messages.trim() {
+        "0" => true,
+        "1" => false,
+        _ => minimal,
+    }
+}
+
+/// Le mode minimal : deux tours de neuf lieux sans plantage, seul puis avec les courses.
+fn minimal(known: &Known, mode: &str) -> Result<bool, &'static str> {
     match mode.trim() {
         "" | "all" => Ok(false),
         "minimal" if (known.names)().is_empty() => Err(MISSING),
-        "minimal" if exploration => Ok(true),
-        "minimal" => Err("minimal has not been checked yet: all the scripts of the game run"),
+        "minimal" => Ok(true),
         _ => Err("all or minimal is expected: all the scripts of the game run"),
     }
 }
@@ -196,11 +214,16 @@ mod tests {
         let absent = Known { needed: |_| false, checked: |_| false, names: String::new, libraries: Vec::new };
         for exploration in [false, true] {
             assert_eq!(allowed(&absent, CHECKED, exploration), Err(MISSING.into()), "sans la DLL, rien ne se coupe, même en développement");
-            assert_eq!(minimal(&absent, "minimal", exploration), Err(MISSING));
         }
-        assert_eq!(minimal(&absent, "all", false), Ok(false), "et le jeu tourne comme d'habitude");
-        assert!(minimal(&FAKE, "minimal", false).is_err(), "pas encore vérifié");
-        assert_eq!([minimal(&FAKE, "minimal", true), minimal(&FAKE, "", false), minimal(&FAKE, "all", false)], [Ok(true), Ok(false), Ok(false)]);
+        assert_eq!([minimal(&absent, "minimal"), minimal(&absent, "all")], [Err(MISSING), Ok(false)], "et le jeu tourne comme d'habitude");
+        assert_eq!([minimal(&FAKE, " minimal "), minimal(&FAKE, ""), minimal(&FAKE, "all")], [Ok(true), Ok(false), Ok(false)]);
+        assert!(minimal(&FAKE, "none").is_err(), "un autre mot : tout tourne, et c'est dit");
+    }
+
+    #[test]
+    fn the_messages_of_the_game_follow_the_mode_unless_the_server_decides() {
+        assert_eq!([silent("", true), silent("", false), silent("-1", true)], [true, false, true]);
+        assert_eq!([silent("0", false), silent("1", true)], [true, false]);
     }
 
     #[test]

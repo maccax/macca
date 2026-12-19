@@ -17,5 +17,5 @@ names, hashes (0x...) or families (@races), separated by spaces or commas
 ## Example
 
 ```cfg
-setr game_disabledScripts "@races @shops"
+setr game_disabledScripts "acthub 0x9EDAAB12"
 ```
