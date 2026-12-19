@@ -4,6 +4,7 @@
 
 mod api;
 mod bags;
+mod entities;
 mod connecting;
 mod requests;
 pub(crate) mod luau;
@@ -318,6 +319,7 @@ pub(crate) struct Engine {
     bags: bags::Bags,
     arrivals: connecting::Arrivals,
     requests: requests::Requests,
+    created: entities::Created,
     references: RefCell<Registry>,
     /// Les références lâchées par le ramasse-miettes d'un état Lua, à décompter au ménage.
     to_free: RefCell<Vec<u64>>,
@@ -489,6 +491,7 @@ impl Engine {
             bags: bags::Bags::default(),
             arrivals: connecting::Arrivals::default(),
             requests: requests::Requests::default(),
+            created: entities::Created::default(),
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
             stack: RefCell::new(Vec::new()),
@@ -2053,6 +2056,7 @@ impl Engine {
         self.trigger("onResourceStop", &[name.into()], Source::Locale);
         self.trigger(side, &[name.into()], Source::Locale);
         res.state.set(State::Stopped);
+        self.delete_created(res.number);
         self.natives_pending.borrow_mut().retain(|(r, _)| r.upgrade().is_some_and(|r| r.number != res.number));
         if !self.server()
             && res.manifest.metadata("ui_page", 0).is_some()
@@ -2280,6 +2284,7 @@ impl Engine {
             }
             Message::Event { name, payload } if &*name == CONSOLE_EVENT => self.write_server(&payload),
             Message::Event { name, payload } if &*name == connecting::WAITING_EVENT => self.told_to_wait(&payload),
+            Message::Event { name, payload } if &*name == entities::DELETE_EVENT => self.told_to_delete(&payload),
             Message::Event { name, payload } => self.received_event(&name, &payload, SERVER_SOURCE),
             Message::Convar { name, value } => {
                 self.convars.borrow_mut().insert(name, Convar { value, replicated: true });

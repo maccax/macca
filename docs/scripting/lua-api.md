@@ -495,6 +495,24 @@ accepted a pose in the current instance and epoch. A stopped player may have an 
 Compare its time with `GetNetworkTime() * 1000` and choose a maximum age for your activity.
 The alive flag follows the reported gait.
 
+#### Vehicles of the server
+
+`CreateVehicle(model, x, y, z, heading)` also works in a server script, with no player around. The vehicle belongs to no
+one: players see it when they come near, the one who drives it simulates it, and it stays where they leave it, even when
+they leave the game.
+
+```lua
+local car = CreateVehicle('akane', vector3(-2031.6, -5686.0, 3.0), 90.0)
+Entity(car).state.plate = 'MACCA 1'
+-- later
+DeleteEntity(car)
+```
+
+- The height is the one you give, then the vehicle drops onto its wheels: give one close to the ground.
+- Returns the vehicle at once, to use right away in events and states.
+- A resource that stops takes its vehicles with it.
+- `DeleteEntity(vehicle)` removes any vehicle for everyone, also the one a player drives.
+
 ### json and msgpack
 
 | Function | What it does |

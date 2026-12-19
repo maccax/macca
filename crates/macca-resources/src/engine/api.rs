@@ -1699,6 +1699,31 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
             Ok(vec![Value::Number(entity_of(m, &a).map_or(0.0, |e| f64::from(e.heading_degrees)))])
         })?,
     )?;
+    // Un véhicule du serveur : le modèle, la place (trois nombres ou un vecteur), le cap en degrés. Les derniers arguments (réseau, mission)
+    // sont sans effet. `CreateVehicleServerSetter` : le genre du véhicule en deuxième, lu dans le modèle.
+    for (name, skip) in [("CreateVehicle", 0), ("CreateVehicleServerSetter", 1)] {
+        p.set(
+            name,
+            links.report(lua, move |_, m, r, a| {
+                let model = a.first().and_then(model_hash).ok_or("argument 1 (model): a model name or its hash is expected")?;
+                let rest = a.get(1 + skip..).unwrap_or_default();
+                let number = |i: usize| match rest.get(i) {
+                    Some(Value::Integer(n)) => Ok(*n as f32),
+                    Some(Value::Number(x)) => Ok(*x as f32),
+                    other => Err(format!("argument {}: a number is expected, got {}", i + 2 + skip, name_kind(other))),
+                };
+                let (position, next) = match rest.first() {
+                    Some(Value::Vector(v)) => ([v.x(), v.y(), v.z()], 1),
+                    _ => ([number(0)?, number(1)?, number(2)?], 3),
+                };
+                let heading = if rest.get(next).is_none_or(Value::is_nil) { 0.0 } else { number(next)? };
+                Ok(vec![Value::Integer(m.create_vehicle(r, model, position, heading)?)])
+            })?,
+        )?;
+    }
+    for name in ["DeleteEntity", "DeleteVehicle"] {
+        p.set(name, links.report(lua, |_, m, _, a| Ok(vec![Value::Boolean(m.delete_entity(integer(&a, 0, "entity")?))]))?)?;
+    }
     // Les mêmes noms et les mêmes réponses que côté client : une ressource s'écrit pareil des deux côtés.
     for (name, kind) in [("GetAllPeds", EntityKind::Ped), ("GetAllVehicles", EntityKind::Vehicle)] {
         p.set(name, links.report(lua, move |lua, m, _, _| all_of(lua, m, kind))?)?;

@@ -81,6 +81,14 @@ pub trait EntitySync {
     fn entities(&self) -> Vec<(i64, EntityKind)> {
         Vec::new()
     }
+    /// Un véhicule à personne, que le serveur garde jusqu'à [`EntitySync::delete`] ; `None` : la synchronisation dort.
+    fn create_vehicle(&self, _model: u64, _position: [f32; 3], _heading_degrees: f32) -> Option<i64> {
+        None
+    }
+    /// Retire un véhicule pour tous (occupé : à la dernière sortie) ; faux : pas un véhicule connu.
+    fn delete(&self, _script_id: i64) -> bool {
+        false
+    }
     /// Elle sait dire qui connaît une entité : l'état d'une entité ne part alors qu'à ses témoins.
     fn tells_witnesses(&self) -> bool {
         false

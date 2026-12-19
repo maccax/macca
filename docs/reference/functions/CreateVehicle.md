@@ -31,7 +31,7 @@ Vehicle handle, or 0 on failure.
 
 ## Notes
 
-Client only. Call from a yieldable thread. The model must be a vehicle. Network and mission flags have no effect. Heading is in degrees. The preparation is not yet seen in game.
+Client and server. On the client: call from a yieldable thread; network and mission flags have no effect; the preparation is not yet seen in game. On the server: returns at once. The vehicle belongs to no one, players see it when they come near, and whoever drives it simulates it. It stays when players leave, until DeleteEntity or until the resource that created it stops. Give a height close to the ground: it drops onto its wheels. The preparation is only for the client.
 
 ## Example
 
@@ -41,6 +41,9 @@ CreateThread(function()
     local vehicle = CreateVehicle("akane", p.x + 6, p.y, p.z, 90.0)
     if vehicle ~= 0 then print(GetEntityCoords(vehicle)) end
 end)
+-- server: a car that waits for its driver
+local car = CreateVehicle("akane", vector3(-2031.6, -5686.0, 3.0), 90.0)
+Entity(car).state.owner = "police"
 ```
 
-See also: GetModelCatalog, IsModelAVehicle, CreateVehicle (native)
+See also: CreateVehicleServerSetter, DeleteEntity, GetModelCatalog, IsModelAVehicle, CreateVehicle (native)

@@ -70,6 +70,8 @@ struct Local {
     records: HashMap<u32, LocalRecord>,
     /// Les témoins des entités surveillées, pas encore lus.
     witnesses: Vec<(u32, NetId, bool)>,
+    /// Les véhicules des scripts du serveur, et où chacun est né : lu tant que le monde ne l'a pas publié.
+    scripted: HashMap<NetId, ([f32; 3], f32)>,
 }
 
 /// Ce que le monde rend au fil des scripts : un numéro libre, ou une entité de population passée à un autre joueur.
@@ -182,6 +184,7 @@ impl Handle {
                 Ended::Retired(id) => {
                     if l.ids.free(id) {
                         l.records.remove(&id.index);
+                        l.scripted.remove(&id);
                         l.spawned.values_mut().for_each(|all| all.retain(|&n| n != id));
                     }
                 }
@@ -229,6 +232,37 @@ impl Handle {
             }
         }
         self.command(Command::Instance { player, instance });
+    }
+
+    /// Un véhicule des scripts du serveur : à personne, montré à qui approche, à qui le conduit ensuite. Le départ d'un joueur n'y change
+    /// rien ; `delete` le retire. `None` quand la synchronisation dort.
+    pub fn create_vehicle(&self, model: u64, instance: u32, position: [f32; 3], heading_degrees: f32) -> Option<NetId> {
+        self.link.as_ref()?;
+        let netid = {
+            let mut l = self.local.borrow_mut();
+            let netid = l.ids.allocate()?;
+            l.records.insert(netid.index, LocalRecord { netid, kind: KIND_VEHICLE, model, owner: 0, instance });
+            l.scripted.insert(netid, (position, heading_degrees.rem_euclid(360.0)));
+            netid
+        };
+        let rotation = [0, 0, macca_sync::angle_from_radians(heading_degrees.to_radians())];
+        let pose = Pose::Vehicle(macca_sync::VehiclePose { position, rotation, ..Default::default() });
+        self.command(Command::Create { netid, kind: KIND_VEHICLE, model, owner: 0, instance, pose: Some(pose) });
+        Some(netid)
+    }
+
+    /// Retire un véhicule, de qui qu'il vienne, pour tous ; occupé, à la dernière sortie. Faux : pas un véhicule connu.
+    pub fn delete(&self, netid: NetId) -> bool {
+        self.collect_retired();
+        {
+            let mut l = self.local.borrow_mut();
+            if !l.records.get(&netid.index).is_some_and(|f| f.netid == netid && f.kind == KIND_VEHICLE) {
+                return false;
+            }
+            l.vehicles.values_mut().for_each(|all| all.retain(|&n| n != netid));
+        }
+        self.retire(netid);
+        true
     }
 
     /// Sa place, dite par son jeu (`EntityMessage::Drive`) : un véhicule que le serveur ne connaît pas (`vehicle` à
@@ -520,6 +554,13 @@ impl Handle {
             self.retire_vehicle(player, netid);
             return;
         }
+        // Un véhicule des scripts du serveur, supprimé du jeu de celui qui le simule.
+        if self.local.borrow().scripted.contains_key(&netid) {
+            if self.state(netid).is_some_and(|s| s.owner == player) {
+                self.retire(netid);
+            }
+            return;
+        }
         {
             let mut l = self.local.borrow_mut();
             let Some(list) = l.spawned.get_mut(&player) else { return };
@@ -643,7 +684,7 @@ impl Handle {
         let f = l.records.get(&id.index).filter(|f| f.netid == id)?;
         let snapshot = self.snapshot();
         let entity = snapshot.entity(id);
-        let pose = entity.map(|r| (r.position, r.heading_degrees));
+        let pose = entity.map(|r| (r.position, r.heading_degrees)).or_else(|| l.scripted.get(&id).copied());
         let (owner, instance) = entity.filter(|_| f.kind == KIND_VEHICLE).map_or((f.owner, f.instance), |r| (r.owner, r.instance));
         Some(State { kind: f.kind, model: f.model, owner, instance, pose })
     }

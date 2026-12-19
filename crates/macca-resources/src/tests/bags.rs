@@ -9,6 +9,7 @@ use crate::sync::{EntityKind, EntityState, EntitySync};
 
 const CAR: i64 = (1 << 24) + 7;
 const HIS_CAR: i64 = (1 << 24) + 8;
+const NEW_CAR: i64 = 1 << 30;
 const PED: i64 = 1 << 24;
 
 /// Deux voitures : la première simulée par le joueur 1, l'autre par le joueur 2.
@@ -19,6 +20,8 @@ struct Cars {
     scoped: Cell<bool>,
     witnesses: RefCell<Vec<(u32, i64, bool)>>,
     watched: RefCell<Vec<(i64, bool)>>,
+    /// Les véhicules créés par les scripts : leur code, leur place, leur cap ; leur numéro suit NEW_CAR.
+    made: RefCell<Vec<(u64, [f32; 3], f32)>>,
 }
 
 impl EntitySync for Cars {
@@ -53,6 +56,18 @@ impl EntitySync for Cars {
 
     fn seats(&self) -> Vec<(i64, i64, i8)> {
         vec![(PED, CAR, -1)]
+    }
+
+    fn create_vehicle(&self, model: u64, position: [f32; 3], heading: f32) -> Option<i64> {
+        self.made.borrow_mut().push((model, position, heading));
+        Some(NEW_CAR + self.made.borrow().len() as i64)
+    }
+
+    fn delete(&self, id: i64) -> bool {
+        let known = [CAR, HIS_CAR].contains(&id) || (id > NEW_CAR && id <= NEW_CAR + self.made.borrow().len() as i64);
+        let gone = !known || self.gone.borrow().contains(&id);
+        self.gone.borrow_mut().push(id);
+        !gone
     }
 
     fn tells_witnesses(&self) -> bool {
@@ -272,4 +287,27 @@ fn the_state_of_an_entity_goes_only_to_those_who_know_it() {
         b.rounds(2);
     }
     assert_eq!((fuel(&second), cars.watched.borrow().last().copied()), (None, Some((CAR, false))));
+}
+
+/// Le serveur crée un véhicule, le supprime, et une ressource arrêtée emporte les siens ; celui qu'un joueur simule se supprime aussi chez lui.
+#[test]
+fn the_server_creates_and_deletes_vehicles() {
+    let mut b = bench();
+    let cars = Rc::new(Cars::default());
+    b.sync = Some(cars.clone());
+    b.launch();
+    let made = "return CreateVehicle('akane', 1.0, 2.0, 3.0, 90.0, true, true), CreateVehicleServerSetter(GetHashKey('akane'), 'automobile', vector3(4, 5, 6), 10.0)";
+    assert_eq!(b.server_side::<(i64, i64)>("sp-a", made), (NEW_CAR + 1, NEW_CAR + 2));
+    let akane = crate::hash::code64(b"akane");
+    assert_eq!(*cars.made.borrow(), [(akane, [1.0, 2.0, 3.0], 90.0), (akane, [4.0, 5.0, 6.0], 10.0)]);
+    for wrong in ["CreateVehicle('pas_un_modele', 0, 0, 0, 0)", "CreateVehicle('akane', 0, 0)", "CreateVehicle('akane', 0/0, 0, 0, 0)"] {
+        assert!(!b.server_side::<bool>("sp-a", &format!("return (pcall(function() return {wrong} end))")), "{wrong}");
+    }
+    assert_eq!(b.server_side::<(bool, bool)>("sp-a", &format!("return DeleteEntity({}), DeleteEntity(77)", NEW_CAR + 1)), (true, false));
+    assert!(b.host.deleted.lock().unwrap().is_empty(), "à personne : rien à supprimer chez un joueur");
+    assert!(b.server_side::<bool>("sp-a", &format!("return DeleteVehicle({CAR})")));
+    b.rounds(2);
+    assert_eq!(*b.host.deleted.lock().unwrap(), [CAR]);
+    b.server.as_ref().unwrap().engine().stop("sp-a");
+    assert_eq!(*cars.gone.borrow(), [NEW_CAR + 1, 77, CAR, NEW_CAR + 2], "le premier n'est pas retiré deux fois");
 }

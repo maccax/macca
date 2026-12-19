@@ -281,6 +281,14 @@ impl EntitySync for Bridge {
         self.0.entities().into_iter().map(|(id, k)| (ids::script_id(id), kind(k))).collect()
     }
 
+    fn create_vehicle(&self, model: u64, position: [f32; 3], heading_degrees: f32) -> Option<i64> {
+        self.0.create_vehicle(model, 0, position, heading_degrees).map(ids::script_id)
+    }
+
+    fn delete(&self, script_id: i64) -> bool {
+        ids::from_script_id(script_id).is_some_and(|id| self.0.delete(id))
+    }
+
     fn tells_witnesses(&self) -> bool {
         self.0.awake()
     }

@@ -268,6 +268,12 @@ impl Host for GameHost {
         crate::puppets::network::network_entity(id)
     }
 
+    fn delete_entity(&self, id: i64) {
+        if let Some(e) = self.network_entity(id) {
+            crate::game::delete_for_server(e);
+        }
+    }
+
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {
         crate::puppets::shown_players()
     }

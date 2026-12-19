@@ -207,6 +207,9 @@ pub trait Host: Send + Sync {
         None
     }
 
+    /// Un script du serveur supprime cette entité, que mon jeu simule.
+    fn delete_entity(&self, _id: i64) {}
+
     /// Ce qui se vérifie avant d'appeler une native fragile, une ligne par garde : numéro, nom, garde, raison. `entities` : chaque entité
     /// donnée doit exister ; `<argument><N` ou `<argument><=N` : de 0 à N.
     fn native_guards(&self) -> String {
@@ -345,6 +348,8 @@ pub struct FakeHost {
     shared: Mutex<Vec<(i64, [u64; 2])>>,
     /// Ce que l'écran de chargement a montré de l'attente.
     pub waits: Mutex<Vec<Option<String>>>,
+    /// Les entités qu'un script du serveur fait supprimer ici.
+    pub deleted: Mutex<Vec<i64>>,
     texts: Mutex<HashMap<u64, Vec<u8>>>,
     time: AtomicU64,
     /// Fait à chaque appel, avec l'adresse (avancer l'horloge d'un essai, par exemple).
@@ -595,6 +600,10 @@ impl Host for FakeHost {
     /// Les modèles du catalogue (véhicules et personnages) existent, les autres non.
     fn read_disabled_controls(&self, on: bool) {
         self.disabled_reads.0.store(on, Relaxed);
+    }
+
+    fn delete_entity(&self, id: i64) {
+        self.deleted.lock().unwrap_or_else(|e| e.into_inner()).push(id);
     }
 
     fn server_waits(&self, text: Option<&str>) {

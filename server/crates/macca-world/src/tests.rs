@@ -1940,6 +1940,46 @@ fn a_borrowed_vehicle_survives_its_creator_until_the_last_exit() {
     assert!(p.state(car).is_none());
 }
 
+/// Un véhicule d'un script du serveur : à personne, vu de qui approche, à qui le conduit, gardé quand il part, retiré sur demande.
+#[test]
+fn a_server_vehicle_belongs_to_no_one_until_driven() {
+    let lane = Arc::new(MemoryLane::default());
+    let (us, time) = clock();
+    let p = Handle::launch(Settings::default(), lane.clone(), time.clone()).unwrap();
+    let car = p.create_vehicle(9, 0, [5.0, 0.0, 0.0], 90.0).unwrap();
+    let s = p.state(car).unwrap();
+    assert_eq!((s.kind, s.model, s.owner, s.pose), (KIND_VEHICLE, 9, 0, Some(([5.0, 0.0, 0.0], 90.0))), "lisible tout de suite");
+    for player in [1, 2] {
+        lane.connect(player, 10_000);
+        p.arrival(player, 0).unwrap();
+        p.pose(player, ped_pose(p.ped(player).unwrap(), 1, 1, time().tick, [0.0; 3]));
+    }
+    let mut seen = Vec::new();
+    assert!(wait_for(&us, || {
+        seen.extend(p.messages().into_iter().filter_map(|(player, m)| match m {
+            EntityMessage::Create { netid, owner: 0, kind: KIND_VEHICLE, .. } if netid == car => Some(player),
+            _ => None,
+        }));
+        seen.contains(&1) && seen.contains(&2)
+    }));
+    p.drive(1, car, 0, -1, vehicle([0.0; 3]));
+    assert!(wait_for(&us, || p.state(car).unwrap().owner == 1));
+    p.departure(1);
+    assert!(wait_for(&us, || p.snapshot().players == 1 && p.state(car).is_some_and(|s| s.owner == 0)), "il reste là où il est");
+    // Celui qui la conduit peut la supprimer de son jeu, pour tous ; un autre, non.
+    p.despawn(2, car);
+    let mut rounds = 0;
+    assert!(wait_for(&us, || { rounds += 1; rounds > 20 }) && p.exists(car));
+    assert!(p.delete(car) && !p.delete(NetId { index: 400, generation: 1 }));
+    assert!(wait_for(&us, || !p.exists(car) && p.messages().contains(&(2, EntityMessage::Remove { netid: car }))));
+    let second = p.create_vehicle(9, 0, [5.0, 0.0, 0.0], 0.0).unwrap();
+    p.drive(2, second, 0, -1, vehicle([0.0; 3]));
+    assert!(wait_for(&us, || p.state(second).unwrap().owner == 2));
+    p.despawn(2, second);
+    p.drive(2, NetId::NONE, 0, -3, vehicle([0.0; 3]));
+    assert!(wait_for(&us, || !p.exists(second)));
+}
+
 #[test]
 fn a_passenger_keeps_a_despawned_population_vehicle_until_exit() {
     let (us, time) = clock();

@@ -171,6 +171,7 @@ macro_rules! contract {
             fn leave_vehicle(ped: Ref);
             fn delete_vehicle(v: Ref);
             fn deleted_by_scripts() -> Vec<Ref>;
+            fn delete_for_server(e: Ref);
             fn engine_on(v: Ref);
             fn delete_ped(e: Ref);
             fn equipped_outfit(e: Ref) -> Option<u32>;
