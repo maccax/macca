@@ -3,12 +3,12 @@ name: Unnamed_14098
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14098
 
-Applies a level to audio component 8 for the entity and reports whether the operation was accepted.
+Applies a level to the entity audio component and reports whether the request was accepted. One path clamps the level between zero and one.
 
 ```lua
 Unnamed_14098(entity: Entity, level: number, option: boolean): boolean
@@ -17,8 +17,8 @@ Unnamed_14098(entity: Entity, level: number, option: boolean): boolean
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `level` (number): Audio component level. One local path clamps this value to the interval from 0 to 1. Observed values (1.0).
-- `option` (boolean): Selects an option of the operation. Observed values (0).
+- `level` (number): Audio component level. One local path clamps this value to the interval from 0 to 1.
+- `option` (boolean): Selects an option of the operation.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_14695
 kind: native
 category: PAD
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14695
@@ -13,10 +13,6 @@ Tests the conjunction of two status masks on the current controller.
 ```lua
 Unnamed_14695(): boolean
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

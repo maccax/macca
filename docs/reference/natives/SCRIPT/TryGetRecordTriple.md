@@ -2,7 +2,7 @@
 name: TryGetRecordTriple
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -27,4 +27,11 @@ TryGetRecordTriple(recordKey: uint32, fieldKey: uint32, selector: uint32): (bool
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local found, output = TryGetRecordTriple(0, 0, 0)
+print(found, output)
+```

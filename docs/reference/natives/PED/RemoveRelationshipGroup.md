@@ -8,7 +8,7 @@ confidence: strong
 
 # RemoveRelationshipGroup
 
-Removes a named relationship group.
+Requests removal of an eligible relationship group managed by the current context. Ineligible groups are ignored.
 
 ```lua
 RemoveRelationshipGroup(groupHash: Hash): void

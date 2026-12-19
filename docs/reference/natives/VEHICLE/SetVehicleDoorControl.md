@@ -8,18 +8,18 @@ confidence: strong
 
 # SetVehicleDoorControl
 
-Controls movement of a vehicle door towards an opening angle.
+Sets the door opening from 0 to 1. A zero skipReset first tries to restore a broken door. Any other value skips this step.
 
 ```lua
-SetVehicleDoorControl(vehicle: Vehicle, doorIndex: integer, speedSetting: integer, doorAngle: number): void
+SetVehicleDoorControl(vehicle: Vehicle, doorIndex: integer, skipReset: integer, openRatio: number): void
 ```
 
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `doorIndex` (integer): Index of a door fitted to this model. Available doors depend on the vehicle.
-- `speedSetting` (integer): Integer controlling the door's movement rate. The scale is unconfirmed.
-- `doorAngle` (number): Target opening of the door. The conversion to a physical angle is unconfirmed.
+- `skipReset` (integer): 0: puts a broken door back first; anything else: does not.
+- `openRatio` (number): How far it opens, from 0 to 1.
 
 ## Returns
 
@@ -32,5 +32,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetVehicleDoorControl(GetVehiclePedIsUsing(PlayerPedId()), 0, 0, 1.0)
+SetVehicleDoorControl(vehicle, doorIndex, skipReset, openRatio)
 ```

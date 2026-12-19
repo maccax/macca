@@ -3,7 +3,7 @@ name: Unnamed_15401
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15401
@@ -11,20 +11,19 @@ confidence: guess
 Copies a reference and additional fields from a ped component into caller-owned storage.
 
 ```lua
-Unnamed_15401(ped: Ped, record: output buffer): void
+Unnamed_15401(ped: Ped): bytes[32]
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `record` (output buffer): Writable script-owned storage. A matching output binding is required.
 
 ## Returns
 
-No return value.
+- `record` (bytes[32]): record
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_15401` is a placeholder. An idea? Open an issue.

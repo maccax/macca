@@ -3,28 +3,28 @@ name: Unnamed_13656
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13656
 
-Looks up a 16-byte vehicle-related identifier and uses the supplied record in the matching registry operation.
+Looks up an entry by a sixteen-byte identifier and may write a two-byte code. The result indicates success.
 
 ```lua
-Unnamed_13656(record: bytes[16], data: script buffer): boolean
+Unnamed_13656(record: bytes[16]): (boolean, bytes[8])
 ```
 
 ## Parameters
 
 - `record` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `data` (script buffer): Script storage passed by reference. The access contract is unresolved.
 
 ## Returns
 
-Boolean result of the test.
+- `result` (boolean): result
+- `data` (bytes[8]): data
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_13656` is a placeholder. An idea? Open an issue.

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetIkTarget
 
-Assigns an inverse-kinematics target relative to a bone on an entity.
+Sets an inverse kinematics target for indices 1, 3 and 4. Only 3 and 4 use the supplied blend times in milliseconds.
 
 ```lua
 SetIkTarget(ped: Ped, ikIndex: integer, entity: Entity, boneId: integer, offset: vector3, flags: integer, blendInMs: integer, blendOutMs: integer): void

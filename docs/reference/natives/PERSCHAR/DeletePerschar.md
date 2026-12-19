@@ -8,7 +8,7 @@ confidence: strong
 
 # DeletePerschar
 
-Deletes a persistent-character record.
+Releases ownership of a persistent character if its owner is still valid. The record may remain after the call.
 
 ```lua
 DeletePerschar(perschar: Perschar): void

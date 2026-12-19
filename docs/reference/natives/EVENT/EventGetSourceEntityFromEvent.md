@@ -8,7 +8,7 @@ confidence: strong
 
 # EventGetSourceEntityFromEvent
 
-Resolves the source entity stored in a ped's event history.
+Returns the entity recorded for this event, or zero if the reference is missing or expired. Use a defined type from 0 to 700, bank 0 or 1 and slot 0 to 3.
 
 ```lua
 EventGetSourceEntityFromEvent(ped: Ped, historyType: integer, historyBank: integer, trackerSlot: integer): Entity

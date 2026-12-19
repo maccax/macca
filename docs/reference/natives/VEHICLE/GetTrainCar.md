@@ -8,7 +8,7 @@ confidence: verified
 
 # GetTrainCar
 
-Returns the associated train car reference.
+Returns the last vehicle in the train by following the links from the supplied vehicle. If it is already last, it is returned.
 
 ```lua
 GetTrainCar(vehicle: Vehicle): Vehicle

@@ -3,28 +3,28 @@ name: Unnamed_14425
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14425
 
-Copies a ped-related record containing a reference and an identifier to writable storage on success.
+On success, copies a ped record with a reference and an identifier. The record may identify a scenario point.
 
 ```lua
-Unnamed_14425(ped: Ped, record: output buffer): boolean
+Unnamed_14425(ped: Ped): (boolean, bytes[40])
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `record` (output buffer): Writable script-owned storage. A matching output binding is required.
 
 ## Returns
 
-Boolean result of the test.
+- `result` (boolean): result
+- `record` (bytes[40]): record
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14425` is a placeholder. An idea? Open an issue.

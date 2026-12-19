@@ -3,7 +3,7 @@ name: Unnamed_13703
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_13703
@@ -13,10 +13,6 @@ Allocates and initializes a managed record and returns its 64-bit reference. Its
 ```lua
 Unnamed_13703(): int64
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

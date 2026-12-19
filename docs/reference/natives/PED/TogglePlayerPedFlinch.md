@@ -8,7 +8,7 @@ confidence: verified
 
 # TogglePlayerPedFlinch
 
-Requests a flinch response relative to a position and distance.
+Requests a flinch relative to the point. The radius is subtracted from the distance, with a minimum of zero.
 
 ```lua
 TogglePlayerPedFlinch(playerPed: Ped, position: vector3, radius: number): void

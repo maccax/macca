@@ -3,7 +3,7 @@ name: Unnamed_13960
 kind: native
 category: CAMERA
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13960
@@ -16,7 +16,7 @@ Unnamed_13960(selector: uint32, ped: Ped): void
 
 ## Parameters
 
-- `selector` (uint32): Selects a member or operation within the current context. Unsigned integer input. Its valid application range is unresolved. Observed values (0).
+- `selector` (uint32): Camera selector restricted to the low sixteen bits.
 - `ped` (Ped): Ped receiving the operation.
 
 ## Returns

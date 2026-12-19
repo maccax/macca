@@ -3,7 +3,7 @@ name: Unnamed_15252
 kind: native
 category: STREAMING
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15252
@@ -16,7 +16,7 @@ Unnamed_15252(recordKey: uint32): void
 
 ## Parameters
 
-- `recordKey` (uint32): Key used to look up the record. Unsigned integer input. Its valid application range is unresolved. Observed values (0xEC175BE6, 1867163539).
+- `recordKey` (uint32): Key used to look up the record. Unsigned integer input. Its valid application range is unresolved.
 
 ## Returns
 

@@ -8,10 +8,10 @@ confidence: strong
 
 # WaypointPlaybackStartShootingAtCoord
 
-Starts shooting at a position during waypoint playback.
+Starts shooting at a point during playback. The fourth argument identifies a firing pattern. Zero uses the ped's pattern or the default burst.
 
 ```lua
-WaypointPlaybackStartShootingAtCoord(ped: Ped, aimPosition: vector3, modeSwitch: boolean, firingFlags: uint32, firingTuning: number): void
+WaypointPlaybackStartShootingAtCoord(ped: Ped, aimPosition: vector3, modeSwitch: boolean, firingPattern: Hash, firingTuning: number): void
 ```
 
 ## Parameters
@@ -19,7 +19,7 @@ WaypointPlaybackStartShootingAtCoord(ped: Ped, aimPosition: vector3, modeSwitch:
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `aimPosition` (vector3): World position used for aiming.
 - `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `firingFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
+- `firingPattern` (Hash): The hash of a firing pattern; 0: the one of the ped.
 - `firingTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
 
 ## Returns
@@ -33,5 +33,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-WaypointPlaybackStartShootingAtCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()), true, 0, 1.0)
+WaypointPlaybackStartShootingAtCoord(ped, aimPosition, modeSwitch, firingPattern, firingTuning)
 ```

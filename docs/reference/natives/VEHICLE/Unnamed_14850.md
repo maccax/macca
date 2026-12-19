@@ -3,12 +3,12 @@ name: Unnamed_14850
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14850
 
-Computes a floating-point measure for the vehicle. A missing vehicle yields zero. The unit is unresolved.
+Combines several vehicle component measurements. A missing vehicle returns zero. The meaning of the resulting level is unknown.
 
 ```lua
 Unnamed_14850(vehicle: Vehicle): number

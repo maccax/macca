@@ -3,7 +3,7 @@ name: Unnamed_14004
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14004
@@ -17,7 +17,7 @@ Unnamed_14004(selector: integer, ped: Ped): boolean
 ## Parameters
 
 - `selector` (integer): Selects the record to inspect.
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
+- `ped` (Ped): Handle of the target ped.
 
 ## Returns
 

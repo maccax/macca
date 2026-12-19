@@ -3,29 +3,29 @@ name: Unnamed_15234
 kind: native
 category: VEHICLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15234
 
-Uses a vehicle and selector to update a caller-owned value container.
+Updates the supplied array with modification entries matching the vehicle and selector.
 
 ```lua
-Unnamed_15234(vehicle: Vehicle, selector: uint32, output: output buffer): void
+Unnamed_15234(vehicle: Vehicle, selector: uint32, output: int64): int64
 ```
 
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `selector` (uint32): Selects a member or operation within the current context. Unsigned integer input. Its valid application range is unresolved. Observed values (1158154294, 453380620).
-- `output` (output buffer): Writable script-owned storage. A matching output binding is required.
+- `selector` (uint32): Selection key for entries on the vehicle.
+- `output` (int64): Managed array reference that may be reused or replaced.
 
 ## Returns
 
-No return value.
+- `output` (int64): output
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_15234` is a placeholder. An idea? Open an issue.

@@ -3,7 +3,7 @@ name: Unnamed_14301
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14301
@@ -17,7 +17,7 @@ Unnamed_14301(entryId: integer, mode: integer): void
 ## Parameters
 
 - `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
-- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved. Observed values (3, 2, 13).
+- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

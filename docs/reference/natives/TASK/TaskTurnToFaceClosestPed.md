@@ -8,18 +8,18 @@ confidence: strong
 
 # TaskTurnToFaceClosestPed
 
-Turns the actor towards the closest ped.
+Looks for a ped to face. The first radius applies to new candidates and the second to the current target. The last argument is a filter mask.
 
 ```lua
-TaskTurnToFaceClosestPed(ped: Ped, radius: number, turnTuning: number, durationMs: integer): void
+TaskTurnToFaceClosestPed(ped: Ped, searchRadius: number, currentTargetRadius: number, targetFlags: uint32): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `radius` (number): Radius of the relevant area in world distance units.
-- `turnTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds.
+- `searchRadius` (number): The search radius, in metres.
+- `currentTargetRadius` (number): The radius kept for the current target, in metres.
+- `targetFlags` (uint32): The peds accepted, as flags (8 bits).
 
 ## Returns
 
@@ -32,5 +32,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskTurnToFaceClosestPed(PlayerPedId(), 1.0, 1.0, 0)
+TaskTurnToFaceClosestPed(ped, searchRadius, currentTargetRadius, targetFlags)
 ```

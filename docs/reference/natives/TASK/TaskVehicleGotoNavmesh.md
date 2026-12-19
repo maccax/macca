@@ -8,7 +8,7 @@ confidence: strong
 
 # TaskVehicleGotoNavmesh
 
-Directs the vehicle towards a point using navigation routing.
+Requests travel to a point. A zero or negative speed is replaced with 64. The stopping distance is passed separately.
 
 ```lua
 TaskVehicleGotoNavmesh(ped: Ped, vehicle: Vehicle, destination: vector3, speed: number, drivingStyle: uint32, stopDistance: number): void

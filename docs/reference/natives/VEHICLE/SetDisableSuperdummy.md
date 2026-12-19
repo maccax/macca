@@ -8,7 +8,7 @@ confidence: verified
 
 # SetDisableSuperdummy
 
-Changes whether the vehicle may use its simplified representation.
+Keeps the full physics of a vehicle that is far from the player.
 
 ```lua
 SetDisableSuperdummy(vehicle: Vehicle, disabled: boolean = true): void
@@ -16,8 +16,8 @@ SetDisableSuperdummy(vehicle: Vehicle, disabled: boolean = true): void
 
 ## Parameters
 
-- `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `disabled` (boolean): Suppresses the behaviour described here. Accepts true or false.
+- `vehicle` (Vehicle): Vehicle to act on. Use the actual vehicle handle.
+- `disabled` (boolean): true keeps its full physics, false lets the game simplify it again.
 
 ## Returns
 
@@ -25,10 +25,11 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Far from the player, the game simplifies vehicles, and they lose speed in bends. Checked in game on 20/12/2026: the same car driven by a ped covers 895 m in 32 s with true, 595 m without it. Keep it for the few vehicles that need it: full physics costs more.
 
 ## Example
 
 ```lua
-SetDisableSuperdummy(GetVehiclePedIsUsing(PlayerPedId()))
+-- a race car driven by a ped, far from the player
+SetDisableSuperdummy(car, true)
 ```

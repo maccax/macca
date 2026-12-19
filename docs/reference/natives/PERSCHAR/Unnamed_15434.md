@@ -3,7 +3,7 @@ name: Unnamed_15434
 kind: native
 category: PERSCHAR
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15434
@@ -16,7 +16,7 @@ Unnamed_15434(characterKey: uint32): int64
 
 ## Parameters
 
-- `characterKey` (uint32): Key used to look up the persistent character. Unsigned integer input. Its valid application range is unresolved. Observed values (0x86199A43, 2121053362).
+- `characterKey` (uint32): Key used to look up the persistent character. Unsigned integer input. Its valid application range is unresolved.
 
 ## Returns
 

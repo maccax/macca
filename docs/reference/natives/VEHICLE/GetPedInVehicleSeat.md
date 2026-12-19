@@ -25,7 +25,7 @@ The ped occupying the selected seat, or 0 if it is empty.
 
 ## Notes
 
-Client only.
+Client and server.
 
 ## Example
 

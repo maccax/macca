@@ -8,7 +8,7 @@ confidence: strong
 
 # SetParticleFxNonLoopedAlpha
 
-Sets opacity for subsequent non-looped particle effects.
+Sets the opacity of the next non-looped particle effect. Call it again for each effect.
 
 ```lua
 SetParticleFxNonLoopedAlpha(alpha: number): void

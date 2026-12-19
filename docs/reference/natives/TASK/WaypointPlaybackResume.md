@@ -8,17 +8,17 @@ confidence: strong
 
 # WaypointPlaybackResume
 
-Resumes waypoint playback on the ped.
+Resumes playback. An index of -1 keeps the current point. Other indices are clamped to the available points, starting at zero.
 
 ```lua
-WaypointPlaybackResume(ped: Ped, optionA: boolean, optionB: integer, optionC: integer): void
+WaypointPlaybackResume(ped: Ped, optionA: boolean, waypointIndex: integer, optionC: integer): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `optionB` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `waypointIndex` (integer): The point to resume from, starting at 0; -1: the current one.
 - `optionC` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
 
 ## Returns
@@ -32,5 +32,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-WaypointPlaybackResume(PlayerPedId(), true, 0, 0)
+WaypointPlaybackResume(ped, optionA, waypointIndex, optionC)
 ```

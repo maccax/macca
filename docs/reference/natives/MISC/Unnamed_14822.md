@@ -3,7 +3,7 @@ name: Unnamed_14822
 kind: native
 category: MISC
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14822
@@ -11,12 +11,12 @@ confidence: guess
 Reads a descriptor and dispatches on its key to produce an unsigned result.
 
 ```lua
-Unnamed_14822(descriptor: input buffer): uint32
+Unnamed_14822(descriptor: bytes[8]): uint32
 ```
 
 ## Parameters
 
-- `descriptor` (input buffer): Readable script-owned storage. A matching buffer binding is required.
+- `descriptor` (bytes[8]): Address of an eight-byte value whose low word selects the operation.
 
 ## Returns
 
@@ -24,6 +24,6 @@ Unsigned 32-bit result.
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14822` is a placeholder. An idea? Open an issue.

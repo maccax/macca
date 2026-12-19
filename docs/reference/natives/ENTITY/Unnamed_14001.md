@@ -3,7 +3,7 @@ name: Unnamed_14001
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14001
@@ -17,9 +17,9 @@ Unnamed_14001(entity: Entity, code: integer, ped: Ped, option: boolean): uint32
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `code` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved.
+- `code` (integer): Lookup code for the entity.
 - `ped` (Ped): Handle of the target ped.
-- `option` (boolean): Boolean in position 4. Its exact role is unresolved.
+- `option` (boolean): Calculation option with an unknown effect.
 
 ## Returns
 

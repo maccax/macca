@@ -3,7 +3,7 @@ name: Unnamed_13673
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13673
@@ -11,21 +11,21 @@ confidence: guess
 Looks up two identifiers with a writable result. The structure's complete layout is unresolved.
 
 ```lua
-Unnamed_13673(firstKey: integer, secondKey: integer, record: output buffer): boolean
+Unnamed_13673(firstKey: integer, secondKey: integer): (boolean, bytes[16])
 ```
 
 ## Parameters
 
 - `firstKey` (integer): First lookup key. Signed 32-bit input. Its valid application range is unresolved.
 - `secondKey` (integer): Second lookup key. Signed 32-bit input. Its valid application range is unresolved.
-- `record` (output buffer): Writable script-owned storage. A matching output binding is required.
 
 ## Returns
 
-Boolean result of the test.
+- `result` (boolean): result
+- `record` (bytes[16]): record
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_13673` is a placeholder. An idea? Open an issue.

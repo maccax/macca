@@ -2,7 +2,7 @@
 name: GetMatchingPedTrackerCategories
 kind: native
 category: EVENT
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,3 +25,14 @@ GetMatchingPedTrackerCategories(ped: Ped, target: Entity, mask: int64, testOptio
 
 - `matched` (boolean): True if at least one category matched.
 - `matchedMask` (int64): Matching bits from the mask, zero if none.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local matched, matchedMask = GetMatchingPedTrackerCategories(PlayerPedId(), PlayerPedId(), 0)
+print(matched, matchedMask)
+```

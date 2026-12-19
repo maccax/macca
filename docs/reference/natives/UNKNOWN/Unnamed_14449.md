@@ -3,7 +3,7 @@ name: Unnamed_14449
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14449
@@ -16,8 +16,8 @@ Unnamed_14449(recordKey: int64, slot: uint32): uint32
 
 ## Parameters
 
-- `recordKey` (int64): Key used to look up the record. Eight-byte input. Its encoding is unresolved.
-- `slot` (uint32): One of four slots, indexed from 0 to 3. Observed values (0).
+- `recordKey` (int64): Long lookup key that may come from a model.
+- `slot` (uint32): One of four slots, indexed from 0 to 3.
 
 ## Returns
 

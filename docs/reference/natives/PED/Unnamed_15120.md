@@ -3,7 +3,7 @@ name: Unnamed_15120
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15120
@@ -17,8 +17,8 @@ Unnamed_15120(ped: Ped, enabled: boolean, selector: integer): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1).
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved. Observed values (0xFFFFFFFF).
+- `enabled` (boolean): Switch passed to the operation.
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

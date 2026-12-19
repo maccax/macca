@@ -3,20 +3,20 @@ name: Unnamed_14433
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14433
 
-Reads a half-precision value from a context and returns it as a single-precision number. A missing context yields zero.
+Reads a value associated with a door. A low value is used in a closure check. A missing door returns zero.
 
 ```lua
-Unnamed_14433(context: int64): number
+Unnamed_14433(doorId: int64): number
 ```
 
 ## Parameters
 
-- `context` (int64): Eight-byte input. Its encoding is unresolved.
+- `doorId` (int64): Door identifier.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_14391
 kind: native
 category: PAD
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14391
@@ -13,10 +13,6 @@ Reads the inverse of a status byte on the active controller.
 ```lua
 Unnamed_14391(): boolean
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

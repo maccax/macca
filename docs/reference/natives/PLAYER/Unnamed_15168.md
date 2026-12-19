@@ -3,7 +3,7 @@ name: Unnamed_15168
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15168
@@ -11,20 +11,20 @@ confidence: guess
 Looks up a registered key and writes one byte of variant information to the output.
 
 ```lua
-Unnamed_15168(recordKey: uint32, variant: output buffer): boolean
+Unnamed_15168(recordKey: uint32): (boolean, bytes[8])
 ```
 
 ## Parameters
 
 - `recordKey` (uint32): Key used to look up the record. Unsigned integer input. Its valid application range is unresolved.
-- `variant` (output buffer): Writable output storage of 1 byte.
 
 ## Returns
 
-Boolean result of the test.
+- `result` (boolean): result
+- `variant` (bytes[8]): variant
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_15168` is a placeholder. An idea? Open an issue.

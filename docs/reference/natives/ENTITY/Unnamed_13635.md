@@ -3,7 +3,7 @@ name: Unnamed_13635
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13635
@@ -18,7 +18,7 @@ Unnamed_13635(entity: Entity, recordKey: uint32, selector: integer): boolean
 
 - `entity` (Entity): World entity to resolve.
 - `recordKey` (uint32): Key used to look up the record. Unsigned integer input. Its valid application range is unresolved.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved. Observed values (1, 0).
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

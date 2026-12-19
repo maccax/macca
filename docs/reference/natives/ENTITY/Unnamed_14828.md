@@ -3,7 +3,7 @@ name: Unnamed_14828
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14828
@@ -17,8 +17,8 @@ Unnamed_14828(entity: Entity, selector: integer, amount: number): void
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved. Observed values (4).
-- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved. Observed values (0, 1.0).
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
+- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved.
 
 ## Returns
 

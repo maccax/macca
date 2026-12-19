@@ -3,29 +3,29 @@ name: Unnamed_15117
 kind: native
 category: COLLECTABLE
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15117
 
-Looks up collectible data using two selectors and an output buffer.
+Looks up a property of a collectable item. On success, writes a four-byte code that may be a hash.
 
 ```lua
-Unnamed_15117(category: integer, item: integer, record: output buffer): boolean
+Unnamed_15117(item: integer, property: integer): (boolean, Hash)
 ```
 
 ## Parameters
 
-- `category` (integer): Selects the record category. Signed 32-bit input. Its valid application range is unresolved.
-- `item` (integer): Signed 32-bit input. Its valid application range is unresolved.
-- `record` (output buffer): Writable script-owned storage. A matching output binding is required.
+- `item` (integer): Collectable item key.
+- `property` (integer): Property key.
 
 ## Returns
 
-Boolean result of the test.
+- `result` (boolean): result
+- `value` (Hash): value
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_15117` is a placeholder. An idea? Open an issue.

@@ -3,21 +3,21 @@ name: Unnamed_14763
 kind: native
 category: AUDIO
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14763
 
-Sets an integer on the audio record selected by the first argument. A missing record is ignored.
+Stores an integer in a conversation before loading. It may select a single line.
 
 ```lua
-Unnamed_14763(recordKey: integer, value: integer): void
+Unnamed_14763(conversationKey: integer, lineIndex: integer): void
 ```
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
-- `value` (integer): Signed 32-bit input. Its valid application range is unresolved.
+- `conversationKey` (integer): Conversation key to prepare.
+- `lineIndex` (integer): Likely index of the line to select.
 
 ## Returns
 

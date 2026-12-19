@@ -3,7 +3,7 @@ name: Unnamed_14587
 kind: native
 category: ITEMDATABASE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14587
@@ -16,7 +16,7 @@ Unnamed_14587(itemKey: Hash): boolean
 
 ## Parameters
 
-- `itemKey` (Hash): Key of the item definition to look up. 32-bit identifier for the lookup. Observed values (0x86C4F67D).
+- `itemKey` (Hash): Key of the item definition to look up. 32-bit identifier for the lookup.
 
 ## Returns
 

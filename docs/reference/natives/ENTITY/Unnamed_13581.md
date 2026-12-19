@@ -3,7 +3,7 @@ name: Unnamed_13581
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13581
@@ -17,8 +17,8 @@ Unnamed_13581(entity: Entity, firstSelector: integer, secondSelector: integer): 
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `firstSelector` (integer): Signed 32-bit input. Its valid application range is unresolved. Observed values (0).
-- `secondSelector` (integer): Signed 32-bit input. Its valid application range is unresolved. Observed values (0).
+- `firstSelector` (integer): Main component selector, observed as zero.
+- `secondSelector` (integer): Secondary selector, observed as zero.
 
 ## Returns
 

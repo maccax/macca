@@ -3,7 +3,7 @@ name: Unnamed_14034
 kind: native
 category: NETWORK
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14034
@@ -11,12 +11,8 @@ confidence: probable
 Always writes zero. Callers provide one value that the adapter ignores, then store or forward the zero result.
 
 ```lua
-Unnamed_14034(unused: int64): int64
+Unnamed_14034(): int64
 ```
-
-## Parameters
-
-- `unused` (int64): Callers supply this position. The adapter ignores its value.
 
 ## Returns
 

@@ -3,7 +3,7 @@ name: Unnamed_15122
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15122
@@ -16,9 +16,9 @@ Unnamed_15122(recordId: int64, selector: integer, entryId: integer): boolean
 
 ## Parameters
 
-- `recordId` (int64): Identifier used to select the record. Eight-byte input. Its encoding is unresolved.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved. Observed values (0).
-- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved. Observed values (0xFFFFFFFF).
+- `recordId` (int64): Long identifier of the target record.
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
+- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

@@ -8,7 +8,7 @@ confidence: verified
 
 # TaskVehicleAddNextDestination
 
-Adds another destination to the current driving task.
+Adds a destination to the current compatible driving task. The queue holds four pending destinations. Further additions are ignored while it is full.
 
 ```lua
 TaskVehicleAddNextDestination(vehicle: Vehicle, destination: vector3): void

@@ -3,7 +3,7 @@ name: Unnamed_13935
 kind: native
 category: VOLUME
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13935
@@ -11,13 +11,13 @@ confidence: guess
 Adds or updates a volume extension from the supplied descriptor. The companion removal operation addresses the same extension type.
 
 ```lua
-Unnamed_13935(volumeId: integer, descriptor: input buffer): boolean
+Unnamed_13935(volumeId: integer, descriptor: bytes[64]): boolean
 ```
 
 ## Parameters
 
 - `volumeId` (integer): Volume to receive the extension.
-- `descriptor` (input buffer): Readable extension descriptor covering at least 64 bytes. Only selected fields are copied.
+- `descriptor` (bytes[64]): Readable extension descriptor covering at least 64 bytes. Only selected fields are copied.
 
 ## Returns
 
@@ -25,7 +25,7 @@ Boolean result of the test.
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 See also: Unnamed_15053
 

@@ -2,7 +2,7 @@
 name: GetTimeLimitSettings
 kind: native
 category: CLOCK
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -21,4 +21,11 @@ GetTimeLimitSettings(): (boolean, bytes[24])
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local result, result = GetTimeLimitSettings()
+print(result, result)
+```

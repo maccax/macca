@@ -3,7 +3,7 @@ name: Unnamed_14161
 kind: native
 category: CAMERA
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14161
@@ -13,10 +13,6 @@ Queries the active camera-related controller through its state interface.
 ```lua
 Unnamed_14161(): boolean
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

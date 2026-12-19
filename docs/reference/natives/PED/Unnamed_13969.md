@@ -3,7 +3,7 @@ name: Unnamed_13969
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13969
@@ -18,8 +18,8 @@ Unnamed_13969(first: Entity, second: Entity, firstOption: boolean, secondOption:
 
 - `first` (Entity): Live entity reference.
 - `second` (Entity): Live entity reference.
-- `firstOption` (boolean): Switch accepting true or false. Observed values (1).
-- `secondOption` (boolean): Switch accepting true or false. Observed values (1).
+- `firstOption` (boolean): Switch accepting true or false.
+- `secondOption` (boolean): Switch accepting true or false.
 
 ## Returns
 

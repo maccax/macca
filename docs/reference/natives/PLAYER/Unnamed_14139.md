@@ -3,7 +3,7 @@ name: Unnamed_14139
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14139
@@ -17,7 +17,7 @@ Unnamed_14139(playerIndex: integer, enabled: boolean): void
 ## Parameters
 
 - `playerIndex` (integer): Player whose state is used. Signed 32-bit input. Its valid application range is unresolved.
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

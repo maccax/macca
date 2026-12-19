@@ -3,20 +3,16 @@ name: Unnamed_15291
 kind: native
 category: CAMERA
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15291
 
-Dispatches a no-argument operation on the current camera-related controller. Its visible effect is unresolved.
+Requests the end of cinematic rendering. The delay before gameplay view resumes is unknown.
 
 ```lua
 Unnamed_15291(): void
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

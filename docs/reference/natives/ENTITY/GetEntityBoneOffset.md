@@ -2,7 +2,7 @@
 name: GetEntityBoneOffset
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,4 +25,10 @@ The logical result type is unresolved.
 
 ## Notes
 
-Experimental client call. The available Lua binding cannot express the full signature.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetEntityBoneOffset(PlayerPedId(), 0))
+```

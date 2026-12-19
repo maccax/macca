@@ -3,29 +3,29 @@ name: Unnamed_14242
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14242
 
-Searches interaction history for two references. A matching time can be written to the output alongside the floating-point result.
+Looks up the second entity in the history of the first. Writes a weapon code and returns a value that may measure damage.
 
 ```lua
-Unnamed_14242(first: Entity, second: Entity, timestamp: output buffer): number
+Unnamed_14242(first: Entity, second: Entity): (number, Hash)
 ```
 
 ## Parameters
 
 - `first` (Entity): Live entity reference.
 - `second` (Entity): Live entity reference.
-- `timestamp` (output buffer): Writable script-owned storage. A matching output binding is required.
 
 ## Returns
 
-Single-precision result. Units are unresolved.
+- `result` (number): result
+- `weaponHash` (Hash): weaponHash
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14242` is a placeholder. An idea? Open an issue.

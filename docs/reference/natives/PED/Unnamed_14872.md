@@ -3,12 +3,12 @@ name: Unnamed_14872
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14872
 
-Resolves the supplied reference and updates its state component through two handlers.
+Resolves the supplied reference and updates its state component through two handlers. This may clear a knockout.
 
 ```lua
 Unnamed_14872(ped: Ped): void

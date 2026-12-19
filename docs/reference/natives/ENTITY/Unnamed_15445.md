@@ -3,7 +3,7 @@ name: Unnamed_15445
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15445
@@ -17,7 +17,7 @@ Unnamed_15445(entity: Entity, entryKey: uint32): boolean
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved. Observed values (1344610427, 656408987, 1222936530, 1128864516, 424053473).
+- `entryKey` (uint32): Lookup key of the entry. Unsigned integer input. Its valid application range is unresolved.
 
 ## Returns
 

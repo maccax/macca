@@ -525,6 +525,15 @@ fn wide(v: &Value) -> Option<u64> {
     u64::from_str_radix(digits, 16).ok()
 }
 
+/// Un modèle rendu au script : son empreinte, 0 sans modèle, son code de 64 bits en texte quand rien ne le nomme.
+pub(crate) fn model_value(lua: &Lua, code: u64, known: Option<u32>) -> Result<Value, String> {
+    match (code, known.or_else(|| crate::models::hash_of(code))) {
+        (0, _) => Ok(Value::Integer(0)),
+        (_, Some(hash)) => Ok(Value::Integer(i64::from(hash as i32))),
+        (_, None) => wide_text(lua, code),
+    }
+}
+
 /// Une valeur de 64 bits en texte, '0x…', comme [`wide`] la relit.
 fn wide_text(lua: &Lua, n: u64) -> Result<Value, String> {
     lua.create_string(format!("0x{n:016x}")).map(Value::String).map_err(|e| e.to_string())
@@ -643,11 +652,7 @@ fn read_value(lua: &Lua, kind: Kind, r: [u64; 2], a: &Call) -> Result<Value, Str
         Kind::Integer64 if (r[0] as i64).unsigned_abs() > 1 << 53 => wide_text(lua, r[0])?,
         Kind::Integer64 => Value::Integer(r[0] as i64),
         // L'empreinte, comme `GetHashKey` ; un modèle que rien ne nomme garde son identité, en texte.
-        Kind::Model => match (r[0], a.host.model_hash(r[0])) {
-            (0, _) => Value::Integer(0),
-            (_, Some(hash)) => Value::Integer(i64::from(hash as i32)),
-            (id, None) => wide_text(lua, id)?,
-        },
+        Kind::Model => model_value(lua, r[0], a.host.model_hash(r[0]))?,
         Kind::Float => Value::Number(f64::from(f32::from_bits(r[0] as u32))),
         Kind::Bool => Value::Boolean(r[0] != 0),
         Kind::Entity => Value::Integer(a.entities.borrow_mut().number([r[0], r[1]])),
@@ -1255,9 +1260,9 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 1886);
+        assert_eq!(t.count(), 2043);
         // Le plancher de l'exploration suit les ouvertures.
-        assert!(t.exploration.len() >= 1700, "{}", t.exploration.len());
+        assert!(t.exploration.len() >= 1650, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
         assert!(!t.exploration.values().any(|n| n.name == "CrashNow" || n.name == "CreateSpeedVolume"));
         assert!(t.exploration.values().all(|n| n.exploration && !n.vm));

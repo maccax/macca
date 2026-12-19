@@ -8,7 +8,7 @@ confidence: strong
 
 # HasPedEmotionalPresetLoaded
 
-Checks whether the emotional preset is loaded for the ped.
+Returns true when the preset no longer needs loading. For a valid ped, an unknown hash or a preset with no applicable resource also returns true.
 
 ```lua
 HasPedEmotionalPresetLoaded(ped: Ped, presetHash: Hash): boolean

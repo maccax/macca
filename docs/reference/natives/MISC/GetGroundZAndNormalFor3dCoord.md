@@ -26,7 +26,7 @@ GetGroundZAndNormalFor3dCoord(position: vector3): (boolean, number, vector3)
 
 ## Notes
 
-Client only. Checked in game on 19/12/2026: the ground height under the player, one metre below their position, and a normal pointing up.
+Client only. Checked in game on 19/12/2026: the ground height under the player, one metre below their position, and a normal pointing up. It answers false while the place is not loaded: after a long move, ask again until it is true.
 
 ## Example
 

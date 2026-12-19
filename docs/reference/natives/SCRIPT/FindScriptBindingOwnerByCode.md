@@ -2,7 +2,7 @@
 name: FindScriptBindingOwnerByCode
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,4 +25,11 @@ FindScriptBindingOwnerByCode(bindingCode: integer): (integer, integer)
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local owner, binding = FindScriptBindingOwnerByCode(0)
+print(owner, binding)
+```

@@ -3,7 +3,7 @@ name: Unnamed_14267
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14267
@@ -16,7 +16,7 @@ Unnamed_14267(record: int64, index: integer): void
 
 ## Parameters
 
-- `record` (int64): Eight-byte input. Its encoding is unresolved.
+- `record` (int64): Live reference to the record to register.
 - `index` (integer): Selects an indexed entry. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns

@@ -3,7 +3,7 @@ name: Unnamed_13914
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13914
@@ -17,7 +17,7 @@ Unnamed_13914(recordKey: integer, selector: integer): boolean
 ## Parameters
 
 - `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved. Observed values (0, 1, 2, 3).
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

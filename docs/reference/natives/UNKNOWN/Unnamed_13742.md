@@ -3,7 +3,7 @@ name: Unnamed_13742
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13742
@@ -11,12 +11,12 @@ confidence: probable
 Tests whether the supplied 64-bit record resolves to an object.
 
 ```lua
-Unnamed_13742(record: int64): boolean
+Unnamed_13742(recordKey: int64): boolean
 ```
 
 ## Parameters
 
-- `record` (int64): Eight-byte input. Its encoding is unresolved.
+- `recordKey` (int64): Long key to resolve in the registry.
 
 ## Returns
 

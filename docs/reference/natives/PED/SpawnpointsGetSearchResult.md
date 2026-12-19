@@ -2,7 +2,7 @@
 name: SpawnpointsGetSearchResult
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,6 +26,13 @@ SpawnpointsGetSearchResult(resultIndex: integer): (number, number, number)
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local outX, outY, outZ = SpawnpointsGetSearchResult(0)
+print(outX, outY, outZ)
+```
 
 See also: SpawnpointsIsSearchActive, SpawnpointsIsSearchComplete, SpawnpointsIsSearchFailed, SpawnpointsStartSearch, SpawnpointsCancelSearch

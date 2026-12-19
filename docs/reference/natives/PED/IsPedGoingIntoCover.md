@@ -8,7 +8,7 @@ confidence: verified
 
 # IsPedGoingIntoCover
 
-Returns false on this version, including for a valid ped.
+Always returns false in this version, even while moving into cover.
 
 ```lua
 IsPedGoingIntoCover(ped: Ped): boolean

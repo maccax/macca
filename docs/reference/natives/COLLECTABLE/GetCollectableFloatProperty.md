@@ -2,7 +2,7 @@
 name: GetCollectableFloatProperty
 kind: native
 category: COLLECTABLE
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,4 +26,11 @@ GetCollectableFloatProperty(itemKey: Hash, property: Hash): (boolean, number)
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local result, result = GetCollectableFloatProperty(itemKey, property)
+print(result, result)
+```

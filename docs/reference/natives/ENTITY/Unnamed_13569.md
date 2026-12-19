@@ -3,12 +3,12 @@ name: Unnamed_13569
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13569
 
-Reads a 64-bit value associated with the entity. An unresolved lookup can yield zero.
+Builds a managed collection of entity references by scanning a component in reverse order. An unsuccessful lookup returns zero.
 
 ```lua
 Unnamed_13569(entity: Entity): int64

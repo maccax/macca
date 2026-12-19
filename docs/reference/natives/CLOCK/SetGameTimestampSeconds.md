@@ -2,7 +2,7 @@
 name: SetGameTimestampSeconds
 kind: native
 category: CLOCK
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,4 +25,11 @@ SetGameTimestampSeconds(timestamp: integer, seconds: integer): integer
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local timestamp = SetGameTimestampSeconds(0, 0)
+print(timestamp)
+```

@@ -3,7 +3,7 @@ name: Unnamed_14044
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14044
@@ -16,7 +16,7 @@ Unnamed_14044(eventKey: uint32): void
 
 ## Parameters
 
-- `eventKey` (uint32): Identifier of the event to resolve. Unsigned integer input. Its valid application range is unresolved. Observed values (0xBE280E1F, 0).
+- `eventKey` (uint32): Identifier of the event to resolve. Unsigned integer input. Its valid application range is unresolved.
 
 ## Returns
 

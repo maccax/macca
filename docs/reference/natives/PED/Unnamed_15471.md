@@ -3,7 +3,7 @@ name: Unnamed_15471
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15471
@@ -17,8 +17,8 @@ Unnamed_15471(ped: Ped, firstOption: boolean, secondOption: boolean): boolean
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `firstOption` (boolean): Switch accepting true or false. Observed values (0).
-- `secondOption` (boolean): Switch accepting true or false. Observed values (1, 0).
+- `firstOption` (boolean): Switch accepting true or false.
+- `secondOption` (boolean): Switch accepting true or false.
 
 ## Returns
 

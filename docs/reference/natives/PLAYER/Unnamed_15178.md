@@ -3,12 +3,12 @@ name: Unnamed_15178
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15178
 
-Passes an eight-byte value to the selected player action.
+Adds a value to a list on a player action. The purpose of the entries is unknown.
 
 ```lua
 Unnamed_15178(actionId: uint32, value: int64): void
@@ -17,7 +17,7 @@ Unnamed_15178(actionId: uint32, value: int64): void
 ## Parameters
 
 - `actionId` (uint32): Identifier of the action being processed. Unsigned integer input. Its valid application range is unresolved.
-- `value` (int64): Eight-byte input. Its encoding is unresolved.
+- `value` (int64): Value to add, converted into a list entry.
 
 ## Returns
 

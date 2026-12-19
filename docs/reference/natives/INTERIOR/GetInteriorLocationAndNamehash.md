@@ -2,7 +2,7 @@
 name: GetInteriorLocationAndNamehash
 kind: native
 category: INTERIOR
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,13 @@ GetInteriorLocationAndNamehash(interior: integer): (vector3, int64)
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local positionOut, nameKey = GetInteriorLocationAndNamehash(0)
+print(positionOut, nameKey)
+```
 
 See also: GetInteriorFromEntity, IsValidInterior, GetInteriorAtCoords, IsInteriorEntitySetActive

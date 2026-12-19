@@ -8,7 +8,7 @@ confidence: strong
 
 # BlockPickupObjectLight
 
-Controls whether a pickup object emits its light.
+Blocks the pickup light. With a direct object reference, unblocking also depends on its current light mode.
 
 ```lua
 BlockPickupObjectLight(pickup: Entity, enabled: boolean): void

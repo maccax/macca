@@ -3,7 +3,7 @@ name: Unnamed_15247
 kind: native
 category: STREAMING
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15247
@@ -11,13 +11,13 @@ confidence: probable
 Checks the supplied key and model identifier together. The second argument can come directly from an entity model query.
 
 ```lua
-Unnamed_15247(recordKey: integer, modelId: Model): boolean
+Unnamed_15247(recordKey: integer, model: Model): boolean
 ```
 
 ## Parameters
 
 - `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
-- `modelId` (Model): Model name, or its hash (GetHashKey).
+- `model` (Model): Model reference obtained from the entity.
 
 ## Returns
 

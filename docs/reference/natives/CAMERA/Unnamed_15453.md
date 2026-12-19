@@ -3,7 +3,7 @@ name: Unnamed_15453
 kind: native
 category: CAMERA
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15453
@@ -16,7 +16,7 @@ Unnamed_15453(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

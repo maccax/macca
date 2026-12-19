@@ -2,7 +2,7 @@
 name: GetVolumeLockIdFromRequest
 kind: native
 category: VOLUME
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ Unsigned integer. Returns an unsigned property for an identifier used in volume-
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetVolumeLockIdFromRequest(0))
+```

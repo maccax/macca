@@ -3,7 +3,7 @@ name: Unnamed_15452
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15452
@@ -17,9 +17,9 @@ Unnamed_15452(recordKey: integer, firstValue: integer, secondValue: integer, thi
 ## Parameters
 
 - `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
-- `firstValue` (integer): Signed 32-bit input. Its valid application range is unresolved.
-- `secondValue` (integer): Signed 32-bit input. Its valid application range is unresolved.
-- `thirdValue` (integer): Signed 32-bit input. Its valid application range is unresolved.
+- `firstValue` (integer): Replacement value for field 1, unit unknown.
+- `secondValue` (integer): Replacement value for field 2, unit unknown.
+- `thirdValue` (integer): Replacement value for field 3, unit unknown.
 
 ## Returns
 

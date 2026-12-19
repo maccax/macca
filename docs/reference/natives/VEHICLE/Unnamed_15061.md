@@ -3,7 +3,7 @@ name: Unnamed_15061
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15061
@@ -17,7 +17,7 @@ Unnamed_15061(recordKey: uint32, amount: integer): boolean
 ## Parameters
 
 - `recordKey` (uint32): Key used to look up the record. Unsigned integer input. Its valid application range is unresolved.
-- `amount` (integer): Amount supplied to the component. Signed 32-bit input. Its valid application range is unresolved. Observed values (0, 2147483647).
+- `amount` (integer): Amount supplied to the component. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

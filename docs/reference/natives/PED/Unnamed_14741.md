@@ -3,7 +3,7 @@ name: Unnamed_14741
 kind: native
 category: PED
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14741
@@ -16,9 +16,9 @@ Unnamed_14741(ped: Ped, code: integer, enabled: boolean): boolean
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `code` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (0xFFFFFFFF).
-- `enabled` (boolean): Switch passed to the operation. Observed values (0).
+- `ped` (Ped): Handle of the target ped.
+- `code` (integer): Selection code, minus one in readable calls.
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

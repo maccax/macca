@@ -2,7 +2,7 @@
 name: RemoveWorldEventGroupCode
 kind: native
 category: MISC
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,4 +25,10 @@ Boolean. Passes a record identifier and a copied 32-bit value to a registry oper
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(RemoveWorldEventGroupCode(0, 0))
+```

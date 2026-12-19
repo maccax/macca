@@ -2,7 +2,7 @@
 name: GetPedWetnessAmount
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -24,6 +24,12 @@ Single-precision number. Returns the larger of two floating-point values on the 
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetPedWetnessAmount(PlayerPedId()))
+```
 
 See also: GetPedTotalArmour

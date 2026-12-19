@@ -3,12 +3,12 @@ name: Unnamed_14553
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14553
 
-Tests a code against the registered script contexts and checks an additional state condition.
+Looks up a code among registered contexts and checks the state of the matching context.
 
 ```lua
 Unnamed_14553(contextId: integer): boolean
@@ -16,7 +16,7 @@ Unnamed_14553(contextId: integer): boolean
 
 ## Parameters
 
-- `contextId` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `contextId` (integer): Identifier of the context to check.
 
 ## Returns
 

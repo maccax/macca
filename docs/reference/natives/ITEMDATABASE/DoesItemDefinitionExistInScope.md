@@ -2,7 +2,7 @@
 name: DoesItemDefinitionExistInScope
 kind: native
 category: ITEMDATABASE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -25,4 +25,10 @@ Boolean. Checks whether an item record resolves in the specified scope.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DoesItemDefinitionExistInScope(0, 0))
+```

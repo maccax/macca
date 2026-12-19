@@ -3,7 +3,7 @@ name: Unnamed_14414
 kind: native
 category: AUDIO
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14414
@@ -16,8 +16,8 @@ Unnamed_14414(record: int64, value: integer): void
 
 ## Parameters
 
-- `record` (int64): Eight-byte input. Its encoding is unresolved.
-- `value` (integer): Signed 32-bit input. Its valid application range is unresolved.
+- `record` (int64): Managed value to locate in the audio list.
+- `value` (integer): Integer associated with the audio value.
 
 ## Returns
 

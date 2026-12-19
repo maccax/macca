@@ -3,7 +3,7 @@ name: Unnamed_14611
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14611
@@ -13,10 +13,6 @@ Creates a managed record of a second type with cleared initial state and returns
 ```lua
 Unnamed_14611(): int64
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

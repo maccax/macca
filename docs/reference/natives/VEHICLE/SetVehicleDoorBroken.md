@@ -8,17 +8,17 @@ confidence: strong
 
 # SetVehicleDoorBroken
 
-Marks one vehicle door as broken.
+Breaks an intact door. True removes the part. False allows it to fall off if the vehicle supports it.
 
 ```lua
-SetVehicleDoorBroken(vehicle: Vehicle, doorIndex: integer, detach: boolean): void
+SetVehicleDoorBroken(vehicle: Vehicle, doorIndex: integer, removeDoor: boolean): void
 ```
 
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `doorIndex` (integer): Index of a door fitted to this model. Available doors depend on the vehicle.
-- `detach` (boolean): Requests removal of the broken door. Accepts true or false.
+- `removeDoor` (boolean): true: the door disappears; false: it comes off.
 
 ## Returns
 
@@ -31,5 +31,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetVehicleDoorBroken(GetVehiclePedIsUsing(PlayerPedId()), 0, true)
+SetVehicleDoorBroken(vehicle, doorIndex, removeDoor)
 ```

@@ -3,29 +3,29 @@ name: Unnamed_15052
 kind: native
 category: ENTITY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15052
 
-Resolves an entity and processes a 64-bit input and a descriptor using script references and time conversion.
+Looks up a timed entity record by key. On success, supplies a managed reference with the duration, elapsed time and time remaining.
 
 ```lua
-Unnamed_15052(entity: Entity, value: int64, descriptor: input pointer): boolean
+Unnamed_15052(entity: Entity, recordKey: int64): (boolean, int64)
 ```
 
 ## Parameters
 
 - `entity` (Entity): Handle of the target entity.
-- `value` (int64): 64-bit value in position 2. Its exact role is unresolved.
-- `descriptor` (input pointer): Data supplied by the caller. Its layout must be established.
+- `recordKey` (int64): Nonzero long key matched against the entity entries.
 
 ## Returns
 
-Boolean.
+- `result` (boolean): result
+- `record` (int64): record
 
 ## Notes
 
-Experimental client call. The current Lua binding cannot represent the complete call.
+Experimental client call.
 
 Nobody knows its real name yet: `Unnamed_15052` is a placeholder. An idea? Open an issue.

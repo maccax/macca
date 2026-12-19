@@ -3,7 +3,7 @@ name: Unnamed_14323
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14323
@@ -17,7 +17,7 @@ Unnamed_14323(recordId: uint32, mode: integer): void
 ## Parameters
 
 - `recordId` (uint32): Identifier used to select the record. Unsigned integer input. Its valid application range is unresolved.
-- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved. Observed values (1, 2, 0).
+- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

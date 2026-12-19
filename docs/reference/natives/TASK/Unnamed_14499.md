@@ -3,7 +3,7 @@ name: Unnamed_14499
 kind: native
 category: TASK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14499
@@ -11,12 +11,12 @@ confidence: probable
 Reads a second integer property from the scenario-point registry. The field's gameplay meaning is unresolved.
 
 ```lua
-Unnamed_14499(recordId: int64): integer
+Unnamed_14499(scenarioPoint: int64): integer
 ```
 
 ## Parameters
 
-- `recordId` (int64): Identifier used to select the record. Eight-byte input. Its encoding is unresolved.
+- `scenarioPoint` (int64): Scenario point identifier.
 
 ## Returns
 

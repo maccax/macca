@@ -3,7 +3,7 @@ name: Unnamed_15494
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15494
@@ -16,8 +16,8 @@ Unnamed_15494(ped: Ped, option: boolean): uint32
 
 ## Parameters
 
-- `ped` (Ped): Handle of the target ped. An observed input source supplies a ped.
-- `option` (boolean): Boolean in position 2. Its exact role is unresolved. Observed values (1, 0).
+- `ped` (Ped): Handle of the target ped.
+- `option` (boolean): Applies the extra eligibility check.
 
 ## Returns
 

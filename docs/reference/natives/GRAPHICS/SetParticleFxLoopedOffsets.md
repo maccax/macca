@@ -8,17 +8,17 @@ confidence: strong
 
 # SetParticleFxLoopedOffsets
 
-Sets position and rotation offsets of a looped particle effect.
+Sets the local offset and rotation of a looped particle effect. Supply all three angles in radians.
 
 ```lua
-SetParticleFxLoopedOffsets(effect: integer, offset: vector3, rotation: vector3): void
+SetParticleFxLoopedOffsets(effect: integer, offset: vector3, rotationRadians: vector3): void
 ```
 
 ## Parameters
 
 - `effect` (integer): Handle of a particle effect created by the script.
 - `offset` (vector3): Displacement along x, y and z in metres, measured from the attachment or target position.
-- `rotation` (vector3): Euler rotation in degrees about x, y and z.
+- `rotationRadians` (vector3): The rotation, in radians.
 
 ## Returns
 
@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetParticleFxLoopedOffsets(0, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+SetParticleFxLoopedOffsets(effect, offset, rotationRadians)
 ```
 
 See also: UseParticleFxAsset, DoesParticleFxLoopedExist, StopParticleFxLooped, RemoveParticleFx

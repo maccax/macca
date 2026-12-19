@@ -8,17 +8,17 @@ confidence: verified
 
 # TaskOpenVehicleDoor
 
-Tells the ped to open the door for a particular seat.
+Requests opening a seat door. The third argument accepts -1 or a positive integer. All positive values have the same effect.
 
 ```lua
-TaskOpenVehicleDoor(ped: Ped, vehicle: Vehicle, timeoutMs: integer, seatIndex: integer, moveBlendRatio: number): void
+TaskOpenVehicleDoor(ped: Ped, vehicle: Vehicle, timeoutMode: integer, seatIndex: integer, moveBlendRatio: number): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `timeoutMs` (integer): Time allowed to complete the action, in milliseconds.
+- `timeoutMode` (integer): -1, or a positive integer: every positive value does the same.
 - `seatIndex` (integer): Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model.
 - `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait.
 
@@ -33,5 +33,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskOpenVehicleDoor(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), 0, 0, 1.0)
+TaskOpenVehicleDoor(ped, vehicle, timeoutMode, seatIndex, moveBlendRatio)
 ```

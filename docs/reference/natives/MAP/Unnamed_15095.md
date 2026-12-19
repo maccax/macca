@@ -3,7 +3,7 @@ name: Unnamed_15095
 kind: native
 category: MAP
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15095
@@ -17,7 +17,7 @@ Unnamed_15095(volumeId: integer, entryKey: Hash): void
 ## Parameters
 
 - `volumeId` (integer): Identifies the volume to use. Signed 32-bit input. Its valid application range is unresolved.
-- `entryKey` (Hash): Lookup key of the entry. 32-bit identifier for the lookup. Observed values (911509858).
+- `entryKey` (Hash): Lookup key of the entry. 32-bit identifier for the lookup.
 
 ## Returns
 

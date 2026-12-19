@@ -3,7 +3,7 @@ name: Unnamed_15198
 kind: native
 category: STREAMING
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15198
@@ -18,8 +18,8 @@ Unnamed_15198(recordKey: integer, reference: bytes[16], firstOption: boolean, se
 
 - `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
 - `reference` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `firstOption` (boolean): Switch accepting true or false. Observed values (1).
-- `secondOption` (boolean): Switch accepting true or false. Observed values (1).
+- `firstOption` (boolean): Switch accepting true or false.
+- `secondOption` (boolean): Switch accepting true or false.
 - `thirdOption` (boolean): Switch accepting true or false.
 
 ## Returns

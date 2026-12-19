@@ -24,7 +24,7 @@ The entity class code, with 0 for unresolved or unsupported, 1 for a ped and 2 f
 
 ## Notes
 
-Client only. Code 3 is associated with an object. Use the class predicates when testing a specific class.
+Client and server. Code 3 is associated with an object. Use the class predicates when testing a specific class.
 
 ## Example
 

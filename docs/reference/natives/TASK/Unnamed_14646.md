@@ -3,7 +3,7 @@ name: Unnamed_14646
 kind: native
 category: TASK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14646
@@ -11,12 +11,12 @@ confidence: probable
 Looks up a scenario point and reads an integer property when the encoded record class matches.
 
 ```lua
-Unnamed_14646(recordId: int64): integer
+Unnamed_14646(scenarioPoint: int64): integer
 ```
 
 ## Parameters
 
-- `recordId` (int64): Identifier used to select the record. Eight-byte input. Its encoding is unresolved.
+- `scenarioPoint` (int64): Scenario point identifier.
 
 ## Returns
 

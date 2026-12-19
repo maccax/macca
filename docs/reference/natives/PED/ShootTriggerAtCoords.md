@@ -8,10 +8,10 @@ confidence: probable
 
 # ShootTriggerAtCoords
 
-Evaluates a shooting trigger at the supplied coordinates and returns a vector.
+Requests a shot toward the specified point and returns the associated object reference when available, or zero.
 
 ```lua
-ShootTriggerAtCoords(ped: Ped, position: vector3, triggerOption: boolean, triggerValue: number, triggerMode: integer, triggerScale: number): vector3
+ShootTriggerAtCoords(ped: Ped, position: vector3, triggerOption: boolean, triggerValue: number, triggerMode: integer, triggerScale: number): Entity
 ```
 
 ## Parameters
@@ -25,7 +25,7 @@ ShootTriggerAtCoords(ped: Ped, position: vector3, triggerOption: boolean, trigge
 
 ## Returns
 
-Three-component result. Its physical interpretation remains unconfirmed.
+The entity, or 0.
 
 ## Notes
 
@@ -34,7 +34,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(ShootTriggerAtCoords(PlayerPedId(), GetEntityCoords(PlayerPedId()), true, 1.0, 0, 1.0))
+ShootTriggerAtCoords(ped, position, triggerOption, triggerValue, triggerMode, triggerScale)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

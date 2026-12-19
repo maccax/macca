@@ -2,6 +2,7 @@
 //! leur nom affiché en français et leur catégorie (du SDK, sinon `data/sample` : voir `build.rs`). Compilé dans le jeu, lu une
 //! fois ; les ressources le reçoivent par `GetModelCatalog` et `GetAllVehicleModels` (le prélude).
 
+use std::collections::HashMap;
 use std::sync::OnceLock;
 
 /// Un modèle du catalogue. Le nom ou le libellé est vide quand on ne le connaît pas.
@@ -55,6 +56,16 @@ fn read(text: &'static str, with_label: bool) -> Vec<Model> {
             Some(Model { hash, name, label, category })
         })
         .collect()
+}
+
+/// L'empreinte du modèle qui porte ce code de 64 bits ([`crate::hash::code64`] de son nom) ; `None` : le catalogue ne le connaît pas.
+pub fn hash_of(code: u64) -> Option<u32> {
+    static CODES: OnceLock<HashMap<u64, u32>> = OnceLock::new();
+    let codes = CODES.get_or_init(|| {
+        let named = [Kind::Vehicles, Kind::Peds].into_iter().flat_map(list).filter(|m| !m.name.is_empty());
+        named.map(|m| (crate::hash::code64(m.name.to_ascii_lowercase().as_bytes()), m.hash)).collect()
+    });
+    codes.get(&code).copied()
 }
 
 /// Les modèles d'un genre, dans l'ordre de leur liste.

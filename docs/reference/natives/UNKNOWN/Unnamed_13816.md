@@ -3,21 +3,21 @@ name: Unnamed_13816
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13816
 
-Stores an integer property on the group selected by the first argument.
+Stores an integer in the group. It may be a deadline in seconds.
 
 ```lua
-Unnamed_13816(groupKey: integer, value: integer): void
+Unnamed_13816(groupKey: integer, timestamp: integer): void
 ```
 
 ## Parameters
 
 - `groupKey` (integer): Lookup key of the group. Signed 32-bit input. Its valid application range is unresolved.
-- `value` (integer): Signed 32-bit input. Its valid application range is unresolved.
+- `timestamp` (integer): Time value in seconds, possibly a deadline.
 
 ## Returns
 

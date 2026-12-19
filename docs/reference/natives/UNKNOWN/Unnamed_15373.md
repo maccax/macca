@@ -3,7 +3,7 @@ name: Unnamed_15373
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15373
@@ -17,7 +17,7 @@ Unnamed_15373(recordKey: integer, enabled: boolean): void
 ## Parameters
 
 - `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

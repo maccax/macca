@@ -2,7 +2,7 @@
 name: ParsedDataFindFieldIndex
 kind: native
 category: DATAFILE
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,4 +27,11 @@ ParsedDataFindFieldIndex(recordId: integer, fieldCode: integer, selector: intege
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local result, fieldIndex = ParsedDataFindFieldIndex(0, 0, 0)
+print(result, fieldIndex)
+```

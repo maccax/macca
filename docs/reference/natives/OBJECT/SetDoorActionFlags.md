@@ -1,0 +1,35 @@
+---
+name: SetDoorActionFlags
+kind: native
+category: OBJECT
+status: stable
+confidence: strong
+---
+
+# SetDoorActionFlags
+
+Sends an option mask and a switch to a door. The effect of each option is unconfirmed.
+
+```lua
+SetDoorActionFlags(doorId: int64, flags: int64, enabled: boolean): void
+```
+
+## Parameters
+
+- `doorId` (int64): Door identifier.
+- `flags` (int64): Mask of actions to change.
+- `enabled` (boolean): Requested state for the selection, polarity unconfirmed.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetDoorActionFlags(0, 0, true)
+```

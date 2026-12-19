@@ -8,7 +8,7 @@ confidence: strong
 
 # SetParticleFxNonLoopedColour
 
-Sets colour factors for subsequent non-looped particle effects.
+Sets the colour of the next non-looped particle effect. Call it again for each effect.
 
 ```lua
 SetParticleFxNonLoopedColour(redFactor: number, greenFactor: number, blueFactor: number): void

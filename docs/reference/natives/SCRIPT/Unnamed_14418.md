@@ -3,12 +3,12 @@ name: Unnamed_14418
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14418
 
-Passes an eight-byte value by value to the active script thread. The runtime retains responsibility for resolving its managed representation.
+Passes a value to the active thread. The runtime resolves its managed representation.
 
 ```lua
 Unnamed_14418(managedValue: int64): void
@@ -16,7 +16,7 @@ Unnamed_14418(managedValue: int64): void
 
 ## Parameters
 
-- `managedValue` (int64): Eight-byte managed value passed by value. Its compatible producer and ownership are unresolved. Observed values (0).
+- `managedValue` (int64): Eight bytes of managed data passed by value. Ownership is unknown.
 
 ## Returns
 

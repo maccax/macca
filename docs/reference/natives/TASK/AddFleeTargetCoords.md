@@ -8,17 +8,17 @@ confidence: strong
 
 # AddFleeTargetCoords
 
-Adds a world position to the ped's flee targets.
+Adds a position to avoid to the current flee task. A positive value sets its duration in seconds.
 
 ```lua
-AddFleeTargetCoords(ped: Ped, position: vector3, distance: number): void
+AddFleeTargetCoords(ped: Ped, position: vector3, durationSeconds: number): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `position` (vector3): World position in x, y, z order.
-- `distance` (number): Distance requested by the operation, in world distance units.
+- `durationSeconds` (number): Duration in seconds.
 
 ## Returns
 
@@ -31,5 +31,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AddFleeTargetCoords(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0)
+AddFleeTargetCoords(ped, position, durationSeconds)
 ```

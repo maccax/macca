@@ -3,7 +3,7 @@ name: Unnamed_13842
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13842
@@ -17,7 +17,7 @@ Unnamed_13842(entryId: integer, amount: number): void
 ## Parameters
 
 - `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
-- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved. Observed values (1.0).
+- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved.
 
 ## Returns
 

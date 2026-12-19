@@ -3,7 +3,7 @@ name: Unnamed_14415
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14415
@@ -17,7 +17,7 @@ Unnamed_14415(selector: integer, enabled: boolean, option: boolean): void
 ## Parameters
 
 - `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `enabled` (boolean): Switch passed to the operation.
 - `option` (boolean): Selects an option of the operation.
 
 ## Returns

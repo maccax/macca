@@ -8,7 +8,7 @@ confidence: strong
 
 # IsPedDoingDriveby
 
-Checks whether the ped is shooting from a vehicle.
+Checks whether a drive-by task is active, including between shots.
 
 ```lua
 IsPedDoingDriveby(ped: Ped): boolean

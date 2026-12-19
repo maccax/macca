@@ -2,7 +2,7 @@
 name: GetPathPositionAtDistance
 kind: native
 category: PATH
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,4 +27,11 @@ GetPathPositionAtDistance(pathId: uint32, distance: number): (boolean, vector3, 
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local found, positionOut, optionalVector = GetPathPositionAtDistance(0, 1.0)
+print(found, positionOut, optionalVector)
+```

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetCurrentDefenseAgainstPlayersModifier
 
-Adjusts the ped's current defense against players.
+Scales weapon damage received from players. A value of 0.5 halves it and 2 doubles it. Negative values are treated as zero.
 
 ```lua
 SetCurrentDefenseAgainstPlayersModifier(ped: Ped, multiplier: number): void

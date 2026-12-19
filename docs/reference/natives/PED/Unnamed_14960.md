@@ -3,7 +3,7 @@ name: Unnamed_14960
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14960
@@ -17,7 +17,7 @@ Unnamed_14960(ped: Ped, amount: number): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved. Observed values (0, 0.5).
+- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved.
 
 ## Returns
 

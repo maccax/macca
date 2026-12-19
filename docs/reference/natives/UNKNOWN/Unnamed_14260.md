@@ -3,7 +3,7 @@ name: Unnamed_14260
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14260
@@ -13,10 +13,6 @@ Tests shared progress state and can inspect a locked collection before returning
 ```lua
 Unnamed_14260(): boolean
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

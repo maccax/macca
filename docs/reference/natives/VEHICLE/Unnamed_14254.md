@@ -3,12 +3,12 @@ name: Unnamed_14254
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14254
 
-Returns a 32-bit identifier from the resolved vehicle component.
+Returns the number of entries checked in a vehicle component. They appear to correspond to wheels.
 
 ```lua
 Unnamed_14254(vehicle: Vehicle): integer

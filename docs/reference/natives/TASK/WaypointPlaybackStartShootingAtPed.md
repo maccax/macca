@@ -8,10 +8,10 @@ confidence: strong
 
 # WaypointPlaybackStartShootingAtPed
 
-Starts shooting at a ped during waypoint playback.
+Starts shooting at a ped during playback. Use zero for the shooter's firing pattern or the default burst.
 
 ```lua
-WaypointPlaybackStartShootingAtPed(ped: Ped, targetPed: Ped, modeSwitch: boolean, firingFlags: uint32, firingTuning: number): void
+WaypointPlaybackStartShootingAtPed(ped: Ped, targetPed: Ped, modeSwitch: boolean, firingPattern: Hash, firingTuning: number): void
 ```
 
 ## Parameters
@@ -19,7 +19,7 @@ WaypointPlaybackStartShootingAtPed(ped: Ped, targetPed: Ped, modeSwitch: boolean
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `targetPed` (Ped): Other character serving as the target.
 - `modeSwitch` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
-- `firingFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
+- `firingPattern` (Hash): The hash of a firing pattern; 0: the one of the ped.
 - `firingTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
 
 ## Returns
@@ -33,5 +33,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-WaypointPlaybackStartShootingAtPed(PlayerPedId(), PlayerPedId(), true, 0, 1.0)
+WaypointPlaybackStartShootingAtPed(ped, targetPed, modeSwitch, firingPattern, firingTuning)
 ```

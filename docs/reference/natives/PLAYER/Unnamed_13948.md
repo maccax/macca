@@ -3,7 +3,7 @@ name: Unnamed_13948
 kind: native
 category: PLAYER
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_13948
@@ -11,14 +11,14 @@ confidence: guess
 Checks a selected condition involving an entity and an optional flag. Selector 1 takes a separate path.
 
 ```lua
-Unnamed_13948(entity: Entity, arg2: integer, flag3: boolean): boolean
+Unnamed_13948(entity: Entity, selector: integer, option: boolean): boolean
 ```
 
 ## Parameters
 
-- `entity` (Entity): Handle of the target entity. An observed input source supplies a ped.
-- `arg2` (integer): Signed 32-bit integer in position 2. Its exact role is unresolved. Observed values (0, 1).
-- `flag3` (boolean): Boolean in position 3. Its exact role is unresolved. Observed values (0).
+- `entity` (Entity): Handle of the target entity.
+- `selector` (integer): Test selector, one takes the special path.
+- `option` (boolean): Additional option observed as false.
 
 ## Returns
 

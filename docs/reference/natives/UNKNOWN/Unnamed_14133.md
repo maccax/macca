@@ -3,7 +3,7 @@ name: Unnamed_14133
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14133
@@ -11,20 +11,20 @@ confidence: guess
 Looks up the supplied key and returns whether an output record is available.
 
 ```lua
-Unnamed_14133(recordKey: integer, record: output buffer): boolean
+Unnamed_14133(recordKey: integer): (boolean, bytes[16])
 ```
 
 ## Parameters
 
 - `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
-- `record` (output buffer): Writable script-owned storage. A matching output binding is required.
 
 ## Returns
 
-Boolean result of the test.
+- `result` (boolean): result
+- `record` (bytes[16]): record
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14133` is a placeholder. An idea? Open an issue.

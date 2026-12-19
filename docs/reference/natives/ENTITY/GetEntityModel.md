@@ -24,7 +24,7 @@ The model's hash, like GetHashKey: `GetEntityModel(entity) == GetHashKey('akane'
 
 ## Notes
 
-Client only. Pass the result as it is to the natives that take a model.
+Client and server. Pass the result as it is to the natives that take a model.
 
 ## Example
 

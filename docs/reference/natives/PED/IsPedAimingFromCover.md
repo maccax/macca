@@ -8,7 +8,7 @@ confidence: verified
 
 # IsPedAimingFromCover
 
-Returns false on this version.
+Always returns false in this version, even while aiming from cover.
 
 ```lua
 IsPedAimingFromCover(): boolean

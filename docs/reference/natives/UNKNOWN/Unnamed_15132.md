@@ -3,12 +3,12 @@ name: Unnamed_15132
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15132
 
-Clears a shared manager's current record. True also clears the state exposed by its flag query.
+Clears the current record used during camera processing. An option also resets its state flag.
 
 ```lua
 Unnamed_15132(clearFlag: boolean): void
@@ -16,7 +16,7 @@ Unnamed_15132(clearFlag: boolean): void
 
 ## Parameters
 
-- `clearFlag` (boolean): Controls the additional clearing of the flag. Observed values (1).
+- `clearFlag` (boolean): Controls the additional clearing of the flag.
 
 ## Returns
 

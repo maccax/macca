@@ -3,7 +3,7 @@ name: Unnamed_15406
 kind: native
 category: PLAYER
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15406
@@ -13,10 +13,6 @@ Checks a player-switch condition only when the controller is available and its s
 ```lua
 Unnamed_15406(): boolean
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

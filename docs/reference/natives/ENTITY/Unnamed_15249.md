@@ -3,7 +3,7 @@ name: Unnamed_15249
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15249
@@ -17,8 +17,8 @@ Unnamed_15249(entity: Entity, selector: integer, entryId: integer): boolean
 ## Parameters
 
 - `entity` (Entity): World entity to resolve.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved. Observed values (0).
-- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved. Observed values (0xFFFFFFFF).
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
+- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

@@ -2,7 +2,7 @@
 name: IsWorldStateChangePending
 kind: native
 category: STREAMING
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ true while a state is being put in place. Only seen false in game.
 
 ## Notes
 
-Client only. Experimental: call it by its number. Seen in game on 19/12/2026: the barriers of five race tracks appear and disappear, with their collision.
+Client only. Seen in game on 19/12/2026: the barriers of five race tracks appear and disappear, with their collision. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsWorldStateChangePending(stateKey))
+```
 
 See also: RequestIplHash, RemoveIplHash, IsIplActiveHash

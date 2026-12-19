@@ -2,7 +2,7 @@
 name: GetVehiclePedIsEntering
 kind: native
 category: PED
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -25,6 +25,12 @@ Handle of the vehicle the ped is trying to enter, or 0 when unavailable.
 
 ## Notes
 
-Client only. 0 for a ped that is not getting in anywhere, a passer-by included.
+Client only. 0 for a ped that is not getting in anywhere, a passer-by included. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetVehiclePedIsEntering(PlayerPedId(), true))
+```
 
 See also: IsPedInVehicle, IsPedInAnyVehicle, GetSeatPedIsUsing, SetPedIntoVehicle, IsPedSittingInVehicle

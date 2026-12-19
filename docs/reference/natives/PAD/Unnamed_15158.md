@@ -3,20 +3,20 @@ name: Unnamed_15158
 kind: native
 category: PAD
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15158
 
-Reads a floating-point value through the input-control subsystem. A failed lookup yields zero. The unit is unresolved.
+Reads a floating-point value through the control linked to an action. Returns zero if lookup fails.
 
 ```lua
-Unnamed_15158(entryId: integer): number
+Unnamed_15158(actionId: integer): number
 ```
 
 ## Parameters
 
-- `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
+- `actionId` (integer): Action identifier used to find the control.
 
 ## Returns
 

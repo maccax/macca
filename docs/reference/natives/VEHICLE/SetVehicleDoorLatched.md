@@ -8,10 +8,10 @@ confidence: strong
 
 # SetVehicleDoorLatched
 
-Controls the latch of a particular door.
+If close is true, closes the door with closeOption and ignores latchFlag. Otherwise, sets the latch with latchFlag and ignores closeOption. Broken doors are skipped.
 
 ```lua
-SetVehicleDoorLatched(vehicle: Vehicle, doorIndex: integer, close: boolean, lock: boolean, latchOption: boolean): void
+SetVehicleDoorLatched(vehicle: Vehicle, doorIndex: integer, close: boolean, latchFlag: boolean, closeOption: boolean): void
 ```
 
 ## Parameters
@@ -19,8 +19,8 @@ SetVehicleDoorLatched(vehicle: Vehicle, doorIndex: integer, close: boolean, lock
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `doorIndex` (integer): Index of a door fitted to this model. Available doors depend on the vehicle.
 - `close` (boolean): Requests closure. Accepts true or false.
-- `lock` (boolean): Requests locking. Accepts true or false.
-- `latchOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `latchFlag` (boolean): The state of the latch, when close is false.
+- `closeOption` (boolean): Passed on to the closing.
 
 ## Returns
 
@@ -33,5 +33,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetVehicleDoorLatched(GetVehiclePedIsUsing(PlayerPedId()), 0, true, true, true)
+SetVehicleDoorLatched(vehicle, doorIndex, close, latchFlag, closeOption)
 ```

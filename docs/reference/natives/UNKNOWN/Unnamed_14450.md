@@ -3,7 +3,7 @@ name: Unnamed_14450
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14450
@@ -16,7 +16,7 @@ Unnamed_14450(recordKey: integer): void
 
 ## Parameters
 
-- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved. Observed values (0).
+- `recordKey` (integer): Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

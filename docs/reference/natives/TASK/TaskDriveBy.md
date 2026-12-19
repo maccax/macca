@@ -8,7 +8,7 @@ confidence: strong
 
 # TaskDriveBy
 
-Assigns a drive-by shooting task.
+Requests fire from a vehicle. Accuracy must be an integer from 0 to 100. Supply at most one target ped or vehicle. With neither, the given point is used.
 
 ```lua
 TaskDriveBy(ped: Ped, targetPed: Ped, targetVehicle: Vehicle, aimPosition: vector3, distance: number, accuracy: integer, firingOption: boolean, firingPattern: Hash): void

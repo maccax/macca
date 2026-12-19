@@ -8,7 +8,7 @@ confidence: strong
 
 # GetTrainCarriageTrailerNumber
 
-Returns the train carriage's trailer number.
+Returns the number of vehicles in the train, including the first one. Returns zero if no compatible train is found.
 
 ```lua
 GetTrainCarriageTrailerNumber(vehicle: Vehicle): integer

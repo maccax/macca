@@ -2,7 +2,7 @@
 name: IsPedCarryingSomething
 kind: native
 category: ENTITY
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,6 +24,12 @@ Boolean. Tests a property of a resolved dynamic entity.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(IsPedCarryingSomething(PlayerPedId()))
+```
 
 See also: GetEntitySpeed

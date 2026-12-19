@@ -25,7 +25,7 @@ The vehicle occupied by the ped or found through its transport task, or 0 on foo
 
 ## Notes
 
-Client only.
+Client and server.
 
 ## Example
 

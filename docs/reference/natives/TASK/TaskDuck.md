@@ -8,7 +8,7 @@ confidence: strong
 
 # TaskDuck
 
-Tells the ped to duck.
+Asks the ped to duck. Use 1 to 65,535 ms or -1 for a zero deadline. Longer positive durations are truncated to 16 bits.
 
 ```lua
 TaskDuck(ped: Ped, durationMs: integer): void

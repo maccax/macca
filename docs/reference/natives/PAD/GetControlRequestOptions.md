@@ -2,7 +2,7 @@
 name: GetControlRequestOptions
 kind: native
 category: PAD
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ An unsigned 16-bit word (0-65535). Returns 0 when the identifier is missing.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(GetControlRequestOptions(controlHash))
+```

@@ -3,7 +3,7 @@ name: Unnamed_14658
 kind: native
 category: HUD
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14658
@@ -17,7 +17,7 @@ Unnamed_14658(entryId: integer, enabled: boolean): void
 ## Parameters
 
 - `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1, 0).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

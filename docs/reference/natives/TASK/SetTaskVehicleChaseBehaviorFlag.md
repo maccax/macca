@@ -8,16 +8,16 @@ confidence: strong
 
 # SetTaskVehicleChaseBehaviorFlag
 
-Changes a behaviour flag on the driver's pursuit task.
+Sets or clears the selected bits on the current vehicle chase. Only the low 20 bits are used.
 
 ```lua
-SetTaskVehicleChaseBehaviorFlag(ped: Ped, flagIndex: integer, enabled: boolean): void
+SetTaskVehicleChaseBehaviorFlag(ped: Ped, flags: uint32, enabled: boolean): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `flagIndex` (integer): Index of the individual behaviour flag to read or change.
+- `flags` (uint32): The flags, added together (bits 0 to 19).
 - `enabled` (boolean): Enables the behaviour described here. Accepts true or false.
 
 ## Returns
@@ -31,5 +31,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetTaskVehicleChaseBehaviorFlag(PlayerPedId(), 0, true)
+SetTaskVehicleChaseBehaviorFlag(ped, flags, enabled)
 ```

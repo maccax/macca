@@ -3,7 +3,7 @@ name: Unnamed_14638
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14638
@@ -17,9 +17,9 @@ Unnamed_14638(vehicle: Vehicle, firstOption: boolean, secondOption: boolean, thi
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
-- `firstOption` (boolean): Switch accepting true or false. Observed values (1, 0).
-- `secondOption` (boolean): Switch accepting true or false. Observed values (0).
-- `thirdOption` (boolean): Switch accepting true or false. Observed values (0).
+- `firstOption` (boolean): Switch accepting true or false.
+- `secondOption` (boolean): Switch accepting true or false.
+- `thirdOption` (boolean): Switch accepting true or false.
 
 ## Returns
 

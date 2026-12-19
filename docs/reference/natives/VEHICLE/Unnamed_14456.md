@@ -3,7 +3,7 @@ name: Unnamed_14456
 kind: native
 category: VEHICLE
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14456
@@ -16,7 +16,7 @@ Unnamed_14456(enabled: boolean): void
 
 ## Parameters
 
-- `enabled` (boolean): Switch passed to the operation. Observed values (0, 1).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

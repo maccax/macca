@@ -2,7 +2,7 @@
 name: DrawRectRt
 kind: native
 category: DRAW
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -33,6 +33,12 @@ No return value.
 
 ## Notes
 
-Repeat on every frame while the effect is required.
+Client only. Repeat on every frame while the effect is required. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+DrawRectRt(0, 1.0, 1.0, 1.0, 1.0, 1.0, 0, 0, 0, 0)
+```
 
 See also: GetColorFromName, SetLightsColorForEntity, DrawSpriteUv, SetTextRenderId

@@ -3,7 +3,7 @@ name: Unnamed_15025
 kind: native
 category: CAMERA
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_15025
@@ -13,10 +13,6 @@ Reads a boolean state byte from the current camera-related manager.
 ```lua
 Unnamed_15025(): boolean
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

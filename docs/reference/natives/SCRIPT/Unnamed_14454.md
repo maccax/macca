@@ -3,12 +3,12 @@ name: Unnamed_14454
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # Unnamed_14454
 
-Updates the thread-local script context without reading an argument or returning a value.
+Updates the current thread's local context.
 
 ```lua
 Unnamed_14454(): void

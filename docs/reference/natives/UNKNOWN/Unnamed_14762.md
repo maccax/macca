@@ -3,7 +3,7 @@ name: Unnamed_14762
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14762
@@ -11,14 +11,14 @@ confidence: guess
 Resolves two records and applies a selector to their association in processing mode 2.
 
 ```lua
-Unnamed_14762(first: bytes[16], second: bytes[16], selector: integer): void
+Unnamed_14762(vehicle: Vehicle, entity: Entity, selector: integer): void
 ```
 
 ## Parameters
 
-- `first` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `second` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved. Observed values (9, 10, 5).
+- `vehicle` (Vehicle): Vehicle whose component receives the association.
+- `entity` (Entity): Second entity to associate with the vehicle.
+- `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

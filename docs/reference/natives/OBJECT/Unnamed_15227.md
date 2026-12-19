@@ -3,7 +3,7 @@ name: Unnamed_15227
 kind: native
 category: OBJECT
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15227
@@ -16,7 +16,7 @@ Unnamed_15227(recordKey: uint32): void
 
 ## Parameters
 
-- `recordKey` (uint32): Key used to look up the record. Unsigned integer input. Its valid application range is unresolved. Observed values (0xF10E895C).
+- `recordKey` (uint32): Key used to look up the record. Unsigned integer input. Its valid application range is unresolved.
 
 ## Returns
 

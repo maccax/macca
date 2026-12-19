@@ -3,7 +3,7 @@ name: Unnamed_14666
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14666
@@ -13,10 +13,6 @@ Returns a managed eight-byte value. Treating it as a numeric gameplay identifier
 ```lua
 Unnamed_14666(): int64
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

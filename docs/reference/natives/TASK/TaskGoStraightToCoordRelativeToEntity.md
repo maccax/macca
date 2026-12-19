@@ -8,10 +8,10 @@ confidence: strong
 
 # TaskGoStraightToCoordRelativeToEntity
 
-Moves the ped to a position relative to an entity.
+Moves the ped straight to an offset from an entity. Only the low bit of the last integer is used.
 
 ```lua
-TaskGoStraightToCoordRelativeToEntity(ped: Ped, targetEntity: Entity, offset: vector3, speed: number, timeoutMs: integer, mode: integer): void
+TaskGoStraightToCoordRelativeToEntity(ped: Ped, targetEntity: Entity, offset: vector3, speed: number, timeoutMs: integer, optionBit: integer): void
 ```
 
 ## Parameters
@@ -21,7 +21,7 @@ TaskGoStraightToCoordRelativeToEntity(ped: Ped, targetEntity: Entity, offset: ve
 - `offset` (vector3): Offset relative to the reference entity along its axes.
 - `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
 - `timeoutMs` (integer): Time allowed to complete the action, in milliseconds.
-- `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+- `optionBit` (integer): Only its first bit counts.
 
 ## Returns
 
@@ -34,5 +34,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskGoStraightToCoordRelativeToEntity(PlayerPedId(), PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, 0, 0)
+TaskGoStraightToCoordRelativeToEntity(ped, targetEntity, offset, speed, timeoutMs, optionBit)
 ```

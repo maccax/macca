@@ -2,7 +2,7 @@
 name: DrawSpriteAlphaModeUv
 kind: native
 category: DRAW
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -39,6 +39,12 @@ No return value.
 
 ## Notes
 
-Use an exactly representable numeric value for each 64-bit identifier. Repeat on every frame while the effect is required.
+Client only. Use an exactly representable numeric value for each 64-bit identifier. Repeat on every frame while the effect is required. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+DrawSpriteAlphaModeUv(0, 0, 1.0, 1.0, 1.0, 1.0, 1.0, 0, 0, 0, 0, 0, 1.0, 1.0, 1.0, 1.0)
+```
 
 See also: DrawRectRt, DrawSpriteUv, SetTextRenderId, DrawSpriteHash64Uv

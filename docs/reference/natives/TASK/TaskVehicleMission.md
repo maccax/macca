@@ -8,17 +8,17 @@ confidence: strong
 
 # TaskVehicleMission
 
-Assigns a driving mission targeting another vehicle.
+Assigns a mission with a target to the driver. Mission type 4 is ignored. Enabling the last option sets the flag with value 512 in the driving style.
 
 ```lua
-TaskVehicleMission(ped: Ped, vehicle: Vehicle, targetVehicle: Vehicle, missionType: integer, speed: number, drivingStyle: uint32, radius: number, approachDistance: number, optionA: boolean): void
+TaskVehicleMission(ped: Ped, vehicle: Vehicle, targetEntity: Entity, missionType: integer, speed: number, drivingStyle: uint32, radius: number, approachDistance: number, optionA: boolean): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `targetVehicle` (Vehicle): Other vehicle serving as the target.
+- `targetEntity` (Entity): The entity aimed at.
 - `missionType` (integer): Numeric selector for the vehicle mission.
 - `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
 - `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
@@ -37,5 +37,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleMission(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetVehiclePedIsUsing(PlayerPedId()), 0, 1.0, 0, 1.0, 1.0, true)
+TaskVehicleMission(ped, vehicle, targetEntity, missionType, speed, drivingStyle, radius, approachDistance, optionA)
 ```

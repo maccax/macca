@@ -8,7 +8,7 @@ confidence: strong
 
 # GetLastDrivenVehicle
 
-Returns the last driven vehicle reference.
+Returns the player's current vehicle, including as a passenger, or the last recorded vehicle. Returns zero if neither is available.
 
 ```lua
 GetLastDrivenVehicle(): Vehicle

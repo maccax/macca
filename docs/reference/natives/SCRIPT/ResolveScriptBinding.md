@@ -2,7 +2,7 @@
 name: ResolveScriptBinding
 kind: native
 category: SCRIPT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -24,4 +24,10 @@ uint32 value.
 
 ## Notes
 
-Experimental client call. The client has no matching result marker. This call discards the result.
+Client only. The client has no matching result marker. This call discards the result. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(ResolveScriptBinding(0))
+```

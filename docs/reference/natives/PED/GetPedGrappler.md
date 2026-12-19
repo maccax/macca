@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedGrappler
 
-Returns the ped grappling this character.
+Returns the other ped in the grapple, whether this ped is holding or being held, or zero outside supported states.
 
 ```lua
 GetPedGrappler(ped: Ped): Ped

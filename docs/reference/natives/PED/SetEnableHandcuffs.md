@@ -8,17 +8,17 @@ confidence: strong
 
 # SetEnableHandcuffs
 
-Controls the ped's handcuff state.
+Enables or removes handcuffs. When the last option is true, only the physical restraint is requested.
 
 ```lua
-SetEnableHandcuffs(ped: Ped, enabled: boolean, cuffOption: boolean): void
+SetEnableHandcuffs(ped: Ped, enabled: boolean, physicsOnly: boolean): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `enabled` (boolean): true enables the named behaviour or flag. false clears it.
-- `cuffOption` (boolean): Additional cuff switch. The effect of each state is unresolved.
+- `physicsOnly` (boolean): true: the physical constraint only; false: the whole state.
 
 ## Returns
 
@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetEnableHandcuffs(PlayerPedId(), true, true)
+SetEnableHandcuffs(ped, enabled, physicsOnly)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

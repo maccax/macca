@@ -8,17 +8,17 @@ confidence: strong
 
 # SetPedUsingActionMode
 
-Controls use of action movement mode by the ped.
+Turns action mode on or off. The last argument is a duration in milliseconds. Use -1 for no time limit.
 
 ```lua
-SetPedUsingActionMode(ped: Ped, enabled: boolean, actionMode: integer): void
+SetPedUsingActionMode(ped: Ped, enabled: boolean, durationMs: integer): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `enabled` (boolean): true enables the named behaviour or flag. false clears it.
-- `actionMode` (integer): Action-mode selector.
+- `durationMs` (integer): Duration in milliseconds; -1: no end.
 
 ## Returns
 
@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedUsingActionMode(PlayerPedId(), true, 0)
+SetPedUsingActionMode(ped, enabled, durationMs)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

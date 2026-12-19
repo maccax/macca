@@ -3,7 +3,7 @@ name: Unnamed_14272
 kind: native
 category: INVENTORY
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14272
@@ -17,7 +17,7 @@ Unnamed_14272(entryId: integer, enabled: boolean): void
 ## Parameters
 
 - `entryId` (integer): Identifier of the registry entry.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1).
+- `enabled` (boolean): Switch passed to the operation.
 
 ## Returns
 

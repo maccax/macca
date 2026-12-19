@@ -8,7 +8,7 @@ confidence: strong
 
 # HasPedBeenShovedRecently
 
-Checks for a shove within a time window.
+Checks whether the ped matches the local player's last shove record within the given number of milliseconds, including the limit.
 
 ```lua
 HasPedBeenShovedRecently(ped: Ped, windowMs: uint32): boolean

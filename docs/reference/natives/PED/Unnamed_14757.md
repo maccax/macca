@@ -3,7 +3,7 @@ name: Unnamed_14757
 kind: native
 category: PED
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14757
@@ -17,7 +17,7 @@ Unnamed_14757(ped: Ped, value: int64): void
 ## Parameters
 
 - `ped` (Ped): Ped receiving the operation.
-- `value` (int64): Eight-byte input. Its encoding is unresolved. Observed values (2, 11).
+- `value` (int64): Setting passed to the component, two and eleven observed.
 
 ## Returns
 

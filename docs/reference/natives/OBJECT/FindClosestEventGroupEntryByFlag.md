@@ -2,7 +2,7 @@
 name: FindClosestEventGroupEntryByFlag
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: strong
 ---
 
@@ -27,4 +27,10 @@ Unsigned integer.
 
 ## Notes
 
-Experimental client call.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(FindClosestEventGroupEntryByFlag(GetEntityCoords(PlayerPedId()), 1.0, 0, true))
+```

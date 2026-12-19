@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedMeleeAction
 
-Requests a melee action for the ped.
+Requests a known action during an active melee fight. True means the request was sent, without guaranteeing execution.
 
 ```lua
 SetPedMeleeAction(ped: Ped, actionHash: Hash): boolean

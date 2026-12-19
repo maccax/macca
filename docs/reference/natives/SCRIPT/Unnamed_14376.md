@@ -3,7 +3,7 @@ name: Unnamed_14376
 kind: native
 category: SCRIPT
 status: experimental
-confidence: probable
+confidence: verified
 ---
 
 # Unnamed_14376
@@ -16,7 +16,7 @@ Unnamed_14376(value: integer): void
 
 ## Parameters
 
-- `value` (integer): Signed 32-bit input. Its valid application range is unresolved.
+- `value` (integer): Integer carried by the event.
 
 ## Returns
 

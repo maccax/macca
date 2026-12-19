@@ -8,10 +8,10 @@ confidence: strong
 
 # TaskVehiclePark
 
-Tells the driver to park at a position and heading.
+Requests parking at the given position. Heading is in radians. The second angle is in degrees. Its exact purpose is unconfirmed.
 
 ```lua
-TaskVehiclePark(ped: Ped, vehicle: Vehicle, position: vector3, heading: number, mode: integer, radius: number, keepEngineOn: boolean): void
+TaskVehiclePark(ped: Ped, vehicle: Vehicle, position: vector3, heading: number, mode: integer, angleDegrees: number, keepEngineOn: boolean): void
 ```
 
 ## Parameters
@@ -21,7 +21,7 @@ TaskVehiclePark(ped: Ped, vehicle: Vehicle, position: vector3, heading: number, 
 - `position` (vector3): World position in x, y, z order.
 - `heading` (number): Target heading in the game's angular convention, in radians.
 - `mode` (integer): Selector for this operation. The mapping from codes to behaviours is unconfirmed.
-- `radius` (number): Radius of the relevant area in world distance units.
+- `angleDegrees` (number): An angle, in degrees; its exact use is still to be confirmed.
 - `keepEngineOn` (boolean): Requests keeping the engine running. Accepts true or false.
 
 ## Returns
@@ -35,5 +35,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehiclePark(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, 1.0, true)
+TaskVehiclePark(ped, vehicle, position, heading, mode, angleDegrees, keepEngineOn)
 ```

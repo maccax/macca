@@ -3,7 +3,7 @@ name: Unnamed_14013
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: guess
+confidence: verified
 ---
 
 # Unnamed_14013
@@ -11,20 +11,17 @@ confidence: guess
 Writes state values into two output locations and reports whether the first output is nonzero.
 
 ```lua
-Unnamed_14013(state: output buffer, detail: output buffer): boolean
+Unnamed_14013(): (boolean, integer, integer)
 ```
-
-## Parameters
-
-- `state` (output buffer): Writable script-owned storage. A matching output binding is required.
-- `detail` (output buffer): Writable script-owned storage. A matching output binding is required.
 
 ## Returns
 
-Boolean result of the test.
+- `result` (boolean): result
+- `state` (integer): state
+- `detail` (integer): detail
 
 ## Notes
 
-Wait for a verified binding before invoking it.
+Client only.
 
 Nobody knows its real name yet: `Unnamed_14013` is a placeholder. An idea? Open an issue.

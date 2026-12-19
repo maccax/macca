@@ -8,17 +8,17 @@ confidence: strong
 
 # AddFleeTargetPed
 
-Adds a ped to the actor's list of targets to flee.
+Adds a ped to avoid to the current flee task. A positive value sets the duration in seconds.
 
 ```lua
-AddFleeTargetPed(ped: Ped, targetPed: Ped, distance: number): void
+AddFleeTargetPed(ped: Ped, targetPed: Ped, durationSeconds: number): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `targetPed` (Ped): Other character serving as the target.
-- `distance` (number): Distance requested by the operation, in world distance units.
+- `durationSeconds` (number): Duration in seconds.
 
 ## Returns
 
@@ -31,5 +31,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AddFleeTargetPed(PlayerPedId(), PlayerPedId(), 1.0)
+AddFleeTargetPed(ped, targetPed, durationSeconds)
 ```

@@ -3,7 +3,7 @@ name: Unnamed_14770
 kind: native
 category: HUD
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14770
@@ -16,7 +16,7 @@ Unnamed_14770(amount: number): void
 
 ## Parameters
 
-- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved. Observed values (0, 120).
+- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved.
 
 ## Returns
 

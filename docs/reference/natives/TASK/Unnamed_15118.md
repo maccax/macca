@@ -3,7 +3,7 @@ name: Unnamed_15118
 kind: native
 category: TASK
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15118
@@ -18,7 +18,7 @@ Unnamed_15118(ped: Ped, target: Entity, mode: integer): void
 
 - `ped` (Ped): Ped receiving the operation.
 - `target` (Entity): Live entity reference.
-- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved. Observed values (1, 2, 3).
+- `mode` (integer): Selects the processing mode. Signed 32-bit input. Its valid application range is unresolved.
 
 ## Returns
 

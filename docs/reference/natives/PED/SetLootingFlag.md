@@ -8,16 +8,16 @@ confidence: strong
 
 # SetLootingFlag
 
-Changes a looting flag on the ped.
+Enables or disables looting flags selected by a 23-bit mask. A value of 3 selects the first two flags.
 
 ```lua
-SetLootingFlag(ped: Ped, lootFlag: integer, enabled: boolean): void
+SetLootingFlag(ped: Ped, lootFlags: integer, enabled: boolean): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `lootFlag` (integer): Index of the looting flag to change. Observed values include 1, 2, 3.
+- `lootFlags` (integer): The flags, added together (bits 0 to 22).
 - `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include false, true.
 
 ## Returns
@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetLootingFlag(PlayerPedId(), 0, true)
+SetLootingFlag(ped, lootFlags, enabled)
 ```
 
 See also: SetPedDamageCleanliness

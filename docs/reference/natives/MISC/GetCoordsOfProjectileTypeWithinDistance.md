@@ -2,7 +2,7 @@
 name: GetCoordsOfProjectileTypeWithinDistance
 kind: native
 category: MISC
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -29,4 +29,11 @@ GetCoordsOfProjectileTypeWithinDistance(ped: Ped, projectileHash: Hash, radius: 
 
 ## Notes
 
-Client only.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+local found, positionOut = GetCoordsOfProjectileTypeWithinDistance(PlayerPedId(), projectileHash, 1.0, true, true)
+print(found, positionOut)
+```

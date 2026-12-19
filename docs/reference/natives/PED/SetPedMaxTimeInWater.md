@@ -8,16 +8,16 @@ confidence: probable
 
 # SetPedMaxTimeInWater
 
-Sets the maximum time the ped can spend in water.
+Sets the base time in water in seconds. A negative value restores the ped's default. A higher-priority limit can override it.
 
 ```lua
-SetPedMaxTimeInWater(ped: Ped, timeLimit: number): void
+SetPedMaxTimeInWater(ped: Ped, timeLimitSeconds: number): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `timeLimit` (number): Time limit. Its unit and upper bound remain unconfirmed.
+- `timeLimitSeconds` (number): The limit, in seconds.
 
 ## Returns
 
@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedMaxTimeInWater(PlayerPedId(), 1.0)
+SetPedMaxTimeInWater(ped, timeLimitSeconds)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

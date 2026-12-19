@@ -8,7 +8,7 @@ confidence: strong
 
 # IsPedUsingActionMode2
 
-Queries the ped's alternate action-mode state.
+Returns the same action mode state as IsPedUsingActionMode in this version.
 
 ```lua
 IsPedUsingActionMode2(ped: Ped): boolean

@@ -8,7 +8,7 @@ confidence: strong
 
 # EventGetTimeSinceEvent
 
-Measures elapsed game-clock time since a tracked event.
+Returns elapsed game time in milliseconds, or -1 without a valid timestamp. Use a defined type from 1 to 700, bank 0 or 1 and slot 0 to 3.
 
 ```lua
 EventGetTimeSinceEvent(ped: Ped, historyType: integer, historyBank: integer, trackerSlot: integer): integer

@@ -3,7 +3,7 @@ name: Unnamed_14662
 kind: native
 category: EVENT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14662
@@ -16,7 +16,7 @@ Unnamed_14662(code: integer): void
 
 ## Parameters
 
-- `code` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `code` (integer): Code of the entry to check.
 
 ## Returns
 

@@ -3,12 +3,12 @@ name: Unnamed_14881
 kind: native
 category: SCRIPT
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14881
 
-Runs a keyed script operation in a temporary thread context and returns its boolean result.
+Runs a three-key operation under a temporary thread context and returns its boolean result.
 
 ```lua
 Unnamed_14881(firstKey: uint32, secondKey: uint32, thirdKey: uint32): boolean
@@ -18,7 +18,7 @@ Unnamed_14881(firstKey: uint32, secondKey: uint32, thirdKey: uint32): boolean
 
 - `firstKey` (uint32): First lookup key. Unsigned integer input. Its valid application range is unresolved.
 - `secondKey` (uint32): Second lookup key. Unsigned integer input. Its valid application range is unresolved.
-- `thirdKey` (uint32): Third lookup key. Unsigned integer input. Its valid application range is unresolved. Observed values (0xE1D797EA).
+- `thirdKey` (uint32): Third lookup key. Unsigned integer input. Its valid application range is unresolved.
 
 ## Returns
 

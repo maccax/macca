@@ -3,7 +3,7 @@ name: Unnamed_15019
 kind: native
 category: GRAPHICS
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_15019
@@ -11,12 +11,12 @@ confidence: guess
 Looks up a key and updates the selected record and its associated entry using a sentinel value.
 
 ```lua
-Unnamed_15019(arg1: integer): void
+Unnamed_15019(recordKey: integer): void
 ```
 
 ## Parameters
 
-- `arg1` (integer): Signed 32-bit integer in position 1. Its exact role is unresolved.
+- `recordKey` (integer): Key of the record to update.
 
 ## Returns
 

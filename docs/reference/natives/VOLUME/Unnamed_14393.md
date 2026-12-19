@@ -3,7 +3,7 @@ name: Unnamed_14393
 kind: native
 category: VOLUME
 status: experimental
-confidence: guess
+confidence: strong
 ---
 
 # Unnamed_14393
@@ -16,8 +16,8 @@ Unnamed_14393(volumeId: integer, flags: int64): void
 
 ## Parameters
 
-- `volumeId` (integer): Identifies the volume to use. Signed 32-bit input. Its valid application range is unresolved.
-- `flags` (int64): Packed flags. Bits 11, 12-13 and 27 of the low 32 bits select the update. Observed values (101376).
+- `volumeId` (integer): Identifier of the target volume.
+- `flags` (int64): Packed flags. Bits 11, 12-13 and 27 of the low 32 bits select the update.
 
 ## Returns
 

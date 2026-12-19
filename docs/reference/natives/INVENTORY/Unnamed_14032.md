@@ -3,7 +3,7 @@ name: Unnamed_14032
 kind: native
 category: INVENTORY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_14032

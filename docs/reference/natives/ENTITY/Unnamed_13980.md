@@ -3,7 +3,7 @@ name: Unnamed_13980
 kind: native
 category: ENTITY
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_13980
@@ -17,7 +17,7 @@ Unnamed_13980(reference: bytes[16], includeFlag: boolean): boolean
 ## Parameters
 
 - `reference` (bytes[16]): Inline 16-byte record. The internal layout is unresolved.
-- `includeFlag` (boolean): Includes an additional flag in the test. Observed values (0).
+- `includeFlag` (boolean): Includes an additional flag in the test.
 
 ## Returns
 

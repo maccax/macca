@@ -3,7 +3,7 @@ name: Unnamed_15243
 kind: native
 category: STREAMING
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15243
@@ -13,10 +13,6 @@ Reads a flag that can be set after a failed local manual load. Other sources of 
 ```lua
 Unnamed_15243(): boolean
 ```
-
-## Parameters
-
-- No parameters.
 
 ## Returns
 

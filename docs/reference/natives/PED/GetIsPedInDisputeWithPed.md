@@ -8,7 +8,7 @@ confidence: strong
 
 # GetIsPedInDisputeWithPed
 
-Checks whether the ped is in a dispute with the other ped.
+Checks for a dispute involving the ped. A zero target accepts any opponent, and some states can return true without checking the second ped.
 
 ```lua
 GetIsPedInDisputeWithPed(ped: Ped, targetPed: Ped): boolean

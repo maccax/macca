@@ -8,7 +8,7 @@ confidence: strong
 
 # SetMountedWeaponTarget
 
-Assigns a target to the ped's mounted weapon.
+Changes the target of an active mounted weapon task. Supply either a ped or a vehicle, never both. Use zero for both to aim at a position.
 
 ```lua
 SetMountedWeaponTarget(ped: Ped, targetPed: Ped, targetVehicle: Vehicle, aimPosition: vector3): void

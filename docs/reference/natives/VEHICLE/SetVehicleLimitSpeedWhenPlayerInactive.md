@@ -8,7 +8,7 @@ confidence: strong
 
 # SetVehicleLimitSpeedWhenPlayerInactive
 
-Controls speed limiting while the player is inactive.
+Allows automatic braking and cuts the throttle under certain driving conditions. It does not set a speed limit.
 
 ```lua
 SetVehicleLimitSpeedWhenPlayerInactive(vehicle: Vehicle, enabled: boolean): void

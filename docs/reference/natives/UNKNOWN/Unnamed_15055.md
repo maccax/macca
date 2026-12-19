@@ -3,7 +3,7 @@ name: Unnamed_15055
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15055
@@ -18,8 +18,8 @@ Unnamed_15055(entryId: integer, selector: integer, enabled: boolean, amount: num
 
 - `entryId` (integer): Identifier used to resolve the entry. Signed 32-bit input. Its valid application range is unresolved.
 - `selector` (integer): Selects a member or operation within the current context. Signed 32-bit input. Its valid application range is unresolved.
-- `enabled` (boolean): Switch passed to the operation. Observed values (0).
-- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved. Observed values (-1).
+- `enabled` (boolean): Switch passed to the operation.
+- `amount` (number): Amount supplied to the component. Single-precision input. Units and limits are unresolved.
 - `flags` (integer): Option bits passed to the operation. Their complete mapping is unresolved.
 
 ## Returns

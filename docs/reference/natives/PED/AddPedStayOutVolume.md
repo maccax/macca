@@ -8,7 +8,7 @@ confidence: strong
 
 # AddPedStayOutVolume
 
-Registers an exclusion volume for the ped and returns zero.
+Registers up to eight distinct volumes for a ped to avoid. Duplicates and a ninth volume are ignored. The return value is always zero.
 
 ```lua
 AddPedStayOutVolume(ped: Ped, volumeId: integer): integer

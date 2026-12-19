@@ -3,12 +3,12 @@ name: Unnamed_15022
 kind: native
 category: UNKNOWN
 status: experimental
-confidence: probable
+confidence: strong
 ---
 
 # Unnamed_15022
 
-Changes the selected entry only when its current state differs from the requested switch.
+Enables or disables a group entry by key. Leaves the entry unchanged if it is already in the requested state.
 
 ```lua
 Unnamed_15022(groupKey: integer, entryKey: integer, enabled: boolean): void
@@ -18,7 +18,7 @@ Unnamed_15022(groupKey: integer, entryKey: integer, enabled: boolean): void
 
 - `groupKey` (integer): Lookup key of the group. Signed 32-bit input. Its valid application range is unresolved.
 - `entryKey` (integer): Lookup key of the entry. Signed 32-bit input. Its valid application range is unresolved.
-- `enabled` (boolean): Switch passed to the operation. Observed values (1).
+- `enabled` (boolean): Requested enabled state for the entry.
 
 ## Returns
 
