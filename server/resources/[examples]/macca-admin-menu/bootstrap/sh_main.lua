@@ -10,7 +10,7 @@ Config = {
     up = 20.0,
     -- Le nombre de lieux mémorisés.
     places = 10,
-    -- Le droit qui ouvre le menu et ses actions sur le serveur (9/12/2026, décision de Alice : le menu est coupé aux
+    -- Le droit qui ouvre le menu et ses actions sur le serveur (le menu est coupé aux
     -- joueurs sans droits). Celui de la commande adminmenu : « add_ace group.admin command allow » le donne avec toutes
     -- les commandes, « add_ace <groupe> command.adminmenu allow » le donne seul.
     right = 'command.adminmenu',

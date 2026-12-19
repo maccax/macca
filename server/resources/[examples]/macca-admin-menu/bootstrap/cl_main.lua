@@ -204,7 +204,7 @@ local function set_open(enabled)
     sync_inputs()
 end
 
--- 9/12/2026 : F6 demande l'ouverture au serveur, qui
+-- Le menu est coupé aux joueurs sans droits : F6 demande l'ouverture au serveur, qui
 -- seul juge le droit (Config.right, bootstrap\sv_main.lua) ; le menu ne s'ouvre que sur son oui. Fermer ne demande
 -- rien. Une demande sans réponse (le serveur redémarre) n'empêche pas d'en refaire une 5 s plus tard.
 local requested_at = nil
