@@ -990,6 +990,37 @@ if not IS_SERVER then
         if not changed then print(('ChangePlayerPed: %s'):format(tostring(reason))) end
         return changed
     end
+    -- SetPlayerModel : le joueur devient un personnage neuf de ce modèle, à la même place ou au même siège, et
+    -- l'ancien disparaît. La demande du jeu (SET_PLAYER_MODEL) reste dans une file que cette version ne lit pas. À appeler dans un fil ;
+    -- PlayerPedId() change. Rend vrai si c'est fait, sinon faux (la raison à la console).
+    function SetPlayerModel(_player, model)
+        local old = PlayerPedId()
+        local place, heading = GetEntityCoords(old), GetEntityHeading(old)
+        local vehicle, seat = GetVehiclePedIsUsing(old), nil
+        for i = -1, vehicle ~= 0 and 15 or -2 do
+            if GetPedInVehicleSeat(vehicle, i) == old then seat = i break end
+        end
+        local ped = CreatePed(4, model, place.x, place.y, place.z, math.deg(heading))
+        if ped == 0 then return false end
+        if not ChangePlayerPed(0, ped) then
+            DeleteEntity(ped)
+            return false
+        end
+        -- Le jeu garde son personnage principal malgré DeleteEntity : à l'écart, l'ancien ne gêne ni ne se voit.
+        SetEntityVisible(old, false)
+        SetEntityCollision(old, false, false, false)
+        FreezeEntityPosition(old, true)
+        DeleteEntity(old)
+        local limit = GetGameTimer() + 500
+        while DoesEntityExist(old) and GetGameTimer() < limit do Wait(0) end
+        if seat and DoesEntityExist(vehicle) then
+            TaskWarpPedIntoVehicle(ped, vehicle, seat)
+        else
+            SetEntityCoordsNoOffset(ped, place, false, false, false, 0.0)
+            SetEntityHeading(ped, heading)
+        end
+        return true
+    end
     -- SetPedOutfit : met une tenue au personnage (son code, celui que rend GetEquippedOutfitForPed ; sans code, celle
     -- qu'il porte déjà, à mettre vraiment : un personnage créé par CreatePed reste invisible sans elle). Par une tâche du
     -- jeu, sur quelques images : la fonction rend la main tout de suite, un échec se dit à la console.

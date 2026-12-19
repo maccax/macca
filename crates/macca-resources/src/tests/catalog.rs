@@ -162,6 +162,27 @@ fn ped_change_resource() {
     assert!(lines.iter().any(|l| l.contains("ChangePlayerPed: unknown entity")), "{lines:?}");
 }
 
+/// `SetPlayerModel` : un personnage, fait ; un véhicule, refusé avant le jeu et le joueur reste le même.
+#[test]
+fn player_model_changes() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            print('modele', SetPlayerModel(PlayerId(), 'player_story000_00'))
+            print('vehicule', SetPlayerModel(PlayerId(), '216cstreamer'))
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..8 {
+        b.round();
+    }
+    let lines = b.lines();
+    assert!(lines.iter().any(|l| l == "[sp-a] modele\ttrue"), "{lines:?}");
+    assert!(lines.iter().any(|l| l == "[sp-a] vehicule\tfalse"), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("CreatePed: this model is not a ped")), "{lines:?}");
+}
+
 /// Le don rend la main tout de suite, un à la fois ; une arme hors du catalogue est refusée.
 #[test]
 fn resource_gives_weapon() {

@@ -617,6 +617,8 @@ result.
   first argument is read and ignored).
 - A model of another kind is refused before reaching the game: a ped for `CreatePed`, a vehicle for
   `CreateVehicle`, from the catalog.
+- `SetPlayerModel(player, model)`: the player becomes a new ped of this model, at the same place or in the same seat; the old ped
+  is removed. Returns true if done. `PlayerPedId()` changes: read it again.
 - `ChangePlayerPed(player, ped, b, c)`: the player takes control of this ped, at once. Returns true if done; the
   first and the last two arguments have no effect. The ped left behind stays in the world.
 
