@@ -5,6 +5,7 @@
 mod api;
 mod bags;
 mod connecting;
+mod requests;
 pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
@@ -316,6 +317,7 @@ pub(crate) struct Engine {
     global_state: RefCell<BTreeMap<String, Global>>,
     bags: bags::Bags,
     arrivals: connecting::Arrivals,
+    requests: requests::Requests,
     references: RefCell<Registry>,
     /// Les références lâchées par le ramasse-miettes d'un état Lua, à décompter au ménage.
     to_free: RefCell<Vec<u64>>,
@@ -486,6 +488,7 @@ impl Engine {
             global_state: RefCell::new(BTreeMap::new()),
             bags: bags::Bags::default(),
             arrivals: connecting::Arrivals::default(),
+            requests: requests::Requests::default(),
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
             stack: RefCell::new(Vec::new()),
@@ -2227,6 +2230,7 @@ impl Engine {
                 }),
             }
         }
+        self.deliver_answers();
         n
     }
 

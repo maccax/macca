@@ -418,6 +418,12 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     });
     // Le fil des scripts réveillé à l'heure de chaque battement, pas au pas de l'horloge du système.
     metronome::attach(&server, send_inputs.clone(), &convars);
+    // Les requêtes HTTP des ressources, avant elles ; leurs réponses réveillent le fil des scripts comme un message de joueur.
+    let local = convar(&convars, "http_localAddresses").is_none_or(is_true);
+    match crate::http::Requests::new(server::wake(send_inputs.clone(), in_flight.clone()), local) {
+        Ok(http) => server.attach_http(std::rc::Rc::new(http)),
+        Err(e) => tracing::warn!("http : {e}"),
+    }
     server.apply(&configuration);
     // Avant toute arrivée de joueur, et après `scripting_serverTickRate`, dont elle prend la grille.
     sync::attach(&server, sync_settings, fast_lane, robot_settings);

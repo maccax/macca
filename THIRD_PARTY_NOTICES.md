@@ -119,12 +119,82 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
 
+## Included in the programs
+
+The list of the certificate authorities that the programs trust for https comes from Mozilla, through webpki-roots 1.0.12
+(https://github.com/rustls/webpki-roots), under the Community Data License Agreement - Permissive, version 2.0.
+
+```
+# Community Data License Agreement - Permissive - Version 2.0
+
+This is the Community Data License Agreement - Permissive, Version
+2.0 (the "agreement"). Data Provider(s) and Data Recipient(s) agree
+as follows:
+
+## 1. Provision of the Data
+
+1.1. A Data Recipient may use, modify, and share the Data made
+available by Data Provider(s) under this agreement if that Data
+Recipient follows the terms of this agreement.
+
+1.2. This agreement does not impose any restriction on a Data
+Recipient's use, modification, or sharing of any portions of the
+Data that are in the public domain or that may be used, modified,
+or shared under any other legal exception or limitation.
+
+## 2. Conditions for Sharing Data
+
+2.1. A Data Recipient may share Data, with or without modifications, so
+long as the Data Recipient makes available the text of this agreement
+with the shared Data.
+
+## 3. No Restrictions on Results
+
+3.1. This agreement does not impose any restriction or obligations
+with respect to the use, modification, or sharing of Results.
+
+## 4. No Warranty; Limitation of Liability
+
+4.1. All Data Recipients receive the Data subject to the following
+terms:
+
+THE DATA IS PROVIDED ON AN "AS IS" BASIS, WITHOUT REPRESENTATIONS,
+WARRANTIES OR CONDITIONS OF ANY KIND, EITHER EXPRESS OR IMPLIED
+INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF TITLE,
+NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+NO DATA PROVIDER SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT,
+INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING
+WITHOUT LIMITATION LOST PROFITS), HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE DATA OR RESULTS,
+EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+## 5. Definitions
+
+5.1. "Data" means the material received by a Data Recipient under
+this agreement.
+
+5.2. "Data Provider" means any person who is the source of Data
+provided under this agreement and in reliance on a Data Recipient's
+agreement to its terms.
+
+5.3. "Data Recipient" means any person who receives Data directly
+or indirectly from a Data Provider and agrees to the terms of this
+agreement.
+
+5.4. "Results" means any outcome obtained by computational analysis
+of Data, including for example machine learning models and models'
+insights.
+```
+
 ## Rust libraries
 
 Downloaded by Cargo when you build; their code is not in this repository.
 
 | Library | Version | License |
 |---|---|---|
+| [adler2](https://crates.io/crates/adler2) | 2.0.1 | 0BSD OR MIT OR Apache-2.0 |
 | [aead](https://crates.io/crates/aead) | 0.5.2 | MIT OR Apache-2.0 |
 | [aho-corasick](https://crates.io/crates/aho-corasick) | 1.1.5 | Unlicense OR MIT |
 | [android_system_properties](https://crates.io/crates/android_system_properties) | 0.1.6 | MIT OR Apache-2.0 |
@@ -134,6 +204,7 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [asn1-rs-derive](https://crates.io/crates/asn1-rs-derive) | 0.6.0 | MIT OR Apache-2.0 |
 | [asn1-rs-impl](https://crates.io/crates/asn1-rs-impl) | 0.2.0 | MIT OR Apache-2.0 |
 | [autocfg](https://crates.io/crates/autocfg) | 1.5.1 | Apache-2.0 OR MIT |
+| [base64](https://crates.io/crates/base64) | 0.23.1 | MIT OR Apache-2.0 |
 | [bit-vec](https://crates.io/crates/bit-vec) | 0.9.1 | Apache-2.0 OR MIT |
 | [bitflags](https://crates.io/crates/bitflags) | 2.13.2 | MIT OR Apache-2.0 |
 | [blake3](https://crates.io/crates/blake3) | 1.8.9 | CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception |
@@ -153,6 +224,7 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [core-foundation-sys](https://crates.io/crates/core-foundation-sys) | 0.8.7 | MIT OR Apache-2.0 |
 | [cpufeatures](https://crates.io/crates/cpufeatures) | 0.2.17 | MIT OR Apache-2.0 |
 | [cpufeatures](https://crates.io/crates/cpufeatures) | 0.3.1 | MIT OR Apache-2.0 |
+| [crc32fast](https://crates.io/crates/crc32fast) | 1.5.6 | MIT OR Apache-2.0 |
 | [crypto-common](https://crates.io/crates/crypto-common) | 0.1.7 | MIT OR Apache-2.0 |
 | [crypto-common](https://crates.io/crates/crypto-common) | 0.2.2 | MIT OR Apache-2.0 |
 | [curve25519-dalek](https://crates.io/crates/curve25519-dalek) | 5.1.0 | BSD-3-Clause |
@@ -169,12 +241,15 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [fastrand](https://crates.io/crates/fastrand) | 2.5.0 | Apache-2.0 OR MIT |
 | [fiat-crypto](https://crates.io/crates/fiat-crypto) | 0.3.0 | MIT OR Apache-2.0 OR BSD-1-Clause |
 | [find-msvc-tools](https://crates.io/crates/find-msvc-tools) | 0.1.15 | MIT OR Apache-2.0 |
+| [flate2](https://crates.io/crates/flate2) | 1.1.11 | MIT OR Apache-2.0 |
 | [futures-core](https://crates.io/crates/futures-core) | 0.3.34 | MIT OR Apache-2.0 |
 | [futures-task](https://crates.io/crates/futures-task) | 0.3.34 | MIT OR Apache-2.0 |
 | [futures-util](https://crates.io/crates/futures-util) | 0.3.34 | MIT OR Apache-2.0 |
 | [generic-array](https://crates.io/crates/generic-array) | 0.14.7 | MIT |
 | [getrandom](https://crates.io/crates/getrandom) | 0.2.17 | MIT OR Apache-2.0 |
 | [getrandom](https://crates.io/crates/getrandom) | 0.4.3 | MIT OR Apache-2.0 |
+| [http](https://crates.io/crates/http) | 1.6.0 | MIT OR Apache-2.0 |
+| [httparse](https://crates.io/crates/httparse) | 1.10.1 | MIT OR Apache-2.0 |
 | [hybrid-array](https://crates.io/crates/hybrid-array) | 0.4.15 | MIT OR Apache-2.0 |
 | [iana-time-zone](https://crates.io/crates/iana-time-zone) | 0.1.65 | MIT OR Apache-2.0 |
 | [iana-time-zone-haiku](https://crates.io/crates/iana-time-zone-haiku) | 0.1.2 | MIT OR Apache-2.0 |
@@ -193,6 +268,7 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [maybe-dangling](https://crates.io/crates/maybe-dangling) | 0.1.2 | Zlib OR MIT OR Apache-2.0 |
 | [memchr](https://crates.io/crates/memchr) | 2.8.3 | Unlicense OR MIT |
 | [minimal-lexical](https://crates.io/crates/minimal-lexical) | 0.2.1 | MIT OR Apache-2.0 |
+| [miniz_oxide](https://crates.io/crates/miniz_oxide) | 0.9.1 | MIT OR Zlib OR Apache-2.0 |
 | [mio](https://crates.io/crates/mio) | 1.2.5 | MIT |
 | [mlua](https://crates.io/crates/mlua) | 0.12.3 | MIT |
 | [mlua-sys](https://crates.io/crates/mlua-sys) | 0.14.0 | MIT |
@@ -207,6 +283,7 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [opaque-debug](https://crates.io/crates/opaque-debug) | 0.3.1 | MIT OR Apache-2.0 |
 | [parking_lot](https://crates.io/crates/parking_lot) | 0.12.5 | MIT OR Apache-2.0 |
 | [parking_lot_core](https://crates.io/crates/parking_lot_core) | 0.9.12 | MIT OR Apache-2.0 |
+| [percent-encoding](https://crates.io/crates/percent-encoding) | 2.3.2 | MIT OR Apache-2.0 |
 | [pin-project-lite](https://crates.io/crates/pin-project-lite) | 0.2.18 | Apache-2.0 OR MIT |
 | [pkg-config](https://crates.io/crates/pkg-config) | 0.3.34 | MIT OR Apache-2.0 |
 | [poly1305](https://crates.io/crates/poly1305) | 0.8.0 | Apache-2.0 OR MIT |
@@ -245,6 +322,7 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [signal-hook](https://crates.io/crates/signal-hook) | 0.4.6 | MIT OR Apache-2.0 |
 | [signal-hook-registry](https://crates.io/crates/signal-hook-registry) | 1.4.9 | MIT OR Apache-2.0 |
 | [signature](https://crates.io/crates/signature) | 3.0.0 | Apache-2.0 OR MIT |
+| [simd-adler32](https://crates.io/crates/simd-adler32) | 0.3.10 | MIT |
 | [slab](https://crates.io/crates/slab) | 0.4.12 | MIT |
 | [smallvec](https://crates.io/crates/smallvec) | 1.16.6 | MIT OR Apache-2.0 |
 | [socket2](https://crates.io/crates/socket2) | 0.6.5 | MIT OR Apache-2.0 |
@@ -271,6 +349,9 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [unicode-ident](https://crates.io/crates/unicode-ident) | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 |
 | [universal-hash](https://crates.io/crates/universal-hash) | 0.5.1 | MIT OR Apache-2.0 |
 | [untrusted](https://crates.io/crates/untrusted) | 0.9.0 | ISC |
+| [ureq](https://crates.io/crates/ureq) | 3.6.0 | MIT OR Apache-2.0 |
+| [ureq-proto](https://crates.io/crates/ureq-proto) | 0.7.2 | MIT OR Apache-2.0 |
+| [utf8-zero](https://crates.io/crates/utf8-zero) | 0.8.1 | MIT OR Apache-2.0 |
 | [valuable](https://crates.io/crates/valuable) | 0.1.1 | MIT |
 | [version_check](https://crates.io/crates/version_check) | 0.9.5 | MIT OR Apache-2.0 |
 | [wasi](https://crates.io/crates/wasi) | 0.11.1+wasi-snapshot-preview1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
@@ -279,6 +360,7 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [wasm-bindgen-macro-support](https://crates.io/crates/wasm-bindgen-macro-support) | 0.2.130 | MIT OR Apache-2.0 |
 | [wasm-bindgen-shared](https://crates.io/crates/wasm-bindgen-shared) | 0.2.130 | MIT OR Apache-2.0 |
 | [web-time](https://crates.io/crates/web-time) | 1.1.0 | MIT OR Apache-2.0 |
+| [webpki-roots](https://crates.io/crates/webpki-roots) | 1.0.12 | CDLA-Permissive-2.0 |
 | [windows-core](https://crates.io/crates/windows-core) | 0.62.2 | MIT OR Apache-2.0 |
 | [windows-implement](https://crates.io/crates/windows-implement) | 0.60.2 | MIT OR Apache-2.0 |
 | [windows-interface](https://crates.io/crates/windows-interface) | 0.59.3 | MIT OR Apache-2.0 |
@@ -299,6 +381,7 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [x509-parser](https://crates.io/crates/x509-parser) | 0.18.1 | MIT OR Apache-2.0 |
 | [yasna](https://crates.io/crates/yasna) | 0.6.0 | MIT OR Apache-2.0 |
 | [zeroize](https://crates.io/crates/zeroize) | 1.9.2 | Apache-2.0 OR MIT |
+| [zlib-rs](https://crates.io/crates/zlib-rs) | 0.6.9 | Zlib |
 | [zmij](https://crates.io/crates/zmij) | 1.0.23 | MIT |
 | [zstd](https://crates.io/crates/zstd) | 0.13.6 | BSD-3-Clause |
 | [zstd-safe](https://crates.io/crates/zstd-safe) | 7.4.2 | BSD-3-Clause |

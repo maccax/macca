@@ -25,6 +25,8 @@ mod tests;
 
 use std::time::Duration;
 
+/// Le chiffrement du serveur (ring), aussi pour les requêtes HTTP des ressources.
+pub use identity::provider as crypto_provider;
 pub use client::{ClientEndpoint, ProbeRefusal, Probing, Monitor, PlayerLane, probe};
 pub use content::ServerContent;
 pub use identity::{PublicKey, Identity, Verification};

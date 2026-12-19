@@ -364,6 +364,38 @@ GlobalState = setmetatable({}, {
 })
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Les requêtes HTTP, côté serveur : PerformHttpRequest(url, function(status, body, headers, error) … end, method, data, headers, options).
+
+if IsDuplicityVersion() then
+    local pending, listening = {}, false
+
+    function PerformHttpRequest(url, f, method, data, headers, options)
+        expect_text(url, 'PerformHttpRequest (URL)')
+        f = callable(f, 'PerformHttpRequest')
+        if not listening then
+            listening = true
+            AddEventHandler('macca:http:' .. GetCurrentResourceName(), function(id, status, body, received, problem)
+                local waiting = pending[id]
+                pending[id] = nil
+                if waiting then Macca.CreateThreadNow(function() waiting(status, body, received, problem) end) end
+            end)
+        end
+        options = options or {}
+        local id = report(M.http_request(url, method or 'GET', data, headers, options.followLocation, options.timeout))
+        pending[id] = f
+        return id
+    end
+
+    -- La même, dans un fil : rend status, body, headers, error.
+    function PerformHttpRequestAwait(url, method, data, headers, options)
+        local p = promise.new()
+        PerformHttpRequest(url, function(...) p:resolve(table.pack(...)) end, method, data, headers, options)
+        local answer = Macca.Await(p)
+        return answer[1], answer[2], answer[3], answer[4]
+    end
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Les états attachés : Player(id).state, Entity(e).state, LocalPlayer.state. Lire rend une copie, comme GlobalState.
 
 do

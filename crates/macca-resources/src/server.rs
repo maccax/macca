@@ -149,6 +149,11 @@ impl Server {
         self.engine.attach_sync(s);
     }
 
+    /// Avant [`Server::apply`] : une ressource peut demander dès son démarrage.
+    pub fn attach_http(&self, link: Rc<dyn crate::http::Http>) {
+        self.engine.attach_http(link);
+    }
+
     /// À prendre après [`Server::apply`], qui pose `scripting_serverTickRate`.
     pub fn shared_clock(&self) -> SharedClock {
         self.engine.shared_clock()

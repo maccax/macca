@@ -76,7 +76,7 @@ pub type Verification = Arc<dyn Fn(&PublicKey) -> Result<(), String> + Send + Sy
 /// Le fournisseur de la cryptographie de TLS : ring (aws-lc demanderait cmake et NASM pour se construire). rustls le
 /// marque déprécié depuis 0.23.48 parce qu'il n'a pas l'échange de clés post-quantique ; c'est un choix assumé ici.
 #[allow(deprecated)]
-pub(crate) fn provider() -> rustls::crypto::CryptoProvider {
+pub fn provider() -> rustls::crypto::CryptoProvider {
     rustls::crypto::ring::default_provider()
 }
 

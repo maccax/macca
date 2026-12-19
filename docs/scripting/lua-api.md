@@ -435,6 +435,16 @@ On the server the two numbers are the same. `VehToNet`, `NetToVeh`, `PedToNet` a
 and its scripts); the server reads any file of a resource. No path leaves the folder (`..`, absolute path, a link to
 the outside: `nil`, and the log says so). 64 MiB at most per file.
 
+### Web requests
+
+`PerformHttpRequest(url, handler, method, data, headers)` on the server talks to a website: a webhook, the API of your own
+site. `handler(status, body, headers, error)` runs when the answer comes; `PerformHttpRequestAwait` gives it directly in a
+thread. See [the page](../reference/functions/PerformHttpRequest.md) for its limits.
+
+- Keep keys and webhook addresses in server files: a client script can be read by the players.
+- Never build an address from what a player sends. `set http_localAddresses 0` refuses this machine and its local network,
+  for a server whose resources do it anyway.
+
 ### Players
 
 | Function | Side | What it does |

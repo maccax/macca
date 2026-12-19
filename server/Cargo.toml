@@ -33,6 +33,8 @@ tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
 # Les points d'accès publics (`/info.json`, `/players.json`) : déjà au verrou, par les ressources.
 serde_json = "1.0.154"
+# Les requêtes HTTP des ressources (PerformHttpRequest), chiffrées par ring comme le réseau : jamais aws-lc (cmake, NASM).
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots", "gzip"] }
 # L'heure locale du journal et des noms de fichiers.
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 

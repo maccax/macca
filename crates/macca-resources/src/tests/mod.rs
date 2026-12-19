@@ -5,6 +5,7 @@ mod rights;
 mod bans;
 mod bags;
 mod connecting;
+mod http;
 mod events;
 mod examples;
 mod exports;
@@ -68,6 +69,8 @@ pub(crate) struct Bench {
     pub server_snapshot: Arc<Mutex<Snapshot>>,
     /// Une synchronisation des entités, branchée sur le serveur avant l'arrivée du client.
     pub sync: Option<std::rc::Rc<dyn crate::sync::EntitySync>>,
+    /// Les requêtes HTTP du serveur, sans réseau.
+    pub http: Option<std::rc::Rc<dyn crate::http::Http>>,
     /// La dernière liste d'IP bannies donnée au transport du serveur (`banned_addresses`).
     pub banned_addresses: Arc<Mutex<Option<Vec<(std::net::IpAddr, u64, String)>>>>,
 }
@@ -138,6 +141,7 @@ impl Bench {
             socket: None,
             server_snapshot: Arc::new(Mutex::new(Snapshot::default())),
             sync: None,
+            http: None,
             banned_addresses: Arc::new(Mutex::new(None)),
         }
     }
@@ -250,6 +254,9 @@ impl Bench {
             transport: Box::new(BanWatch { inside: server_endpoint, seen: self.banned_addresses.clone() }),
             snapshot: self.server_snapshot.clone(),
         });
+        if let Some(h) = self.http.clone() {
+            server.attach_http(h);
+        }
         server.apply(&Configuration::read(&catalog));
         if let Some(s) = self.sync.clone() {
             server.attach_sync(s);

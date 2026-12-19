@@ -10,6 +10,7 @@ pub mod bans;
 pub mod hash;
 pub mod clock;
 pub mod host;
+pub mod http;
 pub mod json;
 pub mod kvp;
 pub mod manifest;

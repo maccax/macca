@@ -660,6 +660,34 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
         })?,
     )?;
 
+    // Une requête HTTP du serveur : l'adresse, la méthode, le corps, les en-têtes, suivre les redirections, le délai en ms.
+    m.set(
+        "http_request",
+        links.report(lua, |_, m, r, a| {
+            let mut headers = Vec::new();
+            if let Some(Value::Table(given)) = a.get(3) {
+                for pair in given.pairs::<Value, Value>() {
+                    let (name, value) = pair.map_err(lua_error)?;
+                    headers.push((text(&[name], 0, "header name")?, text(&[value], 0, "header value")?));
+                }
+            }
+            let body = match a.get(2) {
+                Some(Value::String(s)) => s.as_bytes().to_vec(),
+                _ => Vec::new(),
+            };
+            let timeout = integer_of(a.get(5)).unwrap_or(30_000).clamp(100, 300_000) as u64;
+            let request = crate::http::Request {
+                url: text(&a, 0, "URL")?,
+                method: text(&a, 1, "method")?.to_ascii_uppercase(),
+                headers,
+                body,
+                follow: !matches!(a.get(4), Some(Value::Boolean(false))),
+                timeout: std::time::Duration::from_millis(timeout),
+            };
+            Ok(vec![Value::Integer(m.http_request(r, request)? as i64)])
+        })?,
+    )?;
+
     // Json et msgpack.
     let json = lua.create_table()?;
     json.set(

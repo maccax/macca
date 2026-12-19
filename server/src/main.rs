@@ -5,6 +5,7 @@
 mod stop;
 mod console;
 mod dev;
+mod http;
 mod throttling;
 mod journal;
 mod launch;
