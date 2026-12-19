@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPlayerEndpoint
 
-Reads the endpoint currently supplied for a known player.
+Gives the IP address of a player.
 
 ```lua
 GetPlayerEndpoint(serverId: PlayerId): string?
@@ -20,11 +20,11 @@ GetPlayerEndpoint(serverId: PlayerId): string?
 
 ## Returns
 
-The loopback address for a known player, otherwise nil.
+Their IP address, without the port, or nil when they are not connected.
 
 ## Notes
 
-Server only.
+Server only. It answers from playerConnecting on. An address changes and can be shared: to recognise a player, use their macca: identifier (GetPlayerIdentifierByType).
 
 ## Example
 

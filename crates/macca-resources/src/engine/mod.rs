@@ -4,6 +4,7 @@
 
 mod api;
 mod bags;
+mod connecting;
 pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
@@ -314,6 +315,7 @@ pub(crate) struct Engine {
     /// L'état global (`GlobalState`) : écrit par le serveur, recopié chez les clients.
     global_state: RefCell<BTreeMap<String, Global>>,
     bags: bags::Bags,
+    arrivals: connecting::Arrivals,
     references: RefCell<Registry>,
     /// Les références lâchées par le ramasse-miettes d'un état Lua, à décompter au ménage.
     to_free: RefCell<Vec<u64>>,
@@ -483,6 +485,7 @@ impl Engine {
             convars: RefCell::new(BTreeMap::new()),
             global_state: RefCell::new(BTreeMap::new()),
             bags: bags::Bags::default(),
+            arrivals: connecting::Arrivals::default(),
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
             stack: RefCell::new(Vec::new()),
@@ -2247,6 +2250,9 @@ impl Engine {
             Message::Welcome { id } => {
                 self.server_id.set(id);
                 tracing::info!("lua : admis par le serveur, joueur {id}");
+                if let Some(host) = &self.host {
+                    host.server_waits(None);
+                }
             }
             Message::Session { number } if self.server_id.get() != 0 => {
                 self.estimation.replace(Some(crate::time::Client::new(number)));
@@ -2269,6 +2275,7 @@ impl Engine {
                 }
             }
             Message::Event { name, payload } if &*name == CONSOLE_EVENT => self.write_server(&payload),
+            Message::Event { name, payload } if &*name == connecting::WAITING_EVENT => self.told_to_wait(&payload),
             Message::Event { name, payload } => self.received_event(&name, &payload, SERVER_SOURCE),
             Message::Convar { name, value } => {
                 self.convars.borrow_mut().insert(name, Convar { value, replicated: true });
@@ -2300,6 +2307,17 @@ impl Engine {
         if let Some(text) = arguments.first().and_then(ScriptValue::as_text) {
             let text: String = text.chars().filter(|c| !c.is_control()).take(512).collect();
             self.output.alert(&format!("server: {text}"));
+        }
+    }
+
+    /// Le serveur nous fait patienter, et dit pourquoi (`deferrals.update`).
+    fn told_to_wait(&self, payload: &[u8]) {
+        if payload.len() > self.settings.max_event || self.server_id.get() != 0 {
+            return;
+        }
+        let arguments = crate::msgpack::decode_arguments(payload).unwrap_or_default();
+        if let (Some(text), Some(host)) = (arguments.first().and_then(ScriptValue::as_text), &self.host) {
+            host.server_waits(Some(text));
         }
     }
 
@@ -2411,7 +2429,7 @@ impl Engine {
     fn arrival(self: &Rc<Self>, player: u32, name: String, identifiers: Vec<String>) {
         let name: String = name.chars().filter(|c| !c.is_control()).take(64).collect();
         let r = &self.settings;
-        if self.players.borrow().contains_key(&player) { return; }
+        if self.players.borrow().contains_key(&player) || self.connecting(player).is_some() { return; }
         // Un joueur banni n'entre pas : il lit la raison, sans que rien ne se déclenche chez les ressources.
         if self.server() {
             let refused = self.bans.borrow().find(&identifiers, crate::bans::now()).map(|b| (b.number, b.message()));
@@ -2433,6 +2451,12 @@ impl Engine {
             credit_bytes: 0.0,
             end_credit: 0,
         };
+        self.knock(player, record);
+    }
+
+    /// Il entre : son numéro, son personnage, l'état du moment, les ressources ; puis `playerJoining`.
+    fn welcome(self: &Rc<Self>, player: u32, record: Player) {
+        let incarnation = record.incarnation;
         // Son identifiant Macca vérifié dans la ligne d'arrivée.
         let macca = record.identifiers.iter().find(|i| i.starts_with("macca:")).map_or("sans identifiant Macca", |i| i.as_str());
         tracing::info!("lua : le joueur {player} arrive ({} ; {macca})", record.name);
@@ -2474,6 +2498,9 @@ impl Engine {
     }
 
     fn departure(self: &Rc<Self>, player: u32, reason: &str) {
+        if self.gave_up(player, reason) {
+            return;
+        }
         if !self.players.borrow().contains_key(&player) {
             return;
         }
@@ -2494,6 +2521,9 @@ impl Engine {
 
     /// Renvoie un joueur (`DropPlayer`).
     pub(crate) fn kick(self: &Rc<Self>, player: u32, reason: &str) -> bool {
+        if self.turn_away(player, reason) {
+            return true;
+        }
         if !self.players.borrow().contains_key(&player) {
             return false;
         }
@@ -2503,7 +2533,8 @@ impl Engine {
     }
 
     pub(crate) fn player(&self, number: u32) -> Option<Player> {
-        self.players.borrow().get(&number).cloned()
+        // Celui qui attend à l'entrée a déjà un nom et des identifiants.
+        self.players.borrow().get(&number).cloned().or_else(|| self.connecting(number))
     }
 
     fn connection(&self, id: u32) -> Option<crate::world::Player> {
@@ -2574,6 +2605,7 @@ impl Engine {
             self.cleanup(now);
         }
         self.sweep_bags(now);
+        self.check_arrivals(now);
         // Le nettoyage de la mémoire piloté, dans son budget, hors de tout script.
         if self.pilot.pending() && self.stack.borrow().is_empty() {
             self.pilot.image(self.tick_number.get(), self.budget_gc);

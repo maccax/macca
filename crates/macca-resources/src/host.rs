@@ -194,6 +194,9 @@ pub trait Host: Send + Sync {
         Vec::new()
     }
 
+    /// Le serveur fait patienter le joueur à l'entrée, avec ce texte ; `None` : il est admis.
+    fn server_waits(&self, _text: Option<&str>) {}
+
     /// Le numéro d'une entité partagée, le même au serveur et chez tous les joueurs ; `None` : elle n'existe que dans mon jeu.
     fn network_id(&self, _entity: [u64; 2]) -> Option<i64> {
         None
@@ -340,6 +343,8 @@ pub struct FakeHost {
     disabled_reads: (AtomicBool, Mutex<Vec<u32>>),
     others: Mutex<Vec<(u32, [u64; 2])>>,
     shared: Mutex<Vec<(i64, [u64; 2])>>,
+    /// Ce que l'écran de chargement a montré de l'attente.
+    pub waits: Mutex<Vec<Option<String>>>,
     texts: Mutex<HashMap<u64, Vec<u8>>>,
     time: AtomicU64,
     /// Fait à chaque appel, avec l'adresse (avancer l'horloge d'un essai, par exemple).
@@ -590,6 +595,10 @@ impl Host for FakeHost {
     /// Les modèles du catalogue (véhicules et personnages) existent, les autres non.
     fn read_disabled_controls(&self, on: bool) {
         self.disabled_reads.0.store(on, Relaxed);
+    }
+
+    fn server_waits(&self, text: Option<&str>) {
+        self.waits.lock().unwrap_or_else(|e| e.into_inner()).push(text.map(str::to_owned));
     }
 
     fn network_id(&self, entity: [u64; 2]) -> Option<i64> {

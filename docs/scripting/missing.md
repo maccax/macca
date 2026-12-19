@@ -7,7 +7,7 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 | Most natives of the game | only the checked ones can be called: [reference](../reference/README.md) |
 | The data of most events of the game | the events arrive; `data` only holds the fields that are understood: [game-events/](../reference/game-events/) |
 | `entityCreated`, `entityRemoved` | |
-| `playerConnecting` and waiting lists | `playerJoining` and `playerDropped` exist |
+| `deferrals.presentCard` | `deferrals.update` writes a line on the loading screen |
 | `PerformHttpRequest`, a database | small values: the KVP functions |
 | Keys chosen by the player in `RegisterKeyMapping`, the mouse wheel | the default key works; the mouse and the gamepad depend on the [launcher](../contracts/bridge-host.md#version-6) |
 | Remote web pages (`https://...` in `ui_page`) | a page only loads its own files |

@@ -75,6 +75,8 @@ struct Shown {
 static SHOWN: Mutex<Option<Shown>> = Mutex::new(None);
 static WATCHING: AtomicBool = AtomicBool::new(false);
 /// L'écran est fermé : le son est rendu.
+/// Le joueur attend que le serveur l'admette : l'écran reste.
+static HELD: AtomicBool = AtomicBool::new(false);
 static REVEALED: AtomicBool = AtomicBool::new(false);
 /// L'écran d'accueil du jeu est sauté (`MACCA_START_SKIP_HOME`) : pas d'étape « home ».
 static HOME_SKIPPED: AtomicBool = AtomicBool::new(false);
@@ -155,6 +157,28 @@ pub fn step(step: &macca_link::frames::Step) {
     }
 }
 
+/// Le serveur fait patienter le joueur à l'entrée (`playerConnecting`) : son texte sur l'écran, gardé jusqu'à l'admission (`None`).
+pub fn server_waits(text: Option<&str>) {
+    let waited = HELD.swap(text.is_some(), Ordering::AcqRel);
+    match text {
+        Some(text) => {
+            if !waited {
+                say("gardé : le serveur fait patienter le joueur");
+            }
+            log_line("waiting", &format!(r#","text":{}"#, json_text(text)));
+        }
+        None if waited => {
+            say("le joueur est admis");
+            // Les 30 s au plus comptent depuis l'admission.
+            if let Some(since) = AUTO_SINCE.lock().unwrap_or_else(|e| e.into_inner()).as_mut() {
+                *since = (std::time::Instant::now(), None);
+            }
+            log_line("spawn", "");
+        }
+        None => {}
+    }
+}
+
 fn json_text(t: &str) -> String {
     let value = macca_resources::ScriptValue::text(t);
     macca_resources::json::encode(&value, macca_resources::json::Options::default()).unwrap_or_else(|_| "\"\"".to_owned())
@@ -166,8 +190,8 @@ fn log_line(code: &str, fields: &str) {
     let mut shown = lock();
     let Some(s) = shown.as_mut() else { return };
     super::pages::loadscreen_message(&s.resource, &line);
-    // Le téléchargement remplace sa ligne.
-    if code == "downloading" && s.log.last().is_some_and(|l| l.contains(r#""code":"downloading""#)) {
+    // Le téléchargement et l'attente remplacent leur ligne.
+    if matches!(code, "downloading" | "waiting") && s.log.last().is_some_and(|l| l.contains(&format!(r#""code":"{code}""#))) {
         s.log.pop();
     }
     s.log.push(line);
@@ -282,6 +306,9 @@ fn auto_close() {
         return;
     }
     let Some((ready_at, near_since)) = *AUTO_SINCE.lock().unwrap_or_else(|e| e.into_inner()) else { return };
+    if HELD.load(Ordering::Acquire) {
+        return;
+    }
     if lock().as_ref().is_none_or(|s| s.manual) {
         return;
     }

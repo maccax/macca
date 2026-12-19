@@ -212,7 +212,8 @@ server ticks.
 
 The events the layer sends to resources (a resource starting or stopping, a player joining or leaving) are in the
 reference, one page each, with their side, arguments and an example: [events/](../reference/events/).
-`onResourceStarting` is the only one a handler can cancel (`CancelEvent()`: the resource does not start).
+A handler can cancel two of them with `CancelEvent()`: `onResourceStarting` (the resource does not start) and
+`playerConnecting` (the player does not come in).
 
 The **events of the game** (damage, boarding a vehicle, camera fades...) reach client resources in two ways: a handler
 named after the event, which is the cheaper one, or `gameEventTriggered(name, data)` for all of them. Nothing is read
@@ -222,8 +223,26 @@ Stopping a resource first stops the resources that depend on it; restarting it r
 restart or stop itself (`ExecuteCommand('restart ' .. GetCurrentResourceName())`): the running script finishes, and
 the Lua state is destroyed after.
 
-`playerConnecting` and its deferrals do not exist. After a `DropPlayer`, the player does not come back before the
-game is launched again.
+A resource can filter arrivals (an allow list, a queue) with [`playerConnecting`](../reference/events/playerConnecting.md):
+refuse with a reason, or make the player wait and write on their loading screen.
+
+```lua
+AddEventHandler('playerConnecting', function(playerName, setKickReason, deferrals)
+    local player = source
+    deferrals.defer()
+    while #GetPlayers() >= 64 do
+        if not GetPlayerName(player) then return end -- they left
+        deferrals.update('The server is full. Please wait for a place.')
+        Wait(2000)
+    end
+    deferrals.done()
+end)
+```
+
+Players who wait take a place of `network_maxPlayers`, which refuses the next ones before any script: for a queue, set it
+above the limit of your script (80 here, for 64 players and 16 waiting).
+
+After a `DropPlayer`, the player does not come back before the game is launched again.
 
 ## 6. Commands and the console
 
@@ -424,7 +443,7 @@ the outside: `nil`, and the log says so). 64 MiB at most per file.
 | `GetNumPlayerIndices()`, `GetPlayerFromIndex(i)` | server | the older way |
 | `GetPlayerName(player)` | both | their name (on the client: the local player only) |
 | `GetNumPlayerIdentifiers`, `GetPlayerIdentifier(player, i)`, `GetPlayerIdentifiers(player)`, `GetPlayerIdentifierByType(player, kind)` | server | their verified Macca identifier, `macca:...`, the one to keep a player by, and their address, `ip:<address>` |
-| `GetPlayerEndpoint(player)` | server | still `127.0.0.1` |
+| `GetPlayerEndpoint(player)` | server | their IP address, without the port |
 | `GetPlayerPing(player)` | server | Current QUIC round-trip estimate in milliseconds, rounded up to at least 1. Returns 0 for unknown players, local sessions and sessions waiting to resume. Reading it sends no probe. |
 | `DoesPlayerExist(player)` | server | |
 | `IsPlayerAceAllowed(player, right)` | server | whether the rights list allows `right` to the player, with no deny; `command.<name>` of an open command: yes, unless denied. An absent player: `false` |
@@ -770,7 +789,8 @@ resources received, the game, the session, the character, the world, the server'
   once the player is placed). If the loading screen's resource declares `loadscreen_manual_shutdown 'yes'`, Macca
   leaves it open and only [ShutdownLoadingScreenNui](../reference/functions/ShutdownLoadingScreenNui.md) closes it.
 - The page receives the steps of the start, `{ type: 'loadingStep', step, language }`, and the lines of what is
-  loading, `{ type: 'loadingLog', code, ... }`. A client script can send it more with
+  loading, `{ type: 'loadingLog', code, ... }`; the code `waiting` brings the `text` of `deferrals.update`, and the screen
+  stays open until the server lets the player in. A client script can send it more with
   [SendLoadingScreenMessage](../reference/functions/SendLoadingScreenMessage.md).
 
 ## 12. What the layer guarantees

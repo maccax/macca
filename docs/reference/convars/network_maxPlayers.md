@@ -8,7 +8,7 @@ read_by: server
 
 # network_maxPlayers
 
-The most players at once.
+The most players at once, including those a resource makes wait at the door (playerConnecting).
 
 ## Values
 

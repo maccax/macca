@@ -256,6 +256,10 @@ impl Host for GameHost {
         crate::game::pad::read_disabled(on);
     }
 
+    fn server_waits(&self, text: Option<&str>) {
+        crate::overlay::loadscreen::server_waits(text);
+    }
+
     fn network_id(&self, entity: [u64; 2]) -> Option<i64> {
         crate::puppets::network::network_id(entity)
     }

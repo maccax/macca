@@ -27,6 +27,7 @@ const STEPS = {
     player: () => "Création du personnage",
     world: () => "Chargement du monde",
     scripts: () => "Démarrage des ressources du serveur",
+    waiting: (m) => m.text || "Le serveur vous fait patienter",
     spawn: () => "Arrivée sur le serveur",
   },
   en: {
@@ -39,11 +40,12 @@ const STEPS = {
     player: () => "Creating the character",
     world: () => "Loading the world",
     scripts: () => "Starting the server's resources",
+    waiting: (m) => m.text || "The server asks you to wait",
     spawn: () => "Joining the server",
   },
 };
-const PROGRESS = { game: 2, connecting: 4, downloading: 6, resources: 30, home: 34, session: 40, player: 62, world: 76, scripts: 88, spawn: 94 };
-const ORDER = ["game", "connecting", "downloading", "resources", "home", "session", "player", "world", "scripts", "spawn"];
+const PROGRESS = { game: 2, connecting: 4, downloading: 6, resources: 30, home: 34, session: 40, player: 62, world: 76, scripts: 88, waiting: 94, spawn: 94 };
+const ORDER = ["game", "connecting", "downloading", "resources", "home", "session", "player", "world", "scripts", "waiting", "spawn"];
 
 let language = (navigator.language || "en").slice(0, 2) === "fr" ? "fr" : "en";
 let current = null;

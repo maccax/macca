@@ -1,0 +1,40 @@
+---
+name: playerConnecting
+kind: event
+side: server
+cancellable: yes
+---
+
+# playerConnecting
+
+A player asks to join. A resource can refuse them, or make them wait. Until they are let in they are not a player: GetPlayers() does not list them, and they have no ped. source is their number, which they keep once inside; GetPlayerName(source) and GetPlayerIdentifiers(source) already answer.
+
+```lua
+AddEventHandler('playerConnecting', function(playerName, setKickReason, deferrals) end)
+```
+
+## Arguments
+
+- `playerName` (string)
+- `setKickReason` (function)
+- `deferrals` (table)
+
+## Example
+
+```lua
+AddEventHandler('playerConnecting', function(playerName, setKickReason, deferrals)
+    local player = source
+    deferrals.defer()
+    deferrals.update('Checking the allow list...')
+    Wait(500)
+    if isAllowed(GetPlayerIdentifiers(player)) then
+        deferrals.done()
+    else
+        deferrals.done('This server is for members only.')
+    end
+end)
+```
+
+## Notes
+
+setKickReason(text) then CancelEvent() refuses at once. To take your time: deferrals.defer() first, before any Wait; deferrals.update(text) shows a line on the loading screen, which stays open; deferrals.done() lets them in, deferrals.done(reason) refuses them. Every resource that deferred must say done. Without any update for 5 minutes, the player is refused; a resource that stops no longer holds anyone. deferrals.presentCard does not exist. A player who leaves while waiting has no name any more: check GetPlayerName(player) in a long queue. Players who wait take a place of network_maxPlayers: set it above the limit of your queue.

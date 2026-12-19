@@ -640,6 +640,26 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
         })?,
     )?;
 
+    // L'arrivée d'un joueur (`playerConnecting`) : ce que le prélude met dans setKickReason et deferrals.
+    m.set(
+        "connecting",
+        links.report(lua, |_, m, r, a| {
+            let player = u32::try_from(integer(&a, 1, "player")?).map_err(|_| "player out of range")?;
+            let ticket = integer_of(a.get(2)).and_then(|t| u64::try_from(t).ok());
+            let words = match a.get(3) {
+                Some(Value::Nil) | None => None,
+                Some(_) => Some(text(&a, 3, "reason")?),
+            };
+            match text(&a, 0, "step")?.as_str() {
+                "reason" => m.connecting_reason(player, words.unwrap_or_default()),
+                "hold" => return Ok(vec![m.connecting_hold(r, player).map_or(Value::Nil, |t| Value::Integer(t as i64))]),
+                "update" => m.connecting_update(player, &words.unwrap_or_default()),
+                _ => m.connecting_done(player, ticket, words.as_deref()),
+            }
+            Ok(Vec::new())
+        })?,
+    )?;
+
     // Json et msgpack.
     let json = lua.create_table()?;
     json.set(
@@ -1497,7 +1517,8 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
         "GetPlayerEndpoint",
         links.report(lua, |lua, m, _, a| {
             Ok(vec![match player_number(&a).and_then(|n| m.player(n)) {
-                Some(_) => string(lua, "127.0.0.1")?,
+                // Son adresse, sans le port ; celle de ce PC en solo, où personne n'en donne.
+                Some(j) => string(lua, j.identifiers.iter().find_map(|i| i.strip_prefix("ip:")).unwrap_or("127.0.0.1"))?,
                 None => Value::Nil,
             }])
         })?,

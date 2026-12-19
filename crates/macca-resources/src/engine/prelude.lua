@@ -135,9 +135,26 @@ Citizen = Macca
 -- ---------------------------------------------------------------------------------------------------------------
 -- Les événements.
 
+-- playerConnecting reçoit (nom, setKickReason, deferrals) : refuser ou faire patienter celui qui arrive.
+local function connecting(f)
+    return function(player_name, ...)
+        local id, ticket = source, nil
+        local function words(text) return text ~= nil and tostring(text) or nil end
+        return f(player_name, function(reason) report(M.connecting('reason', id, nil, words(reason))) end, {
+            defer = function() ticket = ticket or report(M.connecting('hold', id)) end,
+            update = function(text) report(M.connecting('update', id, nil, words(text))) end,
+            done = function(reason) report(M.connecting('done', id, ticket, words(reason))) end,
+            presentCard = function() error('deferrals.presentCard: cards are not available, use deferrals.update', 2) end,
+            handover = function() end,
+        }, ...)
+    end
+end
+
 function AddEventHandler(name, f)
     expect_text(name, "AddEventHandler (event name)")
-    return { key = M.add_handler(name, callable(f, 'AddEventHandler')), name = name }
+    f = callable(f, 'AddEventHandler')
+    if name == 'playerConnecting' then f = connecting(f) end
+    return { key = M.add_handler(name, f), name = name }
 end
 
 function RemoveEventHandler(data)
