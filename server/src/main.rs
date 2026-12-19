@@ -40,6 +40,8 @@ pub struct Arguments {
     /// `--key` : la clé du serveur créée si elle manque, sa clé publique écrite
     /// sur la sortie ; rien d'autre ne démarre.
     pub key: bool,
+    /// `--licenses` : les données d'autres auteurs que porte ce programme, et leur accord ; rien ne démarre.
+    pub licenses: bool,
     /// Les arguments tels quels, à redonner à l'enfant.
     pub raw: Vec<String>,
 }
@@ -58,6 +60,7 @@ impl Arguments {
                 "--no-watchdog" => a.no_watchdog = true,
                 "--child" => a.child = true,
                 "--key" => a.key = true,
+                "--licenses" => a.licenses = true,
                 "+exec" => {
                     let file = next(&mut i, "+exec")?;
                     a.lines.push(format!("exec {file}"));
@@ -127,6 +130,10 @@ fn main() -> ExitCode {
             return ExitCode::from(SETTINGS_OUTPUT);
         }
     };
+    if arguments.licenses {
+        print!("{}", include_str!("../THIRD_PARTY.txt"));
+        return ExitCode::SUCCESS;
+    }
     if arguments.key {
         return launch::write_key(&arguments);
     }
@@ -155,6 +162,7 @@ mod tests {
         assert!(a.key && a.data.is_some());
         assert!(read(&["+exec"]).is_err());
         assert!(read(&["--inconnu"]).is_err());
+        assert!(read(&["--licenses"]).unwrap().licenses);
     }
 
     /// Un retour à la ligne dans une valeur, un blanc ou un guillemet dans un nom sont refusés.
