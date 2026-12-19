@@ -10,9 +10,8 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 | `entityCreated`, `entityRemoved` | |
 | `playerConnecting` and waiting lists | `playerJoining` and `playerDropped` exist |
 | `PerformHttpRequest`, a database | small values: the KVP functions |
-| Gamepad and mouse in `RegisterKeyMapping`, keys chosen by the player | the keyboard works |
+| Keys chosen by the player in `RegisterKeyMapping`, the mouse wheel | the default key works; the mouse and the gamepad depend on the [launcher](../contracts/bridge-host.md#version-6) |
 | Remote web pages (`https://...` in `ui_page`) | a page only loads its own files |
-| Deleting an entity | |
 | Other languages than Lua | JavaScript lives in web pages |
 
 ## Different from what you may expect

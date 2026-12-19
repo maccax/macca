@@ -869,8 +869,8 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             crate::natives::invoke(lua, MultiValue::from_vec(a), &call, &table).map(MultiValue::into_vec)
         })?,
     )?;
-    // `RegisterKeyMapping(command, description, device, key)` : seul le clavier est pris, une autre famille est notée
-    // une fois, sans erreur. La touche est celle par défaut, sans réglage du joueur.
+    // `RegisterKeyMapping(command, description, device, key)` : une touche ou un appareil inconnu est noté une fois, sans erreur. La
+    // touche est celle par défaut, sans réglage du joueur. Une touche par appareil pour une même commande.
     m.set(
         "key_mapping",
         links.report(lua, |_, m, r, a| {
@@ -880,16 +880,13 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             if command.trim().is_empty() || command.contains(char::is_whitespace) {
                 return Err(format!("RegisterKeyMapping: '{command}' is not a valid command name (expected a single word)"));
             }
-            if !device.eq_ignore_ascii_case("keyboard") {
-                m.rare_alert(&format!("raccourci-appareil:{}:{device}", r.name), || {
-                    format!("{} RegisterKeyMapping: '{device}' is not supported yet (only 'keyboard' is supported)", r.label)
-                });
-                return Ok(Vec::new());
-            }
-            match crate::keyboard::code(&key) {
-                Some(vk) => m.add_shortcut(r, &command, vk),
-                None => m.rare_alert(&format!("raccourci-touche:{}:{key}", r.name), || {
+            match crate::keyboard::code_on(&device, &key) {
+                Ok(Some(code)) => m.add_shortcut(r, &command, code),
+                Ok(None) => m.rare_alert(&format!("raccourci-touche:{}:{key}", r.name), || {
                     format!("{} RegisterKeyMapping: unknown key '{key}'", r.label)
+                }),
+                Err(crate::keyboard::UnknownDevice) => m.rare_alert(&format!("raccourci-appareil:{}:{device}", r.name), || {
+                    format!("{} RegisterKeyMapping: '{device}' is not supported ('keyboard', 'mouse_button' and 'pad_digitalbutton' are)", r.label)
                 }),
             }
             Ok(Vec::new())

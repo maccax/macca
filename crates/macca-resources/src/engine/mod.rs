@@ -1426,11 +1426,12 @@ impl Engine {
     pub(crate) fn add_shortcut(&self, res: &Resource, command: &str, vk: u16) {
         let command = command.trim().to_lowercase();
         let mut r = self.shortcuts.borrow_mut();
-        r.retain(|(_, c, _)| *c != command);
+        // Une touche par appareil : le clavier, la souris et la manette se choisissent chacun à part.
+        r.retain(|(_, c, v)| *c != command || crate::keyboard::device(*v) != crate::keyboard::device(vk));
         r.push((res.number, command, vk));
     }
 
-    /// Une touche du clavier enfoncée ou relâchée dans la fenêtre du jeu (quand aucun de nos menus ni une page web ne
+    /// Une touche (clavier, souris, manette) enfoncée ou relâchée dans la fenêtre du jeu (quand aucun de nos menus ni une page web ne
     /// la prend) : les commandes qui lui sont liées partent.
     pub(crate) fn key(self: &Rc<Self>, vk: u16, pressed: bool) {
         let commands: Vec<String> = self

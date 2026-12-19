@@ -231,16 +231,17 @@ game is launched again.
 |---|---|---|
 | `RegisterCommand(name, f, restricted)` | both | adds a command: `f(source, args, text)`; the name is case-insensitive |
 | `ExecuteCommand(text)` | both | runs a command line |
-| `RegisterKeyMapping(command, description, 'keyboard', key)` | client | binds a command to a keyboard key (`F6`, `E`, `LMENU`, `NUMPAD5`...): the key runs it as if typed in the console; `+name` on press, `-name` on release |
+| `RegisterKeyMapping(command, description, device, key)` | client | binds a command to a key of the keyboard (`'keyboard'`, `'F6'`), the mouse (`'mouse_button'`, `'MOUSE_RIGHT'`) or the gamepad (`'pad_digitalbutton'`, `'DPAD_UP'`), one per device: the key runs it as if typed in the console; `+name` on press, `-name` on release |
 
 - `args`: the words of the line (double quotes keep spaces); `text`: the whole line.
 - `source`: `0` on the client and for the server console; the player's number when the command comes from a client.
 - A command the client does not know goes to the server.
 - `restricted`: on the server, only a player with the right `command.<name>` may run it (see "Rights" below);
   without `restricted`, every player may, unless denied.
-- `RegisterKeyMapping`: the default key only (players cannot change it yet), the keyboard only (another family,
-  `mouse_button` or `pad_digitalbutton`, is noted once, without an error). Keys do not reach bindings while one of
-  the game's menus (F1, F8) or a focused web page takes them.
+- `RegisterKeyMapping`: the default key only (players cannot change it yet). An unknown key or device is written once in
+  the log. Nothing runs while the F8 console is open or a page has the focus. The mouse and the gamepad need a launcher
+  that passes their buttons on ([version 6 of its contract](../contracts/bridge-host.md#version-6)); the keyboard always
+  works. [Names of the keys](../reference/functions/RegisterKeyMapping.md)
 
 The game's F8 console, in Multiplayer mode, shows `print` output, errors and refusals, and takes commands. Commands
 that manage resources go to the server, which allows them according to its rights; the server console, in its
@@ -386,7 +387,7 @@ the outside: `nil`, and the log says so). 64 MiB at most per file.
 | `GetPlayers()` | server | the players' numbers, **as strings** |
 | `GetNumPlayerIndices()`, `GetPlayerFromIndex(i)` | server | the older way |
 | `GetPlayerName(player)` | both | their name (on the client: the local player only) |
-| `GetNumPlayerIdentifiers`, `GetPlayerIdentifier(player, i)`, `GetPlayerIdentifiers(player)`, `GetPlayerIdentifierByType(player, kind)` | server | their address, `ip:<address>`, given by the connection |
+| `GetNumPlayerIdentifiers`, `GetPlayerIdentifier(player, i)`, `GetPlayerIdentifiers(player)`, `GetPlayerIdentifierByType(player, kind)` | server | their verified Macca identifier, `macca:...`, the one to keep a player by, and their address, `ip:<address>` |
 | `GetPlayerEndpoint(player)` | server | still `127.0.0.1` |
 | `GetPlayerPing(player)` | server | Current QUIC round-trip estimate in milliseconds, rounded up to at least 1. Returns 0 for unknown players, local sessions and sessions waiting to resume. Reading it sends no probe. |
 | `DoesPlayerExist(player)` | server | |

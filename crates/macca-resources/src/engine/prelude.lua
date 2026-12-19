@@ -956,7 +956,7 @@ if not IS_SERVER then
     end
 
     -- Les raccourcis : la touche par défaut lance la commande, comme tapée dans la console ; « +nom » à
-    -- l'appui et « -nom » au relâchement. Seul le clavier (« keyboard ») est pris pour l'instant.
+    -- l'appui et « -nom » au relâchement. Une touche par appareil : 'keyboard', 'mouse_button', 'pad_digitalbutton'.
     function RegisterKeyMapping(command, description, device, default_key)
         return report(M.key_mapping(command, description, device, default_key))
     end

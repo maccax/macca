@@ -276,6 +276,12 @@ pub fn kept_keys() -> [u64; 4] {
     mask
 }
 
+/// Une page a le clavier ou la souris, sans les laisser au jeu.
+pub fn focused() -> bool {
+    let (keyboard, mouse, keep) = current();
+    (keyboard || mouse) && !keep
+}
+
 /// Une touche gardée par la page (le jeu et les raccourcis des ressources ne la voient pas).
 pub fn key_kept(vk: u16) -> bool {
     let (keyboard, _, keep) = current();
@@ -590,20 +596,20 @@ mod tests {
     }
 
     #[test]
-    fn base64_is_the_standard_one() {
-        for (plain, expected) in [("", ""), ("f", "Zg=="), ("fo", "Zm8="), ("foo", "Zm9v"), ("foobar", "Zm9vYmFy")] {
-            assert_eq!(base64(plain.as_bytes()), expected);
-        }
-        assert_eq!(base64(&[0xff, 0xfe, 0x00]), "//4A");
-    }
-
-    #[test]
     fn the_size_is_told_once_even_if_the_picture_came_before_the_program() {
         let (small, full) = (((1920, 1080), 0), ((3840, 2160), 0));
         assert!(to_tell(None, full, full), "déjà la bonne au démarrage du programme : elle se dit quand même");
         assert!(!to_tell(Some(full), full, full), "une seule fois");
         assert!(!to_tell(Some(small), small, full), "elle change encore");
         assert!(to_tell(Some(small), full, full));
+    }
+
+    #[test]
+    fn base64_is_the_standard_one() {
+        for (plain, expected) in [("", ""), ("f", "Zg=="), ("fo", "Zm8="), ("foo", "Zm9v"), ("foobar", "Zm9vYmFy")] {
+            assert_eq!(base64(plain.as_bytes()), expected);
+        }
+        assert_eq!(base64(&[0xff, 0xfe, 0x00]), "//4A");
     }
 
     #[test]

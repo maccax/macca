@@ -1,5 +1,62 @@
-//! Les noms des touches du clavier de `RegisterKeyMapping` (`F6`,
-//! `E`, `LMENU`, `NUMPAD5`…), et leur code de touche Windows (le jeu transmet les touches par ce code).
+//! Les noms des touches de `RegisterKeyMapping` (`F6`, `LMENU`, `NUMPAD5`… au clavier, `MOUSE_LEFT`,
+//! `LUP_INDEX` à la manette), et leur code : celui de Windows, ou [`PAD`] et le rang du bouton (le moteur les transmet ainsi).
+
+/// Au-dessus des codes du clavier : les boutons de la manette, par rang (contrat `bridge-host`, version 6).
+pub const PAD: u16 = 0x100;
+
+/// Cet appareil ne se raccourcit pas ici.
+#[derive(Debug, PartialEq, Eq)]
+pub struct UnknownDevice;
+
+/// Le code d'une touche de cet appareil ; `Ok(None)` : elle n'existe pas.
+pub fn code_on(device: &str, name: &str) -> Result<Option<u16>, UnknownDevice> {
+    let name = name.trim().to_ascii_uppercase();
+    match device.trim().to_ascii_uppercase().as_str() {
+        "KEYBOARD" => Ok(code(&name)),
+        "MOUSE_BUTTON" | "MOUSE" => Ok(Some(match name.as_str() {
+            "MOUSE_LEFT" => 1,
+            "MOUSE_RIGHT" => 2,
+            "MOUSE_MIDDLE" => 4,
+            "MOUSE_EXTRABTN1" => 5,
+            "MOUSE_EXTRABTN2" => 6,
+            _ => return Ok(None),
+        })),
+        "PAD_DIGITALBUTTON" | "PAD_DIGITALBUTTONANY" | "PAD_ANALOGBUTTON" | "PAD" => Ok(pad(&name).map(|rank| PAD + rank)),
+        _ => Err(UnknownDevice),
+    }
+}
+
+/// L'appareil d'un code : la souris, le clavier, la manette.
+pub fn device(code: u16) -> u8 {
+    match code {
+        1 | 2 | 4..=6 => 0,
+        PAD.. => 2,
+        _ => 1,
+    }
+}
+
+/// Le rang d'un bouton : sa place, ou son nom (`A`, `LB`, `START`).
+fn pad(name: &str) -> Option<u16> {
+    Some(match name.strip_suffix("_INDEX").unwrap_or(name) {
+        "START" | "MENU" => 0,
+        "SELECT" | "VIEW" => 1,
+        "RDOWN" | "A" => 2,
+        "RRIGHT" | "B" => 3,
+        "RLEFT" | "X" => 4,
+        "RUP" | "Y" => 5,
+        "LUP" | "DPAD_UP" => 6,
+        "LDOWN" | "DPAD_DOWN" => 7,
+        "LLEFT" | "DPAD_LEFT" => 8,
+        "LRIGHT" | "DPAD_RIGHT" => 9,
+        "L1" | "LB" => 10,
+        "R1" | "RB" => 11,
+        "L3" | "LS" => 12,
+        "R3" | "RS" => 13,
+        "L2" | "LT" => 16,
+        "R2" | "RT" => 17,
+        _ => return None,
+    })
+}
 
 /// Le code de touche Windows (« virtual-key ») d'un nom de touche, sans égard à la casse. Les touches de
 /// modification ont un côté (`LSHIFT`, `RCONTROL`, `LMENU` pour Alt) : le jeu transmet ce côté.
@@ -61,7 +118,17 @@ pub fn code(name: &str) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
-    use super::code;
+    use super::{PAD, UnknownDevice, code, code_on};
+
+    #[test]
+    fn the_pad_and_the_mouse_have_their_names() {
+        assert_eq!(code_on("keyboard", "f6"), Ok(Some(0x75)));
+        assert_eq!(code_on("PAD_DIGITALBUTTON", "LUP_INDEX"), Ok(Some(PAD + 6)));
+        assert_eq!(code_on("pad", "dpad_up"), Ok(Some(PAD + 6)));
+        assert_eq!(code_on("PAD_ANALOGBUTTON", "R2_INDEX"), Ok(Some(PAD + 17)));
+        assert_eq!(code_on("MOUSE_BUTTON", "MOUSE_EXTRABTN1"), Ok(Some(5)));
+        assert_eq!((code_on("pad", "F6"), code_on("mouse_wheel", "IOM_WHEEL_UP")), (Ok(None), Err(UnknownDevice)));
+    }
 
     #[test]
     fn key_names() {

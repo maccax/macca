@@ -43,8 +43,16 @@ extern "C" fn on_input(e: *const Input) -> bool {
 }
 
 fn handle(e: Input) -> bool {
-    use crate::host_api::{BUTTON_DOWN, BUTTON_UP, CHAR, CTRL, KEY_DOWN, KEY_UP, MOUSE_MOVE, REPEAT, WHEEL};
+    use crate::host_api::{BUTTON_DOWN, BUTTON_UP, CHAR, CTRL, DEVICE_DOWN, DEVICE_UP, KEY_DOWN, KEY_UP, MOUSE_MOVE, REPEAT, WHEEL};
     let repeat = e.flags & REPEAT != 0;
+    // La manette et la souris, pour les raccourcis des ressources seulement : le jeu les a aussi. Console ouverte ou page qui a le focus,
+    // un appui ne part pas ; un relâché, toujours : « -commande » suit « +commande ».
+    if e.kind == DEVICE_DOWN || e.kind == DEVICE_UP {
+        if e.kind == DEVICE_UP || !(console::is_open() || pages::focused()) {
+            macca_resources::key(e.code as u16, e.kind == DEVICE_DOWN);
+        }
+        return false;
+    }
     loadscreen::input(e.kind);
     if e.kind == KEY_DOWN && e.code == u32::from(console::VK_F8) {
         if !repeat {

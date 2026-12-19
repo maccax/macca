@@ -8,7 +8,7 @@ confidence: verified
 
 # RegisterKeyMapping
 
-Binds a keyboard key to a command. A plus-prefixed command also has a release counterpart with a minus prefix.
+Binds a key, a mouse button or a pad button to a command. A command that starts with + also has a counterpart that starts with -, run on release.
 
 ```lua
 RegisterKeyMapping(commandName: string, description: string, device: string, keyName: string): void
@@ -17,9 +17,9 @@ RegisterKeyMapping(commandName: string, description: string, device: string, key
 ## Parameters
 
 - `commandName` (string): Command name as one word.
-- `description` (string): Human-readable binding description, accepted for compatibility.
-- `device` (string): Input device name. Only "keyboard" is supported.
-- `keyName` (string): Default keyboard key name, e.g. "F6".
+- `description` (string): What the command does, for the player.
+- `device` (string): 'keyboard', 'mouse_button' or 'pad_digitalbutton'.
+- `keyName` (string): The default key: 'F6', 'E', 'LMENU' on the keyboard; 'MOUSE_LEFT', 'MOUSE_RIGHT', 'MOUSE_MIDDLE', 'MOUSE_EXTRABTN1', 'MOUSE_EXTRABTN2'; 'DPAD_UP', 'A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'LS', 'RS', 'MENU', 'VIEW' on the pad.
 
 ## Returns
 
@@ -27,13 +27,14 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. One key per device for each command: call it once for the keyboard and once for the pad. The game receives the key too: to keep it for yourself, use DisableControlAction. Nothing runs while the console is open or a page has the focus. The names LUP_INDEX, RDOWN_INDEX, L1_INDEX and the others work for the pad. The pad and the mouse need a launcher that passes their buttons on (bridge-host, version 6); the keyboard always works.
 
 ## Example
 
 ```lua
-RegisterCommand("showclock", function() print(GetClockHours()) end, false)
-RegisterKeyMapping("showclock", "Clock", "keyboard", "F6")
+RegisterCommand('showclock', function() print(GetClockHours()) end, false)
+RegisterKeyMapping('showclock', 'Show the clock', 'keyboard', 'F6')
+RegisterKeyMapping('showclock', 'Show the clock', 'pad_digitalbutton', 'DPAD_UP')
 ```
 
-See also: RegisterCommand, ExecuteCommand
+See also: RegisterCommand, ExecuteCommand, IsControlJustPressed, DisableControlAction

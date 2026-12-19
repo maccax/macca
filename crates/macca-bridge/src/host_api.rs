@@ -1,7 +1,8 @@
 //! Le point d'entrée de `macca-bridge.dll`, appelé par un moteur qui charge le pont (`MACCA_BRIDGE`) avant
 //! que le jeu ne tourne. Le moteur prête son image, son accroche par image et l'arrivée dans le monde ; en version 2,
 //! deux images posées sur la sienne et le clavier et la souris de sa fenêtre ; en version 3, les densités de la population ;
-//! en version 4, la forme de pointeur « aucun » (CURSOR_NONE) ; en version 5, une image MNUI plus petite, qu'il étire.
+//! en version 4, la forme de pointeur « aucun » (CURSOR_NONE) ; en version 5, une image MNUI plus petite, qu'il étire ; en version 6,
+//! les boutons de la manette et de la souris.
 
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicPtr, Ordering};
@@ -63,6 +64,9 @@ pub const MOUSE_MOVE: u32 = 4;
 pub const BUTTON_DOWN: u32 = 5;
 pub const BUTTON_UP: u32 = 6;
 pub const WHEEL: u32 = 7;
+/// Un bouton de la manette ou de la souris, appuyé ou relâché (moteur de version 6) ; `code` : celui de `macca_resources::keyboard`.
+pub const DEVICE_DOWN: u32 = 8;
+pub const DEVICE_UP: u32 = 9;
 pub const SHIFT: u32 = 1;
 pub const CTRL: u32 = 2;
 pub const ALT: u32 = 4;
@@ -79,7 +83,7 @@ pub const UNDER: u32 = 0;
 pub const OVER: u32 = 1;
 
 /// Les versions du moteur que le pont connaît.
-const VERSIONS: std::ops::RangeInclusive<u32> = 1..=5;
+const VERSIONS: std::ops::RangeInclusive<u32> = 1..=6;
 
 static HOST: AtomicPtr<BridgeHost> = AtomicPtr::new(std::ptr::null_mut());
 static WORLD_READY: OnceLock<Option<extern "C" fn() -> bool>> = OnceLock::new();

@@ -48,7 +48,7 @@ The fields of version 2, then:
 |---|---|
 | `population(peds, traffic, parked)` | the server's densities, from 0 to 1.5: people and scenarios, traffic, parked vehicles. They multiply what the game's density readers return, after the "ThisFrame" natives and the scripts, until the process ends. Before the first call: the starting density (`MACCA_POPULATION`, 1 in multiplayer). |
 
-**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (5). The host reads it
+**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (6). The host reads it
 before `macca_bridge_start` and gives at most that one; without this function (an older bridge), it gives version 2.
 
 ## Version 4
@@ -61,5 +61,17 @@ No new field. `take_input` also accepts the cursor shape 4, "none": the pointer 
 No new field. A picture may be smaller than the one of the game and still cover all of it: the word at 40 of its header is
 then 1, and the host enlarges it (bilinear). The bridge uses it for web pages, painted at the size of the window when the
 picture of the game is larger; their size in points does not change. With an older host, the bridge paints at full size.
+
+## Version 6
+
+The same fields. `on_input` receives two more kinds, for the shortcuts of the resources: 8 (a button of the gamepad or of the mouse
+goes down) and 9 (it goes up), even when the bridge took nothing. The game receives it too, and the answer of `handler` does not
+count. `code`:
+
+- the gamepad: `0x100` plus the rank of the button (menu, view, A, B, X, Y, up, down, left, right, LB, RB, left stick, right stick
+  from 0 to 13; LT and RT are 16 and 17, pressed at half travel). Only a real gamepad, never one imitated by the keyboard;
+- the mouse: the Windows code of the button (1, 2, 4, 5, 6), while the window of the game is in front.
+
+A host that opens its own menu releases everything. With an older host, `RegisterKeyMapping` only works for the keyboard.
 
 How a launcher is added to Macca, and what it receives: [launcher](launcher.md).
