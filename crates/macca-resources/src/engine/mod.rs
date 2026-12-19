@@ -265,6 +265,11 @@ struct Global {
     payload: Arc<[u8]>,
 }
 
+/// La clé de l'état global où le serveur range le nom d'un joueur.
+fn name_key(player: u32) -> String {
+    format!("macca:player:{player}")
+}
+
 pub(crate) struct Engine {
     us_origin: u64,
     ticks: RefCell<Option<crate::time::Server>>,
@@ -1836,6 +1841,11 @@ impl Engine {
     // -----------------------------------------------------------------------------------------------------------
     // L'état global.
 
+    /// Le nom d'un autre joueur, côté client.
+    pub(crate) fn shared_name(&self, player: u32) -> Option<ScriptValue> {
+        self.read_state(&name_key(player))
+    }
+
     /// La valeur d'une clé de l'état global (`GlobalState.key`).
     pub(crate) fn read_state(&self, key: &str) -> Option<ScriptValue> {
         self.global_state.borrow().get(key).map(|g| g.value.clone())
@@ -2444,6 +2454,7 @@ impl Engine {
         // Son identifiant Macca vérifié dans la ligne d'arrivée.
         let macca = record.identifiers.iter().find(|i| i.starts_with("macca:")).map_or("sans identifiant Macca", |i| i.as_str());
         tracing::info!("lua : le joueur {player} arrive ({} ; {macca})", record.name);
+        let name = record.name.clone();
         self.players.borrow_mut().insert(player, record);
         self.numbers.replace(None);
         self.groups.borrow_mut().enter(crate::world::Player(player,incarnation),0);
@@ -2470,6 +2481,8 @@ impl Engine {
         for (key, payload) in state {
             self.send(Target::Player(player), Message::State { key, payload });
         }
+        // Son nom chez tous les joueurs (`GetPlayerName` côté client), les leurs lui arrivent avec l'état global.
+        let _ = self.write_state(&name_key(player), ScriptValue::text(&name));
         for res in self.active_resources() {
             if res.state.get() == State::Running {
                 self.send(Target::Player(player), Message::Resource { name: res.name.to_string(), start: true });
@@ -2487,6 +2500,7 @@ impl Engine {
         if let Some(j) = self.players.borrow_mut().remove(&player) {
             self.groups.borrow_mut().leave(crate::world::Player(player,j.incarnation));
         }
+        let _ = self.write_state(&name_key(player), ScriptValue::Nil);
         // Son personnage part après `playerDropped`, qui peut encore le lire.
         if let Some(s) = self.sync() {
             s.departure(player);

@@ -16,11 +16,11 @@ GetPlayerFromServerId(serverId: integer): integer
 
 ## Parameters
 
-- `serverId` (integer): ID of the player on the server. Server-side lookups also accept a decimal string.
+- `serverId` (integer): The number of a player on the server.
 
 ## Returns
 
-Local player index for a matching nonzero ID, otherwise -1.
+Their index here, or -1 when they are not in your world.
 
 ## Notes
 

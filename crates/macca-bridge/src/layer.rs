@@ -256,6 +256,10 @@ impl Host for GameHost {
         crate::game::pad::read_disabled(on);
     }
 
+    fn other_players(&self) -> Vec<(u32, [u64; 2])> {
+        crate::puppets::shown_players()
+    }
+
     fn outfit_task(&self, ped: [u64; 2], outfit: u32) -> Result<u64, String> {
         let outfit = if outfit != 0 { outfit } else { crate::game::equipped_outfit(ped).ok_or("this ped has no outfit to put on")? };
         Ok(tasks::outfit(ped, outfit))

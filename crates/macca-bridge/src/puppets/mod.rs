@@ -330,6 +330,20 @@ fn take_away(e: Ref, vehicle: bool) {
     LEAVING.lock().unwrap_or_else(|e| e.into_inner()).push_back((e, vehicle));
 }
 
+/// Les autres joueurs présents ici (numéro sur le serveur, personnage), pour les ressources : refaits à chaque image.
+static SHOWN: std::sync::Mutex<Vec<(u32, Ref)>> = std::sync::Mutex::new(Vec::new());
+
+fn publish_players(players: impl Iterator<Item = (u32, Ref)>) {
+    let mut shown = SHOWN.lock().unwrap_or_else(|e| e.into_inner());
+    shown.clear();
+    shown.extend(players);
+    shown.sort_unstable_by_key(|p| p.0);
+}
+
+pub fn shown_players() -> Vec<(u32, Ref)> {
+    SHOWN.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
 /// Encore là, mais à personne : ma population ne doit pas les reprendre.
 fn leaving() -> Vec<Ref> {
     LEAVING.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|l| l.0).collect()

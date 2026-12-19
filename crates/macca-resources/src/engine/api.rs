@@ -1266,23 +1266,58 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
     if server {
         server_public(lua, links, &p)?;
     } else {
-        // Côté client, un seul joueur est connu : celui de ce PC.
+        // Côté client : le joueur de ce PC a l'indice 0 ; un autre a pour indice son numéro sur le serveur, tant qu'il est présent ici.
+        let present = |m: &Engine, player: i64| m.host.as_deref().and_then(|h| h.other_players().into_iter().find(|p| i64::from(p.0) == player));
         p.set(
-            "GetPlayerServerId",
-            links.report(lua, |_, m, _, a| {
+            "GetActivePlayers",
+            links.report(lua, |lua, m, _, _| {
+                let me = m.local_player.as_ref().map_or(0, |j| i64::from(j.index));
+                let others = m.host.as_deref().map(|h| h.other_players()).unwrap_or_default();
+                let list = lua.create_sequence_from(std::iter::once(me).chain(others.into_iter().map(|p| i64::from(p.0))));
+                Ok(vec![Value::Table(list.map_err(|e| e.to_string())?)])
+            })?,
+        )?;
+        p.set(
+            "NetworkIsPlayerActive",
+            links.report(lua, move |_, m, _, a| {
                 let player = integer(&a, 0, "player")?;
                 let local = m.local_player.as_ref().map_or(0, |j| i64::from(j.index));
-                let number = if player == local || player == -1 { i64::from(m.server_id.get()) } else { 0 };
+                Ok(vec![Value::Boolean(player == local || present(m, player).is_some())])
+            })?,
+        )?;
+        p.set(
+            "GetPlayerPed",
+            links.report(lua, move |_, m, _, a| {
+                let other = present(m, integer(&a, 0, "player")?);
+                Ok(vec![Value::Integer(other.map_or(0, |p| m.entities.borrow_mut().number(p.1)))])
+            })?,
+        )?;
+        p.set(
+            "NetworkGetPlayerIndexFromPed",
+            links.report(lua, |_, m, _, a| {
+                let ped = integer(&a, 0, "ped")?;
+                let reference = m.entities.borrow().reference(ped);
+                let others = m.host.as_deref().map(|h| h.other_players()).unwrap_or_default();
+                let found = others.into_iter().find(|p| Some(p.1) == reference && p.1 != [0, 0]);
+                Ok(vec![Value::Integer(found.map_or(-1, |p| i64::from(p.0)))])
+            })?,
+        )?;
+        p.set(
+            "GetPlayerServerId",
+            links.report(lua, move |_, m, _, a| {
+                let player = integer(&a, 0, "player")?;
+                let local = m.local_player.as_ref().map_or(0, |j| i64::from(j.index));
+                let number = if player == local || player == -1 { i64::from(m.server_id.get()) } else { present(m, player).map_or(0, |p| i64::from(p.0)) };
                 Ok(vec![Value::Integer(number)])
             })?,
         )?;
         p.set(
             "GetPlayerFromServerId",
-            links.report(lua, |_, m, _, a| {
+            links.report(lua, move |_, m, _, a| {
                 let number = integer(&a, 0, "server ID")?;
                 let local = m.local_player.as_ref().map_or(0, |j| i64::from(j.index));
                 let me = i64::from(m.server_id.get());
-                Ok(vec![Value::Integer(if number != 0 && number == me { local } else { -1 })])
+                Ok(vec![Value::Integer(if number != 0 && number == me { local } else { present(m, number).map_or(-1, |p| i64::from(p.0)) })])
             })?,
         )?;
         p.set(
@@ -1291,7 +1326,10 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 let player = integer(&a, 0, "player")?;
                 Ok(vec![match &m.local_player {
                     Some(j) if player == i64::from(j.index) || player == -1 => string(lua, &j.name)?,
-                    _ => Value::Nil,
+                    _ => match u32::try_from(player).ok().and_then(|n| m.shared_name(n)) {
+                        Some(name) => to_lua(lua, &name, None, &|_| {}).map_err(|e| e.to_string())?,
+                        None => Value::Nil,
+                    },
                 }])
             })?,
         )?;

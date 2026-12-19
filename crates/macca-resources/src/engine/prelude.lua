@@ -919,10 +919,16 @@ if not IS_SERVER then
     -- (Luau) Un réel qui tombe juste (`1.0`) passerait en entier dans l'appel bas niveau : `Macca.Float(1.0)`.
     Macca.Float = M.float_marker
 
-    -- L'ancienne façon d'écrire PlayerPedId.
+    -- Le mien par PlayerPedId ; celui d'un autre joueur présent ici par son indice (GetActivePlayers), 0 sinon.
+    local ped_of = GetPlayerPed
     function GetPlayerPed(player)
         if player == -1 or player == PlayerId() then return PlayerPedId() end
-        return 0
+        return ped_of(player)
+    end
+    local index_of = NetworkGetPlayerIndexFromPed
+    function NetworkGetPlayerIndexFromPed(ped)
+        if ped ~= 0 and ped == PlayerPedId() then return PlayerId() end
+        return index_of(ped)
     end
 
     -- L'interface web (NUI) : la page de la ressource (ui_page) reçoit SendNUIMessage

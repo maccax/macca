@@ -394,8 +394,10 @@ the outside: `nil`, and the log says so). 64 MiB at most per file.
 | `IsPrincipalAceAllowed(principal, right)` | server | whether the rights list allows `right` to this principal (and those it inherits from), with no deny |
 | `DropPlayer(player, reason)` | server | kicks the player: `playerDropped`, and their client stops its resources |
 | `PlayerId()` | client | the player's local number (0) |
-| `GetPlayerServerId(player)`, `GetPlayerFromServerId(number)` | client | the number the server gave them |
-| `GetPlayerPed(-1)` | client | the older way to write `PlayerPedId()` |
+| `GetActivePlayers()` | client | the indexes of the players in your world: you (0), then the others, whose index is their number on the server |
+| `NetworkIsPlayerActive(player)`, `NetworkGetPlayerIndexFromPed(ped)` | client | whether a player is in your world; which player a character belongs to (-1: nobody) |
+| `GetPlayerServerId(player)`, `GetPlayerFromServerId(number)` | client | the number the server gave them, for any player in your world |
+| `GetPlayerPed(player)` | client | the character of any player in your world, `0` otherwise; `-1` is you |
 
 A player number can be written as a number or a string (`GetPlayerName('1')`).
 

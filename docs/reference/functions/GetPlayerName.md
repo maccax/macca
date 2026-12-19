@@ -16,7 +16,7 @@ GetPlayerName(player: PlayerId): string?
 
 ## Parameters
 
-- `player` (PlayerId): Local player index or -1 on the client. On the server use a server ID as a number or decimal string.
+- `player` (PlayerId): On the client, a player index, from GetActivePlayers(). On the server, their number, as a number or text.
 
 ## Returns
 

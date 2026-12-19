@@ -240,6 +240,8 @@ struct State {
     panes: super::glass::Panes,
     /// Les personnages qui sont ceux d'un joueur.
     players: std::collections::HashSet<NetId>,
+    /// Le numéro de ces joueurs sur le serveur.
+    numbers: HashMap<NetId, u32>,
     throw: super::flights::Teller,
     flights: HashMap<NetId, super::flights::Flight>,
     /// Les objets du décor déplacés.
@@ -402,6 +404,7 @@ fn session(net: Box<dyn Network>) -> State {
         blasts: Vec::new(),
         panes: super::glass::Panes::default(),
         players: Default::default(),
+        numbers: HashMap::new(),
         throw: super::flights::Teller::new(),
         flights: HashMap::new(),
         loose: Default::default(),
@@ -763,6 +766,7 @@ fn tick() {
     let person = |id: NetId| players.contains(&id);
     let players_at: Vec<(NetId, [f32; 3])> = remotes.values().filter(|r| person(r.netid)).filter_map(|r| r.poses.back().map(|p| (r.netid, p.position))).collect();
     let copies: Vec<Ref> = remotes.values().filter_map(|r| r.puppet.entity()).collect();
+    super::publish_players(remotes.values().filter_map(|r| Some((*s.numbers.get(&r.netid)?, r.puppet.entity()?))));
     let mut exclude = copies.clone();
     exclude.extend(vehicles.values().filter_map(RemoteVehicle::entity));
     exclude.extend(mine.values().copied());
@@ -1342,8 +1346,9 @@ impl State {
                     tracing::info!(target: "macca_bridge", "marionnettes : {ped:?} : {} pièces de vêtement", pieces.as_slice().len());
                 }
             }
-            EntityMessage::Player { ped, .. } => {
+            EntityMessage::Player { ped, player } => {
                 self.players.insert(ped);
+                self.numbers.insert(ped, player);
             }
             EntityMessage::VehicleHit { vehicle, tyres, windows } => {
                 let shared = self.population.entity_of(vehicle);
@@ -1524,6 +1529,7 @@ impl State {
         self.builds.remove(&netid);
         self.aims.remove(&netid);
         self.players.remove(&netid);
+        self.numbers.remove(&netid);
         let gone: Vec<u16> = self.vehicles.iter().filter(|(_, v)| v.netid == netid).map(|(&s, _)| s).collect();
         for slot in gone {
             if let Some(mut v) = self.vehicles.remove(&slot) {

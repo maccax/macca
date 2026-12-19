@@ -16,11 +16,11 @@ GetPlayerServerId(player: integer): integer
 
 ## Parameters
 
-- `player` (integer): Local player index. -1 is accepted by local-player lookups.
+- `player` (integer): A player index, from GetActivePlayers(). -1 is you.
 
 ## Returns
 
-Local player's server ID for its index or -1. Other indices return 0.
+Their number on the server, or 0 when they are not in your world.
 
 ## Notes
 

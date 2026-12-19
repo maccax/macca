@@ -16,11 +16,11 @@ GetPlayerPed(player: integer): Ped
 
 ## Parameters
 
-- `player` (integer): Local player index. -1 is accepted by local-player lookups.
+- `player` (integer): A player index, from GetActivePlayers(). -1 is you.
 
 ## Returns
 
-Local ped for -1 or PlayerId(), otherwise 0.
+The ped of that player, or 0 when they are not in your world.
 
 ## Notes
 
