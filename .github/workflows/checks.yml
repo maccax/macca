@@ -59,3 +59,31 @@ jobs:
         working-directory: server
         shell: bash
         run: cargo test --locked --workspace --no-fail-fast || cargo test --locked --workspace --no-fail-fast
+
+  linux:
+    name: Server on Linux
+    # macca-net is the network program of the player: Windows only.
+    if: github.event.action != 'edited'
+    # An old system on purpose: what builds here runs on newer ones.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: always
+      MACCA_TEST_SLOW: 10
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: rustup toolchain install
+      - name: Server
+        run: cargo clippy --locked --workspace --exclude macca-net --all-targets -- -D warnings
+      - name: Tests of the server
+        run: cargo test --locked --workspace --exclude macca-net --no-fail-fast || cargo test --locked --workspace --exclude macca-net --no-fail-fast
+      - name: The program, as it is released
+        run: cargo build --locked --release -p macca-server
+      - name: It starts, answers and stops cleanly
+        run: bash ../tools/check-server.sh target/release/macca-server template

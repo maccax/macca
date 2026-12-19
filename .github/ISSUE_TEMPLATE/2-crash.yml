@@ -8,6 +8,13 @@ body:
       label: What stopped
       options: [The server, The network program (macca-net), The bridge or the game, The launcher, A web page]
     validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      description: The machine where it happens. On Linux, only the server runs.
+      options: [Windows, Linux, Both, I do not know]
+    validations: { required: true }
   - type: textarea
     id: before
     attributes:
@@ -24,7 +31,7 @@ body:
     id: report
     attributes:
       label: Report
-      description: The content of `macca-report.txt`, made by `tools\report.ps1 -Data <folder of the server>`. Read it before you paste it. Never attach a memory dump.
+      description: The content of `macca-report.txt`, made by `tools\report.ps1 -Data <folder of the server>`, or `bash tools/report.sh <folder of the server>` on Linux. Read it before you paste it. Never attach a memory dump.
       render: text
     validations: { required: true }
   - type: checkboxes

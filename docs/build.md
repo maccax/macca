@@ -1,4 +1,8 @@
-# Build and test (Windows)
+# Build and test
+
+Macca is built on Windows. The server alone also builds on [Linux](#the-server-on-linux).
+
+## On Windows
 
 You need [Git](https://git-scm.com), [Rust](https://rustup.rs) and the C++ build tools of Visual Studio.
 
@@ -15,10 +19,26 @@ only for building and testing Macca: never share them.
 A few tests measure time. On a busy PC one of them may fail: run it again alone before looking for a bug, or set
 `MACCA_TEST_SLOW=10` to give them more time.
 
+## The server on Linux
+
+You need Git, [Rust](https://rustup.rs) and a C and C++ compiler (`sudo apt install git build-essential` on Debian and
+Ubuntu). Nothing to download with `tools/setup.ps1` to build and test: without it, the server only knows a few models.
+
+```
+cd server
+cargo test --workspace --exclude macca-net
+cargo run --release -- --data <folder>
+```
+
+`server/package/linux/package.sh <program> <folder>` makes the archive people download.
+
+The game, the bridge, the launcher and `macca-net` (the network program of the player) only run on Windows.
+
 ## Get Macca
 
 The installer, the server and the built parts are on
 [macca-releases](https://github.com/maccax/macca-releases/releases). `Macca.exe` installs everything else by itself.
+For a Linux server, take `macca-server-<version>-linux-x64.tar.gz`: its `README.txt` says how to install, update and run it.
 
 ## Run a server
 
@@ -35,4 +55,4 @@ What runs inside the game, and how to try it: [bridge.md](bridge.md).
 
 ## Something went wrong
 
-`tools\report.ps1 -Data <folder>` writes `macca-report.txt`, to read and then paste in your issue. Nothing is sent.
+`tools\report.ps1 -Data <folder>` (on Linux, `bash tools/report.sh <folder>`) writes `macca-report.txt`, to read and then paste in your issue. Nothing is sent.

@@ -34,6 +34,13 @@ body:
       label: How often
       options: [Every time, Often, Once]
     validations: { required: true }
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      description: The machine where it happens. On Linux, only the server runs.
+      options: [Windows, Linux, Both, I do not know]
+    validations: { required: true }
   - type: input
     id: version
     attributes:
@@ -44,7 +51,7 @@ body:
     id: report
     attributes:
       label: Report
-      description: The content of `macca-report.txt`, made by `tools\report.ps1`. Read it before you paste it.
+      description: The content of `macca-report.txt`, made by `tools\report.ps1` (`tools/report.sh` on Linux). Read it before you paste it.
       render: text
   - type: checkboxes
     id: checks
