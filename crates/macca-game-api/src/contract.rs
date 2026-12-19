@@ -408,7 +408,8 @@ macro_rules! contract {
         }
         mod programs {
             fn install() -> bool;
-            fn cut(programs: &[u32]) -> bool;
+            fn rule(only: bool, kept: &[u32], cut: &[u32]) -> bool;
+            fn seen() -> Vec<ScriptSeen>;
         }
         mod boarding {
             fn changed() -> u32;
@@ -509,6 +510,62 @@ macro_rules! contract {
     } };
 }
 
+/// Les listes de scripts du jeu (`macca-scripts.dll`) et la forme de ses événements (`macca-events.dll`) : des données, sans accroche.
+/// Chacune a sa DLL, facultative : sans elle, ses fonctions rendent du vide et le jeu continue.
+pub const SCRIPTS_VERSION: u32 = 1;
+pub const EVENTS_VERSION: u32 = 1;
+
+#[macro_export]
+macro_rules! scripts_contract {
+    ($with:ident) => { $with! {
+        mod scripts {
+            fn family(name: &str) -> Vec<u32>;
+            fn checked(program: u32) -> bool;
+            fn checked_names() -> String;
+            fn needed(program: u32) -> bool;
+            fn libraries() -> Vec<u32>;
+        }
+    } };
+}
+
+#[macro_export]
+macro_rules! events_contract {
+    ($with:ident) => { $with! {
+        mod event_shapes {
+            fn kinds(names: &str, every: bool) -> Vec<[u32; 2]>;
+            fn name(kind: u32) -> String;
+            fn read(kind: u32, data: &[u8]) -> Vec<(String, u32, [u32; 4])>;
+        }
+    } };
+}
+
+/// Ce qu'une DLL donne au pont : chaque fonction de sa liste, sous sa forme C, prise dans `paths`. Une panique s'arrête ici et rend du vide.
+#[macro_export]
+macro_rules! offered {
+    ($(mod $m:ident { $(fn $f:ident($($a:ident: $t:ty),*) $(-> $r:ty)?;)* })*) => {
+        static ENTRIES: &[Entry] = &[$($({
+            type Out = $crate::returned!($($r)?);
+            const NAME: &str = concat!(stringify!($m), "::", stringify!($f));
+            #[allow(clippy::too_many_arguments)]
+            unsafe extern "C" fn call($($a: <$t as Arg>::Raw),*) -> <Out as Wire>::Raw {
+                $crate::caught(NAME, || {
+                    // SAFETY : les arguments viennent de `Arg::send`, dans le pont, et vivent pendant l'appel.
+                    $(let $a = unsafe { <$t as Arg>::receive($a) };)*
+                    <Out as Wire>::put(paths::$m::$f($($a),*))
+                })
+                // SAFETY : la promesse de `Wire` : à zéro, une valeur vide.
+                .unwrap_or_else(|| unsafe { std::mem::zeroed() })
+            }
+            Entry {
+                name: &NAME.as_bytes()[0],
+                len: NAME.len(),
+                shape: { let shape = <Out as Wire>::SHAPE; $(let shape = mix(shape, <$t as Arg>::SHAPE);)* shape },
+                call: call as *const (),
+            }
+        },)*)*];
+    };
+}
+
 /// Les types que la liste nomme, pour les deux côtés.
 pub mod names {
     pub use macca_sync::{Clip, Grip as HandGrip, HAND_ANGLES, HeldItem, NetId, VehicleLook, WeaponBuild};
@@ -521,6 +578,7 @@ pub mod names {
     pub use crate::shared::heard::{Blast, Impact, Line, Said};
     pub use crate::shared::models::{GameModel, ModelError, Status as ModelStatus};
     pub use crate::shared::natives::Rights;
+    pub use crate::shared::programs::Seen as ScriptSeen;
     pub use crate::shared::vehicle_rail::Family;
     pub use crate::{Controls, Gait, Pace, Pose, VehiclePath};
 }

@@ -25,6 +25,7 @@ The main parts of Macca and the reasons behind our choices. This page is enough 
 | the bridge | runs in the game: shows the other players, the console, the pages ([bridge.md](bridge.md)) | `crates/macca-bridge` |
 | what the bridge can ask the game | the list of functions, and the shared types | `crates/macca-game-api` |
 | `macca-game.dll` | knows the game, and does what the bridge asks | already built |
+| `macca-scripts.dll`, `macca-events.dll` | what is known of the scripts and the events of the game: lists, one file per subject | already built |
 | `macca-nui` | shows the web pages of resources | already built |
 | the launcher | installs, updates, joins a server | already built |
 

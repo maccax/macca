@@ -19,6 +19,8 @@ thread_local! {
 static FRAMES: AtomicU64 = AtomicU64::new(0);
 static CONSUMED: AtomicU64 = AtomicU64::new(0);
 static BORN: AtomicBool = AtomicBool::new(false);
+/// Les essais de développement, dits par l'hôte (`host`).
+static EXPLORATION: AtomicBool = AtomicBool::new(false);
 static END: AtomicBool = AtomicBool::new(false);
 static END_TRIED: AtomicBool = AtomicBool::new(false);
 static CLIENT_STOPPED: AtomicBool = AtomicBool::new(false);
@@ -248,6 +250,7 @@ impl Host for GameHost {
 
 /// L'hôte du jeu pour la couche (`macca_resources::start_multiplayer`).
 pub fn host(exploration: bool) -> Arc<dyn Host> {
+    EXPLORATION.store(exploration, Release);
     Arc::new(GameHost { start: Instant::now(), exploration })
 }
 
@@ -293,6 +296,7 @@ fn turn() {
         }
         resources::tick_client();
         crate::hud::turn();
+        crate::programs::turn(EXPLORATION.load(Acquire));
     });
 }
 

@@ -1,26 +1,44 @@
-//! `macca-game.dll`, l'accès au jeu : cherchée à côté de ce pont, chargée une fois, jamais déchargée.
+//! Les DLL fermées, cherchées à côté de ce pont, chargées une fois, jamais déchargées : `macca-game.dll`, l'accès au jeu, et des DLL de
+//! données. Seuls les noms écrits ici se chargent.
 
+use std::ffi::CStr;
 use std::os::windows::ffi::OsStrExt;
+use std::path::Path;
 
-use macca_game_api::client;
+use macca_game_api::client::{self, Refusal};
 use macca_game_api::contract::Offer;
 use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 
-const NAME: &str = "macca-game.dll";
+type Connect = unsafe fn(&Offer) -> Result<(), Refusal>;
 
-/// La charge et y branche le pont ; l'erreur se lit telle quelle dans le journal.
+const GAME: (&str, &CStr, Connect) = ("macca-game.dll", c"macca_game", client::connect);
+/// Facultatives : sans l'une d'elles, ou d'une autre version, ses fonctions rendent du vide et le jeu continue.
+const DATA: [(&str, &CStr, Connect); 2] =
+    [("macca-scripts.dll", c"macca_scripts", client::connect_scripts), ("macca-events.dll", c"macca_events", client::connect_events)];
+
+/// Les charge et y branche le pont ; l'erreur de l'accès au jeu se lit telle quelle dans le journal.
 pub fn load() -> Result<(), String> {
-    let path = crate::multiplayer::dll_folder().ok_or("cannot find the folder of this bridge")?.join(NAME);
-    let wide: Vec<u16> = path.as_os_str().encode_wide().chain([0]).collect();
-    // SAFETY: un chemin fini par zéro ; la DLL est la nôtre et reste chargée.
+    let folder = crate::multiplayer::dll_folder().ok_or("cannot find the folder of this bridge")?;
+    open(&folder, GAME)?;
+    for data in DATA {
+        if let Err(why) = open(&folder, data) {
+            tracing::warn!(target: "macca_bridge", "{why} : le jeu continue sans ses données");
+        }
+    }
+    Ok(())
+}
+
+fn open(folder: &Path, (name, door, connect): (&str, &CStr, Connect)) -> Result<(), String> {
+    let wide: Vec<u16> = folder.join(name).as_os_str().encode_wide().chain([0]).collect();
+    // SAFETY: un chemin entier, fini par zéro ; la DLL est la nôtre et reste chargée.
     unsafe {
         let module = LoadLibraryW(wide.as_ptr());
         if module.is_null() {
-            return Err(format!("{NAME} not loaded: {}", std::io::Error::last_os_error()));
+            return Err(format!("{name} not loaded: {}", std::io::Error::last_os_error()));
         }
-        let door = GetProcAddress(module, c"macca_game".as_ptr().cast()).ok_or("macca-game.dll is not the one this bridge expects")?;
+        let door = GetProcAddress(module, door.as_ptr().cast()).ok_or_else(|| format!("{name} is not the one this bridge expects"))?;
         let door: extern "C" fn() -> *const Offer = std::mem::transmute(door);
-        client::connect(&*door()).map_err(|why| why.to_string())
+        connect(&*door()).map_err(|why| format!("{name}: {why}"))
     }
 }
 
@@ -29,15 +47,22 @@ mod tests {
     use std::hint::black_box;
     use std::time::Instant;
 
-    use macca_game_api::client::{engine, game, memory, script};
+    use macca_game_api::client::{engine, event_shapes, game, memory, script, scripts};
 
-    /// Avec une `macca-game.dll` posée à côté de l'essai (`cargo test --no-default-features -- --ignored game_dll`).
+    /// Avec les trois DLL posées à côté de l'essai (`cargo test --no-default-features -- --ignored game_dll`).
     #[test]
-    #[ignore = "needs macca-game.dll next to the test"]
+    #[ignore = "needs the built parts next to the test"]
     fn the_dll_loads_and_answers() {
         // Son journal arrive dans le nôtre.
         let _ = tracing_subscriber::fmt().with_writer(std::io::stderr).try_init();
+        assert!(scripts::family("races").is_empty() && event_shapes::kinds("", true).is_empty(), "pas encore chargées : du vide");
         super::load().unwrap();
+        assert!(scripts::family("races").len() > 50 && scripts::family("nothing").is_empty());
+        assert!(scripts::libraries().iter().all(|&p| !scripts::needed(p) && !scripts::checked(p)) && !scripts::checked_names().is_empty());
+        let entered = macca_game_api::joaat("EVENT_PED_ENTERED_TRANSPORT");
+        assert_eq!(event_shapes::kinds("EVENT_PED_ENTERED_TRANSPORT", false), [[entered, 36]]);
+        assert_eq!(event_shapes::name(entered), "EVENT_PED_ENTERED_TRANSPORT");
+        assert_eq!(event_shapes::read(entered, &[7; 36]).len(), 3);
         assert_eq!(game::coords([1, 2]), None, "pas de jeu : du vide");
         assert_eq!(game::presence([1, 2]), None, "aucune réponse du moteur hors jeu");
         assert_eq!(memory::read_memory((&7u32 as *const u32) as u64, 4), Some(vec![7, 0, 0, 0]));
@@ -47,6 +72,8 @@ mod tests {
         time("le numéro de l'image", engine::frame_number);
         time("une place", || game::coords(black_box([1, 2])));
         time("huit octets lus (une liste)", || memory::read_memory(black_box(&7u64) as *const u64 as u64, 8));
+        time("les champs d'un événement", || event_shapes::read(black_box(entered), &[7; 36]));
+        assert!(super::open(std::path::Path::new("C:\\absent"), super::DATA[0]).is_err(), "absente : une erreur, pas un arrêt");
     }
 
     fn time<R>(what: &str, f: impl Fn() -> R) {

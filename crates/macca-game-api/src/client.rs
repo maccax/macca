@@ -1,9 +1,11 @@
 //! Le pont sans le code de l'accès au jeu : les mêmes modules et les mêmes fonctions que `macca-game`, qui passent par
 //! `macca-game.dll`. Tant qu'elle n'est pas chargée, tout rend du vide.
 
+use std::collections::BTreeSet;
+use std::sync::Mutex;
 use std::sync::atomic::Ordering::Relaxed;
 
-use crate::contract::{Entry, Offer, Slot, VERSION, names};
+use crate::contract::{EVENTS_VERSION, Entry, Offer, SCRIPTS_VERSION, Slot, VERSION, names};
 use crate::wire::{Arg, Wire, mix};
 
 macro_rules! asked {
@@ -16,7 +18,7 @@ macro_rules! asked {
 
         /// Les appels, tels que la liste les dit.
         #[allow(clippy::too_many_arguments)]
-        mod raw { $(
+        pub(super) mod raw { $(
             pub mod $m {
                 #[allow(unused_imports)]
                 use super::super::{Arg, Relaxed, Wire, names::*, slots};
@@ -36,7 +38,8 @@ macro_rules! asked {
             }
         )* }
 
-        fn wanted() -> Vec<Slot> {
+        pub(super) fn wanted() -> Vec<Slot> {
+            #[allow(unused_imports)]
             use names::*;
             vec![$($(Slot {
                 name: concat!(stringify!($m), "::", stringify!($f)),
@@ -49,20 +52,37 @@ macro_rules! asked {
 
 crate::contract!(asked);
 
-/// Pourquoi une `macca-game.dll` n'est pas prise.
+/// Les DLL de données, chacune sa liste.
+mod scripts_side {
+    use super::{Arg, Relaxed, Slot, Wire, mix, names};
+    crate::scripts_contract!(asked);
+}
+
+mod events_side {
+    use super::{Arg, Relaxed, Slot, Wire, mix, names};
+    crate::events_contract!(asked);
+}
+
+pub use events_side::raw::event_shapes;
+pub use scripts_side::raw::scripts;
+
+/// Pourquoi une DLL n'est pas prise.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Refusal {
     /// Sa version du contrat, et la nôtre.
     Version(u32, u32),
     /// Ce que le pont attend et qu'elle n'a pas, ou sous une autre forme.
     Missing(Vec<&'static str>),
+    /// Ce qu'une autre DLL offre déjà.
+    Twice(String),
 }
 
 impl std::fmt::Display for Refusal {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Refusal::Version(theirs, ours) => write!(f, "macca-game.dll speaks version {theirs} of the contract, this bridge speaks version {ours}"),
-            Refusal::Missing(names) => write!(f, "macca-game.dll lacks {} function(s) this bridge needs: {}", names.len(), names.join(", ")),
+            Refusal::Version(theirs, ours) => write!(f, "it speaks version {theirs} of the contract, this bridge speaks version {ours}"),
+            Refusal::Missing(names) => write!(f, "it lacks {} function(s) this bridge needs: {}", names.len(), names.join(", ")),
+            Refusal::Twice(name) => write!(f, "another file already gives {name}"),
         }
     }
 }
@@ -76,27 +96,62 @@ fn address(slot: &Slot, entry: Option<&Entry>) -> Option<usize> {
     }
 }
 
-/// Branche tout ce que la liste demande sur ce que la DLL offre, ou rien du tout.
+/// Branche tout ce que la liste demande sur ce que la DLL offre, ou rien du tout. Un nom offert par deux DLL est une erreur, jamais une
+/// affaire d'ordre.
 ///
 /// # Safety
-/// `offer` vient de `macca_game`, dans une DLL qui ne sera jamais déchargée.
-pub unsafe fn connect(offer: &Offer) -> Result<(), Refusal> {
-    if offer.version != VERSION {
-        return Err(Refusal::Version(offer.version, VERSION));
+/// `offer` vient d'une DLL qui ne sera jamais déchargée.
+unsafe fn plug(offer: &Offer, version: u32, wanted: Vec<Slot>) -> Result<(), Refusal> {
+    static TAKEN: Mutex<BTreeSet<Vec<u8>>> = Mutex::new(BTreeSet::new());
+    if offer.version != version {
+        return Err(Refusal::Version(offer.version, version));
     }
     // SAFETY : la promesse de l'appelant.
     let offered: std::collections::HashMap<&[u8], &Entry> =
         unsafe { std::slice::from_raw_parts(offer.entries, offer.count as usize).iter().map(|e| (std::slice::from_raw_parts(e.name, e.len), e)).collect() };
-    let found: Vec<_> = wanted().into_iter().map(|s| (address(&s, offered.get(s.name.as_bytes()).copied()), s)).collect();
+    let found: Vec<_> = wanted.into_iter().map(|s| (address(&s, offered.get(s.name.as_bytes()).copied()), s)).collect();
     let missing: Vec<_> = found.iter().filter(|(call, _)| call.is_none()).map(|(_, s)| s.name).collect();
     if !missing.is_empty() {
         return Err(Refusal::Missing(missing));
     }
+    let mut taken = TAKEN.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(name) = offered.keys().find(|n| taken.contains(**n)) {
+        return Err(Refusal::Twice(String::from_utf8_lossy(name).into_owned()));
+    }
     for (call, slot) in found {
         slot.at.store(call.unwrap_or(0), Relaxed);
     }
+    taken.extend(offered.keys().map(|n| n.to_vec()));
+    Ok(())
+}
+
+/// `macca-game.dll`, l'accès au jeu : sans elle, pas de pont.
+///
+/// # Safety
+/// `offer` vient de `macca_game`, dans une DLL qui ne sera jamais déchargée.
+pub unsafe fn connect(offer: &Offer) -> Result<(), Refusal> {
+    // SAFETY : la promesse de l'appelant.
+    unsafe { plug(offer, VERSION, wanted()) }?;
     let _ = crate::cost::OTHER_SIDE.set((raw::cost::counts, raw::cost::report_natives));
     Ok(())
+}
+
+/// `macca-scripts.dll`, facultative.
+///
+/// # Safety
+/// `offer` vient de `macca_scripts`, dans une DLL qui ne sera jamais déchargée.
+pub unsafe fn connect_scripts(offer: &Offer) -> Result<(), Refusal> {
+    // SAFETY : la promesse de l'appelant.
+    unsafe { plug(offer, SCRIPTS_VERSION, scripts_side::wanted()) }
+}
+
+/// `macca-events.dll`, facultative.
+///
+/// # Safety
+/// `offer` vient de `macca_events`, dans une DLL qui ne sera jamais déchargée.
+pub unsafe fn connect_events(offer: &Offer) -> Result<(), Refusal> {
+    // SAFETY : la promesse de l'appelant.
+    unsafe { plug(offer, EVENTS_VERSION, events_side::wanted()) }
 }
 
 /// Une ligne de l'autre côté, dans notre journal.
@@ -334,7 +389,7 @@ pub mod game {
     }
 
     pub mod programs {
-        pub use super::super::raw::programs::{cut, install};
+        pub use super::super::raw::programs::{install, rule, seen};
         pub use crate::shared::programs::*;
     }
 
@@ -623,5 +678,44 @@ pub mod game {
                 raw::body_free(self.0);
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Une DLL d'essai qui offre ces fonctions, sous ces formes.
+    fn plugged(version: u32, functions: &[(&'static str, u64)], wanted: Vec<Slot>) -> Result<(), Refusal> {
+        let entries: &'static [Entry] =
+            functions.iter().map(|f| Entry { name: &f.0.as_bytes()[0], len: f.0.len(), shape: f.1, call: 8 as *const () }).collect::<Vec<_>>().leak();
+        // SAFETY : des entrées qui ne se libèrent jamais ; aucune n'est appelée.
+        unsafe { plug(&Offer { version, count: entries.len() as u32, entries: entries.as_ptr() }, 1, wanted) }
+    }
+
+    fn slot(name: &'static str, shape: u64) -> Slot {
+        Slot { name, shape, at: Box::leak(Box::default()) }
+    }
+
+    #[test]
+    fn a_data_dll_is_plugged_whole_or_not_at_all() {
+        let one = slot("lists_test::one", 1);
+        let at = one.at;
+        assert_eq!(plugged(2, &[("lists_test::one", 1)], vec![slot("lists_test::one", 1)]), Err(Refusal::Version(2, 1)));
+        let two = slot("lists_test::two", 2);
+        assert_eq!(plugged(1, &[("lists_test::one", 1)], vec![one, two]), Err(Refusal::Missing(vec!["lists_test::two"])));
+        assert_eq!(at.load(Relaxed), 0, "rien n'est branché à moitié");
+        let again = slot("lists_test::one", 1);
+        let at = again.at;
+        assert_eq!(plugged(1, &[("lists_test::one", 1)], vec![again]), Ok(()));
+        assert_eq!(at.load(Relaxed), 8);
+        let twice = plugged(1, &[("lists_test::three", 3), ("lists_test::one", 1)], vec![slot("lists_test::three", 3)]);
+        assert_eq!(twice, Err(Refusal::Twice("lists_test::one".into())), "offert par deux DLL : refusé, quel que soit l'ordre");
+    }
+
+    #[test]
+    fn without_its_dll_a_list_is_empty() {
+        assert!(scripts::family("races").is_empty() && !scripts::checked(1) && scripts::checked_names().is_empty());
+        assert!(event_shapes::kinds("", true).is_empty() && event_shapes::name(1).is_empty() && event_shapes::read(1, &[0; 4]).is_empty());
     }
 }

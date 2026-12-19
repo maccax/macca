@@ -12,10 +12,10 @@
 //! `every_pass`). Les accroches sont posées au lancement, avant que le jeu ne tourne, et leurs octets vérifiés : sur un
 //! autre jeu, rien n'est posé.
 
-// L'accès au jeu, par macca-game.dll.
+// L'accès au jeu et ses données, par macca-game.dll et les DLL de données.
 use macca_game_api::client as access;
 
-pub use access::{engine, game, memory, models, natives, player, script, tasks};
+pub use access::{engine, event_shapes, game, memory, models, natives, player, script, scripts, tasks};
 pub use macca_game_api::guarded;
 
 mod game_dll;

@@ -1,4 +1,6 @@
-# The bridge and macca-game.dll
+# The bridge and the parts already built
+
+## macca-game.dll
 
 The bridge loads `macca-game.dll` from its own folder, before the game runs, and never unloads it. Everything it can ask is
 listed in `crates/macca-game-api/src/contract.rs`; the compiler checks that list on both sides.
@@ -14,4 +16,13 @@ listed in `crates/macca-game-api/src/contract.rs`; the compiler checks that list
   `*_free`. The Rust types do it when they are dropped.
 - A Rust panic inside the DLL stops there and answers with nothing.
 
-Changing the list here is not enough: the function must exist in the DLL. Ask for it in a "Game function" issue.
+Changing the list here is not enough: the function must exist in the DLL. Ask for it in a "Game function, event or script" issue.
+
+## The data files
+
+`macca-scripts.dll` and `macca-events.dll` hold lists, and touch nothing in the game. Each one has its own list in `contract.rs`
+(`scripts_contract`, `events_contract`), its own export (`macca_scripts`, `macca_events`) and its own number.
+
+- **Optional**: missing, or with another number, its functions answer with nothing. The log says it once, and the game goes on.
+- The bridge only loads the names written in `crates/macca-bridge/src/game_dll.rs`, from its own folder: never a whole folder.
+- A function given by two files is an error when they load, whatever their order.
