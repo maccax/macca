@@ -1,24 +1,28 @@
-name: Game function
-description: A function of the game is missing, wrong, or you found the name of an unnamed one
+name: Game function, event or script
+description: Ask for something of the game that Macca does not give yet, or tell us what you found
 labels: [game-function, triage]
 body:
   - type: markdown
     attributes:
       value: |
-        `macca-game.dll` comes already built, so we make the change for you. You get it with the next `tools\setup.ps1`.
+        `macca-game.dll`, `macca-scripts.dll` and `macca-events.dll` come already built, so we make the change for you. You get it
+        with the next `tools\setup.ps1`. A field of an event: you can also add it yourself in `events/extra.tsv`.
         A native of the table needs no request: call it by its name (`docs/bridge.md`).
   - type: dropdown
     id: kind
     attributes:
       label: Your request
-      options: [A function I need does not exist, I found what an unnamed or experimental native does, The page or the arguments of a native are wrong]
+      options: [A function I need does not exist, I found what an unnamed or experimental native does,
+        The page or the arguments of a native are wrong,
+        "An event of the game: I need its data, or I know what a field means",
+        "A script of the game: I want to turn it off, or it is in the wrong family"]
     validations: { required: true }
   - type: input
     id: name
     attributes:
-      label: Native
-      description: Its name in `natives/natives.tsv`, if there is one.
-      placeholder: Unnamed_13612
+      label: Native, event or script
+      description: Its name, its hash or its family. For a native, its name in `natives/natives.tsv`, if there is one.
+      placeholder: Unnamed_13612, EVENT_CLIMB_STARTED, 0x9EDAAB12 or @races
   - type: textarea
     id: need
     attributes:
@@ -28,5 +32,5 @@ body:
     id: proof
     attributes:
       label: How you checked
-      description: The script you ran and what you saw in game. Never paste an address or code of a game.
+      description: The script you ran and what you saw in game. For a script of the game, what changed once it was off, and for how long you played. Never paste an address or code of a game.
       render: lua
