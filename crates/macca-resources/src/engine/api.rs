@@ -1042,6 +1042,17 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(Vec::new())
         })?,
     )?;
+    // Un programme du jeu coupé ou rendu (`SetGameScriptEnabled`) : son empreinte ou son nom.
+    m.set(
+        "game_script",
+        links.report(lua, |_, m, r, a| {
+            let program = a.first().and_then(model_hash).ok_or("a game program is expected: its name or its hash")?;
+            let Some(Value::Boolean(enabled)) = a.get(1) else { return Err("true or false is expected".into()) };
+            let Some(host) = m.host.as_deref() else { return Err("no game host available".into()) };
+            host.game_script(&r.name, program, *enabled)?;
+            Ok(Vec::new())
+        })?,
+    )?;
     // Le numéro d'une couche du monde (`RequestIpl`), de son nom : MurmurHash3 de 128 bits, sa moitié basse.
     m.set(
         "layer_id",

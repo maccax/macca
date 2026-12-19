@@ -328,6 +328,11 @@ pub mod game {
         pub use super::super::raw::grab::{install, taken};
     }
 
+    pub mod programs {
+        pub use super::super::raw::programs::{cut, install};
+        pub use crate::shared::programs::*;
+    }
+
     pub mod boarding {
         pub use super::super::raw::boarding::{changed, install, keep_wheel};
     }

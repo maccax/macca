@@ -401,6 +401,10 @@ macro_rules! contract {
             fn install();
             fn taken() -> Vec<(Ref, [f32; 3])>;
         }
+        mod programs {
+            fn install() -> bool;
+            fn cut(programs: &[u32]) -> bool;
+        }
         mod boarding {
             fn changed() -> u32;
             fn install();

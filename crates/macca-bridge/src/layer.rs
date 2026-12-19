@@ -133,6 +133,14 @@ impl Host for GameHost {
         crate::hud::request(resource, slot, hidden, frame);
     }
 
+    fn game_script(&self, resource: &str, program: u32, enabled: bool) -> Result<(), String> {
+        crate::programs::set(resource, program, enabled, self.exploration)
+    }
+
+    fn game_script_release(&self, resource: &str) {
+        crate::programs::release(resource);
+    }
+
     fn hud_release(&self, resource: &str) {
         crate::hud::release(resource);
     }

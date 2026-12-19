@@ -27,6 +27,7 @@ pub mod layer;
 pub mod multiplayer;
 mod notice;
 pub mod overlay;
+mod programs;
 // Les marionnettes de la synchronisation native (étape 4).
 pub mod puppets;
 

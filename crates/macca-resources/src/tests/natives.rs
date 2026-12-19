@@ -360,3 +360,26 @@ fn a_layer_of_the_world_is_known_by_its_name() {
     assert_eq!(l[0], "[sp-a] true");
     assert!(l[1].contains("RequestIpl (name of a layer)"), "{}", l[1]);
 }
+
+/// Un programme du jeu coupé par une ressource : refusé s'il est indispensable, rendu quand elle le dit ou s'arrête.
+#[test]
+fn a_game_script_stays_off_until_its_resource_stops() {
+    let mut b = bench();
+    b.simple(
+        "sp-race",
+        r#"
+        print(SetGameScriptEnabled(0x9EDAAB12, false), SetGameScriptEnabled('another_script', false))
+        print(SetGameScriptEnabled('another_script', true))
+        print(pcall(SetGameScriptEnabled, 1, false))
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let l = b.lines();
+    assert_eq!(l[0], "[sp-race] true\ttrue", "{l:?}");
+    assert!(l.iter().any(|l| l.contains("the game needs it")), "{l:?}");
+    assert_eq!(b.host.programs(), [("sp-race".to_owned(), 0x9EDA_AB12)]);
+    b.command("stop sp-race");
+    b.rounds(2);
+    assert!(b.host.programs().is_empty());
+}

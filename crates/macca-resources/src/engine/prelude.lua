@@ -989,6 +989,13 @@ if not IS_SERVER then
     end
     function IsNuiFocusKeepingInput() return keep end
 
+    -- Un programme du jeu (un de ses scripts) coupé jusqu'à ce qu'on le rende ou que la ressource s'arrête : un défi qui se lance
+    -- par-dessus une course. À couper avant qu'il commence : coupé en plein travail, il laisse à l'écran ce qu'il y a mis.
+    function SetGameScriptEnabled(program, enabled)
+        report(M.game_script(program, truthy(enabled)))
+        return true
+    end
+
     -- Les couches du monde par leur nom, ; leur numéro se calcule du nom. Un numéro en texte ('0x…') passe tel quel.
     local function layer(name, what)
         expect_text(name, what)

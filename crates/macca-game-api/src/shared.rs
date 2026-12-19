@@ -220,6 +220,16 @@ pub mod doors {
     }
 }
 
+pub mod programs {
+    /// Ceux qu'une ressource peut couper, vérifiés en jeu un par un : les défis chronométrés. D'autres servent de bibliothèque
+    /// aux scripts du jeu, qui attendent leur réponse : coupés, ils arrêtent le jeu.
+    pub const CHECKED: [u32; 1] = [0x9eda_ab12];
+    /// Jamais coupés : sans eux, le jeu s'arrête, le joueur ne bouge plus ou rien ne se crée.
+    pub const NEEDED: [u32; 5] = [0xb407_af85, 0x08d1_7348, 0xe435_bf6c, 0x0e8e_47d1, 0x5b5e_effe];
+    /// Coupés en même temps, au plus.
+    pub const MAX: usize = 32;
+}
+
 pub mod heard {
     /// Une explosion.
     #[repr(C)]

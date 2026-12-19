@@ -160,6 +160,8 @@ pub fn start() {
     if on("MACCA_START_SKIP_MEDIA") {
         let _ = crate::game::start_media::skip_splash_and_tune();
     }
+    // Avant que les scripts du jeu tournent : une ressource pourra en couper (`SetGameScriptEnabled`).
+    let _ = crate::game::programs::install();
     let home_skipped = on("MACCA_START_SKIP_HOME") && crate::game::start_media::skip_home_screen();
     let settings = layer_settings(&home, &address, &key);
     let _ = SERVER_FOLDER.set(home.join("servers").join(&key));

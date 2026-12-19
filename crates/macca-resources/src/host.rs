@@ -169,6 +169,14 @@ pub trait Host: Send + Sync {
     /// La ressource s'arrête : ses emplacements cachés sont rendus au jeu.
     fn hud_release(&self, _resource: &str) {}
 
+    /// `SetGameScriptEnabled` : ce programme du jeu ne s'exécute plus, ou de nouveau, pour cette ressource.
+    fn game_script(&self, _resource: &str, _program: u32, _enabled: bool) -> Result<(), String> {
+        Err("no game host available".to_owned())
+    }
+
+    /// La ressource s'arrête : les programmes du jeu qu'elle coupait reprennent.
+    fn game_script_release(&self, _resource: &str) {}
+
     /// `IsModelValid` : le registre des modèles du jeu a-t-il ce modèle (son empreinte joaat) ? Par défaut : non.
     fn valid_model(&self, _joaat: u32) -> bool {
         false
@@ -262,6 +270,8 @@ pub struct FakeHost {
     tasks: Mutex<HashMap<u64, u32>>,
     /// Les demandes d'affichage : (ressource, emplacement, caché, pour le tick) ; une levée : emplacement `u32::MAX`.
     hud: Mutex<Vec<(String, u32, bool, bool)>>,
+    /// Les programmes du jeu coupés : (ressource, programme).
+    programs: Mutex<Vec<(String, u32)>>,
 }
 
 impl FakeHost {
@@ -289,6 +299,11 @@ impl FakeHost {
     /// La native `id` sera refusée avec ce message.
     pub fn refuses(&self, id: u32, message: &str) {
         self.refusal.lock().unwrap_or_else(|e| e.into_inner()).insert(id, message.to_owned());
+    }
+
+    /// Les programmes du jeu coupés, et par qui.
+    pub fn programs(&self) -> Vec<(String, u32)> {
+        self.programs.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Un texte « dans la mémoire du jeu » à cette adresse.
@@ -392,6 +407,22 @@ impl Host for FakeHost {
 
     fn page_keep_inputs(&self, resource: &str, keep: bool) {
         self.record_page(PageCall::Keep(resource.to_owned(), keep));
+    }
+
+    fn game_script(&self, resource: &str, program: u32, enabled: bool) -> Result<(), String> {
+        if program == 1 {
+            return Err("the game needs it".to_owned());
+        }
+        let mut programs = self.programs.lock().unwrap_or_else(|e| e.into_inner());
+        programs.retain(|p| p != &(resource.to_owned(), program));
+        if !enabled {
+            programs.push((resource.to_owned(), program));
+        }
+        Ok(())
+    }
+
+    fn game_script_release(&self, resource: &str) {
+        self.programs.lock().unwrap_or_else(|e| e.into_inner()).retain(|p| p.0 != resource);
     }
 
     fn loadscreen_close(&self, forced: bool) {
