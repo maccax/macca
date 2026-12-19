@@ -12,6 +12,8 @@ use std::time::{Duration, Instant};
 
 use macca_network::simulator::{Profile, Relay};
 
+const RATE_EVERY: Duration = Duration::from_secs(5);
+
 fn parse_arguments() -> Result<(SocketAddr, SocketAddr, Profile), String> {
     let mut way = Profile::PERFECT;
     let (mut listen, mut server): (SocketAddr, SocketAddr) =
@@ -65,6 +67,18 @@ fn main() -> ExitCode {
         relay.address()
     ));
     tell("commandes : « cut <secondes> », « cut », « restore », « quit »");
+    // Le débit, pour mesurer ce que coûte un partage.
+    let r = relay.clone();
+    std::thread::spawn(move || {
+        let mut before = r.offered_bytes();
+        loop {
+            std::thread::sleep(RATE_EVERY);
+            let now = r.offered_bytes();
+            let [up, down] = [0, 1].map(|k| (now[k] - before[k]) as f64 / 1000.0 / RATE_EVERY.as_secs_f64());
+            println!("[{:8.3} s] débit : {up:.1} ko/s vers le serveur, {down:.1} ko/s vers le joueur", start.elapsed().as_secs_f64());
+            before = now;
+        }
+    });
     for line in std::io::stdin().lock().lines().map_while(Result::ok) {
         let words: Vec<&str> = line.split_whitespace().collect();
         match words.as_slice() {
