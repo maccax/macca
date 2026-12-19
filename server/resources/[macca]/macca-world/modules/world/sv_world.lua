@@ -59,13 +59,17 @@ local function clampPercent(n)
 end
 
 -- La densité de la population, en pour cent : une seule famille de réglages, population_*Density (de 0 à 1), redite à chaque joueur ;
--- son pont la pose par le moteur et coupe ce qui vaut 0. Les garées suivent les véhicules.
-local function setDensity(peds, vehicles)
+-- son pont la pose par le moteur et coupe ce qui vaut 0. Les garées ne changent que si on les donne : elles font partie du décor, et
+-- couper la circulation les faisait disparaître à l'approche du joueur.
+local function setDensity(peds, vehicles, parked)
     peds, vehicles = clampPercent(peds), clampPercent(vehicles or peds)
     SetConvarReplicated('population_pedDensity', ('%.2f'):format(peds / 100))
     SetConvarReplicated('population_vehicleDensity', ('%.2f'):format(vehicles / 100))
-    SetConvarReplicated('population_parkedVehicleDensity', ('%.2f'):format(vehicles / 100))
-    return peds, vehicles
+    if parked then
+        parked = clampPercent(parked)
+        SetConvarReplicated('population_parkedVehicleDensity', ('%.2f'):format(parked / 100))
+    end
+    return peds, vehicles, parked
 end
 
 -- Le plus d'étoiles : de 0 (jamais de police) à 6 ; -1, comme le jeu seul.
@@ -120,9 +124,10 @@ exports('GetWeather', function()
     return world.weather
 end)
 
--- exports['macca-world']:SetDensity(passants, véhicules) : en pour cent, 100 celle du jeu (population_*Density).
-exports('SetDensity', function(peds, vehicles)
-    setDensity(peds, vehicles)
+-- exports['macca-world']:SetDensity(passants, véhicules, garées) : en pour cent, 100 celle du jeu (population_*Density) ; sans la troisième,
+-- les voitures garées restent comme elles sont.
+exports('SetDensity', function(peds, vehicles, parked)
+    setDensity(peds, vehicles, parked)
 end)
 
 -- exports['macca-world']:SetMaxWantedLevel(étoiles) : 0, la police ne poursuit personne ; -1, comme le jeu seul.
@@ -195,11 +200,12 @@ end, true)
 
 RegisterCommand('population', function(_, args)
     if not args[1] then
-        print('population <passants en %> [véhicules en %] (100 : la population du jeu, 0 : aucune)')
+        print('population <passants en %> [véhicules en %] [garées en %] (100 : la population du jeu, 0 : aucune)')
         return
     end
-    local peds, vehicles = setDensity(args[1], args[2] or args[1])
-    print(('densité : passants %d %%, véhicules %d %% (population_*Density)'):format(peds, vehicles))
+    local peds, vehicles, parked = setDensity(args[1], args[2], args[3])
+    print(('densité : passants %d %%, véhicules %d %%, garées %s (population_*Density)'):format(peds, vehicles,
+        parked and parked .. ' %' or 'inchangées'))
 end, true)
 
 RegisterCommand('wanted', function(_, args)
