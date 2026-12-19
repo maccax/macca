@@ -4,13 +4,18 @@
 gives the Lua layer its access to the game. Its code is here, in `crates/macca-bridge`: change it, build it, try it, without
 waiting for anyone.
 
-It never reads the memory of the game itself. It asks `macca-game.dll`, which comes already built.
+It never reads the memory of the game itself. It asks `macca-game.dll`, and a few data files for what is known of the game. They
+come already built, one file per subject.
 
 | | What it does | Where |
 |---|---|---|
 | `macca-bridge` | **decides**: who to show, where, how to walk, aim, drive | `crates/macca-bridge` |
 | `macca-game-api` | the list of everything the bridge can ask, and the types both sides share | `crates/macca-game-api` |
 | `macca-game.dll` | **knows the game**: carries out what it is asked | already built |
+| `macca-scripts.dll` | the scripts of the game: their families, those that can be turned off | already built |
+| `macca-events.dll` | the events of the game: where their data is | already built |
+
+Without one of the two last ones, the game still runs: its lists are empty, and the log says so.
 
 ## Where to look
 
@@ -24,6 +29,7 @@ It never reads the memory of the game itself. It asks `macca-game.dll`, which co
 | `puppets/population.rs` | the passers-by and traffic players share |
 | `layer.rs` | what Lua scripts ask the game |
 | `overlay/` | the console and the web pages |
+| `programs.rs`, `game_events.rs` | which scripts of the game run, and its events for the resources |
 
 ## Asking the game for something
 
@@ -42,7 +48,11 @@ Three ways, from the simplest:
 
    The names are in [`natives.tsv`](../natives/natives.tsv), the unnamed ones too (`Unnamed_12345`). Arguments are not checked
    here: a wrong count can close the game.
-3. **Something no native gives**: open a "Game function" issue. We add it to the next `macca-game.dll`.
+3. **Something no native gives**: open a "Game function, event or script" issue. We add it to the next `macca-game.dll`.
+
+You have understood a field of an event? Add it yourself in [`events/extra.tsv`](../events/extra.tsv), next to those of
+`macca-events.dll`: try it on your server, then send it, by pull request or with the form. A script of the game to turn off, or in
+the wrong family: the same form.
 
 Everything of the game is called **from a game script**: register your function with `script::every_turn`. Outside the game,
 every call answers with nothing (`None`, 0, an empty list), so tests run without it.

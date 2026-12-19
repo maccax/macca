@@ -19,6 +19,7 @@ pub use access::{engine, event_shapes, game, memory, models, natives, player, sc
 pub use macca_game_api::guarded;
 
 mod game_dll;
+mod game_events;
 pub mod by_name;
 mod journal;
 pub mod host_api;

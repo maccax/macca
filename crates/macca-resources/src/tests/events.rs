@@ -279,23 +279,15 @@ fn game_events_reach_only_those_who_listen() {
     b.launch_client_alone();
     b.round();
     assert_eq!(b.lines(), ["[sp-none] rien"]);
-    assert!(b.host.listened().len() > 400, "gameEventTriggered les demande tous");
+    assert!(b.host.listened().1, "gameEventTriggered les demande tous");
 
-    let mut entered = vec![0u8; 36];
-    entered[0] = 7; // la voiture
-    entered[16] = 9; // le personnage
-    entered[32..].copy_from_slice(&(-1i32).to_le_bytes());
-    b.host.game_event("EVENT_PED_ENTERED_TRANSPORT", &entered);
-    let mut damaged = vec![0u8; 128];
-    damaged[0] = 9;
-    damaged[44..48].copy_from_slice(&12.5f32.to_le_bytes());
-    for (i, v) in [1.0f32, 2.0, 3.0].into_iter().enumerate() {
-        damaged[64 + 4 * i..68 + 4 * i].copy_from_slice(&v.to_le_bytes());
-    }
+    use crate::host::GameField::{Entity, Float, Integer, Vector};
+    let (car, ped) = ([7, 0], [9, 0]);
+    b.host.game_event("EVENT_PED_ENTERED_TRANSPORT", &[("transport", Entity(car)), ("ped", Entity(ped)), ("seatIndex", Integer(-1))]);
+    let damaged = [("victim", Entity(ped)), ("source", Entity([0, 0])), ("damage", Float(12.5)), ("victimPosition", Vector([1.0, 2.0, 3.0]))];
     b.host.game_event("EVENT_ENTITY_DAMAGED", &damaged);
     // Illisible (une entité disparue) : l'événement arrive, sans ses données.
     b.host.game_event("EVENT_PED_CREATED", &[]);
-    b.host.game_event("EVENT_NOBODY_KNOWS", &[1, 2, 3, 4]);
     b.round();
     assert_eq!(
         b.lines(),
@@ -309,8 +301,8 @@ fn game_events_reach_only_those_who_listen() {
 
     b.command("stop sp-all");
     b.rounds(2);
-    assert_eq!(b.host.listened(), [[0x9CC3_EB89, 36]], "ne reste que celui de sp-seat");
+    assert_eq!(b.host.listened(), (vec!["EVENT_PED_ENTERED_TRANSPORT".into()], false), "ne reste que celui de sp-seat");
     b.command("stop sp-seat");
     b.rounds(2);
-    assert!(b.host.listened().is_empty());
+    assert_eq!(b.host.listened(), (vec![], false));
 }

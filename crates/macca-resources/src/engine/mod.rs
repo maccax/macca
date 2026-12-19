@@ -296,7 +296,7 @@ pub(crate) struct Engine {
     subscribers: RefCell<HashMap<Rc<str>, Vec<Rc<Resource>>>>,
     /// Les abonnements ont changé depuis la dernière demande au jeu, et les événements du jeu demandés.
     subscribers_changed: Cell<bool>,
-    game_events: RefCell<Vec<[u32; 2]>>,
+    game_events: RefCell<(Vec<String>, bool)>,
     commands: RefCell<HashMap<String, Command>>,
     /// Les raccourcis (`RegisterKeyMapping`) : la ressource (son numéro), la commande, la touche Windows par défaut.
     shortcuts: RefCell<Vec<(u32, String, u16)>>,
@@ -466,7 +466,7 @@ impl Engine {
             graveyard: RefCell::new(Vec::new()),
             subscribers: RefCell::new(HashMap::new()),
             subscribers_changed: Cell::new(false),
-            game_events: RefCell::new(Vec::new()),
+            game_events: RefCell::default(),
             commands: RefCell::new(HashMap::new()),
             shortcuts: RefCell::new(Vec::new()),
             convars: RefCell::new(BTreeMap::new()),
@@ -1156,20 +1156,19 @@ impl Engine {
     pub(crate) fn deliver_game_events(self: &Rc<Self>) {
         let Some(host) = self.host.clone() else { return };
         if self.subscribers_changed.replace(false) {
-            let kinds = game_events::wanted(self.subscribers.borrow().keys().map(|name| &**name));
-            if *self.game_events.borrow() != kinds {
-                host.listen_game_events(&kinds);
-                *self.game_events.borrow_mut() = kinds;
+            let wanted = game_events::wanted(self.subscribers.borrow().keys().map(|name| &**name));
+            if *self.game_events.borrow() != wanted {
+                host.listen_game_events(&wanted.0, wanted.1);
+                *self.game_events.borrow_mut() = wanted;
             }
         }
-        if self.game_events.borrow().is_empty() {
+        if *self.game_events.borrow() == (Vec::new(), false) {
             return;
         }
-        for (kind, bytes) in host.game_events() {
-            let Some(event) = game_events::known(kind) else { continue };
-            let data = event.data(&bytes, |reference| self.entities.borrow_mut().number(reference));
-            self.trigger(event.name, std::slice::from_ref(&data), Source::Locale);
-            self.trigger(game_events::ALL, &[event.name.into(), data], Source::Locale);
+        for event in host.game_events() {
+            let data = game_events::data(&event.fields, |reference| self.entities.borrow_mut().number(reference));
+            self.trigger(&event.name, std::slice::from_ref(&data), Source::Locale);
+            self.trigger(game_events::ALL, &[event.name.as_str().into(), data], Source::Locale);
         }
     }
 

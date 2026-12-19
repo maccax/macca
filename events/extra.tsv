@@ -1,0 +1,6 @@
+# Fields of the events of the game that you have understood, added to those of macca-events.dll. Same name: yours wins.
+# The name of the event, then its fields: name:kind@place (entity, uint, int, hash, float, bool, vector), separated by ", ".
+# A field is only read inside the bytes known for its event. Nothing comes? Its size is not known yet: ask with the form.
+# Try it on your server, then send it: a pull request on this file, or the form "Game function, event or script".
+# EVENT_PED_CREATED	ped:entity@0
+name	fields

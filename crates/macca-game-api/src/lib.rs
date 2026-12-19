@@ -8,6 +8,7 @@ pub mod call;
 pub mod client;
 pub mod contract;
 pub mod cost;
+pub mod shapes;
 pub mod shared;
 pub mod wire;
 

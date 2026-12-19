@@ -134,12 +134,12 @@ impl Host for GameHost {
         None
     }
 
-    fn listen_game_events(&self, kinds: &[[u32; 2]]) {
-        crate::game::events::listen(kinds);
+    fn listen_game_events(&self, names: &[String], every: bool) {
+        crate::game_events::listen(names, every);
     }
 
-    fn game_events(&self) -> Vec<(u32, Vec<u8>)> {
-        crate::game::events::take().into_iter().map(|e| (e.kind, e.data[..e.size as usize].to_vec())).collect()
+    fn game_events(&self) -> Vec<macca_resources::GameEvent> {
+        crate::game_events::take()
     }
 
     fn entity(&self, payload: &[u8]) {
