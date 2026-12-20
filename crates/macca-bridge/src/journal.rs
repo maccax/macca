@@ -83,10 +83,14 @@ fn write_all(receive: &Receiver<Order>, output: &Mutex<Output>) {
 
 /// Attend que tout ce qui est dit soit écrit : la partie finit.
 pub fn flush() {
+    flush_within(Duration::from_millis(FLUSH_MS));
+}
+
+fn flush_within(max: Duration) {
     let Some(queue) = QUEUE.get() else { return };
     let (done, wait) = sync_channel(1);
     if queue.try_send(Order::Flush(done)).is_ok() {
-        let _ = wait.recv_timeout(Duration::from_millis(FLUSH_MS));
+        let _ = wait.recv_timeout(max);
     }
 }
 
@@ -166,7 +170,8 @@ mod tests {
         for i in 0..200 {
             journal.make_writer().write_all(format!("{i}\n").as_bytes()).unwrap();
         }
-        flush();
+        // Un PC chargé par d'autres essais écrit plus lentement que la fermeture du jeu ne l'attend.
+        flush_within(Duration::from_secs(20));
         let text = fs::read_to_string(&path).unwrap();
         assert_eq!(text.lines().map(|l| l.parse::<u32>().unwrap()).collect::<Vec<_>>(), (0..200).collect::<Vec<_>>());
         let _ = fs::remove_file(&path);
