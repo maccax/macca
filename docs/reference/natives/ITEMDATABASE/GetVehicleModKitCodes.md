@@ -29,7 +29,7 @@ Client only. Seen in game on 20/12/2026: one code, 10, for the kit of the akane.
 ## Example
 
 ```lua
-local kit = GetVehicleModKit(GetVehiclePedIsIn(PlayerPedId()))
+local kit = GetVehicleModKit(GetVehiclePedIsUsing(PlayerPedId()))
 for _, code in ipairs(GetVehicleModKitCodes(kit)) do print(code) end
 ```
 

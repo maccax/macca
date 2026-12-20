@@ -24,17 +24,16 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: music heard lower in the menu and back on the track (set 1, scene 0). Asynchronous, no success value. Reserve once per session, not at each page: giving the scene and the set back (15535, then 15532) is still experimental.
+Client only. Measured at the output of the PC on 20/12/2026 with the scene 0xDA7EEA67 of the set 0x1141A368: it lowers all the sound of the game, engines included. Start a scene once: started again at every frame for 3 s and stopped once, it stayed on until the end of the game. Reserve once per session: giving the scene and the set back (15535, then 15532) is still experimental. To lower the event music alone, by about 3 dB: the scene 0x30C26AEC of the set 0xD673EF4F.
 
 ## Example
 
 ```lua
--- Lower the music by about 6 dB in a menu (5 s fade), give it back on the track.
-local set = RequestAudioSceneSet(0x46968AA2)
-local scene = set >= 0 and RequestAudioScene(set, 0x2DFD0F0C) or -1
+-- The general volume of the game, from 0 (silent) to 1.
+local set = RequestAudioSceneSet(0x1141A368)
+local scene = set >= 0 and RequestAudioScene(set, 0xDA7EEA67) or -1
 if scene >= 0 then
-    StartAudioScene(scene) -- in the menu
-    -- ...
-    StopAudioScene(scene) -- on the track
+    StartAudioScene(scene) -- once, not at every frame
+    SetAudioSceneVariable(scene, 0xE865CDE8, 1.0 - 0.4) -- 40 %
 end
 ```

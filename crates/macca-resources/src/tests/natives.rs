@@ -308,38 +308,23 @@ fn values_written_by_address_come_after_the_result() {
     assert_eq!(read[2..8], [int(1999), int(12), vec![0], int(-7), int(5), vec![0]]);
 }
 
-/// `DoesEntityExist` répond faux à un numéro inconnu ; `SetPedAmmoByType` donne au jeu la raison qu'il attend pour monter ou baisser.
+/// `DoesEntityExist` répond faux à un numéro inconnu ; un pneu reçoit un coup sans dégâts, puis le vrai.
 #[test]
 fn two_natives_are_completed_by_the_layer() {
     let mut b = bench();
-    b.host.returns(10452, [50, 0, 0, 0]);
     b.simple(
         "sp-a",
         r#"
         print(DoesEntityExist(9999), DoesEntityExist(PlayerPedId()))
-        for _, n in ipairs({ 80, 50, 20 }) do SetPedAmmoByType(PlayerPedId(), 7, n) end
-        SetPedAmmoByType(PlayerPedId(), 7, 20, 'DROPPED')
+        SetVehicleTyreBurst(PlayerPedId(), 2, true, 800.0)
         "#,
         "",
     );
     b.host.returns(10220, [1, 0, 0, 0]);
     b.launch_client_alone();
     assert_eq!(b.lines(), ["[sp-a] false\ttrue"]);
-    let reasons: Vec<u64> = b.host.calls().iter().filter(|c| c.id == 12877).map(|c| c.arguments[4]).collect();
-    assert_eq!(reasons, [0x4eb1_d11a, 0x4eb1_d11a, 0x518e_5c1c, 0x8c64_6009]);
-}
-
-/// Un objet que le jeu gère : le script ne donne rien, ou 0 ; son nombre serait lu comme une adresse.
-#[test]
-fn an_object_of_the_game_is_never_given_by_a_script() {
-    let mut b = bench();
-    b.host.writes(0x10f, 1, &[0; 8]);
-    b.simple("sp-a", "Essai_Liste('cle') Essai_Liste('cle', 0) print(pcall(Essai_Liste, 'cle', -1)) print(pcall(Essai_Liste, 'cle', '0x10'))", "");
-    b.launch_client_alone();
-    for l in b.lines() {
-        assert!(l.contains("argument 2 (liste) is made by the game"), "{l}");
-    }
-    assert_eq!(b.host.read_before_writing(), [vec![0; 8], vec![0; 8]]);
+    let hits: Vec<(u64, u64)> = b.host.calls().iter().filter(|c| c.id == 15539).map(|c| (c.arguments[3], c.arguments[4])).collect();
+    assert_eq!(hits, [(0, 0), (1, float(800.0))]);
 }
 
 /// La liste revient en table : des nombres, ou une table par élément quand il en a plusieurs.
@@ -583,9 +568,9 @@ fn a_game_script_stays_off_until_its_resource_stops() {
     assert!(b.host.programs().is_empty());
 }
 
-/// Les natives que l'écran en Rust appelle par leur numéro portent bien ces noms.
+/// Les natives que la couche appelle par leur numéro portent bien ces noms.
 #[test]
-fn the_screen_calls_the_natives_it_names() {
+fn the_layer_calls_the_natives_it_names() {
     let table = crate::natives::TableNatives::builtin();
     for (id, name) in crate::natives_called_by_the_layer() {
         assert_eq!(table.find(name).map(|n| n.id), Some(id), "{name}");

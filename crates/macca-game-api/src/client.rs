@@ -195,7 +195,7 @@ pub mod script {
 }
 
 pub mod natives {
-    pub use super::raw::natives::{compat_values, guards, list, rights};
+    pub use super::raw::natives::{guards, list, rights};
     pub use crate::shared::natives::Rights;
 }
 
@@ -322,11 +322,12 @@ pub mod game {
         pub use super::super::raw::pad::*;
     }
 
-    pub mod blips {
-        pub use super::super::raw::blips::*;
-    }
     pub mod cameras {
         pub use super::super::raw::cameras::*;
+    }
+
+    pub mod feed {
+        pub use super::super::raw::feed::*;
     }
 
     pub mod plates {

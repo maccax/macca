@@ -29,7 +29,7 @@ Client only. A personalised plate is removed.
 ## Example
 
 ```lua
-RandomizeVehicleNumberPlateText(GetVehiclePedIsIn(PlayerPedId()))
+RandomizeVehicleNumberPlateText(GetVehiclePedIsUsing(PlayerPedId()))
 ```
 
 See also: GetVehicleNumberPlateText, SetVehicleNumberPlateText

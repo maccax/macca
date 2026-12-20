@@ -961,47 +961,6 @@ debug = { traceback = M.traceback, getinfo = M.stack_info }
 -- usage se garde donc dans une table à part.)
 do
     local made = {}
-    -- Deux natives du jeu, complétées sans changer leur forme.
-    local adjusted = {
-        -- Le jeu n'ajoute que sous le motif SET_AMOUNT et ne retire que sous USED, DROPPED ou GIVEN ; sous un autre, il ne fait rien.
-        SetPedAmmoByType = function(primitive)
-            return function(ped, kind, amount, reason)
-                if reason == nil and tonumber(amount) and amount < GetPedAmmoByType(ped, kind) then reason = 'USED' end
-                return report(primitive(ped, kind, amount, reason))
-            end
-        end,
-    }
-    -- Les anciens scripts ne donnent que x et y : le sol s'il est chargé, sinon la hauteur du joueur.
-    function adjusted.SetNewWaypoint(primitive)
-        return function(x, y, z)
-            if type(x) ~= 'number' then x, y, z = x.x, x.y, x.z end
-            if z == nil then
-                local found, ground = GetGroundZAndNormalFor3dCoord(vector3(x, y, 1000.0))
-                z = found and ground or GetEntityCoords(PlayerPedId()).z
-            end
-            return report(primitive(x, y, z))
-        end
-    end
-    -- Les sons des scripts ont un numéro à nous (compat.lua) : celui du jeu n'arrive qu'au moment de jouer.
-    local sounds = {}
-    function adjusted.StopSound(primitive)
-        return function(id, command) return report(primitive(sounds[id] or id, command or 0)) end
-    end
-    -- Les fonctions du jeu précédent refaites avec celles du jeu (compat.lua), chargées au premier de leurs noms.
-    local compat
-    local function refit(name)
-        if type(name) ~= 'string' or not M.compat or not M.compat(name) then return nil end
-        compat = compat or M.compat_chunk()({
-            inner = function(id)
-                local primitive = M.inner(id)
-                return function(...) return report(primitive(...)) end
-            end,
-            reference = M.reference_bytes,
-            sounds = sounds,
-            values = M.compat_values(),
-        })
-        return compat[name]
-    end
     -- Une erreur du chemin long, appelé par le chemin court : un étage de plus qu'ailleurs.
     local function deep(ok, ...)
         if ok then return ... end
@@ -1010,22 +969,13 @@ do
     setmetatable(made, {
         __index = function(_, name)
             local f
-            local primitive, ours = M.native(name), M.of_previous
+            local primitive = M.native(name)
             if primitive ~= nil then
-                f = adjusted[name] and adjusted[name](primitive) or M.short and M.short(name, function(...) return deep(primitive(...)) end)
-                    or function(...) return report(primitive(...)) end
+                f = M.short and M.short(name, function(...) return deep(primitive(...)) end) or function(...) return report(primitive(...)) end
             else
-                f = ours and type(name) == 'string' and ours(name) or nil
-            end
-            if f == nil then
                 -- Un ancien nom (natives/old-names.tsv) : la fonction d'aujourd'hui, et un mot à la console.
                 local current = type(name) == 'string' and M.renamed(name)
-                f = current and _G[current] or refit(name)
-                -- Un ancien nom du jeu précédent (natives/previous-names.tsv), sans un mot : le script est bon.
-                if f == nil and type(name) == 'string' then
-                    local today = M.previous_name(name)
-                    f = today and _G[today]
-                end
+                f = current and _G[current] or M.lent and type(name) == 'string' and M.lent(name) or nil
             end
             if f ~= nil then made[name] = f end
             return f

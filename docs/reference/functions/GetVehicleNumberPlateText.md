@@ -29,7 +29,7 @@ Client and server. The server only knows the plates a script wrote: an empty tex
 ## Example
 
 ```lua
-local vehicle = GetVehiclePedIsIn(PlayerPedId())
+local vehicle = GetVehiclePedIsUsing(PlayerPedId())
 SetVehicleNumberPlateText(vehicle, 'MACCA 1')
 print(GetVehicleNumberPlateText(vehicle))
 ```

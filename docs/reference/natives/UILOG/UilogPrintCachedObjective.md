@@ -8,15 +8,15 @@ confidence: verified
 
 # UilogPrintCachedObjective
 
-Requests display of the objective held in the UI log cache.
+Shows the objective written by UilogSetCachedObjective.
 
 ```lua
-UilogPrintCachedObjective(displayOption: integer): void
+UilogPrintCachedObjective(durationMs: integer): void
 ```
 
 ## Parameters
 
-- `displayOption` (integer): Integer passed to the cached-objective display routine. Its individual modes and unit are unknown.
+- `durationMs` (integer): How long it stays, in milliseconds. 0 does not count down.
 
 ## Returns
 
@@ -24,12 +24,13 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Call it once: each call starts the time again. Seen in game on 20/12/2026.
 
 ## Example
 
 ```lua
-UilogPrintCachedObjective(0)
+UilogSetCachedObjective('Follow the car to the harbour')
+UilogPrintCachedObjective(5000)
 ```
 
-See also: UilogClearCachedObjective
+See also: UilogSetCachedObjective, UilogClearCachedObjective

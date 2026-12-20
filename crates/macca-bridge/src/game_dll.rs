@@ -4,9 +4,11 @@
 use std::ffi::CStr;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
+use std::sync::OnceLock;
 
 use macca_game_api::client::{self, Refusal};
 use macca_game_api::contract::Offer;
+use macca_resources::compat::{self, Compat};
 use windows_sys::Win32::System::LibraryLoader::{GetProcAddress, LoadLibraryW};
 
 type Connect = unsafe fn(&Offer) -> Result<(), Refusal>;
@@ -25,18 +27,50 @@ pub fn load() -> Result<(), String> {
             tracing::warn!(target: "macca_bridge", "{why} : le jeu continue sans ses données");
         }
     }
+    if let Err(why) = open_compat(&folder) {
+        tracing::info!(target: "macca_bridge", "{why} : les fonctions du jeu précédent qu'elle apporte n'existent pas");
+    }
     Ok(())
 }
 
-fn open(folder: &Path, (name, door, connect): (&str, &CStr, Connect)) -> Result<(), String> {
+/// `macca-compat.dll`, facultative.
+static COMPAT: OnceLock<&'static Compat> = OnceLock::new();
+
+pub fn compat() -> Option<&'static Compat> {
+    COMPAT.get().copied()
+}
+
+fn open_compat(folder: &Path) -> Result<(), String> {
+    const NAME: &str = "macca-compat.dll";
+    // SAFETY : la DLL est la nôtre et reste chargée ; ce qu'elle rend est fixe.
+    let offered = unsafe {
+        let door: compat::Door = std::mem::transmute(door(folder, NAME, c"macca_compat")?);
+        &*door()
+    };
+    if offered.version != compat::VERSION {
+        return Err(format!("{NAME}: version {} instead of {}", offered.version, compat::VERSION));
+    }
+    let _ = COMPAT.set(offered);
+    Ok(())
+}
+
+/// Charge cette DLL et y cherche la fonction qu'elle exporte.
+fn door(folder: &Path, name: &str, door: &CStr) -> Result<unsafe extern "system" fn() -> isize, String> {
     let wide: Vec<u16> = folder.join(name).as_os_str().encode_wide().chain([0]).collect();
-    // SAFETY: un chemin entier, fini par zéro ; la DLL est la nôtre et reste chargée.
+    // SAFETY: un chemin entier, fini par zéro.
     unsafe {
         let module = LoadLibraryW(wide.as_ptr());
         if module.is_null() {
             return Err(format!("{name} not loaded: {}", std::io::Error::last_os_error()));
         }
-        let door = GetProcAddress(module, door.as_ptr().cast()).ok_or_else(|| format!("{name} is not the one this bridge expects"))?;
+        GetProcAddress(module, door.as_ptr().cast()).ok_or_else(|| format!("{name} is not the one this bridge expects"))
+    }
+}
+
+fn open(folder: &Path, (name, exported, connect): (&str, &CStr, Connect)) -> Result<(), String> {
+    let door = door(folder, name, exported)?;
+    // SAFETY: la DLL est la nôtre et reste chargée.
+    unsafe {
         let door: extern "C" fn() -> *const Offer = std::mem::transmute(door);
         connect(&*door()).map_err(|why| format!("{name}: {why}"))
     }

@@ -2,7 +2,7 @@
 name: RemoveWeaponFromPedByGuid
 kind: native
 category: WEAPON
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,6 +26,13 @@ Inventory transaction result. Its numeric codes are unconfirmed.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 20/12/2026.
+
+## Example
+
+```lua
+local found, guid = GetPedWeaponGuidAtAttachPoint(PlayerPedId(), 0, false)
+if found then RemoveWeaponFromPedByGuid(PlayerPedId(), guid) end
+```
 
 See also: GetPedWeaponGuidAtAttachPoint, SetCurrentPedWeaponByGuid, GetAmmoInPedWeaponFromGuid

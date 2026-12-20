@@ -21,12 +21,12 @@ GetScreenCoordFromWorldCoord(position: vector3): (boolean, number, number)
 ## Returns
 
 - `projected` (boolean): True on a successful screen projection.
-- `screenX` (number): Projected horizontal coordinate.
-- `screenY` (number): Projected vertical coordinate.
+- `screenX` (number): From 0 at the left of the picture to 1 at the right.
+- `screenY` (number): From 0 at the top to 1 at the bottom.
 
 ## Notes
 
-Client only. A failed projection can write -1 to both output coordinates. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. A failed projection can write -1 to both output coordinates. Seen in game on 20/12/2026: points on two characters fall on them within a few pixels, with a script camera too.
 
 ## Example
 

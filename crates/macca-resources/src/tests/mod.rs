@@ -5,6 +5,7 @@ mod rights;
 mod bans;
 mod bags;
 mod connecting;
+mod compat;
 mod http;
 mod events;
 mod examples;
@@ -24,8 +25,8 @@ mod resources;
 mod robustness;
 mod sync;
 mod reference_cards;
-mod screen;
 mod seats;
+mod texts;
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};

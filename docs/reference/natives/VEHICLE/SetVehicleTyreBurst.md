@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 20/12/2026. Does nothing when the tyres of the vehicle cannot burst (SetVehicleTyresCanBurst). Known problem: the very first call on a new vehicle does nothing, the next one bursts the tyre.
+Client only. Seen in game on 20/12/2026. Does nothing when the tyres of the vehicle cannot burst (SetVehicleTyresCanBurst).
 
 ## Example
 

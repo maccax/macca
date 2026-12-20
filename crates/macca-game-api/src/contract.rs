@@ -66,7 +66,6 @@ macro_rules! contract {
         mod natives {
             fn rights(id: u32) -> Option<Rights>;
             fn guards() -> String;
-            fn compat_values() -> String;
             fn list(address: u64) -> Option<(u32, Vec<u8>)>;
         }
         mod memory {
@@ -353,9 +352,11 @@ macro_rules! contract {
             fn take_nearest_post(e: Ref, at: [f32; 3], radius: f32);
             fn take_post(e: Ref, point: Ref);
         }
-        mod blips {
-            fn opacity(blip: i32, alpha: u8) -> bool;
-            fn tint(blip: i32, rgb: Option<[u8; 3]>) -> bool;
+        mod feed {
+            fn busy(text: &str) -> bool;
+            fn objective(text: &str) -> bool;
+            fn post(channel: u32, seconds: f32, style: u32, first: &str, second: &str, third: &str) -> Option<u32>;
+            fn remove(channel: u32, id: u32);
         }
         mod plates {
             fn read(v: Ref) -> Option<String>;

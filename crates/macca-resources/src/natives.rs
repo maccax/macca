@@ -17,12 +17,6 @@ const TABLE: &str = include_str!("../../../natives/natives.tsv");
 /// Les noms remplacés (ancien, nouveau, version du changement) : ils marchent jusqu'à leur retrait, annoncé dans les notes de version.
 const OLD_NAMES: &str = include_str!("../../../natives/old-names.tsv");
 
-/// Le nom d'aujourd'hui, dans le jeu précédent, d'une de ses natives appelée par un ancien nom (`World3dToScreen2d`, `DrawText`).
-pub(crate) fn previous_name(old: &str) -> Option<&'static str> {
-    static NAMES: std::sync::OnceLock<HashMap<&'static str, &'static str>> = std::sync::OnceLock::new();
-    NAMES.get_or_init(|| include_str!("../../../natives/previous-names.tsv").lines().filter_map(|l| l.split_once('\t')).collect()).get(old).copied()
-}
-
 /// Les lectures d'une commande même coupée (`DisableControlAction`), que cette version du jeu n'a plus : la lecture ordinaire, faite avec
 /// le bit qui ignore la coupure.
 const DISABLED_READS: [(&str, &str); 6] = [
@@ -426,12 +420,6 @@ impl TableNatives {
                 Err(e) => self.refusal.push(format!("cannot read {}: {e}", f.display())),
             }
         }
-    }
-
-    /// Les natives fermées dont `compat.lua` se sert : leur bloc est toujours fait par nous.
-    pub(crate) fn inner(&self, id: u32) -> Option<Arc<Native>> {
-        const INNER: [u32; 9] = [10068, 13201, 13467, 13468, 13515, 13693, 13846, 14169, 15017];
-        INNER.contains(&id).then(|| self.exploration.get(&id).cloned().or_else(|| self.per_name.values().find(|n| n.id == id).cloned()))?
     }
 
     pub fn find(&self, name: &str) -> Option<&Arc<Native>> {
@@ -1377,7 +1365,7 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 2144);
+        assert_eq!(t.count(), 2157);
         // Le plancher de l'exploration suit les ouvertures.
         assert!(t.exploration.len() >= 1550, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.

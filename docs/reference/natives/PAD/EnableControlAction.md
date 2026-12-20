@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Checked in game on 19/12/2026: it gives back, in the same tick, a control cut by DisableControlAction with false. Cut with true, it was not given back. The names of the controls are in [controls.md](../../controls.md). A number from 0 to 360 is a control of the previous game: Macca reads its key or button by itself; see [controls-previous.md](../../controls-previous.md).
+Client only. Checked in game on 19/12/2026: it gives back, in the same tick, a control cut by DisableControlAction with false. Cut with true, it was not given back. The names of the controls are in [controls.md](../../controls.md).
 
 ## Example
 

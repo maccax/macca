@@ -4,28 +4,22 @@
 
 mod api;
 mod bags;
-mod commands;
 mod entities;
 mod fast;
+mod fixes;
+mod lent;
 mod connecting;
-pub(crate) mod controls;
-mod metrics;
 mod plates;
 mod remote;
 mod requests;
-mod screen;
-mod shapes;
-mod things;
-mod typing;
+mod texts;
 pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
-mod widths;
 
-#[cfg(test)]
-pub(crate) use api::compat_names;
-pub(crate) use screen::NATIVES as SCREEN_NATIVES;
-pub(crate) use things::NATIVES as THING_NATIVES;
+pub(crate) use fixes::NATIVES as FIXED_NATIVES;
+pub(crate) use texts::NATIVES as TEXT_NATIVES;
+pub(crate) use lent::NATIVES as LENT_NATIVES;
 #[cfg(test)]
 pub(crate) use remote::NATIVES as SERVER_NATIVES;
 use std::cell::{Cell, OnceCell, RefCell};
@@ -39,7 +33,7 @@ use mlua::{Function, Lua, MultiValue, Thread, Value};
 
 use crate::rights::{Directive, Rights, Verdict};
 use crate::clock::Clock;
-use crate::host::{Host, LocalPlayer, NativeBlock};
+use crate::host::{Host, LocalPlayer};
 use crate::manifest::Manifest;
 use crate::game_events;
 use crate::sync::{EntitySync, PROPOSALS};
@@ -50,14 +44,6 @@ use crate::scriptings::{Catalog, split, startup_plan};
 use crate::output::Output;
 use crate::transport::{Target, Message, Origin, SERVER_SOURCE, Transport};
 use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
-
-/// Une notification : son texte déjà prêt pour la page, sauf sa hauteur à l'écran, qui dépend des autres.
-struct Note {
-    id: i64,
-    text: screen::Text,
-    height: f32,
-    until: u64,
-}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
@@ -199,10 +185,6 @@ pub(crate) struct Resource {
     budget_alert: Cell<(u64, u32)>,
     /// Les anciens noms déjà signalés à la console.
     old_names_told: RefCell<std::collections::HashSet<String>>,
-    /// Son écran du jeu précédent : les réglages du texte, ses films.
-    screen: RefCell<screen::Screen>,
-    /// Ses repères du jeu précédent.
-    things: RefCell<things::Things>,
     /// Le suivi du nettoyage de sa mémoire (`cleanup.rs`).
     tracked: OnceCell<Rc<cleanup::Tracked>>,
 }
@@ -349,21 +331,12 @@ pub(crate) struct Engine {
     arrivals: connecting::Arrivals,
     requests: requests::Requests,
     created: entities::Created,
-    /// Les commandes par leur numéro du jeu précédent.
-    controls: controls::Controls,
     plates: plates::Plates,
-    typing: typing::Typing,
-    /// Le texte dessiné pendant ce tick, et la liste déjà donnée à l'hôte.
-    texts: RefCell<(Vec<screen::Text>, Vec<screen::Text>)>,
-    /// Les formes de ce tick, et si l'hôte en montre.
-    shapes: RefCell<shapes::Shapes>,
-    /// Ce que l'hôte sait du jeu ([`crate::host::Host::compat_values`]).
-    known: OnceCell<things::Known>,
-    shaped: Cell<bool>,
-    /// L'aide et le sous-titre : un seul de chaque pour toutes les ressources, et l'heure où il s'efface.
-    banners: RefCell<[Option<(screen::Text, u64)>; 3]>,
-    /// Les notifications à l'écran, de la plus ancienne à la plus récente.
-    notes: RefCell<Vec<Note>>,
+    texts: texts::Left,
+    /// `macca-compat.dll`, si elle est là.
+    lent: lent::Lent,
+    /// La dernière touche venait de la manette.
+    on_pad: Cell<bool>,
     references: RefCell<Registry>,
     /// Les références lâchées par le ramasse-miettes d'un état Lua, à décompter au ménage.
     to_free: RefCell<Vec<u64>>,
@@ -487,6 +460,7 @@ impl Engine {
             let side = if n.side == Side::Client { "client" } else { "server" };
             watch::Watch::launch(n.clock.clone(), guard, side)
         });
+        let lent = lent::Lent::new(n.side, n.host.as_deref());
         static SESSIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
         if n.side == Side::Server {
             remote::prepare();
@@ -539,15 +513,10 @@ impl Engine {
             arrivals: connecting::Arrivals::default(),
             requests: requests::Requests::default(),
             created: entities::Created::default(),
-            controls: controls::Controls::default(),
             plates: plates::Plates::default(),
-            typing: typing::Typing::default(),
-            texts: RefCell::default(),
-            shapes: RefCell::default(),
-            known: OnceCell::new(),
-            shaped: Cell::new(false),
-            banners: RefCell::new([None, None, None]),
-            notes: RefCell::default(),
+            texts: texts::Left::default(),
+            lent,
+            on_pad: Cell::new(false),
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
             stack: RefCell::new(Vec::new()),
@@ -1512,10 +1481,7 @@ impl Engine {
     /// Une touche (clavier, souris, manette) enfoncée ou relâchée dans la fenêtre du jeu (quand aucun de nos menus ni une page web ne
     /// la prend) : les commandes qui lui sont liées partent.
     pub(crate) fn key(self: &Rc<Self>, vk: u16, pressed: bool) {
-        // Les commandes suivent la place de la touche (E, Q…), comme dans le jeu ; les raccourcis, ce qui est écrit dessus. Les touches
-        // arrivent avant le tick : les scripts les voient au prochain.
-        let code = self.host.as_deref().map_or(vk, |h| h.us_key(vk));
-        self.controls.key(code, pressed, self.tick_number.get() + 1);
+        self.on_pad.set(vk >= crate::keyboard::PAD);
         let commands: Vec<String> = self
             .shortcuts
             .borrow()
@@ -2117,7 +2083,8 @@ impl Engine {
         self.trigger(side, &[name.into()], Source::Locale);
         res.state.set(State::Stopped);
         self.delete_created(res.number);
-        self.close_typing(Some(res.number));
+        self.clear_texts(res.number);
+        self.forget_lent(res.number);
         self.natives_pending.borrow_mut().retain(|(r, _)| r.upgrade().is_some_and(|r| r.number != res.number));
         if !self.server()
             && res.manifest.metadata("ui_page", 0).is_some()
@@ -2156,7 +2123,6 @@ impl Engine {
         };
         drop(commands);
         self.shortcuts.borrow_mut().retain(|(number, _, _)| *number != res.number);
-        self.controls.lock(res.number, false);
         let references: Vec<Reference> = {
             let mut registry = self.references.borrow_mut();
             let numbers: Vec<u64> =
@@ -2664,7 +2630,6 @@ impl Engine {
     /// Rend l'heure du tick.
     pub(crate) fn tick(self: &Rc<Self>) -> u64 {
         self.tick_number.set(self.tick_number.get() + 1);
-        self.controls.start_tick(self.tick_number.get());
         self.receive_messages();
         if !self.server() && self.server_id.get() != 0 {
             self.probe_if_of();
@@ -2674,9 +2639,7 @@ impl Engine {
         if now >= self.wake_next.get() {
             self.advance_threads(now);
         }
-        self.show_texts(now);
-        self.show_shapes();
-        self.cut_controls();
+        self.show_drawn();
         if self.work.replace(false) {
             self.cleanup(now);
         }
@@ -2689,123 +2652,6 @@ impl Engine {
         }
         self.native_turn();
         now
-    }
-
-    /// Les formes du tick partent à l'hôte tant qu'il y en a, et une fois vides quand il n'y en a plus.
-    fn show_shapes(&self) {
-        let mut shapes = self.shapes.borrow_mut();
-        let any = !shapes.vertices.is_empty();
-        if any || self.shaped.replace(any) {
-            self.shaped.set(any);
-            if let Some(host) = &self.host {
-                host.world_shapes(&shapes.vertices);
-            }
-            shapes.vertices.clear();
-        }
-    }
-
-    /// Un script a coupé toutes les commandes : celles du jeu aussi, sauf celles qu'un script a rendues.
-    fn cut_controls(&self) {
-        for hash in self.controls.to_cut(self.tick_number.get()) {
-            self.cut_in_game(hash, false);
-        }
-    }
-
-    /// `DisableControlAction` ou `EnableControlAction` du jeu, sur la commande de cette empreinte.
-    fn cut_in_game(&self, hash: u32, on: bool) {
-        const DISABLE: u32 = 10209;
-        const ENABLE: u32 = 10250;
-        let Some(host) = &self.host else { return };
-        let mut block = NativeBlock::default();
-        block.arguments[1] = u64::from(hash);
-        block.arguments[2] = u64::from(!on);
-        block.argument_slots = if on { 2 } else { 3 };
-        // Une commande que le jeu n'a pas : sans effet.
-        let _ = host.call_native(if on { ENABLE } else { DISABLE }, &mut block);
-    }
-
-    /// Le nom à montrer pour une commande : sa touche ou son bouton.
-    pub(crate) fn control_label(&self, name: &str) -> Option<String> {
-        let code = match controls::number(name) {
-            Some(n) => self.controls.shown(n)?,
-            // `~INPUT_8E1BD2A4~` : l'empreinte de la commande d'un RegisterKeyMapping, le bit de poids fort levé.
-            None => {
-                let hash = u32::from_str_radix(name.get(6..)?, 16).ok()?;
-                let shortcuts = self.shortcuts.borrow();
-                let mut of = shortcuts.iter().filter(|(_, c, _)| crate::hash::joaat(c.as_bytes()) | 0x8000_0000 == hash).map(|s| s.2);
-                let first = of.clone().next()?;
-                let pad = self.controls.on_pad();
-                of.find(|&k| (k >= crate::keyboard::PAD) == pad).unwrap_or(first)
-            }
-        };
-        crate::keyboard::pad_label(code).map(str::to_owned).or_else(|| self.host.as_deref()?.key_label(code))
-    }
-
-    /// Un texte pour cette image (`DrawText`) ; au plus TEXTS_MAX, le reste ne se voit pas.
-    pub(crate) fn draw_text(&self, text: screen::Text) {
-        const TEXTS_MAX: usize = 256;
-        let mut t = self.texts.borrow_mut();
-        if t.0.len() < TEXTS_MAX {
-            t.0.push(text);
-        }
-    }
-
-    /// Une notification, au bas de la pile : son numéro. Les plus anciennes partent quand elle est pleine.
-    pub(crate) fn notify(&self, lines: u32, text: screen::Text) -> i64 {
-        const MAX: usize = 6;
-        const SHOWN_MICROS: u64 = 7_000_000;
-        const EDGES: f32 = 0.026;
-        let mut notes = self.notes.borrow_mut();
-        let id = notes.last().map_or(1, |n| n.id + 1);
-        notes.push(Note { id, height: metrics::height(lines.min(20), text.size) + EDGES, text, until: self.clock.micros() + SHOWN_MICROS });
-        let extra = notes.len().saturating_sub(MAX);
-        notes.drain(..extra);
-        id
-    }
-
-    pub(crate) fn forget_note(&self, id: i64) {
-        self.notes.borrow_mut().retain(|n| n.id != id);
-    }
-
-    /// L'aide (0), le sous-titre (1) ou l'attente (2), pour tant de millisecondes ; sans texte : effacé.
-    pub(crate) fn banner(&self, slot: usize, text: Option<(screen::Text, u64)>) {
-        if let Some(b) = self.banners.borrow_mut().get_mut(slot) {
-            *b = text.map(|(t, ms)| (t, self.clock.micros() + ms * 1000));
-        }
-    }
-
-    pub(crate) fn banner_shown(&self, slot: usize) -> bool {
-        self.banners.borrow().get(slot).is_some_and(|b| b.as_ref().is_some_and(|b| b.1 > self.clock.micros()))
-    }
-
-    /// La liste part à l'hôte seulement quand elle change : un texte fixe ne coûte que sa comparaison.
-    fn show_texts(&self, now: u64) {
-        let mut t = self.texts.borrow_mut();
-        for banner in self.banners.borrow_mut().iter_mut() {
-            match banner {
-                Some((text, until)) if *until > now => t.0.push(text.clone()),
-                over => *over = None,
-            }
-        }
-        // La plus récente en bas, les autres au-dessus ; le bas de la pile laisse voir la mini-carte.
-        const BOTTOM: f32 = 0.7;
-        let mut notes = self.notes.borrow_mut();
-        notes.retain(|n| n.until > now);
-        let mut y = BOTTOM;
-        for note in notes.iter().rev() {
-            y -= note.height;
-            t.0.push(screen::Text { y, ..note.text.clone() });
-        }
-        drop(notes);
-        let (now, shown) = &mut *t;
-        if now != shown {
-            let list = ScriptValue::List(now.iter().map(screen::Text::packed).collect());
-            if let (Some(host), Ok(json)) = (&self.host, crate::json::encode(&list, crate::json::Options::default())) {
-                host.screen_texts(&json);
-            }
-            std::mem::swap(now, shown);
-        }
-        now.clear();
     }
 
     /// Le code natif d'un fichier chargé en bytecode, un par tick, hors de tout script ; celui d'une ressource arrêtée

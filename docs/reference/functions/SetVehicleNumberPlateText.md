@@ -30,7 +30,7 @@ Client and server. Every player sees it when the server writes it, or when your 
 ## Example
 
 ```lua
-local vehicle = GetVehiclePedIsIn(PlayerPedId())
+local vehicle = GetVehiclePedIsUsing(PlayerPedId())
 SetVehicleNumberPlateText(vehicle, 'MACCA 1')
 print(GetVehicleNumberPlateText(vehicle))
 ```

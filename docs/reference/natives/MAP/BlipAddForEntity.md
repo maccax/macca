@@ -2,8 +2,8 @@
 name: BlipAddForEntity
 kind: native
 category: MAP
-status: experimental
-confidence: probable
+status: stable
+confidence: strong
 ---
 
 # BlipAddForEntity
@@ -11,7 +11,7 @@ confidence: probable
 Creates a map marker attached to an entity. Returns zero if the entity cannot be resolved.
 
 ```lua
-BlipAddForEntity(styleHash: Hash, entity: Entity, groupHash: Hash, markerOption: integer, attachmentData: bytes[16], markerSwitch: boolean = true): integer
+BlipAddForEntity(styleHash: Hash, entity: Entity, groupHash: Hash = 0xEA2BE367, markerOption: integer = 0, attachmentData: bytes[16]?, markerSwitch: boolean = true): integer
 ```
 
 ## Parameters
@@ -29,4 +29,13 @@ A handle for the new map marker.
 
 ## Notes
 
-Experimental signature. Parameter behavior still requires confirmation.
+Client only. The style, the entity, and nothing else are enough. The marker follows the entity. Seen in game on 20/12/2026.
+
+## Example
+
+```lua
+local blip = BlipAddForEntity('blip_style_activity', GetVehiclePedIsUsing(PlayerPedId(), false))
+SetBlipName(blip, 'My car')
+```
+
+See also: BlipAddForCoords, SetBlipName, RemoveBlip

@@ -11,9 +11,8 @@ use std::sync::Arc;
 use mlua::ffi::{self, lua_State};
 use mlua::{Function, Lua};
 
-use super::screen::Screen;
-use super::things::{Known, Things};
 use super::{Engine, Resource};
+use crate::compat::{ANSWERS, ARGUMENTS, Call, Text, Word};
 use crate::host::NativeBlock;
 use crate::natives::{Kind, Native, Passing};
 
@@ -24,13 +23,22 @@ const OUTS: usize = 6;
 pub(super) type Returned = Result<Option<c_int>, String>;
 pub(super) type Direct = fn(&Stack) -> Returned;
 
+/// Ce qui répond avant une native, ou à sa place, et son nom.
+#[derive(Clone, Copy)]
+pub(super) enum Own {
+    Rust(&'static str, Direct),
+    /// La fonction de ce numéro dans `macca-compat.dll`.
+    Lent(&'static str, u32),
+}
+
 struct Short {
     /// La native, et si le chemin court sait la faire.
     native: Option<(Arc<Native>, bool)>,
-    /// Ce qui répond avant elle, ou à sa place, et son nom.
-    direct: Option<(&'static str, Direct)>,
+    direct: Option<Own>,
     engine: Weak<Engine>,
     resource: Weak<Resource>,
+    /// Son numéro.
+    owner: u32,
 }
 
 /// Les cases d'une native, remplies dans l'ordre de ses arguments.
@@ -67,39 +75,16 @@ impl Args {
     }
 
     #[inline]
-    pub fn hash(self, hash: u32) -> Args {
-        self.wide(hash.into())
-    }
-
-    #[inline]
-    pub fn name(self, name: &str) -> Args {
-        self.hash(crate::hash::joaat(name.as_bytes()))
-    }
-
-    #[inline]
     pub fn entity(self, [a, b]: [u64; 2]) -> Args {
         self.wide(a).wide(b)
     }
 
-    /// Des octets tels quels, dans les cases mêmes (`bytes(n)` dans la table).
-    pub fn bytes(self, block: &[u8]) -> Args {
-        block.chunks_exact(8).fold(self, |args, b| args.wide(u64::from_le_bytes([b[0], b[1], b[2], b[3], b[4], b[5], b[6], b[7]])))
-    }
-
-    #[inline]
-    pub fn vector(self, v: [f32; 3]) -> Args {
-        let [x, y, z] = v.map(|x| u64::from(x.to_bits()));
-        self.wide(x | y << 32).wide(z)
-    }
 }
 
 /// Un appel en cours : ses arguments, sur la pile de Luau, et de quoi y poser les réponses. Les places commencent à 1.
 pub(super) struct Stack<'a> {
     state: *mut lua_State,
     pub engine: &'a Rc<Engine>,
-    resource: &'a Rc<Resource>,
-    /// Le numéro de la native du même nom.
-    pub own: u32,
 }
 
 // SAFETY (tout le bloc) : `state` est la pile de l'appel en cours, vivante tant que la `Stack` l'est. Chaque lecture suit celle du genre ; une
@@ -107,14 +92,6 @@ pub(super) struct Stack<'a> {
 impl Stack<'_> {
     fn kind(&self, at: c_int) -> c_int {
         unsafe { ffi::lua_type(self.state, at) }
-    }
-
-    pub fn count(&self) -> c_int {
-        unsafe { ffi::lua_gettop(self.state) }
-    }
-
-    pub fn is_bool(&self, at: c_int) -> bool {
-        self.kind(at) == ffi::LUA_TBOOLEAN
     }
 
     /// Un nombre, ou un texte qui en est un.
@@ -127,61 +104,8 @@ impl Stack<'_> {
         (good != 0).then_some(x)
     }
 
-    pub fn float(&self, at: c_int, default: f32) -> f32 {
-        self.number(at).map_or(default, |x| x as f32)
-    }
-
     pub fn integer(&self, at: c_int) -> i64 {
         self.number(at).map_or(0, |x| x.floor() as i64)
-    }
-
-    /// Vrai comme pour le jeu précédent : ni `nil`, ni `false`, ni 0.
-    pub fn flag(&self, at: c_int) -> bool {
-        match self.kind(at) {
-            ffi::LUA_TNIL | ffi::LUA_TNONE => false,
-            ffi::LUA_TBOOLEAN => unsafe { ffi::lua_toboolean(self.state, at) != 0 },
-            _ => self.number(at) != Some(0.0),
-        }
-    }
-
-    /// Un texte ; un nombre s'écrit, rien donne un texte vide.
-    pub fn text(&self, at: c_int) -> String {
-        match self.kind(at) {
-            ffi::LUA_TSTRING | ffi::LUA_TNUMBER => {
-                let mut long = 0usize;
-                let bytes = unsafe { std::slice::from_raw_parts(ffi::lua_tolstring(self.state, at, &raw mut long).cast::<u8>(), long) };
-                String::from_utf8_lossy(bytes).into_owned()
-            }
-            ffi::LUA_TBOOLEAN => self.flag(at).to_string(),
-            _ => String::new(),
-        }
-    }
-
-    /// Un nom, ou son empreinte.
-    pub fn hash(&self, at: c_int) -> u32 {
-        if self.kind(at) == ffi::LUA_TSTRING { crate::hash::joaat(self.text(at).as_bytes()) } else { self.integer(at) as u32 }
-    }
-
-    pub fn vector3(&self, at: c_int) -> Option<[f32; 3]> {
-        (self.kind(at) == ffi::LUA_TVECTOR).then(|| unsafe {
-            let v = ffi::lua_tovector(self.state, at);
-            [*v, *v.add(1), *v.add(2)]
-        })
-    }
-
-    /// Un vecteur, ou trois nombres à la suite.
-    pub fn vector(&self, at: c_int) -> [f32; 3] {
-        self.vector3(at).unwrap_or_else(|| std::array::from_fn(|i| self.float(at + i as c_int, 0.0)))
-    }
-
-    /// Rouge, vert, bleu, opacité, de 0 à 255 ; 255 sans rien.
-    pub fn color(&self, at: c_int) -> [u8; 4] {
-        std::array::from_fn(|i| self.float(at + i as c_int, 255.0).clamp(0.0, 255.0) as u8)
-    }
-
-    pub fn give_number(&self, x: f64) -> Returned {
-        unsafe { ffi::lua_pushnumber(self.state, x) };
-        Ok(Some(1))
     }
 
     pub fn give_bool(&self, b: bool) -> Returned {
@@ -189,39 +113,51 @@ impl Stack<'_> {
         Ok(Some(1))
     }
 
-    pub fn give_nil(&self) -> Returned {
-        unsafe { ffi::lua_pushnil(self.state) };
-        Ok(Some(1))
-    }
-
-    pub fn give_text(&self, text: &str) -> Returned {
-        unsafe { ffi::lua_pushlstring_(self.state, text.as_ptr().cast(), text.len()) };
-        Ok(Some(1))
-    }
-
-    /// Un argument, rendu tel quel.
-    pub fn give_back(&self, at: c_int) -> Returned {
-        unsafe { ffi::lua_pushvalue(self.state, at) };
-        Ok(Some(1))
+    /// Un appel à `macca-compat.dll` : les arguments tels quels, puis ses réponses.
+    fn lent(&self, number: u32, resource: u32) -> Returned {
+        let Some(dll) = self.engine.lent.dll else { return Err("macca-compat.dll is not there".to_owned()) };
+        let count = unsafe { ffi::lua_gettop(self.state) }.clamp(0, ARGUMENTS as c_int);
+        let game = self.engine.game();
+        let mut call = Call { resource, count: count as u32, arguments: [Word::NIL; ARGUMENTS], answers: [Word::NIL; ANSWERS], game: &game };
+        for (word, at) in call.arguments.iter_mut().zip(1..=count) {
+            *word = unsafe {
+                match self.kind(at) {
+                    ffi::LUA_TNUMBER => Word::number(ffi::lua_tonumberx(self.state, at, std::ptr::null_mut())),
+                    ffi::LUA_TBOOLEAN => Word::bool(ffi::lua_toboolean(self.state, at) != 0),
+                    ffi::LUA_TVECTOR => {
+                        let v = ffi::lua_tovector(self.state, at);
+                        Word { kind: crate::compat::VECTOR, vector: [*v, *v.add(1), *v.add(2)], ..Word::NIL }
+                    }
+                    ffi::LUA_TSTRING => {
+                        let mut len = 0;
+                        let text = ffi::lua_tolstring(self.state, at, &raw mut len);
+                        Word { kind: crate::compat::TEXT, text: Text { at: text.cast(), len }, ..Word::NIL }
+                    }
+                    _ => Word::NIL,
+                }
+            };
+        }
+        let given = (dll.call)(self.engine.lent.state, number, &raw mut call);
+        if given < 0 {
+            return Err(String::from_utf8_lossy(unsafe { call.answers[0].text.bytes() }).into_owned());
+        }
+        let given = (given as usize).min(ANSWERS);
+        for word in &call.answers[..given] {
+            unsafe {
+                match word.kind {
+                    crate::compat::NUMBER => ffi::lua_pushnumber(self.state, word.number),
+                    crate::compat::BOOL => ffi::lua_pushboolean(self.state, (word.number != 0.0).into()),
+                    crate::compat::TEXT => ffi::lua_pushlstring_(self.state, word.text.at.cast(), word.text.len),
+                    crate::compat::VECTOR => ffi::lua_pushvector(self.state, word.vector[0], word.vector[1], word.vector[2]),
+                    _ => ffi::lua_pushnil(self.state),
+                }
+            }
+        }
+        Ok(Some(given as c_int))
     }
 
     pub fn host(&self) -> Option<&dyn crate::host::Host> {
         self.engine.host.as_deref()
-    }
-
-    /// L'écran de la ressource ; à ne pas garder d'un appel à l'autre.
-    pub fn screen(&self) -> std::cell::RefMut<'_, Screen> {
-        self.resource.screen.borrow_mut()
-    }
-
-    /// Une ligne à la console, au nom de la ressource.
-    pub fn say(&self, text: &str) {
-        self.engine.output.line(&format!("{} {text}", self.resource.label));
-    }
-
-    /// L'heure de GetGameTimer.
-    pub fn game_ms(&self) -> u64 {
-        self.host().map_or_else(|| self.engine.clock.micros() / 1000, |h| h.game_time_ms())
     }
 
     /// Une native du jeu, ses cases déjà remplies ; ses deux cases de retour.
@@ -239,121 +175,11 @@ impl Stack<'_> {
         self.native(id, &args.slots[..args.n], returns)
     }
 
-    /// Une native fermée aux scripts, dont nous faisons nous-mêmes les arguments.
-    pub fn call_own(&self, id: u32, args: Args, returns: u32) -> Result<[u64; 2], String> {
-        self.host().inspect(|h| h.own_call(true));
-        let done = self.call(id, args, returns);
-        self.host().inspect(|h| h.own_call(false));
-        done
-    }
-
-    /// Après ces arguments, l'adresse d'un objet comme en font les scripts du jeu (`address(n)` dans la table), à 8 d'un multiple de 16.
-    pub fn call_object(&self, id: u32, args: Args, block: &[u8]) -> Result<[u64; 2], String> {
-        let mut held = held(block, 8)?;
-        self.call(id, args.wide(held.as_mut_ptr() as u64 + 8), 0)
-    }
-
-    /// Après ces arguments, l'adresse d'un bloc aligné sur 16 (`in(n)` dans la table), pour une native fermée aux scripts.
-    pub fn call_lent(&self, id: u32, args: Args, block: &[u8]) -> Result<[u64; 2], String> {
-        let mut held = held(block, 0)?;
-        self.call_own(id, args.wide(held.as_mut_ptr() as u64), 1)
-    }
-
-    /// Entre ces arguments, l'adresse d'une variable que la native remplit ; puis ce qu'elle a répondu, et la variable.
-    pub fn call_out(&self, id: u32, args: Args, after: Args) -> Result<(bool, [u64; 2]), String> {
-        let mut out = [0u128; 5];
-        let args = after.slots[..after.n].iter().fold(args.wide(out.as_mut_ptr() as u64), |args, &slot| args.wide(slot));
-        let good = self.call(id, args, 1)?[0] as u8 != 0;
-        // La native a écrit par cette adresse.
-        let word = unsafe { std::ptr::read_volatile(&raw const out[0]) };
-        Ok((good, [word as u64, (word >> 64) as u64]))
-    }
-
-    /// Un objet d'un inventaire : après ces arguments, son identifiant s'il le faut, un rang s'il le faut, puis la fiche que la native remplit.
-    pub fn call_for(&self, id: u32, args: Args, guid: Option<u128>, rank: Option<i64>, own: bool) -> Result<(bool, [u128; 8]), String> {
-        let (given, mut out) = ([guid.unwrap_or(0); 2], [0u128; 8]);
-        let args = if guid.is_some() { args.wide(given.as_ptr() as u64) } else { args };
-        let args = if let Some(rank) = rank { args.integer(rank) } else { args };
-        let args = args.wide(out.as_mut_ptr() as u64);
-        let good = if own { self.call_own(id, args, 1) } else { self.call(id, args, 0) }?[0] as u8 != 0;
-        // La native a écrit par cette adresse.
-        Ok((good, unsafe { std::ptr::read_volatile(&raw const out) }))
-    }
-
-    /// Après ces arguments, l'identifiant d'un objet, puis un motif.
-    pub fn call_guid(&self, id: u32, args: Args, guid: u128, why: u32) -> Result<[u64; 2], String> {
-        let given = [guid; 2];
-        self.call_own(id, args.wide(given.as_ptr() as u64).hash(why), 1)
-    }
-
-    /// Une native qui prend l'adresse d'une entité, et peut l'effacer.
-    pub fn call_ref(&self, id: u32, entity: [u64; 2]) -> Result<[u64; 2], String> {
-        let mut held = [u128::from(entity[0]) | u128::from(entity[1]) << 64, 0];
-        self.call(id, Args::new().wide(held.as_mut_ptr() as u64), 0)
-    }
-
     /// L'entité de ce numéro, telle que le jeu la connaît.
     pub fn entity(&self, at: c_int) -> Result<[u64; 2], String> {
         let number = self.integer(at);
         self.engine.entities.borrow().reference(number).ok_or_else(|| format!("argument {at}: {number} is not an entity returned by a native"))
     }
-
-    pub fn give_entity(&self, reference: [u64; 2]) -> Returned {
-        let number = self.engine.entities.borrow_mut().number(reference);
-        self.give_number(number as f64)
-    }
-
-    pub fn give_vector(&self, [x, y, z]: [f32; 3]) -> Returned {
-        unsafe { ffi::lua_pushvector(self.state, x, y, z) };
-        Ok(Some(1))
-    }
-
-    pub fn things(&self) -> std::cell::RefMut<'_, Things> {
-        self.resource.things.borrow_mut()
-    }
-
-    /// Ce que l'hôte sait du jeu, lu une fois.
-    pub fn known(&self) -> &Known {
-        self.engine.known.get_or_init(|| Known::read(&self.host().map_or_else(String::new, |h| h.compat_values())))
-    }
-
-    /// La ressource : son nom, et le numéro de cette mise en marche.
-    pub fn name(&self) -> &str {
-        &self.resource.name
-    }
-
-    pub fn number_of_resource(&self) -> u32 {
-        self.resource.number
-    }
-
-    /// La largeur de l'écran pour une hauteur de 1.
-    pub fn aspect(&self, native: u32) -> Result<f32, String> {
-        let x = f32::from_bits(self.native(native, &[], 1)?[0] as u32);
-        Ok(if x > 0.1 { x } else { 16.0 / 9.0 })
-    }
-
-    /// Où un point du monde se voit, en part de l'écran.
-    pub fn on_screen(&self, native: u32, at: [f32; 3]) -> Result<Option<[f32; 2]>, String> {
-        let mut out = [[0u128; 5]; 2];
-        let [x, y, z] = at.map(|x| u64::from(x.to_bits()));
-        let [to_x, to_y] = &mut out;
-        let seen = self.native(native, &[x | y << 32, z, to_x.as_mut_ptr() as u64, to_y.as_mut_ptr() as u64], 1)?[0] != 0;
-        // La native a écrit par ces adresses.
-        Ok(seen.then(|| [0, 1].map(|i| f32::from_bits(unsafe { std::ptr::read_volatile(&raw const out[i][0]) } as u32))))
-    }
-}
-
-/// La mémoire prêtée à une native : `block` à cette place, puis des zéros, toujours plus long que ce qu'elle lit. Un bloc juste assez long pour nos
-/// champs laissait lire la suite au hasard : un geste envoyait le joueur à l'autre bout de la ville (20/12/2026).
-pub(super) const LENT: usize = 512;
-pub(super) fn held(block: &[u8], at: usize) -> Result<[u128; LENT / 16], String> {
-    let mut bytes = [0u8; LENT];
-    bytes.get_mut(at..at + block.len()).ok_or("a block too long for a native")?.copy_from_slice(block);
-    Ok(std::array::from_fn(|i| {
-        let mut word = [0u8; 16];
-        word.copy_from_slice(&bytes[i * 16..i * 16 + 16]);
-        u128::from_le_bytes(word)
-    }))
 }
 
 /// Ce qu'un appel devient.
@@ -383,7 +209,7 @@ fn knows(native: &Native) -> bool {
 pub(super) fn function(
     lua: &Lua,
     (engine, resource): (&Weak<Engine>, &Weak<Resource>),
-    direct: Option<(&'static str, Direct)>,
+    direct: Option<Own>,
     native: Option<&Arc<Native>>,
     long: Option<Function>,
 ) -> mlua::Result<Option<Function>> {
@@ -391,7 +217,7 @@ pub(super) fn function(
     if direct.is_none() && !native.as_ref().is_some_and(|n| n.1) {
         return Ok(None);
     }
-    let short = Short { native, direct, engine: engine.clone(), resource: resource.clone() };
+    let short = Short { native, direct, engine: engine.clone(), resource: resource.clone(), owner: resource.upgrade().map_or(0, |r| r.number) };
     // SAFETY : la fonction C et ses deux valeurs gardées, posées selon l'ordre de Luau ; la mémoire de `Short` est à Luau, qui la rend par `forget`.
     unsafe {
         lua.exec_raw(long, |state| {
@@ -460,13 +286,17 @@ unsafe fn integer(state: *mut lua_State, at: c_int, kind: c_int) -> Option<i64> 
 /// # Safety
 /// `state` est la pile de l'appel de cette native.
 unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
-    let (Some(engine), Some(resource)) = (short.engine.upgrade(), short.resource.upgrade()) else {
+    let (Some(engine), true) = (short.engine.upgrade(), short.resource.strong_count() > 0) else {
         return if short.native.is_some() { Outcome::Long } else { Outcome::Refused("the resource is stopping".to_owned()) };
     };
     let engine: &Rc<Engine> = &engine;
-    if let Some((name, direct)) = short.direct {
-        let own = short.native.as_ref().map_or(0, |n| n.0.id);
-        match direct(&Stack { state, engine, resource: &resource, own }) {
+    if let Some(own) = short.direct {
+        let stack = Stack { state, engine };
+        let (name, answer) = match own {
+            Own::Rust(name, direct) => (name, direct(&stack)),
+            Own::Lent(name, number) => (name, stack.lent(number, short.owner)),
+        };
+        match answer {
             Ok(Some(given)) => return Outcome::Done(given),
             Ok(None) => {}
             Err(why) => return Outcome::Refused(format!("{name}: {why}")),
@@ -598,32 +428,5 @@ unsafe fn give(state: *mut lua_State, engine: &Engine, kind: Kind, r: [u64; 2]) 
             Kind::Vector => ffi::lua_pushvector(state, f32::from_bits(r[0] as u32), f32::from_bits((r[0] >> 32) as u32), f32::from_bits(r[1] as u32)),
             _ => ffi::lua_pushnil(state),
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::natives::TableNatives;
-
-    #[test]
-    fn a_native_never_reads_past_what_we_lend() {
-        let t = TableNatives::builtin();
-        let natives = t.all();
-        for n in natives.iter().map(|n| &***n).chain(t.exploration.values().map(|n| &**n)) {
-            for a in &n.arguments {
-                let reads = match (a.kind, a.passing) {
-                    (Kind::Address(n), _) => usize::from(n) + 8,
-                    (Kind::Block(n), Passing::In) => usize::from(n),
-                    _ => 0,
-                };
-                assert!(reads <= LENT, "{} lit {reads} octets", n.name);
-            }
-        }
-        // Nos champs, à leur place ; tout le reste à zéro.
-        let words = held(&[7; 84], 8).unwrap();
-        let bytes: Vec<u8> = words.iter().flat_map(|w| w.to_le_bytes()).collect();
-        assert!(bytes[8..92].iter().all(|&b| b == 7) && bytes[..8].iter().chain(&bytes[92..]).all(|&b| b == 0) && bytes.len() == LENT);
-        assert!(held(&[0; LENT], 8).is_err());
     }
 }

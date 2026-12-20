@@ -13,8 +13,6 @@ use crate::{memory, models, natives, player, script, tasks};
 thread_local! {
     /// Vrai pendant le tick du client : ses natives ne partent au jeu que de là.
     static IN_SCRIPT: Cell<bool> = const { Cell::new(false) };
-    /// Vrai pendant un appel que la couche fait pour elle-même ([`Host::own_call`]).
-    static OWN_CALL: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Les images vues sur la voie moteur, et la dernière dont le client a eu son tick.
@@ -92,7 +90,7 @@ impl Host for GameHost {
             return Err("call outside the owning script context".into());
         }
         let n = natives::rights(id).ok_or("this native is not in the running version of the game")?;
-        if !n.typed && !(n.exploration && (self.exploration || OWN_CALL.get())) {
+        if !n.typed && !(n.exploration && self.exploration) {
             return Err("experimental: allowed only in development, with a server on this PC".into());
         }
         if n.vm {
@@ -175,14 +173,6 @@ impl Host for GameHost {
         crate::game::labels::name_blip(blip, text)
     }
 
-    fn blip_tint(&self, blip: i32, rgb: Option<[u8; 3]>) -> bool {
-        crate::game::blips::tint(blip, rgb)
-    }
-
-    fn blip_opacity(&self, blip: i32, alpha: u8) -> bool {
-        crate::game::blips::opacity(blip, alpha)
-    }
-
     fn label(&self, key: u32) -> Option<String> {
         crate::game::labels::read(key)
     }
@@ -215,16 +205,28 @@ impl Host for GameHost {
         crate::game::plates::write(vehicle, text)
     }
 
+    fn compat(&self) -> Option<&'static macca_resources::compat::Compat> {
+        crate::game_dll::compat()
+    }
+
+    fn objective_text(&self, text: &str) -> bool {
+        crate::game::feed::objective(text)
+    }
+
+    fn busy_text(&self, text: &str) -> bool {
+        crate::game::feed::busy(text)
+    }
+
+    fn feed_post(&self, channel: u32, seconds: f32, style: u32, texts: [&str; 3]) -> Option<u32> {
+        crate::game::feed::post(channel, seconds, style, texts[0], texts[1], texts[2])
+    }
+
+    fn feed_remove(&self, channel: u32, id: u32) {
+        crate::game::feed::remove(channel, id);
+    }
+
     fn prompt_text(&self, prompt: i32, text: &str) -> bool {
         crate::game::labels::prompt_text(prompt, text)
-    }
-
-    fn us_key(&self, vk: u16) -> u16 {
-        crate::keys::us_key(vk)
-    }
-
-    fn key_label(&self, us_vk: u16) -> Option<String> {
-        crate::keys::label(us_vk)
     }
 
     fn pause_menu(&self) -> bool {
@@ -237,10 +239,6 @@ impl Host for GameHost {
 
     fn native_guards(&self) -> String {
         crate::natives::guards()
-    }
-
-    fn compat_values(&self) -> String {
-        crate::natives::compat_values()
     }
 
     fn entity_exists(&self, entity: [u64; 2]) -> bool {
@@ -325,10 +323,6 @@ impl Host for GameHost {
         use crate::game::pools;
         let pool = if vehicles { pools::VEHICLE_POOL } else { pools::PED_POOL };
         pools::alive(pool).into_iter().map(crate::script::reference).filter(|r| r[0] != 0).collect()
-    }
-
-    fn own_call(&self, on: bool) {
-        OWN_CALL.set(on);
     }
 
     fn read_disabled_controls(&self, on: bool) {

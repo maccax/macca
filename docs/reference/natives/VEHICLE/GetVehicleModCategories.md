@@ -1,0 +1,37 @@
+---
+name: GetVehicleModCategories
+kind: native
+category: VEHICLE
+status: stable
+confidence: verified
+---
+
+# GetVehicleModCategories
+
+Lists the categories of parts that a vehicle can receive: bumpers, rims, paints, tints...
+
+```lua
+GetVehicleModCategories(vehicle: Vehicle): table
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): The vehicle, whose parts can be changed (IsVehicleModdable).
+
+## Returns
+
+- `categories` (table): The keys of the categories, sorted by nothing in particular.
+
+## Notes
+
+Client only. Seen in game on 20/12/2026. A category can be empty.
+
+## Example
+
+```lua
+for _, category in ipairs(GetVehicleModCategories(vehicle)) do
+    print(category, #GetVehicleModsByCategory(vehicle, category))
+end
+```
+
+See also: GetVehicleModsByCategory, GetVehicleMod, SetVehicleMod

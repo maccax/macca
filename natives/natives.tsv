@@ -85,7 +85,7 @@ BacktraceLogValueInt	13764	value:int	void	probable	experimental
 BeginTakeHighQualityPhoto	10066	-	bool	strong	open
 BindDrawTargetToEntity	13884	targetId:int, entity:entity	void	strong	open
 BlipAddForCoords	10067	styleHash:hash, position:vector3	int	strong	open
-BlipAddForEntity	10068	styleHash:hash, entity:entity, groupHash:hash, markerOption:int, attachmentData:bytes(16), markerSwitch:bool=true	int	probable	experimental
+BlipAddForEntity	10068	styleHash:hash, entity:entity, groupHash:hash=0xEA2BE367, markerOption:int=0, attachmentData:bytes(16), markerSwitch:bool=true	int	probable	open
 BlipAddForStyle	10069	styleHash:hash	int	strong	open
 BlipAddForVolume	10070	styleHash:hash, volume:int, markerSwitch:bool	int	verified	open
 BlipAddForVolumeWithOptions	15423	styleHash:hash, volumeId:int, firstOption:bool, secondOption:bool	int	strong	open
@@ -826,19 +826,23 @@ GetVehicleDoorLockStatus	10572	vehicle:entity	int	verified	open
 GetVehicleEngineHealth	10573	vehicle:entity	float	probable	open
 GetVehicleEstimatedMaxSpeed	10574	vehicle:entity	float	strong	open
 GetVehicleFromIndexedItem	10575	item:int	entity	strong	open
+GetVehicleInstalledMods	13734	vehicle:entity, mods:inout(int64)	void	verified	open
 GetVehicleInventoryId	10576	vehicle:entity	int	strong	open
 GetVehicleLinkedEntity	15071	vehicle:entity, linkedEntity:out(entity)	bool	strong	open
 GetVehicleMaxNumberOfPassengers	10577	vehicle:entity	int	verified	open
 GetVehicleMod	15144	vehicle:entity, category:hash	hash	strong	open
+GetVehicleModCategories	15540	vehicle:entity, categories:inout(int64)	void	verified	open
 GetVehicleModCategory	13885	mod:hash	hash	verified	open
 GetVehicleModCodes	14863	itemKey:hash, output:inout(int64)	void	strong	open
-GetVehicleModColorComponents	14767	modHash:hash, redOut:int64, greenOut:int64, blueOut:int64	bool	strong	experimental
+GetVehicleModColorComponents	14767	modHash:hash, redOut:out(uint), greenOut:out(uint), blueOut:out(uint)	bool	verified	open
 GetVehicleModelNumberOfSeats	10578	modelId:model	int	verified	open
 GetVehicleModEntriesByKey	14585	recordKey:uint, record:inout(int64)	bool	strong	open
 GetVehicleModEntryCollections	14955	vehicle:entity, modKey:int, firstOut:out(int64), secondOut:out(int64)	bool	strong	open
+GetVehicleModItem	15187	mod:uint	int	verified	open
 GetVehicleModItemPairs	14024	modHash:hash, pairs:out(int64)	bool	strong	experimental
 GetVehicleModKit	14570	vehicle:entity	hash	strong	open
 GetVehicleModKitCodes	13621	itemKey:hash, output:inout(int64)	void	strong	open
+GetVehicleModsByCategory	15234	vehicle:entity, category:uint, mods:inout(int64)	void	verified	open
 GetVehicleNodeClass	14859	nodeId:int, nodeClass:out(uint)	bool	strong	open
 GetVehicleNodeIsSwitchedOff	10579	nodeId:int	bool	strong	experimental
 GetVehicleNodePosition	13455	nodeId:int, positionOut:out(vector3)	void	verified	open
@@ -933,8 +937,8 @@ InventoryGetChildrenInSlotCount	13464	inventoryId:int, parentGuid:in(16), slotHa
 InventoryGetFullInventoryItemData	13465	inventoryId:int, itemGuid:in(16)	int64	strong	experimental
 InventoryGetGuidFromItemId	13466	inventoryId:int, parentGuid:in(16), itemHash:hash, slotHash:hash, outGuid:out(bytes(16))	bool	verified	experimental
 InventoryGetInventoryIdFromPed	10643	ped:entity	int	verified	open
-InventoryGetInventoryItem	13467	inventoryId:int, itemGuid:in(16), outInstance:out(bytes(64))	bool	verified	experimental
-InventoryGetInventoryItemChild	13468	inventoryId:int, parentGuid:in(16), childIndex:int, outInstance:out(bytes(64))	bool	verified	experimental
+InventoryGetInventoryItem	13467	inventoryId:int, itemGuid:in(16), outInstance:out(bytes(64))	bool	verified	open
+InventoryGetInventoryItemChild	13468	inventoryId:int, parentGuid:in(16), childIndex:int, outInstance:out(bytes(64))	bool	verified	open
 InventoryGetInventoryItemCompatibleSlots	13469	itemHash:hash, outSlots:inout(bytes(8)), reserved:int=0	bool	strong	experimental
 InventoryGetInventoryItemCountWithGuid	13470	inventoryId:int, itemGuid:in(16), excludeExpired:bool	int64	verified	experimental
 InventoryGetInventoryItemCountWithItemId	10644	inventoryId:int, itemHash:hash, filter:bool	int64	strong	open
@@ -1429,6 +1433,7 @@ ReleaseLockVolume	12586	lockRequest:int, releaseMode:int	void	verified	open
 ReleaseOutfit	12588	outfitRef:bytes(16)	void	verified	open
 ReleaseRequestToken	14773	requestId:int	void	strong	open
 ReleaseScenarioEntriesForVolume	14994	volumeId:int	void	strong	open
+ReleaseScreenFadeOut	14169	requestId:uint, durationMs:int, _option:int=0	void	strong	open
 ReleaseScriptBinding	15039	bindingId:uint	void	strong	open
 ReleaseSound	15526	soundId:int	void	strong	open
 ReleaseSoundSet	15529	soundSetId:int	void	strong	open
@@ -1500,7 +1505,7 @@ RemoveVehicleMod	13586	vehicle:entity, mod:hash	void	strong	open
 RemoveVehicleWindow	12640	vehicle:entity, windowIndex:int	void	strong	open
 RemoveVolumeEntryByCode	14225	volumeId:uint, entryHash:hash	void	strong	open
 RemoveWaypointRecording	12641	recordingId:int	void	strong	experimental
-RemoveWeaponFromPedByGuid	13515	ped:entity, guid:in(16), reasonHash:hash=0xE4DF46D5	int	verified	experimental
+RemoveWeaponFromPedByGuid	13515	ped:entity, guid:in(16), reasonHash:hash=0xE4DF46D5	int	verified	open
 RemoveWorldEventGroupCode	15417	groupId:int, code:int	bool	verified	open
 RenderScriptCams	12642	render:bool, ease:bool=false, durationMs:int=3000, easePosition:bool=true, option:bool=false, _mode:int=0	void	verified	open
 ReportEntityIncidentWithOptions	15058	entity:entity, incidentKey:int, relatedPed:entity, category:int, optionA:bool, optionB:bool, weight:float, optionC:bool	void	strong	open
@@ -1531,6 +1536,7 @@ RequestPlayerActionRelease	14884	actionId:int	void	strong	open
 RequestPlayerChangeToPerschar	12658	characterHash:hash, option1:bool, option2:bool, option3:bool, contextData:bytes(8), taskToken:uint	int64	probable	vm
 RequestPropSet2	12659	propSetKey:hash	bool	strong	open
 RequestSavegameOperationByMode	14827	mode:int, selector:int	bool	strong	experimental
+RequestScreenFadeOut	13693	requestId:int, durationMs:int, red:int=0, green:int=0, blue:int=0, option:bool=false, _arg7:int=0, _arg8:int=0	void	strong	open
 RequestScriptedDecalTextures	12660	decalType:int	void	strong	experimental
 RequestScriptTimerDelay	14861	clock:int, duration:uint, context:int64, flags:int	int64	strong	experimental
 RequestSoundSet	14634	soundSetHash:hash, deferLoad:bool	int	strong	open
@@ -1913,6 +1919,7 @@ SetPedSphereDefensiveArea	12961	ped:entity, position:vector3, radius:float, area
 SetPedSweat	12962	ped:entity, sweat:float	void	verified	open
 SetPedTargetLossResponse	12963	ped:entity, responseType:int	void	strong	open
 SetPedToPlayerWeaponDamageModifier	12964	ped:entity, multiplier:float	void	strong	open
+SetPedToRagdollWithRequest	15017	ped:entity, request:in(128)	bool	strong	open
 SetPedUseTransportSeatPreference	12965	ped:entity, transport:entity, preferenceSlot:int, preferenceFlags:uint, preferredSeat:int	void	strong	open
 SetPedUsingActionMode	12966	ped:entity, enabled:bool, durationMs:int	void	strong	open
 SetPedVoiceVolume	12967	ped:entity, volume:float	void	strong	open
@@ -2210,7 +2217,7 @@ TaskFollowToOffsetOfEntity	13197	ped:entity, targetEntity:entity, offset:vector3
 TaskFollowWaypointRecordingAdvanced	13198	ped:entity, recordingData:bytes(96)	void	probable	experimental
 TaskForceFireAtEntityWhileAiming	13199	ped:entity, targetEntity:entity, durationMs:int, firingPattern:hash, optionA:bool	void	strong	open
 TaskForceMotionState	13200	ped:entity, stateHash:hash, force:bool	void	strong	open
-TaskGoStraightToCoord	13201	ped:entity, movementData:bytes(80)	void	probable	experimental
+TaskGoStraightToCoord	13201	ped:entity, movementData:bytes(80)	void	probable	open
 TaskGoStraightToCoordRelativeToEntity	13202	ped:entity, targetEntity:entity, offset:vector3, speed:float, timeoutMs:int, optionBit:int	void	strong	open
 TaskGoToCoordAndAimAtHatedEntitiesNearCoord	13203	ped:entity, destination:vector3, aimPosition:vector3, moveBlendRatio:float, radius:float, mode:int, aimFlags:uint, optionA:int	void	strong	open
 TaskGoToCoordAnyMeans	13204	ped:entity, destination:vector3, moveBlendRatio:float, vehicle:entity, _reserved7:int=0, drivingStyle:uint=1065091, range:float=-1	void	verified	open
@@ -2467,7 +2474,6 @@ Unnamed_13689	13689	blipId:int, enabled:bool, data:bytes(16)	bool	probable	exper
 Unnamed_13690	13690	vehicle:entity, enabled:bool	void	strong	experimental
 Unnamed_13691	13691	-	uint	guess	experimental
 Unnamed_13692	13692	entity:entity, propertyKey:hash, selector:int	float	strong	experimental
-Unnamed_13693	13693	arg1:int, arg2:int, arg3:int, arg4:int, arg5:int, arg6:bool, arg7:int, arg8:int	void	strong	experimental
 Unnamed_13694	13694	ped:entity	bool	strong	experimental
 Unnamed_13696	13696	recordKey:int, variant:int	bool	strong	experimental
 Unnamed_13697	13697	arg1:int, arg2:int, arg3:int64	int64	guess	experimental
@@ -2499,7 +2505,6 @@ Unnamed_13727	13727	entryId:int, enabled:bool	bool	strong	experimental
 Unnamed_13728	13728	entryIndex:uint	float	strong	experimental
 Unnamed_13732	13732	enabled:bool	void	strong	experimental
 Unnamed_13733	13733	actionId:int, value:float	void	guess	experimental
-Unnamed_13734	13734	vehicle:entity, modListOutAddress:int64	void	strong	experimental
 Unnamed_13735	13735	entity:entity	bool	strong	experimental
 Unnamed_13737	13737	bindingCode:uint, firstValue:int64, secondValue:int64	void	strong	experimental
 Unnamed_13738	13738	statKey:hash	void	strong	experimental
@@ -2813,7 +2818,6 @@ Unnamed_14162	14162	entity:entity	bool	strong	experimental
 Unnamed_14163	14163	arg1:int64	void	guess	experimental
 Unnamed_14164	14164	slotIndex:uint	bool	strong	experimental
 Unnamed_14167	14167	ped:entity, enabled:bool	void	probable	experimental
-Unnamed_14169	14169	eventCode:uint, firstWord:int, secondWord:int	void	strong	experimental
 Unnamed_14171	14171	ped:entity	void	strong	experimental
 Unnamed_14172	14172	key:int	void	strong	experimental
 Unnamed_14173	14173	arg1:bytes(16), arg2:float	void	guess	experimental
@@ -3421,7 +3425,6 @@ Unnamed_15011	15011	category:int, subcategory:int, property:int, value:out(hash)
 Unnamed_15012	15012	entryId:int	void	strong	experimental
 Unnamed_15015	15015	contextId:int, entryId:int	uint	strong	experimental
 Unnamed_15016	15016	entryId:int	bool	strong	experimental
-Unnamed_15017	15017	entity:entity, request:in(128)	bool	strong	experimental
 Unnamed_15019	15019	recordKey:int	void	strong	experimental
 Unnamed_15021	15021	ped:entity	void	strong	experimental
 Unnamed_15022	15022	groupKey:int, entryKey:int, enabled:bool	void	strong	experimental
@@ -3538,7 +3541,6 @@ Unnamed_15181	15181	arg1:int64	void	guess	experimental
 Unnamed_15183	15183	ped:entity, value:float	void	strong	experimental
 Unnamed_15184	15184	character:entity	void	strong	experimental
 Unnamed_15186	15186	programId:int, enabled:bool	void	strong	experimental
-Unnamed_15187	15187	modCode:uint	int	strong	experimental
 Unnamed_15188	15188	recordId:int, enabled:bool	void	strong	experimental
 Unnamed_15189	15189	vehicle:entity, enabled:bool	void	strong	experimental
 Unnamed_15192	15192	ped:entity	void	strong	experimental
@@ -3571,7 +3573,6 @@ Unnamed_15227	15227	recordKey:uint	void	strong	experimental
 Unnamed_15228	15228	entity:entity, selector:int, option:bool	bool	strong	experimental
 Unnamed_15229	15229	firstKey:int, secondKey:int	bool	strong	experimental
 Unnamed_15232	15232	ped:entity, target:entity, key:int	void	strong	experimental
-Unnamed_15234	15234	vehicle:entity, selector:uint, output:inout(int64)	void	strong	experimental
 Unnamed_15235	15235	recordKey:uint, result:inout(int64)	void	strong	experimental
 Unnamed_15237	15237	vehicle:entity	entity	probable	experimental
 Unnamed_15238	15238	ped:entity, selector:int, option:bool	int	strong	experimental

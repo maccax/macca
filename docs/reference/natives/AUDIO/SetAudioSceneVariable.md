@@ -3,7 +3,7 @@ name: SetAudioSceneVariable
 kind: native
 category: AUDIO
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # SetAudioSceneVariable
@@ -26,12 +26,18 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game's code (reverse study of 18/12/2026, one call site), not yet tried in game. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Measured at the output of the PC on 20/12/2026: with the variable 0xE865CDE8 of the scene 0xDA7EEA67 (set 0x1141A368), the game keeps 1 - value of the amplitude: 0.40 gives -5.8 dB, 0.78 -13.0, 0.90 -23.1, 1.0 silence.
 
 ## Example
 
 ```lua
-SetAudioSceneVariable(0, variableHash, 1.0)
+-- The general volume of the game, from 0 (silent) to 1.
+local set = RequestAudioSceneSet(0x1141A368)
+local scene = set >= 0 and RequestAudioScene(set, 0xDA7EEA67) or -1
+if scene >= 0 then
+    StartAudioScene(scene) -- once, not at every frame
+    SetAudioSceneVariable(scene, 0xE865CDE8, 1.0 - 0.4) -- 40 %
+end
 ```
 
-See also: StartAudioScene, Unnamed_15538
+See also: RequestAudioScene, StartAudioScene

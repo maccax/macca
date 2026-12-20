@@ -184,16 +184,6 @@ pub trait Host: Send + Sync {
         false
     }
 
-    /// La couleur d'un repère (rouge, vert, bleu), ou la sienne ; faux s'il n'existe plus.
-    fn blip_tint(&self, _blip: i32, _rgb: Option<[u8; 3]>) -> bool {
-        false
-    }
-
-    /// L'opacité d'un repère.
-    fn blip_opacity(&self, _blip: i32, _alpha: u8) -> bool {
-        false
-    }
-
     /// La durée d'un clip d'un dictionnaire chargé, en secondes.
     fn anim_duration(&self, _dict: u32, _clip: u32) -> Option<f32> {
         None
@@ -239,6 +229,28 @@ pub trait Host: Send + Sync {
         false
     }
 
+    /// `macca-compat.dll`, si elle est là et de la bonne version.
+    fn compat(&self) -> Option<&'static crate::compat::Compat> {
+        None
+    }
+
+    /// La consigne de mission, sans la montrer (`UilogPrintCachedObjective`) ; faux si le jeu ne le peut pas.
+    fn objective_text(&self, _text: &str) -> bool {
+        false
+    }
+
+    /// Allume le signe d'attente avec ce texte ; faux si le jeu ne le peut pas.
+    fn busy_text(&self, _text: &str) -> bool {
+        false
+    }
+
+    /// Met un message dans le fil du jeu : son canal, sa durée en secondes (−1 : gardé), son style, ses textes ; son numéro, ou `None` s'il est refusé.
+    fn feed_post(&self, _channel: u32, _seconds: f32, _style: u32, _texts: [&str; 3]) -> Option<u32> {
+        None
+    }
+
+    fn feed_remove(&self, _channel: u32, _id: u32) {}
+
     /// La réponse à un rappel de la page (le `cb` d'un `RegisterNUICallback`) : son statut et son corps.
     fn page_response(&self, _id: u64, _status: u16, _body: &str) {}
 
@@ -281,19 +293,6 @@ pub trait Host: Send + Sync {
     /// Pendant l'appel qui suit, les commandes se lisent même coupées (`IsDisabledControlPressed`).
     fn read_disabled_controls(&self, _on: bool) {}
 
-    /// La touche qui est à cette place sur un clavier américain : les commandes du jeu précédent suivent la place.
-    fn us_key(&self, vk: u16) -> u16 {
-        vk
-    }
-
-    /// Ce qui est écrit, sur le clavier du joueur, à la place de cette touche d'un clavier américain (ou le bouton de la souris).
-    fn key_label(&self, _us_vk: u16) -> Option<String> {
-        None
-    }
-
-    /// Pendant l'appel qui suit, une native encore fermée aux créateurs passe : la couche fait elle-même ses arguments (`compat.lua`).
-    fn own_call(&self, _on: bool) {}
-
     /// Les autres joueurs présents ici : leur numéro sur le serveur, et leur personnage dans mon monde.
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {
         Vec::new()
@@ -323,11 +322,6 @@ pub trait Host: Send + Sync {
     /// Ce qui se vérifie avant d'appeler une native fragile, une ligne par garde : numéro, nom, garde, raison. `entities` : chaque entité
     /// donnée doit exister ; `<argument><N` ou `<argument><=N` : de 0 à N.
     fn native_guards(&self) -> String {
-        String::new()
-    }
-
-    /// Ce que `compat.lua` sait du jeu, une ligne par valeur : la table, la clé, la valeur.
-    fn compat_values(&self) -> String {
         String::new()
     }
 
@@ -474,6 +468,8 @@ pub struct FakeHost {
     pub screen: Mutex<Vec<String>>,
     /// Les formes reçues, tick par tick.
     pub shapes: Mutex<Vec<Vec<ShapeVertex>>>,
+    /// `macca-compat.dll`, quand l'essai la pose.
+    pub compat: std::sync::OnceLock<&'static crate::compat::Compat>,
     /// Les listes du jeu, par adresse.
     pub lists: Mutex<HashMap<u64, (u32, Vec<u8>)>>,
     texts: Mutex<HashMap<u64, Vec<u8>>>,
@@ -498,6 +494,10 @@ pub struct FakeHost {
 }
 
 impl FakeHost {
+    fn shown(&self, what: String) {
+        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(what);
+    }
+
     pub fn new() -> FakeHost {
         FakeHost::default()
     }
@@ -723,17 +723,40 @@ impl Host for FakeHost {
         true
     }
 
-    /// Les modèles du catalogue (véhicules et personnages) existent, les autres non.
-    fn key_label(&self, us_vk: u16) -> Option<String> {
-        char::from_u32(u32::from(us_vk)).map(String::from)
-    }
-
     fn read_disabled_controls(&self, on: bool) {
         self.disabled_reads.0.store(on, Relaxed);
     }
 
+    fn compat(&self) -> Option<&'static crate::compat::Compat> {
+        self.compat.get().copied()
+    }
+
+    fn prompt_text(&self, prompt: i32, text: &str) -> bool {
+        self.shown(format!("invite {prompt} : {text}"));
+        prompt != 0
+    }
+
+    fn objective_text(&self, text: &str) -> bool {
+        self.shown(format!("consigne : {text}"));
+        true
+    }
+
+    fn busy_text(&self, text: &str) -> bool {
+        self.shown(format!("attente : {text}"));
+        true
+    }
+
+    fn feed_post(&self, channel: u32, seconds: f32, style: u32, texts: [&str; 3]) -> Option<u32> {
+        self.shown(format!("fil {channel}, {seconds} s, style {style:x} : {}", texts.join(" | ")));
+        (!texts[0].is_empty()).then_some(70 + channel)
+    }
+
+    fn feed_remove(&self, channel: u32, id: u32) {
+        self.shown(format!("fil {channel} : {id} retiré"));
+    }
+
     fn name_blip(&self, blip: i32, text: &str) -> bool {
-        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : {text}"));
+        self.shown(format!("repère {blip} : {text}"));
         blip != 0
     }
 
@@ -750,19 +773,9 @@ impl Host for FakeHost {
         self.lists.lock().unwrap_or_else(|e| e.into_inner()).get(&address).cloned()
     }
 
-    fn blip_tint(&self, blip: i32, rgb: Option<[u8; 3]>) -> bool {
-        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : {rgb:?}"));
-        blip != 0
-    }
-
     fn set_plate(&self, vehicle: [u64; 2], text: &str) -> bool {
-        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("plaque {:x} : {text}", vehicle[0]));
+        self.shown(format!("plaque {:x} : {text}", vehicle[0]));
         true
-    }
-
-    fn blip_opacity(&self, blip: i32, alpha: u8) -> bool {
-        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : opacité {alpha}"));
-        blip != 0
     }
 
     fn world_shapes(&self, vertices: &[ShapeVertex]) {
@@ -771,12 +784,12 @@ impl Host for FakeHost {
 
     fn ask_text(&self, asked: Option<&TextAsked>) -> bool {
         let said = asked.map_or("saisie fermée".to_owned(), |a| format!("saisie {} « {} » : « {} », {} au plus", a.id, a.title, a.text, a.max));
-        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(said);
+        self.shown(said);
         true
     }
 
     fn screen_texts(&self, list: &str) {
-        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(list.to_owned());
+        self.shown(list.to_owned());
     }
 
     fn delete_entity(&self, id: i64) {
@@ -797,11 +810,6 @@ impl Host for FakeHost {
 
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {
         self.others.lock().unwrap_or_else(|e| e.into_inner()).clone()
-    }
-
-    /// Des valeurs d'essai, sans rapport avec celles du jeu.
-    fn compat_values(&self) -> String {
-        "weather\tRAIN\tessai_pluie\nvalue\tmenu_sounds\tessai_sons\nblock\tragdoll\t16 =0x10:I4:0 shortest:i4:4 longest:i4:12".to_owned()
     }
 
     fn entity_exists(&self, entity: [u64; 2]) -> bool {

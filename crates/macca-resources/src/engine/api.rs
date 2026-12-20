@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use mlua::{Function, Lua, MultiValue, StdLib, Table, Value, VmState};
 
-use super::{commands, screen, things, typing};
+use super::fast::Own;
 use super::{Side, State, Player, Engine, What, Response, Resource, Source, error_message};
 use crate::sync::EntityKind;
 use crate::manifest::{Manifest, path_on};
@@ -19,37 +19,12 @@ use crate::transport::Target;
 use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
 
 const PRELUDE: &str = include_str!("prelude.lua");
-const COMPAT: &str = include_str!("compat.lua");
-
-type Named = (&'static str, super::fast::Direct);
-/// Les fonctions du jeu précédent écrites en Rust, et celles qui répondent avant une native du jeu.
-const DIRECT: [&[Named]; 4] = [screen::FUNCTIONS, commands::FUNCTIONS, things::FUNCTIONS, typing::FUNCTIONS];
-const OVER: [&[Named]; 3] = [screen::OVER, commands::OVER, things::OVER];
-
-fn named(lists: &'static [&'static [Named]], name: &str) -> Option<Named> {
-    lists.iter().flat_map(|l| l.iter()).find(|f| f.0 == name).copied()
-}
-
-/// Les noms des fonctions du jeu précédent refaites, en Rust et dans `compat.lua` (ses lignes `function C.<nom>`).
-pub(crate) fn compat_names() -> &'static std::collections::HashSet<&'static str> {
-    static NAMES: std::sync::OnceLock<std::collections::HashSet<&'static str>> = std::sync::OnceLock::new();
-    NAMES.get_or_init(|| {
-        let lua = COMPAT.lines().filter_map(|l| l.strip_prefix("function C.")?.split('(').next());
-        lua.chain(DIRECT.iter().flat_map(|l| l.iter()).map(|f| f.0)).collect()
-    })
-}
 
 /// Le prélude, compilé une seule fois par processus depuis `prelude.lua`, par le Luau de ce processus : jamais un code
 /// venu d'ailleurs. Chaque état le charge sans le compilateur natif, trop coûteux à chaque démarrage de ressource.
 pub(super) fn prelude_compile() -> Result<&'static [u8], String> {
     static COMPILE: std::sync::OnceLock<Result<Vec<u8>, String>> = std::sync::OnceLock::new();
     compiled(&COMPILE, "prelude", PRELUDE)
-}
-
-/// `compat.lua`, de même : une ressource qui porte un script du jeu précédent ne le recompile pas.
-fn compat_compile() -> Result<&'static [u8], String> {
-    static COMPILE: std::sync::OnceLock<Result<Vec<u8>, String>> = std::sync::OnceLock::new();
-    compiled(&COMPILE, "compat", COMPAT)
 }
 
 fn compiled(once: &'static std::sync::OnceLock<Result<Vec<u8>, String>>, name: &str, text: &str) -> Result<&'static [u8], String> {
@@ -64,14 +39,14 @@ pub(super) fn wait_mark() -> Value {
     mark(MARKS.len())
 }
 
-type Returned = Result<Vec<Value>, String>;
+pub(super) type Returned = Result<Vec<Value>, String>;
 
 fn name_kind(v: Option<&Value>) -> &'static str {
     v.map_or("no value", Value::type_name)
 }
 
 /// L'argument de rang `i` (à partir de 0), un texte ; un nombre est accepté et écrit.
-fn text(a: &[Value], i: usize, what: &str) -> Result<String, String> {
+pub(super) fn text(a: &[Value], i: usize, what: &str) -> Result<String, String> {
     match a.get(i) {
         Some(Value::String(s)) => Ok(s.to_string_lossy()),
         Some(Value::Integer(n)) => Ok(n.to_string()),
@@ -91,7 +66,7 @@ pub(super) fn integer_of(v: Option<&Value>) -> Option<i64> {
 
 /// L'argument de rang `i`, un entier ; un texte qui s'écrit comme un entier est accepté (un numéro de joueur est
 /// souvent un texte).
-fn integer(a: &[Value], i: usize, what: &str) -> Result<i64, String> {
+pub(super) fn integer(a: &[Value], i: usize, what: &str) -> Result<i64, String> {
     integer_of(a.get(i))
         .ok_or_else(|| format!("argument {} ({what}): an integer is expected, got {}", i + 1, name_kind(a.get(i))))
 }
@@ -106,7 +81,7 @@ fn lua_error(e: mlua::Error) -> String {
 
 /// Le moteur et la ressource d'une primitive, s'ils sont encore là.
 #[derive(Clone)]
-struct Links {
+pub(super) struct Links {
     engine: Weak<Engine>,
     resource: Weak<Resource>,
 }
@@ -120,7 +95,7 @@ impl Links {
     }
 
     /// Une primitive à compte rendu : `(true, values…)` ou `(false, message)`.
-    fn report(
+    pub(super) fn report(
         &self,
         lua: &Lua,
         f: impl Fn(&Lua, &Rc<Engine>, &Rc<Resource>, Vec<Value>) -> Returned + 'static,
@@ -227,8 +202,6 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         measure: RefCell::new(Measure::default()),
         budget_alert: Cell::new((0, 0)),
         old_names_told: RefCell::default(),
-        screen: RefCell::default(),
-        things: RefCell::default(),
         tracked: OnceCell::new(),
     });
     let lua = &res.lua;
@@ -917,7 +890,11 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
     )?;
 
     natives(lua, links, engine, &m)?;
-    m.set("public", public(lua, links, server)?)?;
+    let given = public(lua, links, server)?;
+    if !server {
+        super::texts::add(lua, links, &given)?;
+    }
+    m.set("public", given)?;
     m.set("direct", direct(lua, links, engine, res)?)?;
     Ok(m)
 }
@@ -952,62 +929,32 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })?,
         )?;
     }
-    // La même native par le chemin court, qui se rabat sur `long` ; rien si elle n'en a pas. Puis les fonctions du jeu précédent écrites en Rust.
+    // La même native par le chemin court, qui se rabat sur `long` ; rien si elle n'en a pas.
     if !server {
         let (near, table) = (links.clone(), table.clone());
         m.set(
             "short",
             lua.create_function(move |lua, (name, long): (mlua::LuaString, Function)| {
                 let Ok(name) = name.to_str() else { return Ok(None) };
-                super::fast::function(lua, (&near.engine, &near.resource), named(&OVER, &name), table.find(&name), Some(long))
+                super::fast::function(lua, (&near.engine, &near.resource), super::fixes::FUNCTIONS.iter().find(|f| f.0 == &*name).map(|f| Own::Rust(f.0, f.1)), table.find(&name), Some(long))
             })?,
         )?;
+    }
+    // Une fonction de macca-compat.dll, si elle est là et qu'elle a ce nom.
+    if !server && engine.lent.dll.is_some() {
         let near = links.clone();
         m.set(
-            "of_previous",
+            "lent",
             lua.create_function(move |lua, name: mlua::LuaString| {
-                let Some(f) = name.to_str().ok().and_then(|n| named(&DIRECT, &n)) else { return Ok(None) };
-                super::fast::function(lua, (&near.engine, &near.resource), Some(f), None, None)
+                let found = name.to_str().ok().and_then(|n| near.engine.upgrade()?.lent.number(&n));
+                let Some((name, number)) = found else { return Ok(None) };
+                super::fast::function(lua, (&near.engine, &near.resource), Some(Own::Lent(name, number)), None, None)
             })?,
         )?;
     }
     m.set("renamed", links.direct(lua, |_, m, r, name: mlua::LuaString| Ok(m.renamed(r, &name.to_string_lossy())))?)?;
-    m.set("previous_name", lua.create_function(|_, name: mlua::LuaString| Ok(name.to_str().ok().and_then(|n| crate::natives::previous_name(&n))))?)?;
     if server {
         return Ok(());
-    }
-    // Les fonctions du jeu précédent refaites : le nom en est-il une, leur code, et les rares natives fermées dont elles se servent.
-    m.set("compat", lua.create_function(|_, name: mlua::LuaString| Ok(name.to_str().is_ok_and(|n| compat_names().contains(&*n))))?)?;
-    m.set(
-        "compat_chunk",
-        lua.create_function(|lua, ()| {
-            let code = compat_compile().map_err(mlua::Error::runtime)?;
-            lua.enable_jit(false);
-            let chunk = lua.load(code).set_name("=compat").set_mode(mlua::chunk::ChunkMode::Binary).into_function();
-            lua.enable_jit(true);
-            chunk
-        })?,
-    )?;
-    m.set("compat_values", links.direct(lua, |_, m, _, ()| Ok(m.host.as_deref().map_or_else(String::new, crate::host::Host::compat_values)))?)?;
-    m.set("code64", lua.create_function(|_, name: mlua::LuaString| Ok(format!("0x{:016x}", crate::hash::code64(&name.as_bytes().to_ascii_lowercase()))))?)?;
-    {
-        let (links, table) = (links.clone(), table.clone());
-        m.set(
-            "inner",
-            lua.create_function(move |lua, id: u32| {
-                let native = table.inner(id).ok_or_else(|| mlua::Error::runtime(format!("native {id} is not for compat.lua")))?;
-                links.report(lua, move |lua, m, r, a| {
-                    let (Some(host), Some(tools)) = (m.host.as_deref(), r.tools()) else {
-                        return Err(format!("{}: no game host available", native.name));
-                    };
-                    let call = Call { host, entities: &m.entities, tools };
-                    host.own_call(true);
-                    let done = native.call(lua, MultiValue::from_vec(a), &call).map(MultiValue::into_vec);
-                    host.own_call(false);
-                    done
-                })
-            })?,
-        )?;
     }
     m.set(
         "invoke",
@@ -1093,14 +1040,6 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })?,
         )?;
     }
-    // La référence d'une entité, telle que le jeu la lit dans un bloc : seulement pour compat.lua.
-    m.set(
-        "reference_bytes",
-        links.direct(lua, |lua, m, _, number: i64| {
-            let [a, b] = m.entities.borrow().reference(number).unwrap_or_default();
-            lua.create_string([a.to_le_bytes(), b.to_le_bytes()].concat()).map(Some)
-        })?,
-    )?;
     // La plaque d'un véhicule, et son écriture (faux : véhicule incomplet, ou texte qui ne tient pas).
     m.set(
         "plate",

@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026 in a workshop. The key says its category by itself: the part of that category is replaced. The part shows a little later, not on the same frame. On a vehicle that is not complete yet, nothing happens.
+Client only. Seen in game on 18/12/2026 in a workshop. The key says its category by itself: the part of that category is replaced. The part shows a little later, not on the same frame. On a vehicle that is not complete yet, nothing happens. The last part asked for in a frame is the one fitted.
 
 ## Example
 

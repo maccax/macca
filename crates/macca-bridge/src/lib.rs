@@ -22,7 +22,6 @@ mod game_dll;
 mod game_events;
 pub mod by_name;
 mod journal;
-mod keys;
 pub mod host_api;
 pub mod hud;
 pub mod layer;

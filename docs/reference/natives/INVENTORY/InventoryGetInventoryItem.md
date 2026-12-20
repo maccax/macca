@@ -2,7 +2,7 @@
 name: InventoryGetInventoryItem
 kind: native
 category: INVENTORY
-status: experimental
+status: stable
 confidence: verified
 ---
 
@@ -26,6 +26,13 @@ InventoryGetInventoryItem(inventoryId: integer, itemGuid: bytes[16]): (boolean, 
 
 ## Notes
 
-The observed trailing zero is unused by this version.
+Client only. The record: its GUID in the first 16 bytes, the hash of the item at 16, the number of its children at 56. Seen in game on 20/12/2026.
+
+## Example
+
+```lua
+local inventory = InventoryGetInventoryIdFromPed(PlayerPedId())
+local found, item = InventoryGetInventoryItem(inventory, GetInventoryRootItemGuid(inventory))
+```
 
 See also: InventoryGetItemFromCollectionIndex, InventoryGetChildrenInSlotCount, InventoryGetFullInventoryItemData
