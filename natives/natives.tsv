@@ -2069,6 +2069,7 @@ SetVehicleSteerBias	13090	vehicle:entity, steeringBias:float	void	verified	open
 SetVehicleStopInstantlyWhenPlayerInactive	13091	vehicle:entity, enabled:bool	void	strong	open
 SetVehicleStrong	13092	vehicle:entity, enabled:bool	void	strong	open
 SetVehicleTintRgb	13093	vehicle:entity, red:uint, green:uint, blue:uint	void	probable	open
+SetVehicleTyreBurst	15539	vehicle:entity, wheelIndex:int, onRim:bool, damage:float=1000	void	verified	open
 SetVehicleTyreFixed	14115	vehicle:entity, componentIndex:uint	void	strong	open
 SetVehicleTyresCanBurst	13094	vehicle:entity, enabled:bool	void	strong	open
 SetVehicleUndriveable	13095	vehicle:entity, disabled:bool	void	verified	open
