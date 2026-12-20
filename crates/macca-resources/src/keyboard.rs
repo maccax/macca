@@ -3,6 +3,9 @@
 
 /// Au-dessus des codes du clavier : les boutons de la manette, par rang (contrat `bridge-host`, version 6).
 pub const PAD: u16 = 0x100;
+/// Un cran de molette : deux codes que Windows laisse libres.
+pub const WHEEL_UP: u16 = 0x0E;
+pub const WHEEL_DOWN: u16 = 0x0F;
 
 /// Cet appareil ne se raccourcit pas ici.
 #[derive(Debug, PartialEq, Eq)]
@@ -21,15 +24,21 @@ pub fn code_on(device: &str, name: &str) -> Result<Option<u16>, UnknownDevice> {
             "MOUSE_EXTRABTN2" => 6,
             _ => return Ok(None),
         })),
+        "MOUSE_WHEEL" => Ok(match name.as_str() {
+            "IOM_WHEEL_UP" | "WHEELUP" => Some(WHEEL_UP),
+            "IOM_WHEEL_DOWN" | "WHEELDOWN" => Some(WHEEL_DOWN),
+            _ => None,
+        }),
         "PAD_DIGITALBUTTON" | "PAD_DIGITALBUTTONANY" | "PAD_ANALOGBUTTON" | "PAD" => Ok(pad(&name).map(|rank| PAD + rank)),
         _ => Err(UnknownDevice),
     }
 }
 
-/// L'appareil d'un code : la souris, le clavier, la manette.
+/// L'appareil d'un code : la souris, le clavier, la manette, la molette.
 pub fn device(code: u16) -> u8 {
     match code {
         1 | 2 | 4..=6 => 0,
+        WHEEL_UP | WHEEL_DOWN => 3,
         PAD.. => 2,
         _ => 1,
     }
@@ -141,7 +150,7 @@ pub fn code(name: &str) -> Option<u16> {
 
 #[cfg(test)]
 mod tests {
-    use super::{PAD, UnknownDevice, code, code_on};
+    use super::{PAD, WHEEL_UP, code, code_on};
 
     #[test]
     fn the_pad_and_the_mouse_have_their_names() {
@@ -150,7 +159,7 @@ mod tests {
         assert_eq!(code_on("pad", "dpad_up"), Ok(Some(PAD + 6)));
         assert_eq!(code_on("PAD_ANALOGBUTTON", "R2_INDEX"), Ok(Some(PAD + 17)));
         assert_eq!(code_on("MOUSE_BUTTON", "MOUSE_EXTRABTN1"), Ok(Some(5)));
-        assert_eq!((code_on("pad", "F6"), code_on("mouse_wheel", "IOM_WHEEL_UP")), (Ok(None), Err(UnknownDevice)));
+        assert_eq!((code_on("pad", "F6"), code_on("mouse_wheel", "IOM_WHEEL_UP")), (Ok(None), Ok(Some(WHEEL_UP))));
     }
 
     #[test]

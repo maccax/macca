@@ -2120,6 +2120,7 @@ impl Engine {
         };
         drop(commands);
         self.shortcuts.borrow_mut().retain(|(number, _, _)| *number != res.number);
+        self.controls.lock(res.number, false);
         let references: Vec<Reference> = {
             let mut registry = self.references.borrow_mut();
             let numbers: Vec<u64> =
@@ -2627,6 +2628,7 @@ impl Engine {
     /// Rend l'heure du tick.
     pub(crate) fn tick(self: &Rc<Self>) -> u64 {
         self.tick_number.set(self.tick_number.get() + 1);
+        self.controls.start_tick(self.tick_number.get());
         self.receive_messages();
         if !self.server() && self.server_id.get() != 0 {
             self.probe_if_of();

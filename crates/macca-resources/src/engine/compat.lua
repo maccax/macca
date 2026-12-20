@@ -167,6 +167,8 @@ function C.GetSafeZoneSize() return 1.0 end
 -- Les commandes : IsControlPressed et les autres prennent déjà les numéros du jeu précédent (prelude.lua).
 
 function C.DisableAllControlActions() M.control_turn(nil, false) end
+-- Le joueur perd ses commandes, jusqu'à ce qu'on les lui rende ou que la ressource s'arrête.
+function C.SetPlayerControl(_, has) M.control_lock(not on(has)) end
 function C.IsControlEnabled(_, control) return not M.control_is_off(control) end
 function C.SetControlNormal(group, control, value) return SetControlValueNextFrame(group, M.control_hash(control) or control, value) end
 -- Le joueur se sert du clavier et de la souris, pas de la manette. IsInputDisabled : l'ancien nom.

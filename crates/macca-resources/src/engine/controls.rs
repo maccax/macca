@@ -3,7 +3,7 @@
 //! Couper une commande coupe aussi celle du même nom dans le jeu.
 
 use std::cell::{Cell, RefCell};
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::sync::OnceLock;
 
 use crate::keyboard;
@@ -31,7 +31,8 @@ pub(crate) fn table() -> &'static [Control] {
             .filter_map(|l| {
                 let mut c = l.split('\t').skip(1);
                 let (name, keys, pad) = (c.next()?, c.next()?, c.next()?);
-                let key = |k: &str| keyboard::code(k).or_else(|| keyboard::code_on("MOUSE_BUTTON", k).ok().flatten());
+                let on = |device: &str, k: &str| keyboard::code_on(device, k).ok().flatten();
+                let key = |k: &str| keyboard::code(k).or_else(|| on("MOUSE_BUTTON", k)).or_else(|| on("MOUSE_WHEEL", k));
                 Some(Control {
                     name,
                     keys: keys.split(',').filter_map(key).collect(),
@@ -68,6 +69,8 @@ pub(crate) struct Controls {
     off: RefCell<HashMap<usize, u64>>,
     on: RefCell<HashMap<usize, u64>>,
     all_off: Cell<u64>,
+    /// Les ressources qui tiennent le joueur sans commandes (`SetPlayerControl`).
+    locks: RefCell<BTreeSet<u32>>,
 }
 
 impl Controls {
@@ -77,7 +80,12 @@ impl Controls {
         let k = keys.entry(code).or_default();
         if k.down != down {
             k.down = down;
-            *(if down { &mut k.pressed } else { &mut k.released }) = tick;
+            if down {
+                k.pressed = tick;
+            } else {
+                // Relâchée dans l'image de son appui (un cran de molette) : les scripts voient l'appui, puis le relâchement.
+                k.released = tick.max(k.pressed + 1);
+            }
         }
         if down {
             self.on_pad.set(code >= keyboard::PAD);
@@ -94,7 +102,7 @@ impl Controls {
         let keys = self.keys.borrow();
         let mut of = c.keys.iter().chain(&c.pad).filter_map(|k| keys.get(k));
         match ask {
-            Ask::Down => of.any(|k| k.down),
+            Ask::Down => of.any(|k| k.down || k.pressed == tick && tick != 0),
             Ask::Pressed => of.any(|k| k.pressed == tick && tick != 0),
             Ask::Released => of.clone().all(|k| !k.down) && of.any(|k| k.released == tick && tick != 0),
         }
@@ -118,6 +126,23 @@ impl Controls {
         self.on.borrow_mut().clear();
         self.off.borrow_mut().clear();
         self.all_off.set(tick);
+    }
+
+    /// Une ressource tient ou rend les commandes du joueur ; arrêtée, elle les rend.
+    pub fn lock(&self, resource: u32, held: bool) {
+        let mut locks = self.locks.borrow_mut();
+        if held {
+            locks.insert(resource);
+        } else {
+            locks.remove(&resource);
+        }
+    }
+
+    /// Au début d'un tick : tenues par une ressource, toutes les commandes sont coupées.
+    pub fn start_tick(&self, tick: u64) {
+        if !self.locks.borrow().is_empty() {
+            self.turn_all_off(tick);
+        }
     }
 
     /// Les commandes à couper dans le jeu à la fin de ce tick, quand un script les a toutes coupées.
@@ -154,8 +179,8 @@ mod tests {
         for (i, l) in TABLE.lines().skip(1).enumerate() {
             let c: Vec<&str> = l.split('\t').collect();
             assert_eq!((c[0].parse::<usize>().unwrap(), c.len()), (i, 4), "{l}");
-            for k in c[2].split(',').filter(|k| !k.is_empty() && !matches!(*k, "AXIS" | "WHEELUP" | "WHEELDOWN")) {
-                assert!(keyboard::code(k).is_some() || matches!(keyboard::code_on("MOUSE_BUTTON", k), Ok(Some(_))), "{l}");
+            for k in c[2].split(',').filter(|k| !k.is_empty() && *k != "AXIS") {
+                assert!(keyboard::code(k).is_some() || ["MOUSE_BUTTON", "MOUSE_WHEEL"].iter().any(|d| matches!(keyboard::code_on(d, k), Ok(Some(_)))), "{l}");
             }
             assert!(c[3].is_empty() || matches!(keyboard::code_on("PAD", c[3]), Ok(Some(_))), "{l}");
         }
@@ -173,6 +198,11 @@ mod tests {
         assert!(c.state(38, Ask::Down, 6) && !c.state(38, Ask::Pressed, 6));
         c.key(e, false, 9);
         assert!(!c.state(38, Ask::Down, 9) && c.state(38, Ask::Released, 9) && !c.state(38, Ask::Released, 10));
+        // Un cran de molette tient une image.
+        c.key(keyboard::WHEEL_UP, true, 11);
+        c.key(keyboard::WHEEL_UP, false, 11);
+        assert!(c.state(241, Ask::Pressed, 11) && c.state(241, Ask::Down, 11) && !c.state(241, Ask::Released, 11) && !c.state(242, Ask::Down, 11));
+        assert!(!c.state(241, Ask::Down, 12) && c.state(241, Ask::Released, 12));
         // Un bouton de la manette compte autant ; c'est lui qu'on montre ensuite.
         assert_eq!(c.shown(38), Some(e));
         c.key(keyboard::PAD + 10, true, 12);
@@ -192,6 +222,13 @@ mod tests {
         assert!(c.is_off(24, 20) && !c.is_off(1, 20) && !c.is_off(1, 21));
         assert_eq!(c.to_cut(20).len(), COUNT - 1);
         assert!(c.to_cut(21).is_empty() && !c.is_off(24, 22));
+        // Tenues par une ressource jusqu'à ce qu'elle les rende.
+        c.lock(7, true);
+        c.start_tick(30);
+        assert!(c.is_off(24, 30) && c.to_cut(30).len() == COUNT);
+        c.lock(7, false);
+        c.start_tick(40);
+        assert!(!c.is_off(24, 40));
         // Coupée après avoir été rendue, dans la même image.
         c.turn(1, false, 20);
         assert!(c.is_off(1, 20));

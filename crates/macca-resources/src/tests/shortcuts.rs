@@ -15,14 +15,16 @@ fn key_lance_its_command() {
         RegisterKeyMapping('+viser', 'Viser', 'keyboard', 'LMENU')
         RegisterKeyMapping('menu', 'Ouvrir le menu', 'pad_digitalbutton', 'LUP_INDEX')
         RegisterKeyMapping('+viser', 'Viser', 'mouse_button', 'MOUSE_RIGHT')
-        RegisterKeyMapping('molette', 'Pas encore', 'mouse_wheel', 'IOM_WHEEL_UP')
+        RegisterCommand('molette', function() print('cran') end, false)
+        RegisterKeyMapping('molette', 'Un cran', 'mouse_wheel', 'IOM_WHEEL_UP')
+        RegisterKeyMapping('menu', 'Pas un appareil', 'volant', 'A')
         print(pcall(RegisterKeyMapping, 'deux mots', 'x', 'keyboard', 'E'))
     "#;
     b.simple("sp-a", code, "");
     b.launch_client_alone();
     let lines = b.lines();
     assert!(lines.iter().any(|l| l.contains("false") && l.contains("a single word")), "{lines:?}");
-    assert!(lines.iter().any(|l| l.contains("mouse_wheel") && l.contains("is not supported")), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("'volant'") && l.contains("is not supported")), "{lines:?}");
 
     let orders = b.orders.clone().unwrap();
     for (vk, pressed) in [(0x75, true), (0x75, false), (0xA4, true), (0xA4, false), (0x45, true)] {
@@ -36,6 +38,12 @@ fn key_lance_its_command() {
     }
     b.round();
     assert_eq!(b.lines(), ["[sp-a] menu", "[sp-a] appui", "[sp-a] relâche"]);
+
+    for pressed in [true, false] {
+        orders.send(Order::Key(crate::keyboard::WHEEL_UP, pressed)).unwrap();
+    }
+    b.round();
+    assert_eq!(b.lines(), ["[sp-a] cran"]);
 
     b.command("stop sp-a");
     b.round();

@@ -89,6 +89,12 @@ fn handle(e: Input) -> bool {
     match e.kind {
         KEY_DOWN if !repeat => macca_resources::key(e.code as u16, true),
         KEY_UP => macca_resources::key(e.code as u16, false),
+        // Un cran : un appui et son relâché. Le jeu a aussi la molette.
+        WHEEL if e.dy != 0 => {
+            let code = if e.dy > 0 { macca_resources::keyboard::WHEEL_UP } else { macca_resources::keyboard::WHEEL_DOWN };
+            macca_resources::key(code, true);
+            macca_resources::key(code, false);
+        }
         _ => {}
     }
     false

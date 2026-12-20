@@ -1010,7 +1010,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     format!("{} RegisterKeyMapping: unknown key '{key}'", r.label)
                 }),
                 Err(crate::keyboard::UnknownDevice) => m.rare_alert(&format!("raccourci-appareil:{}:{device}", r.name), || {
-                    format!("{} RegisterKeyMapping: '{device}' is not supported ('keyboard', 'mouse_button' and 'pad_digitalbutton' are)", r.label)
+                    format!("{} RegisterKeyMapping: '{device}' is not supported ('keyboard', 'mouse_button', 'mouse_wheel' and 'pad_digitalbutton' are)", r.label)
                 }),
             }
             Ok(Vec::new())
@@ -1134,6 +1134,13 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     }
                 }
             }
+            Ok(())
+        })?,
+    )?;
+    m.set(
+        "control_lock",
+        links.direct(lua, |_, m, r, held: bool| {
+            m.controls.lock(r.number, held);
             Ok(())
         })?,
     )?;

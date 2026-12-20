@@ -1057,6 +1057,7 @@ do
             blip_tint = M.blip_tint,
             blip_opacity = M.blip_opacity,
             control_turn = M.control_turn,
+            control_lock = M.control_lock,
             control_is_off = M.control_is_off,
             control_hash = M.control_hash,
             control_label = M.control_label,

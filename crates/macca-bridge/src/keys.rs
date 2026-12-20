@@ -36,6 +36,8 @@ pub fn label(us: u16) -> Option<String> {
         1 => "LMB",
         2 => "RMB",
         4 => "MMB",
+        0x0e => "Wheel ▲",
+        0x0f => "Wheel ▼",
         0x25 => "◀",
         0x26 => "▲",
         0x27 => "▶",
