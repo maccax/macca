@@ -259,8 +259,8 @@ After a `DropPlayer`, the player does not come back before the game is launched 
   without `restricted`, every player may, unless denied.
 - `RegisterKeyMapping`: the default key only (players cannot change it yet). An unknown key or device is written once in
   the log. Nothing runs while the F8 console is open or a page has the focus. The mouse and the gamepad need a launcher
-  that passes their buttons on ([version 6 of its contract](../contracts/bridge-host.md#version-6)); the keyboard always
-  works. [Names of the keys](../reference/functions/RegisterKeyMapping.md)
+  that passes their buttons on ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since
+  0.3.8. The keyboard always works. [Names of the keys](../reference/functions/RegisterKeyMapping.md)
 
 The game's F8 console, in Multiplayer mode, shows `print` output, errors and refusals, and takes commands. Commands
 that manage resources go to the server, which allows them according to its rights; the server console, in its
@@ -818,7 +818,7 @@ know: the same name, the same arguments, the same units. A script that uses them
 
 - Text is drawn over the game and under the pages, in the fonts of Macca. A text that does not change costs almost nothing.
 - The buttons of the mouse and of the gamepad need a launcher that passes them on
-  ([version 6 of its contract](../contracts/bridge-host.md#version-6)); the keyboard always works.
+  ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since 0.3.8. The keyboard always works.
 - When the game has a native of the same name, the native is called.
 - Your own global function of the same name wins over both.
 

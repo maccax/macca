@@ -10,7 +10,7 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 | Peds and objects created by the server | vehicles can be: `CreateVehicle` in a server script |
 | `deferrals.presentCard` | `deferrals.update` writes a line on the loading screen |
 | A database | small values: the KVP functions |
-| Keys chosen by the player in `RegisterKeyMapping`, the mouse wheel | the default key works; the mouse and the gamepad depend on the [launcher](../contracts/bridge-host.md#version-6) |
+| Keys chosen by the player in `RegisterKeyMapping`, the mouse wheel | the default key works, on the keyboard, the mouse and the gamepad |
 | Remote web pages (`https://...` in `ui_page`) | a page only loads its own files |
 | Other languages than Lua | JavaScript lives in web pages |
 

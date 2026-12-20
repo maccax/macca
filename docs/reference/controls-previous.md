@@ -7,7 +7,7 @@ A script of the previous game names a control by its number: `IsControlJustPress
 - **The key follows its place**: the table names the keys of an American keyboard. On a French one, Q is the key A. In a help text, `~INPUT_COVER~` shows the right one.
 - **The last column** says whether the game has a control of the same name. `DisableControlAction` cuts that one in the game too, and the axes are read from it.
 - **The buttons of the mouse and of the gamepad** need a launcher that passes them on ([bridge-host](../contracts/bridge-host.md#version-6), version 6).
-  `Macca.exe` does not yet: with it, only the keyboard answers.
+  `Macca.exe` does, since 0.3.8.
 - **The mouse wheel is not read yet**: a control that only has the wheel never answers.
 - A control of the game goes by its name: see [controls.md](controls.md).
 

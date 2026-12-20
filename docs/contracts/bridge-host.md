@@ -72,6 +72,7 @@ count. `code`:
   from 0 to 13; LT and RT are 16 and 17, pressed at half travel). Only a real gamepad, never one imitated by the keyboard;
 - the mouse: the Windows code of the button (1, 2, 4, 5, 6), while the window of the game is in front.
 
-A host that opens its own menu releases everything. With an older host, `RegisterKeyMapping` only works for the keyboard.
+A host that opens its own menu releases everything. A host that only lends an older version may send these two kinds too: the bridge
+takes them from any host. Without them, `RegisterKeyMapping` only works for the keyboard.
 
 How a launcher is added to Macca, and what it receives: [launcher](launcher.md).
