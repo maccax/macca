@@ -7,8 +7,10 @@
 
 use std::collections::VecDeque;
 use std::sync::OnceLock;
+use std::time::Instant;
 
 use super::api::{self, Controls};
+use super::births::Stage;
 pub use super::api::VehiclePath as Pose;
 use super::controls;
 use super::driver::DISPLAY_DELAY_MS;
@@ -415,6 +417,7 @@ fn rail_target(mut wanted: Pose, rate: f32) -> Pose {
     wanted
 }
 
+#[derive(Debug)]
 enum State {
     /// Son modèle pas encore connu ici (le registre du jeu lu trop tôt) : son identité, et les essais restants.
     Unknown(u64, u8),
@@ -538,6 +541,12 @@ pub struct RemoteVehicle {
     /// Les créations refaites, et pas avant quand.
     births: u8,
     birth_ms: u64,
+    /// Son tour de naître, que donne le réseau (`births`) : sans lui, elle ne demande pas non plus son modèle. Prête : elle n'attend plus que lui.
+    elected: bool,
+    ready: bool,
+    /// Quand elle est arrivée, quand son modèle a été là, quand elle a été demandée au jeu : dits au journal à sa naissance.
+    waits: [Option<Instant>; 3],
+    waits_told: u8,
     /// Les demandes de son modèle restées sans réponse.
     model_tries: u8,
     /// Son apparence chez celui qui la simule ; celle déjà remise à la copie, et quand ; depuis quand elle est attendue ; déjà
@@ -569,6 +578,7 @@ const UNKNOWN_TRIES: u8 = 40;
 const UNKNOWN_RETRY_MS: u64 = 500;
 
 const STATS_MS: u64 = 5000;
+const WAIT_TOLD_S: u64 = 5;
 
 impl RemoteVehicle {
     pub fn new(netid: NetId, model: u32, first: Option<Pose>) -> RemoteVehicle {
@@ -613,6 +623,10 @@ impl RemoteVehicle {
             signals: Signals::default(),
             births: 0,
             birth_ms: 0,
+            elected: true,
+            ready: false,
+            waits: [None; 3],
+            waits_told: 0,
             model_tries: 0,
             look: None,
             dressed: None,
@@ -625,6 +639,27 @@ impl RemoteVehicle {
             wear_ms: 0,
             doors_mine: false,
         }
+    }
+
+    /// Ce qu'elle attend pour naître.
+    pub fn stage(&self) -> Option<Stage> {
+        if !matches!(self.state, State::Loading) {
+            return None;
+        }
+        match models::status(self.model) {
+            models::Status::Nothing => Some(Stage::ToAsk(self.model)),
+            // Redemandé, il tarde : il ne prend plus la place de ceux qui arrivent vite.
+            models::Status::Pending => (self.model_tries == 0).then_some(Stage::Loading(self.model)),
+            _ => self.ready.then_some(Stage::Ready),
+        }
+    }
+
+    pub fn set_turn(&mut self, elected: bool) {
+        self.elected = elected;
+    }
+
+    pub fn place(&self) -> Option<[f32; 3]> {
+        self.poses.back().map(|p| p.position)
     }
 
     /// Son apparence (`EntityMessage::VehicleLook`).
@@ -1203,10 +1238,30 @@ impl RemoteVehicle {
         shown_ms.saturating_sub(*self.stopped_since.get_or_insert(shown_ms))
     }
 
+    /// Pas encore née au bout de WAIT_TOLD_S, puis toutes les WAIT_TOLD_S : ce qu'elle attend.
+    fn tell_wait(&mut self, shown_ms: u64) {
+        let Some(since) = self.waits[0].map(|t| t.elapsed().as_secs()) else { return };
+        if matches!(self.state, State::Ready(_)) || since < WAIT_TOLD_S * (u64::from(self.waits_told) + 1) {
+            return;
+        }
+        self.waits_told = self.waits_told.saturating_add(1);
+        tracing::info!(target: "macca_bridge", "véhicules : {:?} pas encore là après {since} s : {:?}, modèle {:?} ({} essais), tour {}, prête {}, apparence {}, {} poses, la première dans {} ms, créations {}",
+            self.netid, self.state, models::status(self.model), self.model_tries, self.elected, self.ready, self.look.is_some(), self.poses.len(),
+            self.poses.front().map_or(0, |p| p.time_ms as i64 - shown_ms as i64), self.births);
+    }
+
     /// Une image : la création avance (espacée avec celles des personnages), puis le véhicule suit sa pose affichée ;
     /// `driver` : la marionnette assise à son volant.
     pub fn update_at_rate(&mut self, shown_ms: u64, driver: Option<Ref>, rate: f32) {
         let driver = self.displayed_driver(driver, shown_ms);
+        self.tell_wait(shown_ms);
+        self.ready = false;
+        if matches!(self.state, State::Loading) {
+            self.waits[0].get_or_insert_with(Instant::now);
+            if self.waits[1].is_none() && models::status(self.model) == models::Status::Loaded {
+                self.waits[1] = Some(Instant::now());
+            }
+        }
         while self.poses.len() > 2 && self.poses[1].time_ms < shown_ms {
             self.poses.pop_front();
         }
@@ -1230,12 +1285,15 @@ impl RemoteVehicle {
                 }
             }
             State::Loading => match models::status(self.model) {
+                models::Status::Nothing if !self.elected => {}
                 models::Status::Nothing => models::ask(self.model),
                 models::Status::Loaded if self.look.is_none() && shown_ms < *self.waiting_since.get_or_insert(shown_ms) + LOOK_WAIT_MS => {}
-                models::Status::Loaded if shown_ms < self.birth_ms || !super::may_create() => {}
+                models::Status::Loaded if shown_ms < self.birth_ms => {}
+                models::Status::Loaded if !self.elected || !super::may_create() => self.ready = true,
                 models::Status::Loaded => match models::resolve(self.model) {
                     Ok(m) => {
                         let heading = wanted.rotation[2];
+                        self.waits[2] = Some(Instant::now());
                         self.state = State::Creating(tasks::vehicle_like(m.id, wanted.position, heading, self.look));
                     }
                     Err(e) => self.fail(&format!("{e:?}")),
@@ -1255,7 +1313,10 @@ impl RemoteVehicle {
                     if std::env::var_os("MACCA_VEHICLE_PROBE").is_some() {
                         self.probe = Some(0);
                     }
-                    tracing::info!(target: "macca_bridge", "véhicules : {:?} créé", self.netid);
+                    self.waits_told = 0;
+                    let [from, loaded, asked] = std::mem::take(&mut self.waits).map(|t| t.map_or(0, |t| t.elapsed().as_millis()));
+                    tracing::info!(target: "macca_bridge", "véhicules : {:?} créé : modèle {} ms, son tour {} ms, création {asked} ms", self.netid,
+                        from.saturating_sub(loaded), loaded.saturating_sub(asked));
                     self.births = 0;
                     (self.dressed, self.dressed_ms) = (None, shown_ms);
                     (self.worn, self.wear_ms) = (None, shown_ms);

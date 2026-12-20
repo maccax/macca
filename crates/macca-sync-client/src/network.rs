@@ -1,5 +1,6 @@
 //! Les autres joueurs par le réseau : les messages d'entité de la couche, les poses de la table de la liaison.
 
+use super::births::{self, Birth, Rank, Waiting};
 use super::delay::Delay;
 use super::driver::{self, Pose, interpolate};
 use super::game::Ref;
@@ -526,6 +527,7 @@ fn tick() {
     let mut delayed_cars = HashMap::new();
     let here = me.and_then(game::coords).unwrap_or_default();
     let scene = now.ms();
+    give_turn(remotes, vehicles, seats, players, driving);
     for (&slot, v) in vehicles.iter_mut() {
         vehicle_scratch.clear();
         if v.driven_here(driving) {
@@ -571,7 +573,6 @@ fn tick() {
     }
     drop(cost);
     let cost = super::cost::section("marionnettes");
-    give_turn(remotes);
     let mut blockers: Vec<Ref> = Vec::new();
     let threat = local_ms < *shoot_until_ms + THREAT_MS || me.is_some_and(|m| game::vehicle_of(m).is_some() || game::melee_action(m));
     let mut others: Vec<Other> = Vec::new();
@@ -1059,28 +1060,36 @@ fn forget_missing_vehicle(mine: &mut HashMap<NetId, Ref>, id: NetId, previous: R
     }
 }
 
-/// Les créations sont espacées : la plus proche du joueur naît d'abord (celle qu'il a devant lui n'attend pas derrière
-/// une autre à 200 m). Sa position n'est lue que si une marionnette attend.
-fn give_turn(remotes: &mut HashMap<u16, Remote>) {
+/// Les modèles à demander au jeu et le prochain à naître, véhicules et personnages ensemble (`births`). Ma position n'est lue que si l'un d'eux attend.
+fn give_turn(
+    remotes: &mut HashMap<u16, Remote>,
+    vehicles: &mut HashMap<u16, RemoteVehicle>,
+    seats: &HashMap<NetId, (NetId, i8)>,
+    players: &std::collections::HashSet<NetId>,
+    driving: Option<(NetId, u32)>,
+) {
+    let cars = vehicles.iter().filter(|(_, v)| driving.is_none_or(|d| d.0 != v.netid)).filter_map(|(&slot, v)| {
+        let (stage, at) = (v.stage()?, v.place()?);
+        let carries = seats.iter().any(|(ped, place)| place.0 == v.netid && players.contains(ped));
+        Some(Waiting { who: Birth::Vehicle(slot), rank: if carries { Rank::PlayersCar } else { Rank::Other }, at, stage })
+    });
     // Un modèle encore recherché ne prend le tour de personne.
-    let waiting = |r: &Remote| r.puppet.waiting() && r.unknown.is_none();
-    if !remotes.values().any(waiting) {
+    let peds = remotes.iter().filter(|(_, r)| r.unknown.is_none()).filter_map(|(&slot, r)| {
+        let (stage, at) = (r.puppet.stage()?, r.poses.back().map(|p| p.position).or(r.first.map(|p| p.position))?);
+        Some(Waiting { who: Birth::Ped(slot), rank: if players.contains(&r.netid) { Rank::Player } else { Rank::Other }, at, stage })
+    });
+    let waiting: Vec<Waiting> = cars.chain(peds).collect();
+    if waiting.is_empty() {
         return;
     }
-    let Some(me) = game::player_ped().and_then(game::coords) else { return };
-    let waiting = remotes
-        .iter()
-        .filter(|(_, r)| waiting(r))
-        .filter_map(|(&slot, r)| Some((slot, r.poses.back().map(|p| p.position).or(r.first.map(|p| p.position))?)));
-    let next = nearest(me, waiting);
-    for (&slot, r) in remotes.iter_mut() {
-        r.puppet.set_turn(Some(slot) == next);
+    let (models, next) = births::choose(game::player_ped().and_then(game::coords).unwrap_or_default(), waiting);
+    models.into_iter().for_each(crate::models::ask);
+    for (&slot, v) in vehicles.iter_mut() {
+        v.set_turn(next == Some(Birth::Vehicle(slot)));
     }
-}
-
-fn nearest(me: [f32; 3], candidates: impl Iterator<Item = (u16, [f32; 3])>) -> Option<u16> {
-    let d2 = |p: [f32; 3]| (p[0] - me[0]).powi(2) + (p[1] - me[1]).powi(2) + (p[2] - me[2]).powi(2);
-    candidates.min_by(|a, b| d2(a.1).total_cmp(&d2(b.1))).map(|(slot, _)| slot)
+    for (&slot, r) in remotes.iter_mut() {
+        r.puppet.set_turn(next == Some(Birth::Ped(slot)));
+    }
 }
 
 /// Un mandat redit ne doit jamais relancer une séquence déjà acceptée.
@@ -2676,17 +2685,6 @@ mod tests {
         s.apply(change(3));
         assert!(s.lent.0.is_empty());
         assert_eq!(s.lent.1, 0);
-    }
-
-    #[test]
-    fn the_nearest_is_born_first() {
-        let me = [10.0, 0.0, 0.0];
-        let far = (1u16, [210.0, 0.0, 0.0]);
-        let near = (2u16, [12.0, 1.0, 0.0]);
-        let middle = (3u16, [10.0, 40.0, 0.0]);
-        assert_eq!(nearest(me, [far, near, middle].into_iter()), Some(2));
-        assert_eq!(nearest(me, [far, middle].into_iter()), Some(3));
-        assert_eq!(nearest(me, std::iter::empty()), None);
     }
 
     pub(super) fn remote() -> Remote {

@@ -34,6 +34,7 @@ Build the bridge and choose yours in the settings ([bridge.md](../bridge.md#tryi
 | `network.rs`, `network/` | the heart: what arrives, what leaves, who is shown, at each frame |
 | `puppet.rs`, `driver.rs`, `driver/` | a player on foot: stand, walk, run, turn, jump |
 | `delay.rs`, `steady.rs` | how late others are shown, and how short gaps are hidden |
+| `births.rs` | who appears first: models to load, then who is created |
 | `vehicle.rs`, `vehicle/` | the vehicle of another player: steering, braking, getting back in place |
 | `ride.rs` | my seat in a shared vehicle |
 | `signals.rs`, `vehicle_wear.rs` | lights, horn, siren; doors, tires, glass, damage |
@@ -64,6 +65,8 @@ Example: a gesture of the player. Follow `Act` in the code, it goes through the 
 - The time is the one of the server (`SceneTime`), never the clock of the PC.
 - Reading the game goes through the functions of [`contract.rs`](../../crates/macca-game-api/src/contract.rs), never through its memory.
   If one is missing, ask for it ([bridge.md](../bridge.md#asking-the-game-for-something)).
+- Vehicles and people are created one at a time, 100 ms apart, because many at once freeze the game, and the game loads their models a
+  few at a time. `births.rs` keeps the one line for both: the car of a player, then the players, then the nearest.
 - A frame lasts 16 ms for the whole game. With `MACCA_COST=1`, the log says what each part costs: compare before and after.
 - What a player sends is counted: 64 kB per second by default, scripts included.
 

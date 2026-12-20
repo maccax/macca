@@ -1,6 +1,7 @@
 //! Une marionnette dans le jeu : modèle chargé, personnage créé par la tâche du jeu, piloté, retiré. Rien n'attend.
 
 use super::air::{self, Air, Lead, Order};
+use super::births::Stage;
 use super::driver::{self, Command, Driver, Gait, Pace, Pose};
 use super::game::{self, Ref, motion};
 use super::body;
@@ -282,8 +283,9 @@ pub struct Puppet {
     stats: Stats,
     /// Suit le sol, sans la hauteur voulue : la foule des essais, sur un terrain qui n'est pas plat.
     on_ground: bool,
-    /// Son tour de naître (les créations sont espacées ; le réseau le donne à la plus proche).
+    /// Son tour de naître, que donne le réseau (`births`) : sans lui, elle ne demande pas non plus son modèle. Prête : elle n'attend plus que lui.
     turn: bool,
+    ready: bool,
     /// Les gestes de la pose précédente ; le saut ou l'escalade en cours et l'heure de son ordre (pas de tâche de marche
     /// avant sa fin : elle les couperait) ; la prochaine relecture de la posture.
     flags: u8,
@@ -418,6 +420,7 @@ impl Puppet {
             stats: Stats::default(),
             on_ground: false,
             turn: true,
+            ready: false,
             flags: 0,
             busy: None,
             births: 0,
@@ -1051,6 +1054,18 @@ impl Puppet {
         matches!(self.state, State::Loading) && self.seat_missing.is_none()
     }
 
+    /// Ce qu'elle attend pour naître. Assise dans une voiture pas encore là, son modèle se charge déjà.
+    pub fn stage(&self) -> Option<Stage> {
+        if !matches!(self.state, State::Loading) {
+            return None;
+        }
+        match models::status(self.model) {
+            models::Status::Nothing => Some(Stage::ToAsk(self.model)),
+            models::Status::Pending => (self.model_tries == 0).then_some(Stage::Loading(self.model)),
+            _ => (self.ready && self.waiting()).then_some(Stage::Ready),
+        }
+    }
+
     /// Pas encore créée. Elle peut déjà avoir reçu le téléphone et des clips.
     pub(super) fn resolve_model(&mut self, model: u32) {
         debug_assert!(self.waiting());
@@ -1159,10 +1174,13 @@ impl Puppet {
     /// `latest_ms` date la dernière pose reçue sur l'horloge de scène.
     pub(super) fn update_from(&mut self, wanted: &Pose, now_ms: u64, latest_ms: u64) {
         self.clock_ms = now_ms;
+        self.ready = false;
         match self.state {
             State::Loading => match models::status(self.model) {
+                models::Status::Nothing if !self.turn => {}
                 models::Status::Nothing => models::ask(self.model),
-                models::Status::Loaded if !self.turn || now_ms < self.birth_ms || !super::may_create() => {}
+                models::Status::Loaded if now_ms < self.birth_ms => {}
+                models::Status::Loaded if !self.turn || !super::may_create() => self.ready = true,
                 models::Status::Loaded => match models::resolve(self.model) {
                     Ok(m) => self.state = State::Creating(tasks::create_ped(m.id, wanted.position, wanted.heading)),
                     Err(e) => self.fail(&format!("{e:?}")),
