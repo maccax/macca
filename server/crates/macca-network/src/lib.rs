@@ -98,6 +98,8 @@ pub struct Settings {
     /// Serveur : au-delà de tant de poignées de main en cours, une adresse prouve d'abord qu'elle reçoit (le paquet
     /// « Retry » de QUIC, un aller-retour de plus) ; 0 : toujours.
     pub validate_above: usize,
+    /// Serveur : la version du jeu sur laquelle il joue (`server_gameVersion`) ; un joueur sur une autre n'entre pas.
+    pub game_version: String,
 }
 
 /// Le contrôle de congestion de QUIC : il règle le débit sur ce que le chemin laisse passer.
@@ -137,6 +139,7 @@ impl Default for Settings {
             attempts_burst: 30,
             attempts_per_minute: 60,
             validate_above: 32,
+            game_version: macca_resources::game_version::FIRST.to_owned(),
         }
     }
 }

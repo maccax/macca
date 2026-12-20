@@ -1,6 +1,7 @@
 //! Le catalogue des modèles du jeu, véhicules, personnages et armes, avec leur nom technique,
-//! leur nom affiché en français et leur catégorie (du SDK, sinon `data/sample` : voir `build.rs`). Compilé dans le jeu, lu une
-//! fois ; les ressources le reçoivent par `GetModelCatalog` et `GetAllVehicleModels` (le prélude).
+//! leur nom affiché en français et leur catégorie. Une liste par version du jeu, sous son nom public (du SDK, sinon `data/sample` : voir
+//! `build.rs`) ; celle de la version qui tourne ([`choose`]), lue une fois ; les ressources la reçoivent par `GetModelCatalog` et
+//! `GetAllVehicleModels` (le prélude).
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -34,9 +35,18 @@ impl Kind {
     }
 }
 
-const VEHICLES: &str = include_str!(env!("MACCA_VEHICLES"));
-const PEDS: &str = include_str!(env!("MACCA_PEDS"));
-const WEAPONS: &str = include_str!(env!("MACCA_WEAPONS"));
+// Par version du jeu, sous son nom public : véhicules, personnages, armes (fait par `build.rs`).
+include!(concat!(env!("OUT_DIR"), "/lists.rs"));
+
+static CHOSEN: OnceLock<usize> = OnceLock::new();
+
+/// Prend les listes de cette version du jeu. Une fois, avant toute ressource. `None` : elles y sont ; sinon, la version dont
+/// les listes servent à leur place, la dernière arrivée : une version inconnue est d'habitude plus récente.
+pub fn choose(version: &str) -> Option<&'static str> {
+    let found = LISTS.iter().position(|l| l.0 == version);
+    let used = *CHOSEN.get_or_init(|| found.unwrap_or(LISTS.len() - 1));
+    (LISTS[used].0 != version).then_some(LISTS[used].0)
+}
 
 /// Les lignes d'une liste : `hash<TAB>name[<TAB>libellé]<TAB>catégorie`. La première ligne (les titres) et une
 /// ligne illisible sont laissées.
@@ -70,8 +80,8 @@ pub fn hash_of(code: u64) -> Option<u32> {
 
 /// Les modèles d'un genre, dans l'ordre de leur liste.
 pub fn list(kind: Kind) -> &'static [Model] {
-    static LISTS: OnceLock<[Vec<Model>; 3]> = OnceLock::new();
-    let [v, p, a] = LISTS.get_or_init(|| [read(VEHICLES, true), read(PEDS, true), read(WEAPONS, true)]);
+    static READ: OnceLock<[Vec<Model>; 3]> = OnceLock::new();
+    let [v, p, a] = READ.get_or_init(|| LISTS[CHOSEN.get().copied().unwrap_or(0)].1.map(|text| read(text, true)));
     match kind {
         Kind::Vehicles => v,
         Kind::Peds => p,
@@ -91,6 +101,16 @@ mod tests {
                 assert_eq!(joaat(m.name.as_bytes()), m.hash, "{kind:?} {} : empreinte fausse", m.name);
             }
         }
+    }
+
+    /// Une seule version choisie par programme : les essais restent sur la première.
+    #[test]
+    fn the_first_version_has_its_lists_and_the_choice_is_made_once() {
+        use crate::game_version::FIRST;
+        assert_eq!(LISTS[0].0, FIRST, "un joueur et un serveur qui ne disent rien jouent sur elle");
+        assert!(LISTS.iter().all(|l| crate::game_version::valid(l.0) && l.1.iter().all(|t| t.lines().count() > if cfg!(full_models) { 100 } else { 0 })));
+        assert!(LISTS.iter().enumerate().all(|(i, l)| LISTS[..i].iter().all(|k| k.0 != l.0)));
+        assert_eq!((choose(FIRST), choose("9.9")), (None, Some(FIRST)), "une seule fois : la première demande tient");
     }
 
     #[test]

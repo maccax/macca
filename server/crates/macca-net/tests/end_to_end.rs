@@ -171,6 +171,20 @@ fn key_fake_is_refused_and_told_at_game() {
     assert!(game.layer.get().is_none());
 }
 
+/// Le serveur joue sur une autre version du jeu : dit tout de suite, avant de rien télécharger.
+#[test]
+fn another_game_version_is_refused_before_the_download() {
+    let d = tempfile::tempdir().unwrap();
+    let (data, reserve) = (d.path().join("data"), d.path().join("reserve"));
+    folder(&data);
+    let settings = macca_network::Settings { game_version: "pc-1.1".into(), ..Default::default() };
+    let s = TestServer::launch_with(&data, "", settings);
+    let game = FakeGame::launch(&s.address.to_string(), &s.key.to_string(), &reserve);
+    let e = game.wait_step("le refus", |e| matches!(e, Step::Refusal { .. }));
+    assert!(matches!(&e, Step::Refusal { kind: Kind::Version, reason } if reason.contains("pc-1.1")), "{e:?}");
+    assert!(game.layer.get().is_none() && !s.lines.all().iter().any(|l| l.contains("connecté")), "rien n'a été reçu");
+}
+
 #[test]
 fn server_unreachable_is_told_to_game() {
     // Un port libre, où personne n'écoute.

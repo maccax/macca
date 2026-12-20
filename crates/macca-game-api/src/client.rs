@@ -177,7 +177,7 @@ pub unsafe fn attach(base: usize, size: usize, on_frame: Option<extern "C" fn(ex
 }
 
 pub mod engine {
-    pub use super::raw::engine::frame_number;
+    pub use super::raw::engine::{frame_number, game_version};
 
     /// Inscrit `f`, faite à chaque image sur le fil du jeu.
     pub fn every_frame(f: fn()) {

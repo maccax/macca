@@ -9,6 +9,16 @@ What you need to know to work on the network. The exact values and messages are 
   side is too old.
 - A player's identity is checked by the server when they arrive.
 
+## The version of the game
+
+The server chooses the version of the game it plays on (`server_gameVersion`). Today there is only one, `dev`.
+
+- Before a session, the launcher asks the server (`macca-net --probe`): the server answers, then says its version in a second
+  frame. An older program reads the first frame only; an older server does not send the second.
+- The player's program says its own version when it arrives. With another one, the connection is closed with the reason
+  `game version mismatch`, before anything is downloaded.
+- A program older than 0.3.16 says nothing: it counts as the first version. The protocol number did not change.
+
 ## Two lanes
 
 | Lane | What goes through it | If a packet is lost |
@@ -29,4 +39,4 @@ per second; the server settings change it.
 ## Public addresses of a server
 
 `/info.json`, `/players.json` and `/dynamic.json`, over HTTP on the same port. They never give an address or an identifier
-by default.
+by default. `/info.json` gives the version of the game (`gameVersion`).

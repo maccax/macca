@@ -29,7 +29,7 @@ mod tests {
             "watchdog_restart", "invalid_convar", "key_failed", "network_failed", "network_listening",
             "status_title", "status_line", "no_players", "help_10", "status_content", "marker_failed",
             "status_resume", "status_resumes", "status_identity", "status_no_identity", "help_11", "web_listening",
-            "web_failed",
+            "web_failed", "game_lists_missing",
         ];
         for key in keys {
             assert!(i18n::lookup(&format!("macca.server.{key}")).is_some(), "macca.server.{key}");

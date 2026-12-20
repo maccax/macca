@@ -4,12 +4,13 @@
 //!
 //! ```text
 //! macca-net.exe --server <hôte:port> --key <clé publique du serveur, 64 chiffres hexadécimaux>
-//!               --cache <dossier de la réserve> --link <nom de la liaison>
+//!               --cache <dossier de la réserve> --link <nom de la liaison> [--game <version du jeu>]
 //! macca-net.exe --probe --server <hôte:port> --key <clé publique du serveur>
 //! ```
 //!
 //! Sortie : 0 partie finie, 1 erreur de la liaison, 2 arguments faux ou liaison introuvable, 3 connexion refusée. La
-//! sonde du lanceur : 0 répond avec cette clé, 3 ne répond pas, 4 autre clé, 5 autre version, 2 arguments faux.
+//! sonde du lanceur : 0 répond avec cette clé, 3 ne répond pas, 4 autre clé, 5 autre version, 2 arguments faux ; à 0, une ligne
+//! sur la sortie : `{"players":3,"slots":64,"game":"dev"}` (`game` absent : un serveur qui ne le dit pas).
 
 use std::process::ExitCode;
 
@@ -31,6 +32,7 @@ fn main() -> ExitCode {
 #[cfg(windows)]
 mod program {
     use std::collections::{HashMap, HashSet};
+    use std::io::Write as _;
     use std::net::{SocketAddr, ToSocketAddrs};
     use std::path::PathBuf;
     use std::sync::Arc;
@@ -42,7 +44,7 @@ mod program {
     use macca_link::net::NetLink;
     use macca_link::frames::{self, Step};
     use macca_link::{Kind, Settings as LinkSettings};
-    use macca_network::{ClientEndpoint, PublicKey, Closing, ProbeRefusal, Settings, Tracked, Monitor};
+    use macca_network::{ClientEndpoint, PublicKey, Closing, ProbeRefusal, Probing, Settings, Tracked, Monitor};
     use macca_network::player_identity::{self, PlayerKey};
     use macca_resources::scriptings::Catalog;
     use macca_resources::source::Source;
@@ -75,6 +77,8 @@ mod program {
         key: Option<String>,
         reserve: Option<PathBuf>,
         link: Option<String>,
+        /// La version du jeu chargé : un serveur qui joue sur une autre est refusé avant tout téléchargement.
+        game: Option<String>,
         /// La sonde (`--probe`) : seulement `--server` et `--key`.
         probe: bool,
     }
@@ -89,6 +93,7 @@ mod program {
                 "--key" => a.key = Some(value()?),
                 "--cache" => a.reserve = Some(PathBuf::from(value()?)),
                 "--link" => a.link = Some(value()?),
+                "--game" => a.game = Some(value()?),
                 "--probe" => a.probe = true,
                 other => return Err(format!("argument inconnu : {other}")),
             }
@@ -135,8 +140,7 @@ mod program {
         run(&mut l, &a, &gone_game)
     }
 
-    /// La sonde. Le serveur répond-il, avec cette clé ? Rien n'est écrit, sauf une erreur sur
-    /// la sortie d'erreur (la console de qui l'a lancée).
+    /// La sonde. Le serveur répond-il, avec cette clé ? Ce qu'il dit va sur la sortie, une erreur sur la sortie d'erreur.
     fn probe(a: &Arguments) -> u8 {
         let (Some(server), Some(key)) = (&a.server, &a.key) else {
             eprintln!("macca-net : --probe demande --server <hôte:port> et --key <clé publique>");
@@ -157,7 +161,13 @@ mod program {
             }
         };
         match macca_network::probe(address, key.pinned(), PROBE_DELAY) {
-            Ok(_) => 0,
+            Ok(p) => {
+                // Le nom est vérifié à la lecture : rien à échapper.
+                let game = p.game_version.map(|g| format!(",\"game\":\"{g}\"")).unwrap_or_default();
+                // Une sortie fermée n'est pas une erreur : le code de sortie suffit.
+                let _ = writeln!(std::io::stdout(), "{{\"players\":{},\"slots\":{}{game}}}", p.players, p.slots);
+                0
+            }
             Err(refusal) => {
                 let (code, reason) = match refusal {
                     ProbeRefusal::ContentKey(r) => (KEY_OUTPUT, r),
@@ -267,6 +277,11 @@ mod program {
             .ok()
     }
 
+    /// Pourquoi ce jeu n'entre pas sur ce serveur ; `None` : la même version, ou un serveur d'avant, qui ne la dit pas.
+    fn other_game(server: &Probing, game: &str) -> Option<String> {
+        macca_resources::game_version::refusal(server.game_version.as_deref()?, &[macca_resources::game_version::declaration(game)])
+    }
+
     fn run(l: &mut NetLink, a: &Arguments, gone_game: &AtomicBool) -> u8 {
         let (Some(server), Some(key), Some(reserve)) = (&a.server, &a.key, &a.reserve) else {
             return refuse(l, Kind::Address, "macca-net needs --server, --key and --cache".to_owned());
@@ -289,7 +304,13 @@ mod program {
         let tracked = Arc::new(Tracked::default());
         let (send, received) = channel();
         let s = tracked.clone();
+        let game = a.game.clone();
         let lance = std::thread::Builder::new().name("macca-net-connexion".into()).spawn(move || {
+            // Tout de suite : le jeu ne se présente au serveur qu'une fois le monde chargé. Un serveur muet ou refusé, la connexion le dira.
+            if let Some(why) = game.and_then(|g| other_game(&macca_network::probe(address, key.pinned(), PROBE_DELAY).ok()?, &g)) {
+                let _ = send.send(Err(why));
+                return;
+            }
             let settings = Settings::default();
             let done = ClientEndpoint::connect_with_reserve_tracked(address, key.pinned(), settings, reserve, s);
             let _ = send.send(done);
@@ -634,6 +655,11 @@ mod program {
             let probe = ["--probe", "--server", "h:1", "--key", "k"].map(String::from);
             let a = parse_arguments(&probe).unwrap();
             assert!(a.probe && a.link.is_none());
+            let server = |v: Option<&str>| Probing { players: 0, slots: 64, game_version: v.map(str::to_owned) };
+            assert_eq!(other_game(&server(Some("dev")), "dev"), None);
+            assert_eq!(other_game(&server(None), "dev"), None);
+            let why = other_game(&server(Some("9.9")), "dev").unwrap();
+            assert!(why.contains("9.9") && classify(&why) == Kind::Version, "{why}");
         }
     }
 }

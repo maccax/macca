@@ -18,6 +18,7 @@ pub mod manifest;
 pub mod models;
 mod engine;
 mod game_events;
+pub mod game_version;
 pub mod msgpack;
 pub mod natives;
 pub mod settings;

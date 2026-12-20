@@ -35,6 +35,8 @@ pub struct Launch {
     pub address: String,
     /// Sa clé publique ed25519, épinglée : 64 chiffres hexadécimaux.
     pub key: String,
+    /// La version du jeu chargé, comparée à celle du serveur dès la connexion ; `None` : rien n'est comparé.
+    pub game: Option<String>,
     /// Le dossier de la réserve du joueur (en production `%LOCALAPPDATA%\macca\objects`).
     pub reserve: PathBuf,
     pub settings: Settings,
@@ -272,7 +274,9 @@ impl Drop for Link {
 /// Lance `macca-net.exe` pour cette liaison, sans fenêtre, dans un travail qui l'arrêtera avec le jeu.
 fn launch_net(program: &std::path::Path, l: &Launch, name: &str) -> Result<(Child, Option<Work>), String> {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let game = l.game.iter().flat_map(|g| ["--game", g.as_str()]);
     let child = Command::new(program)
+        .args(game)
         .arg("--server")
         .arg(&l.address)
         .arg("--key")
@@ -304,7 +308,7 @@ fn launch_net(program: &std::path::Path, l: &Launch, name: &str) -> Result<(Chil
 #[test]
 fn the_departure_flag_waits_for_the_last_writer() {
     let launch = Launch {
-        program: None, address: "127.0.0.1:30130".into(), key: "00".repeat(32),
+        program: None, address: "127.0.0.1:30130".into(), key: "00".repeat(32), game: None,
         reserve: PathBuf::new(), settings: Settings::default(), return_path: None,
     };
     let game = Link::launch(launch, Box::new(|_, _| {}), None).unwrap();

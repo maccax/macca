@@ -26,6 +26,9 @@ use crate::{Arguments, SETTINGS_OUTPUT, stop, console, dev, journal, metronome, 
 /// La convar du mode développeur (`set server_devMode 1`, ou `+set server_devMode 1` au lancement).
 pub const CONVAR_DEV: &str = "server_devMode";
 
+/// La version du jeu sur laquelle le serveur joue : le lanceur des joueurs démarre celle-là.
+pub const CONVAR_GAME_VERSION: &str = "server_gameVersion";
+
 /// Le port UDP du serveur par défaut, dans la plage de Macca (30120 à 30139, celle que les joueurs peuvent joindre :
 /// `launcher\src\servers.rs`).
 pub const DEFAULT_PORT: u16 = 30130;
@@ -43,6 +46,14 @@ pub(crate) fn count<T: std::str::FromStr>(convars: &[(String, String, bool)], na
     }
 }
 
+fn game_version(convars: &[(String, String, bool)]) -> Result<String, String> {
+    match convar(convars, CONVAR_GAME_VERSION).filter(|v| !v.is_empty()) {
+        None => Ok(macca_resources::game_version::FIRST.to_owned()),
+        Some(v) if macca_resources::game_version::valid(v) => Ok(v.to_owned()),
+        Some(v) => Err(texts::tf("invalid_convar", &[&CONVAR_GAME_VERSION, &v])),
+    }
+}
+
 /// L'adresse d'écoute et les réglages du réseau, depuis les convars `network_*`. `network_bindAddress` vaut `127.0.0.1`
 /// par défaut : `0.0.0.0` ouvre le serveur aux autres PC (il faut alors une règle du pare-feu, et derrière une box une
 /// redirection du port). `network_resumeSeconds` : 3 600 au plus ; 0 fait d'une coupure un départ.
@@ -50,7 +61,7 @@ fn network_settings(convars: &[(String, String, bool)]) -> Result<(SocketAddr, N
     let link = convar(convars, "network_bindAddress").unwrap_or("127.0.0.1");
     let link: IpAddr = link.parse().map_err(|_| texts::tf("invalid_convar", &[&"network_bindAddress", &link]))?;
     let port = count::<u16>(convars, "network_port")?.unwrap_or(DEFAULT_PORT);
-    let mut r = NetworkSettings::default();
+    let mut r = NetworkSettings { game_version: game_version(convars)?, ..NetworkSettings::default() };
     if let Some(n) = count::<usize>(convars, "network_maxPlayers")? {
         r.max_players = n.max(1);
     }
@@ -229,6 +240,7 @@ fn open_web(
     };
     let max_players =
         count::<usize>(convars, "network_maxPlayers").ok().flatten().unwrap_or(NetworkSettings::default().max_players).max(1);
+    let game_version = game_version(convars).unwrap_or_else(|_| macca_resources::game_version::FIRST.to_owned());
     let (name, monitor, snapshot) = (server_name(data, convars), endpoint.monitor(), snapshot.clone());
     let source = Arc::new(move || {
         let (mut resources, players) = snapshot
@@ -255,6 +267,7 @@ fn open_web(
             name: name.clone(),
             version: env!("CARGO_PKG_VERSION").to_owned(),
             protocol: u32::from(macca_network::PROTOCOL),
+            game_version: game_version.clone(),
             max_players,
             resources,
             players,
@@ -306,6 +319,12 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         return ExitCode::from(SETTINGS_OUTPUT);
     }
     let mode_dev = convars.iter().rev().find(|(name, _, _)| name.eq_ignore_ascii_case(CONVAR_DEV)).is_some_and(|(_, v, _)| is_true(v));
+    // Les listes de modèles de la version du jeu du serveur, avant toute ressource ; un réglage illisible est dit par `open_network`.
+    if let Ok(version) = game_version(&convars)
+        && let Some(used) = macca_resources::models::choose(&version)
+    {
+        tracing::warn!("{}", texts::tf("game_lists_missing", &[&version, &used]));
+    }
     // Les réglages de la synchronisation des entités.
     let mut sync_settings = match sync::settings(&convars) {
         Ok(r) => r,

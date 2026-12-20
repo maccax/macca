@@ -2366,7 +2366,9 @@ impl Engine {
     /// Se présente au serveur (une fois le transport posé).
     pub(crate) fn introduce(&self) {
         let name = self.local_player.as_ref().map_or_else(|| "Player".to_owned(), |j| j.name.clone());
-        self.send(Target::Server, Message::Arrival { name, identifiers: vec!["license:solo".to_owned()] });
+        let mut identifiers = vec!["license:solo".to_owned()];
+        identifiers.extend(self.settings.game_version.as_deref().map(crate::game_version::declaration));
+        self.send(Target::Server, Message::Arrival { name, identifiers });
     }
 
     fn player_message(self: &Rc<Self>, player: u32, message: Message) {

@@ -34,6 +34,8 @@ pub struct Settings {
     /// le jeu, seulement en développement, avec un serveur sur ce PC.
     pub natives_exploration: bool,
     pub player_name: Option<String>,
+    /// La version du jeu chargé, dite au serveur ([`crate::game_version`]) ; `None` : rien n'est dit.
+    pub game_version: Option<String>,
     /// Les appels imbriqués d'une ressource à l'autre (événement dans un événement, export dans un export) : au-delà,
     /// une erreur plutôt qu'un débordement de pile.
     pub max_depth: u32,
@@ -70,6 +72,7 @@ impl Default for Settings {
             natives_vm: false,
             natives_exploration: false,
             player_name: None,
+            game_version: None,
             max_depth: 24,
             kvp: None,
             bans: None,

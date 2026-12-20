@@ -56,6 +56,9 @@ const RESUME_WELCOME: u8 = 2;
 /// Le genre d'une réponse de la poignée de main : la réponse à une sonde.
 const PROBE_RESPONSE: u8 = 3;
 
+/// Le genre de la trame qui suit la réponse à une sonde : la version du jeu du serveur (depuis Macca 0.3.16).
+const PROBE_GAME: u8 = 4;
+
 /// La taille d'une demande de fichier : l'empreinte de l'objet.
 pub(crate) const REQUEST: usize = 32;
 /// La taille de l'en-tête d'une réponse : le statut, l'empreinte, la taille.
@@ -396,6 +399,18 @@ pub(crate) fn read_response_probe(body: &[u8]) -> Result<(u32, u32), String> {
     }
 }
 
+/// La version du jeu, dans sa trame à elle : un programme d'avant lit la première et s'en va, un serveur d'avant n'envoie pas la seconde.
+pub(crate) fn probe_game(version: &str) -> Vec<u8> {
+    let mut body = vec![PROBE_GAME];
+    body.extend_from_slice(version.as_bytes());
+    frame_bytes(&body)
+}
+
+pub(crate) fn read_probe_game(body: &[u8]) -> Option<String> {
+    let [PROBE_GAME, name @ ..] = body else { return None };
+    std::str::from_utf8(name).ok().filter(|n| macca_resources::game_version::valid(n)).map(str::to_owned)
+}
+
 /// Une connexion perdue ainsi se reprend : tombée d'elle-même, sans fermeture exprès, ou fermée par l'autre côté avec
 /// le code de la reprise (une tentative abandonnée). Toute autre fermeture ne se reprend pas.
 pub(crate) fn resumable(e: &ConnectionError) -> bool {
@@ -476,6 +491,10 @@ mod tests {
         let s = probe_response(3, 64);
         assert_eq!(read_response_probe(&s[4..]), Ok((3, 64)));
         assert!(read_response_probe(&s[5..]).is_err());
+        let g = probe_game(macca_resources::game_version::FIRST);
+        assert!(g.len() - 4 <= MAX_HANDLE && macca_resources::game_version::MAX < MAX_HANDLE);
+        assert_eq!(read_probe_game(&g[4..]).as_deref(), Some(macca_resources::game_version::FIRST));
+        assert!(read_probe_game(&s[4..]).is_none() && read_probe_game(&[PROBE_GAME, b'A', 0xff]).is_none() && read_probe_game(&[]).is_none());
         let ac = ack(1 << 33);
         assert_eq!(read_network(&ac[4..]), Ok(Network::Ack(1 << 33)));
         assert_eq!(read_network(&mark(5)[4..]), Ok(Network::Mark(5)));

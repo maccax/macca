@@ -53,6 +53,7 @@ impl Game {
             program: None,
             address: "127.0.0.1:30130".into(),
             key: "00".repeat(32),
+            game: None,
             reserve: PathBuf::new(),
             settings,
             return_path,

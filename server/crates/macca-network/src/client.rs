@@ -1099,12 +1099,14 @@ fn test_or_refusal(connection: &quinn::Connection, e: &str) -> Failure {
 }
 
 /// Ce qu'une sonde a appris d'un serveur qui répond.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Probing {
     /// Les joueurs dont la session est ouverte.
     pub players: u32,
     /// Les places du serveur.
     pub slots: u32,
+    /// La version du jeu sur laquelle il joue ; `None` : un serveur d'avant Macca 0.3.16, qui ne la dit pas.
+    pub game_version: Option<String>,
 }
 
 /// Pourquoi une sonde n'a pas eu de réponse.
@@ -1157,8 +1159,10 @@ pub fn probe(address: SocketAddr, verification: Verification, delay: Duration) -
                 });
             }
             let (players, slots) = stream::read_response_probe(&buffer)?;
+            let more = stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await;
+            let game_version = more.ok().and_then(|_| stream::read_probe_game(&buffer));
             connection.close(VarInt::from_u32(Closing::End.code()), b"probe");
-            Ok(Probing { players, slots })
+            Ok(Probing { players, slots, game_version })
         };
         let r = tokio::time::timeout(delay, exchange).await;
         let _ = tokio::time::timeout(Duration::from_millis(200), point.wait_idle()).await;

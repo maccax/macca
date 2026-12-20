@@ -589,6 +589,36 @@ fn huge_length_is_refused_without_allocate() {
     assert!(matches!(wait(&mut s, Duration::from_secs(5)), Some((_, Message::Departure { .. }))));
 }
 
+/// Le serveur choisit la version du jeu : la sonde la dit, un joueur sur une autre n'entre pas, et sa place se libère.
+#[test]
+fn a_player_on_another_game_version_does_not_enter() {
+    use macca_resources::game_version::{FIRST, REFUSAL, declaration};
+    let settings = Settings { game_version: "pc-1.1".into(), max_players: 1, ..Settings::default() };
+    let mut s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), settings).unwrap();
+    let probing = || crate::probe(s.address(), s.public_key().pinned(), Duration::from_secs(5)).unwrap();
+    assert_eq!(probing().game_version.as_deref(), Some("pc-1.1"));
+    let arrival = |identifiers: Vec<String>| Message::Arrival { name: "J".into(), identifiers };
+    // Une autre version, puis un joueur d'avant, qui ne dit rien et joue donc sur la première.
+    for said in [vec![declaration(FIRST)], Vec::new()] {
+        let mut c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
+        c.send(Target::Server, arrival(said)).unwrap();
+        let (closing, reason) = until("connexion gardée", || c.monitor().closing());
+        assert_eq!(closing, Some(Closing::Version), "{reason}");
+        assert!(reason.starts_with(REFUSAL) && reason.contains("pc-1.1") && reason.contains(FIRST), "{reason}");
+        until("place gardée", || (probing().players == 0).then_some(()));
+    }
+    // Comme pour tout refus, la couche n'en voit que le départ, d'un joueur qu'elle ne connaît pas.
+    let seen: Vec<Message> = std::iter::from_fn(|| s.receive()).map(|(_, m)| m).collect();
+    assert!(seen.iter().all(|m| matches!(m, Message::Departure { reason } if reason.starts_with(REFUSAL))), "{seen:?}");
+    let mut c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
+    c.send(Target::Server, arrival(vec![declaration("pc-1.1")])).unwrap();
+    match wait(&mut s, Duration::from_secs(5)) {
+        // Ce que le joueur déclare n'arrive jamais aux scripts.
+        Some((Origin::Player(_), Message::Arrival { identifiers, .. })) => assert_eq!(identifiers, ["ip:127.0.0.1"]),
+        other => panic!("{other:?}"),
+    }
+}
+
 #[test]
 fn identifiers_come_connection_and_numbers_return_not() {
     let mut s = server();

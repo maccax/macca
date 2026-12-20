@@ -57,6 +57,8 @@ macro_rules! contract {
         mod engine {
             fn every_frame(f: Call);
             fn frame_number() -> u64;
+            // Le nom de la version du jeu chargé ; vide avant `attach`. Sur tout fil.
+            fn game_version() -> &'static str;
         }
         mod script {
             fn every_turn(f: Call);

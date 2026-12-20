@@ -16,6 +16,7 @@ pub struct Public {
     pub name: String,
     pub version: String,
     pub protocol: u32,
+    pub game_version: String,
     pub max_players: usize,
     pub resources: Vec<String>,
     pub players: Vec<PublicPlayer>,
@@ -209,10 +210,11 @@ fn make_pages(p: &Public, settings: WebSettings) -> Pages {
         "server": format!("macca-server {}", p.version),
         "version": p.version,
         "protocol": p.protocol,
+        "gameVersion": p.game_version,
         "name": p.name,
         "maxPlayers": p.max_players,
         "resources": p.resources,
-        "vars": { "sv_hostname": p.name, "sv_maxClients": p.max_players.to_string() },
+        "vars": { "sv_hostname": p.name, "sv_maxClients": p.max_players.to_string(), "server_gameVersion": p.game_version },
     });
     let players: Vec<Value> = p
         .players
@@ -282,6 +284,7 @@ mod tests {
             name: "Serveur \"essai\"".to_owned(),
             version: "0.0.4".to_owned(),
             protocol: 3,
+            game_version: "dev".into(),
             max_players: 64,
             resources: vec!["base".to_owned(), "chat".to_owned()],
             players: vec![PublicPlayer {
@@ -375,6 +378,7 @@ mod tests {
         assert!(players.starts_with("HTTP/1.1 200 OK\r\n"), "{players}");
         assert!(players.ends_with(r#"[{"id":1,"name":"Alice <b>","ping":23}]"#), "{players}");
         assert!(get("GET /info.json HTTP/1.1\r\n\r\n").contains(r#""maxPlayers":64"#));
+        assert!(get("GET /info.json HTTP/1.1\r\n\r\n").contains(r#""gameVersion":"dev""#));
         assert!(get("GET /dynamic.json HTTP/1.1\r\n\r\n").contains(r#""clients":1"#));
         assert_eq!(built.load(Ordering::SeqCst), 1, "trois lectures, une seule construction (2 s de cache)");
         assert!(get("GET /secrets.cfg HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 404"));

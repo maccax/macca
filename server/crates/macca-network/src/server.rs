@@ -1300,6 +1300,8 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
         let slots = u32::try_from(r.max_players).unwrap_or(u32::MAX);
         let mut send = send;
         send.write_all(&stream::probe_response(players, slots)).await.map_err(|e| e.to_string())?;
+        // Un lanceur d'avant s'en va après la première trame : l'écriture de la seconde peut échouer sans dommage.
+        let _ = send.write_all(&stream::probe_game(&r.game_version)).await;
         let _ = send.finish();
         let _ = tokio::time::timeout(Duration::from_secs(1), send.stopped()).await;
         connection.close(VarInt::from_u32(Closing::End.code()), b"probe answered");
@@ -1796,6 +1798,12 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
             // Les identifiants que le serveur vérifie, une seule fois : un message d'arrivée répété (renvoyé après une
             // reprise, ou envoyé en boucle) reprend les mêmes, sans refaire la signature.
             Message::Arrival { name, identifiers: declared } => {
+                // Le lanceur démarre déjà la version du serveur : ce refus rattrape un jeu démarré autrement.
+                if let Some(reason) = macca_resources::game_version::refusal(&shared.settings.game_version, &declared) {
+                    tracing::info!("réseau : joueur {} renvoyé : {reason}", player.id);
+                    player.close(&shared, Closing::Version, &reason, reason.clone());
+                    return;
+                }
                 let identifiers = {
                     let mut first = player.arrival_identifiers.lock().unwrap_or_else(|e| e.into_inner());
                     first.get_or_insert_with(|| player.verified_identifiers(&shared, &declared)).clone()

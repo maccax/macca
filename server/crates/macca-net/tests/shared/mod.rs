@@ -267,6 +267,7 @@ impl FakeGame {
             program: Some(PathBuf::from(env!("CARGO_BIN_EXE_macca-net"))),
             address: address.to_owned(),
             key: key.to_owned(),
+            game: Some(macca_resources::game_version::FIRST.to_owned()),
             reserve: reserve.to_path_buf(),
             settings: LinkSettings::default(),
             return_path,

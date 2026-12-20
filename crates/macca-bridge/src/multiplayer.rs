@@ -92,6 +92,10 @@ fn layer_settings(home: &Path, address: &str, key: &str) -> Settings {
     s.start_none = false;
     s.off.clear();
     s.kvp = Some(kvp_folder(home, key));
+    s.game_version = Some(crate::engine::game_version().to_owned()).filter(|v| !v.is_empty());
+    if let Some(used) = s.game_version.as_deref().and_then(macca_resources::models::choose) {
+        tracing::warn!(target: "macca_bridge", "modèles : pas de liste pour cette version du jeu, celle de la {used} sert");
+    }
     s.player_name = variable("MACCA_LUA_PLAYER").or_else(|| variable("MACCA_LUA_JOUEUR"));
     s
 }
@@ -170,6 +174,7 @@ pub fn start() {
         program: Some(program),
         address: address.clone(),
         key,
+        game: settings.game_version.clone(),
         reserve: {
             // L'ancienne réserve (objets) est renommée une fois.
             let (old, new) = (home.join("objets"), home.join("objects"));
@@ -342,6 +347,7 @@ fn refusal_protocols(reason: &str) -> Option<(u32, u32)> {
 fn refusal_text(kind: Kind, reason: &str) -> &'static str {
     macca_locales::text(match kind {
         Kind::ContentKey => "macca.multiplayer.refusal.key",
+        Kind::Version if reason.contains(macca_resources::game_version::REFUSAL) => "macca.multiplayer.refusal.game_version",
         Kind::Version => match refusal_protocols(reason) {
             Some((server, game)) if server < game => "macca.multiplayer.refusal.version_server_older",
             Some((server, game)) if server > game => "macca.multiplayer.refusal.version_game_older",
