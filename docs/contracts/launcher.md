@@ -47,9 +47,13 @@ bridge = "self"             # it loads the bridge itself; "inject": Macca puts i
 launch_contract = 2
 
 # Optional
+game = "dev"                # the version of the game it starts, as a server says it (server_gameVersion)
 data_dir = 'C:\...\data'    # its data: copied aside before each multiplayer session
 env = { NAME = "value" }    # settings to pass to it
 ```
+
+With `game`, Macca picks the right launcher for a server, or tells the player that none of them has its version. Without it, Macca
+starts the launcher the player chose, and the server refuses another version.
 
 A sheet can only start the program next to it. With `bridge = "self"`, the game must run in the process Macca started.
 
