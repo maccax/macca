@@ -58,6 +58,29 @@ fn pad(name: &str) -> Option<u16> {
     })
 }
 
+/// Ce qui est écrit sur un bouton de la manette ; `None` : ce n'en est pas un.
+pub fn pad_label(code: u16) -> Option<&'static str> {
+    Some(match code.checked_sub(PAD)? {
+        0 => "Menu",
+        1 => "View",
+        2 => "A",
+        3 => "B",
+        4 => "X",
+        5 => "Y",
+        6 => "▲",
+        7 => "▼",
+        8 => "◀",
+        9 => "▶",
+        10 => "LB",
+        11 => "RB",
+        12 => "LS",
+        13 => "RS",
+        16 => "LT",
+        17 => "RT",
+        _ => return None,
+    })
+}
+
 /// Le code de touche Windows (« virtual-key ») d'un nom de touche, sans égard à la casse. Les touches de
 /// modification ont un côté (`LSHIFT`, `RCONTROL`, `LMENU` pour Alt) : le jeu transmet ce côté.
 pub fn code(name: &str) -> Option<u16> {

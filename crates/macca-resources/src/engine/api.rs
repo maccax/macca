@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use mlua::{Function, Lua, MultiValue, StdLib, Table, Value, VmState};
 
+use super::controls;
 use super::{Side, State, Player, Engine, What, Response, Resource, Source, error_message};
 use crate::sync::EntityKind;
 use crate::manifest::{Manifest, path_on};
@@ -1049,6 +1050,40 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })?,
         )?;
     }
+    // Les commandes par leur numéro du jeu précédent : `what` 0 enfoncée, 1 à l'appui, 2 au relâchement ; `even_off` : même coupée.
+    m.set(
+        "control",
+        links.direct(lua, |_, m, _, (what, control, even_off): (u8, usize, bool)| {
+            let ask = match what {
+                0 => controls::Ask::Down,
+                1 => controls::Ask::Pressed,
+                _ => controls::Ask::Released,
+            };
+            let tick = m.tick_number.get();
+            Ok((even_off || !m.controls.is_off(control, tick)) && m.controls.state(control, ask, tick))
+        })?,
+    )?;
+    // Couper ou rendre une commande, ici et dans le jeu ; sans numéro : toutes.
+    m.set(
+        "control_turn",
+        links.direct(lua, |_, m, _, (control, on): (Option<usize>, bool)| {
+            let tick = m.tick_number.get();
+            match control {
+                None => m.controls.turn_all_off(tick),
+                Some(c) => {
+                    m.controls.turn(c, on, tick);
+                    if let Some(known) = controls::table().get(c) {
+                        m.cut_in_game(known.hash, on);
+                    }
+                }
+            }
+            Ok(())
+        })?,
+    )?;
+    m.set("control_is_off", links.direct(lua, |_, m, _, control: usize| Ok(m.controls.is_off(control, m.tick_number.get())))?)?;
+    m.set("control_hash", links.direct(lua, |_, _, _, control: usize| Ok(controls::table().get(control).map(|c| i64::from(c.hash as i32))))?)?;
+    m.set("control_label", links.direct(lua, |_, m, _, name: String| Ok(m.control_label(&name)))?)?;
+    m.set("on_pad", links.direct(lua, |_, m, _, ()| Ok(m.controls.on_pad()))?)?;
     m.set(
         "simulates",
         links.direct(lua, |_, m, _, number: i64| {

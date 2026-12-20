@@ -25,7 +25,7 @@ Unitless action value before clamping. No fixed output interval has been establi
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. The names of the controls are in [controls.md](../../controls.md).
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. The names of the controls are in [controls.md](../../controls.md). A number from 0 to 360 is a control of the previous game: Macca reads its key or button by itself; see [controls-previous.md](../../controls-previous.md).
 
 ## Example
 

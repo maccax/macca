@@ -780,6 +780,7 @@ know: the same name, the same arguments, the same units. A script that uses them
 | For | Functions |
 |---|---|
 | the screen | `DoScreenFadeOut`, `DoScreenFadeIn`, `DrawRect`, `HideHelpTextThisFrame` |
+| controls | `IsControlPressed`, `IsControlJustPressed`, `DisableControlAction`, `DisableAllControlActions`, `IsUsingKeyboard`... take the [numbers of the previous game](../reference/controls-previous.md) |
 | the map | `AddBlipForCoord`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange` |
 | cameras | `CreateCam`, `CreateCamWithParams`, `PointCamAtPedBone` |
 | animations | `TaskPlayAnim`, `TaskStartScenarioInPlace`, `IsPedUsingScenario`, `RequestAnimSet` |
@@ -795,6 +796,8 @@ know: the same name, the same arguments, the same units. A script that uses them
 - **The data is the one of this game**: animations, models, weapons, blip icons, sounds and textures have other names. The page of
   each function says what it translates by itself (common weather names, common menu sounds). These translations come with
   `macca-game.dll`: to add one, [ask for it](https://github.com/maccax/macca/issues/new/choose).
+- The buttons of the mouse and of the gamepad need a launcher that passes them on
+  ([version 6 of its contract](../contracts/bridge-host.md#version-6)); the keyboard always works.
 - When the game has a native of the same name, the native is called.
 - Your own global function of the same name wins over both.
 

@@ -8,7 +8,7 @@ confidence: verified
 
 # IsUsingKeyboardAndMouse
 
-Reports keyboard-and-mouse use as false in the current version.
+Tells what the player used last.
 
 ```lua
 IsUsingKeyboardAndMouse(): boolean
@@ -20,11 +20,11 @@ IsUsingKeyboardAndMouse(): boolean
 
 ## Returns
 
-Always false in this build, independently of the active input device.
+true with the keyboard and the mouse, false with a controller.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Macca answers in place of the game, which always sees a controller.
 
 ## Example
 

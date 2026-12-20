@@ -163,6 +163,14 @@ impl Host for GameHost {
         crate::programs::release(resource);
     }
 
+    fn us_key(&self, vk: u16) -> u16 {
+        crate::keys::us_key(vk)
+    }
+
+    fn key_label(&self, us_vk: u16) -> Option<String> {
+        crate::keys::label(us_vk)
+    }
+
     fn pause_menu(&self) -> bool {
         crate::game::hud::pause_menu()
     }

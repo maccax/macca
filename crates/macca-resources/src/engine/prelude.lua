@@ -956,6 +956,55 @@ do
             end
         end,
     }
+    -- Le jeu voit toujours une manette : lui répondrait faux à qui joue au clavier.
+    function adjusted.IsUsingKeyboardAndMouse() return function() return not M.on_pad() end end
+    -- Une commande de 0 à 360 est un numéro du jeu précédent, que la couche lit elle-même ; le jeu les nomme par une empreinte.
+    local function numbered(control) return type(control) == 'number' and control >= 0 and control <= 360 and math.floor(control) end
+    for name, ask in pairs({ IsControlPressed = { 0, false }, IsControlJustPressed = { 1, false }, IsControlJustReleased = { 2, false },
+        IsDisabledControlPressed = { 0, true }, IsDisabledControlJustPressed = { 1, true }, IsDisabledControlJustReleased = { 2, true } }) do
+        local what, even_off = ask[1], ask[2]
+        adjusted[name] = function(primitive)
+            return function(group, control, ...)
+                local n = numbered(control)
+                if n then return M.control(what, n, even_off) end
+                return report(primitive(group, control, ...))
+            end
+        end
+    end
+    for name, even_off in pairs({ IsControlReleased = false, IsDisabledControlReleased = true }) do
+        adjusted[name] = function(primitive)
+            return function(group, control, ...)
+                local n = numbered(control)
+                if n then return not M.control(0, n, even_off) end
+                return report(primitive(group, control, ...))
+            end
+        end
+    end
+    for name, on in pairs({ DisableControlAction = false, EnableControlAction = true }) do
+        adjusted[name] = function(primitive)
+            return function(group, control, ...)
+                local n = numbered(control)
+                if n then
+                    M.control_turn(n, on)
+                else
+                    return report(primitive(group, control, ...))
+                end
+            end
+        end
+    end
+    -- Un axe se lit dans le jeu, sous le même nom ; une touche vaut 1.
+    for name, even_off in pairs({ GetControlNormal = false, GetControlUnboundNormal = false, GetDisabledControlNormal = true,
+        GetDisabledControlUnboundNormal = true }) do
+        adjusted[name] = function(primitive)
+            return function(group, control)
+                local n = numbered(control)
+                if not n then return report(primitive(group, control)) end
+                if not even_off and M.control_is_off(n) then return 0.0 end
+                if M.control(0, n, true) then return 1.0 end
+                return report(primitive(group, M.control_hash(n)))
+            end
+        end
+    end
     -- Les fonctions du jeu précédent refaites avec celles du jeu (compat.lua), chargées au premier de leurs noms.
     local compat
     local function refit(name)
@@ -967,6 +1016,11 @@ do
             end,
             code64 = M.code64,
             simulates = M.simulates,
+            control_turn = M.control_turn,
+            control_is_off = M.control_is_off,
+            control_hash = M.control_hash,
+            control_label = M.control_label,
+            on_pad = M.on_pad,
             values = M.compat_values(),
         })
         return compat[name]

@@ -189,6 +189,16 @@ pub trait Host: Send + Sync {
     /// Pendant l'appel qui suit, les commandes se lisent même coupées (`IsDisabledControlPressed`).
     fn read_disabled_controls(&self, _on: bool) {}
 
+    /// La touche qui est à cette place sur un clavier américain : les commandes du jeu précédent suivent la place.
+    fn us_key(&self, vk: u16) -> u16 {
+        vk
+    }
+
+    /// Ce qui est écrit, sur le clavier du joueur, à la place de cette touche d'un clavier américain (ou le bouton de la souris).
+    fn key_label(&self, _us_vk: u16) -> Option<String> {
+        None
+    }
+
     /// Pendant l'appel qui suit, une native encore fermée aux créateurs passe : la couche fait elle-même ses arguments (`compat.lua`).
     fn own_call(&self, _on: bool) {}
 
@@ -616,6 +626,10 @@ impl Host for FakeHost {
     }
 
     /// Les modèles du catalogue (véhicules et personnages) existent, les autres non.
+    fn key_label(&self, us_vk: u16) -> Option<String> {
+        char::from_u32(u32::from(us_vk)).map(String::from)
+    }
+
     fn read_disabled_controls(&self, on: bool) {
         self.disabled_reads.0.store(on, Relaxed);
     }

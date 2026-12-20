@@ -59,6 +59,16 @@ end)
 -- À chaque image. x et y : le centre ; tout est en part de l'écran.
 function C.DrawRect(x, y, width, height, r, g, b, a) DrawRectRt(-1, x, y, width, height, 0.0, r, g, b, a) end
 
+-- ---------------------------------------------------------------------------------------------------------------
+-- Les commandes : IsControlPressed et les autres prennent déjà les numéros du jeu précédent (prelude.lua).
+
+function C.DisableAllControlActions() M.control_turn(nil, false) end
+function C.IsControlEnabled(_, control) return not M.control_is_off(control) end
+function C.SetControlNormal(group, control, value) return SetControlValueNextFrame(group, M.control_hash(control) or control, value) end
+-- Le joueur se sert du clavier et de la souris, pas de la manette. IsInputDisabled : l'ancien nom.
+function C.IsUsingKeyboard() return not M.on_pad() end
+function C.IsInputDisabled() return not M.on_pad() end
+
 -- Les dictionnaires de textures du jeu, par leur nom.
 function C.RequestStreamedTextureDict(name) RequestStreamedTxd(M.code64(name)) end
 function C.HasStreamedTextureDictLoaded(name) return HasStreamedTxdLoaded(M.code64(name)) end

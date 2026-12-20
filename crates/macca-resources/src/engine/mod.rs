@@ -6,6 +6,7 @@ mod api;
 mod bags;
 mod entities;
 mod connecting;
+pub(crate) mod controls;
 mod remote;
 mod requests;
 pub(crate) mod luau;
@@ -27,7 +28,7 @@ use mlua::{Function, Lua, MultiValue, Thread, Value};
 
 use crate::rights::{Directive, Rights, Verdict};
 use crate::clock::Clock;
-use crate::host::{Host, LocalPlayer};
+use crate::host::{Host, LocalPlayer, NativeBlock};
 use crate::manifest::Manifest;
 use crate::game_events;
 use crate::sync::{EntitySync, PROPOSALS};
@@ -325,6 +326,8 @@ pub(crate) struct Engine {
     arrivals: connecting::Arrivals,
     requests: requests::Requests,
     created: entities::Created,
+    /// Les commandes par leur numéro du jeu précédent.
+    controls: controls::Controls,
     references: RefCell<Registry>,
     /// Les références lâchées par le ramasse-miettes d'un état Lua, à décompter au ménage.
     to_free: RefCell<Vec<u64>>,
@@ -497,6 +500,7 @@ impl Engine {
             arrivals: connecting::Arrivals::default(),
             requests: requests::Requests::default(),
             created: entities::Created::default(),
+            controls: controls::Controls::default(),
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
             stack: RefCell::new(Vec::new()),
@@ -1461,6 +1465,10 @@ impl Engine {
     /// Une touche (clavier, souris, manette) enfoncée ou relâchée dans la fenêtre du jeu (quand aucun de nos menus ni une page web ne
     /// la prend) : les commandes qui lui sont liées partent.
     pub(crate) fn key(self: &Rc<Self>, vk: u16, pressed: bool) {
+        // Les commandes suivent la place de la touche (E, Q…), comme dans le jeu ; les raccourcis, ce qui est écrit dessus. Les touches
+        // arrivent avant le tick : les scripts les voient au prochain.
+        let code = self.host.as_deref().map_or(vk, |h| h.us_key(vk));
+        self.controls.key(code, pressed, self.tick_number.get() + 1);
         let commands: Vec<String> = self
             .shortcuts
             .borrow()
@@ -2616,6 +2624,7 @@ impl Engine {
         if now >= self.wake_next.get() {
             self.advance_threads(now);
         }
+        self.cut_controls();
         if self.work.replace(false) {
             self.cleanup(now);
         }
@@ -2627,6 +2636,43 @@ impl Engine {
         }
         self.native_turn();
         now
+    }
+
+    /// Un script a coupé toutes les commandes : celles du jeu aussi, sauf celles qu'un script a rendues.
+    fn cut_controls(&self) {
+        for hash in self.controls.to_cut(self.tick_number.get()) {
+            self.cut_in_game(hash, false);
+        }
+    }
+
+    /// `DisableControlAction` ou `EnableControlAction` du jeu, sur la commande de cette empreinte.
+    fn cut_in_game(&self, hash: u32, on: bool) {
+        const DISABLE: u32 = 10209;
+        const ENABLE: u32 = 10250;
+        let Some(host) = &self.host else { return };
+        let mut block = NativeBlock::default();
+        block.arguments[1] = u64::from(hash);
+        block.arguments[2] = u64::from(!on);
+        block.argument_slots = if on { 2 } else { 3 };
+        // Une commande que le jeu n'a pas : sans effet.
+        let _ = host.call_native(if on { ENABLE } else { DISABLE }, &mut block);
+    }
+
+    /// Le nom à montrer pour une commande : sa touche ou son bouton.
+    pub(crate) fn control_label(&self, name: &str) -> Option<String> {
+        let code = match controls::number(name) {
+            Some(n) => self.controls.shown(n)?,
+            // `~INPUT_8E1BD2A4~` : l'empreinte de la commande d'un RegisterKeyMapping, le bit de poids fort levé.
+            None => {
+                let hash = u32::from_str_radix(name.get(6..)?, 16).ok()?;
+                let shortcuts = self.shortcuts.borrow();
+                let mut of = shortcuts.iter().filter(|(_, c, _)| crate::hash::joaat(c.as_bytes()) | 0x8000_0000 == hash).map(|s| s.2);
+                let first = of.clone().next()?;
+                let pad = self.controls.on_pad();
+                of.find(|&k| (k >= crate::keyboard::PAD) == pad).unwrap_or(first)
+            }
+        };
+        crate::keyboard::pad_label(code).map(str::to_owned).or_else(|| self.host.as_deref()?.key_label(code))
     }
 
     /// Le code natif d'un fichier chargé en bytecode, un par tick, hors de tout script ; celui d'une ressource arrêtée
