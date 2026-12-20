@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game on 19/12/2026 without error. Unlike the previous game, it takes the key of the text, not the text itself. The name is the one the previous game and Red Dead Redemption 2 give to this role; it is not confirmed for this game.
+Client only. Called in game on 19/12/2026 without error. Unlike the previous game, it takes the key of the text, not the text itself. The name is the one the previous game gives to this role; it is not confirmed for this game.
 
 ## Example
 
