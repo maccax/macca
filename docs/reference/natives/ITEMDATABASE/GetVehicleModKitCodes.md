@@ -8,28 +8,29 @@ confidence: strong
 
 # GetVehicleModKitCodes
 
-Collects codes associated with a modification kit key.
+Lists the codes attached to a mod kit. What each code means is still unknown: these are not the modifications of the kit.
 
 ```lua
-GetVehicleModKitCodes(itemKey: Hash, output: int64): int64
+GetVehicleModKitCodes(itemKey: Hash): table
 ```
 
 ## Parameters
 
-- `itemKey` (Hash): Key used to look up the item definition.
-- `output` (int64): Initialized reference to the managed code list.
+- `itemKey` (Hash): The mod kit, from GetVehicleModKit.
 
 ## Returns
 
-- `output` (int64): output
+- `output` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 20/12/2026: one code, 10, for the kit of the akane.
 
 ## Example
 
 ```lua
-local output = GetVehicleModKitCodes(itemKey, 0)
-print(output)
+local kit = GetVehicleModKit(GetVehiclePedIsIn(PlayerPedId()))
+for _, code in ipairs(GetVehicleModKitCodes(kit)) do print(code) end
 ```
+
+See also: GetVehicleModKit, SetVehicleMod, GetVehicleModCodes

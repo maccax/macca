@@ -11,17 +11,16 @@ confidence: strong
 Resolves an event record by key and updates the supplied value container from its data.
 
 ```lua
-GetScriptEventValues(eventKey: Hash, values: int64): int64
+GetScriptEventValues(eventKey: Hash): table
 ```
 
 ## Parameters
 
 - `eventKey` (Hash): Identifier of the event to resolve. 32-bit identifier for the lookup.
-- `values` (int64): Initialized managed array reference that may be replaced.
 
 ## Returns
 
-- `values` (int64): values
+- `values` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
@@ -30,6 +29,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local values = GetScriptEventValues(eventKey, 0)
-print(values)
+for _, value in ipairs(GetScriptEventValues(eventKey)) do print(value) end
 ```

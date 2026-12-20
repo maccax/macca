@@ -67,6 +67,7 @@ macro_rules! contract {
             fn rights(id: u32) -> Option<Rights>;
             fn guards() -> String;
             fn compat_values() -> String;
+            fn list(address: u64) -> Option<(u32, Vec<u8>)>;
         }
         mod memory {
             fn read_memory(address: u64, n: usize) -> Option<Vec<u8>>;

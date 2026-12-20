@@ -187,6 +187,11 @@ pub trait Host: Send + Sync {
         false
     }
 
+    /// Une liste que le jeu vient de rendre à cette adresse : les octets d'un élément, et tous les éléments bout à bout.
+    fn game_list(&self, _address: u64) -> Option<(u32, Vec<u8>)> {
+        None
+    }
+
     /// Le texte d'une invite du jeu ; faux si elle n'existe plus.
     fn prompt_text(&self, _prompt: i32, _text: &str) -> bool {
         false
@@ -688,6 +693,10 @@ impl Host for FakeHost {
     fn name_blip(&self, blip: i32, text: &str) -> bool {
         self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : {text}"));
         blip != 0
+    }
+
+    fn game_list(&self, address: u64) -> Option<(u32, Vec<u8>)> {
+        self.lists.lock().unwrap_or_else(|e| e.into_inner()).get(&address).cloned()
     }
 
     fn blip_tint(&self, blip: i32, rgb: Option<[u8; 3]>) -> bool {

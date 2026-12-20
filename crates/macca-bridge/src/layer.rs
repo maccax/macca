@@ -183,6 +183,10 @@ impl Host for GameHost {
         crate::game::blips::opacity(blip, alpha)
     }
 
+    fn game_list(&self, address: u64) -> Option<(u32, Vec<u8>)> {
+        crate::natives::list(address)
+    }
+
     fn plate(&self, vehicle: [u64; 2]) -> Option<String> {
         crate::game::plates::read(vehicle)
     }

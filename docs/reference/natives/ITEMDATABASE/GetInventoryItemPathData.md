@@ -11,7 +11,7 @@ confidence: strong
 Builds a structured managed output from four selectors. Item path lookups occur alongside this operation.
 
 ```lua
-GetInventoryItemPathData(inventoryId: integer, arg2: integer, itemKey: integer, arg4: integer, result: int64): (boolean, int64)
+GetInventoryItemPathData(inventoryId: integer, arg2: integer, itemKey: integer, arg4: integer): (boolean, table)
 ```
 
 ## Parameters
@@ -20,12 +20,11 @@ GetInventoryItemPathData(inventoryId: integer, arg2: integer, itemKey: integer, 
 - `arg2` (integer): 32-bit integer. Its domain is unconfirmed.
 - `itemKey` (integer): Item definition key.
 - `arg4` (integer): 32-bit integer. Its domain is unconfirmed.
-- `result` (int64): Managed record reference reused or replaced.
 
 ## Returns
 
 - `result` (boolean): result
-- `result` (int64): result
+- `result` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
@@ -34,6 +33,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetInventoryItemPathData(0, 0, 0, 0, 0)
-print(result, result)
+local any, entries = GetInventoryItemPathData(inventoryId, 0, itemKey, 0)
+print(any, #entries)
 ```

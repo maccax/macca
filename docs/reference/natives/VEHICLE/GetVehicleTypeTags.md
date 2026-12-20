@@ -11,17 +11,16 @@ confidence: strong
 Looks up a vehicle type definition by its 64-bit identifier and updates the caller's managed result.
 
 ```lua
-GetVehicleTypeTags(vehicleTypeId: int64, result: int64): int64
+GetVehicleTypeTags(vehicleTypeId: int64): table
 ```
 
 ## Parameters
 
 - `vehicleTypeId` (int64): Long vehicle type identifier.
-- `result` (int64): Initialized managed collection reference that can be reused or replaced.
 
 ## Returns
 
-- `result` (int64): result
+- `result` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
@@ -30,6 +29,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result = GetVehicleTypeTags(0, 0)
-print(result)
+for _, tag in ipairs(GetVehicleTypeTags('0x...')) do print(tag) end
 ```

@@ -342,6 +342,25 @@ fn an_object_of_the_game_is_never_given_by_a_script() {
     assert_eq!(b.host.read_before_writing(), [vec![0; 8], vec![0; 8]]);
 }
 
+/// La liste revient en table : des nombres, ou une table par élément quand il en a plusieurs.
+#[test]
+fn a_list_of_the_game_comes_back_as_a_table() {
+    for (stride, words, expected) in [(4u32, vec![7i32, -5], "2\t7\t-5"), (8, vec![1, 2, 3, 4], "2\t1,2\t3,4"), (4, vec![], "0\tnil\tnil")] {
+        let mut b = bench();
+        b.host.returns(0x10f, [1, 0, 0, 0]);
+        b.host.writes(0x10f, 1, &0x5000u64.to_le_bytes());
+        b.host.lists.lock().unwrap().insert(0x5000, (stride, words.iter().flat_map(|w| w.to_le_bytes()).collect()));
+        let code = r#"
+            local ok, list = Essai_Liste('cle')
+            local function show(x) return type(x) == 'table' and table.concat(x, ',') or x end
+            print(#list, show(list[1]), show(list[2]))
+        "#;
+        b.simple("sp-a", code, "");
+        b.launch_client_alone();
+        assert_eq!(b.lines(), [format!("[sp-a] {expected}")]);
+    }
+}
+
 /// Un modèle se donne par son nom, son empreinte (signée ou non) ou son identité en texte, et revient comme `GetHashKey`.
 #[test]
 fn a_model_goes_by_its_name_or_its_hash() {

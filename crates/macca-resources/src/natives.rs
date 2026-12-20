@@ -161,6 +161,12 @@ impl Argument {
     fn slots(&self) -> usize {
         if self.passing == Passing::Value { self.kind.slots() } else { 1 }
     }
+
+    /// `inout(int64)` : la référence d'une liste que le jeu fait et remplace lui-même. Le script n'en donne pas, et la reçoit en table ;
+    /// tout autre nombre que 0 serait lu comme une adresse.
+    fn is_list(&self) -> bool {
+        self.passing == Passing::InOut && self.kind == Kind::Integer64
+    }
 }
 
 #[derive(Clone, Debug, PartialEq)]
@@ -699,6 +705,20 @@ fn read_variable(lua: &Lua, kind: Kind, memory: &[u128], a: &Call) -> Result<Val
     }
 }
 
+/// Une liste que le jeu vient de faire, en table : des nombres de 32 bits (comme `GetHashKey` les rend), ou, quand un élément en a
+/// plusieurs, une table par élément. Vide si le jeu n'a rien fait.
+fn read_list(lua: &Lua, address: u64, host: &dyn Host) -> Result<Value, String> {
+    let (stride, bytes) = if address == 0 { None } else { host.game_list(address) }.unwrap_or((4, Vec::new()));
+    let word = |b: &[u8]| i64::from(i32::from_le_bytes([b[0], b[1], b[2], b[3]]));
+    let table = if stride == 4 {
+        lua.create_sequence_from(bytes.chunks_exact(4).map(word))
+    } else {
+        let rows: mlua::Result<Vec<_>> = bytes.chunks_exact((stride as usize).max(4)).map(|row| lua.create_sequence_from(row.chunks_exact(4).map(word))).collect();
+        rows.and_then(|r| lua.create_sequence_from(r))
+    };
+    table.map(Value::Table).map_err(|e| e.to_string())
+}
+
 fn return_slots(kind: Kind) -> u32 {
     match kind {
         Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef => 0,
@@ -715,8 +735,8 @@ impl Native {
         let mut objects: Vec<Vec<u128>> = Vec::new();
         let mut given = arguments.into_iter().peekable();
         let mut slot = 0usize;
-        // Les variables à rendre au script : leur genre, leur rang dans `objects`.
-        let mut variables: Vec<(Kind, usize)> = Vec::new();
+        // Les variables à rendre au script : leur genre, leur rang dans `objects`, et si c'est une liste du jeu.
+        let mut variables: Vec<(Kind, usize, bool)> = Vec::new();
         for (rank, arg) in self.arguments.iter().enumerate() {
             if arg.cache {
                 block.arguments[slot] = arg.default.unwrap_or(0);
@@ -734,7 +754,7 @@ impl Native {
                 };
                 block.arguments[slot] = memory.as_mut_ptr() as u64;
                 if arg.passing != Passing::In {
-                    variables.push((arg.kind, objects.len()));
+                    variables.push((arg.kind, objects.len(), arg.is_list()));
                 }
                 objects.push(memory);
             }
@@ -754,8 +774,9 @@ impl Native {
             called.map_err(|e| format!("{}: {e}", self.name))?;
         }
         let mut result = read_return(lua, self.return_kind, &block, a)?;
-        for (kind, rank) in variables {
-            result.push_back(read_variable(lua, kind, &objects[rank], a)?);
+        for (kind, rank, list) in variables {
+            let value = if list { read_list(lua, objects[rank][0] as u64, a.host) } else { read_variable(lua, kind, &objects[rank], a) };
+            result.push_back(value?);
         }
         drop(guards);
         drop(objects);
@@ -910,8 +931,7 @@ impl Native {
                     }
                     Kind::Integer64 => {
                         let n = wide(&v).ok_or_else(|| expected("an integer or '0x…' text", &v))?;
-                        // `inout(int64)` : un objet que le jeu gère et remplace lui-même. Tout autre nombre que 0 serait lu comme son adresse.
-                        if arg.passing == Passing::InOut && n != 0 {
+                        if arg.is_list() && n != 0 {
                             return Err(format!("{}: argument {} ({}) is made by the game: leave it out", self.name, rank + 1, arg.name));
                         }
                         block.arguments[slot] = n;

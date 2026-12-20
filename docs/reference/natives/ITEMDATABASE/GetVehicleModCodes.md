@@ -11,17 +11,16 @@ confidence: strong
 Collects codes associated with a vehicle modification key.
 
 ```lua
-GetVehicleModCodes(itemKey: Hash, output: int64): int64
+GetVehicleModCodes(itemKey: Hash): table
 ```
 
 ## Parameters
 
 - `itemKey` (Hash): Key used to look up the item definition.
-- `output` (int64): Initialized reference to the managed code list.
 
 ## Returns
 
-- `output` (int64): output
+- `output` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
@@ -30,8 +29,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local output = GetVehicleModCodes(itemKey, 0)
-print(output)
+for _, code in ipairs(GetVehicleModCodes(modHash)) do print(code) end
 ```
 
 See also: ItemDatabaseFillOutItemInfo, ItemDatabaseIsKeyValid

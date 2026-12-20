@@ -11,19 +11,18 @@ confidence: strong
 Collects vehicle part-group data into a managed output for the supplied part-group hash.
 
 ```lua
-GetVehiclePartGroupDamageEntries(vehicle: Vehicle, partGroupHash: Hash, result: int64): (boolean, int64)
+GetVehiclePartGroupDamageEntries(vehicle: Vehicle, partGroupHash: Hash): (boolean, table)
 ```
 
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle whose component is accessed.
 - `partGroupHash` (Hash): 32-bit name hash.
-- `result` (int64): Initialized managed collection reference that can be reused or replaced.
 
 ## Returns
 
 - `result` (boolean): result
-- `result` (int64): result
+- `result` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 
@@ -32,6 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetVehiclePartGroupDamageEntries(GetVehiclePedIsUsing(PlayerPedId()), partGroupHash, 0)
-print(result, result)
+local any, entries = GetVehiclePartGroupDamageEntries(vehicle, partGroupHash)
+print(any, #entries)
 ```
