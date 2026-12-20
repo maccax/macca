@@ -31,12 +31,17 @@ pub(crate) fn compat_names() -> &'static std::collections::HashSet<&'static str>
 /// venu d'ailleurs. Chaque état le charge sans le compilateur natif, trop coûteux à chaque démarrage de ressource.
 pub(super) fn prelude_compile() -> Result<&'static [u8], String> {
     static COMPILE: std::sync::OnceLock<Result<Vec<u8>, String>> = std::sync::OnceLock::new();
-    COMPILE
-        .get_or_init(|| {
-            mlua::chunk::Compiler::new().compile(PRELUDE).map_err(|e| format!("prelude: {}", error_message(&e)))
-        })
-        .as_deref()
-        .map_err(Clone::clone)
+    compiled(&COMPILE, "prelude", PRELUDE)
+}
+
+/// `compat.lua`, de même : une ressource qui porte un script du jeu précédent ne le recompile pas.
+fn compat_compile() -> Result<&'static [u8], String> {
+    static COMPILE: std::sync::OnceLock<Result<Vec<u8>, String>> = std::sync::OnceLock::new();
+    compiled(&COMPILE, "compat", COMPAT)
+}
+
+fn compiled(once: &'static std::sync::OnceLock<Result<Vec<u8>, String>>, name: &str, text: &str) -> Result<&'static [u8], String> {
+    once.get_or_init(|| mlua::chunk::Compiler::new().compile(text).map_err(|e| format!("{name}: {}", error_message(&e)))).as_deref().map_err(Clone::clone)
 }
 
 /// Un fichier lu ou écrit par une ressource, au plus.
@@ -945,7 +950,16 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     // Les fonctions du jeu précédent refaites : le nom en est-il une, leur code, et les rares natives fermées dont elles se servent.
     m.set("compat", lua.create_function(|_, name: mlua::LuaString| Ok(name.to_str().is_ok_and(|n| compat_names().contains(&*n))))?)?;
     m.set("compat_values", links.direct(lua, |_, m, _, ()| Ok(m.host.as_deref().map_or_else(String::new, crate::host::Host::compat_values)))?)?;
-    m.set("compat_chunk", lua.create_function(|lua, ()| lua.load(COMPAT).set_name("=compat").into_function())?)?;
+    m.set(
+        "compat_chunk",
+        lua.create_function(|lua, ()| {
+            let code = compat_compile().map_err(mlua::Error::runtime)?;
+            lua.enable_jit(false);
+            let chunk = lua.load(code).set_name("=compat").set_mode(mlua::chunk::ChunkMode::Binary).into_function();
+            lua.enable_jit(true);
+            chunk
+        })?,
+    )?;
     m.set("code64", lua.create_function(|_, name: mlua::LuaString| Ok(format!("0x{:016x}", crate::hash::code64(&name.as_bytes().to_ascii_lowercase()))))?)?;
     {
         let (links, table) = (links.clone(), table.clone());
