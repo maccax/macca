@@ -48,7 +48,7 @@ The fields of version 2, then:
 |---|---|
 | `population(peds, traffic, parked)` | the server's densities, from 0 to 1.5: people and scenarios, traffic, parked vehicles. They multiply what the game's density readers return, after the "ThisFrame" natives and the scripts, until the process ends. Before the first call: the starting density (`MACCA_POPULATION`, 1 in multiplayer). |
 
-**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (7). The host reads it
+**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (8). The host reads it
 before `macca_bridge_start` and gives at most that one; without this function (an older bridge), it gives version 2.
 
 ## Version 4
@@ -86,5 +86,16 @@ The fields of version 3, then:
 With an older host, the shapes are not seen.
 
 The wheel (kind 7) may be given even when the bridge did not take the mouse: scripts read it in game.
+
+## Version 8
+
+The same fields. The answer of `handler` counts for a button of the gamepad that goes down (kind 8, `0x100` and above): true, and the
+game does not receive this button while it is held. The bridge uses it while the player types a text with the gamepad
+(`DisplayOnscreenKeyboard`).
+
+For every version: a key held when the bridge gives the keyboard back stays with the bridge until it goes up. The Escape that closes a page
+then does not open the pause menu behind it.
+
+With an older host, the game also receives the buttons during the typing. The layer turns its controls off, except the pause menu.
 
 How a launcher is added to Macca, and what it receives: [launcher](launcher.md).

@@ -48,6 +48,10 @@ fn handle(e: Input) -> bool {
     // La manette et la souris, pour les raccourcis des ressources seulement : le jeu les a aussi. Console ouverte ou page qui a le focus,
     // un appui ne part pas ; un relâché, toujours : « -commande » suit « +commande ».
     if e.kind == DEVICE_DOWN || e.kind == DEVICE_UP {
+        // La saisie d'un texte : les boutons de la manette choisissent ses touches.
+        if !console::is_open() && pages::pad(e.code, e.kind == DEVICE_DOWN) {
+            return true;
+        }
         if e.kind == DEVICE_UP || !(console::is_open() || pages::focused()) {
             macca_resources::key(e.code as u16, e.kind == DEVICE_DOWN);
         }

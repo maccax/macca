@@ -330,6 +330,11 @@ impl Layer {
         let _ = self.to_client.send(Order::Key(vk, pressed));
     }
 
+    /// La réponse à une saisie, remise au prochain tick. De n'importe quel fil.
+    pub fn typed(&self, id: u32, text: Option<String>) {
+        let _ = self.to_client.send(Order::Typed(id, text));
+    }
+
     /// Un rappel de la page web d'une ressource, remis à ses gestionnaires au prochain tick. De n'importe quel fil.
     pub fn page_callback(&self, id: u64, resource: &str, name: &str, body: &[u8]) {
         let _ = self.to_client.send(Order::PageCallback(id, resource.to_owned(), name.to_owned(), body.to_vec()));

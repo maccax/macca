@@ -63,6 +63,10 @@ impl Host for GameHost {
         crate::overlay::pages::texts(list);
     }
 
+    fn ask_text(&self, asked: Option<&macca_resources::TextAsked>) -> bool {
+        crate::overlay::pages::ask_text(asked)
+    }
+
     fn page_response(&self, id: u64, status: u16, body: &str) {
         crate::overlay::pages::reply(id, status, body);
     }

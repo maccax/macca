@@ -30,6 +30,8 @@ pub enum Order {
     PageCallback(u64, String, String, Vec<u8>),
     /// Une touche du clavier (code Windows) enfoncée ou relâchée dans la fenêtre du jeu (`RegisterKeyMapping`).
     Key(u16, bool),
+    /// La réponse du joueur à une saisie : son numéro, et le texte, ou rien s'il abandonne.
+    Typed(u32, Option<String>),
 }
 
 /// L'état des ressources d'un côté, publié de temps en temps pour qui le lit d'un autre fil.
@@ -126,6 +128,7 @@ impl Client {
                 Order::Catalog(catalog) => self.engine.change_catalog(catalog),
                 Order::PageCallback(id, resource, name, body) => self.engine.page_callback(id, &resource, &name, &body),
                 Order::Key(vk, pressed) => self.engine.key(vk, pressed),
+                Order::Typed(id, text) => self.engine.typed(id, text.as_deref()),
             }
         }
         self.engine.deliver_game_events();

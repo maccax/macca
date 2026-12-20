@@ -284,3 +284,53 @@ fn an_old_name_of_gta_5_leads_to_the_one_of_today() {
     assert_eq!(b.lines(), ["[sp-a] true\ttrue\ttrue\ttrue"]);
     assert_eq!(b.host.calls().len(), 1);
 }
+
+/// La saisie la plus courante des scripts : on attend, on lit, sans jamais rester bloqué.
+#[test]
+fn a_text_is_asked_then_read_and_the_controls_come_back() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        function Ask(title, text, max)
+            AddTextEntry('FMMC_KEY_TIP1', title)
+            DisplayOnscreenKeyboard(1, 'FMMC_KEY_TIP1', '', text, '', '', '', max)
+            while UpdateOnscreenKeyboard() ~= 1 and UpdateOnscreenKeyboard() ~= 2 do Wait(0) end
+            return GetOnscreenKeyboardResult()
+        end
+        print('avant ' .. UpdateOnscreenKeyboard() .. ' ' .. tostring(GetOnscreenKeyboardResult()))
+        CreateThread(function()
+            print('lu ' .. tostring(Ask('~b~Montant~s~', '1500', 5)))
+            print('lu ' .. tostring(Ask('Nom', '', 30)))
+            DisplayOnscreenKeyboard(1, 'FMMC_KEY_TIP8', '', '', '', '', '', 0)
+            CancelOnscreenKeyboard()
+            print('fermée ' .. UpdateOnscreenKeyboard())
+            Ask('Encore', '', 10)
+        end)
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    b.rounds(2);
+    let off = |b: &Bench| b.client_side::<bool>("sp-a", "return IsControlEnabled(0, 24) == false");
+    assert_eq!(screen(&b), ["saisie 1 « Montant » : « 1500 », 5 au plus"]);
+    assert!(b.text().contains("avant -1 nil") && off(&b));
+    let answer = |id: u32, text: Option<&str>| b.orders.as_ref().unwrap().send(Order::Typed(id, text.map(str::to_owned))).unwrap();
+    // Une vieille réponse ne compte pas ; la bonne est coupée à la longueur demandée.
+    answer(9, Some("non"));
+    b.rounds(1);
+    assert!(screen(&b).is_empty());
+    answer(1, Some("12345678"));
+    b.rounds(2);
+    assert!(b.text().ends_with("lu 12345"));
+    assert_eq!(screen(&b), ["saisie 2 « Nom » : «  », 30 au plus"]);
+    // Abandonnée : rien à lire ; puis fermée par le script, et par l'arrêt de la ressource.
+    answer(0, None);
+    b.rounds(2);
+    let said = b.text();
+    assert!(said.contains("lu nil") && said.contains("fermée 2"), "{said}");
+    assert_eq!(screen(&b), ["saisie 3 «  » : «  », 1000 au plus", "saisie fermée", "saisie 4 « Encore » : «  », 10 au plus"]);
+    b.command("stop sp-a");
+    b.rounds(1);
+    assert_eq!(screen(&b), ["saisie fermée"]);
+}

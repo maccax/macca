@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use mlua::{Function, Lua, MultiValue, StdLib, Table, Value, VmState};
 
-use super::{commands, screen, things};
+use super::{commands, screen, things, typing};
 use super::{Side, State, Player, Engine, What, Response, Resource, Source, error_message};
 use crate::sync::EntityKind;
 use crate::manifest::{Manifest, path_on};
@@ -23,7 +23,7 @@ const COMPAT: &str = include_str!("compat.lua");
 
 type Named = (&'static str, super::fast::Direct);
 /// Les fonctions du jeu précédent écrites en Rust, et celles qui répondent avant une native du jeu.
-const DIRECT: [&[Named]; 3] = [screen::FUNCTIONS, commands::FUNCTIONS, things::FUNCTIONS];
+const DIRECT: [&[Named]; 4] = [screen::FUNCTIONS, commands::FUNCTIONS, things::FUNCTIONS, typing::FUNCTIONS];
 const OVER: [&[Named]; 3] = [screen::OVER, commands::OVER, things::OVER];
 
 fn named(lists: &'static [&'static [Named]], name: &str) -> Option<Named> {

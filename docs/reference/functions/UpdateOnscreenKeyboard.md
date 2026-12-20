@@ -8,7 +8,7 @@ confidence: verified
 
 # UpdateOnscreenKeyboard
 
-Tells where the player is with the keyboard of the previous game. Macca does not have it yet.
+Tells where the player is with the text asked by DisplayOnscreenKeyboard.
 
 ```lua
 UpdateOnscreenKeyboard(): integer
@@ -16,14 +16,19 @@ UpdateOnscreenKeyboard(): integer
 
 ## Returns
 
-Always -1: nobody is typing.
+-1: nothing was asked yet; 0: the player is typing; 1: confirmed; 2: cancelled.
 
 ## Notes
 
-Client only. DisplayOnscreenKeyboard does not exist yet. To ask for a text, use a page. The function of the previous game, done with the natives of the game. Seen in game on 20/12/2026.
+Client only. The answer stays until the next text is asked. The function of the previous game, done with the natives of the game. Seen in game on 20/12/2026.
 
 ## Example
 
 ```lua
-print(UpdateOnscreenKeyboard())
+AddTextEntry('FMMC_KEY_TIP1', 'Enter the amount')
+DisplayOnscreenKeyboard(1, 'FMMC_KEY_TIP1', '', '', '', '', '', 8)
+while UpdateOnscreenKeyboard() == 0 do Wait(0) end
+local amount = tonumber(GetOnscreenKeyboardResult())
 ```
+
+See also: DisplayOnscreenKeyboard, GetOnscreenKeyboardResult

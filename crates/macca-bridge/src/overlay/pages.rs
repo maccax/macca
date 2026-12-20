@@ -35,6 +35,12 @@ static FOCUS: Mutex<Vec<(String, bool, bool)>> = Mutex::new(Vec::new());
 /// Les ressources dont le jeu garde les entrées pendant leur focus (`SetNuiFocusKeepInput`).
 static KEEP: Mutex<Vec<String>> = Mutex::new(Vec::new());
 
+/// La saisie d'un texte demandée par un script, dans la page de base : elle prend le focus comme une page, par-dessus toutes les autres
+/// (« @ » : aucune ressource ne peut porter ce nom).
+const TYPING: &str = "@typing";
+/// Le programme ne s'est pas lancé, ou s'est arrêté : plus rien à demander.
+static GONE: AtomicBool = AtomicBool::new(false);
+
 /// Les touches des menus en liste (Retour arrière, Tab, Entrée, Alt, Échap, les flèches, F, F6, Alt gauche) : une
 /// page qui laisse ses entrées au jeu les garde pour elle.
 const MENU_KEYS: [u16; 12] = [0x08, 0x09, 0x0d, 0x12, 0x1b, 0x25, 0x26, 0x27, 0x28, 0x46, 0x75, 0xa4];
@@ -234,6 +240,53 @@ pub fn texts(list: &str) {
     ]));
 }
 
+/// Une ligne à remplir par le joueur, ou la fermeture de celle qui est ouverte ; faux si rien ne peut la montrer.
+pub fn ask_text(asked: Option<&macca_resources::TextAsked>) -> bool {
+    let Some(asked) = asked else {
+        if ORDERS.get().is_some() {
+            send(line(vec![("command", text("type"))]));
+        }
+        focus(TYPING, false, false);
+        return true;
+    };
+    if !host_api::draws() || GONE.load(Ordering::Acquire) {
+        return false;
+    }
+    let say = |key: &str| text(macca_locales::text(&format!("macca.typing.{key}")));
+    let labels = ["ok", "cancel", "choose", "erase", "space", "shift", "enter", "escape"].map(|k| (text(k), say(k)));
+    let french = macca_locales::selected_tag().is_some_and(|t| t.starts_with("fr"));
+    let what = ScriptValue::Table(vec![
+        (text("id"), int(asked.id.into())),
+        (text("title"), if asked.title.is_empty() { say("title") } else { text(&asked.title) }),
+        (text("text"), text(&asked.text)),
+        (text("max"), int(asked.max.into())),
+        (text("layout"), text(if french { "fr" } else { "en" })),
+        (text("pad"), ScriptValue::Boolean(asked.on_pad)),
+        (text("labels"), ScriptValue::Table(labels.into())),
+    ]);
+    let (width, height) = size();
+    send(line(vec![
+        ("command", text("type")),
+        ("asked", what),
+        ("width", int(i64::from(width))),
+        ("height", int(i64::from(height))),
+        ("painted", int(i64::from(painted()))),
+    ]));
+    focus(TYPING, true, true);
+    true
+}
+
+/// Un bouton de la manette pendant une saisie ; faux s'il n'est pas pour elle.
+pub fn pad(code: u32, down: bool) -> bool {
+    let Some(button) = code.checked_sub(macca_resources::keyboard::PAD.into()) else { return false };
+    if !lock(&FOCUS).iter().any(|(r, _, _)| r == TYPING) {
+        return false;
+    }
+    send(line(vec![("command", text("pad")), ("button", int(button.into())), ("down", ScriptValue::Boolean(down))]));
+    // Relâché, il se dit aussi aux ressources : « -commande » suit « +commande ».
+    down
+}
+
 /// La réponse au rappel `id` d'une page.
 pub fn reply(id: u64, status: u16, body: &str) {
     if RUNNING.load(Ordering::Acquire) {
@@ -249,6 +302,8 @@ pub fn focus(resource: &str, keyboard: bool, mouse: bool) {
         if keyboard || mouse {
             f.push((resource.to_owned(), keyboard, mouse));
         }
+        // La saisie reste devant une page qui demande le focus pendant ce temps.
+        f.sort_by_key(|(r, _, _)| r == TYPING);
     }
     apply_focus(resource);
 }
@@ -442,10 +497,13 @@ fn launch() -> Option<(std::process::ChildStdin, ChildStdout)> {
 fn drive(orders: Receiver<Send_>) {
     let Ok(first) = orders.recv() else { return };
     let Some((mut to, from)) = launch() else {
+        gone();
         while orders.recv().is_ok() {}
         return;
     };
     RUNNING.store(true, Ordering::Release);
+    // Un focus demandé avant que le programme tourne.
+    super::refresh_input();
     let _ = std::thread::Builder::new().name("macca-nui events".into()).spawn(move || read(from));
     let _ = std::thread::Builder::new().name("macca-nui size".into()).spawn(watch_size);
     'orders: for what in std::iter::once(first).chain(orders.iter()) {
@@ -537,6 +595,13 @@ fn read(from: ChildStdout) {
                 let id = v.field("id").and_then(ScriptValue::as_integer).unwrap_or(0) as u64;
                 macca_resources::page_callback(id, &field("resource"), &field("name"), field("json").as_bytes());
             }
+            "typed" => {
+                // `{ id, text }` : sans texte, le joueur a abandonné.
+                let Ok(v) = decode(field("json").as_bytes()) else { continue };
+                let id = v.field("id").and_then(ScriptValue::as_integer).unwrap_or(0) as u32;
+                focus(TYPING, false, false);
+                macca_resources::typed(id, v.field("text").and_then(ScriptValue::as_text).map(str::to_owned));
+            }
             "log" => say(&field("text")),
             "cursor" => {
                 let shape = match field("shape").as_str() {
@@ -554,8 +619,16 @@ fn read(from: ChildStdout) {
     }
     RUNNING.store(false, Ordering::Release);
     surface(None);
-    super::refresh_input();
+    gone();
     say("macca-nui s'est arrêté : plus de page dans l'image");
+}
+
+/// Plus de programme : la saisie ouverte est abandonnée, son script ne l'attend pas sans fin.
+fn gone() {
+    GONE.store(true, Ordering::Release);
+    lock(&FOCUS).retain(|(r, _, _)| r != TYPING);
+    super::refresh_input();
+    macca_resources::typed(0, None);
 }
 
 /// La taille de l'image et le nombre de lignes à en peindre.

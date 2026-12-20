@@ -37,7 +37,7 @@ pub mod value;
 use std::sync::{Arc, OnceLock};
 
 pub use layer::Layer;
-pub use host::{GameEvent, GameField, NativeBlock, ModelState, Host, LocalPlayer, PAUSE_MENU_SLOT, ResourcePage};
+pub use host::{GameEvent, GameField, NativeBlock, ModelState, Host, LocalPlayer, PAUSE_MENU_SLOT, ResourcePage, TextAsked};
 pub use engine::Side;
 
 /// Les natives du jeu que les fonctions de la couche écrites en Rust appellent : leur numéro et leur nom.
@@ -113,6 +113,13 @@ pub fn key(vk: u16, pressed: bool) {
 pub fn page_callback(id: u64, resource: &str, name: &str, body: &[u8]) {
     if let Some(c) = LAYER.get() {
         c.page_callback(id, resource, name, body);
+    }
+}
+
+/// Ce que le joueur a écrit dans la saisie `id` ([`Host::ask_text`]), ou `None` s'il abandonne ; 0 : celle qui est ouverte. De n'importe quel fil.
+pub fn typed(id: u32, text: Option<String>) {
+    if let Some(c) = LAYER.get() {
+        c.typed(id, text);
     }
 }
 

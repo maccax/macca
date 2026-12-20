@@ -16,6 +16,7 @@ mod requests;
 mod screen;
 mod shapes;
 mod things;
+mod typing;
 pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
@@ -351,6 +352,7 @@ pub(crate) struct Engine {
     /// Les commandes par leur numéro du jeu précédent.
     controls: controls::Controls,
     plates: plates::Plates,
+    typing: typing::Typing,
     /// Le texte dessiné pendant ce tick, et la liste déjà donnée à l'hôte.
     texts: RefCell<(Vec<screen::Text>, Vec<screen::Text>)>,
     /// Les formes de ce tick, et si l'hôte en montre.
@@ -539,6 +541,7 @@ impl Engine {
             created: entities::Created::default(),
             controls: controls::Controls::default(),
             plates: plates::Plates::default(),
+            typing: typing::Typing::default(),
             texts: RefCell::default(),
             shapes: RefCell::default(),
             known: OnceCell::new(),
@@ -2114,6 +2117,7 @@ impl Engine {
         self.trigger(side, &[name.into()], Source::Locale);
         res.state.set(State::Stopped);
         self.delete_created(res.number);
+        self.close_typing(Some(res.number));
         self.natives_pending.borrow_mut().retain(|(r, _)| r.upgrade().is_some_and(|r| r.number != res.number));
         if !self.server()
             && res.manifest.metadata("ui_page", 0).is_some()

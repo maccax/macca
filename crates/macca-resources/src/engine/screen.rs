@@ -306,8 +306,12 @@ fn get_label_text(s: &Stack) -> Returned {
         };
     }
     let key = s.text(1);
-    let mine = s.screen().entries.get(&key).cloned();
-    s.give_text(&mine.or_else(|| game_text(s, &key)).unwrap_or(key))
+    s.give_text(&label_text(s, &key).unwrap_or(key))
+}
+/// Le texte de cette étiquette : celui de la ressource (AddTextEntry), sinon celui du jeu.
+pub(super) fn label_text(s: &Stack, key: &str) -> Option<String> {
+    let mine = s.screen().entries.get(key).cloned();
+    mine.or_else(|| game_text(s, key))
 }
 fn get_street_name(s: &Stack) -> Returned {
     s.give_text(&s.host().and_then(|h| h.label(s.hash(1))).unwrap_or_default())
@@ -784,10 +788,6 @@ fn always_false(s: &Stack) -> Returned {
 fn always_zero(s: &Stack) -> Returned {
     s.give_number(0.0)
 }
-/// Aucune saisie en cours.
-fn no_keyboard(s: &Stack) -> Returned {
-    s.give_number(-1.0)
-}
 fn always_one(s: &Stack) -> Returned {
     s.give_number(1.0)
 }
@@ -1069,7 +1069,6 @@ pub(super) const FUNCTIONS: &[(&str, Direct)] = &[
     ("ThefeedRemoveItem", remove_note),
     ("BeginTextCommandBusyspinnerOn", begin_text),
     ("EndTextCommandBusyspinnerOn", end_busy),
-    ("UpdateOnscreenKeyboard", no_keyboard),
     ("DrawMarker", draw_marker),
     ("DrawLine", draw_line),
     ("DrawPoly", draw_poly),

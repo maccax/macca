@@ -115,6 +115,17 @@ pub enum ModelState {
     Failure(String),
 }
 
+/// Un texte demandé au joueur : son numéro, son titre (vide : celui de l'hôte), ce qui est déjà écrit, sa longueur au plus en caractères, et si le
+/// joueur tient la manette.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct TextAsked {
+    pub id: u32,
+    pub title: String,
+    pub text: String,
+    pub max: u32,
+    pub on_pad: bool,
+}
+
 /// Le numéro du menu pause dans [`Host::hud_hide`], juste après les 125 emplacements de l'affichage.
 pub const PAUSE_MENU_SLOT: u32 = 125;
 
@@ -158,6 +169,12 @@ pub trait Host: Send + Sync {
     /// Le texte que les scripts dessinent (`DrawText`), toute la liste en JSON, quand elle change : `[texte, x, y, taille, police, r, v, b, a,
     /// alignement, bord gauche, bord droit, options]`.
     fn screen_texts(&self, _list: &str) {}
+
+    /// Montre au joueur une ligne à remplir, ou ferme celle qui est ouverte ; faux si rien ne peut la montrer. Sa réponse revient par
+    /// [`crate::typed`].
+    fn ask_text(&self, _asked: Option<&TextAsked>) -> bool {
+        false
+    }
 
     /// Les formes que les scripts dessinent dans le monde pendant ce tick, trois sommets par triangle ; vide : plus rien.
     fn world_shapes(&self, _vertices: &[ShapeVertex]) {}
@@ -750,6 +767,12 @@ impl Host for FakeHost {
 
     fn world_shapes(&self, vertices: &[ShapeVertex]) {
         self.shapes.lock().unwrap_or_else(|e| e.into_inner()).push(vertices.to_vec());
+    }
+
+    fn ask_text(&self, asked: Option<&TextAsked>) -> bool {
+        let said = asked.map_or("saisie fermée".to_owned(), |a| format!("saisie {} « {} » : « {} », {} au plus", a.id, a.title, a.text, a.max));
+        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(said);
+        true
     }
 
     fn screen_texts(&self, list: &str) {

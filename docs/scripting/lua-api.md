@@ -784,6 +784,7 @@ know: the same name, the same arguments, the same units. A script that uses them
 | text | `BeginTextCommandDisplayText`, `AddTextComponentSubstringPlayerName`, `EndTextCommandDisplayText`, `SetTextFont`, `SetTextScale`, `SetTextColour`, `SetTextCentre`, `SetTextOutline`, `SetDrawOrigin`, `AddTextEntry`... and the old `SetTextEntry`, `AddTextComponentString`, `DrawText` |
 | help and subtitles | `BeginTextCommandDisplayHelp`, `EndTextCommandDisplayHelp`, `DisplayHelpTextThisFrame`, `BeginTextCommandPrint`, `EndTextCommandPrint`, `ClearPrints` |
 | the size of a text | `BeginTextCommandGetScreenWidthOfDisplayText`, `EndTextCommandGetScreenWidthOfDisplayText`, `BeginTextCommandGetNumberOfLinesForString`, `EndTextCommandGetNumberOfLinesForString` |
+| a text from the player | `DisplayOnscreenKeyboard`, `UpdateOnscreenKeyboard`, `GetOnscreenKeyboardResult`, `CancelOnscreenKeyboard`: with the keyboard or the gamepad |
 | notifications | `BeginTextCommandThefeedPost`, `EndTextCommandThefeedPostTicker`, `EndTextCommandThefeedPostMessagetext`, `ThefeedRemoveItem`, `BeginTextCommandBusyspinnerOn` |
 | Scaleform | `RequestScaleformMovie`, `BeginScaleformMovieMethod`, `ScaleformMovieMethodAddParamInt`, `EndScaleformMovieMethod`, `DrawScaleformMovieFullscreen`: [six movies](../reference/functions/RequestScaleformMovie.md) are redrawn |
 | controls | `IsControlPressed`, `IsControlJustPressed`, `DisableControlAction`, `DisableAllControlActions`, `SetPlayerControl`, `IsUsingKeyboard`... take the [numbers of the previous game](../reference/controls-previous.md) |

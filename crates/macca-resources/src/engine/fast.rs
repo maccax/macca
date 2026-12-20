@@ -189,6 +189,11 @@ impl Stack<'_> {
         Ok(Some(1))
     }
 
+    pub fn give_nil(&self) -> Returned {
+        unsafe { ffi::lua_pushnil(self.state) };
+        Ok(Some(1))
+    }
+
     pub fn give_text(&self, text: &str) -> Returned {
         unsafe { ffi::lua_pushlstring_(self.state, text.as_ptr().cast(), text.len()) };
         Ok(Some(1))
