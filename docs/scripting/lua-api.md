@@ -772,64 +772,57 @@ local pos = Macca.InvokeNative('GetEntityCoords', Macca.EntityRef(ped), true, Ma
 
 A native that is not available is refused before reaching the game.
 
-### Functions kept from the previous game (client)
+### Your own texts in the display of the game (client)
 
-The game does some common things with other natives than the previous one. For these, Macca keeps the function that scripts already
-know: the same name, the same arguments, the same units. A script that uses them works as it is.
+The game shows your texts with its own look: [`UiFeedPostTicker`](../reference/functions/UiFeedPostTicker.md) (a line),
+[`UiFeedPostToast`](../reference/functions/UiFeedPostToast.md) (a notification), [`UiFeedPostHelp`](../reference/functions/UiFeedPostHelp.md)
+(a help text), [`UiFeedPostCentral`](../reference/functions/UiFeedPostCentral.md) (a big message),
+[`UiFeedPostMission`](../reference/functions/UiFeedPostMission.md), [`UiFeedPostGameUpdate`](../reference/functions/UiFeedPostGameUpdate.md),
+[`UilogSetCachedObjective`](../reference/functions/UilogSetCachedObjective.md) (the objective),
+[`UiPromptSetLiteralText`](../reference/functions/UiPromptSetLiteralText.md) (a prompt),
+[`BusyspinnerSetText`](../reference/functions/BusyspinnerSetText.md) and [`SetBlipName`](../reference/functions/SetBlipName.md).
 
-| For | Functions |
+Inside a text:
+
+| Write | For |
 |---|---|
-| the screen | `DoScreenFadeOut`, `DoScreenFadeIn`, `DrawRect`, `DrawSprite`, `SetScriptGfxAlign`, `HideHelpTextThisFrame`, `HideHudAndRadarThisFrame`, `DisplayHud` |
-| shapes in the world | `DrawMarker`, `DrawLine`, `DrawPoly`, `DrawBox`, `DrawSphere`: walls, vehicles and people hide them. Not drawn with `Macca.exe` yet |
-| text | `BeginTextCommandDisplayText`, `AddTextComponentSubstringPlayerName`, `EndTextCommandDisplayText`, `SetTextFont`, `SetTextScale`, `SetTextColour`, `SetTextCentre`, `SetTextOutline`, `SetDrawOrigin`, `AddTextEntry`... and the old `SetTextEntry`, `AddTextComponentString`, `DrawText` |
-| help and subtitles | `BeginTextCommandDisplayHelp`, `EndTextCommandDisplayHelp`, `DisplayHelpTextThisFrame`, `BeginTextCommandPrint`, `EndTextCommandPrint`, `ClearPrints` |
-| the size of a text | `BeginTextCommandGetScreenWidthOfDisplayText`, `EndTextCommandGetScreenWidthOfDisplayText`, `BeginTextCommandGetNumberOfLinesForString`, `EndTextCommandGetNumberOfLinesForString` |
-| a text from the player | `DisplayOnscreenKeyboard`, `UpdateOnscreenKeyboard`, `GetOnscreenKeyboardResult`, `CancelOnscreenKeyboard`: with the keyboard or the gamepad |
-| notifications | `BeginTextCommandThefeedPost`, `EndTextCommandThefeedPostTicker`, `EndTextCommandThefeedPostMessagetext`, `ThefeedRemoveItem`, `BeginTextCommandBusyspinnerOn` |
-| Scaleform | `RequestScaleformMovie`, `BeginScaleformMovieMethod`, `ScaleformMovieMethodAddParamInt`, `EndScaleformMovieMethod`, `DrawScaleformMovieFullscreen`: [six movies](../reference/functions/RequestScaleformMovie.md) are redrawn |
-| controls | `IsControlPressed`, `IsControlJustPressed`, `DisableControlAction`, `DisableAllControlActions`, `SetPlayerControl`, `IsUsingKeyboard`... take the [numbers of the previous game](../reference/controls-previous.md) |
-| the map | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `GetFirstBlipInfoId`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange`, `SetBlipColour`, `SetBlipAlpha`, `SetBlipDisplay`, `SetNewWaypoint`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName`, `GetStreetNameFromHashKey`, `GetNameOfZone` |
-| cameras | `CreateCam`, `CreateCamWithParams`, `PointCamAtPedBone`, `GetRenderingCam` |
-| animations | `TaskPlayAnim`, `GetAnimDuration`, `TaskStartScenarioInPlace`, `IsPedUsingScenario`, `RequestAnimSet` |
-| peds | `GetPedArmour`, `GetPedType`, `SetPedToRagdoll`, `TaskGoStraightToCoord`, `SetPlayerInvincible`, `GetPlayerInvincible`, `SetPlayerWantedLevel`, `SetPedCoordsKeepVehicle` |
-| weapons | `GetSelectedPedWeapon`, `SetPedAmmo`, `GetAmmoInPedWeapon`, `AddAmmoToPed`, `RemoveWeaponFromPed`, `RemoveAllPedWeapons` |
-| vehicles | `GetVehiclePedIsIn`, `GetVehicleDirtLevel`, `TaskLeaveVehicle`, `CreatePedInsideVehicle`, `GetVehicleClass`, `GetDisplayNameFromVehicleModel`, `IsAnyVehicleNearPoint`, `GetVehicleNumberPlateText`, `SetVehicleNumberPlateText` (on the server too) |
-| objects | `CreateObject`, `CreateObjectNoOffset`, `DeleteObject` |
-| sounds | `PlaySoundFrontend`, `PlaySoundFromEntity`, `PlaySoundFromCoord`, `GetSoundId`, `HasSoundFinished`, `ReleaseSoundId` |
-| weather | `SetWeatherTypeNow`, `SetWeatherTypePersist`, `SetWeatherTypeNowPersist` |
-| the world | `NewLoadSceneStart`, `IsNewLoadSceneLoaded`, `NewLoadSceneStop`, `NetworkOverrideClockTime` |
-| math | `GetDistanceBetweenCoords`, `Sin`, `Cos`, `GetEntityMatrix`, `GetEntityForwardX`, `GetEntityForwardY` |
+| `~INPUT_CONTEXT~` | the key or the button of a control, with the icon of the game. Capitals only; the names are in [controls.md](../reference/controls.md) |
+| `~COLOR_RED~`, `~COLOR_GREEN~`, `~COLOR_BLUE~`, `~COLOR_YELLOW~`, `~COLOR_ORANGE~`, `~COLOR_PURPLE~`, `~COLOR_PINK~`, `~COLOR_GOLD~`, `~COLOR_GRAY_LIGHT~`, `~COLOR_GRAY_MID~`, `~COLOR_WHITE~`, `~COLOR_BLACK~` | a colour, until `~s~` |
+| `<font color="#ff8800">…</font>` | any colour |
+| `<b>…</b>` or `~h~…~h~`, `<i>…</i>` | bold, italic |
+| `~n~` or a line break | a new line |
 
-- **The data is the one of this game**: animations, models, weapons, blip icons, sounds and textures have other names. The page of
-  each function says what it translates by itself (common weather names, common menu sounds). These translations come with
-  `macca-game.dll`: to add one, [ask for it](https://github.com/maccax/macca/issues/new/choose).
-- **"Press E" works as it is**:
+```lua
+UiFeedPostHelp('Press ~INPUT_CONTEXT~ to open the ~COLOR_YELLOW~garage~s~', 5)
+```
 
-  ```lua
-  CreateThread(function()
-      while true do
-          local wait = 500
-          if #(GetEntityCoords(PlayerPedId()) - vector3(120.0, -40.0, 8.0)) < 2.0 then
-              wait = 0
-              BeginTextCommandDisplayHelp('STRING')
-              AddTextComponentSubstringPlayerName('Press ~INPUT_CONTEXT~ to open the garage')
-              EndTextCommandDisplayHelp(0, false, true, -1)
-              if IsControlJustPressed(0, 38) then TriggerServerEvent('garage:open') end
-          end
-          Wait(wait)
-      end
-  end)
-  ```
+The short colours of the previous game (`~r~`, `~g~`, `~y~`…) do not exist. A text is cut at about 500 bytes.
 
-- Text is drawn over the game and under the pages, in the fonts of Macca. A text that does not change costs almost nothing.
-- The buttons of the mouse and of the gamepad need a launcher that passes them on
-  ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since 0.3.8, but not the wheel. The
-  keyboard always works.
-- **Old names work too**: `World3dToScreen2d`, `DrawNotification`, `PushScaleformMovieFunction`... lead to the name of today.
+### Scripts written for the previous game
+
+Macca keeps to the natives of this game and to its way of doing things. A script of the previous game does not run as it is: many
+natives have the same name, but some take other arguments, and animations, models, weapons, blip icons, sounds and textures have
+other names. Convert the script; Macca does not imitate the previous game.
+
+Most of the time this game has its own way, and it looks better:
+
+| In the previous game | In this one |
+|---|---|
+| a help text, "Press E" | a prompt at a place: `UiPromptRegisterBegin`, `UiPromptContextSetPoint`, [`UiPromptSetLiteralText`](../reference/functions/UiPromptSetLiteralText.md) |
+| a notification | [`UiFeedPostToast`](../reference/functions/UiFeedPostToast.md), [`UiFeedPostTicker`](../reference/functions/UiFeedPostTicker.md) |
+| a subtitle with the objective | [`UilogSetCachedObjective`](../reference/functions/UilogSetCachedObjective.md), then `UilogPrintCachedObjective` |
+| "Mission passed" | [`UiFeedPostCentral`](../reference/functions/UiFeedPostCentral.md), [`UiFeedPostMission`](../reference/functions/UiFeedPostMission.md) |
+| the name of a blip | [`SetBlipName`](../reference/functions/SetBlipName.md) |
+| a marker on the ground | `IsEntityAtCoord` with `drawArea`: the yellow marker of the game |
+
+- What this game has nothing for is in a file of its own, `macca-compat.dll`: a free text anywhere on the screen, a text typed by
+  the player, lines and shapes in the world. The list is in [compat](../reference/compat/), the rules in
+  [its contract](../contracts/compat.md). Without that file these functions do not exist; nothing else changes.
+- The shapes in the world are not drawn with `Macca.exe` yet.
+- `CreateObject` and `CreateObjectNoOffset` create an object, and `SetVehicleNumberPlateText` writes a plate: the game has no
+  native for them, so Macca provides them.
 - The libraries of Lua can be completed (`function math.round(x)`): each resource has its own.
-- The images of the previous game are not in this one: Macca draws those of the usual menus, the others show nothing.
-- When the game has a native of the same name, the native is called.
-- Your own global function of the same name wins over both.
+- Your own global function wins over the native of the same name.
 
 ### Hiding the HUD (client)
 

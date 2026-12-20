@@ -11,8 +11,9 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 | `deferrals.presentCard` | `deferrals.update` writes a line on the loading screen |
 | A database | small values: the KVP functions |
 | Keys chosen by the player in `RegisterKeyMapping` | the default key works, on the keyboard, the mouse and the gamepad |
-| The mouse wheel and the shapes in the world (`DrawMarker`...) with `Macca.exe` | they need more from the [launcher](../contracts/bridge-host.md#version-7); nothing happens, without an error |
+| The mouse wheel and the shapes in the world (`DrawLine`, `DrawSphere`... of `macca-compat.dll`) with `Macca.exe` | they need more from the [launcher](../contracts/bridge-host.md#version-7); nothing happens, without an error |
 | Remote web pages (`https://...` in `ui_page`) | a page only loads its own files |
+| Functions that only the previous game had | [convert the script](lua-api.md#scripts-written-for-the-previous-game); a few are in `macca-compat.dll` |
 | Other languages than Lua | JavaScript lives in web pages |
 
 ## Different from what you may expect

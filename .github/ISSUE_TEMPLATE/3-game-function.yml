@@ -16,7 +16,7 @@ body:
         The page or the arguments of a native are wrong,
         "An event of the game: I need its data, or I know what a field means",
         "A script of the game: I want to turn it off, or it is in the wrong family",
-        "A function kept from the previous game: one is missing, or a name is not translated (weather, sound)"]
+        "A function of the previous game that this one really does not have (`macca-compat.dll`)"]
     validations: { required: true }
   - type: input
     id: name

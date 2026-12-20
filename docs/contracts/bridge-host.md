@@ -81,7 +81,7 @@ The fields of version 3, then:
 
 | Field | What the host lends |
 |---|---|
-| `world_shapes(vertices, count)` | the shapes that scripts draw in the world (`DrawMarker`, `DrawLine`...): three vertices per triangle, 49,152 vertices at most, kept until the next call; no vertex: nothing more. A vertex is 16 bytes: three `f32` in world coordinates, then red, green, blue and opacity. The host draws them between the scene and the interface, with the camera and the depth of the same frame; without these (pause menu, loading screen), it draws nothing. |
+| `world_shapes(vertices, count)` | the shapes that scripts draw in the world (`DrawLine`, `DrawSphere`...): three vertices per triangle, 49,152 vertices at most, kept until the next call; no vertex: nothing more. A vertex is 16 bytes: three `f32` in world coordinates, then red, green, blue and opacity. The host draws them between the scene and the interface, with the camera and the depth of the same frame; without these (pause menu, loading screen), it draws nothing. |
 
 With an older host, the shapes are not seen.
 

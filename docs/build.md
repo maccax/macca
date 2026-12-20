@@ -19,6 +19,9 @@ only for building and testing Macca: never share them.
 A few tests measure time. On a busy PC one of them may fail: run it again alone before looking for a bug, or set
 `MACCA_TEST_SLOW=10` to give them more time.
 
+`macca-compat.dll` is optional ([its contract](contracts/compat.md)): `cargo build --release -p macca-compat`, then copy
+`target\release\macca_compat.dll` next to the bridge as `macca-compat.dll`. The tests do not need it.
+
 ## The server on Linux
 
 You need Git, [Rust](https://rustup.rs) and a C and C++ compiler (`sudo apt install git build-essential` on Debian and
