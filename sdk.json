@@ -1,21 +1,21 @@
 {
-  "version": 17,
+  "version": 18,
   "url": "https://github.com/maccax/macca-releases/releases/download",
   "files": [
     {
       "path": "bin/macca-events.dll",
       "size": 274432,
-      "sha256": "fa6d3d4646b016a44436cd76cefd359ab9961a20aff3547a7ef9f322bf00cda1"
+      "sha256": "fb339fc104890aa8874adb4298e596bfe001030e04b1f83349fdad4e0aa99152"
     },
     {
       "path": "bin/macca-game.dll",
-      "size": 2455040,
-      "sha256": "6dcd2c0a69ffeb71dc83c7acc21d40743b6994ba319ff8be48da669b0b224579"
+      "size": 2460672,
+      "sha256": "02fccc3ed15f21a78573c0649745d69b5462029f787e82bfb5f766d7cf5e455e"
     },
     {
       "path": "bin/macca-scripts.dll",
       "size": 244224,
-      "sha256": "97b9b47a17c283b0cd0d1e3e2af96617091cdab106490ac41885d61783865747"
+      "sha256": "4546d16f146364e72b3ec88e7bae14312296974d58e5a0bab52f75389561afd5"
     },
     {
       "path": "data/peds.tsv",
