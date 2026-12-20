@@ -20,7 +20,7 @@ StartShapeTestBox(position: vector3, dimensions: vector3, rotation: vector3, rot
 - `dimensions` (vector3): Full size along the three box axes in metres. Use nonnegative lengths.
 - `rotation` (vector3): Euler angles around the three axes, in radians.
 - `rotationOrder` (integer): Euler rotation order, 0-5. Use the order used to produce the angles. Order 2 occurs with entity rotations. Observed values (2, 0).
-- `traceFlags` (integer): Bitmask selecting collision classes to include. The complete class mapping is unconfirmed. Observed values (95).
+- `traceFlags` (integer): Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants; -1 everything.
 - `ignoreEntity` (Entity): Entity excluded from the query, or 0 for no exclusion.
 - `optionFlags` (integer): Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Observed values (4).
 

@@ -25,11 +25,11 @@ GetShapeTestResult(testHandle: integer, filterHit: boolean = false): (uint32, in
 - `hit` (integer): 1 for a hit, 0 for a miss. Wait for status 2.
 - `point` (vector3): Impact position when hit is 1.
 - `normal` (vector3): Surface normal when hit is 1.
-- `entityHit` (Entity): Hit entity, possibly zero even on a hit.
+- `entityHit` (Entity): The vehicle, person or object hit; 0 for the world.
 
 ## Notes
 
-Client only. Status 0 means invalid or discarded, 1 pending and 2 completed. Read the hit flag first. On a confirmed hit, the point and normal are copied from the completed result. Checked in game on 19/12/2026: a ray from the player hits at the right place, with its normal; the entity hit may stay 0.
+Client only. Status 0 means invalid or discarded, 1 pending and 2 completed. Read the hit flag first. On a confirmed hit, the point and normal are copied from the completed result. Seen in game on 20/12/2026: the point, the normal and the entity are right.
 
 ## Example
 
@@ -38,4 +38,4 @@ local status, hit, point, normal, entityHit = GetShapeTestResult(0)
 print(status, hit, point, normal, entityHit)
 ```
 
-See also: StartShapeTestLosProbe, StartExpensiveSynchronousShapeTestLosProbe, StartShapeTestBox
+See also: StartShapeTestLosProbe, StartExpensiveSynchronousShapeTestLosProbe, StartShapeTestBox, GetWorldCoordFromScreenCoord

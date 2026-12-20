@@ -18,7 +18,7 @@ StartShapeTestLosProbe(startPoint: vector3, endPoint: vector3, traceFlags: integ
 
 - `startPoint` (vector3): World coordinates of the start of the segment, in metres.
 - `endPoint` (vector3): World coordinates of the end of the segment, in metres.
-- `traceFlags` (integer): Bitmask selecting collision classes to include. The complete class mapping is unconfirmed. Observed values (1, 17, 257).
+- `traceFlags` (integer): Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants; -1 everything.
 - `ignoreEntity` (Entity): Entity excluded from the query, or 0 for no exclusion.
 - `optionFlags` (integer): Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Observed values (7).
 
