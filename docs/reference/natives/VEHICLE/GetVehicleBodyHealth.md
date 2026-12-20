@@ -24,7 +24,7 @@ The vehicle's body health on the body damage scale.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 20/12/2026: from 0 to 1, 1 for a new vehicle.
 
 ## Example
 

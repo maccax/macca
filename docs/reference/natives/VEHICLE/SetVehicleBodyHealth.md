@@ -3,7 +3,7 @@ name: SetVehicleBodyHealth
 kind: native
 category: VEHICLE
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # SetVehicleBodyHealth
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client and server. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
+Client and server. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. Seen in game on 20/12/2026: from 0 to 1; the reading is close, not the same: 0.5 gave 0.59, 0 gave 0.11.
 
 ## Example
 

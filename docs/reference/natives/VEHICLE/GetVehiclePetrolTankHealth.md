@@ -24,7 +24,7 @@ The health of the fuel tank.
 
 ## Notes
 
-Client only. The tank health fraction is computed as one minus the damage value. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. The tank health fraction is computed as one minus the damage value. Seen in game on 20/12/2026: from 0 to 1, 1 for a new vehicle.
 
 ## Example
 

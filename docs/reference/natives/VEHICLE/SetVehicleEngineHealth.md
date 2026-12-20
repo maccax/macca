@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client and server. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
+Client and server. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. Seen in game on 20/12/2026: the engine only has three states, 1, 0.5 and 0, and a change shows on the next frame. 0.9 gave 0.5; 0.75 and less gave 0.
 
 ## Example
 
