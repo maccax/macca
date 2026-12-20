@@ -88,14 +88,19 @@ fn unfold(route: &mut Route, network: Settings, delay: Duration, big: usize) {
     }
     let propagation = t.elapsed();
     let (_, size) = object(&s, "essai-contenu", "cl.lua");
+    let mut sent = 0;
     for (c, before) in [(&a, &ma), (&b, &mb)] {
         c.lines.wait("[essai-contenu] pong\t2", delay);
         let after = c.monitor.measures();
-        assert_eq!((after.objects - before.objects, after.objects_bytes - before.objects_bytes), (1, size), "{after:?}");
+        // Leur réserve est la même : le second peut y trouver le fichier que le premier vient de recevoir.
+        let new = (after.objects - before.objects, after.objects_bytes - before.objects_bytes);
+        assert!(new == (1, size) || new == (0, 0), "{after:?}");
+        sent += new.0;
         assert!(after.content > before.content);
         // Jamais redémarrée sur l'ancien code.
         assert_eq!(c.lines.count("[essai-contenu] client\tversion\t1"), 1, "{:#?}", c.lines.all());
     }
+    assert!(sent >= 1, "le fichier changé est parti au moins une fois");
     s.lines.wait(&format!("ping de\t{}\t2", a.monitor.player()), delay);
     println!("restart d'une ressource modifiée : un objet de {size} octets à chaque client, nouveau code en {:.2} s", propagation.as_secs_f64());
 
