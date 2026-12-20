@@ -788,15 +788,15 @@ Inside a text:
 |---|---|
 | `~INPUT_CONTEXT~` | the key or the button of a control, with the icon of the game. Capitals only; the names are in [controls.md](../reference/controls.md) |
 | `~COLOR_RED~`, `~COLOR_GREEN~`, `~COLOR_BLUE~`, `~COLOR_YELLOW~`, `~COLOR_ORANGE~`, `~COLOR_PURPLE~`, `~COLOR_PINK~`, `~COLOR_GOLD~`, `~COLOR_GRAY_LIGHT~`, `~COLOR_GRAY_MID~`, `~COLOR_WHITE~`, `~COLOR_BLACK~` | a colour, until `~s~` |
-| `<font color="#ff8800">…</font>` | any colour |
-| `<b>…</b>` or `~h~…~h~`, `<i>…</i>` | bold, italic |
+| `<font color="#ff8800">...</font>` | any colour |
+| `<b>...</b>` or `~h~...~h~`, `<i>...</i>` | bold, italic |
 | `~n~` or a line break | a new line |
 
 ```lua
 UiFeedPostHelp('Press ~INPUT_CONTEXT~ to open the ~COLOR_YELLOW~garage~s~', 5)
 ```
 
-The short colours of the previous game (`~r~`, `~g~`, `~y~`…) do not exist. A text is cut at about 500 bytes.
+The short colours of the previous game (`~r~`, `~g~`, `~y~`...) do not exist. A text is cut at about 500 bytes.
 
 ### Scripts written for the previous game
 
@@ -813,12 +813,14 @@ Most of the time this game has its own way, and it looks better:
 | a subtitle with the objective | [`UilogSetCachedObjective`](../reference/functions/UilogSetCachedObjective.md), then `UilogPrintCachedObjective` |
 | "Mission passed" | [`UiFeedPostCentral`](../reference/functions/UiFeedPostCentral.md), [`UiFeedPostMission`](../reference/functions/UiFeedPostMission.md) |
 | the name of a blip | [`SetBlipName`](../reference/functions/SetBlipName.md) |
-| a marker on the ground | `IsEntityAtCoord` with `drawArea`: the yellow marker of the game |
+| a marker in the world | [`DrawMarker`](../reference/functions/DrawMarker.md), with the three shapes of this game: an arrow, a cylinder and a ring |
 
 - What this game has nothing for is in a file of its own, `macca-compat.dll`: a free text anywhere on the screen, a text typed by
   the player, lines and shapes in the world. The list is in [compat](../reference/compat/), the rules in
   [its contract](../contracts/compat.md). Without that file these functions do not exist; nothing else changes.
-- The shapes in the world are not drawn with `Macca.exe` yet.
+- The shapes in the world of `macca-compat.dll` are not drawn with `Macca.exe` yet. `DrawMarker` is drawn by the game itself.
+- [`GetWorldCoordFromScreenCoord`](../reference/functions/GetWorldCoordFromScreenCoord.md) gives the line that goes from the camera through a
+  point of the screen, the mouse or the middle. With a ray, a script knows which vehicle, person or object the player points at.
 - `CreateObject` and `CreateObjectNoOffset` create an object, and `SetVehicleNumberPlateText` writes a plate: the game has no
   native for them, so Macca provides them.
 - The libraries of Lua can be completed (`function math.round(x)`): each resource has its own.
