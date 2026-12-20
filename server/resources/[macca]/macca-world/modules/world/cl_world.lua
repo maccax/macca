@@ -10,9 +10,6 @@ local DAY_MS = 24 * 60 * 60 * 1000
 local world = nil
 local applied = nil
 
--- L'heure qu'une ressource tient pour ce joueur (NetworkOverrideClockTime), et son nom ; elle passe avant celle du serveur.
-local held = nil
-
 -- Le plafond d'étoiles du jeu, avant le nôtre.
 local gameWanted = nil
 
@@ -22,7 +19,7 @@ local function nowMs()
 end
 
 local function applyClock()
-    local ms = held and held.ms or nowMs()
+    local ms = nowMs()
     PauseClock(true)
     SetClockTime(ms // 3600000, (ms // 60000) % 60, (ms // 1000) % 60, false)
     if applied ~= world.weather then
@@ -73,11 +70,6 @@ local function applyPolice()
     end
 end
 
-AddEventHandler('macca-world:client:clock', function(resource, hours, minutes, seconds)
-    held = hours and { resource = resource, ms = ((hours * 60 + minutes) * 60 + seconds) * 1000 % DAY_MS } or nil
-    if world then applyClock() end
-end)
-
 RegisterNetEvent('macca-world:client:state', function(state)
     if not world then
         local ms = state.dayMs
@@ -126,7 +118,6 @@ end)
 
 -- La ressource arrêtée : le jeu reprend son heure, sa météo et sa police.
 AddEventHandler('onClientResourceStop', function(resource)
-    if held and held.resource == resource then held = nil end
     if resource ~= GetCurrentResourceName() then return end
     PauseClock(false)
     SetWeatherTypeFrozen(false)
