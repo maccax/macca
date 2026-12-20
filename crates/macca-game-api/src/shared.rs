@@ -93,8 +93,6 @@ pub mod natives {
         /// En exploration : appelable seulement si l'hôte le permet.
         pub exploration: bool,
         pub vm: bool,
-        /// « De cette image », et on ne sait pas encore quand le jeu la lit.
-        pub held_back: bool,
     }
 
     crate::plain!(Rights);

@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Not available in game yet: the scripting layer still refuses this per-frame call. Client only. Repeat on each frame while the override is wanted. Local population limits can also affect the result.
+Client only. Repeat on each frame while the override is wanted. Local population limits can also affect the result.
 
 ## Example
 

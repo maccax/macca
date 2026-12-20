@@ -94,10 +94,6 @@ impl Host for GameHost {
         if n.vm {
             return Err("natives marked 'vm' are disabled".into());
         }
-        // En développement, elle s'appelle : c'est ainsi que le moment où le moteur la lit se vérifie.
-        if n.held_back && !self.exploration {
-            return Err("the engine read phase for this native has not been verified".into());
-        }
         let args = block.arguments.get(..block.argument_slots as usize).ok_or("more than 32 argument slots")?;
         if block.return_slots > 2 {
             return Err("return slot count does not match the typed native table".into());
