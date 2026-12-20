@@ -364,6 +364,11 @@ macro_rules! contract {
         mod markers {
             fn draw(shape: u32, at: [f32; 3], direction: [f32; 3], rotation: [f32; 3], scale: [f32; 3], color: [u8; 4]) -> bool;
         }
+        mod gps {
+            fn show(points: &[[f32; 3]], color: u32, by_roads: bool) -> bool;
+            fn show_blip(blip: i32, color: u32) -> bool;
+            fn clear();
+        }
         mod plates {
             fn read(v: Ref) -> Option<String>;
             fn write(v: Ref, text: &str) -> bool;

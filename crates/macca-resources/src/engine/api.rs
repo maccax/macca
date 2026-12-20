@@ -1190,6 +1190,36 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(Vec::new())
         })?,
     )?;
+    // Le trajet du GPS (`SetGpsMultiRouteRender`, `SetGpsCustomRouteRender`) : ses points à la suite, trois nombres chacun, sa couleur, et s'il prend
+    // les routes ; aucun point : il est retiré.
+    m.set(
+        "gps_route",
+        links.report(lua, |_, m, r, a| {
+            let Some(Value::Table(flat)) = a.first() else { return Err("a list of points is expected".to_owned()) };
+            let flat = flat.sequence_values::<f32>().collect::<Result<Vec<f32>, _>>().map_err(|_| "a point is made of three numbers".to_owned())?;
+            let points: Vec<[f32; 3]> = flat.chunks_exact(3).map(|p| [p[0], p[1], p[2]]).collect();
+            if points.iter().flatten().any(|x| !x.is_finite()) {
+                return Err("a point of the route is not a place".to_owned());
+            }
+            let color = a.get(1).and_then(model_hash).unwrap_or(GPS_COLOR);
+            match m.host.as_deref() {
+                Some(host) => host.gps_route(&r.name, &points, color, !matches!(a.get(2), Some(Value::Boolean(false)))).map(|()| Vec::new()),
+                None => Err("no game host available".to_owned()),
+            }
+        })?,
+    )?;
+    // Le même, vers un repère de la carte (`SetBlipRoute`).
+    m.set(
+        "gps_blip",
+        links.report(lua, |_, m, r, a| {
+            let blip = integer_of(a.first()).and_then(|b| i32::try_from(b).ok()).filter(|b| *b != 0).ok_or("a blip is expected")?;
+            let color = a.get(1).and_then(model_hash).unwrap_or(GPS_COLOR);
+            match m.host.as_deref() {
+                Some(host) => host.gps_blip(&r.name, blip, color).map(|()| Vec::new()),
+                None => Err("no game host available".to_owned()),
+            }
+        })?,
+    )?;
     // Le menu pause refusé, pour le tick (`DisableFrontendThisFrame`) ou jusqu'à la levée (`SetPauseMenuDisabled`).
     m.set(
         "pause_menu_off",
@@ -1988,6 +2018,9 @@ fn direct(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>) -> 
     }
     Ok(d)
 }
+
+/// `COLOR_OBJECTIVE` : celle des trajets du jeu vers un objectif.
+const GPS_COLOR: u32 = 0x0490_deb3;
 
 /// L'empreinte d'un modèle donné par son empreinte (signée ou non, comme `GetHashKey`) ou par son nom.
 fn model_hash(v: &Value) -> Option<u32> {

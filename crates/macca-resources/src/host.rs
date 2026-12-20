@@ -293,6 +293,20 @@ pub trait Host: Send + Sync {
     /// La ressource s'arrête : ses emplacements cachés sont rendus au jeu.
     fn hud_release(&self, _resource: &str) {}
 
+    /// Le trajet du GPS sur la carte, par une liste de points, de cette couleur de l'affichage ; `by_roads` : d'un point à l'autre par les routes,
+    /// sinon la ligne telle quelle. Aucun point : il est retiré. Un seul par joueur, le dernier demandé.
+    fn gps_route(&self, _resource: &str, _points: &[[f32; 3]], _color: u32, _by_roads: bool) -> Result<(), String> {
+        Err("no game host available".to_owned())
+    }
+
+    /// Le même, vers un repère de la carte.
+    fn gps_blip(&self, _resource: &str, _blip: i32, _color: u32) -> Result<(), String> {
+        Err("no game host available".to_owned())
+    }
+
+    /// La ressource s'arrête : son trajet se retire.
+    fn gps_release(&self, _resource: &str) {}
+
     /// `IsPauseMenuActive` : le menu pause du jeu est ouvert.
     fn pause_menu(&self) -> bool {
         false
@@ -513,6 +527,8 @@ pub struct FakeHost {
     game_events: Mutex<Vec<GameEvent>>,
     /// Les programmes du jeu coupés : (ressource, programme).
     programs: Mutex<Vec<(String, u32)>>,
+    /// La ressource dont le trajet est sur la carte.
+    route: Mutex<Option<String>>,
 }
 
 impl FakeHost {
@@ -761,6 +777,25 @@ impl Host for FakeHost {
     fn draw_marker(&self, marker: &Marker) -> bool {
         self.shown(format!("{marker:?}"));
         true
+    }
+
+    fn gps_route(&self, resource: &str, points: &[[f32; 3]], color: u32, by_roads: bool) -> Result<(), String> {
+        *self.route.lock().unwrap_or_else(|e| e.into_inner()) = (!points.is_empty()).then(|| resource.to_owned());
+        let how = if by_roads { "par les routes" } else { "tel quel" };
+        self.shown(format!("trajet de {resource} : {points:?}, {color:x}, {how}"));
+        Ok(())
+    }
+
+    fn gps_blip(&self, resource: &str, blip: i32, color: u32) -> Result<(), String> {
+        *self.route.lock().unwrap_or_else(|e| e.into_inner()) = Some(resource.to_owned());
+        self.shown(format!("trajet de {resource} vers le repère {blip}, {color:x}"));
+        Ok(())
+    }
+
+    fn gps_release(&self, resource: &str) {
+        if self.route.lock().unwrap_or_else(|e| e.into_inner()).take_if(|r| r == resource).is_some() {
+            self.shown(format!("trajet de {resource} rendu"));
+        }
     }
 
     fn objective_text(&self, text: &str) -> bool {

@@ -330,6 +330,10 @@ pub mod game {
         pub use super::super::raw::feed::*;
     }
 
+    pub mod gps {
+        pub use super::super::raw::gps::*;
+    }
+
     pub mod markers {
         pub use super::super::raw::markers::*;
     }

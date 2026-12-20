@@ -1,0 +1,40 @@
+---
+name: AddPointToGpsMultiRoute
+kind: function
+category: HUD
+status: stable
+confidence: verified
+---
+
+# AddPointToGpsMultiRoute
+
+Adds the next place the route goes through.
+
+```lua
+AddPointToGpsMultiRoute(x: number, y: number, z: number): void
+```
+
+## Parameters
+
+- `x` (number): X of the place, or a vector3 for the three.
+- `y` (number): Y of the place.
+- `z` (number): Z of the place.
+
+## Returns
+
+Nothing.
+
+## Notes
+
+Client only. Up to 1,024 points. They are used at the next SetGpsMultiRouteRender(true).
+
+## Example
+
+```lua
+StartGpsMultiRoute('COLOR_OBJECTIVE')
+AddPointToGpsMultiRoute(garage)
+AddPointToGpsMultiRoute(port)
+SetGpsMultiRouteRender(true)
+```
+
+See also: StartGpsMultiRoute, SetGpsMultiRouteRender

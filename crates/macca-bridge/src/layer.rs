@@ -241,6 +241,35 @@ impl Host for GameHost {
         crate::hud::release(resource);
     }
 
+    fn gps_route(&self, resource: &str, points: &[[f32; 3]], color: u32, by_roads: bool) -> Result<(), String> {
+        let mut owner = GPS_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+        if points.is_empty() {
+            // Le trajet d'une autre ressource reste.
+            if owner.as_deref() == Some(resource) {
+                crate::game::gps::clear();
+                *owner = None;
+            }
+            return Ok(());
+        }
+        if !crate::game::gps::show(points, color, by_roads) {
+            return Err(format!("the route was refused ({} points)", points.len()));
+        }
+        *owner = Some(resource.to_owned());
+        Ok(())
+    }
+
+    fn gps_blip(&self, resource: &str, blip: i32, color: u32) -> Result<(), String> {
+        if !crate::game::gps::show_blip(blip, color) {
+            return Err(format!("no route to the blip {blip}"));
+        }
+        *GPS_OWNER.lock().unwrap_or_else(|e| e.into_inner()) = Some(resource.to_owned());
+        Ok(())
+    }
+
+    fn gps_release(&self, resource: &str) {
+        let _ = self.gps_route(resource, &[], 0, true);
+    }
+
     fn native_guards(&self) -> String {
         crate::natives::guards()
     }
@@ -453,3 +482,6 @@ pub fn wait_client_stopped(waiting: Duration) -> bool {
     }
     !BORN.load(Acquire) || CLIENT_STOPPED.load(Acquire)
 }
+
+/// La ressource dont le trajet est sur la carte.
+static GPS_OWNER: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);

@@ -75,6 +75,36 @@ fn the_last_device_touched_is_known() {
 }
 
 #[test]
+fn a_route_follows_the_points_of_the_script() {
+    let b = bench();
+    let run = |code: &str| b.client_side::<String>("affichage", &format!("{code} return 'fait'"));
+    run("StartGpsMultiRoute('COLOR_RED')
+         AddPointToGpsMultiRoute(1, 2, 3)
+         AddPointToGpsMultiRoute(vector3(4, 5, 6))");
+    assert!(shown(&b).is_empty(), "rien avant d'être demandé");
+    run("SetGpsMultiRouteRender(true) SetGpsMultiRouteRender(false) SetGpsMultiRouteRender(true) ClearGpsMultiRoute()");
+    let route = "trajet de affichage : [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]], 333fc632, par les routes";
+    let seen = shown(&b);
+    assert_eq!((seen[0].as_str(), seen[2].as_str()), (route, route), "cachée, elle garde ses points");
+    assert!(seen[1].starts_with("trajet de affichage : [],") && seen[3].starts_with("trajet de affichage : [],"));
+    run("StartGpsMultiRoute() AddPointToGpsMultiRoute(7, 8, 9) SetGpsMultiRouteRender(true)");
+    assert_eq!(shown(&b), ["trajet de affichage : [[7.0, 8.0, 9.0]], 490deb3, par les routes"], "une nouvelle, de la couleur d'un objectif");
+    run("StartGpsCustomRoute() AddPointToGpsCustomRoute(1, 1, 1) AddPointToGpsCustomRoute(2, 2, 2) SetGpsCustomRouteRender(true, 8, 8)");
+    assert_eq!(shown(&b), ["trajet de affichage : [[1.0, 1.0, 1.0], [2.0, 2.0, 2.0]], 490deb3, tel quel"], "la ligne telle quelle, avec ses propres points");
+    for (code, why) in [
+        ("ClearGpsMultiRoute() SetGpsMultiRouteRender(true)", "add points to the route first"),
+        ("AddPointToGpsMultiRoute(1, 2)", "three numbers or a vector3"),
+        ("AddPointToGpsMultiRoute(0/0, 1, 2) SetGpsMultiRouteRender(true)", "a point of the route is not a place"),
+    ] {
+        let said = run(&format!("local ok, e = pcall(function() {code} end) do return tostring(e) end"));
+        assert!(said.contains(why), "{code} : {said}");
+    }
+    run("StartGpsMultiRoute() AddPointToGpsMultiRoute(7, 8, 9) SetGpsMultiRouteRender(true)");
+    b.client.as_ref().unwrap().engine().stop("affichage");
+    assert!(shown(&b).contains(&"trajet de affichage rendu".to_owned()));
+}
+
+#[test]
 fn a_marker_takes_vectors_or_numbers() {
     let b = bench();
     b.client_side::<()>(

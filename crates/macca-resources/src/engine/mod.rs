@@ -2105,6 +2105,7 @@ impl Engine {
             && let Some(host) = &self.host
         {
             host.hud_release(name);
+            host.gps_release(name);
             host.game_script_release(name);
         }
         if let Some(s) = res.tracked.get() {

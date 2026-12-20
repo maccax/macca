@@ -1237,6 +1237,51 @@ if not IS_SERVER then
     function DisableFrontendThisFrame() return report(M.pause_menu_off(true, true)) end
     function SetPauseMenuDisabled(disabled) return report(M.pause_menu_off(truthy(disabled), false)) end
 
+    -- Un trajet du GPS par une liste de points, sur la mini-carte et la carte : d'un point à l'autre par les routes (MultiRoute), ou la ligne telle
+    -- quelle (CustomRoute). Un seul par joueur, le dernier demandé ; il se retire avec la ressource. Les noms sont ceux du jeu précédent.
+    local blip_shown, blip_colors = nil, {}
+    local function gps_route(kind, by_roads)
+        local points, colour = {}, nil
+        local function start(color) points, colour = {}, color end
+        local function add(x, y, z)
+            if type(x) == 'vector' then x, y, z = x.x, x.y, x.z end
+            if type(x) ~= 'number' or type(y) ~= 'number' or type(z) ~= 'number' then
+                error(('AddPointToGps%sRoute: three numbers or a vector3 are expected'):format(kind), 2)
+            end
+            table.insert(points, x)
+            table.insert(points, y)
+            table.insert(points, z)
+        end
+        local function render(shown)
+            if truthy(shown) and #points == 0 then
+                error(('SetGps%sRouteRender: add points to the route first (AddPointToGps%sRoute)'):format(kind, kind), 2)
+            end
+            blip_shown = nil
+            report(M.gps_route(truthy(shown) and points or {}, colour, by_roads))
+        end
+        local function clear()
+            points, colour = {}, nil
+            report(M.gps_route({}))
+        end
+        return start, add, render, clear
+    end
+    StartGpsMultiRoute, AddPointToGpsMultiRoute, SetGpsMultiRouteRender, ClearGpsMultiRoute = gps_route('Multi', true)
+    StartGpsCustomRoute, AddPointToGpsCustomRoute, SetGpsCustomRouteRender, ClearGpsCustomRoute = gps_route('Custom', false)
+    -- Le trajet vers un repère de la carte, qui le suit ; à la place de celui par points, s'il y en a un.
+    function SetBlipRoute(blip, shown)
+        if truthy(shown) then
+            report(M.gps_blip(blip, blip_colors[blip]))
+            blip_shown = blip
+        elseif blip_shown == blip then
+            blip_shown = nil
+            report(M.gps_route({}))
+        end
+    end
+    function SetBlipRouteColour(blip, color)
+        blip_colors[blip] = color
+        if blip_shown == blip then report(M.gps_blip(blip, color)) end
+    end
+
     -- Un programme du jeu (un de ses scripts) coupé jusqu'à ce qu'on le rende ou que la ressource s'arrête : un défi qui se lance
     -- par-dessus une course. À couper avant qu'il commence : coupé en plein travail, il laisse à l'écran ce qu'il y a mis.
     function SetGameScriptEnabled(program, enabled)
