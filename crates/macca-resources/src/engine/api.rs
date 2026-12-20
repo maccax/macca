@@ -1019,9 +1019,9 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             links.direct(lua, move |_, m, _, (template, x, y, z, cap, preparation): (Value, f32, f32, f32, f32, Value)| {
                 let ped = matches!(kind, crate::models::Kind::Peds);
                 let Some(h) = model_hash(&template) else { return Ok((None, Some("invalid model".to_owned()))) };
-                // La préparation du jeu d'un véhicule : son empreinte, ou rien.
+                // La préparation du jeu d'un véhicule : son empreinte, ou rien (un booléen : le dernier argument du jeu précédent, sans effet).
                 let preparation = match &preparation {
-                    Value::Nil => None,
+                    Value::Nil | Value::Boolean(_) => None,
                     v => match model_hash(v) {
                         Some(p) => Some(p),
                         None => return Ok((None, Some("invalid preparation".to_owned()))),

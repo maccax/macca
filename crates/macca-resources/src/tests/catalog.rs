@@ -106,15 +106,17 @@ fn vehicle_created_resource() {
             local v = CreateVehicle(GetHashKey('216cstreamer'), 1.0, 2.0, 3.0, 90.0, false, false)
             print('vehicule', v ~= 0, type(v))
             print('inconnu', CreateVehicle('pas_un_modele', 0.0, 0.0, 0.0, 0.0, false, false))
+            print('vecteur', CreateVehicle('216cstreamer', vector3(1, 2, 3), 90.0, true, false, false) ~= 0, CreatePed(4, 'player_story000_00', vector3(1, 2, 3), 90.0) ~= 0)
         end)
     "#;
     b.simple("sp-a", code, "");
     b.launch_client_alone();
-    for _ in 0..4 {
+    for _ in 0..8 {
         b.round();
     }
     let lines = b.lines();
     assert!(lines.iter().any(|l| l == "[sp-a] vehicule\ttrue\tnumber"), "{lines:?}");
+    assert!(lines.iter().any(|l| l == "[sp-a] vecteur\ttrue\ttrue"), "{lines:?}");
     assert!(lines.iter().any(|l| l == "[sp-a] inconnu\t0"), "{lines:?}");
 }
 

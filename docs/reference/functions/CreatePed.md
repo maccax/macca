@@ -18,7 +18,7 @@ CreatePed(pedType: integer, model: Hash, x: number, y: number, z: number, headin
 
 - `pedType` (integer): Compatibility slot. The model determines the character's type. Use 0.
 - `model` (Hash): Model name or signed/unsigned 32-bit hash from the appropriate catalogue.
-- `x` (number): X world coordinate in world distance units.
+- `x` (number): X world coordinate in world distance units. A vector3 can replace x, y and z.
 - `y` (number): Y world coordinate in world distance units.
 - `z` (number): Z world coordinate in world distance units.
 - `heading` (number): Heading in degrees. One full turn is 360. Default is 0.

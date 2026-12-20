@@ -986,6 +986,11 @@ do
 end
 
 if not IS_SERVER then
+    -- La place en trois nombres ou un vecteur, puis la suite.
+    local function placed(x, y, z, ...)
+        if type(x) == 'vector' or type(x) == 'table' then return x.x, x.y, x.z, y, z, ... end
+        return x, y, z, ...
+    end
     -- CreateVehicle et CreatePed (le modèle, la position, le cap en
     -- degrés ; le réseau et la mission sont sans effet en solo, le type de personnage vient du modèle). La création
     -- passe par une tâche du jeu, sur plusieurs images : à appeler dans un fil (CreateThread), qui attend son
@@ -1005,16 +1010,18 @@ if not IS_SERVER then
         end
     end
     -- Le 8e argument : la préparation du jeu (son nom ou son empreinte), la voiture telle que le jeu la prépare.
-    function CreateVehicle(model, x, y, z, cap, _network, _mission, preparation)
+    function CreateVehicle(model, ...)
+        local x, y, z, cap, _network, _mission, preparation = placed(...)
         return creator('CreateVehicle', M.create_vehicle(model, x, y, z, cap or 0.0, preparation))
     end
-    function CreatePed(_type, model, x, y, z, cap)
+    function CreatePed(_type, model, ...)
+        local x, y, z, cap = placed(...)
         return creator('CreatePed', M.create_ped(model, x, y, z, cap or 0.0))
     end
-    -- CreateObject : la place du pivot (trois nombres ou un vecteur). Le modèle se charge d'abord s'il le faut, 5 s au plus. L'objet n'existe
+    -- CreateObject : la place du pivot. Le modèle se charge d'abord s'il le faut, 5 s au plus. L'objet n'existe
     -- que pour ce joueur.
-    function CreateObject(model, x, y, z)
-        if type(x) ~= 'number' then x, y, z = x.x, x.y, x.z end
+    function CreateObject(model, ...)
+        local x, y, z = placed(...)
         local limit = GetGameTimer() + 5000
         while not HasModelLoaded(model) do
             if GetGameTimer() > limit then
