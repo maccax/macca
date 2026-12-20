@@ -358,6 +358,9 @@ macro_rules! contract {
             fn post(channel: u32, seconds: f32, style: u32, first: &str, second: &str, third: &str) -> Option<u32>;
             fn remove(channel: u32, id: u32);
         }
+        mod markers {
+            fn draw(shape: u32, at: [f32; 3], direction: [f32; 3], rotation: [f32; 3], scale: [f32; 3], color: [u8; 4]) -> bool;
+        }
         mod plates {
             fn read(v: Ref) -> Option<String>;
             fn write(v: Ref, text: &str) -> bool;

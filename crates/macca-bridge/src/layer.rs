@@ -209,6 +209,10 @@ impl Host for GameHost {
         crate::game_dll::compat()
     }
 
+    fn draw_marker(&self, m: &macca_resources::host::Marker) -> bool {
+        crate::game::markers::draw(m.shape, m.at, m.direction, m.rotation, m.scale, m.color)
+    }
+
     fn objective_text(&self, text: &str) -> bool {
         crate::game::feed::objective(text)
     }

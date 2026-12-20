@@ -975,7 +975,7 @@ do
             else
                 -- Un ancien nom (natives/old-names.tsv) : la fonction d'aujourd'hui, et un mot à la console.
                 local current = type(name) == 'string' and M.renamed(name)
-                f = current and _G[current] or M.lent and type(name) == 'string' and M.lent(name) or nil
+                f = current and _G[current] or M.ours and type(name) == 'string' and M.ours(name) or nil
             end
             if f ~= nil then made[name] = f end
             return f

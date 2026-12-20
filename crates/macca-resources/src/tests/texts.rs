@@ -73,3 +73,18 @@ fn the_last_device_touched_is_known() {
     engine.key(0x45, true);
     assert!(asked());
 }
+
+#[test]
+fn a_marker_takes_vectors_or_numbers() {
+    let b = bench();
+    b.client_side::<()>(
+        "affichage",
+        "DrawMarker(0x94FDAE17, vector3(1, 2, 3), 0.0, 0.0, 0.0, vector3(0, 0, 1.5), 2.0, 2.0, 0.5, 255, 0, 80, 120)
+         DrawMarker('MARKERTYPE_CYLINDER', 1, 2, 3)",
+    );
+    let shown = shown(&b);
+    assert_eq!(shown[0], "Marker { shape: 2499653143, at: [1.0, 2.0, 3.0], direction: [0.0, 0.0, 0.0], rotation: [0.0, 0.0, 1.5], scale: [2.0, 2.0, 0.5], color: [255, 0, 80, 120] }");
+    assert!(shown[1].starts_with("Marker { shape: 2499653143,") && shown[1].contains("scale: [1.0, 1.0, 1.0], color: [255, 255, 255, 255]"), "{}", shown[1]);
+    let refused = b.client_side::<String>("affichage", "local ok, e = pcall(DrawMarker, 1, 0/0, 0, 0) return tostring(e)");
+    assert!(refused.contains("a finite number is expected"), "{refused}");
+}

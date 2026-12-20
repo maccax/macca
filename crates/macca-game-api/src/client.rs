@@ -330,6 +330,10 @@ pub mod game {
         pub use super::super::raw::feed::*;
     }
 
+    pub mod markers {
+        pub use super::super::raw::markers::*;
+    }
+
     pub mod plates {
         pub use super::super::raw::plates::*;
     }

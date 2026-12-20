@@ -108,9 +108,48 @@ impl Stack<'_> {
         self.number(at).map_or(0, |x| x.floor() as i64)
     }
 
+    /// Un nom ou son empreinte.
+    pub fn hash(&self, at: c_int) -> u32 {
+        if self.kind(at) == ffi::LUA_TSTRING {
+            let mut len = 0;
+            let text = unsafe { ffi::lua_tolstring(self.state, at, &raw mut len) };
+            return crate::hash::joaat(unsafe { std::slice::from_raw_parts(text.cast(), len) });
+        }
+        self.integer(at) as u32
+    }
+
+    /// Les nombres des arguments à la suite, depuis celui-ci : un vecteur en vaut trois, un booléen 0 ou 1, un absent rien.
+    pub fn flat<const N: usize>(&self, first: c_int) -> Result<[Option<f32>; N], String> {
+        let (mut out, mut n) = ([None; N], 0);
+        for at in first..=unsafe { ffi::lua_gettop(self.state) } {
+            let (values, many) = match self.kind(at) {
+                ffi::LUA_TVECTOR => {
+                    let v = unsafe { ffi::lua_tovector(self.state, at) };
+                    ([0, 1, 2].map(|i| Some(unsafe { *v.add(i) })), 3)
+                }
+                ffi::LUA_TBOOLEAN => ([Some(f32::from(u8::from(unsafe { ffi::lua_toboolean(self.state, at) } != 0))), None, None], 1),
+                _ => ([self.number(at).map(|x| x as f32), None, None], 1),
+            };
+            for value in values.into_iter().take(many) {
+                if n < N {
+                    out[n] = value;
+                    n += 1;
+                }
+            }
+        }
+        if out.iter().flatten().all(|x| x.is_finite()) { Ok(out) } else { Err("a finite number is expected".to_owned()) }
+    }
+
     pub fn give_bool(&self, b: bool) -> Returned {
         unsafe { ffi::lua_pushboolean(self.state, b.into()) };
         Ok(Some(1))
+    }
+
+    pub fn give_vectors(&self, vectors: &[[f32; 3]]) -> Returned {
+        for v in vectors {
+            unsafe { ffi::lua_pushvector(self.state, v[0], v[1], v[2]) };
+        }
+        Ok(Some(vectors.len() as c_int))
     }
 
     /// Un appel à `macca-compat.dll` : les arguments tels quels, puis ses réponses.

@@ -35,4 +35,4 @@ local projected, screenX, screenY = GetScreenCoordFromWorldCoord(GetEntityCoords
 print(projected, screenX, screenY)
 ```
 
-See also: GetScreenResolution, GetAspectRatio, GetHudScreenPositionFromWorldPosition, IsSphereVisible
+See also: GetWorldCoordFromScreenCoord, GetScreenResolution, GetAspectRatio, GetHudScreenPositionFromWorldPosition, IsSphereVisible

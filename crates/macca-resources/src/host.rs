@@ -129,6 +129,18 @@ pub struct TextAsked {
 /// Le numéro du menu pause dans [`Host::hud_hide`], juste après les 125 emplacements de l'affichage.
 pub const PAUSE_MENU_SLOT: u32 = 125;
 
+/// Un repère dans le monde : sa forme (l'empreinte de `MARKERTYPE_ARROW`, `_CYLINDER` ou `_RING`), sa place, vers où il pointe, sa rotation,
+/// sa taille, sa couleur (rouge, vert, bleu, opacité).
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Marker {
+    pub shape: u32,
+    pub at: [f32; 3],
+    pub direction: [f32; 3],
+    pub rotation: [f32; 3],
+    pub scale: [f32; 3],
+    pub color: [u8; 4],
+}
+
 /// Un sommet d'une forme du monde : sa place, sa couleur (rouge, vert, bleu, opacité). Tel quel dans le contrat `bridge-host`.
 #[repr(C)]
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -232,6 +244,11 @@ pub trait Host: Send + Sync {
     /// `macca-compat.dll`, si elle est là et de la bonne version.
     fn compat(&self) -> Option<&'static crate::compat::Compat> {
         None
+    }
+
+    /// Dessine ce repère du jeu pour cette image ; faux si le jeu n'a pas cette forme.
+    fn draw_marker(&self, _marker: &Marker) -> bool {
+        false
     }
 
     /// La consigne de mission, sans la montrer (`UilogPrintCachedObjective`) ; faux si le jeu ne le peut pas.
@@ -734,6 +751,11 @@ impl Host for FakeHost {
     fn prompt_text(&self, prompt: i32, text: &str) -> bool {
         self.shown(format!("invite {prompt} : {text}"));
         prompt != 0
+    }
+
+    fn draw_marker(&self, marker: &Marker) -> bool {
+        self.shown(format!("{marker:?}"));
+        true
     }
 
     fn objective_text(&self, text: &str) -> bool {

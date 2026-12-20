@@ -940,15 +940,17 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })?,
         )?;
     }
-    // Une fonction de macca-compat.dll, si elle est là et qu'elle a ce nom.
-    if !server && engine.lent.dll.is_some() {
+    // Une fonction de la couche sans native du même nom ; puis celle de macca-compat.dll, si elle est là et qu'elle a ce nom.
+    if !server {
         let near = links.clone();
         m.set(
-            "lent",
+            "ours",
             lua.create_function(move |lua, name: mlua::LuaString| {
-                let found = name.to_str().ok().and_then(|n| near.engine.upgrade()?.lent.number(&n));
-                let Some((name, number)) = found else { return Ok(None) };
-                super::fast::function(lua, (&near.engine, &near.resource), Some(Own::Lent(name, number)), None, None)
+                let Ok(name) = name.to_str() else { return Ok(None) };
+                let own = super::markers::FUNCTIONS.iter().chain(super::view::FUNCTIONS).find(|f| f.0 == &*name).map(|f| Own::Rust(f.0, f.1));
+                let lent = || near.engine.upgrade()?.lent.number(&name).map(|(name, number)| Own::Lent(name, number));
+                let Some(found) = own.or_else(lent) else { return Ok(None) };
+                super::fast::function(lua, (&near.engine, &near.resource), Some(found), None, None)
             })?,
         )?;
     }

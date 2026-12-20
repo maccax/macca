@@ -43,7 +43,7 @@ pub use engine::Side;
 
 /// Les natives que la couche appelle elle-même par leur numéro, et leur nom.
 pub fn natives_called_by_the_layer() -> impl Iterator<Item = (u32, &'static str)> {
-    engine::FIXED_NATIVES.iter().chain(&engine::TEXT_NATIVES).chain(&engine::LENT_NATIVES).copied()
+    engine::FIXED_NATIVES.iter().chain(&engine::TEXT_NATIVES).chain(&engine::LENT_NATIVES).chain(&engine::MARKER_NATIVES).chain(&engine::VIEW_NATIVES).copied()
 }
 
 pub use settings::Settings;
