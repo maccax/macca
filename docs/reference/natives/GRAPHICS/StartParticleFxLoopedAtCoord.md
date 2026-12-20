@@ -31,7 +31,7 @@ Keep the handle to change or stop the effect. Zero means failure.
 
 ## Notes
 
-Client only. Seen in game on 19/12/2026. Load the file and call UseParticleFxAsset first.
+Client only. Seen in game on 19/12/2026. Load the file and call UseParticleFxAsset first. Start it within about 200 metres of the player: asked for at 340 metres, it returns a handle but the effect never shows, even when the player comes closer.
 
 ## Example
 
