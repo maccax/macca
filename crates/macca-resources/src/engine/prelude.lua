@@ -956,6 +956,21 @@ do
             end
         end,
     }
+    -- Les fonctions du jeu précédent refaites avec celles du jeu (compat.lua), chargées au premier de leurs noms.
+    local compat
+    local function refit(name)
+        if type(name) ~= 'string' or not M.compat or not M.compat(name) then return nil end
+        compat = compat or M.compat_chunk()({
+            inner = function(id)
+                local primitive = M.inner(id)
+                return function(...) return report(primitive(...)) end
+            end,
+            code64 = M.code64,
+            simulates = M.simulates,
+            values = M.compat_values(),
+        })
+        return compat[name]
+    end
     setmetatable(_G, {
         __index = function(_, name)
             local f = made[name]
@@ -966,7 +981,7 @@ do
             else
                 -- Un ancien nom (natives/old-names.tsv) : la fonction d'aujourd'hui, et un mot à la console.
                 local current = type(name) == 'string' and M.renamed(name)
-                f = current and _G[current] or nil
+                f = current and _G[current] or refit(name)
             end
             made[name] = f
             return f

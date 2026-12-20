@@ -189,6 +189,9 @@ pub trait Host: Send + Sync {
     /// Pendant l'appel qui suit, les commandes se lisent même coupées (`IsDisabledControlPressed`).
     fn read_disabled_controls(&self, _on: bool) {}
 
+    /// Pendant l'appel qui suit, une native encore fermée aux créateurs passe : la couche fait elle-même ses arguments (`compat.lua`).
+    fn own_call(&self, _on: bool) {}
+
     /// Les autres joueurs présents ici : leur numéro sur le serveur, et leur personnage dans mon monde.
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {
         Vec::new()
@@ -202,6 +205,11 @@ pub trait Host: Send + Sync {
         None
     }
 
+    /// Mon jeu simule cette entité : à moi, de la population que je fais vivre, ou qui n'est qu'ici.
+    fn simulates(&self, _entity: [u64; 2]) -> bool {
+        true
+    }
+
     /// L'entité de mon jeu qui porte ce numéro.
     fn network_entity(&self, _id: i64) -> Option<[u64; 2]> {
         None
@@ -213,6 +221,11 @@ pub trait Host: Send + Sync {
     /// Ce qui se vérifie avant d'appeler une native fragile, une ligne par garde : numéro, nom, garde, raison. `entities` : chaque entité
     /// donnée doit exister ; `<argument><N` ou `<argument><=N` : de 0 à N.
     fn native_guards(&self) -> String {
+        String::new()
+    }
+
+    /// Ce que `compat.lua` sait du jeu, une ligne par valeur : la table, la clé, la valeur.
+    fn compat_values(&self) -> String {
         String::new()
     }
 
@@ -625,6 +638,11 @@ impl Host for FakeHost {
 
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {
         self.others.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    /// Des valeurs d'essai, sans rapport avec celles du jeu.
+    fn compat_values(&self) -> String {
+        "weather\tRAIN\tessai_pluie\nvalue\tmenu_sounds\tessai_sons\nblock\tragdoll\t16 =0x10:I4:0 shortest:i4:4 longest:i4:12".to_owned()
     }
 
     fn entity_exists(&self, entity: [u64; 2]) -> bool {

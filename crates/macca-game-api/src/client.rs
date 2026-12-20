@@ -195,7 +195,7 @@ pub mod script {
 }
 
 pub mod natives {
-    pub use super::raw::natives::{guards, rights};
+    pub use super::raw::natives::{compat_values, guards, rights};
     pub use crate::shared::natives::Rights;
 }
 

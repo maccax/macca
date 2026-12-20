@@ -772,6 +772,32 @@ local pos = Macca.InvokeNative('GetEntityCoords', Macca.EntityRef(ped), true, Ma
 
 A native that is not available is refused before reaching the game.
 
+### Functions kept from the previous game (client)
+
+The game does some common things with other natives than the previous one. For these, Macca keeps the function that scripts already
+know: the same name, the same arguments, the same units. A script that uses them works as it is.
+
+| For | Functions |
+|---|---|
+| the screen | `DoScreenFadeOut`, `DoScreenFadeIn`, `DrawRect`, `HideHelpTextThisFrame` |
+| the map | `AddBlipForCoord`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange` |
+| cameras | `CreateCam`, `CreateCamWithParams`, `PointCamAtPedBone` |
+| animations | `TaskPlayAnim`, `TaskStartScenarioInPlace`, `IsPedUsingScenario`, `RequestAnimSet` |
+| peds | `GetPedArmour`, `SetPedToRagdoll`, `TaskGoStraightToCoord`, `SetPlayerInvincible`, `GetPlayerInvincible`, `SetPlayerWantedLevel`, `SetPedCoordsKeepVehicle` |
+| weapons | `GetSelectedPedWeapon`, `SetPedAmmo`, `GetAmmoInPedWeapon`, `AddAmmoToPed` |
+| vehicles | `GetVehiclePedIsIn`, `TaskLeaveVehicle`, `CreatePedInsideVehicle`, `GetVehicleClass`, `GetDisplayNameFromVehicleModel`, `IsAnyVehicleNearPoint` |
+| objects | `CreateObject`, `CreateObjectNoOffset`, `DeleteObject` |
+| sounds | `PlaySoundFrontend`, `GetSoundId`, `HasSoundFinished`, `ReleaseSoundId` |
+| weather | `SetWeatherTypeNow`, `SetWeatherTypePersist`, `SetWeatherTypeNowPersist` |
+| the world | `NewLoadSceneStart`, `IsNewLoadSceneLoaded`, `NewLoadSceneStop` |
+| math | `GetDistanceBetweenCoords`, `Sin`, `Cos`, `GetEntityMatrix`, `GetEntityForwardX`, `GetEntityForwardY` |
+
+- **The data is the one of this game**: animations, models, weapons, blip icons, sounds and textures have other names. The page of
+  each function says what it translates by itself (common weather names, common menu sounds). These translations come with
+  `macca-game.dll`: to add one, [ask for it](https://github.com/maccax/macca/issues/new/choose).
+- When the game has a native of the same name, the native is called.
+- Your own global function of the same name wins over both.
+
 ### Hiding the HUD (client)
 
 The game draws its HUD as numbered **components**, from 0 (the root) to 124; all but number 49 have a name. A resource

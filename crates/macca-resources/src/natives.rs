@@ -416,6 +416,12 @@ impl TableNatives {
         }
     }
 
+    /// Les natives fermées dont `compat.lua` se sert : leur bloc est toujours fait par nous.
+    pub(crate) fn inner(&self, id: u32) -> Option<Arc<Native>> {
+        const INNER: [u32; 4] = [13201, 13693, 14169, 15017];
+        INNER.contains(&id).then(|| self.exploration.get(&id).cloned().or_else(|| self.per_name.values().find(|n| n.id == id).cloned()))?
+    }
+
     pub fn find(&self, name: &str) -> Option<&Arc<Native>> {
         self.per_name.get(name).or_else(|| self.disabled_reads.get(name))
     }

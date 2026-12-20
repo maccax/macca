@@ -13,6 +13,8 @@ use crate::{memory, models, natives, player, script, tasks};
 thread_local! {
     /// Vrai pendant le tick du client : ses natives ne partent au jeu que de là.
     static IN_SCRIPT: Cell<bool> = const { Cell::new(false) };
+    /// Vrai pendant un appel que la couche fait pour elle-même ([`Host::own_call`]).
+    static OWN_CALL: Cell<bool> = const { Cell::new(false) };
 }
 
 /// Les images vues sur la voie moteur, et la dernière dont le client a eu son tick.
@@ -82,7 +84,7 @@ impl Host for GameHost {
             return Err("call outside the owning script context".into());
         }
         let n = natives::rights(id).ok_or("this native is not in the running version of the game")?;
-        if !n.typed && !(n.exploration && self.exploration) {
+        if !n.typed && !(n.exploration && (self.exploration || OWN_CALL.get())) {
             return Err("experimental: allowed only in development, with a server on this PC".into());
         }
         if n.vm {
@@ -173,6 +175,10 @@ impl Host for GameHost {
         crate::natives::guards()
     }
 
+    fn compat_values(&self) -> String {
+        crate::natives::compat_values()
+    }
+
     fn entity_exists(&self, entity: [u64; 2]) -> bool {
         crate::game::exists(entity)
     }
@@ -257,6 +263,10 @@ impl Host for GameHost {
         pools::alive(pool).into_iter().map(crate::script::reference).filter(|r| r[0] != 0).collect()
     }
 
+    fn own_call(&self, on: bool) {
+        OWN_CALL.set(on);
+    }
+
     fn read_disabled_controls(&self, on: bool) {
         crate::game::pad::read_disabled(on);
     }
@@ -267,6 +277,10 @@ impl Host for GameHost {
 
     fn network_id(&self, entity: [u64; 2]) -> Option<i64> {
         crate::puppets::network::network_id(entity)
+    }
+
+    fn simulates(&self, entity: [u64; 2]) -> bool {
+        crate::puppets::network::simulates(entity)
     }
 
     fn network_entity(&self, id: i64) -> Option<[u64; 2]> {

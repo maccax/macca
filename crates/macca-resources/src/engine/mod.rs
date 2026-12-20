@@ -13,6 +13,8 @@ pub(crate) mod cleanup;
 mod watch;
 
 #[cfg(test)]
+pub(crate) use api::compat_names;
+#[cfg(test)]
 pub(crate) use remote::NATIVES as SERVER_NATIVES;
 use std::cell::{Cell, OnceCell, RefCell};
 use std::collections::{BTreeMap, HashMap};

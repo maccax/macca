@@ -1925,6 +1925,20 @@ pub fn network_id(e: Ref) -> Option<i64> {
     (!id.is_none()).then(|| id.script_id())
 }
 
+/// Mon jeu simule cette entité : mon personnage, ma voiture tant qu'un autre ne la conduit pas, ma population, ou une entité qui n'est
+/// qu'ici. Une copie, non.
+pub fn simulates(e: Ref) -> bool {
+    let Ok(guard) = STATE.try_lock() else { return false };
+    let Some(s) = guard.as_ref() else { return true };
+    if game::player_ped() == Some(e) || s.population.netid_of(e).is_some() || s.my_vehicle.as_ref().is_some_and(|v| v.local == e) {
+        return true;
+    }
+    if let Some((id, _)) = s.mine.iter().find(|(_, v)| **v == e) {
+        return wheel_puppet(*id, &s.seats, &s.players, &s.remotes).is_none();
+    }
+    s.netid_of(e).is_none() && !s.vehicles.values().any(|v| v.entity() == Some(e))
+}
+
 /// L'entité de mon jeu qui porte ce numéro.
 pub fn network_entity(id: i64) -> Option<Ref> {
     let id = NetId::from_script_id(id)?;

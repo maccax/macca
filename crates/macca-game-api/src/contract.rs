@@ -66,6 +66,7 @@ macro_rules! contract {
         mod natives {
             fn rights(id: u32) -> Option<Rights>;
             fn guards() -> String;
+            fn compat_values() -> String;
         }
         mod memory {
             fn read_memory(address: u64, n: usize) -> Option<Vec<u8>>;

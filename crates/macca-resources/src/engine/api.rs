@@ -18,6 +18,13 @@ use crate::transport::Target;
 use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
 
 const PRELUDE: &str = include_str!("prelude.lua");
+const COMPAT: &str = include_str!("compat.lua");
+
+/// Les noms que donne `compat.lua` : ses lignes `function C.<nom>`.
+pub(crate) fn compat_names() -> &'static std::collections::HashSet<&'static str> {
+    static NAMES: std::sync::OnceLock<std::collections::HashSet<&'static str>> = std::sync::OnceLock::new();
+    NAMES.get_or_init(|| COMPAT.lines().filter_map(|l| l.strip_prefix("function C.")?.split('(').next()).collect())
+}
 
 /// Le prélude, compilé une seule fois par processus depuis `prelude.lua`, par le Luau de ce processus : jamais un code
 /// venu d'ailleurs. Chaque état le charge sans le compilateur natif, trop coûteux à chaque démarrage de ressource.
@@ -934,6 +941,30 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     if server {
         return Ok(());
     }
+    // Les fonctions du jeu précédent refaites : le nom en est-il une, leur code, et les rares natives fermées dont elles se servent.
+    m.set("compat", lua.create_function(|_, name: mlua::LuaString| Ok(name.to_str().is_ok_and(|n| compat_names().contains(&*n))))?)?;
+    m.set("compat_values", links.direct(lua, |_, m, _, ()| Ok(m.host.as_deref().map_or_else(String::new, crate::host::Host::compat_values)))?)?;
+    m.set("compat_chunk", lua.create_function(|lua, ()| lua.load(COMPAT).set_name("=compat").into_function())?)?;
+    m.set("code64", lua.create_function(|_, name: mlua::LuaString| Ok(format!("0x{:016x}", crate::hash::code64(&name.as_bytes().to_ascii_lowercase()))))?)?;
+    {
+        let (links, table) = (links.clone(), table.clone());
+        m.set(
+            "inner",
+            lua.create_function(move |lua, id: u32| {
+                let native = table.inner(id).ok_or_else(|| mlua::Error::runtime(format!("native {id} is not for compat.lua")))?;
+                links.report(lua, move |lua, m, r, a| {
+                    let (Some(host), Some(tools)) = (m.host.as_deref(), r.tools()) else {
+                        return Err(format!("{}: no game host available", native.name));
+                    };
+                    let call = Call { host, entities: &m.entities, tools };
+                    host.own_call(true);
+                    let done = native.call(lua, MultiValue::from_vec(a), &call).map(MultiValue::into_vec);
+                    host.own_call(false);
+                    done
+                })
+            })?,
+        )?;
+    }
     m.set(
         "invoke",
         links.report(lua, move |lua, m, r, a| {
@@ -1018,6 +1049,13 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })?,
         )?;
     }
+    m.set(
+        "simulates",
+        links.direct(lua, |_, m, _, number: i64| {
+            let entity = m.entities.borrow().reference(number);
+            Ok(entity.is_some_and(|e| m.host.as_deref().is_some_and(|h| h.simulates(e))))
+        })?,
+    )?;
     m.set(
         "create_object",
         links.direct(lua, |_, m, _, (model, x, y, z): (Value, f32, f32, f32)| {
