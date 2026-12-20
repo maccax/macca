@@ -311,7 +311,11 @@ macro_rules! contract {
             fn takes_orders(e: u64) -> bool;
             fn tasks_report(e: Ref) -> String;
         }
+        mod cameras {
+            fn rendering() -> Option<i32>;
+        }
         mod clips {
+            fn duration(dict: u32, clip: u32) -> Option<f32>;
             fn read(e: Ref) -> Option<(Clip, u64)>;
             // Extension facultative : le pont reprend read si l'ancienne DLL ne l'offre pas.
             fn read_pair(e: Ref) -> (Option<(Clip, u64)>, Option<(Clip, u64)>);
@@ -469,6 +473,7 @@ macro_rules! contract {
         }
         mod vehicle_look {
             fn apply(v: Ref, wanted: &VehicleLook) -> Option<VehicleLook>;
+            fn dirt_level(v: Ref) -> Option<f32>;
             fn install();
             fn read(v: Ref) -> Option<VehicleLook>;
         }

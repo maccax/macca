@@ -153,6 +153,22 @@ fn hashes_and_accents_grave() {
     );
 }
 
+/// Un script ajoute ses fonctions aux bibliothèques, comme bien des menus ; celles d'une autre ressource ne bougent pas.
+#[test]
+fn a_script_adds_its_own_functions_to_the_libraries() {
+    let mut b = Bench::new();
+    let code = r#"
+        function math.round(x) return math.floor(x + 0.5) end
+        function string.starts(text, start) return text:sub(1, #start) == start end
+        function table.clone2(t) local r = {} for k, v in pairs(t) do r[k] = v end return r end
+        print(math.round(2.6), ('garage'):starts('gar'), #table.clone2({ 1, 2, 3 }))
+    "#;
+    b.simple("sp-a", code, "");
+    b.simple("sp-b", "print(table.clone2, string.starts)", "");
+    b.launch_client_alone();
+    assert_eq!(b.lines(), ["[sp-a] 3\ttrue\t3", "[sp-b] nil\tnil"]);
+}
+
 #[test]
 fn bac_at_sandbox() {
     let mut b = Bench::new();

@@ -17,6 +17,12 @@ const TABLE: &str = include_str!("../../../natives/natives.tsv");
 /// Les noms remplacés (ancien, nouveau, version du changement) : ils marchent jusqu'à leur retrait, annoncé dans les notes de version.
 const OLD_NAMES: &str = include_str!("../../../natives/old-names.tsv");
 
+/// Le nom d'aujourd'hui, dans le jeu précédent, d'une de ses natives appelée par un ancien nom (`World3dToScreen2d`, `DrawText`).
+pub(crate) fn previous_name(old: &str) -> Option<&'static str> {
+    static NAMES: std::sync::OnceLock<HashMap<&'static str, &'static str>> = std::sync::OnceLock::new();
+    NAMES.get_or_init(|| include_str!("../../../natives/previous-names.tsv").lines().filter_map(|l| l.split_once('\t')).collect()).get(old).copied()
+}
+
 /// Les lectures d'une commande même coupée (`DisableControlAction`), que cette version du jeu n'a plus : la lecture ordinaire, faite avec
 /// le bit qui ignore la coupure.
 const DISABLED_READS: [(&str, &str); 6] = [
@@ -308,7 +314,7 @@ pub struct TableNatives {
     /// Les lectures des commandes coupées, par leur nom.
     disabled_reads: HashMap<String, Arc<Native>>,
     /// Les natives en exploration, par numéro : seulement par `Citizen.InvokeNative`.
-    exploration: HashMap<u32, Arc<Native>>,
+    pub(crate) exploration: HashMap<u32, Arc<Native>>,
     /// Leur numéro, par leur nom.
     exploration_ids: HashMap<String, u32>,
     /// Les anciens noms, de natives ou de fonctions de la couche : le nouveau, et la version du changement.
@@ -424,7 +430,7 @@ impl TableNatives {
 
     /// Les natives fermées dont `compat.lua` se sert : leur bloc est toujours fait par nous.
     pub(crate) fn inner(&self, id: u32) -> Option<Arc<Native>> {
-        const INNER: [u32; 4] = [13201, 13693, 14169, 15017];
+        const INNER: [u32; 9] = [10068, 13201, 13467, 13468, 13515, 13693, 13846, 14169, 15017];
         INNER.contains(&id).then(|| self.exploration.get(&id).cloned().or_else(|| self.per_name.values().find(|n| n.id == id).cloned()))?
     }
 
@@ -628,7 +634,7 @@ fn integer(v: &Value) -> Option<i64> {
 /// Un objet de `n` octets à zéro, commençant par `bytes` ; son adresse, à 8 d'un multiple de 16. Comme ceux des scripts du jeu :
 /// un en-tête de 8 octets, puis des champs alignés sur 16 que le jeu lit par VMOVAPS (aligné sur 16, la lecture d'un son
 /// plantait, 18/12/2026). Il vit tant que `objects`.
-fn object_address(bytes: &[u8], n: u16, objects: &mut Vec<Vec<u128>>) -> u64 {
+pub(crate) fn object_address(bytes: &[u8], n: u16, objects: &mut Vec<Vec<u128>>) -> u64 {
     let mut raw = vec![0u8; usize::from(n) + 8];
     raw[8..8 + bytes.len()].copy_from_slice(bytes);
     let words = raw.chunks(16).map(|c| {

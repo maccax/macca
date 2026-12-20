@@ -244,7 +244,7 @@ pub mod game {
         use macca_sync::{Clip, clip_flags};
         use super::Ref;
         use super::super::{Relaxed, raw, slots};
-        pub use raw::clips::read;
+        pub use raw::clips::{duration, read};
 
         /// L'ancienne DLL ne donne qu'un clip, qui peut être la couche supérieure.
         pub fn read_pair(e: Ref) -> (Option<(Clip, u64)>, Option<(Clip, u64)>) {
@@ -324,6 +324,9 @@ pub mod game {
 
     pub mod blips {
         pub use super::super::raw::blips::*;
+    }
+    pub mod cameras {
+        pub use super::super::raw::cameras::*;
     }
 
     pub mod plates {

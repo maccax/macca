@@ -963,13 +963,6 @@ do
     local made = {}
     -- Deux natives du jeu, complétées sans changer leur forme.
     local adjusted = {
-        -- Un numéro qu'aucune native n'a rendu : faux, sans erreur.
-        DoesEntityExist = function(primitive)
-            return function(entity)
-                local ok, exists = primitive(entity)
-                return ok and exists
-            end
-        end,
         -- Le jeu n'ajoute que sous le motif SET_AMOUNT et ne retire que sous USED, DROPPED ou GIVEN ; sous un autre, il ne fait rien.
         SetPedAmmoByType = function(primitive)
             return function(ped, kind, amount, reason)
@@ -989,54 +982,10 @@ do
             return report(primitive(x, y, z))
         end
     end
-    -- Le jeu voit toujours une manette : lui répondrait faux à qui joue au clavier.
-    function adjusted.IsUsingKeyboardAndMouse() return function() return not M.on_pad() end end
-    -- Une commande de 0 à 360 est un numéro du jeu précédent, que la couche lit elle-même ; le jeu les nomme par une empreinte.
-    local function numbered(control) return type(control) == 'number' and control >= 0 and control <= 360 and math.floor(control) end
-    for name, ask in pairs({ IsControlPressed = { 0, false }, IsControlJustPressed = { 1, false }, IsControlJustReleased = { 2, false },
-        IsDisabledControlPressed = { 0, true }, IsDisabledControlJustPressed = { 1, true }, IsDisabledControlJustReleased = { 2, true } }) do
-        local what, even_off = ask[1], ask[2]
-        adjusted[name] = function(primitive)
-            return function(group, control, ...)
-                local n = numbered(control)
-                if n then return M.control(what, n, even_off) end
-                return report(primitive(group, control, ...))
-            end
-        end
-    end
-    for name, even_off in pairs({ IsControlReleased = false, IsDisabledControlReleased = true }) do
-        adjusted[name] = function(primitive)
-            return function(group, control, ...)
-                local n = numbered(control)
-                if n then return not M.control(0, n, even_off) end
-                return report(primitive(group, control, ...))
-            end
-        end
-    end
-    for name, on in pairs({ DisableControlAction = false, EnableControlAction = true }) do
-        adjusted[name] = function(primitive)
-            return function(group, control, ...)
-                local n = numbered(control)
-                if n then
-                    M.control_turn(n, on)
-                else
-                    return report(primitive(group, control, ...))
-                end
-            end
-        end
-    end
-    -- Un axe se lit dans le jeu, sous le même nom ; une touche vaut 1.
-    for name, even_off in pairs({ GetControlNormal = false, GetControlUnboundNormal = false, GetDisabledControlNormal = true,
-        GetDisabledControlUnboundNormal = true }) do
-        adjusted[name] = function(primitive)
-            return function(group, control)
-                local n = numbered(control)
-                if not n then return report(primitive(group, control)) end
-                if not even_off and M.control_is_off(n) then return 0.0 end
-                if M.control(0, n, true) then return 1.0 end
-                return report(primitive(group, M.control_hash(n)))
-            end
-        end
+    -- Les sons des scripts ont un numéro à nous (compat.lua) : celui du jeu n'arrive qu'au moment de jouer.
+    local sounds = {}
+    function adjusted.StopSound(primitive)
+        return function(id, command) return report(primitive(sounds[id] or id, command or 0)) end
     end
     -- Les fonctions du jeu précédent refaites avec celles du jeu (compat.lua), chargées au premier de leurs noms.
     local compat
@@ -1047,44 +996,43 @@ do
                 local primitive = M.inner(id)
                 return function(...) return report(primitive(...)) end
             end,
-            code64 = M.code64,
-            simulates = M.simulates,
-            text = function(...) return report(M.text(...)) end,
-            banner = function(...) return report(M.banner(...)) end,
-            shape = function(...) return report(M.shape(...)) end,
-            banner_shown = M.banner_shown,
-            blip_name = M.blip_name,
-            prompt_text = M.prompt_text,
-            label = M.label,
-            region = M.region,
-            blip_tint = M.blip_tint,
-            blip_opacity = M.blip_opacity,
-            control_turn = M.control_turn,
-            control_lock = M.control_lock,
-            control_is_off = M.control_is_off,
-            control_hash = M.control_hash,
-            control_label = M.control_label,
-            on_pad = M.on_pad,
+            reference = M.reference_bytes,
+            sounds = sounds,
             values = M.compat_values(),
         })
         return compat[name]
     end
-    setmetatable(_G, {
+    -- Une erreur du chemin long, appelé par le chemin court : un étage de plus qu'ailleurs.
+    local function deep(ok, ...)
+        if ok then return ... end
+        error((...), 4)
+    end
+    setmetatable(made, {
         __index = function(_, name)
-            local f = made[name]
-            if f ~= nil then return f end
-            local primitive = M.native(name)
+            local f
+            local primitive, ours = M.native(name), M.of_previous
             if primitive ~= nil then
-                f = adjusted[name] and adjusted[name](primitive) or function(...) return report(primitive(...)) end
+                f = adjusted[name] and adjusted[name](primitive) or M.short and M.short(name, function(...) return deep(primitive(...)) end)
+                    or function(...) return report(primitive(...)) end
             else
+                f = ours and type(name) == 'string' and ours(name) or nil
+            end
+            if f == nil then
                 -- Un ancien nom (natives/old-names.tsv) : la fonction d'aujourd'hui, et un mot à la console.
                 local current = type(name) == 'string' and M.renamed(name)
                 f = current and _G[current] or refit(name)
+                -- Un ancien nom du jeu précédent (natives/previous-names.tsv), sans un mot : le script est bon.
+                if f == nil and type(name) == 'string' then
+                    local today = M.previous_name(name)
+                    f = today and _G[today]
+                end
             end
-            made[name] = f
+            if f ~= nil then made[name] = f end
             return f
         end,
     })
+    -- Une table, pas une fonction : après le premier usage, un nom se trouve sans appeler personne.
+    setmetatable(_G, { __index = made })
 end
 
 if not IS_SERVER then

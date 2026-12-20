@@ -779,19 +779,22 @@ know: the same name, the same arguments, the same units. A script that uses them
 
 | For | Functions |
 |---|---|
-| the screen | `DoScreenFadeOut`, `DoScreenFadeIn`, `DrawRect`, `HideHelpTextThisFrame`, `HideHudAndRadarThisFrame`, `DisplayHud` |
+| the screen | `DoScreenFadeOut`, `DoScreenFadeIn`, `DrawRect`, `DrawSprite`, `SetScriptGfxAlign`, `HideHelpTextThisFrame`, `HideHudAndRadarThisFrame`, `DisplayHud` |
 | shapes in the world | `DrawMarker`, `DrawLine`, `DrawPoly`, `DrawBox`, `DrawSphere`: walls, vehicles and people hide them. Not drawn with `Macca.exe` yet |
 | text | `BeginTextCommandDisplayText`, `AddTextComponentSubstringPlayerName`, `EndTextCommandDisplayText`, `SetTextFont`, `SetTextScale`, `SetTextColour`, `SetTextCentre`, `SetTextOutline`, `SetDrawOrigin`, `AddTextEntry`... and the old `SetTextEntry`, `AddTextComponentString`, `DrawText` |
 | help and subtitles | `BeginTextCommandDisplayHelp`, `EndTextCommandDisplayHelp`, `DisplayHelpTextThisFrame`, `BeginTextCommandPrint`, `EndTextCommandPrint`, `ClearPrints` |
+| the size of a text | `BeginTextCommandGetScreenWidthOfDisplayText`, `EndTextCommandGetScreenWidthOfDisplayText`, `BeginTextCommandGetNumberOfLinesForString`, `EndTextCommandGetNumberOfLinesForString` |
+| notifications | `BeginTextCommandThefeedPost`, `EndTextCommandThefeedPostTicker`, `EndTextCommandThefeedPostMessagetext`, `ThefeedRemoveItem`, `BeginTextCommandBusyspinnerOn` |
+| Scaleform | `RequestScaleformMovie`, `BeginScaleformMovieMethod`, `ScaleformMovieMethodAddParamInt`, `EndScaleformMovieMethod`, `DrawScaleformMovieFullscreen`: [six movies](../reference/functions/RequestScaleformMovie.md) are redrawn |
 | controls | `IsControlPressed`, `IsControlJustPressed`, `DisableControlAction`, `DisableAllControlActions`, `SetPlayerControl`, `IsUsingKeyboard`... take the [numbers of the previous game](../reference/controls-previous.md) |
-| the map | `AddBlipForCoord`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange`, `SetBlipColour`, `SetBlipAlpha`, `SetBlipDisplay`, `SetNewWaypoint`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName`, `GetStreetNameFromHashKey`, `GetNameOfZone` |
-| cameras | `CreateCam`, `CreateCamWithParams`, `PointCamAtPedBone` |
-| animations | `TaskPlayAnim`, `TaskStartScenarioInPlace`, `IsPedUsingScenario`, `RequestAnimSet` |
-| peds | `GetPedArmour`, `SetPedToRagdoll`, `TaskGoStraightToCoord`, `SetPlayerInvincible`, `GetPlayerInvincible`, `SetPlayerWantedLevel`, `SetPedCoordsKeepVehicle` |
-| weapons | `GetSelectedPedWeapon`, `SetPedAmmo`, `GetAmmoInPedWeapon`, `AddAmmoToPed` |
-| vehicles | `GetVehiclePedIsIn`, `TaskLeaveVehicle`, `CreatePedInsideVehicle`, `GetVehicleClass`, `GetDisplayNameFromVehicleModel`, `IsAnyVehicleNearPoint`, `GetVehicleNumberPlateText`, `SetVehicleNumberPlateText` (on the server too) |
+| the map | `AddBlipForCoord`, `AddBlipForEntity`, `AddBlipForRadius`, `GetFirstBlipInfoId`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange`, `SetBlipColour`, `SetBlipAlpha`, `SetBlipDisplay`, `SetNewWaypoint`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName`, `GetStreetNameFromHashKey`, `GetNameOfZone` |
+| cameras | `CreateCam`, `CreateCamWithParams`, `PointCamAtPedBone`, `GetRenderingCam` |
+| animations | `TaskPlayAnim`, `GetAnimDuration`, `TaskStartScenarioInPlace`, `IsPedUsingScenario`, `RequestAnimSet` |
+| peds | `GetPedArmour`, `GetPedType`, `SetPedToRagdoll`, `TaskGoStraightToCoord`, `SetPlayerInvincible`, `GetPlayerInvincible`, `SetPlayerWantedLevel`, `SetPedCoordsKeepVehicle` |
+| weapons | `GetSelectedPedWeapon`, `SetPedAmmo`, `GetAmmoInPedWeapon`, `AddAmmoToPed`, `RemoveWeaponFromPed`, `RemoveAllPedWeapons` |
+| vehicles | `GetVehiclePedIsIn`, `GetVehicleDirtLevel`, `TaskLeaveVehicle`, `CreatePedInsideVehicle`, `GetVehicleClass`, `GetDisplayNameFromVehicleModel`, `IsAnyVehicleNearPoint`, `GetVehicleNumberPlateText`, `SetVehicleNumberPlateText` (on the server too) |
 | objects | `CreateObject`, `CreateObjectNoOffset`, `DeleteObject` |
-| sounds | `PlaySoundFrontend`, `GetSoundId`, `HasSoundFinished`, `ReleaseSoundId` |
+| sounds | `PlaySoundFrontend`, `PlaySoundFromEntity`, `PlaySoundFromCoord`, `GetSoundId`, `HasSoundFinished`, `ReleaseSoundId` |
 | weather | `SetWeatherTypeNow`, `SetWeatherTypePersist`, `SetWeatherTypeNowPersist` |
 | the world | `NewLoadSceneStart`, `IsNewLoadSceneLoaded`, `NewLoadSceneStop`, `NetworkOverrideClockTime` |
 | math | `GetDistanceBetweenCoords`, `Sin`, `Cos`, `GetEntityMatrix`, `GetEntityForwardX`, `GetEntityForwardY` |
@@ -821,6 +824,9 @@ know: the same name, the same arguments, the same units. A script that uses them
 - The buttons of the mouse and of the gamepad need a launcher that passes them on
   ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since 0.3.8, but not the wheel. The
   keyboard always works.
+- **Old names work too**: `World3dToScreen2d`, `DrawNotification`, `PushScaleformMovieFunction`... lead to the name of today.
+- The libraries of Lua can be completed (`function math.round(x)`): each resource has its own.
+- The images of the previous game are not in this one: Macca draws those of the usual menus, the others show nothing.
 - When the game has a native of the same name, the native is called.
 - Your own global function of the same name wins over both.
 

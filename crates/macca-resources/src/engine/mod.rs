@@ -4,19 +4,27 @@
 
 mod api;
 mod bags;
+mod commands;
 mod entities;
+mod fast;
 mod connecting;
 pub(crate) mod controls;
+mod metrics;
 mod plates;
 mod remote;
 mod requests;
+mod screen;
 mod shapes;
+mod things;
 pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
+mod widths;
 
 #[cfg(test)]
 pub(crate) use api::compat_names;
+pub(crate) use screen::NATIVES as SCREEN_NATIVES;
+pub(crate) use things::NATIVES as THING_NATIVES;
 #[cfg(test)]
 pub(crate) use remote::NATIVES as SERVER_NATIVES;
 use std::cell::{Cell, OnceCell, RefCell};
@@ -41,6 +49,14 @@ use crate::scriptings::{Catalog, split, startup_plan};
 use crate::output::Output;
 use crate::transport::{Target, Message, Origin, SERVER_SOURCE, Transport};
 use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
+
+/// Une notification : son texte déjà prêt pour la page, sauf sa hauteur à l'écran, qui dépend des autres.
+struct Note {
+    id: i64,
+    text: screen::Text,
+    height: f32,
+    until: u64,
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
@@ -182,6 +198,10 @@ pub(crate) struct Resource {
     budget_alert: Cell<(u64, u32)>,
     /// Les anciens noms déjà signalés à la console.
     old_names_told: RefCell<std::collections::HashSet<String>>,
+    /// Son écran du jeu précédent : les réglages du texte, ses films.
+    screen: RefCell<screen::Screen>,
+    /// Ses repères du jeu précédent.
+    things: RefCell<things::Things>,
     /// Le suivi du nettoyage de sa mémoire (`cleanup.rs`).
     tracked: OnceCell<Rc<cleanup::Tracked>>,
 }
@@ -332,12 +352,16 @@ pub(crate) struct Engine {
     controls: controls::Controls,
     plates: plates::Plates,
     /// Le texte dessiné pendant ce tick, et la liste déjà donnée à l'hôte.
-    texts: RefCell<(Vec<ScriptValue>, String)>,
+    texts: RefCell<(Vec<screen::Text>, Vec<screen::Text>)>,
     /// Les formes de ce tick, et si l'hôte en montre.
     shapes: RefCell<shapes::Shapes>,
+    /// Ce que l'hôte sait du jeu ([`crate::host::Host::compat_values`]).
+    known: OnceCell<things::Known>,
     shaped: Cell<bool>,
     /// L'aide et le sous-titre : un seul de chaque pour toutes les ressources, et l'heure où il s'efface.
-    banners: RefCell<[Option<(ScriptValue, u64)>; 2]>,
+    banners: RefCell<[Option<(screen::Text, u64)>; 3]>,
+    /// Les notifications à l'écran, de la plus ancienne à la plus récente.
+    notes: RefCell<Vec<Note>>,
     references: RefCell<Registry>,
     /// Les références lâchées par le ramasse-miettes d'un état Lua, à décompter au ménage.
     to_free: RefCell<Vec<u64>>,
@@ -515,10 +539,12 @@ impl Engine {
             created: entities::Created::default(),
             controls: controls::Controls::default(),
             plates: plates::Plates::default(),
-            texts: RefCell::new((Vec::new(), "[]".to_owned())),
+            texts: RefCell::default(),
             shapes: RefCell::default(),
+            known: OnceCell::new(),
             shaped: Cell::new(false),
-            banners: RefCell::new([None, None]),
+            banners: RefCell::new([None, None, None]),
+            notes: RefCell::default(),
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
             stack: RefCell::new(Vec::new()),
@@ -2712,18 +2738,35 @@ impl Engine {
     }
 
     /// Un texte pour cette image (`DrawText`) ; au plus TEXTS_MAX, le reste ne se voit pas.
-    pub(crate) fn draw_text(&self, text: Vec<ScriptValue>) {
+    pub(crate) fn draw_text(&self, text: screen::Text) {
         const TEXTS_MAX: usize = 256;
         let mut t = self.texts.borrow_mut();
         if t.0.len() < TEXTS_MAX {
-            t.0.push(ScriptValue::List(text));
+            t.0.push(text);
         }
     }
 
-    /// L'aide (0) ou le sous-titre (1), pour tant de millisecondes ; sans texte : effacé.
-    pub(crate) fn banner(&self, slot: usize, text: Option<(Vec<ScriptValue>, u64)>) {
+    /// Une notification, au bas de la pile : son numéro. Les plus anciennes partent quand elle est pleine.
+    pub(crate) fn notify(&self, lines: u32, text: screen::Text) -> i64 {
+        const MAX: usize = 6;
+        const SHOWN_MICROS: u64 = 7_000_000;
+        const EDGES: f32 = 0.026;
+        let mut notes = self.notes.borrow_mut();
+        let id = notes.last().map_or(1, |n| n.id + 1);
+        notes.push(Note { id, height: metrics::height(lines.min(20), text.size) + EDGES, text, until: self.clock.micros() + SHOWN_MICROS });
+        let extra = notes.len().saturating_sub(MAX);
+        notes.drain(..extra);
+        id
+    }
+
+    pub(crate) fn forget_note(&self, id: i64) {
+        self.notes.borrow_mut().retain(|n| n.id != id);
+    }
+
+    /// L'aide (0), le sous-titre (1) ou l'attente (2), pour tant de millisecondes ; sans texte : effacé.
+    pub(crate) fn banner(&self, slot: usize, text: Option<(screen::Text, u64)>) {
         if let Some(b) = self.banners.borrow_mut().get_mut(slot) {
-            *b = text.map(|(t, ms)| (ScriptValue::List(t), self.clock.micros() + ms * 1000));
+            *b = text.map(|(t, ms)| (t, self.clock.micros() + ms * 1000));
         }
     }
 
@@ -2740,17 +2783,25 @@ impl Engine {
                 over => *over = None,
             }
         }
-        if t.0.is_empty() && t.1 == "[]" {
-            return;
+        // La plus récente en bas, les autres au-dessus ; le bas de la pile laisse voir la mini-carte.
+        const BOTTOM: f32 = 0.7;
+        let mut notes = self.notes.borrow_mut();
+        notes.retain(|n| n.until > now);
+        let mut y = BOTTOM;
+        for note in notes.iter().rev() {
+            y -= note.height;
+            t.0.push(screen::Text { y, ..note.text.clone() });
         }
-        let list = std::mem::take(&mut t.0);
-        let json = if list.is_empty() { "[]".to_owned() } else { crate::json::encode(&ScriptValue::List(list), crate::json::Options::default()).unwrap_or_else(|_| "[]".to_owned()) };
-        if json != t.1 {
-            if let Some(host) = &self.host {
+        drop(notes);
+        let (now, shown) = &mut *t;
+        if now != shown {
+            let list = ScriptValue::List(now.iter().map(screen::Text::packed).collect());
+            if let (Some(host), Ok(json)) = (&self.host, crate::json::encode(&list, crate::json::Options::default())) {
                 host.screen_texts(&json);
             }
-            t.1 = json;
+            std::mem::swap(now, shown);
         }
+        now.clear();
     }
 
     /// Le code natif d'un fichier chargé en bytecode, un par tick, hors de tout script ; celui d'une ressource arrêtée

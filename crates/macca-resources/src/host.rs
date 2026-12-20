@@ -177,6 +177,21 @@ pub trait Host: Send + Sync {
         false
     }
 
+    /// La durée d'un clip d'un dictionnaire chargé, en secondes.
+    fn anim_duration(&self, _dict: u32, _clip: u32) -> Option<f32> {
+        None
+    }
+
+    /// Le numéro de la caméra de script qui rend l'image.
+    fn rendering_cam(&self) -> Option<i32> {
+        None
+    }
+
+    /// La saleté d'un véhicule, de 0 à 1 ; `None` s'il n'est pas complet.
+    fn vehicle_dirt(&self, _vehicle: [u64; 2]) -> Option<f32> {
+        None
+    }
+
     /// Le texte de la plaque d'un véhicule ; `None` s'il n'en a pas, ou pas encore.
     fn plate(&self, _vehicle: [u64; 2]) -> Option<String> {
         None

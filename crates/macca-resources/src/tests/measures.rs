@@ -452,3 +452,59 @@ fn measure_passage_main_in_lua_pure() {
         .unwrap();
     println!("Lua seul : {passage:.0} ns pour rendre la main et la reprendre, {error:.0} ns pour un pcall qui échoue");
 }
+
+/// Le coût d'un appel des fonctions du jeu précédent refaites, vues d'un script ; à côté, une native seule et une fonction vide, le plancher.
+#[test]
+#[ignore = "mesure"]
+fn older_functions_measure() {
+    let mut b = measure_bench(true);
+    b.settings.guard = Duration::from_secs(600);
+    b.host.returns(12570, [0xaaaa, 0x1, 0, 0]);
+    b.host.returns(10294, [f32::to_bits(16.0 / 9.0).into(), 0, 0, 0]);
+    b.simple("sp-a", "", "");
+    b.launch_client_alone();
+    let a = b.client.as_ref().unwrap().engine().active("sp-a").unwrap();
+    let cases = [
+        ("une boucle vide", ""),
+        ("GetClockHours() : une native seule", "GetClockHours()"),
+        ("GetEntityCoords(1) : une native à vecteur", "GetScreenCoordFromWorldCoord(1.0, 2.0, 3.0)"),
+        ("DrawRect", "DrawRect(0.5, 0.5, 0.2, 0.1, 255, 0, 0, 200)"),
+        ("DrawRectRt : la native que DrawRect appelle", "DrawRectRt(-1, 0.5, 0.5, 0.2, 0.1, 0.0, 255, 0, 0, 200)"),
+        ("DrawSprite d'un menu", "DrawSprite('commonmenu', 'gradient_nav', 0.5, 0.5, 0.2, 0.1, 0.0, 255, 0, 0, 200)"),
+        (
+            "DrawText complet (neuf appels)",
+            "SetTextFont(4) SetTextScale(0.0, 0.35) SetTextColour(255, 0, 0, 200) SetTextCentre(true) SetTextOutline() SetTextDropShadow() \
+             BeginTextCommandDisplayText('STRING') AddTextComponentSubstringPlayerName('Vitesse 80 km/h') EndTextCommandDisplayText(0.5, 0.9)",
+        ),
+        ("  dont les six réglages", "SetTextFont(4) SetTextScale(0.0, 0.35) SetTextColour(255, 0, 0, 200) SetTextCentre(true) SetTextOutline() SetTextDropShadow()"),
+        ("DrawMarker", "DrawMarker(1, 10.0, 20.0, 30.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 2.0, 1.0, 255, 128, 0, 100, false, false, 2, false, nil, nil, false)"),
+        ("DrawLine", "DrawLine(0.0, 0.0, 0.0, 0.0, 0.0, 5.0, 1, 2, 3, 4)"),
+        ("IsControlJustPressed(0, 38)", "IsControlJustPressed(0, 38)"),
+        ("DisableControlAction(0, 24, true)", "DisableControlAction(0, 24, true)"),
+        ("GetDistanceBetweenCoords", "GetDistanceBetweenCoords(0.0, 0.0, 0.0, 3.0, 4.0, 9.0, true)"),
+        ("GetVehiclePedIsIn", "GetVehiclePedIsIn(me, false)"),
+        ("HasStreamedTextureDictLoaded('commonmenu')", "HasStreamedTextureDictLoaded('commonmenu')"),
+        ("GetLabelText", "GetLabelText('street_ocean')"),
+    ];
+    let mut floor = 0.0;
+    for (name, code) in cases {
+        // Cent appels par tour : les textes et les formes d'une image ont une limite, rendue à chaque tick.
+        let run: mlua::Function = a.lua.load(format!("local me = PlayerPedId() return function() for _ = 1, 100 do {code} end end")).eval().unwrap();
+        let mut best = f64::MAX;
+        for _ in 0..7 {
+            let (mut spent, rounds) = (Duration::ZERO, 300u32);
+            for _ in 0..rounds {
+                let start = Instant::now();
+                run.call::<()>(()).unwrap();
+                spent += start.elapsed();
+                b.rounds(1);
+            }
+            best = best.min(spent.as_nanos() as f64 / f64::from(rounds * 100));
+        }
+        if code.is_empty() {
+            floor = best;
+        }
+        println!("{:>8.0} ns  {name}", best - if code.is_empty() { 0.0 } else { floor });
+    }
+    verify(&b);
+}

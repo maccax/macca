@@ -54,7 +54,7 @@ fn a_help_shows_the_key_of_the_player_and_goes_when_nobody_asks_any_more() {
     );
     b.launch_client_alone();
     let shown = screen(&b);
-    assert!(shown.len() == 1 && shown[0].starts_with(r#"[["~h~[E]~h~ Ouvrir ~INPUT_AUTRE~",0.015,0.02,"#), "{shown:?}");
+    assert!(shown.len() == 1 && shown[0].starts_with(r#"[["~h~[E]~h~ Ouvrir ~INPUT_AUTRE~",0.015,0.115,"#), "{shown:?}");
     b.advance(1900);
     assert!(screen(&b).is_empty() && b.client_side::<bool>("sp-a", "return IsHelpMessageBeingDisplayed()"));
     b.advance(200);
@@ -196,4 +196,91 @@ fn shapes_of_the_world_live_one_frame() {
     assert!([[255, 128, 0, 100], [1, 2, 3, 4], [255; 4], [0, 255, 0, 127]].iter().all(|c| colors.contains(c)), "{colors:?}");
     assert!(shapes[0].len().is_multiple_of(3) && shapes[0] == shapes[1]);
     assert!(b.text().contains("a finite number is expected"));
+}
+
+#[test]
+fn a_menu_of_gta_5_draws_its_pictures_its_text_and_its_buttons() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        print(HasStreamedTextureDictLoaded('commonmenu'), GetSafeZoneSize())
+        local movie = RequestScaleformMovie('INSTRUCTIONAL_BUTTONS')
+        print(movie == RequestScaleformMovie('instructional_buttons'), HasScaleformMovieLoaded(movie))
+        PushScaleformMovieFunction(movie, 'CLEAR_ALL') PopScaleformMovieFunctionVoid()
+        for slot, b in ipairs({ { 191, 'Choisir' }, { 194, 'Retour' } }) do
+            BeginScaleformMovieMethod(movie, 'SET_DATA_SLOT')
+            ScaleformMovieMethodAddParamInt(slot - 1)
+            PushScaleformMovieMethodParameterButtonName(GetControlInstructionalButton(2, b[1], true))
+            PushScaleformMovieMethodParameterString(b[2])
+            EndScaleformMovieMethod()
+        end
+        CallScaleformMovieMethod(movie, 'DRAW_INSTRUCTIONAL_BUTTONS')
+        SetScriptGfxAlign(76, 84) SetScriptGfxAlignParams(0.01, 0.02, 0.0, 0.0)
+        DrawSprite('commonmenu', 'gradient_nav', 0.1, 0.1, 0.2, 0.04, 0.0, 255, 128, 0, 200)
+        DrawSprite('commonmenu', 'shop_box_tickb', 0.1, 0.1, 0.02, 0.0555, 0.0, 255, 255, 255, 255)
+        ResetScriptGfxAlign()
+        SetScriptGfxAlign(82, 66)
+        print(GetScriptGfxPosition(-0.25, -0.5))
+        ResetScriptGfxAlign()
+        DrawScaleformMovieFullscreen(movie, 255, 255, 255, 255, 0)
+        RequestScaleformMovie('digiscanner') RequestScaleformMovie('digiscanner')
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert_eq!(lines[..3], ["[sp-a] true\t1", "[sp-a] true\ttrue", "[sp-a] 0.75\t0.5"]);
+    assert_eq!(lines[3..], ["[sp-a] RequestScaleformMovie: 'digiscanner' is not in le jeu and Macca has nothing in its place: it draws nothing"]);
+    let shown = screen(&b);
+    assert!(shown[0].contains("☑\u{FE0E}") && shown[0].contains("0.11,") && shown[0].contains("Retour  ~h~[") && shown[0].contains("]~h~     Choisir  ~h~["), "{shown:?}");
+    let floats = |c: &crate::host::NoteCall| c.arguments[1..5].iter().map(|&x| f32::from_bits(x as u32)).collect::<Vec<_>>();
+    let rects: Vec<_> = b.host.calls().iter().filter(|c| c.id == 10245).map(|c| (floats(c), c.arguments[6..10].iter().map(|&x| x as i32).collect::<Vec<_>>())).collect();
+    assert_eq!(rects.len(), 1);
+    assert!((rects[0].0[0] - 0.11).abs() < 1e-5 && (rects[0].0[1] - 0.12).abs() < 1e-5 && rects[0].1 == [255, 128, 0, 200], "{rects:?}");
+}
+
+#[test]
+fn a_text_is_measured_and_notes_pile_up_above_the_map() {
+    let mut b = Bench::new();
+    b.host.returns(10294, [f32::to_bits(16.0 / 9.0).into(), 0, 0, 0]);
+    b.simple(
+        "sp-a",
+        r#"
+        local function wide(text) SetTextFont(0) SetTextScale(1.0, 0.5) BeginTextCommandWidth('STRING') AddTextComponentSubstringPlayerName(text) return EndTextCommandGetWidth(true) end
+        print(wide('') == 0, wide('mm') > wide('ii'), math.abs(wide('mm') - 2 * wide('m')) < 1e-6, wide('m') > 0.005 and wide('m') < 0.02)
+        SetTextScale(1.0, 0.5) SetTextWrap(0.0, 0.1)
+        BeginTextCommandLineCount('STRING') AddTextComponentSubstringPlayerName('une phrase assez longue pour trois lignes') print(GetTextScreenLineCount(0.0, 0.0) >= 3)
+        SetNotificationTextEntry('STRING') AddTextComponentString('Première') local first = DrawNotification(false, false)
+        BeginTextCommandThefeedPost('STRING') AddTextComponentSubstringPlayerName('Deuxième') EndTextCommandThefeedPostTicker(false, true)
+        function Forget() ThefeedRemoveItem(first) end
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    assert_eq!(b.lines(), ["[sp-a] true\ttrue\ttrue\ttrue", "[sp-a] true"]);
+    let shown = screen(&b);
+    let top = |text: &str, name: &str| text.split(&format!("\"{name}\",0.015,")).nth(1).unwrap().split(',').next().unwrap().parse::<f64>().unwrap();
+    assert!(top(&shown[0], "Première") < top(&shown[0], "Deuxième") && top(&shown[0], "Deuxième") < 0.7, "{shown:?}");
+    b.client_side::<mlua::Value>("sp-a", "Forget()");
+    b.rounds(1);
+    assert!(!screen(&b)[0].contains("Première"));
+    b.advance(7100);
+    assert_eq!(screen(&b), ["[]"]);
+}
+
+#[test]
+fn an_old_name_of_gta_5_leads_to_the_one_of_today() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        print(World3dToScreen2d ~= nil, UseParticleFxAssetNextCall ~= nil, GetGameplayCamCoords ~= nil, UneFonctionInconnue == nil)
+        World3dToScreen2d(1.0, 2.0, 3.0)
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    assert_eq!(b.lines(), ["[sp-a] true\ttrue\ttrue\ttrue"]);
+    assert_eq!(b.host.calls().len(), 1);
 }

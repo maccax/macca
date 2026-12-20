@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use mlua::{Function, Lua, MultiValue, StdLib, Table, Value, VmState};
 
-use super::{controls, shapes};
+use super::{commands, screen, things};
 use super::{Side, State, Player, Engine, What, Response, Resource, Source, error_message};
 use crate::sync::EntityKind;
 use crate::manifest::{Manifest, path_on};
@@ -21,10 +21,22 @@ use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
 const PRELUDE: &str = include_str!("prelude.lua");
 const COMPAT: &str = include_str!("compat.lua");
 
-/// Les noms que donne `compat.lua` : ses lignes `function C.<nom>`.
+type Named = (&'static str, super::fast::Direct);
+/// Les fonctions du jeu précédent écrites en Rust, et celles qui répondent avant une native du jeu.
+const DIRECT: [&[Named]; 3] = [screen::FUNCTIONS, commands::FUNCTIONS, things::FUNCTIONS];
+const OVER: [&[Named]; 3] = [screen::OVER, commands::OVER, things::OVER];
+
+fn named(lists: &'static [&'static [Named]], name: &str) -> Option<Named> {
+    lists.iter().flat_map(|l| l.iter()).find(|f| f.0 == name).copied()
+}
+
+/// Les noms des fonctions du jeu précédent refaites, en Rust et dans `compat.lua` (ses lignes `function C.<nom>`).
 pub(crate) fn compat_names() -> &'static std::collections::HashSet<&'static str> {
     static NAMES: std::sync::OnceLock<std::collections::HashSet<&'static str>> = std::sync::OnceLock::new();
-    NAMES.get_or_init(|| COMPAT.lines().filter_map(|l| l.strip_prefix("function C.")?.split('(').next()).collect())
+    NAMES.get_or_init(|| {
+        let lua = COMPAT.lines().filter_map(|l| l.strip_prefix("function C.")?.split('(').next());
+        lua.chain(DIRECT.iter().flat_map(|l| l.iter()).map(|f| f.0)).collect()
+    })
 }
 
 /// Le prélude, compilé une seule fois par processus depuis `prelude.lua`, par le Luau de ce processus : jamais un code
@@ -215,6 +227,8 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         measure: RefCell::new(Measure::default()),
         budget_alert: Cell::new((0, 0)),
         old_names_told: RefCell::default(),
+        screen: RefCell::default(),
+        things: RefCell::default(),
         tracked: OnceCell::new(),
     });
     let lua = &res.lua;
@@ -300,14 +314,9 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         source_locale: lua.create_string("").map_err(lua_error)?,
     };
     let _ = res.tools.set(tools);
-    // Les bibliothèques, posées après le prélude, sans le bac à sable de Luau (`sandbox`) : il fige au chargement les
-    // chemins `Global.field`, et une table globale qui change ensuite (`GlobalState`, une `Config`) serait lue périmée.
-    let g = lua.globals();
-    for name in ["math", "string", "table", "coroutine", "utf8", "os", "bit32", "buffer", "vector", "debug"] {
-        if let Ok(Value::Table(t)) = g.raw_get::<Value>(name) {
-            t.set_readonly(true);
-        }
-    }
+    // Sans le bac à sable de Luau (`sandbox`) : il fige au chargement les chemins `Global.field`, et une table globale qui change ensuite
+    // (`GlobalState`, une `Config`) serait lue périmée. Les bibliothèques restent modifiables : bien des scripts y ajoutent
+    // leurs fonctions (`function math.round`), et chaque ressource a les siennes.
     if let Some(strings) = lua.type_metatable::<mlua::LuaString>() {
         strings.set_readonly(true);
     }
@@ -943,7 +952,27 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })?,
         )?;
     }
+    // La même native par le chemin court, qui se rabat sur `long` ; rien si elle n'en a pas. Puis les fonctions du jeu précédent écrites en Rust.
+    if !server {
+        let (near, table) = (links.clone(), table.clone());
+        m.set(
+            "short",
+            lua.create_function(move |lua, (name, long): (mlua::LuaString, Function)| {
+                let Ok(name) = name.to_str() else { return Ok(None) };
+                super::fast::function(lua, (&near.engine, &near.resource), named(&OVER, &name), table.find(&name), Some(long))
+            })?,
+        )?;
+        let near = links.clone();
+        m.set(
+            "of_previous",
+            lua.create_function(move |lua, name: mlua::LuaString| {
+                let Some(f) = name.to_str().ok().and_then(|n| named(&DIRECT, &n)) else { return Ok(None) };
+                super::fast::function(lua, (&near.engine, &near.resource), Some(f), None, None)
+            })?,
+        )?;
+    }
     m.set("renamed", links.direct(lua, |_, m, r, name: mlua::LuaString| Ok(m.renamed(r, &name.to_string_lossy())))?)?;
+    m.set("previous_name", lua.create_function(|_, name: mlua::LuaString| Ok(name.to_str().ok().and_then(|n| crate::natives::previous_name(&n))))?)?;
     if server {
         return Ok(());
     }
@@ -1064,58 +1093,14 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })?,
         )?;
     }
-    // Un texte pour cette image (compat.lua) : le texte, x, y, taille, police, quatre couleurs, alignement, bords, options.
+    // La référence d'une entité, telle que le jeu la lit dans un bloc : seulement pour compat.lua.
     m.set(
-        "text",
-        links.report(lua, |_, m, _, a| {
-            m.draw_text(screen_text(a.into_iter())?);
-            Ok(Vec::new())
+        "reference_bytes",
+        links.direct(lua, |lua, m, _, number: i64| {
+            let [a, b] = m.entities.borrow().reference(number).unwrap_or_default();
+            lua.create_string([a.to_le_bytes(), b.to_le_bytes()].concat()).map(Some)
         })?,
     )?;
-    // Une forme dans le monde, pour ce tick (compat.lua) : son genre, puis ses nombres, couleur à la fin.
-    m.set(
-        "shape",
-        links.report(lua, |_, m, _, a| {
-            let mut n = [0.0f32; 18];
-            let kind = a.first().and_then(Value::as_i64).unwrap_or(-1);
-            for (to, v) in n.iter_mut().zip(a.iter().skip(1)) {
-                *to = v.as_f64().or_else(|| v.as_i64().map(|x| x as f64)).filter(|x| x.is_finite()).ok_or("a finite number is expected")? as f32;
-            }
-            let at = |i: usize| [n[i], n[i + 1], n[i + 2]];
-            let color = |i: usize| [n[i], n[i + 1], n[i + 2], n[i + 3]].map(|x| x.clamp(0.0, 255.0) as u8);
-            let mut s = m.shapes.borrow_mut();
-            match kind {
-                0 => s.marker(n[0] as i64, &shapes::Frame::new(at(1), at(4), at(7), at(10)), color(13)),
-                1 => s.line(at(0), at(3), color(6)),
-                2 => _ = s.triangle([at(0), at(3), at(6)], [color(9); 3]),
-                3 => s.cuboid(at(0), at(3), color(6)),
-                _ => s.sphere(at(0), n[3], color(4)),
-            }
-            Ok(Vec::new())
-        })?,
-    )?;
-    // L'aide (0) ou le sous-titre (1) : sa durée en millisecondes, puis le même texte ; sans rien : effacé.
-    m.set(
-        "banner",
-        links.report(lua, |_, m, _, a| {
-            let mut a = a.into_iter();
-            let mut number = || a.next().and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|x| x as i64)));
-            let (slot, ms) = (number().unwrap_or(0) as usize, number());
-            m.banner(slot, ms.map(|ms| Ok::<_, String>((screen_text(a)?, ms.clamp(0, 600_000) as u64))).transpose()?);
-            Ok(Vec::new())
-        })?,
-    )?;
-    m.set("banner_shown", links.direct(lua, |_, m, _, slot: usize| Ok(m.banner_shown(slot)))?)?;
-    // Un texte à nous sur un repère ou une invite du jeu ; faux si l'un ou l'autre n'existe plus.
-    m.set("blip_name", links.direct(lua, |_, m, _, (blip, text): (i32, String)| Ok(m.host.as_deref().is_some_and(|h| h.name_blip(blip, &text))))?)?;
-    m.set(
-        "blip_tint",
-        links.direct(lua, |_, m, _, (blip, rgb): (i32, Option<u32>)| {
-            let rgb = rgb.map(|c| [(c >> 16) as u8, (c >> 8) as u8, c as u8]);
-            Ok(m.host.as_deref().is_some_and(|h| h.blip_tint(blip, rgb)))
-        })?,
-    )?;
-    m.set("blip_opacity", links.direct(lua, |_, m, _, (blip, alpha): (i32, u8)| Ok(m.host.as_deref().is_some_and(|h| h.blip_opacity(blip, alpha))))?)?;
     // La plaque d'un véhicule, et son écriture (faux : véhicule incomplet, ou texte qui ne tient pas).
     m.set(
         "plate",
@@ -1128,60 +1113,6 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })
         })?,
     )?;
-    // Une étiquette du jeu, par son nom ou son empreinte.
-    m.set(
-        "label",
-        links.direct(lua, |_, m, _, key: Value| {
-            let key = match &key {
-                Value::String(s) => Some(crate::hash::joaat(&s.as_bytes())),
-                other => integer_of(Some(other)).map(|n| n as u32),
-            };
-            Ok(key.and_then(|k| m.host.as_deref()?.label(k)))
-        })?,
-    )?;
-    m.set("region", links.direct(lua, |_, m, _, (x, y, z, level): (f32, f32, f32, i32)| Ok(m.host.as_deref().and_then(|h| h.region([x, y, z], level)).map(i64::from)))?)?;
-    m.set("prompt_text", links.direct(lua, |_, m, _, (prompt, text): (i32, String)| Ok(m.host.as_deref().is_some_and(|h| h.prompt_text(prompt, &text))))?)?;
-    // Les commandes par leur numéro du jeu précédent : `what` 0 enfoncée, 1 à l'appui, 2 au relâchement ; `even_off` : même coupée.
-    m.set(
-        "control",
-        links.direct(lua, |_, m, _, (what, control, even_off): (u8, usize, bool)| {
-            let ask = match what {
-                0 => controls::Ask::Down,
-                1 => controls::Ask::Pressed,
-                _ => controls::Ask::Released,
-            };
-            let tick = m.tick_number.get();
-            Ok((even_off || !m.controls.is_off(control, tick)) && m.controls.state(control, ask, tick))
-        })?,
-    )?;
-    // Couper ou rendre une commande, ici et dans le jeu ; sans numéro : toutes.
-    m.set(
-        "control_turn",
-        links.direct(lua, |_, m, _, (control, on): (Option<usize>, bool)| {
-            let tick = m.tick_number.get();
-            match control {
-                None => m.controls.turn_all_off(tick),
-                Some(c) => {
-                    m.controls.turn(c, on, tick);
-                    if let Some(known) = controls::table().get(c) {
-                        m.cut_in_game(known.hash, on);
-                    }
-                }
-            }
-            Ok(())
-        })?,
-    )?;
-    m.set(
-        "control_lock",
-        links.direct(lua, |_, m, r, held: bool| {
-            m.controls.lock(r.number, held);
-            Ok(())
-        })?,
-    )?;
-    m.set("control_is_off", links.direct(lua, |_, m, _, control: usize| Ok(m.controls.is_off(control, m.tick_number.get())))?)?;
-    m.set("control_hash", links.direct(lua, |_, _, _, control: usize| Ok(controls::table().get(control).map(|c| i64::from(c.hash as i32))))?)?;
-    m.set("control_label", links.direct(lua, |_, m, _, name: String| Ok(m.control_label(&name)))?)?;
-    m.set("on_pad", links.direct(lua, |_, m, _, ()| Ok(m.controls.on_pad()))?)?;
     m.set(
         "simulates",
         links.direct(lua, |_, m, _, number: i64| {
@@ -2118,20 +2049,6 @@ fn model_hash(v: &Value) -> Option<u32> {
 }
 
 /// Un texte pour l'écran, tel que `macca-nui` le lit : le texte, puis ses nombres (au dix-millième).
-fn screen_text(mut a: impl Iterator<Item = Value>) -> Result<Vec<ScriptValue>, String> {
-    let Some(Value::String(t)) = a.next() else { return Err("a text is expected".to_owned()) };
-    let mut item = vec![ScriptValue::text(t.to_string_lossy().chars().take(1000).collect::<String>())];
-    for v in a {
-        let x = match v {
-            Value::Integer(n) => n as f64,
-            Value::Number(x) if x.is_finite() => (x * 10_000.0).round() / 10_000.0,
-            _ => 0.0,
-        };
-        item.push(if x.fract() == 0.0 { ScriptValue::Integer(x as i64) } else { ScriptValue::Float(x) });
-    }
-    Ok(item)
-}
-
 #[cfg(test)]
 mod tests {
     /// Le prélude compilé une fois est le code que mlua tire de son texte (le compilateur de Luau, sans options).

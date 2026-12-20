@@ -582,3 +582,12 @@ fn a_game_script_stays_off_until_its_resource_stops() {
     b.rounds(2);
     assert!(b.host.programs().is_empty());
 }
+
+/// Les natives que l'écran en Rust appelle par leur numéro portent bien ces noms.
+#[test]
+fn the_screen_calls_the_natives_it_names() {
+    let table = crate::natives::TableNatives::builtin();
+    for (id, name) in crate::natives_called_by_the_layer() {
+        assert_eq!(table.find(name).map(|n| n.id), Some(id), "{name}");
+    }
+}

@@ -11,6 +11,13 @@ type Color = [u8; 4];
 /// Au plus tant de sommets par image, toutes ressources comprises ; le reste ne se voit pas.
 pub(crate) const VERTICES_MAX: usize = 3 << 14;
 
+/// Les points d'un tour : sinus et cosinus.
+const TURN: usize = 96;
+fn circle() -> &'static [[f32; 2]; TURN] {
+    static POINTS: std::sync::OnceLock<[[f32; 2]; TURN]> = std::sync::OnceLock::new();
+    POINTS.get_or_init(|| std::array::from_fn(|i| <[f32; 2]>::from((i as f32 / TURN as f32 * TAU).sin_cos())))
+}
+
 /// Un repère : trois axes déjà à l'échelle, et une place.
 #[derive(Clone, Copy)]
 pub(crate) struct Frame {
@@ -64,18 +71,14 @@ fn faded(color: Color, part: f32) -> Color {
 }
 
 impl Shapes {
-    fn corner(&mut self, at: V3, color: Color) {
-        self.vertices.push(ShapeVertex { at, color });
-    }
-
     /// Un triangle ; faux : plus de place, ou un sommet hors du monde.
     pub fn triangle(&mut self, corners: [V3; 3], colors: [Color; 3]) -> bool {
-        if self.vertices.len() + 3 > VERTICES_MAX || !corners.iter().flatten().all(|x| x.is_finite() && x.abs() < 100_000.0) {
+        // Faux aussi pour un nombre qui n'en est pas un.
+        let inside = corners.iter().flatten().fold(true, |good, x| good & (x.abs() < 100_000.0));
+        if self.vertices.len() + 3 > VERTICES_MAX || !inside {
             return false;
         }
-        for (at, color) in corners.into_iter().zip(colors) {
-            self.corner(at, color);
-        }
+        self.vertices.extend([0, 1, 2].map(|i| ShapeVertex { at: corners[i], color: colors[i] }));
         true
     }
 
@@ -108,27 +111,38 @@ impl Shapes {
     fn ball(&mut self, f: &Frame, color: Color) {
         const ACROSS: usize = 24;
         const UP: usize = 12;
-        let point = |i: usize, j: usize| {
-            let ((s, c), (sv, cv)) = ((i as f32 / ACROSS as f32 * TAU).sin_cos(), (j as f32 / UP as f32 * TAU / 2.0).sin_cos());
-            f.put([c * sv, s * sv, cv])
+        let row = |j: usize| -> [V3; ACROSS + 1] {
+            let [sv, cv] = circle()[j * (TURN / UP / 2)];
+            std::array::from_fn(|i| {
+                let [s, c] = circle()[i * (TURN / ACROSS) % TURN];
+                f.put([c * sv, s * sv, cv])
+            })
         };
-        for j in 0..UP {
+        let mut before = row(0);
+        for j in 1..=UP {
+            let after = row(j);
             for i in 0..ACROSS {
-                self.quad([point(i, j), point(i + 1, j), point(i + 1, j + 1), point(i, j + 1)], [color; 4]);
+                self.quad([before[i], before[i + 1], after[i + 1], after[i]], [color; 4]);
             }
+            before = after;
         }
     }
 
     /// Ce qui tourne autour de l'axe debout : de (rayon, hauteur) à (rayon, hauteur), sur une part du tour.
     fn around(&mut self, f: &Frame, from: (f32, f32), to: (f32, f32), colors: [Color; 2], part: (f32, f32)) {
         let across = f.axes[0].iter().map(|x| x * x).sum::<f32>().sqrt();
-        let steps = ((24.0 + across * 4.0).min(96.0) * (part.1 - part.0)).ceil().max(3.0) as usize;
-        let point = |i: usize, (r, z): (f32, f32)| {
-            let (s, c) = ((part.0 + (part.1 - part.0) * i as f32 / steps as f32) * TAU).sin_cos();
-            f.put([c * r, s * r, z])
+        // Un pas du tour : 1/24, 1/32, 1/48 ou 1/96, selon la taille ; les points viennent d'une table.
+        let step = if across < 2.0 { 4 } else if across < 6.0 { 3 } else if across < 18.0 { 2 } else { 1 };
+        let (first, last) = ((part.0 * TURN as f32).round() as usize, (part.1 * TURN as f32).round() as usize);
+        let edge = |i: usize| {
+            let [s, c] = circle()[i.min(last) % TURN];
+            [from, to].map(|(r, z)| f.put([c * r, s * r, z]))
         };
-        for i in 0..steps {
-            self.quad([point(i, from), point(i + 1, from), point(i + 1, to), point(i, to)], [colors[0], colors[0], colors[1], colors[1]]);
+        let mut before = edge(first);
+        for i in (first + step..last + step).step_by(step) {
+            let after = edge(i);
+            self.quad([before[0], after[0], after[1], before[1]], [colors[0], colors[0], colors[1], colors[1]]);
+            before = after;
         }
     }
 

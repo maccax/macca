@@ -39,6 +39,12 @@ use std::sync::{Arc, OnceLock};
 pub use layer::Layer;
 pub use host::{GameEvent, GameField, NativeBlock, ModelState, Host, LocalPlayer, PAUSE_MENU_SLOT, ResourcePage};
 pub use engine::Side;
+
+/// Les natives du jeu que les fonctions de la couche écrites en Rust appellent : leur numéro et leur nom.
+pub fn natives_called_by_the_layer() -> impl Iterator<Item = (u32, &'static str)> {
+    engine::SCREEN_NATIVES.iter().chain(engine::THING_NATIVES).copied()
+}
+
 pub use settings::Settings;
 pub use resmon::ResmonLine;
 pub use value::ScriptValue;

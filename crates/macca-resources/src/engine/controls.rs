@@ -128,6 +128,13 @@ impl Controls {
         self.all_off.set(tick);
     }
 
+    /// Toutes rendues, sauf à une ressource qui les tient.
+    pub fn turn_all_on(&self) {
+        self.on.borrow_mut().clear();
+        self.off.borrow_mut().clear();
+        self.all_off.set(0);
+    }
+
     /// Une ressource tient ou rend les commandes du joueur ; arrêtée, elle les rend.
     pub fn lock(&self, resource: u32, held: bool) {
         let mut locks = self.locks.borrow_mut();
@@ -162,8 +169,11 @@ impl Controls {
     }
 }
 
-/// Le numéro d'une commande, par son nom (`INPUT_CONTEXT`).
+/// Le numéro d'une commande, par son nom (`INPUT_CONTEXT`) ou déjà écrit.
 pub(crate) fn number(name: &str) -> Option<usize> {
+    if let Ok(n) = name.parse() {
+        return Some(n);
+    }
     let name = name.to_ascii_uppercase();
     let name = name.strip_prefix("INPUT_")?;
     table().iter().position(|c| c.name == name)

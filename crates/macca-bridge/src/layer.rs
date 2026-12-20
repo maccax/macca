@@ -191,6 +191,18 @@ impl Host for GameHost {
         crate::natives::list(address)
     }
 
+    fn anim_duration(&self, dict: u32, clip: u32) -> Option<f32> {
+        crate::game::clips::duration(dict, clip)
+    }
+
+    fn rendering_cam(&self) -> Option<i32> {
+        crate::game::cameras::rendering()
+    }
+
+    fn vehicle_dirt(&self, vehicle: [u64; 2]) -> Option<f32> {
+        crate::game::vehicle_look::dirt_level(vehicle)
+    }
+
     fn plate(&self, vehicle: [u64; 2]) -> Option<String> {
         crate::game::plates::read(vehicle)
     }
