@@ -308,6 +308,27 @@ fn values_written_by_address_come_after_the_result() {
     assert_eq!(read[2..8], [int(1999), int(12), vec![0], int(-7), int(5), vec![0]]);
 }
 
+/// `DoesEntityExist` répond faux à un numéro inconnu ; `SetPedAmmoByType` donne au jeu la raison qu'il attend pour monter ou baisser.
+#[test]
+fn two_natives_are_completed_by_the_layer() {
+    let mut b = bench();
+    b.host.returns(10452, [50, 0, 0, 0]);
+    b.simple(
+        "sp-a",
+        r#"
+        print(DoesEntityExist(9999), DoesEntityExist(PlayerPedId()))
+        for _, n in ipairs({ 80, 50, 20 }) do SetPedAmmoByType(PlayerPedId(), 7, n) end
+        SetPedAmmoByType(PlayerPedId(), 7, 20, 'DROPPED')
+        "#,
+        "",
+    );
+    b.host.returns(10220, [1, 0, 0, 0]);
+    b.launch_client_alone();
+    assert_eq!(b.lines(), ["[sp-a] false\ttrue"]);
+    let reasons: Vec<u64> = b.host.calls().iter().filter(|c| c.id == 12877).map(|c| c.arguments[4]).collect();
+    assert_eq!(reasons, [0x4eb1_d11a, 0x4eb1_d11a, 0x518e_5c1c, 0x8c64_6009]);
+}
+
 /// Un objet que le jeu gère : le script ne donne rien, ou 0 ; son nombre serait lu comme une adresse.
 #[test]
 fn an_object_of_the_game_is_never_given_by_a_script() {

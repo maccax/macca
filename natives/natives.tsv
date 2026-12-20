@@ -1821,7 +1821,7 @@ SetPausemapCoordsWithRadius	12873	center:vector3, radius:float, mapOption:bool=t
 SetPedAccuracy	12874	ped:entity, accuracy:uint	void	verified	open
 SetPedActivateWoundEffect	12875	ped:entity, woundType:int, boneId:int, woundVectorA:vector3, woundVectorB:vector3, intensity:float	void	probable	open
 SetPedActivePlayerType	12876	ped:entity, playerType:int	void	strong	open
-SetPedAmmoByType	12877	ped:entity, ammoType:hash, amount:int, _reasonHash:hash=0x4eb1d11a	void	verified	open
+SetPedAmmoByType	12877	ped:entity, ammoType:hash, amount:int, reasonHash:hash=0x4eb1d11a	void	verified	open
 SetPedAsGroupLeader	12878	ped:entity, group:entity, force:bool=false	void	strong	open
 SetPedAsGroupMember	12879	ped:entity, group:entity	void	strong	open
 SetPedAsNoLongerNeeded	13530	pedRef:entity&	void	verified	open

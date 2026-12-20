@@ -939,13 +939,30 @@ debug = { traceback = M.traceback, getinfo = M.stack_info }
 -- usage se garde donc dans une table à part.)
 do
     local made = {}
+    -- Deux natives du jeu, complétées sans changer leur forme.
+    local adjusted = {
+        -- Un numéro qu'aucune native n'a rendu : faux, sans erreur.
+        DoesEntityExist = function(primitive)
+            return function(entity)
+                local ok, exists = primitive(entity)
+                return ok and exists
+            end
+        end,
+        -- Le jeu n'ajoute que sous le motif SET_AMOUNT et ne retire que sous USED, DROPPED ou GIVEN ; sous un autre, il ne fait rien.
+        SetPedAmmoByType = function(primitive)
+            return function(ped, kind, amount, reason)
+                if reason == nil and tonumber(amount) and amount < GetPedAmmoByType(ped, kind) then reason = 'USED' end
+                return report(primitive(ped, kind, amount, reason))
+            end
+        end,
+    }
     setmetatable(_G, {
         __index = function(_, name)
             local f = made[name]
             if f ~= nil then return f end
             local primitive = M.native(name)
             if primitive ~= nil then
-                f = function(...) return report(primitive(...)) end
+                f = adjusted[name] and adjusted[name](primitive) or function(...) return report(primitive(...)) end
             else
                 -- Un ancien nom (natives/old-names.tsv) : la fonction d'aujourd'hui, et un mot à la console.
                 local current = type(name) == 'string' and M.renamed(name)
