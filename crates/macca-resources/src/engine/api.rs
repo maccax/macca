@@ -1094,6 +1094,18 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
         })?,
     )?;
     m.set("blip_opacity", links.direct(lua, |_, m, _, (blip, alpha): (i32, u8)| Ok(m.host.as_deref().is_some_and(|h| h.blip_opacity(blip, alpha))))?)?;
+    // La plaque d'un véhicule, et son écriture (faux : véhicule incomplet, ou texte qui ne tient pas).
+    m.set(
+        "plate",
+        links.direct(lua, |_, m, _, (number, text): (i64, Option<String>)| {
+            let entity = m.entities.borrow().reference(number);
+            let (Some(host), Some(v)) = (m.host.as_deref(), entity) else { return Ok((None, false)) };
+            Ok(match text {
+                Some(t) => (None, host.set_plate(v, &t)),
+                None => (host.plate(v), true),
+            })
+        })?,
+    )?;
     m.set("prompt_text", links.direct(lua, |_, m, _, (prompt, text): (i32, String)| Ok(m.host.as_deref().is_some_and(|h| h.prompt_text(prompt, &text))))?)?;
     // Les commandes par leur numéro du jeu précédent : `what` 0 enfoncée, 1 à l'appui, 2 au relâchement ; `even_off` : même coupée.
     m.set(

@@ -335,3 +335,26 @@ fn the_server_calls_a_native_where_the_entity_is_simulated() {
         assert!(!b.server_side::<bool>("sp-a", &format!("return (pcall(function() return {wrong} end))")), "{wrong}");
     }
 }
+
+/// La plaque choisie par le serveur arrive sur la copie de chaque joueur, une fois ; et à nouveau quand la copie renaît.
+#[test]
+fn a_plate_set_by_the_server_reaches_the_copy_of_the_vehicle() {
+    let mut b = bench();
+    b.sync = Some(Rc::new(Cars::default()));
+    b.launch();
+    let plates = |b: &Bench| std::mem::take(&mut *b.host.screen.lock().unwrap());
+    assert!(b.server_side::<bool>("sp-a", &format!("return SetVehicleNumberPlateText({CAR}, ' macca 1')")));
+    assert!(!b.server_side::<bool>("sp-a", &format!("return SetVehicleNumberPlateText({CAR}, 'BEAUCOUP TROP')")));
+    b.rounds(2);
+    b.advance(600);
+    assert!(plates(&b).is_empty(), "la voiture n'est pas encore là");
+    b.host.share_entities(&[(CAR, [0xca, 1])]);
+    for _ in 0..3 {
+        b.advance(600);
+    }
+    assert_eq!(plates(&b), ["plaque ca : MACCA 1"]);
+    b.host.share_entities(&[(CAR, [0xcc, 2])]);
+    b.advance(600);
+    assert_eq!(plates(&b), ["plaque cc : MACCA 1"]);
+    assert_eq!(b.server_side::<String>("sp-a", &format!("return GetVehicleNumberPlateText({CAR})")), "MACCA 1");
+}

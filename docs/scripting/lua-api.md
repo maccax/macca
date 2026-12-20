@@ -788,7 +788,7 @@ know: the same name, the same arguments, the same units. A script that uses them
 | animations | `TaskPlayAnim`, `TaskStartScenarioInPlace`, `IsPedUsingScenario`, `RequestAnimSet` |
 | peds | `GetPedArmour`, `SetPedToRagdoll`, `TaskGoStraightToCoord`, `SetPlayerInvincible`, `GetPlayerInvincible`, `SetPlayerWantedLevel`, `SetPedCoordsKeepVehicle` |
 | weapons | `GetSelectedPedWeapon`, `SetPedAmmo`, `GetAmmoInPedWeapon`, `AddAmmoToPed` |
-| vehicles | `GetVehiclePedIsIn`, `TaskLeaveVehicle`, `CreatePedInsideVehicle`, `GetVehicleClass`, `GetDisplayNameFromVehicleModel`, `IsAnyVehicleNearPoint` |
+| vehicles | `GetVehiclePedIsIn`, `TaskLeaveVehicle`, `CreatePedInsideVehicle`, `GetVehicleClass`, `GetDisplayNameFromVehicleModel`, `IsAnyVehicleNearPoint`, `GetVehicleNumberPlateText`, `SetVehicleNumberPlateText` (on the server too) |
 | objects | `CreateObject`, `CreateObjectNoOffset`, `DeleteObject` |
 | sounds | `PlaySoundFrontend`, `GetSoundId`, `HasSoundFinished`, `ReleaseSoundId` |
 | weather | `SetWeatherTypeNow`, `SetWeatherTypePersist`, `SetWeatherTypeNowPersist` |

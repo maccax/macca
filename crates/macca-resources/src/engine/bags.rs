@@ -309,6 +309,20 @@ impl Engine {
         }
     }
 
+    /// Les entités partagées dont l'état a cette clé, et sa valeur.
+    pub(super) fn entities_with(&self, key: &str) -> Vec<(i64, ScriptValue)> {
+        let found: Vec<(i64, String)> = {
+            let (state, start) = (self.global_state.borrow(), format!("{MARK}entity:"));
+            let all = state.range(start.clone()..).take_while(|(k, _)| k.starts_with(&start));
+            all.filter_map(|(full, _)| match split(full) {
+                (bag, Some(k)) if k == key => Some((entity_id(bag)?, full.clone())),
+                _ => None,
+            })
+            .collect()
+        };
+        found.into_iter().filter_map(|(id, full)| Some((id, self.read_state(&full)?))).collect()
+    }
+
     /// De temps en temps : les états dont l'entité n'existe plus.
     pub(super) fn sweep_bags(&self, now: u64) {
         if now < self.bags.sweep_next.get() {

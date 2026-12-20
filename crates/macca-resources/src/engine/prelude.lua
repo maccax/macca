@@ -432,6 +432,28 @@ do
         end) }
     end
 
+    -- La plaque d'un véhicule partagé est une clé de son état : chaque jeu la remet sur sa copie (plates.rs). Huit chiffres, capitales et
+    -- espaces au plus.
+    local PLATE = 'macca:plate'
+    if server then
+        function SetVehicleNumberPlateText(vehicle, text)
+            local plate = tostring(text):match('^%s*(.-)%s*$'):upper()
+            if #plate > 8 or plate:find('[^%w ]') then return false end
+            Entity(vehicle).state:set(PLATE, plate, true)
+            return true
+        end
+        function GetVehicleNumberPlateText(vehicle) return Entity(vehicle).state[PLATE] or '' end
+    else
+        function SetVehicleNumberPlateText(vehicle, text)
+            local plate = tostring(text):upper()
+            local _, written = M.plate(vehicle, plate)
+            -- Les autres joueurs la voient si mon jeu simule ce véhicule ; le serveur vérifie.
+            if written and NetworkGetNetworkIdFromEntity(vehicle) ~= 0 then Entity(vehicle).state:set(PLATE, plate, true) end
+            return written
+        end
+        function GetVehicleNumberPlateText(vehicle) return (M.plate(vehicle)) or '' end
+    end
+
     if not server then
         LocalPlayer = { state = bag(function() return 'player:' .. GetPlayerServerId(PlayerId()) end) }
     end

@@ -1400,6 +1400,7 @@ QueuePlayerActionGroupCodeAlternate	14206	groupId:int, key:hash	void	strong	open
 QueuePlayerModelChange	12985	player:uint, modelId:model, modelOption:bool	void	verified	experimental
 QueueSavegameOperation	12579	operation:int	bool	verified	experimental
 QueueScriptTaskFromParameters	14363	requestType:int, first:bytes(16), second:bytes(16), option:bool, context:int64, taskToken:uint	int64	strong	experimental
+RandomizeVehicleNumberPlateText	14465	vehicle:entity	void	strong	open
 ReactivatePedHeadshotExecuteSlowcam	12580	ped:entity, optionA:bool, optionB:bool	void	probable	open
 RefillAmmoInCurrentPedWeapon	12582	ped:entity	bool	strong	open
 RefillPedWeaponClipByGuid	13577	ped:entity, weaponGuid:in(16)	bool	verified	experimental
@@ -3019,7 +3020,6 @@ Unnamed_14461	14461	playerIndex:uint	void	probable	experimental
 Unnamed_14462	14462	vehicle:entity	uint	strong	experimental
 Unnamed_14463	14463	key:int	bool	strong	experimental
 Unnamed_14464	14464	ped:entity, entryCode:uint	bool	strong	experimental
-Unnamed_14465	14465	vehicle:entity	void	strong	experimental
 Unnamed_14466	14466	statKey:hash, value:int64	void	probable	experimental
 Unnamed_14467	14467	value:int	void	strong	experimental
 Unnamed_14469	14469	actionId:int	float	strong	experimental

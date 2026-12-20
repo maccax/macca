@@ -179,6 +179,14 @@ impl Host for GameHost {
         crate::game::blips::opacity(blip, alpha)
     }
 
+    fn plate(&self, vehicle: [u64; 2]) -> Option<String> {
+        crate::game::plates::read(vehicle)
+    }
+
+    fn set_plate(&self, vehicle: [u64; 2], text: &str) -> bool {
+        crate::game::plates::write(vehicle, text)
+    }
+
     fn prompt_text(&self, prompt: i32, text: &str) -> bool {
         crate::game::labels::prompt_text(prompt, text)
     }

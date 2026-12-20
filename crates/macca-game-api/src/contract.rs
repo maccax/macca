@@ -352,6 +352,10 @@ macro_rules! contract {
             fn opacity(blip: i32, alpha: u8) -> bool;
             fn tint(blip: i32, rgb: Option<[u8; 3]>) -> bool;
         }
+        mod plates {
+            fn read(v: Ref) -> Option<String>;
+            fn write(v: Ref, text: &str) -> bool;
+        }
         mod labels {
             fn name_blip(blip: i32, text: &str) -> bool;
             fn prompt_text(prompt: i32, text: &str) -> bool;

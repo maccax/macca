@@ -134,3 +134,19 @@ fn the_controls_of_gta_5_are_read_by_their_number() {
     b.client_side::<bool>("sp-a", "return IsControlPressed(0, 'INPUT_JUMP')");
     assert!(b.host.calls().iter().any(|c| c.id == 10667));
 }
+
+#[test]
+fn a_blip_takes_its_colour_and_a_plate_is_short() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        SetBlipColour(7, 1) SetBlipColour(7, 0x11223344) SetBlipAlpha(7, 300)
+        print(GetBlipColour(7) == 0x11223344, GetBlipAlpha(7), GetBlipColour(8))
+        "#,
+        "print(SetVehicleNumberPlateText(1, 'BEAUCOUP TROP'), SetVehicleNumberPlateText(1, 'é'))",
+    );
+    b.launch_client_alone();
+    assert_eq!(b.lines(), ["[sp-a] true\t255\t0"]);
+    assert_eq!(screen(&b), ["repère 7 : Some([224, 50, 50])", "repère 7 : Some([17, 34, 51])", "repère 7 : opacité 255"]);
+}

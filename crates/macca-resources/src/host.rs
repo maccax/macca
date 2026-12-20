@@ -166,6 +166,16 @@ pub trait Host: Send + Sync {
         false
     }
 
+    /// Le texte de la plaque d'un véhicule ; `None` s'il n'en a pas, ou pas encore.
+    fn plate(&self, _vehicle: [u64; 2]) -> Option<String> {
+        None
+    }
+
+    /// L'écrit ; faux si le véhicule n'est pas complet, ou si le texte n'est pas huit lettres, chiffres ou espaces au plus.
+    fn set_plate(&self, _vehicle: [u64; 2], _text: &str) -> bool {
+        false
+    }
+
     /// Le texte d'une invite du jeu ; faux si elle n'existe plus.
     fn prompt_text(&self, _prompt: i32, _text: &str) -> bool {
         false
@@ -668,6 +678,11 @@ impl Host for FakeHost {
     fn blip_tint(&self, blip: i32, rgb: Option<[u8; 3]>) -> bool {
         self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : {rgb:?}"));
         blip != 0
+    }
+
+    fn set_plate(&self, vehicle: [u64; 2], text: &str) -> bool {
+        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("plaque {:x} : {text}", vehicle[0]));
+        true
     }
 
     fn blip_opacity(&self, blip: i32, alpha: u8) -> bool {

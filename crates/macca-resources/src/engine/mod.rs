@@ -7,6 +7,7 @@ mod bags;
 mod entities;
 mod connecting;
 pub(crate) mod controls;
+mod plates;
 mod remote;
 mod requests;
 pub(crate) mod luau;
@@ -328,6 +329,7 @@ pub(crate) struct Engine {
     created: entities::Created,
     /// Les commandes par leur numéro du jeu précédent.
     controls: controls::Controls,
+    plates: plates::Plates,
     /// Le texte dessiné pendant ce tick, et la liste déjà donnée à l'hôte.
     texts: RefCell<(Vec<ScriptValue>, String)>,
     /// L'aide et le sous-titre : un seul de chaque pour toutes les ressources, et l'heure où il s'efface.
@@ -505,6 +507,7 @@ impl Engine {
             requests: requests::Requests::default(),
             created: entities::Created::default(),
             controls: controls::Controls::default(),
+            plates: plates::Plates::default(),
             texts: RefCell::new((Vec::new(), "[]".to_owned())),
             banners: RefCell::new([None, None]),
             references: RefCell::new(Registry::default()),
@@ -2636,6 +2639,7 @@ impl Engine {
             self.cleanup(now);
         }
         self.sweep_bags(now);
+        self.follow_plates(now);
         self.check_arrivals(now);
         // Le nettoyage de la mémoire piloté, dans son budget, hors de tout script.
         if self.pilot.pending() && self.stack.borrow().is_empty() {

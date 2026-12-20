@@ -326,6 +326,10 @@ pub mod game {
         pub use super::super::raw::blips::*;
     }
 
+    pub mod plates {
+        pub use super::super::raw::plates::*;
+    }
+
     pub mod labels {
         pub use super::super::raw::labels::*;
     }
