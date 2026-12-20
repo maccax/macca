@@ -1019,6 +1019,17 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
         )?;
     }
     m.set(
+        "create_object",
+        links.direct(lua, |_, m, _, (model, x, y, z): (Value, f32, f32, f32)| {
+            let Some(h) = model_hash(&model) else { return Ok((None, Some("invalid model".to_owned()))) };
+            let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
+            Ok(match host.object_task(h, [x, y, z]) {
+                Ok(id) => (Some(id as i64), None),
+                Err(e) => (None, Some(e)),
+            })
+        })?,
+    )?;
+    m.set(
         "task_state",
         links.direct(lua, |_, m, _, request: i64| {
             let Some(host) = m.host.as_deref() else { return Ok((true, None, Some("no game host available".to_owned()))) };

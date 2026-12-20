@@ -227,6 +227,11 @@ impl Host for GameHost {
         Ok(tasks::create_ped(m.id, position, heading_degrees.to_radians()))
     }
 
+    fn object_task(&self, joaat: u32, position: [f32; 3]) -> Result<u64, String> {
+        let m = models::resolve(joaat).map_err(|e| format!("model error: {e:?}"))?;
+        Ok(tasks::object(m.id, position))
+    }
+
     fn change_ped(&self, target: [u64; 2]) -> Result<(), String> {
         if !IN_SCRIPT.get() {
             return Err("call outside the owning script context".into());

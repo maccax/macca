@@ -257,6 +257,11 @@ pub trait Host: Send + Sync {
         Err("ped creation is unavailable here".to_owned())
     }
 
+    /// `CreateObject` : la demande d'un objet (son modèle, déjà chargé, par son empreinte, et la place de son pivot) ; à suivre de même.
+    fn object_task(&self, _joaat: u32, _position: [f32; 3]) -> Result<u64, String> {
+        Err("object creation is unavailable here".to_owned())
+    }
+
     /// `ChangePlayerPed` : le joueur prend le contrôle de ce personnage (sa référence de 16 octets), tout de suite.
     fn change_ped(&self, _target: [u64; 2]) -> Result<(), String> {
         Err("switching player peds is unavailable here".to_owned())
@@ -673,6 +678,13 @@ impl Host for FakeHost {
     /// Un personnage du catalogue, de même.
     fn ped_task(&self, joaat: u32, _position: [f32; 3], _heading_degrees: f32) -> Result<u64, String> {
         self.catalog_task(crate::models::Kind::Peds, joaat)
+    }
+
+    fn object_task(&self, _joaat: u32, _position: [f32; 3]) -> Result<u64, String> {
+        let mut tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
+        let id = tasks.len() as u64 + 1;
+        tasks.insert(id, 0);
+        Ok(id)
     }
 
     /// Toute entité simulée se prend.

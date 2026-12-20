@@ -1000,6 +1000,22 @@ if not IS_SERVER then
     function CreatePed(_type, model, x, y, z, cap)
         return creator('CreatePed', M.create_ped(model, x, y, z, cap or 0.0))
     end
+    -- CreateObject : la place du pivot (trois nombres ou un vecteur). Le modèle se charge d'abord s'il le faut, 5 s au plus. L'objet n'existe
+    -- que pour ce joueur.
+    function CreateObject(model, x, y, z)
+        if type(x) ~= 'number' then x, y, z = x.x, x.y, x.z end
+        local limit = GetGameTimer() + 5000
+        while not HasModelLoaded(model) do
+            if GetGameTimer() > limit then
+                print(('CreateObject: the model %s did not load'):format(tostring(model)))
+                return 0
+            end
+            RequestModel(model)
+            Wait(0)
+        end
+        return creator('CreateObject', M.create_object(model, x, y, z))
+    end
+    CreateObjectNoOffset = CreateObject
     -- ChangePlayerPed (le joueur, le personnage) : le joueur prend le
     -- contrôle de ce personnage, tout de suite. Rend vrai si c'est fait, sinon faux (la raison à la console).
     function ChangePlayerPed(_player, ped)
