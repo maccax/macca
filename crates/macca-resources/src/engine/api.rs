@@ -1050,6 +1050,29 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })?,
         )?;
     }
+    // Un texte pour cette image (compat.lua) : le texte, x, y, taille, police, quatre couleurs, alignement, bords, options.
+    m.set(
+        "text",
+        links.report(lua, |_, m, _, a| {
+            m.draw_text(screen_text(a.into_iter())?);
+            Ok(Vec::new())
+        })?,
+    )?;
+    // L'aide (0) ou le sous-titre (1) : sa durée en millisecondes, puis le même texte ; sans rien : effacé.
+    m.set(
+        "banner",
+        links.report(lua, |_, m, _, a| {
+            let mut a = a.into_iter();
+            let mut number = || a.next().and_then(|v| v.as_i64().or_else(|| v.as_f64().map(|x| x as i64)));
+            let (slot, ms) = (number().unwrap_or(0) as usize, number());
+            m.banner(slot, ms.map(|ms| Ok::<_, String>((screen_text(a)?, ms.clamp(0, 600_000) as u64))).transpose()?);
+            Ok(Vec::new())
+        })?,
+    )?;
+    m.set("banner_shown", links.direct(lua, |_, m, _, slot: usize| Ok(m.banner_shown(slot)))?)?;
+    // Un texte à nous sur un repère ou une invite du jeu ; faux si l'un ou l'autre n'existe plus.
+    m.set("blip_name", links.direct(lua, |_, m, _, (blip, text): (i32, String)| Ok(m.host.as_deref().is_some_and(|h| h.name_blip(blip, &text))))?)?;
+    m.set("prompt_text", links.direct(lua, |_, m, _, (prompt, text): (i32, String)| Ok(m.host.as_deref().is_some_and(|h| h.prompt_text(prompt, &text))))?)?;
     // Les commandes par leur numéro du jeu précédent : `what` 0 enfoncée, 1 à l'appui, 2 au relâchement ; `even_off` : même coupée.
     m.set(
         "control",
@@ -2017,6 +2040,21 @@ fn model_hash(v: &Value) -> Option<u32> {
         Value::Number(x) if x.fract() == 0.0 => Some(*x as i64 as u32),
         _ => None,
     }
+}
+
+/// Un texte pour l'écran, tel que `macca-nui` le lit : le texte, puis ses nombres (au dix-millième).
+fn screen_text(mut a: impl Iterator<Item = Value>) -> Result<Vec<ScriptValue>, String> {
+    let Some(Value::String(t)) = a.next() else { return Err("a text is expected".to_owned()) };
+    let mut item = vec![ScriptValue::text(t.to_string_lossy().chars().take(1000).collect::<String>())];
+    for v in a {
+        let x = match v {
+            Value::Integer(n) => n as f64,
+            Value::Number(x) if x.is_finite() => (x * 10_000.0).round() / 10_000.0,
+            _ => 0.0,
+        };
+        item.push(if x.fract() == 0.0 { ScriptValue::Integer(x as i64) } else { ScriptValue::Float(x) });
+    }
+    Ok(item)
 }
 
 #[cfg(test)]

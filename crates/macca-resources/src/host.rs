@@ -147,6 +147,20 @@ pub trait Host: Send + Sync {
     /// `SendNUIMessage` : un message (du JSON) pour la page de la ressource.
     fn page_message(&self, _resource: &str, _json: &str) {}
 
+    /// Le texte que les scripts dessinent (`DrawText`), toute la liste en JSON, quand elle change : `[texte, x, y, taille, police, r, v, b, a,
+    /// alignement, bord gauche, bord droit, options]`.
+    fn screen_texts(&self, _list: &str) {}
+
+    /// Donne à un repère du jeu le nom de ce texte ; faux s'il n'existe plus.
+    fn name_blip(&self, _blip: i32, _text: &str) -> bool {
+        false
+    }
+
+    /// Le texte d'une invite du jeu ; faux si elle n'existe plus.
+    fn prompt_text(&self, _prompt: i32, _text: &str) -> bool {
+        false
+    }
+
     /// La réponse à un rappel de la page (le `cb` d'un `RegisterNUICallback`) : son statut et son corps.
     fn page_response(&self, _id: u64, _status: u16, _body: &str) {}
 
@@ -378,6 +392,8 @@ pub struct FakeHost {
     pub waits: Mutex<Vec<Option<String>>>,
     /// Les entités qu'un script du serveur fait supprimer ici.
     pub deleted: Mutex<Vec<i64>>,
+    /// Les listes de texte reçues.
+    pub screen: Mutex<Vec<String>>,
     texts: Mutex<HashMap<u64, Vec<u8>>>,
     time: AtomicU64,
     /// Fait à chaque appel, avec l'adresse (avancer l'horloge d'un essai, par exemple).
@@ -632,6 +648,15 @@ impl Host for FakeHost {
 
     fn read_disabled_controls(&self, on: bool) {
         self.disabled_reads.0.store(on, Relaxed);
+    }
+
+    fn name_blip(&self, blip: i32, text: &str) -> bool {
+        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : {text}"));
+        blip != 0
+    }
+
+    fn screen_texts(&self, list: &str) {
+        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(list.to_owned());
     }
 
     fn delete_entity(&self, id: i64) {

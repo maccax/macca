@@ -328,6 +328,10 @@ pub(crate) struct Engine {
     created: entities::Created,
     /// Les commandes par leur numéro du jeu précédent.
     controls: controls::Controls,
+    /// Le texte dessiné pendant ce tick, et la liste déjà donnée à l'hôte.
+    texts: RefCell<(Vec<ScriptValue>, String)>,
+    /// L'aide et le sous-titre : un seul de chaque pour toutes les ressources, et l'heure où il s'efface.
+    banners: RefCell<[Option<(ScriptValue, u64)>; 2]>,
     references: RefCell<Registry>,
     /// Les références lâchées par le ramasse-miettes d'un état Lua, à décompter au ménage.
     to_free: RefCell<Vec<u64>>,
@@ -501,6 +505,8 @@ impl Engine {
             requests: requests::Requests::default(),
             created: entities::Created::default(),
             controls: controls::Controls::default(),
+            texts: RefCell::new((Vec::new(), "[]".to_owned())),
+            banners: RefCell::new([None, None]),
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
             stack: RefCell::new(Vec::new()),
@@ -2624,6 +2630,7 @@ impl Engine {
         if now >= self.wake_next.get() {
             self.advance_threads(now);
         }
+        self.show_texts(now);
         self.cut_controls();
         if self.work.replace(false) {
             self.cleanup(now);
@@ -2673,6 +2680,48 @@ impl Engine {
             }
         };
         crate::keyboard::pad_label(code).map(str::to_owned).or_else(|| self.host.as_deref()?.key_label(code))
+    }
+
+    /// Un texte pour cette image (`DrawText`) ; au plus TEXTS_MAX, le reste ne se voit pas.
+    pub(crate) fn draw_text(&self, text: Vec<ScriptValue>) {
+        const TEXTS_MAX: usize = 256;
+        let mut t = self.texts.borrow_mut();
+        if t.0.len() < TEXTS_MAX {
+            t.0.push(ScriptValue::List(text));
+        }
+    }
+
+    /// L'aide (0) ou le sous-titre (1), pour tant de millisecondes ; sans texte : effacé.
+    pub(crate) fn banner(&self, slot: usize, text: Option<(Vec<ScriptValue>, u64)>) {
+        if let Some(b) = self.banners.borrow_mut().get_mut(slot) {
+            *b = text.map(|(t, ms)| (ScriptValue::List(t), self.clock.micros() + ms * 1000));
+        }
+    }
+
+    pub(crate) fn banner_shown(&self, slot: usize) -> bool {
+        self.banners.borrow().get(slot).is_some_and(|b| b.as_ref().is_some_and(|b| b.1 > self.clock.micros()))
+    }
+
+    /// La liste part à l'hôte seulement quand elle change : un texte fixe ne coûte que sa comparaison.
+    fn show_texts(&self, now: u64) {
+        let mut t = self.texts.borrow_mut();
+        for banner in self.banners.borrow_mut().iter_mut() {
+            match banner {
+                Some((text, until)) if *until > now => t.0.push(text.clone()),
+                over => *over = None,
+            }
+        }
+        if t.0.is_empty() && t.1 == "[]" {
+            return;
+        }
+        let list = std::mem::take(&mut t.0);
+        let json = if list.is_empty() { "[]".to_owned() } else { crate::json::encode(&ScriptValue::List(list), crate::json::Options::default()).unwrap_or_else(|_| "[]".to_owned()) };
+        if json != t.1 {
+            if let Some(host) = &self.host {
+                host.screen_texts(&json);
+            }
+            t.1 = json;
+        }
     }
 
     /// Le code natif d'un fichier chargé en bytecode, un par tick, hors de tout script ; celui d'une ressource arrêtée

@@ -219,6 +219,21 @@ pub fn message(resource: &str, json: &str) {
     }
 }
 
+/// Le texte des scripts, toute la liste ; le programme des pages se lance s'il le faut.
+pub fn texts(list: &str) {
+    if !host_api::draws() || (list == "[]" && ORDERS.get().is_none()) {
+        return;
+    }
+    let (width, height) = size();
+    send(line(vec![
+        ("command", text("texts")),
+        ("list", text(list)),
+        ("width", int(i64::from(width))),
+        ("height", int(i64::from(height))),
+        ("painted", int(i64::from(painted()))),
+    ]));
+}
+
 /// La réponse au rappel `id` d'une page.
 pub fn reply(id: u64, status: u16, body: &str) {
     if RUNNING.load(Ordering::Acquire) {

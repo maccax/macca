@@ -121,6 +121,9 @@ THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
 
 ## Included in the programs
 
+`macca-nui.exe` draws the text of the scripts with Barlow (above) and Bowlby One, Copyright (c) 2011 by vernon adams, with
+Reserved Font Names "Bowlby", "Bowlby One" and "Bowlby One SC", both under the SIL Open Font License 1.1 (above).
+
 The list of the certificate authorities that the programs trust for https comes from Mozilla, through webpki-roots 1.0.12
 (https://github.com/rustls/webpki-roots), under the Community Data License Agreement - Permissive, version 2.0.
 

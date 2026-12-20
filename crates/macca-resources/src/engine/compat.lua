@@ -59,6 +59,110 @@ end)
 -- À chaque image. x et y : le centre ; tout est en part de l'écran.
 function C.DrawRect(x, y, width, height, r, g, b, a) DrawRectRt(-1, x, y, width, height, 0.0, r, g, b, a) end
 
+-- Le texte : les réglages valent pour le prochain texte dessiné, puis reviennent au défaut.
+local style, parts, entries = nil, {}, {}
+local function plain() style = { font = 0, size = 0.5, r = 255, g = 255, b = 255, a = 255, align = 0, left = 0.0, right = 1.0, flags = 0 } end
+plain()
+local origin
+function C.SetTextFont(font) style.font = math.floor(font or 0) end
+function C.SetTextScale(_, size) style.size = size or 0.5 end
+function C.SetTextColour(r, g, b, a) style.r, style.g, style.b, style.a = r or 255, g or 255, b or 255, a or 255 end
+function C.SetTextCentre(centre) if on(centre) then style.align = 1 elseif style.align == 1 then style.align = 0 end end
+function C.SetTextJustification(side) style.align = side == 0 and 1 or side == 2 and 2 or 0 end
+function C.SetTextRightJustify(right) if on(right) then style.align = 2 elseif style.align == 2 then style.align = 0 end end
+function C.SetTextWrap(left, right) style.left, style.right = left or 0.0, right or 1.0 end
+function C.SetTextDropShadow() style.flags = bit32.bor(style.flags, 1) end
+function C.SetTextDropshadow(distance) if (distance or 1) > 0 then C.SetTextDropShadow() end end
+function C.SetTextOutline() style.flags = bit32.bor(style.flags, 2) end
+-- Sans effet dans le jeu précédent non plus.
+function C.SetTextEdge() end
+function C.SetTextProportional() end
+
+function C.AddTextEntry(key, text) entries[key] = text end
+function C.DoesTextLabelExist(key) return entries[key] ~= nil end
+function C.BeginTextCommandDisplayText(label) parts = { label = label } end
+function C.AddTextComponentSubstringPlayerName(text) parts[#parts + 1] = tostring(text) end
+function C.AddTextComponentInteger(n) parts[#parts + 1] = ('%d'):format(n) end
+function C.AddTextComponentFloat(x, decimals) parts[#parts + 1] = ('%.' .. math.floor(decimals or 2) .. 'f'):format(x) end
+function C.AddTextComponentSubstringTextLabel(label) parts[#parts + 1] = entries[label] or label end
+
+-- Le modèle de AddTextEntry (~a~, ~1~ : ce qui a été ajouté, dans l'ordre), sinon ce qui a été ajouté, bout à bout.
+local function composed()
+    local model, text = entries[parts.label], nil
+    if model then
+        local n = 0
+        text = model:gsub('~[a1]~', function()
+            n = n + 1
+            return parts[n] or ''
+        end)
+    else
+        text = #parts > 0 and table.concat(parts) or (parts.label ~= 'STRING' and parts.label or '')
+    end
+    parts = {}
+    return text
+end
+-- Une commande dans le texte (~INPUT_CONTEXT~) : sa touche, ou son bouton si le joueur tient la manette.
+local function with_keys(text)
+    return (text:gsub('~(INPUT_[%w_]+)~', function(name)
+        local label = M.control_label(name)
+        return label and '~h~[' .. label .. ']~h~'
+    end))
+end
+function C.EndTextCommandDisplayText(x, y)
+    local text, s = with_keys(composed()), style
+    plain()
+    if text == '' then return end
+    if origin then
+        local seen, ox, oy = GetScreenCoordFromWorldCoord(origin)
+        if not seen then return end
+        x, y = x + ox, y + oy
+    end
+    M.text(text, x, y, s.size, s.font, s.r, s.g, s.b, s.a, s.align, s.left, s.right, s.flags)
+end
+-- L'aide : un cadre en haut à gauche, le même pour toutes les ressources. Redemandée à chaque image, elle part avec le dernier appel ;
+-- demandée une fois, elle reste 5 s, ou la durée donnée.
+local last_help = -1000
+local function show_help(ms) M.banner(0, ms, with_keys(composed()), 0.015, 0.02, 0.36, 0, 255, 255, 255, 255, 0, 0.0, 0.27, 4) end
+function C.BeginTextCommandDisplayHelp(label) parts = { label = label } end
+function C.EndTextCommandDisplayHelp(_, _, _, duration)
+    local now = GetGameTimer()
+    local every_frame = now - last_help < 200
+    last_help = now
+    show_help(every_frame and 300 or duration and duration > 0 and duration or 5000)
+end
+function C.DisplayHelpTextThisFrame(label)
+    parts = { label = label }
+    show_help(100)
+end
+function C.ClearHelp() M.banner(0) end
+function C.ClearAllHelpMessages() M.banner(0) end
+function C.IsHelpMessageBeingDisplayed() return M.banner_shown(0) end
+-- Le sous-titre, en bas au milieu.
+function C.BeginTextCommandPrint(label) parts = { label = label } end
+function C.EndTextCommandPrint(duration)
+    M.banner(1, duration or 5000, with_keys(composed()), 0.5, 0.89, 0.48, 0, 255, 255, 255, 255, 1, 0.2, 0.8, 1)
+end
+function C.ClearPrints() M.banner(1) end
+-- Le nom d'un repère sur la carte.
+function C.BeginTextCommandSetBlipName(label) parts = { label = label } end
+function C.EndTextCommandSetBlipName(blip) M.blip_name(blip, composed()) end
+-- Le texte libre d'une invite du jeu ; UiPromptSetText ne prend qu'une étiquette.
+function C.UiPromptSetLiteralText(prompt, text) return M.prompt_text(prompt, tostring(text)) end
+-- Le point du monde d'où part le prochain texte, jusqu'à ClearDrawOrigin.
+function C.SetDrawOrigin(...) origin = place(...) end
+function C.ClearDrawOrigin() origin = nil end
+-- Les anciens noms.
+function C.SetTextEntry(label) C.BeginTextCommandDisplayText(label) end
+function C.AddTextComponentString(text) C.AddTextComponentSubstringPlayerName(text) end
+function C.DrawText(x, y) C.EndTextCommandDisplayText(x, y) end
+function C.SetTextComponentFormat(label) C.BeginTextCommandDisplayHelp(label) end
+function C.DisplayHelpTextFromStringLabel(...) C.EndTextCommandDisplayHelp(...) end
+function C.SetTextEntry_2(label) C.BeginTextCommandPrint(label) end
+function C.DrawSubtitleTimed(duration) C.EndTextCommandPrint(duration) end
+function C.AddTextComponentSubstringKeyboardDisplay(text) C.AddTextComponentSubstringPlayerName(text) end
+-- Rien à garder sur les bords de l'écran.
+function C.GetSafeZoneSize() return 1.0 end
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- Les commandes : IsControlPressed et les autres prennent déjà les numéros du jeu précédent (prelude.lua).
 
@@ -93,7 +197,7 @@ function C.GetDisplayNameFromVehicleModel(model)
     end
     return 'CARNOTFOUND'
 end
-function C.GetLabelText(text) return text end
+function C.GetLabelText(text) return entries[text] or text end
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Les caméras. Les rotations sont en degrés, comme dans le jeu précédent ; SetCamRot et GetCamRot du jeu sont en radians.

@@ -59,6 +59,10 @@ impl Host for GameHost {
         crate::overlay::pages::message(resource, json);
     }
 
+    fn screen_texts(&self, list: &str) {
+        crate::overlay::pages::texts(list);
+    }
+
     fn page_response(&self, id: u64, status: u16, body: &str) {
         crate::overlay::pages::reply(id, status, body);
     }
@@ -161,6 +165,14 @@ impl Host for GameHost {
 
     fn game_script_release(&self, resource: &str) {
         crate::programs::release(resource);
+    }
+
+    fn name_blip(&self, blip: i32, text: &str) -> bool {
+        crate::game::labels::name_blip(blip, text)
+    }
+
+    fn prompt_text(&self, prompt: i32, text: &str) -> bool {
+        crate::game::labels::prompt_text(prompt, text)
     }
 
     fn us_key(&self, vk: u16) -> u16 {

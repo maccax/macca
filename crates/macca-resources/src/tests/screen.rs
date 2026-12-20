@@ -1,0 +1,136 @@
+//! Un « Appuyez sur E » d'un script déjà écrit, tel quel : le texte et l'aide à l'écran, le nom d'un repère, et les commandes par leur numéro du jeu précédent.
+
+use super::Bench;
+use crate::client::Order;
+use crate::keyboard::PAD;
+
+const E: u16 = b'E' as u16;
+
+fn screen(b: &Bench) -> Vec<String> {
+    std::mem::take(&mut *b.host.screen.lock().unwrap())
+}
+
+#[test]
+fn a_drawn_text_lives_one_frame_and_goes_to_the_page_only_when_it_changes() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        AddTextEntry('SPEED', 'Vitesse ~a~ km/h sur ~1~')
+        CreateThread(function()
+            for _, speed in ipairs({ 80, 80, 90 }) do
+                SetTextFont(4) SetTextScale(0.0, 0.35) SetTextColour(255, 0, 0, 200) SetTextCentre(true) SetTextOutline()
+                BeginTextCommandDisplayText('SPEED') AddTextComponentInteger(speed) AddTextComponentInteger(130)
+                EndTextCommandDisplayText(0.5, 0.9)
+                -- Les réglages valent pour un seul texte.
+                SetTextEntry('STRING') AddTextComponentString('~g~Garage') DrawText(0.1, 0.2)
+                Wait(0)
+            end
+        end)
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    b.rounds(4);
+    let first = r#"[["Vitesse 80 km/h sur 130",0.5,0.9,0.35,4,255,0,0,200,1,0,1,2],["~g~Garage",0.1,0.2,0.5,0,255,255,255,255,0,0,1,0]]"#;
+    assert_eq!(screen(&b), [first.to_owned(), first.replace("80", "90"), "[]".to_owned()]);
+    assert!(b.lines().is_empty());
+}
+
+#[test]
+fn a_help_shows_the_key_of_the_player_and_goes_when_nobody_asks_any_more() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        function Help(ms)
+            BeginTextCommandDisplayHelp('STRING')
+            AddTextComponentSubstringPlayerName('~INPUT_CONTEXT~ Ouvrir ~INPUT_AUTRE~')
+            EndTextCommandDisplayHelp(0, false, true, ms or -1)
+        end
+        Help(2000)
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let shown = screen(&b);
+    assert!(shown.len() == 1 && shown[0].starts_with(r#"[["~h~[E]~h~ Ouvrir ~INPUT_AUTRE~",0.015,0.02,"#), "{shown:?}");
+    b.advance(1900);
+    assert!(screen(&b).is_empty() && b.client_side::<bool>("sp-a", "return IsHelpMessageBeingDisplayed()"));
+    b.advance(200);
+    assert_eq!(screen(&b), ["[]"]);
+    // À la manette, son bouton ; redemandée à chaque image, elle part 0,3 s après le dernier appel.
+    b.orders.clone().unwrap().send(Order::Key(PAD + 2, true)).unwrap();
+    b.round();
+    b.client_side::<()>("sp-a", "Help() Help()");
+    b.round();
+    assert!(screen(&b)[0].contains("[▶]"));
+    b.advance(400);
+    assert_eq!(screen(&b), ["[]"]);
+    // Un sous-titre, effacé par une autre ligne du script ; et le nom d'un repère.
+    b.client_side::<()>("sp-a", "BeginTextCommandPrint('STRING') AddTextComponentSubstringPlayerName('Suivez-le') EndTextCommandPrint(3000, true)");
+    b.round();
+    assert!(screen(&b)[0].starts_with(r#"[["Suivez-le",0.5,"#));
+    b.client_side::<()>("sp-a", "ClearPrints() BeginTextCommandSetBlipName('STRING') AddTextComponentString('Garage Éloi') EndTextCommandSetBlipName(7)");
+    b.round();
+    assert_eq!(screen(&b), ["repère 7 : Garage Éloi", "[]"]);
+}
+
+#[test]
+fn the_controls_of_gta_5_are_read_by_their_number() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        function Keys()
+            return ('%s %s %s %s'):format(tostring(IsControlJustPressed(0, 38)), tostring(IsControlPressed(0, 38)), tostring(IsControlJustReleased(0, 51)),
+                tostring(IsDisabledControlPressed(0, 38)))
+        end
+        CreateThread(function()
+            while true do
+                if Cut then DisableControlAction(0, 38, true) end
+                if All then DisableAllControlActions(0) EnableControlAction(0, 1, true) end
+                print(Keys())
+                Wait(0)
+            end
+        end)
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let orders = b.orders.clone().unwrap();
+    let seen = |b: &mut Bench, key: Option<bool>| {
+        if let Some(down) = key {
+            orders.send(Order::Key(E, down)).unwrap();
+        }
+        b.lines();
+        b.round();
+        b.lines().pop().unwrap().replace("[sp-a] ", "")
+    };
+    assert_eq!(seen(&mut b, None), "false false false false");
+    assert_eq!(seen(&mut b, Some(true)), "true true false true");
+    assert_eq!(seen(&mut b, None), "false true false true");
+    assert_eq!(seen(&mut b, Some(false)), "false false true false");
+    assert_eq!(seen(&mut b, None), "false false false false");
+
+    // Coupée : seules les lectures « Disabled » la voient, et le jeu coupe la sienne du même nom.
+    b.client_side::<()>("sp-a", "Cut = true");
+    b.host.calls();
+    assert_eq!(seen(&mut b, Some(true)), "false false false true");
+    let pickup = u64::from(crate::hash::joaat(b"INPUT_PICKUP"));
+    let cut: Vec<_> = b.host.calls().into_iter().filter(|c| c.id == 10209).map(|c| c.arguments).collect();
+    assert_eq!(cut, [vec![0, pickup, 1]]);
+    b.client_side::<()>("sp-a", "Cut = nil");
+    b.rounds(2);
+    assert_eq!(seen(&mut b, None), "false true false true");
+
+    // Toutes, sauf celles qu'un script rend.
+    b.client_side::<()>("sp-a", "All = true");
+    b.host.calls();
+    assert_eq!(seen(&mut b, None), "false false false true");
+    let cut: Vec<u64> = b.host.calls().into_iter().filter(|c| c.id == 10209).map(|c| c.arguments[1]).collect();
+    assert_eq!((cut.len(), cut.contains(&pickup), cut.contains(&u64::from(crate::hash::joaat(b"INPUT_LOOK_LR")))), (360, true, false));
+    // Une empreinte du jeu va au jeu, comme avant.
+    b.client_side::<bool>("sp-a", "return IsControlPressed(0, 'INPUT_JUMP')");
+    assert!(b.host.calls().iter().any(|c| c.id == 10667));
+}

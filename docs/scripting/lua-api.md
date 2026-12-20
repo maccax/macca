@@ -780,8 +780,10 @@ know: the same name, the same arguments, the same units. A script that uses them
 | For | Functions |
 |---|---|
 | the screen | `DoScreenFadeOut`, `DoScreenFadeIn`, `DrawRect`, `HideHelpTextThisFrame` |
+| text | `BeginTextCommandDisplayText`, `AddTextComponentSubstringPlayerName`, `EndTextCommandDisplayText`, `SetTextFont`, `SetTextScale`, `SetTextColour`, `SetTextCentre`, `SetTextOutline`, `SetDrawOrigin`, `AddTextEntry`... and the old `SetTextEntry`, `AddTextComponentString`, `DrawText` |
+| help and subtitles | `BeginTextCommandDisplayHelp`, `EndTextCommandDisplayHelp`, `DisplayHelpTextThisFrame`, `BeginTextCommandPrint`, `EndTextCommandPrint`, `ClearPrints` |
 | controls | `IsControlPressed`, `IsControlJustPressed`, `DisableControlAction`, `DisableAllControlActions`, `IsUsingKeyboard`... take the [numbers of the previous game](../reference/controls-previous.md) |
-| the map | `AddBlipForCoord`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange` |
+| the map | `AddBlipForCoord`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName` |
 | cameras | `CreateCam`, `CreateCamWithParams`, `PointCamAtPedBone` |
 | animations | `TaskPlayAnim`, `TaskStartScenarioInPlace`, `IsPedUsingScenario`, `RequestAnimSet` |
 | peds | `GetPedArmour`, `SetPedToRagdoll`, `TaskGoStraightToCoord`, `SetPlayerInvincible`, `GetPlayerInvincible`, `SetPlayerWantedLevel`, `SetPedCoordsKeepVehicle` |
@@ -796,6 +798,25 @@ know: the same name, the same arguments, the same units. A script that uses them
 - **The data is the one of this game**: animations, models, weapons, blip icons, sounds and textures have other names. The page of
   each function says what it translates by itself (common weather names, common menu sounds). These translations come with
   `macca-game.dll`: to add one, [ask for it](https://github.com/maccax/macca/issues/new/choose).
+- **"Press E" works as it is**:
+
+  ```lua
+  CreateThread(function()
+      while true do
+          local wait = 500
+          if #(GetEntityCoords(PlayerPedId()) - vector3(120.0, -40.0, 8.0)) < 2.0 then
+              wait = 0
+              BeginTextCommandDisplayHelp('STRING')
+              AddTextComponentSubstringPlayerName('Press ~INPUT_CONTEXT~ to open the garage')
+              EndTextCommandDisplayHelp(0, false, true, -1)
+              if IsControlJustPressed(0, 38) then TriggerServerEvent('garage:open') end
+          end
+          Wait(wait)
+      end
+  end)
+  ```
+
+- Text is drawn over the game and under the pages, in the fonts of Macca. A text that does not change costs almost nothing.
 - The buttons of the mouse and of the gamepad need a launcher that passes them on
   ([version 6 of its contract](../contracts/bridge-host.md#version-6)); the keyboard always works.
 - When the game has a native of the same name, the native is called.

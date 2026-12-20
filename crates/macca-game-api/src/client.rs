@@ -322,6 +322,10 @@ pub mod game {
         pub use super::super::raw::pad::*;
     }
 
+    pub mod labels {
+        pub use super::super::raw::labels::*;
+    }
+
     pub mod hud {
         pub use super::super::raw::hud::*;
         pub use crate::shared::hud::*;
