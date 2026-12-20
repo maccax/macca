@@ -37,8 +37,8 @@ CreateThread(function()
     PlaceObjectOnGroundProperly(object, false, false)
     FreezeEntityPosition(object, true)
     Wait(10000)
-    DeleteObject(object)
+    DeleteEntity(object)
 end)
 ```
 
-See also: CreateObjectNoOffset, DeleteObject, PlaceObjectOnGroundProperly, AttachEntityToEntity, SetEntityHeading
+See also: CreateObjectNoOffset, DeleteEntity, PlaceObjectOnGroundProperly, AttachEntityToEntity, SetEntityHeading

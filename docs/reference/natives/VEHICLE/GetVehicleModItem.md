@@ -29,8 +29,7 @@ Client only. Seen in game on 20/12/2026.
 ## Example
 
 ```lua
-local label = ItemDatabaseLocalizationGetValue(GetVehicleModItem(mod), 0x73186832, 0, 0)
-print(GetLabelText(label))
+print(ItemDatabaseLocalizationGetValue(GetVehicleModItem(mod), 0x73186832, 0, 0)) -- the key of its name
 ```
 
 See also: GetVehicleModsByCategory, ItemDatabaseLocalizationGetValue
