@@ -118,6 +118,14 @@ pub enum ModelState {
 /// Le numéro du menu pause dans [`Host::hud_hide`], juste après les 125 emplacements de l'affichage.
 pub const PAUSE_MENU_SLOT: u32 = 125;
 
+/// Un sommet d'une forme du monde : sa place, sa couleur (rouge, vert, bleu, opacité). Tel quel dans le contrat `bridge-host`.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ShapeVertex {
+    pub at: [f32; 3],
+    pub color: [u8; 4],
+}
+
 pub trait Host: Send + Sync {
     /// Appelle la native de ce numéro avec ce bloc, qui reçoit le retour.
     /// Seulement depuis le tick du client ; une adresse hors du code du jeu est refusée, jamais appelée.
@@ -150,6 +158,9 @@ pub trait Host: Send + Sync {
     /// Le texte que les scripts dessinent (`DrawText`), toute la liste en JSON, quand elle change : `[texte, x, y, taille, police, r, v, b, a,
     /// alignement, bord gauche, bord droit, options]`.
     fn screen_texts(&self, _list: &str) {}
+
+    /// Les formes que les scripts dessinent dans le monde pendant ce tick, trois sommets par triangle ; vide : plus rien.
+    fn world_shapes(&self, _vertices: &[ShapeVertex]) {}
 
     /// Donne à un repère du jeu le nom de ce texte ; faux s'il n'existe plus.
     fn name_blip(&self, _blip: i32, _text: &str) -> bool {
@@ -414,6 +425,10 @@ pub struct FakeHost {
     pub deleted: Mutex<Vec<i64>>,
     /// Les listes de texte reçues.
     pub screen: Mutex<Vec<String>>,
+    /// Les formes reçues, tick par tick.
+    pub shapes: Mutex<Vec<Vec<ShapeVertex>>>,
+    /// Les listes du jeu, par adresse.
+    pub lists: Mutex<HashMap<u64, (u32, Vec<u8>)>>,
     texts: Mutex<HashMap<u64, Vec<u8>>>,
     time: AtomicU64,
     /// Fait à chaque appel, avec l'adresse (avancer l'horloge d'un essai, par exemple).
@@ -688,6 +703,10 @@ impl Host for FakeHost {
     fn blip_opacity(&self, blip: i32, alpha: u8) -> bool {
         self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : opacité {alpha}"));
         blip != 0
+    }
+
+    fn world_shapes(&self, vertices: &[ShapeVertex]) {
+        self.shapes.lock().unwrap_or_else(|e| e.into_inner()).push(vertices.to_vec());
     }
 
     fn screen_texts(&self, list: &str) {

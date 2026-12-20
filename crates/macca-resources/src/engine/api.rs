@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use mlua::{Function, Lua, MultiValue, StdLib, Table, Value, VmState};
 
-use super::controls;
+use super::{controls, shapes};
 use super::{Side, State, Player, Engine, What, Response, Resource, Source, error_message};
 use crate::sync::EntityKind;
 use crate::manifest::{Manifest, path_on};
@@ -1069,6 +1069,28 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
         "text",
         links.report(lua, |_, m, _, a| {
             m.draw_text(screen_text(a.into_iter())?);
+            Ok(Vec::new())
+        })?,
+    )?;
+    // Une forme dans le monde, pour ce tick (compat.lua) : son genre, puis ses nombres, couleur à la fin.
+    m.set(
+        "shape",
+        links.report(lua, |_, m, _, a| {
+            let mut n = [0.0f32; 18];
+            let kind = a.first().and_then(Value::as_i64).unwrap_or(-1);
+            for (to, v) in n.iter_mut().zip(a.iter().skip(1)) {
+                *to = v.as_f64().or_else(|| v.as_i64().map(|x| x as f64)).filter(|x| x.is_finite()).ok_or("a finite number is expected")? as f32;
+            }
+            let at = |i: usize| [n[i], n[i + 1], n[i + 2]];
+            let color = |i: usize| [n[i], n[i + 1], n[i + 2], n[i + 3]].map(|x| x.clamp(0.0, 255.0) as u8);
+            let mut s = m.shapes.borrow_mut();
+            match kind {
+                0 => s.marker(n[0] as i64, &shapes::Frame::new(at(1), at(4), at(7), at(10)), color(13)),
+                1 => s.line(at(0), at(3), color(6)),
+                2 => _ = s.triangle([at(0), at(3), at(6)], [color(9); 3]),
+                3 => s.cuboid(at(0), at(3), color(6)),
+                _ => s.sphere(at(0), n[3], color(4)),
+            }
             Ok(Vec::new())
         })?,
     )?;

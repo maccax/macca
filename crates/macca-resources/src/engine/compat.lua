@@ -160,6 +160,60 @@ function C.DisplayHelpTextFromStringLabel(...) C.EndTextCommandDisplayHelp(...) 
 function C.SetTextEntry_2(label) C.BeginTextCommandPrint(label) end
 function C.DrawSubtitleTimed(duration) C.EndTextCommandPrint(duration) end
 function C.AddTextComponentSubstringKeyboardDisplay(text) C.AddTextComponentSubstringPlayerName(text) end
+-- ---------------------------------------------------------------------------------------------------------------
+-- Les formes dans le monde, pour cette image : derrière les murs, elles se cachent.
+
+-- Trois nombres ou un vecteur, partout dans les arguments : les mêmes nombres à la suite.
+local function flat(...)
+    local out, n = {}, 0
+    for i = 1, select('#', ...) do
+        local v = select(i, ...)
+        if type(v) == 'vector' then
+            out[n + 1], out[n + 2], out[n + 3] = v.x, v.y, v.z
+            n = n + 3
+        else
+            n = n + 1
+            out[n] = v
+        end
+    end
+    return out
+end
+local function bytes(a, from, opacity) return a[from] or 255, a[from + 1] or 255, a[from + 2] or 255, a[from + 3] or opacity or 255 end
+
+-- bob : il monte et descend ; face : tourné vers la caméra ; spin : il tourne.
+function C.DrawMarker(...)
+    local a = flat(...)
+    local x, y, z, turn, now = a[2], a[3], a[4], a[10] or 0.0, GetGameTimer()
+    if on(a[18]) then z = z + math.sin(now / 400) * 0.12 end
+    if on(a[19]) then
+        local eye = GetGameplayCamCoord()
+        turn = math.deg(math.atan2(eye.y - y, eye.x - x)) + 90
+    end
+    if on(a[21]) then turn = turn + now * 0.09 % 360 end
+    M.shape(0, a[1], x, y, z, a[5] or 0.0, a[6] or 0.0, a[7] or 0.0, a[8] or 0.0, a[9] or 0.0, turn, a[11] or 1.0, a[12] or 1.0, a[13] or 1.0, bytes(a, 14))
+end
+function C.DrawLine(...)
+    local a = flat(...)
+    M.shape(1, a[1], a[2], a[3], a[4], a[5], a[6], bytes(a, 7))
+end
+function C.DrawPoly(...)
+    local a = flat(...)
+    M.shape(2, a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], bytes(a, 10))
+end
+function C.DrawBox(...)
+    local a = flat(...)
+    M.shape(3, a[1], a[2], a[3], a[4], a[5], a[6], bytes(a, 7))
+end
+-- L'opacité de DrawSphere va de 0 à 1.
+function C.DrawSphere(...)
+    local a = flat(...)
+    M.shape(4, a[1], a[2], a[3], a[4], a[5] or 255, a[6] or 255, a[7] or 255, (a[8] or 1.0) * ((a[8] or 1.0) <= 1.0 and 255 or 1))
+end
+
+-- L'affichage du jeu, sans ou avec la mini-carte (34).
+local HUD, RADAR = 124, 34
+function C.HideHudAndRadarThisFrame() for c = 1, HUD do HideHudComponentThisFrame(c) end end
+function C.DisplayHud(shown) for c = 1, HUD do if c ~= RADAR then SetHudComponentHidden(c, not on(shown)) end end end
 -- Rien à garder sur les bords de l'écran.
 function C.GetSafeZoneSize() return 1.0 end
 

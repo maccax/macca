@@ -48,7 +48,7 @@ The fields of version 2, then:
 |---|---|
 | `population(peds, traffic, parked)` | the server's densities, from 0 to 1.5: people and scenarios, traffic, parked vehicles. They multiply what the game's density readers return, after the "ThisFrame" natives and the scripts, until the process ends. Before the first call: the starting density (`MACCA_POPULATION`, 1 in multiplayer). |
 
-**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (6). The host reads it
+**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (7). The host reads it
 before `macca_bridge_start` and gives at most that one; without this function (an older bridge), it gives version 2.
 
 ## Version 4
@@ -74,5 +74,17 @@ count. `code`:
 
 A host that opens its own menu releases everything. A host that only lends an older version may send these two kinds too: the bridge
 takes them from any host. Without them, `RegisterKeyMapping` only works for the keyboard.
+
+## Version 7
+
+The fields of version 3, then:
+
+| Field | What the host lends |
+|---|---|
+| `world_shapes(vertices, count)` | the shapes that scripts draw in the world (`DrawMarker`, `DrawLine`...): three vertices per triangle, 49,152 vertices at most, kept until the next call; no vertex: nothing more. A vertex is 16 bytes: three `f32` in world coordinates, then red, green, blue and opacity. The host draws them between the scene and the interface, with the camera and the depth of the same frame; without these (pause menu, loading screen), it draws nothing. |
+
+With an older host, the shapes are not seen.
+
+The wheel (kind 7) may be given even when the bridge did not take the mouse: scripts read it in game.
 
 How a launcher is added to Macca, and what it receives: [launcher](launcher.md).

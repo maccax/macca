@@ -10,6 +10,7 @@ pub(crate) mod controls;
 mod plates;
 mod remote;
 mod requests;
+mod shapes;
 pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
@@ -332,6 +333,9 @@ pub(crate) struct Engine {
     plates: plates::Plates,
     /// Le texte dessiné pendant ce tick, et la liste déjà donnée à l'hôte.
     texts: RefCell<(Vec<ScriptValue>, String)>,
+    /// Les formes de ce tick, et si l'hôte en montre.
+    shapes: RefCell<shapes::Shapes>,
+    shaped: Cell<bool>,
     /// L'aide et le sous-titre : un seul de chaque pour toutes les ressources, et l'heure où il s'efface.
     banners: RefCell<[Option<(ScriptValue, u64)>; 2]>,
     references: RefCell<Registry>,
@@ -512,6 +516,8 @@ impl Engine {
             controls: controls::Controls::default(),
             plates: plates::Plates::default(),
             texts: RefCell::new((Vec::new(), "[]".to_owned())),
+            shapes: RefCell::default(),
+            shaped: Cell::new(false),
             banners: RefCell::new([None, None]),
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
@@ -2639,6 +2645,7 @@ impl Engine {
             self.advance_threads(now);
         }
         self.show_texts(now);
+        self.show_shapes();
         self.cut_controls();
         if self.work.replace(false) {
             self.cleanup(now);
@@ -2652,6 +2659,19 @@ impl Engine {
         }
         self.native_turn();
         now
+    }
+
+    /// Les formes du tick partent à l'hôte tant qu'il y en a, et une fois vides quand il n'y en a plus.
+    fn show_shapes(&self) {
+        let mut shapes = self.shapes.borrow_mut();
+        let any = !shapes.vertices.is_empty();
+        if any || self.shaped.replace(any) {
+            self.shaped.set(any);
+            if let Some(host) = &self.host {
+                host.world_shapes(&shapes.vertices);
+            }
+            shapes.vertices.clear();
+        }
     }
 
     /// Un script a coupé toutes les commandes : celles du jeu aussi, sauf celles qu'un script a rendues.

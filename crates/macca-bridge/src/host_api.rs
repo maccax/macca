@@ -38,7 +38,12 @@ pub struct BridgeHost {
     // Version 3.
     /// Les densités du serveur : passants et scénarios, circulation, garées (de 0 à 1,5) ; elles passent devant F1.
     pub population: extern "C" fn(f32, f32, f32),
+    /// Version 7 : les formes des scripts dans le monde, trois sommets par triangle, jusqu'au prochain appel.
+    pub world_shapes: extern "C" fn(*const WorldVertex, usize),
 }
+
+/// Un sommet d'une forme : sa place dans le monde, sa couleur (rouge, vert, bleu, opacité).
+pub type WorldVertex = macca_resources::host::ShapeVertex;
 
 /// Une entrée de la fenêtre du jeu ; la même forme chez le moteur.
 #[repr(C)]
@@ -83,7 +88,7 @@ pub const UNDER: u32 = 0;
 pub const OVER: u32 = 1;
 
 /// Les versions du moteur que le pont connaît.
-const VERSIONS: std::ops::RangeInclusive<u32> = 1..=6;
+const VERSIONS: std::ops::RangeInclusive<u32> = 1..=7;
 
 static HOST: AtomicPtr<BridgeHost> = AtomicPtr::new(std::ptr::null_mut());
 static WORLD_READY: OnceLock<Option<extern "C" fn() -> bool>> = OnceLock::new();
@@ -114,6 +119,13 @@ pub extern "C" fn macca_bridge_host_versions() -> u32 {
 pub fn population(peds: f32, traffic: f32, parked: f32) -> bool {
     let Some(h) = host().filter(|h| h.version >= 3) else { return false };
     (h.population)(peds, traffic, parked);
+    true
+}
+
+/// Les formes des scripts à dessiner dans le monde ; faux sans moteur de version 7.
+pub fn world_shapes(vertices: &[WorldVertex]) -> bool {
+    let Some(h) = host().filter(|h| h.version >= 7) else { return false };
+    (h.world_shapes)(vertices.as_ptr(), vertices.len());
     true
 }
 

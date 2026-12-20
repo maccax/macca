@@ -1051,6 +1051,7 @@ do
             simulates = M.simulates,
             text = function(...) return report(M.text(...)) end,
             banner = function(...) return report(M.banner(...)) end,
+            shape = function(...) return report(M.shape(...)) end,
             banner_shown = M.banner_shown,
             blip_name = M.blip_name,
             prompt_text = M.prompt_text,

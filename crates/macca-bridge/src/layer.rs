@@ -167,6 +167,10 @@ impl Host for GameHost {
         crate::programs::release(resource);
     }
 
+    fn world_shapes(&self, vertices: &[macca_resources::host::ShapeVertex]) {
+        crate::host_api::world_shapes(vertices);
+    }
+
     fn name_blip(&self, blip: i32, text: &str) -> bool {
         crate::game::labels::name_blip(blip, text)
     }
