@@ -39,5 +39,5 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-ShootSingleBulletBetweenCoordsIgnoreEntity(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0, true, 'weaponspec_pistol_default', PlayerPedId(), true, 1.0, true, PlayerPedId(), PlayerPedId())
+ShootSingleBulletBetweenCoordsIgnoreEntity(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0, true, 'weaponspec_pistol_service_default', PlayerPedId(), true, 1.0, true, PlayerPedId(), PlayerPedId())
 ```

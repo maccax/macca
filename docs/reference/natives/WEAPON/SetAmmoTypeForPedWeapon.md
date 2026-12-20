@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetAmmoTypeForPedWeapon(PlayerPedId(), 'weaponspec_pistol_default', ammoType)
+SetAmmoTypeForPedWeapon(PlayerPedId(), 'weaponspec_pistol_service_default', ammoType)
 ```
 
 See also: GetAmmoRecommendedTypeForWeapon, GetCurrentAmmoTypeFromGuid, GetPedAmmoTypeFromWeapon

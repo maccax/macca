@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsWeaponSelectionDisabled(PlayerPedId(), 'weaponspec_pistol_default'))
+print(IsWeaponSelectionDisabled(PlayerPedId(), 'weaponspec_pistol_service_default'))
 ```
 
 See also: EnableWeaponSelection

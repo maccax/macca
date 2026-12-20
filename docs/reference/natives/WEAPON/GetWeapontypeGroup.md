@@ -29,7 +29,7 @@ Client only. Other group values include 0xC715F939, 0xDCE4BB7D and 0x992827F7. C
 ## Example
 
 ```lua
-print(GetWeapontypeGroup('weaponspec_pistol_default'))
+print(GetWeapontypeGroup('weaponspec_pistol_service_default'))
 ```
 
 See also: IsWeaponValid, IsWeaponAGun, IsWeaponMeleeWeapon

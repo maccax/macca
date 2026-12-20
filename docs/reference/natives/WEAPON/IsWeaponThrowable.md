@@ -29,7 +29,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsWeaponThrowable('weaponspec_pistol_default'))
+print(IsWeaponThrowable('weaponspec_pistol_service_default'))
 ```
 
 See also: IsWeaponValid, GetWeapontypeGroup, IsWeaponAGun

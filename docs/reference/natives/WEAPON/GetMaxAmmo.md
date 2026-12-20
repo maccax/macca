@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local found, outMax = GetMaxAmmo(PlayerPedId(), 'weaponspec_pistol_default')
+local found, outMax = GetMaxAmmo(PlayerPedId(), 'weaponspec_pistol_service_default')
 print(found, outMax)
 ```
 

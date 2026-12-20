@@ -29,5 +29,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsWeaponLauncher('weaponspec_pistol_default'))
+print(IsWeaponLauncher('weaponspec_pistol_service_default'))
 ```

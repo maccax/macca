@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-ExplodePedHead(PlayerPedId(), 'weaponspec_pistol_default')
+ExplodePedHead(PlayerPedId(), 'weaponspec_pistol_service_default')
 ```
 
 See also: DoesEntityExist, IsEntityAPed

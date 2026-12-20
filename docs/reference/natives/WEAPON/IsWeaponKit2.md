@@ -29,7 +29,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsWeaponKit2('weaponspec_pistol_default'))
+print(IsWeaponKit2('weaponspec_pistol_service_default'))
 ```
 
 See also: IsWeaponBinoculars, IsWeaponKit, IsWeaponKnife
