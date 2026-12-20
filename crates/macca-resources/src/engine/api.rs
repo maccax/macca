@@ -1086,6 +1086,14 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     m.set("banner_shown", links.direct(lua, |_, m, _, slot: usize| Ok(m.banner_shown(slot)))?)?;
     // Un texte à nous sur un repère ou une invite du jeu ; faux si l'un ou l'autre n'existe plus.
     m.set("blip_name", links.direct(lua, |_, m, _, (blip, text): (i32, String)| Ok(m.host.as_deref().is_some_and(|h| h.name_blip(blip, &text))))?)?;
+    m.set(
+        "blip_tint",
+        links.direct(lua, |_, m, _, (blip, rgb): (i32, Option<u32>)| {
+            let rgb = rgb.map(|c| [(c >> 16) as u8, (c >> 8) as u8, c as u8]);
+            Ok(m.host.as_deref().is_some_and(|h| h.blip_tint(blip, rgb)))
+        })?,
+    )?;
+    m.set("blip_opacity", links.direct(lua, |_, m, _, (blip, alpha): (i32, u8)| Ok(m.host.as_deref().is_some_and(|h| h.blip_opacity(blip, alpha))))?)?;
     m.set("prompt_text", links.direct(lua, |_, m, _, (prompt, text): (i32, String)| Ok(m.host.as_deref().is_some_and(|h| h.prompt_text(prompt, &text))))?)?;
     // Les commandes par leur numéro du jeu précédent : `what` 0 enfoncée, 1 à l'appui, 2 au relâchement ; `even_off` : même coupée.
     m.set(

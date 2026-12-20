@@ -6,7 +6,7 @@ local C = {}
 
 -- Ce que cette version sait du jeu : des correspondances, des empreintes, la forme de ses blocs. Donné par l'hôte (`Host::compat_values`), une
 -- ligne par valeur : la table, la clé, la valeur.
-local KNOWN = { weather = {}, sound = {}, value = {}, block = {} }
+local KNOWN = { weather = {}, sound = {}, blip_view = {}, value = {}, block = {} }
 for kind, key, value in M.values:gmatch('([^\t\n]+)\t([^\t\n]+)\t([^\n]+)') do
     if KNOWN[kind] then KNOWN[kind][key] = tonumber(value) or value end
 end
@@ -180,6 +180,38 @@ function C.SetStreamedTextureDictAsNoLongerNeeded(name) SetStreamedTxdAsNoLonger
 
 function C.AddBlipForCoord(...) return BlipAddForCoords('blip_style_activity', (place(...))) end
 function C.GetBlipInfoIdCoord(blip) return GetBlipCoords(blip) end
+-- Les couleurs des repères du jeu précédent, par leur numéro (rouge, vert, bleu) ; au-delà, 0xRRVVBBAA.
+local BLIP_COLOURS = {
+    [0] = 0xfefefe, 0xe03232, 0x71cb71, 0x5db6e5, 0xfefefe, 0xeec64e, 0xc25050, 0x9c6eaf, 0xfe7ac3, 0xf59d79, 0xb18f83, 0x8dcea7,
+    0x70a8ae, 0xd3d1e7, 0x8f7e98, 0x6ac4bf, 0xd5c398, 0xea8e50, 0x97cae9, 0xb26287, 0x8d8d44, 0xa6755e, 0xafa8a8, 0xe78b93,
+    0xbbd65b, 0x0c7b56, 0x7ac3fe, 0xab3ce6, 0xc2a18c, 0x365e95, 0x426976, 0xcfb489, 0xd3d1e7, 0xf09021, 0xfbbf1e, 0xf5e54b,
+    0xe0daba, 0x4e4e4e, 0xf15757, 0xed972f, 0xa4b8c9, 0xaab7a7, 0x65b4d4, 0xabedab, 0xffae70, 0xf1f1f1, 0xecb442, 0xff7122,
+    0xff6685, 0xe03232, 0x8a6de3, 0xff8b5c, 0x416420, 0xb3ddf3, 0x3a6479, 0xa0a0a0, 0x847232, 0x65b4d4, 0x525a83, 0xe03232,
+    0xf0cb58, 0xcd3f98, 0xcfcfcf, 0x276a9f, 0xd87b1b, 0x8e8393, 0xf0cb58, 0x689f78, 0x5db6e5, 0x5db6e5, 0xeabe00, 0xf0cb58,
+    0x000000, 0xe03232, 0x5db6e5, 0xe03232, 0x782323, 0x5db6e5, 0x3a6479, 0xe03232, 0x5db6e5, 0xf2a40c, 0xa4ccaa, 0xa854f2,
+    0x65b4d4, 0x65b4d4,
+}
+local blip_colour, blip_alpha, blip_display = {}, {}, {}
+function C.SetBlipColour(blip, colour)
+    colour = math.floor(colour)
+    local rgb = BLIP_COLOURS[colour] or bit32.rshift(bit32.band(colour, 0xffffffff), 8)
+    if M.blip_tint(blip, rgb) then blip_colour[blip] = colour end
+end
+function C.GetBlipColour(blip) return blip_colour[blip] or 0 end
+function C.SetBlipAlpha(blip, alpha)
+    alpha = math.clamp(math.floor(alpha), 0, 255)
+    if M.blip_opacity(blip, alpha) then blip_alpha[blip] = alpha end
+end
+function C.GetBlipAlpha(blip) return blip_alpha[blip] or 255 end
+-- Où il se voit : 0 nulle part, 3 et 4 sur la carte seule, 5 et 9 sur le radar seul, 2, 6, 8 et 10 partout. Des états du jeu, posés et retirés.
+function C.SetBlipDisplay(blip, display)
+    local old, new = blip_display[blip], KNOWN.blip_view[tostring(display)]
+    if old == new then return end
+    if old then BlipRemoveModifier(blip, old) end
+    if new then BlipAddModifier(blip, new) end
+    blip_display[blip] = new
+end
+
 function C.SetBlipAsShortRange(blip, short)
     if on(short) then BlipAddModifier(blip, 'blip_modifier_short_range') else BlipRemoveModifier(blip, 'blip_modifier_short_range') end
 end

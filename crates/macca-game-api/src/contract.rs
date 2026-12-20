@@ -348,6 +348,10 @@ macro_rules! contract {
             fn take_nearest_post(e: Ref, at: [f32; 3], radius: f32);
             fn take_post(e: Ref, point: Ref);
         }
+        mod blips {
+            fn opacity(blip: i32, alpha: u8) -> bool;
+            fn tint(blip: i32, rgb: Option<[u8; 3]>) -> bool;
+        }
         mod labels {
             fn name_blip(blip: i32, text: &str) -> bool;
             fn prompt_text(prompt: i32, text: &str) -> bool;

@@ -171,6 +171,14 @@ impl Host for GameHost {
         crate::game::labels::name_blip(blip, text)
     }
 
+    fn blip_tint(&self, blip: i32, rgb: Option<[u8; 3]>) -> bool {
+        crate::game::blips::tint(blip, rgb)
+    }
+
+    fn blip_opacity(&self, blip: i32, alpha: u8) -> bool {
+        crate::game::blips::opacity(blip, alpha)
+    }
+
     fn prompt_text(&self, prompt: i32, text: &str) -> bool {
         crate::game::labels::prompt_text(prompt, text)
     }

@@ -322,6 +322,10 @@ pub mod game {
         pub use super::super::raw::pad::*;
     }
 
+    pub mod blips {
+        pub use super::super::raw::blips::*;
+    }
+
     pub mod labels {
         pub use super::super::raw::labels::*;
     }

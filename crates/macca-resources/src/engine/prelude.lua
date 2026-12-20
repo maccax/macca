@@ -956,6 +956,17 @@ do
             end
         end,
     }
+    -- Les anciens scripts ne donnent que x et y : le sol s'il est chargé, sinon la hauteur du joueur.
+    function adjusted.SetNewWaypoint(primitive)
+        return function(x, y, z)
+            if type(x) ~= 'number' then x, y, z = x.x, x.y, x.z end
+            if z == nil then
+                local found, ground = GetGroundZAndNormalFor3dCoord(vector3(x, y, 1000.0))
+                z = found and ground or GetEntityCoords(PlayerPedId()).z
+            end
+            return report(primitive(x, y, z))
+        end
+    end
     -- Le jeu voit toujours une manette : lui répondrait faux à qui joue au clavier.
     function adjusted.IsUsingKeyboardAndMouse() return function() return not M.on_pad() end end
     -- Une commande de 0 à 360 est un numéro du jeu précédent, que la couche lit elle-même ; le jeu les nomme par une empreinte.
@@ -1021,6 +1032,8 @@ do
             banner_shown = M.banner_shown,
             blip_name = M.blip_name,
             prompt_text = M.prompt_text,
+            blip_tint = M.blip_tint,
+            blip_opacity = M.blip_opacity,
             control_turn = M.control_turn,
             control_is_off = M.control_is_off,
             control_hash = M.control_hash,

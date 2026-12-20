@@ -156,6 +156,16 @@ pub trait Host: Send + Sync {
         false
     }
 
+    /// La couleur d'un repère (rouge, vert, bleu), ou la sienne ; faux s'il n'existe plus.
+    fn blip_tint(&self, _blip: i32, _rgb: Option<[u8; 3]>) -> bool {
+        false
+    }
+
+    /// L'opacité d'un repère.
+    fn blip_opacity(&self, _blip: i32, _alpha: u8) -> bool {
+        false
+    }
+
     /// Le texte d'une invite du jeu ; faux si elle n'existe plus.
     fn prompt_text(&self, _prompt: i32, _text: &str) -> bool {
         false
@@ -652,6 +662,16 @@ impl Host for FakeHost {
 
     fn name_blip(&self, blip: i32, text: &str) -> bool {
         self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : {text}"));
+        blip != 0
+    }
+
+    fn blip_tint(&self, blip: i32, rgb: Option<[u8; 3]>) -> bool {
+        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : {rgb:?}"));
+        blip != 0
+    }
+
+    fn blip_opacity(&self, blip: i32, alpha: u8) -> bool {
+        self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : opacité {alpha}"));
         blip != 0
     }
 

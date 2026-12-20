@@ -1790,6 +1790,7 @@ SetModularHudTargetTime	15503	ms:int	void	strong	open
 SetModularHudTargetTimeVisible	15498	visible:bool	void	strong	open
 SetMountedWeaponTarget	12846	ped:entity, targetPed:entity, targetVehicle:entity, aimPosition:vector3	void	strong	open
 SetNetworkIdExistsOnAllMachines	12847	networkId:int, enabled:bool	void	strong	experimental
+SetNewWaypoint	14166	x:float, y:float, z:float, _selector:int=0	void	strong	open
 SetNextPlayerSwitchMode	14699	switchMode:int	void	strong	experimental
 SetNitrousLevel	12848	vehicle:entity, nitrousFraction:float	void	verified	open
 SetNoLoadingScreen	12849	suppressScreen:bool	void	strong	experimental
@@ -2809,7 +2810,6 @@ Unnamed_14161	14161	-	bool	verified	experimental
 Unnamed_14162	14162	entity:entity	bool	strong	experimental
 Unnamed_14163	14163	arg1:int64	void	guess	experimental
 Unnamed_14164	14164	slotIndex:uint	bool	strong	experimental
-Unnamed_14166	14166	x:float, y:float, z:float, selector:int	void	probable	experimental
 Unnamed_14167	14167	ped:entity, enabled:bool	void	probable	experimental
 Unnamed_14169	14169	eventCode:uint, firstWord:int, secondWord:int	void	strong	experimental
 Unnamed_14171	14171	ped:entity	void	strong	experimental

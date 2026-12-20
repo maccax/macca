@@ -783,7 +783,7 @@ know: the same name, the same arguments, the same units. A script that uses them
 | text | `BeginTextCommandDisplayText`, `AddTextComponentSubstringPlayerName`, `EndTextCommandDisplayText`, `SetTextFont`, `SetTextScale`, `SetTextColour`, `SetTextCentre`, `SetTextOutline`, `SetDrawOrigin`, `AddTextEntry`... and the old `SetTextEntry`, `AddTextComponentString`, `DrawText` |
 | help and subtitles | `BeginTextCommandDisplayHelp`, `EndTextCommandDisplayHelp`, `DisplayHelpTextThisFrame`, `BeginTextCommandPrint`, `EndTextCommandPrint`, `ClearPrints` |
 | controls | `IsControlPressed`, `IsControlJustPressed`, `DisableControlAction`, `DisableAllControlActions`, `IsUsingKeyboard`... take the [numbers of the previous game](../reference/controls-previous.md) |
-| the map | `AddBlipForCoord`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName` |
+| the map | `AddBlipForCoord`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange`, `SetBlipColour`, `SetBlipAlpha`, `SetBlipDisplay`, `SetNewWaypoint`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName` |
 | cameras | `CreateCam`, `CreateCamWithParams`, `PointCamAtPedBone` |
 | animations | `TaskPlayAnim`, `TaskStartScenarioInPlace`, `IsPedUsingScenario`, `RequestAnimSet` |
 | peds | `GetPedArmour`, `SetPedToRagdoll`, `TaskGoStraightToCoord`, `SetPlayerInvincible`, `GetPlayerInvincible`, `SetPlayerWantedLevel`, `SetPedCoordsKeepVehicle` |
