@@ -458,6 +458,9 @@ impl Engine {
             watch::Watch::launch(n.clock.clone(), guard, side)
         });
         static SESSIONS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        if n.side == Side::Server {
+            remote::prepare();
+        }
         let ticks = (n.side == Side::Server).then(|| crate::time::Server {
             session: SESSIONS.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             grid: crate::time::Grid::new(60, 0, 0).expect("cadence intégrée"),

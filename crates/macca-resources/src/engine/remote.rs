@@ -53,10 +53,20 @@ pub(crate) const NATIVES: [&str; 35] = [
     "ClearPlayerWantedLevel",
 ];
 
-/// Une native de la liste : le programme du serveur n'a pas d'autre table.
-fn native(name: &str) -> Option<&'static Native> {
+/// La table, celle du programme du serveur : lue une fois, au démarrage ([`prepare`]).
+fn table() -> &'static TableNatives {
     static TABLE: OnceLock<TableNatives> = OnceLock::new();
-    TABLE.get_or_init(TableNatives::builtin).find(name).map(|n| &**n)
+    TABLE.get_or_init(TableNatives::builtin)
+}
+
+/// Lit la table à côté : 13 ms au premier appel d'un script, autrement.
+pub(super) fn prepare() {
+    std::thread::spawn(table);
+}
+
+/// Une native de la liste.
+fn native(name: &str) -> Option<&'static Native> {
+    table().find(name).map(|n| &**n)
 }
 
 impl Engine {

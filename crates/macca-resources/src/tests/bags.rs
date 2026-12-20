@@ -18,6 +18,8 @@ struct Cars {
     gone: RefCell<Vec<i64>>,
     /// Elle dit qui connaît chaque voiture.
     scoped: Cell<bool>,
+    /// Une voiture supprimée se voit encore, jusqu'à la sortie de son conducteur.
+    slow: Cell<bool>,
     witnesses: RefCell<Vec<(u32, i64, bool)>>,
     watched: RefCell<Vec<(i64, bool)>>,
     /// Les véhicules créés par les scripts : leur code, leur place, leur cap ; leur numéro suit NEW_CAR.
@@ -46,7 +48,7 @@ impl EntitySync for Cars {
             _ => return None,
         };
         let (kind, model) = (EntityKind::Vehicle, if id == CAR { crate::hash::code64(b"akane") } else { 0x1234_5678_9abc_def0 });
-        (!self.gone.borrow().contains(&id)).then_some(EntityState { owner, kind, model, ..EntityState::default() })
+        (self.slow.get() || !self.gone.borrow().contains(&id)).then_some(EntityState { owner, kind, model, ..EntityState::default() })
     }
 
     fn entities(&self) -> Vec<(i64, EntityKind)> {
@@ -65,7 +67,7 @@ impl EntitySync for Cars {
 
     fn delete(&self, id: i64) -> bool {
         let known = [CAR, HIS_CAR].contains(&id) || (id > NEW_CAR && id <= NEW_CAR + self.made.borrow().len() as i64);
-        let gone = !known || self.gone.borrow().contains(&id);
+        let gone = !known || !self.slow.get() && self.gone.borrow().contains(&id);
         self.gone.borrow_mut().push(id);
         !gone
     }
@@ -305,7 +307,9 @@ fn the_server_creates_and_deletes_vehicles() {
     }
     assert_eq!(b.server_side::<(bool, bool)>("sp-a", &format!("return DeleteEntity({}), DeleteEntity(77)", NEW_CAR + 1)), (true, false));
     assert!(b.host.deleted.lock().unwrap().is_empty(), "à personne : rien à supprimer chez un joueur");
-    assert!(b.server_side::<bool>("sp-a", &format!("return DeleteVehicle({CAR})")));
+    cars.slow.set(true);
+    assert_eq!(b.server_side::<(bool, bool)>("sp-a", &format!("return DeleteVehicle({CAR}), DeleteVehicle({CAR})")), (true, false), "une seule fois");
+    cars.slow.set(false);
     b.rounds(2);
     assert_eq!(*b.host.deleted.lock().unwrap(), [CAR]);
     b.server.as_ref().unwrap().engine().stop("sp-a");

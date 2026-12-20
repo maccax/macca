@@ -2,7 +2,7 @@
 //! créés. Un véhicule qu'un joueur simule se supprime d'abord chez lui ([`DELETE_EVENT`]).
 
 use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use super::{Engine, Resource};
 use crate::models::{self, Kind};
@@ -14,9 +14,9 @@ pub(super) const DELETE_EVENT: &str = "macca:deleteEntity";
 /// Le monde, comme pour une pose reçue.
 const LIMIT_M: f32 = 50_000.0;
 
-/// Les véhicules créés, par numéro de ressource.
+/// Les véhicules créés, par numéro de ressource ; et ceux déjà supprimés que le monde montre encore.
 #[derive(Default)]
-pub(super) struct Created(RefCell<HashMap<u32, Vec<i64>>>);
+pub(super) struct Created(RefCell<HashMap<u32, Vec<i64>>>, RefCell<HashSet<i64>>);
 
 impl Engine {
     pub(super) fn create_vehicle(&self, r: &Resource, model: u32, position: [f32; 3], heading: f32) -> Result<i64, String> {
@@ -31,13 +31,18 @@ impl Engine {
         Ok(id)
     }
 
-    /// Faux : pas un véhicule connu.
+    /// Faux : pas un véhicule connu, ou déjà supprimé.
     pub(super) fn delete_entity(&self, id: i64) -> bool {
         let Some(sync) = self.sync() else { return false };
         let owner = sync.entity(id).map_or(0, |e| e.owner);
-        if !sync.delete(id) {
+        // Le monde le retire à son prochain pas, ou à la sortie de son conducteur.
+        let mut leaving = self.created.1.borrow_mut();
+        leaving.retain(|&n| sync.entity(n).is_some());
+        if leaving.contains(&id) || !sync.delete(id) {
             return false;
         }
+        leaving.insert(id);
+        drop(leaving);
         self.created.0.borrow_mut().values_mut().for_each(|all| all.retain(|&n| n != id));
         if owner != 0 && let Ok(payload) = crate::msgpack::encoder_arguments(&[ScriptValue::Integer(id)]) {
             self.send(Target::Player(owner), Message::Event { name: DELETE_EVENT.into(), payload: payload.into() });
