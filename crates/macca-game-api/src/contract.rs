@@ -86,6 +86,7 @@ macro_rules! contract {
             fn abandon(joaat: u32);
             fn ask(joaat: u32);
             fn joaat_of(id: u64) -> Option<u32>;
+            fn keep(joaat: u32);
             fn refresh();
             fn resolve(joaat: u32) -> Result<GameModel, ModelError>;
             fn status(joaat: u32) -> ModelStatus;

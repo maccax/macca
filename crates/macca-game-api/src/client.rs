@@ -208,7 +208,7 @@ pub mod player {
 }
 
 pub mod models {
-    pub use super::raw::models::{abandon, ask, joaat_of, refresh, resolve, status};
+    pub use super::raw::models::{abandon, ask, joaat_of, keep, refresh, resolve, status};
     pub use crate::shared::models::*;
 }
 

@@ -97,6 +97,36 @@ fn model_loaded_resource() {
     assert!(!lines.iter().any(|l| l.contains("error")), "{lines:?}");
 }
 
+/// Un modèle reste chargé tant qu'une ressource le tient : une autre ne le rend pas à sa place, et l'arrêt rend tout.
+#[test]
+fn a_model_belongs_to_the_resources_that_asked_for_it() {
+    let mut b = Bench::new();
+    let code = r#"
+        RequestModel('akane')
+        HasModelLoaded('akane')
+        AddEventHandler('rendre', function(qui) if qui == GetCurrentResourceName() then SetModelAsNoLongerNeeded('akane') end end)
+        AddEventHandler('voir', function() print(tostring(HasModelLoaded('akane'))) end)
+    "#;
+    for name in ["sp-a", "sp-b", "sp-c"] {
+        b.simple(name, if name == "sp-c" { "AddEventHandler('rendre', function() SetModelAsNoLongerNeeded('akane') end)" } else { code }, "");
+    }
+    b.launch_client_alone();
+    let loaded = |b: &mut Bench, what: &str| {
+        b.lines();
+        b.client.as_ref().unwrap().engine().trigger("voir", &[], crate::engine::Source::Locale);
+        b.rounds(1);
+        let lines = b.lines();
+        assert!(!lines.is_empty() && !lines.iter().any(|l| l.contains("error")), "{what} : {lines:?}");
+        lines[0].ends_with("true")
+    };
+    assert!(loaded(&mut b, "demandé par deux"));
+    b.client.as_ref().unwrap().engine().trigger("rendre", &["sp-a".into()], crate::engine::Source::Locale);
+    b.rounds(1);
+    assert!(loaded(&mut b, "rendu par sp-a, et par sp-c qui ne l'avait pas"), "sp-b le tient encore");
+    b.client.as_ref().unwrap().engine().stop("sp-b");
+    assert!(!loaded(&mut b, "sp-b arrêtée"), "plus personne ne le tient");
+}
+
 /// Dans un fil, `CreateVehicle` attend la fin de la tâche et rend le numéro de l'entité ; un modèle inconnu rend 0.
 #[test]
 fn vehicle_created_resource() {

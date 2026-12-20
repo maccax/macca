@@ -249,7 +249,7 @@ impl Host for GameHost {
         crate::game::exists(entity)
     }
 
-    // Les modèles : la demande se note tout de suite et avance à chaque image sur la voie moteur.
+    // Les modèles : la demande se note tout de suite et avance à chaque image.
     fn model_id(&self, joaat: u32) -> Option<u64> {
         models::resolve(joaat).ok().map(|m| m.id)
     }
@@ -263,6 +263,10 @@ impl Host for GameHost {
     }
 
     fn model_request(&self, joaat: u32) {
+        models::keep(joaat);
+    }
+
+    fn model_lend(&self, joaat: u32) {
         models::ask(joaat);
     }
 
@@ -278,7 +282,7 @@ impl Host for GameHost {
             // Pas chargé à temps (jeu occupé) : un script demande une fois puis attend sans fin, la demande repart donc.
             models::Status::Failure(models::ModelError::Delay) => {
                 tracing::info!(target: "macca_bridge", "couche : modèle {joaat:#x} toujours pas chargé, redemandé");
-                models::ask(joaat);
+                models::keep(joaat);
                 ModelState::InProgress
             }
             models::Status::Failure(e) => ModelState::Failure(format!("{e:?}")),

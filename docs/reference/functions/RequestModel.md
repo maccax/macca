@@ -8,7 +8,7 @@ confidence: verified
 
 # RequestModel
 
-Asks the game to stream a model. Loading continues on subsequent frames.
+Asks the game to load a model and keeps it loaded for your resource. Loading continues on subsequent frames.
 
 ```lua
 RequestModel(model: Hash): void
@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Give it back with SetModelAsNoLongerNeeded once your entity exists; stopping the resource gives everything back. CreateVehicle and CreatePed do not need it: they load the model themselves.
 
 ## Example
 

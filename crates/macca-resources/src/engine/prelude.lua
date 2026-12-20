@@ -1028,7 +1028,7 @@ if not IS_SERVER then
                 print(('CreateObject: the model %s did not load'):format(tostring(model)))
                 return 0
             end
-            RequestModel(model)
+            M.lend_model(model)
             Wait(0)
         end
         return creator('CreateObject', M.create_object(model, x, y, z))

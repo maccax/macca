@@ -13,6 +13,7 @@ mod connecting;
 mod plates;
 mod remote;
 mod requests;
+mod streaming;
 mod texts;
 mod view;
 pub(crate) mod luau;
@@ -339,6 +340,8 @@ pub(crate) struct Engine {
     texts: texts::Left,
     /// `macca-compat.dll`, si elle est là.
     lent: lent::Lent,
+    /// Les modèles demandés, et les ressources qui les tiennent.
+    models_asked: RefCell<HashMap<u32, Vec<u32>>>,
     /// La dernière touche venait de la manette.
     on_pad: Cell<bool>,
     references: RefCell<Registry>,
@@ -520,6 +523,7 @@ impl Engine {
             plates: plates::Plates::default(),
             texts: texts::Left::default(),
             lent,
+            models_asked: RefCell::default(),
             on_pad: Cell::new(false),
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
@@ -2089,6 +2093,7 @@ impl Engine {
         self.delete_created(res.number);
         self.clear_texts(res.number);
         self.forget_lent(res.number);
+        self.release_models(res.number);
         self.natives_pending.borrow_mut().retain(|(r, _)| r.upgrade().is_some_and(|r| r.number != res.number));
         if !self.server()
             && res.manifest.metadata("ui_page", 0).is_some()

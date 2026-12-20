@@ -1061,6 +1061,16 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(entity.is_some_and(|e| m.host.as_deref().is_some_and(|h| h.simulates(e))))
         })?,
     )?;
+    // Un modèle emprunté le temps d'une création : rendu tout seul.
+    m.set(
+        "lend_model",
+        links.direct(lua, |_, m, _, model: Value| {
+            if let (Some(h), Some(host)) = (model_hash(&model), m.host.as_deref()) {
+                host.model_lend(h);
+            }
+            Ok(())
+        })?,
+    )?;
     m.set(
         "create_object",
         links.direct(lua, |_, m, _, (model, x, y, z): (Value, f32, f32, f32)| {
@@ -1943,9 +1953,9 @@ fn direct(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>) -> 
         )?;
         d.set(
             "RequestModel",
-            links.direct(lua, |_, m, _, v: Value| {
-                if let (Some(h), Some(host)) = (model_hash(&v), m.host.as_deref()) {
-                    host.model_request(h);
+            links.direct(lua, |_, m, res, v: Value| {
+                if let Some(h) = model_hash(&v) {
+                    m.ask_model(res.number, h);
                 }
                 Ok(())
             })?,
@@ -1958,12 +1968,12 @@ fn direct(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>) -> 
                 }))
             })?,
         )?;
-        // L'hôte cesse de demander le modèle ; le jeu le décharge seul quand il ne sert plus.
+        // Rendu quand plus aucune ressource ne le tient ; le jeu le décharge seul quand il ne sert plus.
         d.set(
             "SetModelAsNoLongerNeeded",
-            links.direct(lua, |_, m, _, v: Value| {
-                if let (Some(h), Some(host)) = (model_hash(&v), m.host.as_deref()) {
-                    host.model_release(h);
+            links.direct(lua, |_, m, res, v: Value| {
+                if let Some(h) = model_hash(&v) {
+                    m.release_model(res.number, h);
                 }
                 Ok(())
             })?,

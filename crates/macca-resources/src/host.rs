@@ -360,10 +360,15 @@ pub trait Host: Send + Sync {
         false
     }
 
-    /// `RequestModel` : note la demande de chargement et rend la main aussitôt (elle avance à chaque image).
+    /// `RequestModel` : note la demande de chargement et rend la main aussitôt (elle avance à chaque image). Gardé jusqu'à [`Host::model_release`].
     fn model_request(&self, _joaat: u32) {}
 
-    /// `SetModelAsNoLongerNeeded` : l'hôte cesse de demander le modèle ; le jeu décide quand le libérer.
+    /// Comme `model_request`, le temps d'une création : il se rend seul.
+    fn model_lend(&self, joaat: u32) {
+        self.model_request(joaat);
+    }
+
+    /// Plus aucune ressource ne le tient (`SetModelAsNoLongerNeeded`, ou leur arrêt) ; le jeu décide quand le libérer.
     fn model_release(&self, _joaat: u32) {}
 
     /// `HasModelLoaded` : où en est la demande.

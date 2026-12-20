@@ -8,7 +8,7 @@ confidence: verified
 
 # SetModelAsNoLongerNeeded
 
-Accepts a release notification. The game manages unused models automatically.
+Gives back a model your resource had asked for with RequestModel. The game unloads it when it needs the room.
 
 ```lua
 SetModelAsNoLongerNeeded(model: Hash): void
@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. This compatibility call has no immediate effect on loading state.
+Client only. It stays loaded while another resource holds it or while an entity uses it.
 
 ## Example
 

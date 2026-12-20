@@ -589,10 +589,11 @@ names.
 A model is given by its hash (signed or not) or by its name:
 
 - `IsModelValid(model)`, `IsModelInCdimage(model)`: does the game have this model;
-- `RequestModel(model)`: asks for it to load and returns at once; the request goes on by itself, renewed every
-  6 frames while the model is not there, and given up after 5 s;
+- `RequestModel(model)`: asks for it to load and returns at once; the request goes on by itself. The model then stays loaded for your
+  resource;
 - `HasModelLoaded(model)`: true once the model is loaded (false if unknown or not there in time);
-- `SetModelAsNoLongerNeeded(model)`: no effect, the game unloads what is no longer used;
+- `SetModelAsNoLongerNeeded(model)`: gives it back once your entity exists. Stopping the resource gives everything back. The game unloads a
+  model when no resource holds it and no entity uses it;
 - `IsModelAVehicle(model)`, `IsModelAPed(model)`: from the catalog.
 
 ```lua
@@ -604,6 +605,8 @@ while not HasModelLoaded(h) do
     Wait(0)
 end
 ```
+
+`CreateVehicle`, `CreatePed` and `CreateObject` load the model themselves: ask for it only to have it ready before.
 
 ### Creating a vehicle or a ped, changing ped (client)
 
