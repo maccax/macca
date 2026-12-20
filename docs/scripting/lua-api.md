@@ -250,7 +250,7 @@ After a `DropPlayer`, the player does not come back before the game is launched 
 |---|---|---|
 | `RegisterCommand(name, f, restricted)` | both | adds a command: `f(source, args, text)`; the name is case-insensitive |
 | `ExecuteCommand(text)` | both | runs a command line |
-| `RegisterKeyMapping(command, description, device, key)` | client | binds a command to a key of the keyboard (`'keyboard'`, `'F6'`), the mouse (`'mouse_button'`, `'MOUSE_RIGHT'`) or the gamepad (`'pad_digitalbutton'`, `'DPAD_UP'`), one per device: the key runs it as if typed in the console; `+name` on press, `-name` on release |
+| `RegisterKeyMapping(command, description, device, key)` | client | binds a command to a key of the keyboard (`'keyboard'`, `'F6'`), the mouse (`'mouse_button'`, `'MOUSE_RIGHT'`), its wheel (`'mouse_wheel'`, `'IOM_WHEEL_UP'`) or the gamepad (`'pad_digitalbutton'`, `'DPAD_UP'`), one per device: the key runs it as if typed in the console; `+name` on press, `-name` on release |
 
 - `args`: the words of the line (double quotes keep spaces); `text`: the whole line.
 - `source`: `0` on the client and for the server console; the player's number when the command comes from a client.
@@ -260,7 +260,7 @@ After a `DropPlayer`, the player does not come back before the game is launched 
 - `RegisterKeyMapping`: the default key only (players cannot change it yet). An unknown key or device is written once in
   the log. Nothing runs while the F8 console is open or a page has the focus. The mouse and the gamepad need a launcher
   that passes their buttons on ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since
-  0.3.8. The keyboard always works. [Names of the keys](../reference/functions/RegisterKeyMapping.md)
+  0.3.8, but not the wheel. The keyboard always works. [Names of the keys](../reference/functions/RegisterKeyMapping.md)
 
 The game's F8 console, in Multiplayer mode, shows `print` output, errors and refusals, and takes commands. Commands
 that manage resources go to the server, which allows them according to its rights; the server console, in its
@@ -779,11 +779,12 @@ know: the same name, the same arguments, the same units. A script that uses them
 
 | For | Functions |
 |---|---|
-| the screen | `DoScreenFadeOut`, `DoScreenFadeIn`, `DrawRect`, `HideHelpTextThisFrame` |
+| the screen | `DoScreenFadeOut`, `DoScreenFadeIn`, `DrawRect`, `HideHelpTextThisFrame`, `HideHudAndRadarThisFrame`, `DisplayHud` |
+| shapes in the world | `DrawMarker`, `DrawLine`, `DrawPoly`, `DrawBox`, `DrawSphere`: walls, vehicles and people hide them. Not drawn with `Macca.exe` yet |
 | text | `BeginTextCommandDisplayText`, `AddTextComponentSubstringPlayerName`, `EndTextCommandDisplayText`, `SetTextFont`, `SetTextScale`, `SetTextColour`, `SetTextCentre`, `SetTextOutline`, `SetDrawOrigin`, `AddTextEntry`... and the old `SetTextEntry`, `AddTextComponentString`, `DrawText` |
 | help and subtitles | `BeginTextCommandDisplayHelp`, `EndTextCommandDisplayHelp`, `DisplayHelpTextThisFrame`, `BeginTextCommandPrint`, `EndTextCommandPrint`, `ClearPrints` |
-| controls | `IsControlPressed`, `IsControlJustPressed`, `DisableControlAction`, `DisableAllControlActions`, `IsUsingKeyboard`... take the [numbers of the previous game](../reference/controls-previous.md) |
-| the map | `AddBlipForCoord`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange`, `SetBlipColour`, `SetBlipAlpha`, `SetBlipDisplay`, `SetNewWaypoint`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName` |
+| controls | `IsControlPressed`, `IsControlJustPressed`, `DisableControlAction`, `DisableAllControlActions`, `SetPlayerControl`, `IsUsingKeyboard`... take the [numbers of the previous game](../reference/controls-previous.md) |
+| the map | `AddBlipForCoord`, `GetBlipInfoIdCoord`, `SetBlipAsShortRange`, `SetBlipColour`, `SetBlipAlpha`, `SetBlipDisplay`, `SetNewWaypoint`, `BeginTextCommandSetBlipName`, `EndTextCommandSetBlipName`, `GetStreetNameFromHashKey`, `GetNameOfZone` |
 | cameras | `CreateCam`, `CreateCamWithParams`, `PointCamAtPedBone` |
 | animations | `TaskPlayAnim`, `TaskStartScenarioInPlace`, `IsPedUsingScenario`, `RequestAnimSet` |
 | peds | `GetPedArmour`, `SetPedToRagdoll`, `TaskGoStraightToCoord`, `SetPlayerInvincible`, `GetPlayerInvincible`, `SetPlayerWantedLevel`, `SetPedCoordsKeepVehicle` |
@@ -792,7 +793,7 @@ know: the same name, the same arguments, the same units. A script that uses them
 | objects | `CreateObject`, `CreateObjectNoOffset`, `DeleteObject` |
 | sounds | `PlaySoundFrontend`, `GetSoundId`, `HasSoundFinished`, `ReleaseSoundId` |
 | weather | `SetWeatherTypeNow`, `SetWeatherTypePersist`, `SetWeatherTypeNowPersist` |
-| the world | `NewLoadSceneStart`, `IsNewLoadSceneLoaded`, `NewLoadSceneStop` |
+| the world | `NewLoadSceneStart`, `IsNewLoadSceneLoaded`, `NewLoadSceneStop`, `NetworkOverrideClockTime` |
 | math | `GetDistanceBetweenCoords`, `Sin`, `Cos`, `GetEntityMatrix`, `GetEntityForwardX`, `GetEntityForwardY` |
 
 - **The data is the one of this game**: animations, models, weapons, blip icons, sounds and textures have other names. The page of
@@ -818,7 +819,8 @@ know: the same name, the same arguments, the same units. A script that uses them
 
 - Text is drawn over the game and under the pages, in the fonts of Macca. A text that does not change costs almost nothing.
 - The buttons of the mouse and of the gamepad need a launcher that passes them on
-  ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since 0.3.8. The keyboard always works.
+  ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since 0.3.8, but not the wheel. The
+  keyboard always works.
 - When the game has a native of the same name, the native is called.
 - Your own global function of the same name wins over both.
 

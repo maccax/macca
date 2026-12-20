@@ -78,8 +78,10 @@ function C.SetTextOutline() style.flags = bit32.bor(style.flags, 2) end
 function C.SetTextEdge() end
 function C.SetTextProportional() end
 
+-- Un texte du jeu, par son étiquette, son empreinte, ou une clé de GetNameOfZone : une empreinte écrite en texte.
+local function game_text(key) return M.label(type(key) == 'string' and key:find('^0[xX]%x+$') and tonumber(key) or key) end
 function C.AddTextEntry(key, text) entries[key] = text end
-function C.DoesTextLabelExist(key) return entries[key] ~= nil end
+function C.DoesTextLabelExist(key) return entries[key] ~= nil or game_text(key) ~= nil end
 function C.BeginTextCommandDisplayText(label) parts = { label = label } end
 function C.AddTextComponentSubstringPlayerName(text) parts[#parts + 1] = tostring(text) end
 function C.AddTextComponentInteger(n) parts[#parts + 1] = ('%d'):format(n) end
@@ -88,7 +90,7 @@ function C.AddTextComponentSubstringTextLabel(label) parts[#parts + 1] = entries
 
 -- Le modèle de AddTextEntry (~a~, ~1~ : ce qui a été ajouté, dans l'ordre), sinon ce qui a été ajouté, bout à bout.
 local function composed()
-    local model, text = entries[parts.label], nil
+    local model, text = entries[parts.label] or parts.label ~= 'STRING' and game_text(parts.label), nil
     if model then
         local n = 0
         text = model:gsub('~[a1]~', function()
@@ -285,7 +287,18 @@ function C.GetDisplayNameFromVehicleModel(model)
     end
     return 'CARNOTFOUND'
 end
-function C.GetLabelText(text) return entries[text] or text end
+-- Un texte de la ressource, sinon du jeu, sinon la clé elle-même : GetDisplayNameFromVehicleModel rend déjà un nom lisible.
+function C.GetLabelText(key) return entries[key] or game_text(key) or key end
+function C.GetStreetNameFromHashKey(hash) return M.label(hash) or '' end
+-- Le quartier, sinon la ville, sinon le secteur : 26 quartiers sur 182 ont un nom dans le jeu. En mer, rien.
+function C.GetNameOfZone(x, y, z)
+    local at = place(x, y, z)
+    for level = 5, 3, -1 do
+        local key = M.region(at.x, at.y, at.z, level)
+        if key and M.label(key) then return ('0x%08x'):format(key) end
+    end
+    return ''
+end
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- Les caméras. Les rotations sont en degrés, comme dans le jeu précédent ; SetCamRot et GetCamRot du jeu sont en radians.
@@ -452,6 +465,17 @@ function C.NetworkGetEntityIsNetworked(entity) return DoesEntityExist(entity) an
 -- entité vont au bon jeu toutes seules.
 function C.NetworkHasControlOfEntity(entity) return DoesEntityExist(entity) and M.simulates(entity) end
 function C.NetworkRequestControlOfEntity(entity) return C.NetworkHasControlOfEntity(entity) end
+-- Sans effet ici : Macca partage déjà les entités, et la session est toujours prête.
+function C.SetNetworkIdCanMigrate() end
+function C.SetNetworkIdExistsOnAllMachines() end
+function C.SetNetworkIdSyncToPlayer() end
+function C.NetworkRegisterEntityAsNetworked() end
+function C.NetworkIsSessionStarted() return true end
+function C.IsNetworkLoadingScene() return false end
+-- Le jeu peut retirer l'entité quand personne ne la voit plus.
+function C.SetEntityAsNoLongerNeeded(entity)
+    if IsEntityAPed(entity) then SetPedAsNoLongerNeeded(entity) elseif IsEntityAVehicle(entity) then SetVehicleAsNoLongerNeeded(entity) end
+end
 function C.NetworkDoesEntityExistWithNetworkId(id) return NetworkDoesNetworkIdExist(id) end
 function C.GetDistanceBetweenCoords(x1, y1, z1, x2, y2, z2, withHeight)
     if not on(withHeight) then z1, z2 = 0.0, 0.0 end
@@ -465,6 +489,14 @@ function C.GetCloudTimeAsInt() return GetUnixTimeSeconds() end
 
 -- ---------------------------------------------------------------------------------------------------------------
 -- La météo : les noms du jeu (AM_Sunny, AM_Rain…), et les plus courants du jeu précédent.
+
+-- L'heure de ce joueur seul : macca-world cesse de suivre celle du serveur jusqu'à NetworkClearClockTimeOverride.
+function C.NetworkOverrideClockTime(hours, minutes, seconds)
+    hours, minutes, seconds = math.floor(hours) % 24, math.clamp(math.floor(minutes), 0, 59), math.clamp(math.floor(seconds or 0), 0, 59)
+    TriggerEvent('macca-world:client:clock', GetCurrentResourceName(), hours, minutes, seconds)
+    SetClockTime(hours, minutes, seconds, false)
+end
+function C.NetworkClearClockTimeOverride() TriggerEvent('macca-world:client:clock', GetCurrentResourceName()) end
 
 local function weather(name) return type(name) == 'string' and KNOWN.weather[name:upper()] or name end
 function C.SetWeatherTypeNow(name) SetWeatherType(weather(name), true, true, false, 0.0, false, false) end

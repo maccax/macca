@@ -24,7 +24,7 @@ The plate, without the spaces around it.
 
 ## Notes
 
-Client and server. The server only knows the plates a script wrote: an empty text otherwise. The function of the previous game, done with the natives of the game. Seen in game on 20/12/2026.
+Client and server. The server only knows the plates a script wrote: an empty text otherwise. Seen in game on 20/12/2026.
 
 ## Example
 

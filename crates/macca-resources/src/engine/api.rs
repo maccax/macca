@@ -949,7 +949,6 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     }
     // Les fonctions du jeu précédent refaites : le nom en est-il une, leur code, et les rares natives fermées dont elles se servent.
     m.set("compat", lua.create_function(|_, name: mlua::LuaString| Ok(name.to_str().is_ok_and(|n| compat_names().contains(&*n))))?)?;
-    m.set("compat_values", links.direct(lua, |_, m, _, ()| Ok(m.host.as_deref().map_or_else(String::new, crate::host::Host::compat_values)))?)?;
     m.set(
         "compat_chunk",
         lua.create_function(|lua, ()| {
@@ -960,6 +959,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             chunk
         })?,
     )?;
+    m.set("compat_values", links.direct(lua, |_, m, _, ()| Ok(m.host.as_deref().map_or_else(String::new, crate::host::Host::compat_values)))?)?;
     m.set("code64", lua.create_function(|_, name: mlua::LuaString| Ok(format!("0x{:016x}", crate::hash::code64(&name.as_bytes().to_ascii_lowercase()))))?)?;
     {
         let (links, table) = (links.clone(), table.clone());
@@ -1128,6 +1128,18 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })
         })?,
     )?;
+    // Une étiquette du jeu, par son nom ou son empreinte.
+    m.set(
+        "label",
+        links.direct(lua, |_, m, _, key: Value| {
+            let key = match &key {
+                Value::String(s) => Some(crate::hash::joaat(&s.as_bytes())),
+                other => integer_of(Some(other)).map(|n| n as u32),
+            };
+            Ok(key.and_then(|k| m.host.as_deref()?.label(k)))
+        })?,
+    )?;
+    m.set("region", links.direct(lua, |_, m, _, (x, y, z, level): (f32, f32, f32, i32)| Ok(m.host.as_deref().and_then(|h| h.region([x, y, z], level)).map(i64::from)))?)?;
     m.set("prompt_text", links.direct(lua, |_, m, _, (prompt, text): (i32, String)| Ok(m.host.as_deref().is_some_and(|h| h.prompt_text(prompt, &text))))?)?;
     // Les commandes par leur numéro du jeu précédent : `what` 0 enfoncée, 1 à l'appui, 2 au relâchement ; `even_off` : même coupée.
     m.set(

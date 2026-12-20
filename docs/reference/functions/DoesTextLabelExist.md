@@ -8,7 +8,7 @@ confidence: strong
 
 # DoesTextLabelExist
 
-Tells whether a text has been kept under this name.
+Tells whether a text exists under this name.
 
 ```lua
 DoesTextLabelExist(key: string): boolean
@@ -20,7 +20,7 @@ DoesTextLabelExist(key: string): boolean
 
 ## Returns
 
-true when this resource gave it.
+true when this resource or the game has it.
 
 ## Notes
 

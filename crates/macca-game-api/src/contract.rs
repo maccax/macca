@@ -360,6 +360,8 @@ macro_rules! contract {
         mod labels {
             fn name_blip(blip: i32, text: &str) -> bool;
             fn prompt_text(prompt: i32, text: &str) -> bool;
+            fn read(key: u32) -> Option<String>;
+            fn region(at: [f32; 3], level: i32) -> Option<u32>;
         }
         mod hud {
             fn block_pause_menu(blocked: bool) -> bool;

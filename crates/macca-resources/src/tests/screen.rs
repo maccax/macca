@@ -150,3 +150,50 @@ fn a_blip_takes_its_colour_and_a_plate_is_short() {
     assert_eq!(b.lines(), ["[sp-a] true\t255\t0"]);
     assert_eq!(screen(&b), ["repère 7 : Some([224, 50, 50])", "repère 7 : Some([17, 34, 51])", "repère 7 : opacité 255"]);
 }
+
+#[test]
+fn a_label_of_the_game_is_read_by_its_name_or_its_hash() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        AddTextEntry('mine', 'À moi')
+        print(GetLabelText('street_ocean'), GetStreetNameFromHashKey(GetHashKey('street_ocean')), GetLabelText('mine'), GetLabelText('Akane'), GetStreetNameFromHashKey(0) == '')
+        print(DoesTextLabelExist('street_ocean'), DoesTextLabelExist('mine'), DoesTextLabelExist('rien'))
+        local zone = GetNameOfZone(-5.0, 0.0, 0.0)
+        print(zone == ('0x%08x'):format(bit32.band(GetHashKey('street_ocean'), 0xffffffff)), GetLabelText(zone), GetLabelText(zone:upper()), GetNameOfZone(vector3(5.0, 0.0, 0.0)) == '')
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    assert_eq!(b.lines(), ["[sp-a] Ocean Drive\tOcean Drive\tÀ moi\tAkane\ttrue", "[sp-a] true\ttrue\tfalse", "[sp-a] true\tOcean Drive\tOcean Drive\ttrue"]);
+}
+
+#[test]
+fn shapes_of_the_world_live_one_frame() {
+    let mut b = Bench::new();
+    b.simple(
+        "sp-a",
+        r#"
+        CreateThread(function()
+            for _ = 1, 2 do
+                DrawMarker(1, 10.0, 20.0, 30.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 2.0, 2.0, 1.0, 255, 128, 0, 100, false, false, 2, false, nil, nil, false)
+                DrawLine(vector3(0, 0, 0), vector3(0, 0, 5), 1, 2, 3, 4)
+                DrawPoly(0, 0, 0, 1, 0, 0, 0, 1, 0, 255, 255, 255, 255)
+                DrawSphere(1.0, 2.0, 3.0, 4.0, 0, 255, 0, 0.5)
+                Wait(0)
+            end
+            print(pcall(DrawLine, 0, 0, 0 / 0, 1, 1, 1, 1, 1, 1, 1))
+        end)
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    b.rounds(4);
+    let shapes = std::mem::take(&mut *b.host.shapes.lock().unwrap());
+    assert_eq!(shapes.iter().map(|s| s.is_empty()).collect::<Vec<_>>(), [false, false, true], "puis plus rien, dit une fois");
+    let colors: std::collections::HashSet<[u8; 4]> = shapes[0].iter().map(|v| v.color).collect();
+    assert!([[255, 128, 0, 100], [1, 2, 3, 4], [255; 4], [0, 255, 0, 127]].iter().all(|c| colors.contains(c)), "{colors:?}");
+    assert!(shapes[0].len().is_multiple_of(3) && shapes[0] == shapes[1]);
+    assert!(b.text().contains("a finite number is expected"));
+}

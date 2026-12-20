@@ -1055,6 +1055,8 @@ do
             banner_shown = M.banner_shown,
             blip_name = M.blip_name,
             prompt_text = M.prompt_text,
+            label = M.label,
+            region = M.region,
             blip_tint = M.blip_tint,
             blip_opacity = M.blip_opacity,
             control_turn = M.control_turn,

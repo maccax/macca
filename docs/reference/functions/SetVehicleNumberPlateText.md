@@ -25,7 +25,7 @@ false when the text does not fit, or when the vehicle is not complete yet.
 
 ## Notes
 
-Client and server. Every player sees it when the server writes it, or when your game simulates the vehicle. A personalised plate of the game hides it. The function of the previous game, done with the natives of the game. Seen in game on 20/12/2026.
+Client and server. Every player sees it when the server writes it, or when your game simulates the vehicle. A personalised plate of the game hides it. Seen in game on 20/12/2026.
 
 ## Example
 

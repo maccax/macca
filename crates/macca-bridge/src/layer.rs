@@ -183,6 +183,14 @@ impl Host for GameHost {
         crate::game::blips::opacity(blip, alpha)
     }
 
+    fn label(&self, key: u32) -> Option<String> {
+        crate::game::labels::read(key)
+    }
+
+    fn region(&self, at: [f32; 3], level: i32) -> Option<u32> {
+        crate::game::labels::region(at, level)
+    }
+
     fn game_list(&self, address: u64) -> Option<(u32, Vec<u8>)> {
         crate::natives::list(address)
     }

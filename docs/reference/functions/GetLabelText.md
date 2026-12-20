@@ -8,23 +8,23 @@ confidence: verified
 
 # GetLabelText
 
-Gives back the text it receives.
+Gives the text of a label.
 
 ```lua
-GetLabelText(text: string): string
+GetLabelText(key: string): string
 ```
 
 ## Parameters
 
-- `text` (string): A text.
+- `key` (string): A name given to AddTextEntry, or a label of the game.
 
 ## Returns
 
-The same text.
+The text, in the language of the player; the key itself when there is none.
 
 ## Notes
 
-Client only. For ported scripts: the text keys of the previous game do not exist in the game. The function of the previous game, done with the natives of the game. Seen in game on 20/12/2026.
+Client only. The labels of the previous game do not exist in the game. The function of the previous game, done with the natives of the game. Seen in game on 20/12/2026.
 
 ## Example
 
@@ -32,4 +32,4 @@ Client only. For ported scripts: the text keys of the previous game do not exist
 print(GetLabelText(GetDisplayNameFromVehicleModel("akane")))
 ```
 
-See also: GetDisplayNameFromVehicleModel
+See also: AddTextEntry, GetStreetNameFromHashKey, DoesTextLabelExist

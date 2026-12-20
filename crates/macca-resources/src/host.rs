@@ -187,6 +187,16 @@ pub trait Host: Send + Sync {
         false
     }
 
+    /// Le texte du jeu pour cette étiquette, cette rue ou ce lieu, dans la langue du joueur.
+    fn label(&self, _key: u32) -> Option<String> {
+        None
+    }
+
+    /// La clé du nom de la région de ce niveau (3 secteur, 4 ville, 5 quartier) autour d'une position.
+    fn region(&self, _at: [f32; 3], _level: i32) -> Option<u32> {
+        None
+    }
+
     /// Une liste que le jeu vient de rendre à cette adresse : les octets d'un élément, et tous les éléments bout à bout.
     fn game_list(&self, _address: u64) -> Option<(u32, Vec<u8>)> {
         None
@@ -693,6 +703,15 @@ impl Host for FakeHost {
     fn name_blip(&self, blip: i32, text: &str) -> bool {
         self.screen.lock().unwrap_or_else(|e| e.into_inner()).push(format!("repère {blip} : {text}"));
         blip != 0
+    }
+
+    fn label(&self, key: u32) -> Option<String> {
+        (key == crate::hash::joaat(b"street_ocean")).then(|| "Ocean Drive".to_owned())
+    }
+
+    /// À l'ouest, un quartier sans nom dans une ville ; à l'est, la mer.
+    fn region(&self, at: [f32; 3], level: i32) -> Option<u32> {
+        (at[0] < 0.0 && level <= 5).then(|| if level == 4 { crate::hash::joaat(b"street_ocean") } else { 7 })
     }
 
     fn game_list(&self, address: u64) -> Option<(u32, Vec<u8>)> {
