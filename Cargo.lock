@@ -170,6 +170,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "macca-compat"
+version = "0.0.1"
+
+[[package]]
 name = "macca-game-api"
 version = "0.0.1"
 dependencies = [
@@ -198,6 +202,7 @@ dependencies = [
 name = "macca-resources"
 version = "0.0.1"
 dependencies = [
+ "macca-compat",
  "mlua",
  "tempfile",
  "tracing",

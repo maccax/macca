@@ -4,6 +4,7 @@
 |---|---|
 | [natives/](natives/) | the natives of the game, by category |
 | [functions/](functions/) | the functions of Macca |
+| [compat/](compat/) | the functions of the previous game kept for converted scripts, in `macca-compat.dll`: what the game has nothing for |
 | [game-events/](game-events/) | the events of the game: damage, boarding a vehicle, camera fades... |
 | [events/](events/) | the events Macca sends to resources (a resource starting, a player joining...) |
 | [convars/](convars/) | the server settings, set in the `.cfg` files or at the console |

@@ -3,6 +3,7 @@ resolver = "3"
 # One line per crate: on Windows, cargo refuses a pattern that matches nothing.
 members = [
     "crates/macca-bridge",
+    "crates/macca-compat",
     "crates/macca-game-api",
     "crates/macca-link",
     "crates/macca-locales",

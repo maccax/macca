@@ -22,6 +22,7 @@ windows-sys = { workspace = true, features = [
 ] }
 
 [dev-dependencies]
+macca-compat = { path = "../macca-compat" }
 tempfile.workspace = true
 
 [lints]
