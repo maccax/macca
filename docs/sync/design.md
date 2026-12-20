@@ -1,5 +1,7 @@
 # Entity synchronization
 
+The ideas. Where to work and how to try: [guide.md](guide.md).
+
 How players see each other: their characters, their vehicles and the people around them. The server has the authority.
 Each game simulates what it owns, and shows the rest as puppets that follow the positions received.
 

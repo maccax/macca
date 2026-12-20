@@ -1,15 +1,16 @@
 # The bridge
 
 `macca-bridge.dll` runs inside the game. It shows the other players and their vehicles, the F8 console and the web pages, and
-gives the Lua layer its access to the game. Its code is here, in `crates/macca-bridge`: change it, build it, try it, without
-waiting for anyone.
+gives the Lua layer its access to the game. Its code is here, in `crates/macca-bridge` and `crates/macca-sync-client`: change it,
+build it, try it, without waiting for anyone.
 
 It never reads the memory of the game itself. It asks `macca-game.dll`, and a few data files for what is known of the game. They
 come already built, one file per subject.
 
 | | What it does | Where |
 |---|---|---|
-| `macca-bridge` | **decides**: who to show, where, how to walk, aim, drive | `crates/macca-bridge` |
+| `macca-bridge` | **connects**: the scripts, the pages, the console, the server | `crates/macca-bridge` |
+| `macca-sync-client` | **shows the others**: who, where, how they walk, aim, drive | `crates/macca-sync-client` |
 | `macca-game-api` | the list of everything the bridge can ask, and the types both sides share | `crates/macca-game-api` |
 | `macca-game.dll` | **knows the game**: carries out what it is asked | already built |
 | `macca-scripts.dll` | the scripts of the game: their families, those that can be turned off | already built |
@@ -21,15 +22,14 @@ Without one of the two last ones, the game still runs: its lists are empty, and 
 
 | In `crates/macca-bridge/src` | |
 |---|---|
-| `puppets/network.rs` | what arrives from the server, what leaves |
-| `puppets/puppet.rs`, `driver.rs` | a player seen by the others: walking, gestures, falls |
-| `puppets/vehicle.rs` | their vehicles |
-| `puppets/look.rs`, `held.rs`, `gaze.rs`, `phone.rs`, `clips.rs` | clothes and weapon, objects, look, phone, animations |
-| `puppets/doors.rs`, `blasts.rs`, `flights.rs`, `glass.rs`, `speech.rs` | doors, explosions, thrown objects, glass, voice |
-| `puppets/population.rs` | the passers-by and traffic players share |
 | `layer.rs` | what Lua scripts ask the game |
 | `overlay/` | the console and the web pages |
 | `programs.rs`, `game_events.rs` | which scripts of the game run, and its events for the resources |
+| `multiplayer.rs` | joining a server, leaving it |
+| `sync.rs` | which synchronization runs, and the network it is given |
+
+The other players, their vehicles and the passers-by are in a crate of their own, `crates/macca-sync-client`, behind a single entry.
+Where to work in it, how to add something, how to try it: [the synchronization guide](sync/guide.md).
 
 ## Asking the game for something
 

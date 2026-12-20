@@ -42,7 +42,10 @@ pub(super) fn scene_ms(tick: u32, offset_us: u16, hz: u32) -> u64 {
     (start_us + u64::from(offset_us)) / 1000
 }
 
-/// Ce que le jeu donne au pont : la table des poses de la liaison et l'horloge commune.
+/// De quoi envoyer une pose de corps sans attendre.
+pub use super::skeleton::Post;
+
+/// Ce que le pont prête à la synchronisation : la table des poses de la liaison et l'horloge commune.
 pub trait Network: Send {
     /// Les poses de personnage de la case `slot` si `netid` la tient, de la plus ancienne à la plus récente.
     fn remote(&self, slot: u16, netid: NetId, out: &mut Vec<PedPose>);
@@ -72,7 +75,7 @@ pub trait Network: Send {
     /// Un message d'entité quelconque (la population) ; faux si rien n'est parti.
     fn send_message(&self, m: &EntityMessage) -> bool;
     /// De quoi envoyer la pose de mon corps depuis le dessin, sans attendre le pont.
-    fn body_sender(&self) -> skeleton::Post;
+    fn body_sender(&self) -> Post;
     /// La case locale `slot` de la population ; `None` : vidée.
     fn write_population(&self, slot: usize, pose: Option<&macca_sync::Pose>);
 }
@@ -427,11 +430,6 @@ fn session(net: Box<dyn Network>) -> State {
         aims: HashMap::new(),
         ride: Default::default(),
     }
-}
-
-/// Une marionnette d'un autre joueur (pour le banc).
-pub fn any_puppet() -> Option<Ref> {
-    STATE.try_lock().ok()?.as_ref()?.remotes.values().find_map(|r| r.puppet.entity())
 }
 
 /// La charge d'un `Message::Entity`, reçue par la couche.

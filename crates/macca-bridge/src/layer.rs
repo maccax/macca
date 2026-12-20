@@ -150,7 +150,7 @@ impl Host for GameHost {
     }
 
     fn entity(&self, payload: &[u8]) {
-        crate::puppets::network::entity_message(payload);
+        crate::sync::chosen().message(payload);
     }
 
     fn hud_hide(&self, resource: &str, slot: u32, hidden: bool, frame: bool) {
@@ -338,15 +338,15 @@ impl Host for GameHost {
     }
 
     fn network_id(&self, entity: [u64; 2]) -> Option<i64> {
-        crate::puppets::network::network_id(entity)
+        crate::sync::chosen().network_id(entity)
     }
 
     fn simulates(&self, entity: [u64; 2]) -> bool {
-        crate::puppets::network::simulates(entity)
+        crate::sync::chosen().simulates(entity)
     }
 
     fn network_entity(&self, id: i64) -> Option<[u64; 2]> {
-        crate::puppets::network::network_entity(id)
+        crate::sync::chosen().entity(id)
     }
 
     fn delete_entity(&self, id: i64) {
@@ -356,7 +356,7 @@ impl Host for GameHost {
     }
 
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {
-        crate::puppets::shown_players()
+        crate::sync::chosen().players()
     }
 
     fn outfit_task(&self, ped: [u64; 2], outfit: u32) -> Result<u64, String> {

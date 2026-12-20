@@ -22,7 +22,8 @@ The main parts of Macca and the reasons behind our choices. This page is enough 
 | the Lua layer | runs the resources, for the player and for the server | `crates/macca-resources` |
 | the link | connects the game and `macca-net` through the PC's memory | `crates/macca-link` |
 | the synchronization | the format of positions and messages | `crates/macca-sync` |
-| the bridge | runs in the game: shows the other players, the console, the pages ([bridge.md](bridge.md)) | `crates/macca-bridge` |
+| the player's side of it | shows the other players, their vehicles, the passers-by ([guide](sync/guide.md)) | `crates/macca-sync-client` |
+| the bridge | runs in the game: the console, the pages, the scripts, and the line above ([bridge.md](bridge.md)) | `crates/macca-bridge` |
 | what the bridge can ask the game | the list of functions, and the shared types | `crates/macca-game-api` |
 | `macca-game.dll` | knows the game, and does what the bridge asks | already built |
 | `macca-scripts.dll`, `macca-events.dll` | what is known of the scripts and the events of the game: lists, one file per subject | already built |

@@ -479,7 +479,7 @@ impl Population {
             return;
         }
         let [peds, traffic, parked] = wanted;
-        if crate::host_api::population(peds, traffic, parked) {
+        if crate::entry::population(peds, traffic, parked) {
             tracing::info!(target: "macca_bridge", "population : densités {peds} (passants), {traffic} (circulation), {parked} (garées)");
         } else if self.applied.is_none() {
             tracing::warn!(target: "macca_bridge", "population : moteur d'avant la version 3, les densités du serveur ne se posent pas");

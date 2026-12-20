@@ -9,6 +9,7 @@ members = [
     "crates/macca-locales",
     "crates/macca-resources",
     "crates/macca-sync",
+    "crates/macca-sync-client",
 ]
 # server/ has its own workspace and its own Cargo.lock.
 exclude = ["server"]

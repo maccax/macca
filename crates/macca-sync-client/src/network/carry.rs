@@ -48,7 +48,7 @@ impl<T> Changes<T> {
 }
 
 #[derive(Default)]
-pub(in crate::puppets) struct Carry {
+pub(crate) struct Carry {
     current: Held,
     snapshot_pending: bool,
     epoch: Option<u32>,
@@ -84,7 +84,7 @@ impl Carry {
         self.phone = Changes::default();
     }
 
-    pub(in crate::puppets) fn items(&mut self, epoch: u32, time_ms: u32, held: Held) {
+    pub(crate) fn items(&mut self, epoch: u32, time_ms: u32, held: Held) {
         self.change_epoch(epoch);
         if self.prepared == Some(time_ms) {
             self.prepared = None;
@@ -92,12 +92,12 @@ impl Carry {
         self.held.push(time_ms, held);
     }
 
-    pub(in crate::puppets) fn phone(&mut self, epoch: u32, time_ms: u32, act: u8) {
+    pub(crate) fn phone(&mut self, epoch: u32, time_ms: u32, act: u8) {
         self.change_epoch(epoch);
         self.phone.push(time_ms, act);
     }
 
-    pub(in crate::puppets) fn present(&mut self, puppet: &mut Puppet, epoch: Option<u32>, shown: u32, returned: Option<u32>) {
+    pub(crate) fn present(&mut self, puppet: &mut Puppet, epoch: Option<u32>, shown: u32, returned: Option<u32>) {
         if let Some(epoch) = epoch {
             self.change_epoch(epoch);
         }

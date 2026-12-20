@@ -1,0 +1,19 @@
+[package]
+name = "macca-sync-client"
+description = "Macca: what a player sees of the others (people, vehicles, shared population), behind a single entry."
+version = "0.0.1"
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+macca-game-api = { path = "../macca-game-api" }
+macca-link.workspace = true
+macca-locales = { path = "../macca-locales" }
+macca-resources.workspace = true
+macca-sync = { path = "../macca-sync" }
+tracing.workspace = true
+
+[lints]
+workspace = true

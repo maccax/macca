@@ -1,4 +1,7 @@
-//! Les autres joueurs montrés dans ce jeu (synchronisation native, étape 4). Rien de propre à notre moteur.
+//! La synchronisation côté joueur : les autres joueurs, leurs véhicules et la population partagée, montrés dans ce jeu. Rien de propre à notre
+//! moteur, rien qui lise la mémoire du jeu : elle demande à `macca-game`. Le pont ne passe que par [`entry`]. Où travailler, comment essayer :
+//! `docs/sync/guide.md`.
+//!
 //! Essais : `MACCA_POSE_RECORD=<out_file>` enregistre la pose du joueur ; `MACCA_PUPPET_REPLAY=<out_file>` la fait
 //! rejouer en boucle par `MACCA_PUPPET_COUNT=<n>` marionnettes en grille devant le joueur, sur le sol (la foule des
 //! mesures, sans le réseau), immobiles avec `MACCA_PUPPET_STILL=1` ; avec `MACCA_PUPPET_AT=x;y;z`, le joueur emmené là
@@ -6,40 +9,46 @@
 //! terrain qui n'est pas plat). `MACCA_PUPPET_MIRROR=<ms>` : une marionnette suit le joueur à 3 m, avec ce retard (toute
 //! la chaîne côté jeu, sans le réseau).
 
-pub mod air;
-pub mod clips;
-mod delay;
-pub mod driver;
-pub mod blasts;
-pub mod doors;
-pub mod flights;
-pub mod glass;
-pub mod speech;
-pub mod held;
-pub mod loose;
-pub mod gaze;
-pub mod gesture;
-pub mod hurt;
-pub mod look;
-pub mod mirror;
-pub mod signals;
-pub mod spared;
-pub mod sprint;
-pub mod steady;
-pub mod network;
-pub mod phone;
-pub mod population;
-pub mod puppet;
-mod suppress;
-pub mod recorder;
-pub mod ride;
-pub mod vehicle;
-pub mod vehicle_mirror;
-pub mod vehicle_wear;
+use macca_game_api::client as access;
 
-pub use crate::game;
-pub use crate::game::{boarding, body, clothes, controls, cost, drops, gait, grab, melee, rail, skeleton, vehicle_look, vehicle_rail, watch};
-pub use macca_game_api as api;
+use access::{engine, models, script, tasks};
+
+pub mod entry;
+
+mod air;
+mod clips;
+mod delay;
+mod driver;
+mod blasts;
+mod doors;
+mod flights;
+mod glass;
+mod speech;
+mod held;
+mod loose;
+mod gaze;
+mod gesture;
+mod hurt;
+mod look;
+mod mirror;
+mod signals;
+mod spared;
+mod sprint;
+mod steady;
+mod network;
+mod phone;
+mod population;
+mod puppet;
+mod suppress;
+mod recorder;
+mod ride;
+mod vehicle;
+mod vehicle_mirror;
+mod vehicle_wear;
+
+use access::game;
+use access::game::{boarding, body, clothes, controls, cost, drops, gait, grab, melee, rail, skeleton, vehicle_look, vehicle_rail, watch};
+use macca_game_api as api;
 
 /// Un modèle pas chargé en 5 s est redemandé tant de fois.
 const MODEL_TRIES: u8 = 12;
@@ -103,8 +112,8 @@ const PAIR_WATCHED: usize = 4;
 
 static REPLAY: Mutex<Option<Replay>> = Mutex::new(None);
 
-/// Après la pose des voies du pont ; ne fait rien sans les réglages d'essai.
-pub fn install() {
+/// Après la pose des voies du pont : les accroches, puis les bancs que leurs réglages demandent.
+fn install() {
     gait::install();
     rail::install();
     skeleton::install();
@@ -117,7 +126,6 @@ pub fn install() {
     drops::install();
     vehicle_look::install();
     melee::install();
-    game::hud::install();
     let var = |name: &str| std::env::var(name).ok().filter(|v| !v.trim().is_empty());
     // Une observation ne démarre aucun autre banc, même si l'environnement
     // d'un ancien essai comporte un déplacement initial ou une trace à rejouer.
@@ -340,7 +348,7 @@ fn publish_players(players: impl Iterator<Item = (u32, Ref)>) {
     shown.sort_unstable_by_key(|p| p.0);
 }
 
-pub fn shown_players() -> Vec<(u32, Ref)> {
+fn shown_players() -> Vec<(u32, Ref)> {
     SHOWN.lock().unwrap_or_else(|e| e.into_inner()).clone()
 }
 
@@ -390,13 +398,13 @@ fn at_most_every(last_us: &AtomicU64, gap_us: u64) -> bool {
 mod tests {
     /// La frontière du pont : ce qui décide ne lit ni n'accroche le jeu (l'autre sens est tenu par les modules).
     #[test]
-    fn the_bridge_stays_cut_in_two() {
-        let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/puppets");
+    fn what_decides_never_reads_the_game() {
+        let here = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
         let files = |at: &std::path::Path| -> Vec<(String, String)> {
             let all = std::fs::read_dir(at).unwrap().map(|f| f.unwrap().path()).filter(|p| p.extension().is_some_and(|e| e == "rs"));
             all.map(|p| (p.file_stem().unwrap().to_string_lossy().into_owned(), std::fs::read_to_string(&p).unwrap())).collect()
         };
-        for (name, text) in files(&here).iter().filter(|(name, _)| !name.ends_with("bench") && name != "mod") {
+        for (name, text) in files(&here).iter().filter(|(name, _)| !name.ends_with("bench") && name != "lib") {
             for word in ["crate::memory", "crate::hook", "game_image", "transmute", "unsafe "] {
                 assert!(!text.contains(word), "{name}.rs : {word} va dans game/");
             }

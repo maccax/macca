@@ -77,9 +77,9 @@ fn handle(e: Input) -> bool {
         };
     }
     // F9 : un repère de l'écoute des gestes (essai), pris au jeu seulement quand elle tourne.
-    if e.kind == KEY_DOWN && e.code == u32::from(crate::puppets::watch::VK_F9) && crate::puppets::watch::active() {
+    if e.kind == KEY_DOWN && e.code == u32::from(crate::game::watch::VK_F9) && crate::game::watch::active() {
         if !repeat {
-            crate::puppets::watch::mark();
+            crate::game::watch::mark();
         }
         return true;
     }

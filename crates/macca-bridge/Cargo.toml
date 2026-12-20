@@ -18,6 +18,7 @@ macca-link.workspace = true
 macca-locales = { path = "../macca-locales" }
 macca-resources.workspace = true
 macca-sync = { path = "../macca-sync" }
+macca-sync-client = { path = "../macca-sync-client" }
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

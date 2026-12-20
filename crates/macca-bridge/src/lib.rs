@@ -29,8 +29,7 @@ pub mod multiplayer;
 mod notice;
 pub mod overlay;
 mod programs;
-// Les marionnettes de la synchronisation native (étape 4).
-pub mod puppets;
+mod sync;
 
 /// Reconnaît le jeu, vérifie la table des natives et pose les deux voies, celle du moteur sur l'accroche par image qu'il
 /// prête (`on_frame`) s'il y en a une. Une erreur : rien n'est posé, et pourquoi.
@@ -43,7 +42,8 @@ pub unsafe fn setup(base: usize, size: usize, on_frame: Option<extern "C" fn(ext
     if !unsafe { access::attach(base, size, on_frame) } {
         return Err("this version of the game is not supported".into());
     }
-    // L'enregistreur et le rejeu des marionnettes, seulement avec leurs réglages d'essai.
-    puppets::install();
+    // L'affichage du jeu, que les ressources règlent ; puis la synchronisation et ses accroches.
+    game::hud::install();
+    sync::install();
     Ok(())
 }

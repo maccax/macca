@@ -164,6 +164,7 @@ dependencies = [
  "macca-locales",
  "macca-resources",
  "macca-sync",
+ "macca-sync-client",
  "tracing",
  "tracing-subscriber",
  "windows-sys",
@@ -212,6 +213,18 @@ dependencies = [
 [[package]]
 name = "macca-sync"
 version = "0.0.1"
+
+[[package]]
+name = "macca-sync-client"
+version = "0.0.1"
+dependencies = [
+ "macca-game-api",
+ "macca-link",
+ "macca-locales",
+ "macca-resources",
+ "macca-sync",
+ "tracing",
+]
 
 [[package]]
 name = "matchers"

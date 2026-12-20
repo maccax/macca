@@ -1,5 +1,5 @@
 //! La partie multijoueur dans le jeu : la liaison avec `macca-net` (installé à côté de la DLL), la naissance de la
-//! couche quand l'hôte et le premier contenu sont là, et les marionnettes sur la table des poses. Contrat launch v2 :
+//! couche quand l'hôte et le premier contenu sont là. Contrat launch v2 :
 //! `MACCA_MODE=multiplayer`, `MACCA_SERVER`, `MACCA_SERVER_KEY`, `MACCA_RETURN_FILE`.
 
 use std::path::{Path, PathBuf};
@@ -12,10 +12,7 @@ use macca_link::frames::Step;
 use macca_link::game::{AtEachStep, Launch, Link, LinkTransport, OnReady};
 use macca_resources::scriptings::Catalog;
 use macca_resources::source::ROOT_MEMORY;
-use macca_resources::time::ServerClock;
 use macca_resources::{Host, Settings};
-
-use crate::puppets::network::{self, Network, SceneTime};
 
 /// Les natives en exploration, posé sur ce PC au lancement ; valable seulement avec un serveur sur ce PC.
 const EXPLORATION: &str = "MACCA_LUA_NATIVES_EXPLORATION";
@@ -205,8 +202,8 @@ pub fn start() {
     match Link::launch(launch, on_ready, Some(at_each_step)) {
         Ok(link) => {
             tracing::info!(target: "macca_bridge", link = link.name(), pid = ?link.pid_net(), "multijoueur : macca-net lancé vers {address}");
-            link.receive_bodies(Box::new(crate::puppets::skeleton::arrived));
-            network::attach(Box::new(PuppetNetwork { poses: link.poses(), clock: Mutex::new(None) }));
+            link.receive_bodies(Box::new(|pose| crate::sync::chosen().body_arrived(pose)));
+            crate::sync::attach(link.poses());
             let _ = LINK.set(link);
         }
         Err(e) => {
@@ -372,106 +369,3 @@ fn warn_player(text: String) {
         .spawn(move || crate::notice::show(macca_locales::text("macca.multiplayer.title"), &text));
 }
 
-/// Les marionnettes sur la table des poses de la liaison.
-struct PuppetNetwork {
-    poses: macca_link::game::GamePoses,
-    /// Prise à la naissance du client de la couche.
-    clock: Mutex<Option<ServerClock>>,
-}
-
-impl Network for PuppetNetwork {
-    fn remote(&self, slot: u16, netid: macca_sync::NetId, out: &mut Vec<macca_sync::PedPose>) {
-        let Ok(s) = self.poses.read_remote(slot) else { return };
-        if !s.occupied || s.netid != netid {
-            return;
-        }
-        out.extend(s.poses.iter().flatten().filter_map(|p| match p {
-            macca_sync::Pose::Ped(p) => Some(*p),
-            macca_sync::Pose::Vehicle(_) => None,
-        }));
-        out.sort_by_key(|p| (p.header.epoch, p.header.sequence));
-    }
-
-    fn write_local(&self, pose: &macca_sync::PedPose) {
-        let _ = self.poses.write_local(macca_link::table::LOCAL_PED, &macca_sync::Pose::Ped(*pose));
-    }
-
-    fn release(&self, slot: u16, netid: macca_sync::NetId) {
-        let _ = self.poses.release_slot(slot, netid);
-    }
-
-    fn scene_time(&self) -> Option<SceneTime> {
-        let mut clock = lock(&self.clock);
-        if clock.is_none() {
-            *clock = macca_resources::server_clock();
-        }
-        let c = clock.as_ref()?;
-        let ((tick, offset_us), hz) = (c.now()?, c.hz()?);
-        Some(SceneTime { tick: tick as u32, offset_us, hz })
-    }
-
-    fn send_ped_model(&self, model: u64) -> bool {
-        self.poses.send_ped_model(model).is_ok()
-    }
-
-    fn remote_vehicles(&self, slot: u16, netid: macca_sync::NetId, out: &mut Vec<macca_sync::VehiclePose>) {
-        let Ok(s) = self.poses.read_remote(slot) else { return };
-        if !s.occupied || s.netid != netid {
-            return;
-        }
-        out.extend(s.poses.iter().flatten().filter_map(|p| match p {
-            macca_sync::Pose::Vehicle(v) => Some(*v),
-            macca_sync::Pose::Ped(_) => None,
-        }));
-        out.sort_by_key(|p| (p.header.epoch, p.header.sequence));
-    }
-
-    fn write_local_vehicle(&self, pose: &macca_sync::VehiclePose) {
-        let _ = self.poses.write_local(macca_link::table::LOCAL_VEHICLE, &macca_sync::Pose::Vehicle(*pose));
-    }
-
-    fn clear_local_vehicle(&self) {
-        let _ = self.poses.free_local(macca_link::table::LOCAL_VEHICLE);
-    }
-
-    fn send_drive(&self, vehicle: macca_sync::NetId, model: u64, seat: i8, pose: macca_sync::Pose) -> bool {
-        self.poses.send_entity(&macca_sync::EntityMessage::Drive { vehicle, model, seat, pose }).is_ok()
-    }
-
-    fn send_clothes(&self, pieces: &[(u32, u32)]) -> bool {
-        let pieces = macca_sync::Pieces::from_slice(pieces);
-        self.poses.send_entity(&macca_sync::EntityMessage::Clothes { ped: macca_sync::NetId::NONE, pieces }).is_ok()
-    }
-
-    fn send_hit(&self, ped: macca_sync::NetId, damage: u16, weapon: u32) -> bool {
-        // Le serveur met le personnage du tireur.
-        self.poses.send_entity(&macca_sync::EntityMessage::Hit { ped, from: macca_sync::NetId::NONE, damage, weapon }).is_ok()
-    }
-
-    fn send_act(&self, act: u8) -> bool {
-        self.poses.send_entity(&macca_sync::EntityMessage::Act { ped: macca_sync::NetId::NONE, act }).is_ok()
-    }
-
-    fn send_message(&self, m: &macca_sync::EntityMessage) -> bool {
-        self.poses.send_entity(m).is_ok()
-    }
-
-    fn body_sender(&self) -> crate::puppets::skeleton::Post {
-        let poses = self.poses.clone();
-        Box::new(move |m| {
-            let _ = poses.send_now(m);
-        })
-    }
-
-    fn write_population(&self, slot: usize, pose: Option<&macca_sync::Pose>) {
-        let _ = match pose {
-            Some(p) => self.poses.write_local(slot, p),
-            None => self.poses.free_local(slot),
-        };
-    }
-
-    fn send_look(&self, outfit: u32, weapon: u32) -> bool {
-        // Le serveur prend le personnage du joueur, pas celui-ci.
-        self.poses.send_entity(&macca_sync::EntityMessage::Look { ped: macca_sync::NetId::NONE, outfit, weapon }).is_ok()
-    }
-}

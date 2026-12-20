@@ -90,7 +90,7 @@ fn on_track(last: &Pose, frozen: &Pose, p: [f32; 3], age: u64) -> Option<[f32; 2
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::puppets::api::Controls;
+    use crate::api::Controls;
 
     fn drive() -> Pose {
         Pose { time_ms: 1000, position: [0.0; 3], velocity: [80.0, 0.0, 0.0], rotation: [0.0, 0.0, -std::f32::consts::FRAC_PI_2],

@@ -1704,11 +1704,6 @@ fn probe(v: Ref, frame: u32, at: [f32; 3]) -> Option<u32> {
     Some(frame + 1)
 }
 
-/// L'heure de scène d'une pose reçue, en ms ; la pose affichée a DISPLAY_DELAY_MS de retard.
-pub fn shown(now_ms: u64) -> u64 {
-    now_ms.saturating_sub(DISPLAY_DELAY_MS)
-}
-
 #[cfg(test)]
 mod control_tests;
 
