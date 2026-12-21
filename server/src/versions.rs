@@ -13,10 +13,17 @@ use crate::texts;
 const CDN: &str = "https://github.com/maccax/macca-releases/releases/download";
 const AGAIN: Duration = Duration::from_secs(6 * 3600);
 
+/// Le dossier d'un miroir local : `file:///G:/…` sous Windows, `file:///mnt/…` sous Linux (la barre du début est celle du chemin).
+fn local(base: &str) -> Option<std::path::PathBuf> {
+    let rest = base.strip_prefix("file://")?;
+    Some(std::path::PathBuf::from(if cfg!(windows) { rest.trim_start_matches('/') } else { rest }))
+}
+
 fn fetch() -> Result<List, String> {
     let base = std::env::var("MACCA_UPDATE_URL").unwrap_or_else(|_| CDN.to_owned());
-    let raw = if let Some(dir) = base.strip_prefix("file:///") {
-        std::fs::read(std::path::Path::new(dir).join(macca_versions::PATH)).map_err(|e| e.to_string())?
+    let raw = if let Some(dir) = local(&base) {
+        let path = dir.join(macca_versions::PATH);
+        std::fs::read(&path).map_err(|e| format!("{} : {e}", path.display()))?
     } else {
         let config = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_secs(5)))
@@ -66,6 +73,8 @@ pub fn watch(monitor: ServerMonitor, game: String) {
                     }
                     monitor.refuse_new_players(refusal);
                 }
+                // Un miroir choisi (MACCA_UPDATE_URL) qui ne se lit pas se dit ; le CDN muet (pas d'Internet) reste discret.
+                Err(e) if std::env::var_os("MACCA_UPDATE_URL").is_some() => tracing::warn!("{}", texts::tf("versions_unread", &[&e])),
                 Err(e) => tracing::debug!("{}", texts::tf("versions_unread", &[&e])),
             }
             std::thread::sleep(AGAIN);
@@ -75,6 +84,15 @@ pub fn watch(monitor: ServerMonitor, game: String) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn a_local_mirror_keeps_its_path() {
+        assert_eq!(super::local("https://cdn"), None);
+        #[cfg(windows)]
+        assert_eq!(super::local("file:///G:/miroir"), Some("G:/miroir".into()));
+        #[cfg(unix)]
+        assert_eq!(super::local("file:///mnt/miroir"), Some("/mnt/miroir".into()));
+    }
+
     #[test]
     fn a_retired_version_refuses_new_players_and_says_why() {
         let tsv = "server\t0.0.1\tdeprecated\t2027-01-15\tUn défaut.\tA fault.\ngame\tdev\tretired\t2026-12-21\tRemplacée.\tReplaced.\n";
