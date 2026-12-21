@@ -75,6 +75,20 @@ fn the_last_device_touched_is_known() {
 }
 
 #[test]
+fn the_music_volume_goes_back_with_its_resource() {
+    let b = bench();
+    let run = |code: &str| b.client_side::<String>("affichage", &format!("{code} return 'fait'"));
+    run("assert(SetMusicVolume(-6) == true) SetMusicVolume(-150, 2.5) SetMusicVolume(3, 90)");
+    assert_eq!(shown(&b), ["musique de affichage : -6 dB en 0 s", "musique de affichage : -100 dB en 2.5 s", "musique de affichage : 0 dB en 60 s"]);
+    for (code, why) in [("SetMusicVolume()", "a volume in decibels"), ("SetMusicVolume(0/0)", "a volume in decibels"), ("SetMusicVolume(-6, -1)", "a number of seconds")] {
+        let error = b.client_side::<String>("affichage", &format!("local ok, e = pcall(function() {code} end) return tostring(e)"));
+        assert!(error.contains(why), "{code} : {error}");
+    }
+    b.client.as_ref().unwrap().engine().stop("affichage");
+    assert_eq!(shown(&b), ["musique de affichage rendue"], "la ressource arrêtée rend la musique du jeu");
+}
+
+#[test]
 fn a_route_follows_the_points_of_the_script() {
     let b = bench();
     let run = |code: &str| b.client_side::<String>("affichage", &format!("{code} return 'fait'"));

@@ -369,6 +369,10 @@ macro_rules! contract {
             fn show_blip(blip: i32, color: u32) -> bool;
             fn clear();
         }
+        mod music {
+            fn set_volume(db: f32, fade: f32) -> bool;
+            fn reset();
+        }
         mod plates {
             fn read(v: Ref) -> Option<String>;
             fn write(v: Ref, text: &str) -> bool;

@@ -1208,6 +1208,26 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             }
         })?,
     )?;
+    // Le volume de toute la musique du jeu (`SetMusicVolume`) : des décibels sous le sien, et un fondu en secondes.
+    m.set(
+        "music_volume",
+        links.report(lua, |_, m, r, a| {
+            let number = |v: Option<&Value>| match v {
+                Some(Value::Number(n)) => Some(*n as f32),
+                Some(Value::Integer(n)) => Some(*n as f32),
+                _ => None,
+            };
+            let db = number(a.first()).filter(|d| d.is_finite()).ok_or("a volume in decibels is expected: 0 is the game's own, -99 is silent")?;
+            let fade = match a.get(1) {
+                None | Some(Value::Nil) => 0.0,
+                v => number(v).filter(|f| f.is_finite() && *f >= 0.0).ok_or("the fade is a number of seconds, 0 or more")?,
+            };
+            match m.host.as_deref() {
+                Some(host) => host.music_volume(&r.name, db.clamp(-100.0, 0.0), fade.min(60.0)).map(|()| vec![Value::Boolean(true)]),
+                None => Err("no game host available".to_owned()),
+            }
+        })?,
+    )?;
     // Le même, vers un repère de la carte (`SetBlipRoute`).
     m.set(
         "gps_blip",

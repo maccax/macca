@@ -1282,6 +1282,10 @@ if not IS_SERVER then
         if blip_shown == blip then report(M.gps_blip(blip, color)) end
     end
 
+    -- Le volume de toute la musique du jeu (courses, missions, radio), en décibels sous le sien : 0 le sien, -99 coupée ; fondu en secondes. Le
+    -- dernier demandé vaut ; il se rend avec la ressource.
+    function SetMusicVolume(volume, fade) return report(M.music_volume(volume, fade)) end
+
     -- Un programme du jeu (un de ses scripts) coupé jusqu'à ce qu'on le rende ou que la ressource s'arrête : un défi qui se lance
     -- par-dessus une course. À couper avant qu'il commence : coupé en plein travail, il laisse à l'écran ce qu'il y a mis.
     function SetGameScriptEnabled(program, enabled)

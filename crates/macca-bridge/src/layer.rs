@@ -270,6 +270,23 @@ impl Host for GameHost {
         let _ = self.gps_route(resource, &[], 0, true);
     }
 
+    fn music_volume(&self, resource: &str, db: f32, fade: f32) -> Result<(), String> {
+        let mut owner = MUSIC_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+        if !crate::game::music::set_volume(db, fade) {
+            return Err("the music volume cannot be set in this game version".to_owned());
+        }
+        *owner = Some(resource.to_owned());
+        Ok(())
+    }
+
+    fn music_release(&self, resource: &str) {
+        let mut owner = MUSIC_OWNER.lock().unwrap_or_else(|e| e.into_inner());
+        if owner.as_deref() == Some(resource) {
+            crate::game::music::reset();
+            *owner = None;
+        }
+    }
+
     fn native_guards(&self) -> String {
         crate::natives::guards()
     }
@@ -482,6 +499,9 @@ pub fn wait_client_stopped(waiting: Duration) -> bool {
     }
     !BORN.load(Acquire) || CLIENT_STOPPED.load(Acquire)
 }
+
+/// La ressource qui a réglé le volume de la musique la dernière.
+static MUSIC_OWNER: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
 
 /// La ressource dont le trajet est sur la carte.
 static GPS_OWNER: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);

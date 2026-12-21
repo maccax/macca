@@ -307,6 +307,15 @@ pub trait Host: Send + Sync {
     /// La ressource s'arrête : son trajet se retire.
     fn gps_release(&self, _resource: &str) {}
 
+    /// Toute la musique du jeu à `db` décibels sous la sienne (0 : la sienne ; -99 et moins : coupée), atteint en `fade` secondes. Le dernier
+    /// réglage demandé vaut.
+    fn music_volume(&self, _resource: &str, _db: f32, _fade: f32) -> Result<(), String> {
+        Err("no game host available".to_owned())
+    }
+
+    /// La ressource s'arrête : si le volume de la musique est le sien, celui du jeu revient.
+    fn music_release(&self, _resource: &str) {}
+
     /// `IsPauseMenuActive` : le menu pause du jeu est ouvert.
     fn pause_menu(&self) -> bool {
         false
@@ -529,6 +538,8 @@ pub struct FakeHost {
     programs: Mutex<Vec<(String, u32)>>,
     /// La ressource dont le trajet est sur la carte.
     route: Mutex<Option<String>>,
+    /// La ressource dont le volume de la musique vaut.
+    music: Mutex<Option<String>>,
 }
 
 impl FakeHost {
@@ -795,6 +806,18 @@ impl Host for FakeHost {
     fn gps_release(&self, resource: &str) {
         if self.route.lock().unwrap_or_else(|e| e.into_inner()).take_if(|r| r == resource).is_some() {
             self.shown(format!("trajet de {resource} rendu"));
+        }
+    }
+
+    fn music_volume(&self, resource: &str, db: f32, fade: f32) -> Result<(), String> {
+        *self.music.lock().unwrap_or_else(|e| e.into_inner()) = Some(resource.to_owned());
+        self.shown(format!("musique de {resource} : {db} dB en {fade} s"));
+        Ok(())
+    }
+
+    fn music_release(&self, resource: &str) {
+        if self.music.lock().unwrap_or_else(|e| e.into_inner()).take_if(|r| r == resource).is_some() {
+            self.shown(format!("musique de {resource} rendue"));
         }
     }
 

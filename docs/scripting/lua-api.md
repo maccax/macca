@@ -801,6 +801,12 @@ UiFeedPostHelp('Press ~INPUT_CONTEXT~ to open the ~COLOR_YELLOW~garage~s~', 5)
 
 The short colours of the previous game (`~r~`, `~g~`, `~y~`...) do not exist. A text is cut at about 500 bytes.
 
+### The music of the game (client)
+
+[`SetMusicVolume`](../reference/functions/SetMusicVolume.md) lowers all the music of the game (race and mission music, radio, score), like the music
+slider of its options: `SetMusicVolume(-6)` is about half as loud, `SetMusicVolume(-99)` silent, `SetMusicVolume(0, 2)` brings the game's volume back in
+two seconds. Sound effects and voices keep theirs. When your resource stops, the game's volume comes back.
+
 ### Scripts written for the previous game
 
 Macca keeps to the natives of this game and to its way of doing things. A script of the previous game does not run as it is: many
