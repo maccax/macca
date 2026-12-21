@@ -381,6 +381,8 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
             .map_err(|e| tracing::warn!("{}", texts::tf("marker_failed", &[&e])))
             .ok()
     });
+    // La liste signée des versions, dans un fil à part : une version retirée refuse les nouveaux joueurs.
+    crate::versions::watch(endpoint.monitor(), game_version(&convars).unwrap_or_else(|_| macca_resources::game_version::FIRST.to_owned()));
     let monitor = endpoint.monitor();
     let (send_inputs, inputs) = channel();
     let in_flight = Arc::new(AtomicBool::new(false));

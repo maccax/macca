@@ -1,0 +1,16 @@
+[package]
+name = "macca-versions"
+description = "Macca: the signed list of versions (game, launcher, server), read by the launcher and the server."
+version = "0.0.1"
+edition.workspace = true
+rust-version.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+# Les mêmes versions que le lanceur et macca-content : rien de nouveau au verrou.
+[dependencies]
+ed25519-dalek = "3.0.0"
+serde_json = "1"
+
+[lints]
+workspace = true

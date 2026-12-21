@@ -23,6 +23,8 @@ path = "src/main.rs"
 macca-resources = { path = "../crates/macca-resources" }
 # Les langues de nos textes (locales/*.json), comme le lanceur.
 macca-locales = { path = "../crates/macca-locales" }
+# La liste signée des versions : une version retirée refuse les nouveaux joueurs, avec la raison.
+macca-versions = { path = "../crates/macca-versions" }
 # Le réseau (QUIC) et la clé d'identité du serveur (créée par l'envoi du code si elle manque).
 macca-network = { path = "crates/macca-network" }
 macca-content = { path = "crates/macca-content" }

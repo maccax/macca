@@ -130,6 +130,8 @@ struct Shared {
     attempts: Mutex<Attempts>,
     /// Les IP bannies : leur fin (secondes UTC, 0 pour toujours) et le message lu par le joueur.
     banned: Mutex<std::collections::HashMap<std::net::IpAddr, (u64, String)>>,
+    /// Le refus des nouveaux joueurs, avec sa raison (une version retirée) ; ceux qui jouent restent.
+    closed: Mutex<Option<String>>,
 }
 
 /// Une place de joueur prise pendant la poignée de main : rendue si la poignée de main échoue ou n'aboutit pas à
@@ -579,6 +581,7 @@ impl ServerEndpoint {
             handshakes: AtomicUsize::new(0),
             attempts: Mutex::new(Attempts::new(settings_attempts.0, settings_attempts.1)),
             banned: Mutex::new(std::collections::HashMap::new()),
+            closed: Mutex::new(None),
         });
         runtime.spawn(accept(point.clone(), shared.clone()));
         let diffusion = Diffusion::launch(shared.clone())?;
@@ -653,6 +656,11 @@ impl ServerMonitor {
 
     pub fn address(&self) -> SocketAddr {
         self.0.address
+    }
+
+    /// Refuse les nouveaux joueurs avec ce message (`None` : ils reviennent). Ceux qui jouent et leurs reprises restent ; la sonde répond.
+    pub fn refuse_new_players(&self, message: Option<String>) {
+        *self.0.closed.lock().unwrap_or_else(|e| e.into_inner()) = message;
     }
 
     /// Les joueurs dont la session est ouverte (connectés, ou attendus après une coupure), ou dont le départ n'est pas
@@ -1342,6 +1350,11 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
         let Some(player) = player else { return Err(refuse(Closing::Resume, REFUSED_RESUME.to_owned())) };
         let (scripts, files) = accept_stream(&connection, with_content, &refuse).await?;
         return Ok(Admission::Resume { player, connection, control: (send, reception), scripts, files, request });
+    }
+    let closed = shared.closed.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    if let Some(message) = closed {
+        tracing::info!("réseau : {} refusé, ce serveur ne prend plus de joueurs ({message})", connection.remote_address());
+        return Err(refuse(Closing::Kick, message));
     }
     let mut place = Place { admitted: &shared.admitted, kept: false };
     if shared.admitted.fetch_add(1, Relaxed) >= r.max_players {

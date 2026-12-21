@@ -734,6 +734,7 @@ dependencies = [
  "macca-network",
  "macca-resources",
  "macca-sync",
+ "macca-versions",
  "macca-world",
  "serde_json",
  "signal-hook",
@@ -746,6 +747,14 @@ dependencies = [
 [[package]]
 name = "macca-sync"
 version = "0.0.1"
+
+[[package]]
+name = "macca-versions"
+version = "0.0.1"
+dependencies = [
+ "ed25519-dalek",
+ "serde_json",
+]
 
 [[package]]
 name = "macca-world"

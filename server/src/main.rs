@@ -15,6 +15,7 @@ mod watchdog;
 mod sync;
 mod robot;
 mod texts;
+mod versions;
 mod web;
 
 use std::path::{Path, PathBuf};

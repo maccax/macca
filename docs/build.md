@@ -52,6 +52,10 @@ For a Linux server, take `macca-server-<version>-linux-x64.tar.gz`: its `README.
 `help` in its console lists the commands; `quit` stops it. It only listens to this PC by default. A simulated player can be
 switched on with the `dev_robot` settings, described in `server\src\robot.rs`.
 
+At start, then every six hours, the server reads the signed list of versions that Macca publishes with its files. If its own version, or the version
+of the game it asks for (`server_gameVersion`), is retired, new players are refused with the reason, and the log says what to do. Without
+Internet nothing changes.
+
 ## Work on the bridge
 
 What runs inside the game, and how to try it: [bridge.md](bridge.md).
