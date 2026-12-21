@@ -16,7 +16,7 @@ SetTemperValue(characterHash: Hash, temperScore: number): void
 
 ## Parameters
 
-- `characterHash` (Hash): Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
+- `characterHash` (Hash): Protagonist name or hash. Use 0x257E5BAC or 0x2FE5AF54, the two main characters.
 - `temperScore` (number): Unitless temper score, including negative values. A complete valid interval is unconfirmed.
 
 ## Returns

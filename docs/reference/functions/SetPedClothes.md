@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Each piece goes through a task of the game over a few frames: the function returns at once, and a failure is printed to the console. A piece fits the model it was read from. Seen in game: Jason and Lucia made by CreatePed, dressed with the pieces read on the player.
+Client only. Each piece goes through a task of the game over a few frames: the function returns at once, and a failure is printed to the console. A piece fits the model it was read from. Seen in game: the two main characters made by CreatePed, dressed with the pieces read on the player.
 
 ## Example
 

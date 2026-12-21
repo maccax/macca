@@ -149,7 +149,7 @@ Levels.ped = function()
                 disabled = not origin,
                 action = go_back,
             },
-            { label = 'Personnages jouables', description = 'Jason, Lucia, et revenir à vous.', locked = 'bientôt' },
+            { label = 'Personnages jouables', description = 'Les personnages principaux, et revenir à vous.', locked = 'bientôt' },
             { label = 'Vêtements', description = 'Vos tenues, pièce par pièce.', locked = 'bientôt' },
             { label = 'Corps', description = 'La silhouette de votre personnage.', locked = 'bientôt' },
         },

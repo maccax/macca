@@ -1,6 +1,6 @@
 //! Le joueur d'essai : un joueur sans jeu, dans le serveur, qui rejoue une trace de l'enregistreur du pont
 //! (`ms x y z cap vx vy vz allure gestes`), pour essayer la réception sans second joueur. Réglages : `dev_robot` (le
-//! fichier de la trace), `dev_robotModel` (le modèle, 64 bits ; Lucia par défaut), `dev_robotVehicle` (un modèle de
+//! fichier de la trace), `dev_robotModel` (le modèle, 64 bits ; un personnage principal par défaut), `dev_robotVehicle` (un modèle de
 //! véhicule : un tour sur deux en véhicule), `dev_robotOutfit` (la tenue), `dev_robotWeapon` (l'arme : il vise et
 //! tire sur une part de chaque tour à pied), `dev_robotCopyClothes` (1 : il porte les pièces de vêtement du joueur qui
 //! les dit, pour voir sa marionnette les mettre), `dev_robotVehicleFirst` (1 : le premier tour en véhicule),
@@ -28,8 +28,8 @@ use crate::launch::convar;
 
 /// Un numéro de joueur qu'aucune connexion ne prend.
 pub const ROBOT_PLAYER: u32 = 0x7FFF_FF01;
-/// Lucia (`player_story000_00`, empreinte 0xe472b687), par son identité 64 bits (relevée en jeu le 11/12/2026).
-const LUCIA: u64 = 0x6b13_b6b4_3f95_9856;
+/// Un personnage principal (`player_story000_00`, empreinte 0xe472b687), par son identité 64 bits (relevée en jeu le 11/12/2026).
+const HEROINE: u64 = 0x6b13_b6b4_3f95_9856;
 /// La hauteur du centre d'un véhicule sous celle d'un personnage debout.
 const VEHICLE_BELOW_M: f32 = 0.4;
 /// La part de chaque tour à pied passée à viser, et l'écart entre deux tirs.
@@ -51,7 +51,7 @@ const NPC_DAMAGE: u16 = 1000;
 const CLIP_AGAIN_MS: u64 = 2000;
 const CLIP_S: f32 = 4.8;
 /// Ses coups (`dev_robotPunch`) au premier joueur, à tour de rôle et sans dégât : une prise et un coup de poing du jeu, lus
-/// sur Jason (essai du 12/12/2026).
+/// sur un personnage principal (essai du 12/12/2026).
 const PUNCHES: [u32; 2] = [0xf674_f890, 0xea9f_8b72];
 /// Sa voiture : toujours la même (une recette relevée sur le modèle des essais, le 12/12/2026), à moitié sale.
 const VEHICLE_LOOK: VehicleLook = VehicleLook {
@@ -161,7 +161,7 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Option<RobotSettin
         population: number("dev_robotPopulation")? == Some(1),
         lead: number("dev_robotLead")?.is_some_and(|n| n != 0),
         count: number("dev_robotCount")?.unwrap_or(1).clamp(1, 64) as u32,
-        model: number("dev_robotModel")?.unwrap_or(LUCIA),
+        model: number("dev_robotModel")?.unwrap_or(HEROINE),
         vehicle: number("dev_robotVehicle")?,
         outfit: number("dev_robotOutfit")?.unwrap_or(0) as u32,
         weapon,
@@ -681,7 +681,7 @@ mod tests {
         assert_eq!(settings(&c(&[])).unwrap(), None);
         let p = path.to_string_lossy().to_string();
         let r = settings(&c(&[("dev_robot", &p), ("dev_robotVehicle", "0x10"), ("dev_robotWeapon", "weaponspec_pistol_service_default")])).unwrap().unwrap();
-        assert_eq!((r.model, r.vehicle, r.outfit), (LUCIA, Some(16), 0));
+        assert_eq!((r.model, r.vehicle, r.outfit), (HEROINE, Some(16), 0));
         assert_eq!(r.weapon, macca_world::joaat("weaponspec_pistol_service_default"));
         let r = settings(&c(&[("dev_robot", &p), ("dev_robotDie", "40000"), ("dev_robotHitNpc", "1"), ("dev_robotTurn", "1")])).unwrap().unwrap();
         assert_eq!((r.die, r.hit_npc, r.turn), (Some(40_000), true, true));
@@ -703,6 +703,6 @@ mod tests {
     }
 
     fn settings_with_weapon() -> RobotSettings {
-        RobotSettings { trace: parse(TRACE).unwrap(), model: LUCIA, vehicle: None, outfit: 0, weapon: 1, copy_clothes: false, vehicle_first: false, die: None, leave: None, hit_npc: false, punch: false, turn: false, jack: 0, doors: Vec::new(), clip: None, mirror: None, population: false, lead: false, count: 1 }
+        RobotSettings { trace: parse(TRACE).unwrap(), model: HEROINE, vehicle: None, outfit: 0, weapon: 1, copy_clothes: false, vehicle_first: false, die: None, leave: None, hit_npc: false, punch: false, turn: false, jack: 0, doors: Vec::new(), clip: None, mirror: None, population: false, lead: false, count: 1 }
     }
 }

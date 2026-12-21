@@ -154,15 +154,15 @@ fn lines_and_boxes_live_one_frame() {
 #[test]
 fn a_player_is_asked_for_a_line() {
     let _alone = ALONE.lock().unwrap();
-    let ask = |max: f64| run("DisplayOnscreenKeyboard", &[n(1.0), Word::text("~b~Votre nom"), Word::text(""), Word::text("Ja\nson"), Word::NIL, Word::NIL, Word::NIL, n(max)]);
+    let ask = |max: f64| run("DisplayOnscreenKeyboard", &[n(1.0), Word::text("~b~Votre nom"), Word::text(""), Word::text("Ca\nsey"), Word::NIL, Word::NIL, Word::NIL, n(max)]);
     assert_eq!(run("UpdateOnscreenKeyboard", &[]), "-1.000");
     ask(5.0);
     let (id, title, text, max) = ASKED.lock().unwrap().clone().unwrap();
-    assert_eq!((title.as_str(), text.as_str(), max, run("UpdateOnscreenKeyboard", &[]).as_str()), ("Votre nom", "Jason", 5, "0.000"));
+    assert_eq!((title.as_str(), text.as_str(), max, run("UpdateOnscreenKeyboard", &[]).as_str()), ("Votre nom", "Casey", 5, "0.000"));
     (COMPAT.typed)(mine(), id + 1, Text::new("autre"), true);
     assert_eq!(run("GetOnscreenKeyboardResult", &[]), "nil", "la réponse d'une autre");
-    (COMPAT.typed)(mine(), id, Text::new("Lucia Caminos"), true);
-    assert_eq!((run("UpdateOnscreenKeyboard", &[]).as_str(), run("GetOnscreenKeyboardResult", &[]).as_str()), ("1.000", "Lucia"));
+    (COMPAT.typed)(mine(), id, Text::new("Robin Lane"), true);
+    assert_eq!((run("UpdateOnscreenKeyboard", &[]).as_str(), run("GetOnscreenKeyboardResult", &[]).as_str()), ("1.000", "Robin"));
     ask(5.0);
     (COMPAT.typed)(mine(), 0, Text::EMPTY, false);
     assert_eq!(run("UpdateOnscreenKeyboard", &[]), "2.000");

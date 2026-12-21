@@ -1095,7 +1095,7 @@ if not IS_SERVER then
         if name == 'CVehicle' then return M.entity_pool(true) end
         error(("GetGamePool: '%s' is not available, expected 'CPed' or 'CVehicle'"):format(tostring(name)), 2)
     end
-    -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante }, … } (Jason et Lucia sont habillés
+    -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante }, … } (les personnages principaux sont habillés
     -- par pièces). SetPedClothes : les pose une à une par une tâche du jeu, sans attendre ; un échec se dit à la console.
     function GetPedClothes(ped)
         return M.ped_clothes(ped or 0)

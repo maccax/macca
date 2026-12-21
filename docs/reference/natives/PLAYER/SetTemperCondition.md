@@ -16,7 +16,7 @@ SetTemperCondition(characterHash: Hash, temperCondition: integer): void
 
 ## Parameters
 
-- `characterHash` (Hash): Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
+- `characterHash` (Hash): Protagonist name or hash. Use 0x257E5BAC or 0x2FE5AF54, the two main characters.
 - `temperCondition` (integer): Temper condition. Known codes are 0 ordinary, 1 and 2 distressed variants, and 3 irredeemable.
 
 ## Returns

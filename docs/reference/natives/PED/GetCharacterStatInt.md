@@ -16,7 +16,7 @@ GetCharacterStatInt(characterHash: Hash, statIndex: integer): integer
 
 ## Parameters
 
-- `characterHash` (Hash): Persistent story identity name or hash, such as "jason" or "lucia".
+- `characterHash` (Hash): Persistent story identity name or hash, such as 0x257E5BAC or 0x2FE5AF54, the two main characters.
 - `statIndex` (integer): Protagonist statistic index. 14 selects weight and 29 muscle, both expressed as percentages.
 
 ## Returns

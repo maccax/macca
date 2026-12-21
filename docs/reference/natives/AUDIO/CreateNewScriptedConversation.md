@@ -24,7 +24,7 @@ true when the conversation is created, false when it is refused (already there, 
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: Jason and Lucia talked.
+Client only. Seen in game on 18/12/2026: the two main characters talked.
 
 ## Example
 

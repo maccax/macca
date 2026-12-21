@@ -25,14 +25,14 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: Jason's and Lucia's gestures play; with the filter 0x35B1D869 at +0x1C and bit 0 of the mask at +0x40, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame.
+Client only. Seen in game on 18/12/2026: the gestures of the two main characters play; with the filter 0x35B1D869 at +0x1C and bit 0 of the mask at +0x40, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame.
 
 ## Example
 
 ```lua
--- Jason's nod, upper body only over walking or idling (filter 0x35B1D869, bit 0 of the mask at +0x40), softer blends.
+-- A nod of a main character, upper body only over walking or idling (filter 0x35B1D869, bit 0 of the mask at +0x40), softer blends.
 local anim = string.pack('<I8I4I4fffI4ffi4I4I4I4I8I8I8f',
-    0, GetHashKey('gameplay@gestures@amb@jason@standing'), GetHashKey('j_greet_nod_001'), 0, 1, 1, 0x35B1D869, 0.5, 0.6, -1, 0, 0, 0, 0, 1, 0, -1)
+    0, 0x6CEC3DA5, GetHashKey('j_greet_nod_001'), 0, 1, 1, 0x35B1D869, 0.5, 0.6, -1, 0, 0, 0, 0, 1, 0, -1)
 PlayEntityScriptedAnim(PlayerPedId(), anim)
 ```
 

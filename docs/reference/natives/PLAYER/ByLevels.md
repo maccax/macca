@@ -16,7 +16,7 @@ ByLevels(characterHash: Hash, muscleLevel: integer, weightLevel: integer, foundO
 
 ## Parameters
 
-- `characterHash` (Hash): Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
+- `characterHash` (Hash): Protagonist name or hash. Use 0x257E5BAC or 0x2FE5AF54, the two main characters.
 - `muscleLevel` (integer): Body-shape lookup level. Values 0-7 have been used for each dimension. This is a level, not a percentage.
 - `weightLevel` (integer): Body-shape lookup level. Values 0-7 have been used for each dimension. This is a level, not a percentage.
 - `foundOut` (boolean output): Writable success flag. True selects the real record, false accompanies the default record.

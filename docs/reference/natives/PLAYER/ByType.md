@@ -16,7 +16,7 @@ ByType(characterHash: Hash, bodyType: integer, foundOut: boolean output): body-s
 
 ## Parameters
 
-- `characterHash` (Hash): Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
+- `characterHash` (Hash): Protagonist name or hash. Use 0x257E5BAC or 0x2FE5AF54, the two main characters.
 - `bodyType` (integer): Body-shape type index. Known types use 0-16.
 - `foundOut` (boolean output): Writable success flag. True selects the real record, false accompanies the default record.
 
