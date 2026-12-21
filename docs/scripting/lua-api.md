@@ -71,6 +71,9 @@ order. `start`, `stop` and `restart` apply to both sides.
 An error in a resource stops neither the other resources nor the game: it is written to the console and the log,
 with the file and the line. A file with an error does not prevent the next files from loading.
 
+When a resource stops, Macca removes what it left in the game: its blips, prompts, scripted cameras, volumes, ground marks (`AddDecal`) and
+looped particle effects, after `onResourceStop`. The vehicles, peds and objects it created stay: delete them yourself in `onResourceStop`.
+
 ## 2. Threads
 
 | Function | Side | What it does |
@@ -257,8 +260,9 @@ After a `DropPlayer`, the player does not come back before the game is launched 
 - A command the client does not know goes to the server.
 - `restricted`: on the server, only a player with the right `command.<name>` may run it (see "Rights" below);
   without `restricted`, every player may, unless denied.
-- `RegisterKeyMapping`: the default key only (players cannot change it yet). An unknown key or device is written once in
-  the log. Nothing runs while the F8 console is open or a page has the focus. The mouse and the gamepad need a launcher
+- `RegisterKeyMapping`: the key is a default. In the Settings menu of the game, the **Server keys** tab lists the keys of every resource, with
+  your description; the player picks a line and presses another key (Delete gives yours back, Escape leaves it). The choice is kept on the
+  player's computer for this server. An unknown key or device is written once in the log. Nothing runs while the F8 console is open or a page has the focus. The mouse and the gamepad need a launcher
   that passes their buttons on ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since
   0.3.8, but not the wheel. The keyboard always works. [Names of the keys](../reference/functions/RegisterKeyMapping.md)
 
@@ -423,6 +427,7 @@ On the server the two numbers are the same. `VehToNet`, `NetToVeh`, `PedToNet` a
 |---|---|---|
 | `GetCurrentResourceName()` | both | the resource's name |
 | `IsDuplicityVersion()` | both | `true` on the server |
+| `GetMaccaVersion()` | both | the version of Macca on this side, `'0.4.1'`; the function itself is `nil` before 0.4.1 |
 | `GetResourceState(name)` | both | `'missing'`, `'stopped'`, `'starting'`, `'started'`, `'stopping'` (the state **on this side**) |
 | `GetNumResources()`, `GetResourceByFindIndex(i)` | both | the resources of the folder (`i` from 0) |
 | `GetResourceMetadata(resource, key, i)`, `GetNumResourceMetadata(resource, key)` | both | the manifest's declarations |
@@ -443,7 +448,7 @@ Three places keep things, and one resource can use all three. **Each piece of in
 |---|---|---|
 | KVP ([below](#stored-values-kvp)) | a setting, a counter | your resource |
 | `Sqlite` | what you sort and search: a ranking, a history. Nothing to install | your resource, in its own file |
-| `Database` | what is shared: players, money, vehicles. MariaDB or MySQL | every resource, a website, another machine |
+| `Database` | what is shared: players, money, vehicles. MariaDB, MySQL or PostgreSQL | every resource, a website, another machine |
 
 `Sqlite` and `Database` have the same four functions, on the server, in a thread:
 
@@ -460,6 +465,11 @@ local bought = Database.transaction({                                           
 - Reading the money, then writing it back in two calls lets two purchases at once spend it twice. Let the query decide, as above:
   `changes = 1` undoes everything when the player could not pay.
 - A transaction holds within one database: what must go together lives in the same one.
+- PostgreSQL gives the number of a new row only when the query asks for it: end the `INSERT` with `RETURNING id`, and `newId` is that value.
+  The rest is written the same, `?` included; its JSON operator `?` is written `??`. A type Lua does not have (a list, a range) is asked for
+  as text: `tags::text`. Dates with a time zone are read in universal time.
+- A yes-or-no answer (`name IS NOT NULL`, a `BOOLEAN` column) comes back as `true` or `false` from PostgreSQL, and as `1` or `0` from MariaDB
+  and MySQL.
 - `BEGIN`, `SET`, `USE` and `LOCK` are refused: the connections are shared.
 - A query over 200 ms is written in the console with its resource. An index on the column of the `WHERE` is the usual cure.
 - Macca makes no table and knows nothing of your players: that is yours. So are the backups: stop the server before you copy a file of
@@ -467,13 +477,21 @@ local bought = Database.transaction({                                           
 - When a website changes the money of a connected player that your resource keeps in memory, your next save erases it. Let the website read,
   and ask the server to write.
 
-**Setting up MariaDB or MySQL** (`Sqlite` needs nothing). Install it with its own installer on Windows, or `apt install mariadb-server` on Debian and
-Ubuntu. Then, as its administrator:
+**Setting up the database** (`Sqlite` needs nothing). MariaDB when in doubt; MySQL or PostgreSQL if you already have one. Install it with its
+own installer on Windows, or `apt install mariadb-server` (or `postgresql`) on Debian and Ubuntu. Then, as its administrator, for MariaDB and
+MySQL:
 
 ```sql
 CREATE DATABASE macca;
 CREATE USER macca@'127.0.0.1' IDENTIFIED BY 'a long password';
 GRANT ALL ON macca.* TO macca@'127.0.0.1';
+```
+
+and for PostgreSQL:
+
+```sql
+CREATE USER macca PASSWORD 'a long password';
+CREATE DATABASE macca OWNER macca;
 ```
 
 Write its address in `data/secrets.cfg`, which resources cannot read, and restart the server:
@@ -482,7 +500,7 @@ Write its address in `data/secrets.cfg`, which resources cannot read, and restar
 set database_url "mysql://macca:a%20long%20password@127.0.0.1:3306/macca"
 ```
 
-In the password, write `@ : / # ? %` and the space as `%40 %3A %2F %23 %3F %25 %20`. On another machine, end the address with `?ssl=true`, or
+For PostgreSQL the address starts with `postgresql://`, and its port is 5432. In the password, write `@ : / # ? %` and the space as `%40 %3A %2F %23 %3F %25 %20`. On another machine, end the address with `?ssl=true`, or
 `?ssl=unverified` with a certificate you made yourself. The `database` command of the server console says whether it answers, and if not, why. When the
 database falls, scripts get an error at once, nobody is sent away, and the connection comes back by itself.
 
@@ -774,8 +792,7 @@ not name has a name chosen by Macca. Their arguments are not always what you wou
   error that says so.
 - A native that is not available does not exist: calling it gives Lua's ordinary error ("attempt to call a nil value
   (global 'Name')").
-- When a native or a function of this API is **renamed**, its old name keeps working for one or more versions. The console
-  says once per resource which name to use now; rename it before the old one is removed, which the release notes announce.
+- For now a native or a function of this API may be **renamed** from one version to the next, without a detour: the release notes say it.
 - An integer of 64 bits can also be given as text (`'0xE527E53C6FD1A159'`): a number only keeps 53 bits exactly.
 
 What scripts give and receive:
@@ -868,7 +885,7 @@ Most of the time this game has its own way, and it looks better:
 
 | In the previous game | In this one |
 |---|---|
-| a help text, "Press E" | a prompt at a place: `UiPromptRegisterBegin`, `UiPromptContextSetPoint`, [`UiPromptSetLiteralText`](../reference/functions/UiPromptSetLiteralText.md) |
+| a help text, "Press E" | a prompt at a place, or attached to a car or a head (attribute 26 of [`UiPromptSetAttribute`](../reference/natives/HUD/UiPromptSetAttribute.md)): `UiPromptRegisterBegin`, `UiPromptContextSetPoint`, [`UiPromptSetLiteralText`](../reference/functions/UiPromptSetLiteralText.md) |
 | a notification | [`UiFeedPostToast`](../reference/functions/UiFeedPostToast.md), [`UiFeedPostTicker`](../reference/functions/UiFeedPostTicker.md) |
 | a subtitle with the objective | [`UilogSetCachedObjective`](../reference/functions/UilogSetCachedObjective.md), then `UilogPrintCachedObjective` |
 | "Mission passed" | [`UiFeedPostCentral`](../reference/functions/UiFeedPostCentral.md), [`UiFeedPostMission`](../reference/functions/UiFeedPostMission.md) |
