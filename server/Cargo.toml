@@ -51,6 +51,11 @@ windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Syste
 signal-hook = "0.4"
 libc = "0.2"
 
+# Tests: no incremental cache and less debug info, or the build folder grows without end.
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
 [profile.release]
 debug = "line-tables-only"
 
