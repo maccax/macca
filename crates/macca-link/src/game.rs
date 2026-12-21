@@ -735,6 +735,12 @@ impl ScriptThread {
         if let Step::Cut { kind, reason } = &e {
             self.leave_at_launcher(*kind, reason);
         }
+        // Un autre build : le jeu se fermera aussi, et le lanceur relancera le bon.
+        if let Step::Refusal { kind, reason } = &e
+            && crate::return_path::is_build_refusal(*kind, reason)
+        {
+            self.leave_at_launcher(*kind, reason);
+        }
         // « Reconnexion » et « Reprise » ne sont que dites : l'étape gardée reste celle de la connexion (prête).
         if !matches!(e, Step::Reconnect | Step::Resume) {
             *lock(&self.p.step) = Some(e.clone());

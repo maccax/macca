@@ -37,6 +37,14 @@ impl Sequence {
     }
 }
 
+/// Le début d'un refus pour cause de build du jeu (`macca_resources::game_version::REFUSAL`, le même texte) : le lanceur relance le bon build.
+pub const BUILD_REFUSAL: &str = "game version mismatch";
+
+/// Ce refus-là : le serveur joue sur un autre build du jeu.
+pub fn is_build_refusal(kind: Kind, reason: &str) -> bool {
+    kind == Kind::Version && reason.starts_with(BUILD_REFUSAL)
+}
+
 /// La suite d'une coupure de ce genre.
 pub fn sequence_of(kind: Kind) -> Sequence {
     match kind {
@@ -83,10 +91,12 @@ pub struct Return {
 impl Return {
     /// Le retour d'une coupure de ce genre, pour ce serveur.
     pub fn new(kind: Kind, reason: &str, address: &str, key: &str) -> Return {
+        // Un autre build : le lanceur relance celui du serveur (`kind` « build »). Un lanceur d'avant attend le serveur, puis lance aussi son build.
+        let build = is_build_refusal(kind, reason);
         Return {
             pid: std::process::id(),
-            sequence: sequence_of(kind),
-            kind: name_kind(kind),
+            sequence: if build { Sequence::Reconnect } else { sequence_of(kind) },
+            kind: if build { "build" } else { name_kind(kind) },
             reason: reason.chars().take(MAX_REASON).collect(),
             address: address.to_owned(),
             key: key.to_owned(),
@@ -185,6 +195,14 @@ mod tests {
         let long = Return::new(Kind::Stop, &"x".repeat(5000), "h:1", &key);
         assert_eq!(long.reason.len(), MAX_REASON);
         assert_eq!(long.pid, std::process::id());
+    }
+
+    #[test]
+    fn another_build_asks_the_launcher_to_start_it() {
+        let r = Return::new(Kind::Version, &format!("{BUILD_REFUSAL}: this server plays on pc-1.1, this game is dev"), "h:1", &"ab".repeat(32));
+        assert_eq!((r.sequence, r.kind), (Sequence::Reconnect, "build"));
+        let protocol = Return::new(Kind::Version, "the server speaks protocol 9, the player protocol 8", "h:1", &"ab".repeat(32));
+        assert_eq!((protocol.sequence, protocol.kind), (Sequence::Error, "version"));
     }
 
     #[test]

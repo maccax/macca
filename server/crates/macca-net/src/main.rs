@@ -657,6 +657,8 @@ mod program {
             assert!(a.probe && a.link.is_none());
             let server = |v: Option<&str>| Probing { players: 0, slots: 64, game_version: v.map(str::to_owned) };
             assert_eq!(other_game(&server(Some("dev")), "dev"), None);
+            // Le lien reconnaît ce refus à son début : le lanceur relance alors le bon build.
+            assert_eq!(macca_link::return_path::BUILD_REFUSAL, macca_resources::game_version::REFUSAL);
             assert_eq!(other_game(&server(None), "dev"), None);
             let why = other_game(&server(Some("9.9")), "dev").unwrap();
             assert!(why.contains("9.9") && classify(&why) == Kind::Version, "{why}");

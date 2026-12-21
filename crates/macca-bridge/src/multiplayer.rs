@@ -313,6 +313,15 @@ fn on_step(step: &Step) {
     crate::overlay::loadscreen::step(step);
     match step {
         Step::Download { .. } => {}
+        // Un autre build, avec un lanceur qui attend le retour : le jeu se ferme et le lanceur relance le build du serveur.
+        Step::Refusal { kind, reason } if macca_link::return_path::is_build_refusal(*kind, reason) && RETURN_FILE.get().is_some() => {
+            tracing::warn!(target: "macca_bridge", "multijoueur : autre build du jeu ({reason}) : le lanceur relance le bon");
+            warn_player(macca_locales::text("macca.multiplayer.switch_build").to_owned());
+            let _ = std::thread::Builder::new().name("macca-bridge-switch".into()).spawn(|| {
+                std::thread::sleep(Duration::from_secs(3));
+                crate::host_api::quit_game();
+            });
+        }
         Step::Refusal { kind, reason } => {
             let title = refusal_text(*kind, reason);
             tracing::warn!(target: "macca_bridge", "multijoueur : {title} ({reason})");
