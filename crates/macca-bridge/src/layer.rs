@@ -237,6 +237,10 @@ impl Host for GameHost {
         crate::game::hud::pause_menu()
     }
 
+    fn keys(&self, lines: Vec<macca_resources::keys::KeyLine>) {
+        crate::overlay::key_page::update(lines);
+    }
+
     fn hud_release(&self, resource: &str) {
         crate::hud::release(resource);
     }
@@ -432,6 +436,11 @@ pub fn host(exploration: bool) -> Arc<dyn Host> {
 
 fn frame() {
     FRAMES.fetch_add(1, Release);
+    let before = crate::overlay::key_page::waiting();
+    crate::overlay::key_page::frame();
+    if crate::overlay::key_page::waiting() != before {
+        crate::overlay::refresh_input();
+    }
 }
 
 /// Le passage du script élu : le tick du client, une fois par image (tous fils confondus), dans le monde.

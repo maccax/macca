@@ -40,6 +40,7 @@ use mlua::{Function, Lua, MultiValue, Thread, Value};
 use crate::rights::{Directive, Rights, Verdict};
 use crate::clock::Clock;
 use crate::host::{Host, LocalPlayer};
+use crate::keys::{Choices, Shortcut};
 use crate::manifest::Manifest;
 use crate::game_events;
 use crate::sync::{EntitySync, PROPOSALS};
@@ -330,8 +331,10 @@ pub(crate) struct Engine {
     subscribers_changed: Cell<bool>,
     game_events: RefCell<(Vec<String>, bool)>,
     commands: RefCell<HashMap<String, Command>>,
-    /// Les raccourcis (`RegisterKeyMapping`) : la ressource (son numéro), la commande, la touche Windows par défaut.
-    shortcuts: RefCell<Vec<(u32, String, u16)>>,
+    /// Les raccourcis (`RegisterKeyMapping`), les choix du joueur, et s'il faut redire la liste au menu.
+    shortcuts: RefCell<Vec<Shortcut>>,
+    key_choices: RefCell<Choices>,
+    keys_changed: Cell<bool>,
     convars: RefCell<BTreeMap<String, Convar>>,
     /// L'état global (`GlobalState`) : écrit par le serveur, recopié chez les clients.
     global_state: RefCell<BTreeMap<String, Global>>,
@@ -482,6 +485,7 @@ impl Engine {
             sv: 0,
         });
         let kvp = crate::kvp::Kvp::new(n.settings.kvp.as_ref().map(|d| crate::kvp::side_folder(d, n.side == Side::Server)));
+        let keys = n.settings.keys.clone().filter(|_| n.side == Side::Client);
         let (bans, note) = crate::bans::Bans::open(if n.side == Side::Server { n.settings.bans.clone() } else { None });
         if let Some(note) = note {
             tracing::warn!("bannissements : {note}");
@@ -518,6 +522,8 @@ impl Engine {
             game_events: RefCell::default(),
             commands: RefCell::new(HashMap::new()),
             shortcuts: RefCell::new(Vec::new()),
+            key_choices: RefCell::new(Choices::open(keys)),
+            keys_changed: Cell::new(false),
             convars: RefCell::new(BTreeMap::new()),
             global_state: RefCell::new(BTreeMap::new()),
             bags: bags::Bags::default(),
@@ -1481,14 +1487,46 @@ impl Engine {
         Ok(())
     }
 
-    /// `RegisterKeyMapping` : la touche `vk` lance `command` ; en `+`, à l'appui, et sa jumelle en `-` au relâchement.
-    /// Une commande n'a qu'une touche, la dernière déclarée.
-    pub(crate) fn add_shortcut(&self, res: &Resource, command: &str, vk: u16) {
+    /// `RegisterKeyMapping` : la touche `default`, ou celle que le joueur a choisie à la place, lance `command` ; en `+`, à l'appui, et sa jumelle en `-` au
+    /// relâchement. Une commande n'a qu'une touche par appareil, la dernière déclarée.
+    pub(crate) fn add_shortcut(&self, res: &Resource, command: &str, label: &str, default: u16) {
         let command = command.trim().to_lowercase();
+        let device = crate::keyboard::device(default);
+        let code = self.key_choices.borrow().get(&command, device).unwrap_or(default);
         let mut r = self.shortcuts.borrow_mut();
-        // Une touche par appareil : le clavier, la souris et la manette se choisissent chacun à part.
-        r.retain(|(_, c, v)| *c != command || crate::keyboard::device(*v) != crate::keyboard::device(vk));
-        r.push((res.number, command, vk));
+        r.retain(|s| s.command != command || s.device() != device);
+        let label = crate::keys::clean(label, &command);
+        r.push(Shortcut { resource: res.number, owner: res.name.to_string(), command, label, default, code });
+        self.keys_changed.set(true);
+    }
+
+    /// Le joueur choisit une autre touche ; `None` : celle du créateur revient. Gardé pour ce serveur.
+    pub(crate) fn rebind(&self, command: &str, device: u8, code: Option<u16>) {
+        if let Err(e) = self.key_choices.borrow_mut().set(command, device, code) {
+            tracing::warn!("lua : touches : le choix du joueur ne s'écrit pas : {e}");
+        }
+        for s in self.shortcuts.borrow_mut().iter_mut().filter(|s| s.command == command && s.device() == device) {
+            s.code = code.unwrap_or(s.default);
+        }
+        self.keys_changed.set(true);
+    }
+
+    /// La liste des touches pour le menu, si elle a changé, dans l'ordre où les ressources les ont déclarées.
+    pub(crate) fn tell_keys(&self) {
+        if !self.keys_changed.replace(false) {
+            return;
+        }
+        if let Some(host) = &self.host {
+            let line = |s: &Shortcut| crate::keys::KeyLine {
+                resource: s.owner.clone(),
+                command: s.command.clone(),
+                label: s.label.clone(),
+                device: s.device(),
+                default: s.default,
+                code: s.code,
+            };
+            host.keys(self.shortcuts.borrow().iter().map(line).collect());
+        }
     }
 
     /// Une touche (clavier, souris, manette) enfoncée ou relâchée dans la fenêtre du jeu (quand aucun de nos menus ni une page web ne
@@ -1499,11 +1537,11 @@ impl Engine {
             .shortcuts
             .borrow()
             .iter()
-            .filter(|(_, _, v)| *v == vk)
-            .filter_map(|(_, c, _)| match (c.strip_prefix('+'), pressed) {
+            .filter(|s| s.code == vk)
+            .filter_map(|s| match (s.command.strip_prefix('+'), pressed) {
                 (Some(name), true) => Some(format!("+{name}")),
                 (Some(name), false) => Some(format!("-{name}")),
-                (None, true) => Some(c.clone()),
+                (None, true) => Some(s.command.clone()),
                 (None, false) => None,
             })
             .collect();
@@ -2139,7 +2177,9 @@ impl Engine {
             names.iter().filter_map(|n| c.remove(n)).collect()
         };
         drop(commands);
-        self.shortcuts.borrow_mut().retain(|(number, _, _)| *number != res.number);
+        let before = self.shortcuts.borrow().len();
+        self.shortcuts.borrow_mut().retain(|s| s.resource != res.number);
+        self.keys_changed.set(self.keys_changed.get() || self.shortcuts.borrow().len() != before);
         let references: Vec<Reference> = {
             let mut registry = self.references.borrow_mut();
             let numbers: Vec<u64> =

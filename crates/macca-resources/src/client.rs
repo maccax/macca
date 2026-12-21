@@ -30,6 +30,8 @@ pub enum Order {
     PageCallback(u64, String, String, Vec<u8>),
     /// Une touche du clavier (code Windows) enfoncée ou relâchée dans la fenêtre du jeu (`RegisterKeyMapping`).
     Key(u16, bool),
+    /// Le joueur choisit la touche d'une commande, sur un appareil ; `None` : celle du créateur.
+    Rebind(String, u8, Option<u16>),
     /// La réponse du joueur à une saisie : son numéro, et le texte, ou rien s'il abandonne.
     Typed(u32, Option<String>),
 }
@@ -128,11 +130,13 @@ impl Client {
                 Order::Catalog(catalog) => self.engine.change_catalog(catalog),
                 Order::PageCallback(id, resource, name, body) => self.engine.page_callback(id, &resource, &name, &body),
                 Order::Key(vk, pressed) => self.engine.key(vk, pressed),
+                Order::Rebind(command, device, code) => self.engine.rebind(&command, device, code),
                 Order::Typed(id, text) => self.engine.typed(id, text.as_deref()),
             }
         }
         self.engine.deliver_game_events();
         let now = self.engine.tick();
+        self.engine.tell_keys();
         if now >= self.snapshot_next.get() {
             self.snapshot_next.set(now + SNAPSHOT_PERIOD);
             // Sans attendre : si quelqu'un lit le relevé à cet instant, il sera publié au tour suivant.

@@ -981,19 +981,20 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             crate::natives::invoke(lua, MultiValue::from_vec(a), &call, &table).map(MultiValue::into_vec)
         })?,
     )?;
-    // `RegisterKeyMapping(command, description, device, key)` : une touche ou un appareil inconnu est noté une fois, sans erreur. La
-    // touche est celle par défaut, sans réglage du joueur. Une touche par appareil pour une même commande.
+    // `RegisterKeyMapping(command, description, device, key)` : une touche ou un appareil inconnu est noté une fois, sans erreur. Une touche par
+    // appareil pour une même commande ; le joueur peut en choisir une autre dans les paramètres du jeu.
     m.set(
         "key_mapping",
         links.report(lua, |_, m, r, a| {
             let command = text(&a, 0, "command")?;
+            let label = text(&a, 1, "description").unwrap_or_default();
             let device = text(&a, 2, "device")?;
             let key = text(&a, 3, "key")?;
             if command.trim().is_empty() || command.contains(char::is_whitespace) {
                 return Err(format!("RegisterKeyMapping: '{command}' is not a valid command name (expected a single word)"));
             }
             match crate::keyboard::code_on(&device, &key) {
-                Ok(Some(code)) => m.add_shortcut(r, &command, code),
+                Ok(Some(code)) => m.add_shortcut(r, &command, &label, code),
                 Ok(None) => m.rare_alert(&format!("raccourci-touche:{}:{key}", r.name), || {
                     format!("{} RegisterKeyMapping: unknown key '{key}'", r.label)
                 }),

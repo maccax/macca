@@ -6,6 +6,8 @@ use std::time::Duration;
 
 #[derive(Clone, Debug)]
 pub struct Settings {
+    /// Celle de Macca de ce côté (`GetMaccaVersion`).
+    pub version: &'static str,
     pub scriptings: PathBuf,
     /// Un dossier de tables de natives en plus de celles du programme.
     pub natives: Option<PathBuf>,
@@ -42,6 +44,8 @@ pub struct Settings {
     /// Où les ressources gardent leurs valeurs (`SetResourceKvp`), un sous-dossier par côté ;
     /// `None` : en mémoire seulement (les essais).
     pub kvp: Option<PathBuf>,
+    /// Côté client, le fichier des touches que le joueur a choisies pour ce serveur (`keys.rs`) ; `None` : pas gardées (les essais).
+    pub keys: Option<PathBuf>,
     /// Côté serveur, le fichier des bannissements (`bans.rs`) ; `None` : en mémoire seulement (les essais).
     pub bans: Option<PathBuf>,
     /// Chaque joueur a tous les droits, comme la console : vrai par défaut, pour les essais sans réseau. Le programme
@@ -52,6 +56,7 @@ pub struct Settings {
 impl Default for Settings {
     fn default() -> Settings {
         Settings {
+            version: "0.0.0",
             scriptings: PathBuf::new(),
             natives: None,
             start_none: false,
@@ -75,6 +80,7 @@ impl Default for Settings {
             game_version: None,
             max_depth: 24,
             kvp: None,
+            keys: None,
             bans: None,
             all_rights: true,
         }

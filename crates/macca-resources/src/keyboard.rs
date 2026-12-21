@@ -67,6 +67,17 @@ fn pad(name: &str) -> Option<u16> {
     })
 }
 
+/// Le nom d'un bouton de la manette, en lettres : le menu du jeu n'a pas les flèches dans sa police.
+pub fn pad_name(code: u16) -> Option<&'static str> {
+    Some(match pad_label(code)? {
+        "▲" => "UP",
+        "▼" => "DOWN",
+        "◀" => "LEFT",
+        "▶" => "RIGHT",
+        other => other,
+    })
+}
+
 /// Ce qui est écrit sur un bouton de la manette ; `None` : ce n'en est pas un.
 pub fn pad_label(code: u16) -> Option<&'static str> {
     Some(match code.checked_sub(PAD)? {

@@ -89,6 +89,7 @@ fn layer_settings(home: &Path, address: &str, key: &str) -> Settings {
     s.start_none = false;
     s.off.clear();
     s.kvp = Some(kvp_folder(home, key));
+    s.keys = s.kvp.as_ref().and_then(|k| k.parent()).map(|server| server.join("keys.tsv"));
     s.game_version = Some(crate::engine::game_version().to_owned()).filter(|v| !v.is_empty());
     if let Some(used) = s.game_version.as_deref().and_then(macca_resources::models::choose) {
         tracing::warn!(target: "macca_bridge", "modèles : pas de liste pour cette version du jeu, celle de la {used} sert");

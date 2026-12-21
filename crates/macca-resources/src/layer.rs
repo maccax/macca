@@ -330,6 +330,11 @@ impl Layer {
         let _ = self.to_client.send(Order::Key(vk, pressed));
     }
 
+    /// Le joueur choisit la touche d'une commande. De n'importe quel fil.
+    pub fn rebind(&self, command: &str, device: u8, code: Option<u16>) {
+        let _ = self.to_client.send(Order::Rebind(command.to_owned(), device, code));
+    }
+
     /// La réponse à une saisie, remise au prochain tick. De n'importe quel fil.
     pub fn typed(&self, id: u32, text: Option<String>) {
         let _ = self.to_client.send(Order::Typed(id, text));

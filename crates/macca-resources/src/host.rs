@@ -290,6 +290,9 @@ pub trait Host: Send + Sync {
     /// (`frame`) ou jusqu'à la levée. Par défaut, rien.
     fn hud_hide(&self, _resource: &str, _slot: u32, _hidden: bool, _frame: bool) {}
 
+    /// Les touches des ressources ont changé : toute la liste, pour le menu Paramètres.
+    fn keys(&self, _lines: Vec<crate::keys::KeyLine>) {}
+
     /// La ressource s'arrête : ses emplacements cachés sont rendus au jeu.
     fn hud_release(&self, _resource: &str) {}
 
@@ -531,6 +534,7 @@ pub struct FakeHost {
     tasks: Mutex<HashMap<u64, u32>>,
     /// Les demandes d'affichage : (ressource, emplacement, caché, pour le tick) ; une levée : emplacement `u32::MAX`.
     hud: Mutex<Vec<(String, u32, bool, bool)>>,
+    pub keys: Mutex<Vec<crate::keys::KeyLine>>,
     /// Les événements du jeu demandés, et ceux à rendre.
     listened: Mutex<(Vec<String>, bool)>,
     game_events: Mutex<Vec<GameEvent>>,
@@ -717,6 +721,10 @@ impl Host for FakeHost {
 
     fn page_response(&self, id: u64, status: u16, body: &str) {
         self.record_page(PageCall::Response(id, status, body.to_owned()));
+    }
+
+    fn keys(&self, lines: Vec<crate::keys::KeyLine>) {
+        *self.keys.lock().unwrap_or_else(|e| e.into_inner()) = lines;
     }
 
     fn hud_hide(&self, resource: &str, slot: u32, hidden: bool, frame: bool) {

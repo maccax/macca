@@ -33,6 +33,7 @@ pub mod frame;
 pub mod transport;
 pub mod time;
 pub mod keyboard;
+pub mod keys;
 pub mod loadscreen;
 pub mod world;
 pub mod value;
@@ -108,6 +109,13 @@ pub fn client_event(name: &str, arguments: Vec<ScriptValue>) {
 pub fn key(vk: u16, pressed: bool) {
     if let Some(c) = LAYER.get() {
         c.key(vk, pressed);
+    }
+}
+
+/// Le joueur choisit la touche d'une commande, sur cet appareil ; `None` : celle du créateur. Pris au prochain tick. De n'importe quel fil.
+pub fn rebind(command: &str, device: u8, code: Option<u16>) {
+    if let Some(c) = LAYER.get() {
+        c.rebind(command, device, code);
     }
 }
 

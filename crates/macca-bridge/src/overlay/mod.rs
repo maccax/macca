@@ -3,6 +3,7 @@
 
 pub mod canvas;
 pub mod console;
+pub mod key_page;
 pub mod loadscreen;
 pub mod pages;
 mod picture;
@@ -28,6 +29,11 @@ pub fn refresh_input() {
         host_api::keep_keys([0; 4]);
         return;
     }
+    // Le menu Paramètres attend une touche : rien ne va au jeu.
+    if key_page::waiting() {
+        host_api::take_input(true, false, host_api::CURSOR_ARROW);
+        return;
+    }
     let (keyboard, mouse, keep) = pages::current();
     host_api::take_input(keyboard && !keep, mouse, pages::cursor());
     host_api::keep_keys(pages::kept_keys());
@@ -45,6 +51,10 @@ extern "C" fn on_input(e: *const Input) -> bool {
 fn handle(e: Input) -> bool {
     use crate::host_api::{BUTTON_DOWN, BUTTON_UP, CHAR, CTRL, DEVICE_DOWN, DEVICE_UP, KEY_DOWN, KEY_UP, MOUSE_MOVE, REPEAT, WHEEL};
     let repeat = e.flags & REPEAT != 0;
+    if !console::is_open() && key_page::input(&e) {
+        refresh_input();
+        return true;
+    }
     // La manette et la souris, pour les raccourcis des ressources seulement : le jeu les a aussi. Console ouverte ou page qui a le focus,
     // un appui ne part pas ; un relâché, toujours : « -commande » suit « +commande ».
     if e.kind == DEVICE_DOWN || e.kind == DEVICE_UP {

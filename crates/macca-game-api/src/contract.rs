@@ -377,6 +377,14 @@ macro_rules! contract {
             fn read(v: Ref) -> Option<String>;
             fn write(v: Ref, text: &str) -> bool;
         }
+        mod settings_keys {
+            fn publish(title: &str, lines: &str);
+            fn chosen() -> Option<u64>;
+            fn rename(id: u64, text: &str) -> bool;
+        }
+        mod prompts {
+            fn handled(native: u32, arguments: &[u64]) -> bool;
+        }
         mod labels {
             fn name_blip(blip: i32, text: &str) -> bool;
             fn prompt_text(prompt: i32, text: &str) -> bool;

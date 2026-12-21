@@ -350,6 +350,14 @@ pub mod game {
         pub use super::super::raw::labels::*;
     }
 
+    pub mod settings_keys {
+        pub use super::super::raw::settings_keys::*;
+    }
+
+    pub mod prompts {
+        pub use super::super::raw::prompts::*;
+    }
+
     pub mod hud {
         pub use super::super::raw::hud::*;
         pub use crate::shared::hud::*;
