@@ -33,4 +33,4 @@ Client only. Code 4 is returned if the prompt cannot be resolved. Called in game
 print(UiPromptSetControlAction(0, actionHash))
 ```
 
-See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetVolume
+See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetEntity

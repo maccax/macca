@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Seen in game on 21/12/2026: on foot, a prompt on input_frontend_cancel or on the right of the D-pad does not show by default, and shows with priority 4.
 
 ## Example
 
@@ -33,4 +33,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 UiPromptSetPriority(0, 0)
 ```
 
-See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetVolume
+See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetEntity

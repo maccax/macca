@@ -8,7 +8,7 @@ confidence: strong
 
 # UiPromptContextSetPoint
 
-Places the prompt's interaction context at a world position.
+Gives the point from which the radius of a prompt is measured.
 
 ```lua
 UiPromptContextSetPoint(prompt: integer, position: vector3): void
@@ -17,7 +17,7 @@ UiPromptContextSetPoint(prompt: integer, position: vector3): void
 ## Parameters
 
 - `prompt` (integer): Prompt handle returned by UiPromptRegisterBegin.
-- `position` (vector3): World position in metres, in x, y, z order.
+- `position` (vector3): A place of the world, in metres. After UiPromptContextSetEntity, an offset from the entity.
 
 ## Returns
 
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only, between UiPromptRegisterBegin and UiPromptRegisterEnd. Seen in game on 21/12/2026: the prompt shows at the bottom right of the screen, whatever its context; the context only says from where it shows, it never places the prompt in the world. After an entity, a place of the world given here hides the prompt; whether the offset turns with the entity is not known.
 
 ## Example
 
@@ -33,4 +33,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 UiPromptContextSetPoint(0, GetEntityCoords(PlayerPedId()))
 ```
 
-See also: UiPromptSetAttribute, UiPromptContextSetRadius, UiPromptContextSetVolume, UiPromptSetAllowedAction
+See also: UiPromptSetAttribute, UiPromptContextSetRadius, UiPromptContextSetEntity, UiPromptSetAllowedAction

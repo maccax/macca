@@ -1220,6 +1220,7 @@ IsVehicleDoorBroken	10888	vehicle:entity, doorIndex:int	bool	strong	open
 IsVehicleDoorFullyOpen	10889	vehicle:entity, doorIndex:int	bool	verified	open
 IsVehicleDriveable	10890	vehicle:entity, checkDamage:bool, checkCondition:bool	bool	strong	open
 IsVehicleInBurnout	10891	vehicle:entity	bool	verified	open
+IsVehicleLightGroupOn	14191	vehicle:entity, group:hash	bool	verified	open
 IsVehicleLinkedToEntity	15388	vehicle:entity, otherEntity:entity	bool	strong	open
 IsVehicleModdable	15351	vehicle:entity	bool	strong	open
 IsVehicleModel	10892	vehicle:entity, modelId:model	bool	verified	open
@@ -1564,6 +1565,7 @@ ResetPerscharSecondaryState	13607	perschar:entity	void	strong	open
 ResetPlayerArrestState	12676	playerPed:entity	void	strong	open
 ResetPlayerInputGait	12677	player:uint	void	strong	open
 ResetScriptRecordState	14168	recordId:int, option:bool	void	strong	open
+ResetVehicleLightGroup	14736	vehicle:entity, group:hash, _mode:int=0, _option:int=0	void	strong	open
 ResetVehicleStuckTimer	12678	vehicle:entity, timerIndex:int	void	strong	open
 ResetWantedLevelDifficulty	12679	playerPed:entity	void	strong	open
 ResolveScriptBinding	13749	lookupCode:uint	uint	strong	open
@@ -2060,6 +2062,7 @@ SetVehicleIsConsideredByPlayer	13076	vehicle:entity, considered:bool	void	strong
 SetVehicleIsStolen	13077	vehicle:entity, stolen:bool	void	strong	open
 SetVehicleKeepEngineOnWhenAbandoned	13078	vehicle:entity, enabled:bool	void	strong	open
 SetVehicleLightGroupMode	14012	vehicle:entity, groupIndex:uint, itemIndex:uint, value:int	void	strong	open
+SetVehicleLightGroupOn	14495	vehicle:entity, group:hash, on:bool, _mode:int=0, _option:int=0	void	verified	open
 SetVehicleLights	13079	vehicle:entity, lightMode:int	void	verified	open
 SetVehicleLimitSpeedWhenPlayerInactive	13080	vehicle:entity, enabled:bool	void	strong	open
 SetVehicleLodMultiplier	13081	vehicle:entity, multiplier:float	void	strong	open
@@ -2347,9 +2350,10 @@ TrySetWorldEventDelay	13895	eventId:int, duration:int	bool	verified	open
 UilogClearCachedObjective	13290	-	void	strong	open
 UilogPrintCachedObjective	13291	displayOption:int	void	verified	open
 UiPromptClearHorizontalOrientation	13292	orientationId:int	void	strong	open
+UiPromptContextSetEntity	13295	prompt:int, entity:entity	void	strong	open
 UiPromptContextSetPoint	13293	prompt:int, position:vector3	void	strong	open
 UiPromptContextSetRadius	13294	prompt:int, radius:float	void	strong	open
-UiPromptContextSetVolume	13295	prompt:int, volume:entity	void	strong	open
+UiPromptContextSetVolume	15549	prompt:int, volumeId:int	void	strong	open
 UiPromptCreateForControlAction	15530	groupId:int, actionHash:hash	int	strong	open
 UiPromptDelete	13296	prompt:int	void	verified	open
 UiPromptHasHoldModeCompleted	13297	prompt:int	bool	verified	open
@@ -2834,7 +2838,6 @@ Unnamed_14187	14187	recordId:int64	int64	strong	experimental
 Unnamed_14188	14188	-	bool	verified	experimental
 Unnamed_14189	14189	key:hash, output:out(bytes(32))	bool	strong	experimental
 Unnamed_14190	14190	descriptor:bytes(16), value:float	void	strong	experimental
-Unnamed_14191	14191	vehicle:entity, componentId:int	bool	strong	experimental
 Unnamed_14192	14192	object:entity, second:vector3, third:vector3	bool	strong	experimental
 Unnamed_14194	14194	controlGroup:int, controlHash:hash	void	strong	experimental
 Unnamed_14195	14195	ped:entity	bool	strong	experimental
@@ -3050,7 +3053,6 @@ Unnamed_14490	14490	arg1:int, arg2:bytes(16)	bool	guess	experimental
 Unnamed_14491	14491	vehicle:entity	bool	strong	experimental
 Unnamed_14493	14493	-	bool	strong	experimental
 Unnamed_14494	14494	ped:entity, enabled:bool	void	strong	experimental
-Unnamed_14495	14495	vehicle:entity, entryCode:uint, enabled:bool, mode:uint, option:int	void	guess	experimental
 Unnamed_14496	14496	entity:entity, entryKey:hash	void	probable	experimental
 Unnamed_14498	14498	arg1:int, arg2:int, arg3:int, arg4:int, arg5:bytes(16)	void	guess	experimental
 Unnamed_14499	14499	scenarioPoint:int64	int	strong	experimental
@@ -3230,7 +3232,6 @@ Unnamed_14732	14732	entity:entity, otherEntity:entity, mode:int	void	strong	expe
 Unnamed_14733	14733	recordId:int	void	strong	experimental
 Unnamed_14734	14734	actionId:int, value:int64	void	strong	experimental
 Unnamed_14735	14735	entity:entity, selector:int	void	strong	experimental
-Unnamed_14736	14736	vehicle:entity, componentId:int, mode:uint, code:int	void	strong	experimental
 Unnamed_14737	14737	entryId:int	void	strong	experimental
 Unnamed_14738	14738	vehicle:entity, enabled:bool	void	strong	experimental
 Unnamed_14739	14739	modelId:model	bool	strong	experimental
