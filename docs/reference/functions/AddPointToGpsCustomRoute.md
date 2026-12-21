@@ -33,7 +33,7 @@ Client only. Up to 1,024 points; one every 15 to 40 metres follows a road well.
 ```lua
 -- The line of a race, redrawn from here at each checkpoint.
 StartGpsCustomRoute('COLOR_RED')
-for i = next, #line do AddPointToGpsCustomRoute(line[i]) end
+for i = gate, #line do AddPointToGpsCustomRoute(line[i]) end
 SetGpsCustomRouteRender(true)
 ```
 

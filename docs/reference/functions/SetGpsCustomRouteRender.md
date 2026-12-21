@@ -31,7 +31,7 @@ Client only. The game does not look for roads. The line starts at the point near
 ```lua
 -- The line of a race, redrawn from here at each checkpoint.
 StartGpsCustomRoute('COLOR_RED')
-for i = next, #line do AddPointToGpsCustomRoute(line[i]) end
+for i = gate, #line do AddPointToGpsCustomRoute(line[i]) end
 SetGpsCustomRouteRender(true)
 ```
 
