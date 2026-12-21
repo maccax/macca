@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only, between UiPromptRegisterBegin and UiPromptRegisterEnd. Seen in game on 21/12/2026: the prompt shows at the bottom right of the screen, whatever its context; the context only says from where it shows, it never places the prompt in the world. UiPromptIsValid and UiPromptIsEnabled stay true out of range.
+Client only, between UiPromptRegisterBegin and UiPromptRegisterEnd. Seen in game on 21/12/2026: the context says from where the prompt shows. It appears at the bottom right of the screen, or in the world at this context with attribute 26 of UiPromptSetAttribute. UiPromptIsValid and UiPromptIsEnabled stay true out of range.
 
 ## Example
 

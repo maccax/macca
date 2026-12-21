@@ -8,7 +8,7 @@ confidence: verified
 
 # Database.transaction
 
-Writes several things in the database of the server (MariaDB or MySQL), shared by every resource, all of them or none: the money and the car of a purchase.
+Writes several things in the database of the server (MariaDB, MySQL or PostgreSQL), shared by every resource, all of them or none: the money and the car of a purchase.
 
 ```lua
 Database.transaction(steps: table): (boolean, integer?)

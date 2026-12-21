@@ -2,21 +2,21 @@
 name: RequestScriptedDecalTextures
 kind: native
 category: GRAPHICS
-status: experimental
+status: stable
 confidence: strong
 ---
 
 # RequestScriptedDecalTextures
 
-Requests the textures needed for the specified type of scripted decal.
+Loads a texture used by AddDecal, so that it shows at once.
 
 ```lua
-RequestScriptedDecalTextures(decalType: integer): void
+RequestScriptedDecalTextures(decalType: Hash): void
 ```
 
 ## Parameters
 
-- `decalType` (integer): Registered decal type whose textures are required.
+- `decalType` (Hash): The texture, by its name or its 32-bit hash.
 
 ## Returns
 
@@ -26,4 +26,10 @@ No return value.
 
 Client only.
 
-See also: AddDecalWithParams, RemoveDecalsFromVehicle
+## Example
+
+```lua
+RequestScriptedDecalTextures('anm_car_wash')
+```
+
+See also: AddDecal

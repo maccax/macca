@@ -391,13 +391,13 @@ fn sides_two_resource() {
         "print('client', GetCurrentResourceName(), IsDuplicityVersion())\n\
          RegisterNetEvent('sp-essai:client:reponse', function(texte, n) print('reçu', texte, n, source) end)\n\
          CreateThread(function() Wait(100) TriggerServerEvent('sp-essai:server:question', 'salut', 41) end)",
-        "print('serveur', GetCurrentResourceName(), IsDuplicityVersion())\n\
+        "print('serveur', GetCurrentResourceName(), IsDuplicityVersion(), GetMaccaVersion())\n\
          RegisterNetEvent('sp-essai:server:question', function(texte, n)\n\
              TriggerClientEvent('sp-essai:client:reponse', source, texte:upper(), n + 1)\n\
          end)",
     );
     b.launch();
-    assert_eq!(b.lines(), ["[sp-essai/server] serveur\tsp-essai\ttrue", "[sp-essai] client\tsp-essai\tfalse"]);
+    assert_eq!(b.lines(), ["[sp-essai/server] serveur\tsp-essai\ttrue\t0.0.0", "[sp-essai] client\tsp-essai\tfalse"]);
     b.rounds(3);
     assert!(b.lines().is_empty());
     b.advance(100);

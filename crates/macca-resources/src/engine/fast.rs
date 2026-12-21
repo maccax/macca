@@ -39,6 +39,8 @@ struct Short {
     resource: Weak<Resource>,
     /// Son numéro.
     owner: u32,
+    /// Ce qu'elle crée, à retirer avec la ressource.
+    made: Option<super::owned::What>,
 }
 
 /// Les cases d'une native, remplies dans l'ordre de ses arguments.
@@ -256,7 +258,8 @@ pub(super) fn function(
     if direct.is_none() && !native.as_ref().is_some_and(|n| n.1) {
         return Ok(None);
     }
-    let short = Short { native, direct, engine: engine.clone(), resource: resource.clone(), owner: resource.upgrade().map_or(0, |r| r.number) };
+    let made = native.as_ref().and_then(|n| super::owned::what(&n.0.name));
+    let short = Short { native, direct, engine: engine.clone(), resource: resource.clone(), owner: resource.upgrade().map_or(0, |r| r.number), made };
     // SAFETY : la fonction C et ses deux valeurs gardées, posées selon l'ordre de Luau ; la mémoire de `Short` est à Luau, qui la rend par `forget`.
     unsafe {
         lua.exec_raw(long, |state| {
@@ -430,6 +433,9 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
     block.return_slots = native.return_kind.slots() as u32;
     if let Err(why) = host.call_native(native.id, &mut block) {
         return Outcome::Refused(format!("{}: {why}", native.name));
+    }
+    if let Some(what) = short.made {
+        engine.note_made(short.owner, what, block.returns[0] as u32);
     }
     // SAFETY : la pile a toujours vingt places libres à l'entrée d'une fonction C, et sept valeurs au plus partent.
     unsafe {

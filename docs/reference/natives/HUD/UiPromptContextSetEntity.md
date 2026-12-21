@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only, between UiPromptRegisterBegin and UiPromptRegisterEnd, with UiPromptContextSetRadius. Seen in game on 21/12/2026: the prompt shows at the bottom right of the screen, whatever its context; the context only says from where it shows, it never places the prompt in the world. About 2 m from the entity, a radius of 4 shows it and 0.5 hides it. UiPromptContextSetPoint then moves the point measured from, as an offset from the entity. For a zone, use UiPromptContextSetVolume.
+Client only, between UiPromptRegisterBegin and UiPromptRegisterEnd, with UiPromptContextSetRadius. Seen in game on 21/12/2026: the context says from where the prompt shows. It appears at the bottom right of the screen, or in the world at this context with attribute 26 of UiPromptSetAttribute. About 2 m from the entity, a radius of 4 shows it and 0.5 hides it. UiPromptContextSetPoint then moves the point measured from, as an offset from the entity. For a zone, use UiPromptContextSetVolume.
 
 ## Example
 

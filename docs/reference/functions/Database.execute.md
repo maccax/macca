@@ -8,7 +8,7 @@ confidence: verified
 
 # Database.execute
 
-Writes in the database of the server (MariaDB or MySQL), shared by every resource.
+Writes in the database of the server (MariaDB, MySQL or PostgreSQL), shared by every resource.
 
 ```lua
 Database.execute(sql: string, values: table?): (integer, integer?)
@@ -21,7 +21,7 @@ Database.execute(sql: string, values: table?): (integer, integer?)
 
 ## Returns
 
-The number of rows found and written, even when their value was already the same; then the number given to the added row.
+The number of rows found and written, even when their value was already the same; then the number given to the added row (with PostgreSQL, end the INSERT with RETURNING id).
 
 ## Notes
 

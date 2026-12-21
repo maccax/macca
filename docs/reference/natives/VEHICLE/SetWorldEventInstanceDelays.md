@@ -1,0 +1,37 @@
+---
+name: SetWorldEventInstanceDelays
+kind: native
+category: VEHICLE
+status: stable
+confidence: verified
+---
+
+# SetWorldEventInstanceDelays
+
+Sets three instance delays for a world event group and rule.
+
+```lua
+SetWorldEventInstanceDelays(groupKey: uint32, ruleKey: uint32, firstDelay: uint32, secondDelay: uint32, thirdDelay: uint32): void
+```
+
+## Parameters
+
+- `groupKey` (uint32): Key for the instance rule group.
+- `ruleKey` (uint32): Key selecting a delay rule within the group.
+- `firstDelay` (uint32): Relative delay for selector 0 in game clock units.
+- `secondDelay` (uint32): Relative delay for selector 1 in game clock units.
+- `thirdDelay` (uint32): Relative delay for selector 2 in game clock units.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+SetWorldEventInstanceDelays(0, 0, 0, 0, 0)
+```

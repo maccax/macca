@@ -300,3 +300,39 @@ fn resource_copies_clothes() {
     assert!(lines.iter().any(|l| l == "[sp-a] inconnu\t0"), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("SetPedClothes: unknown entity")), "{lines:?}");
 }
+
+/// Une ressource qui s'arrête emporte ses repères, ses invites, ses caméras et ses marques ; ce qu'elle a déjà supprimé n'est pas redemandé.
+#[test]
+fn a_stopped_resource_takes_what_it_made() {
+    let mut b = Bench::new();
+    let code = r#"
+        BlipAddForCoords('BLIP_STYLE', 1.0, 2.0, 3.0)
+        UiPromptRegisterBegin()
+        CreateCameraWithParams('DEFAULT_SCRIPTED_CAMERA', vector3(1.0, 2.0, 3.0), vector3(0.0, 0.0, 0.0), 50.0, true, 2)
+        AddDecal('un_genre', vector3(1.0, 2.0, 3.0), vector3(0.0, 0.0, -1.0), vector3(0.0, 1.0, 0.0), 1.0, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0, -1.0)
+        UiPromptDelete(12)
+    "#;
+    let table = crate::natives::TableNatives::builtin();
+    let id = |name: &str| table.find(name).unwrap_or_else(|| panic!("{name}")).id;
+    b.host.returns(id("BlipAddForCoords"), [11, 0, 0, 0]);
+    b.host.returns(id("UiPromptRegisterBegin"), [12, 0, 0, 0]);
+    b.host.returns(id("CreateCameraWithParams"), [13, 0, 0, 0]);
+    b.host.returns(id("AddDecal"), [14, 0, 0, 0]);
+    // Le repère et la caméra sont encore là ; l'invite, déjà partie.
+    b.host.returns(id("DoesBlipExist"), [1, 0, 0, 0]);
+    b.host.returns(id("DoesCamExist"), [1, 0, 0, 0]);
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    b.round();
+    assert!(b.lines().is_empty());
+    b.host.calls();
+    b.command("stop sp-a");
+    b.round();
+    let calls = b.host.calls();
+    let of = |name: &str| calls.iter().filter(|c| c.id == id(name)).map(|c| c.arguments.clone()).collect::<Vec<_>>();
+    let blip = of("RemoveBlip");
+    assert!(blip.len() == 1 && blip[0][0] > 0xFFFF, "l'adresse du numéro, pas le numéro : {blip:x?}");
+    assert_eq!(of("DestroyCam"), [vec![13, 0]]);
+    assert_eq!(of("RemoveDecal"), [vec![14]]);
+    assert_eq!((of("UiPromptIsValid"), of("UiPromptDelete").len()), (vec![vec![12]], 0));
+}

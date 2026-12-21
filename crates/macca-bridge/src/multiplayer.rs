@@ -76,9 +76,16 @@ fn kvp_folder(home: &Path, key: &str) -> PathBuf {
     new.join("kvp")
 }
 
+/// La version de Macca, celle du serveur : tout ce qui sort avec lui la porte.
+fn version() -> &'static str {
+    let sheet = include_str!("../../../server/Cargo.toml");
+    sheet.lines().find_map(|l| l.strip_prefix("version = \"")?.split('"').next()).unwrap_or("0.0.0")
+}
+
 /// La couche en multijoueur : ni dossier de ressources, ni côté serveur, ni natives en plus ; le kvp rangé par serveur.
 fn layer_settings(home: &Path, address: &str, key: &str) -> Settings {
     let mut s = Settings::for_data(Path::new(ROOT_MEMORY));
+    s.version = version();
     s.natives = None;
     s.server = false;
     s.natives_vm = false;

@@ -1,0 +1,34 @@
+---
+name: EnableDoorActionFlags
+kind: native
+category: CAM
+status: stable
+confidence: verified
+---
+
+# EnableDoorActionFlags
+
+Enables selected door actions in one mask.
+
+```lua
+EnableDoorActionFlags(doorId: int64, flags: int64): void
+```
+
+## Parameters
+
+- `doorId` (int64): Full 64-bit door ID.
+- `flags` (int64): Combination of supported flags in the low 37 bits.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+EnableDoorActionFlags(0, 0)
+```

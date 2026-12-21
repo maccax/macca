@@ -8,7 +8,7 @@ confidence: verified
 
 # Database.query
 
-Reads rows in the database of the server (MariaDB or MySQL), shared by every resource.
+Reads rows in the database of the server (MariaDB, MySQL or PostgreSQL), shared by every resource.
 
 ```lua
 Database.query(sql: string, values: table?): table[]

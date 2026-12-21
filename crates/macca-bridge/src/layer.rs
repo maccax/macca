@@ -105,6 +105,10 @@ impl Host for GameHost {
             block.returns = [seat as u32 as u64, 0, 0, 0];
             return Ok(());
         }
+        if crate::game::prompts::handled(id, args) {
+            block.returns = [0; 4];
+            return Ok(());
+        }
         let returns = script::call(id, args, block.return_slots).ok_or("the bridge refused the call")?;
         block.returns = returns;
         Ok(())

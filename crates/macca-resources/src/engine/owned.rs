@@ -1,0 +1,93 @@
+//! Ce qu'une ressource crée dans le jeu et n'a pas supprimé : repères, invites, caméras, volumes, marques au sol, effets. Partis avec elle.
+//! Ses véhicules, personnages et objets restent, eux : ils sont au monde.
+
+use super::Engine;
+use crate::host::NativeBlock;
+use crate::natives::{Argument, Kind, Passing};
+
+/// Celles qui créent, et ce qu'elles rendent.
+const MAKERS: &[(&str, What)] = &[
+    ("BlipAddForCoords", What::Blip),
+    ("BlipAddForEntity", What::Blip),
+    ("BlipAddForStyle", What::Blip),
+    ("BlipAddForVolume", What::Blip),
+    ("BlipAddForVolumeWithOptions", What::Blip),
+    ("UiPromptRegisterBegin", What::Prompt),
+    ("CreateCamera", What::Camera),
+    ("CreateCameraWithParams", What::Camera),
+    ("CreateVolumeByHash", What::Volume),
+    ("CreateVolumeAggregate", What::Volume),
+    ("AddDecal", What::Decal),
+    ("StartParticleFxLoopedAtCoord", What::Effect),
+    ("StartParticleFxLoopedOnEntityWithOptions", What::Effect),
+    ("StartParticleFxLoopedOnEntityBoneWithOptions", What::Effect),
+];
+/// Au-delà, les plus anciens sont oubliés : une ressource qui pose des marques qui s'effacent seules n'en garde pas la liste sans fin.
+const MOST: usize = 4096;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum What {
+    Blip,
+    Prompt,
+    Camera,
+    Volume,
+    Decal,
+    Effect,
+}
+
+impl What {
+    /// Ce qui dit qu'il est encore là, s'il y a de quoi, et ce qui le supprime.
+    fn natives(self) -> (Option<&'static str>, &'static str) {
+        match self {
+            What::Blip => (Some("DoesBlipExist"), "RemoveBlip"),
+            What::Prompt => (Some("UiPromptIsValid"), "UiPromptDelete"),
+            What::Camera => (Some("DoesCamExist"), "DestroyCam"),
+            What::Volume => (Some("DoesVolumeExist"), "DeleteVolume"),
+            What::Decal => (None, "RemoveDecal"),
+            What::Effect => (Some("DoesParticleFxLoopedExist"), "StopParticleFxLooped"),
+        }
+    }
+}
+
+pub(super) fn what(native: &str) -> Option<What> {
+    MAKERS.iter().find(|m| m.0 == native).map(|m| m.1)
+}
+
+impl Engine {
+    pub(super) fn note_made(&self, resource: u32, what: What, handle: u32) {
+        if matches!(handle, 0 | u32::MAX) {
+            return;
+        }
+        let mut made = self.made.borrow_mut();
+        let mine = made.entry(resource).or_default();
+        if mine.len() >= MOST {
+            mine.drain(..MOST / 2);
+        }
+        mine.push((what, handle));
+    }
+
+    /// La ressource s'arrête : ce qu'elle a laissé s'en va, le plus récent d'abord.
+    pub(super) fn remove_made(&self, resource: u32) {
+        let Some(mine) = self.made.borrow_mut().remove(&resource) else { return };
+        let Some(host) = &self.host else { return };
+        let ask = |name: &str, handle: u32| {
+            let native = self.natives.find(name)?;
+            let mut block = NativeBlock::default();
+            // Un repère se rend par son adresse : le jeu y remet zéro.
+            let mut memory = [handle as i32 as i64 as u64, 0];
+            let first = native.arguments.first()?;
+            let by_address = first.kind == Kind::IntegerRef || first.passing != Passing::Value;
+            block.arguments[0] = if by_address { memory.as_mut_ptr() as u64 } else { memory[0] };
+            block.argument_slots = native.arguments.iter().map(Argument::slots).sum::<usize>() as u32;
+            block.return_slots = native.return_kind.slots() as u32;
+            host.call_native(native.id, &mut block).ok()?;
+            Some(block.returns[0] as u8 != 0)
+        };
+        for (what, handle) in mine.into_iter().rev() {
+            let (there, remove) = what.natives();
+            if there.is_none_or(|n| ask(n, handle) == Some(true)) {
+                ask(remove, handle);
+            }
+        }
+    }
+}

@@ -1,0 +1,34 @@
+---
+name: SetVehicleHazardLights
+kind: native
+category: VEHICLE
+status: experimental
+confidence: verified
+---
+
+# SetVehicleHazardLights
+
+Switches both turn signals on or off together.
+
+```lua
+SetVehicleHazardLights(vehicle: Vehicle, enabled: boolean): void
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Vehicle to inspect or change.
+- `enabled` (boolean): True enables it. False disables it.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Read in the game, not tried yet.
+
+## Example
+
+```lua
+SetVehicleHazardLights(vehicle, enabled)
+```

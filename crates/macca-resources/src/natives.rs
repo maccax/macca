@@ -158,7 +158,7 @@ pub struct Argument {
 
 impl Argument {
     /// Les cases que l'argument prend dans le bloc : une seule, son adresse, quand il passe par adresse.
-    fn slots(&self) -> usize {
+    pub(crate) fn slots(&self) -> usize {
         if self.passing == Passing::Value { self.kind.slots() } else { 1 }
     }
 
@@ -1365,7 +1365,7 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 2161);
+        assert_eq!(t.count(), 2290);
         // Le plancher de l'exploration suit les ouvertures.
         assert!(t.exploration.len() >= 1550, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.

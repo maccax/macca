@@ -9,6 +9,7 @@ mod fast;
 mod fixes;
 mod lent;
 mod markers;
+mod owned;
 mod connecting;
 mod plates;
 mod remote;
@@ -343,6 +344,8 @@ pub(crate) struct Engine {
     requests: requests::Requests,
     demands: database::Demands,
     created: entities::Created,
+    /// Ce que chaque ressource a créé dans le jeu ([`owned`]).
+    made: RefCell<HashMap<u32, Vec<(owned::What, u32)>>>,
     plates: plates::Plates,
     texts: texts::Left,
     /// `macca-compat.dll`, si elle est là.
@@ -531,6 +534,7 @@ impl Engine {
             requests: requests::Requests::default(),
             demands: database::Demands::default(),
             created: entities::Created::default(),
+            made: RefCell::default(),
             plates: plates::Plates::default(),
             texts: texts::Left::default(),
             lent,
@@ -2135,6 +2139,7 @@ impl Engine {
         self.trigger(side, &[name.into()], Source::Locale);
         res.state.set(State::Stopped);
         self.delete_created(res.number);
+        self.remove_made(res.number);
         self.clear_texts(res.number);
         self.forget_lent(res.number);
         self.release_models(res.number);

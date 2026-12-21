@@ -933,7 +933,11 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                         return Err(format!("{} requires an active game script VM: call rejected", native.name));
                     }
                     let call = Call { host, entities: &m.entities, tools };
-                    native.call(lua, MultiValue::from_vec(a), &call).map(MultiValue::into_vec)
+                    let given = native.call(lua, MultiValue::from_vec(a), &call).map(MultiValue::into_vec)?;
+                    if let (Some(what), Some(handle)) = (super::owned::what(&native.name), integer_of(given.first())) {
+                        m.note_made(r.number, what, handle as u32);
+                    }
+                    Ok(given)
                 })?;
                 Ok(Value::Function(primitive))
             })?,
@@ -1946,6 +1950,8 @@ fn direct(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>) -> 
     d.set("GetCurrentResourceName", lua.create_function(move |_, ()| Ok(name.clone()))?)?;
     d.set("GetInvokingResource", links.direct(lua, |_, m, _, ()| Ok(m.calling().map(|n| n.to_string())))?)?;
     d.set("IsDuplicityVersion", lua.create_function(move |_, ()| Ok(server))?)?;
+    let version = lua.create_string(engine.settings.version)?;
+    d.set("GetMaccaVersion", lua.create_function(move |_, ()| Ok(version.clone()))?)?;
     d.set(
         "GetGameTimer",
         links.direct(lua, |_, m, _, ()| {

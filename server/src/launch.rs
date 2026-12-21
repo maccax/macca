@@ -362,6 +362,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         bans: Some(data.join("bans.json")),
         // Les joueurs n'ont que les droits que permissions.cfg leur donne (en solo, dans le jeu, le joueur a tout).
         all_rights: false,
+        version: env!("CARGO_PKG_VERSION"),
         ..Settings::for_data(&data)
     };
 

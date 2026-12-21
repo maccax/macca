@@ -8,7 +8,7 @@ confidence: verified
 
 # Database.single
 
-Reads one row in the database of the server (MariaDB or MySQL), shared by every resource.
+Reads one row in the database of the server (MariaDB, MySQL or PostgreSQL), shared by every resource.
 
 ```lua
 Database.single(sql: string, values: table?): table?

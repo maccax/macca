@@ -3,7 +3,7 @@ name: RemoveDecal
 kind: native
 category: GRAPHICS
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # RemoveDecal
@@ -16,7 +16,7 @@ RemoveDecal(decal: integer): void
 
 ## Parameters
 
-- `decal` (integer): Handle for the surface decal to remove.
+- `decal` (integer): The number AddDecal gave.
 
 ## Returns
 
@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 21/12/2026.
 
 ## Example
 
@@ -32,4 +32,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 RemoveDecal(0)
 ```
 
-See also: RemoveParticleFxInRange, RemoveDecalsInRange, RemoveDecalsFromObject
+See also: AddDecal, RemoveDecalsInRange, RemoveDecalsFromObject
