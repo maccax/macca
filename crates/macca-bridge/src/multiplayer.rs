@@ -76,10 +76,40 @@ fn kvp_folder(home: &Path, key: &str) -> PathBuf {
     new.join("kvp")
 }
 
-/// La version de Macca, celle du serveur : tout ce qui sort avec lui la porte.
+/// La version de Macca, celle du serveur : tout ce qui sort avec lui la porte. Lue à la construction : seul le numéro entre dans la DLL.
 fn version() -> &'static str {
-    let sheet = include_str!("../../../server/Cargo.toml");
-    sheet.lines().find_map(|l| l.strip_prefix("version = \"")?.split('"').next()).unwrap_or("0.0.0")
+    const SHEET: &[u8] = include_bytes!("../../../server/Cargo.toml");
+    const PLACE: (usize, usize) = version_place(SHEET);
+    const NUMBER: [u8; PLACE.1] = {
+        let (mut number, mut i) = ([0; PLACE.1], 0);
+        while i < PLACE.1 {
+            number[i] = SHEET[PLACE.0 + i];
+            i += 1;
+        }
+        number
+    };
+    std::str::from_utf8(&NUMBER).unwrap_or("0.0.0")
+}
+
+/// Où est le premier numéro de version d'une fiche `Cargo.toml`, et sa longueur.
+const fn version_place(sheet: &[u8]) -> (usize, usize) {
+    let key = b"\nversion = \"";
+    let mut at = 0;
+    while at + key.len() < sheet.len() {
+        let mut same = 0;
+        while same < key.len() && sheet[at + same] == key[same] {
+            same += 1;
+        }
+        if same == key.len() {
+            let mut end = at + same;
+            while sheet[end] != b'"' {
+                end += 1;
+            }
+            return (at + same, end - at - same);
+        }
+        at += 1;
+    }
+    panic!("no version in this sheet")
 }
 
 /// La couche en multijoueur : ni dossier de ressources, ni côté serveur, ni natives en plus ; le kvp rangé par serveur.
