@@ -154,6 +154,11 @@ impl Server {
         self.engine.attach_http(link);
     }
 
+    /// Avant [`Server::apply`], comme les requêtes HTTP.
+    pub fn attach_database(&self, link: Rc<dyn crate::database::Database>) {
+        self.engine.attach_database(link);
+    }
+
     /// À prendre après [`Server::apply`], qui pose `scripting_serverTickRate`.
     pub fn shared_clock(&self) -> SharedClock {
         self.engine.shared_clock()

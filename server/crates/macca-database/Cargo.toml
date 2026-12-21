@@ -1,0 +1,21 @@
+[package]
+name = "macca-database"
+description = "Macca: the pipe between the scripts of the server and a database (SQLite inside, MariaDB or MySQL)."
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.89"
+license-file = "../../../LICENSE.md"
+publish = false
+
+[dependencies]
+macca-resources = { path = "../../../crates/macca-resources" }
+# Ce que la console dit de la base, dans la langue du serveur.
+macca-locales = { path = "../../../crates/macca-locales" }
+tracing = "0.1.44"
+# MariaDB et MySQL : zlib en Rust, chiffrement par ring comme le réseau (jamais aws-lc), connexion « ed25519 » de MariaDB.
+mysql = { version = "28.0.4", default-features = false, features = ["minimal-rust", "buffer-pool", "rustls-tls-ring", "client_ed25519"] }
+# SQLite, compilée dans le programme : rien à installer chez l'exploitant.
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled", "cache", "column_decltype", "hooks", "limits"] }
+
+[dev-dependencies]
+tempfile = "3.27.0"

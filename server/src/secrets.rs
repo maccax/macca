@@ -11,6 +11,10 @@ const TEMPLATE: &str = "\
 # Les secrets du serveur Macca : lus par le programme seul, jamais par les ressources, jamais dans le journal.
 # Ne jamais faire « exec secrets.cfg » dans un autre cfg : le serveur refuserait de démarrer.
 # Forme : set nom \"valeur\"
+#
+# La base de données des ressources (Database), MariaDB ou MySQL ; la commande « database » de la console l'essaie :
+# set database_url \"mysql://compte:motdepasse@127.0.0.1:3306/base\"
+# Sur une autre machine, ajouter ?ssl=true à la fin. Sqlite, lui, n'a besoin de rien.
 ";
 
 #[derive(Default)]
@@ -59,8 +63,7 @@ impl Secrets {
         self.values.keys().any(|n| n.eq_ignore_ascii_case(name))
     }
 
-    /// La valeur d'un secret, pour le programme (la base de données).
-    #[allow(dead_code)]
+    /// La valeur d'un secret, pour le programme (`database_url`).
     pub fn value(&self, name: &str) -> Option<&str> {
         self.values.get(name).map(String::as_str)
     }
@@ -68,7 +71,13 @@ impl Secrets {
     /// Les valeurs à masquer dans le journal : celles d'au moins 4 caractères (plus court, le masque abîmerait des
     /// mots ordinaires sans rien protéger).
     pub fn to_hide(&self) -> Vec<String> {
-        let mut v: Vec<String> = self.values.values().filter(|v| v.chars().count() >= 4).cloned().collect();
+        // Le mot de passe d'une adresse (`mysql://compte:mot de passe@hôte`) se masque aussi seul, comme il est écrit et comme il se lit.
+        let inside = self.values.values().filter_map(|v| {
+            let (account, _) = v.split_once("://")?.1.rsplit_once('@')?;
+            let written = account.split_once(':')?.1;
+            Some([written.to_owned(), macca_database::Address::parse(v).ok().and_then(|a| a.password().map(str::to_owned)).unwrap_or_default()])
+        });
+        let mut v: Vec<String> = self.values.values().cloned().chain(inside.flatten()).filter(|v| v.chars().count() >= 4).collect();
         // Les plus longues d'abord : une valeur qui en contient une autre est masquée entière.
         v.sort_by_key(|s| std::cmp::Reverse(s.len()));
         v

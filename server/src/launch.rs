@@ -419,7 +419,16 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
             })
             .collect()
     });
-    console::launch(send_inputs.clone(), snapshot.clone(), players, output.clone());
+    // Les bases de données, avant les ressources : elles peuvent demander dès leur démarrage.
+    let databases = match open_databases(&data, &convars, &secrets, server::wake(send_inputs.clone(), in_flight.clone())) {
+        Ok(d) => Arc::new(d),
+        Err(e) => {
+            tracing::error!("{e}");
+            return ExitCode::from(SETTINGS_OUTPUT);
+        }
+    };
+    let tested = databases.clone();
+    console::launch(send_inputs.clone(), snapshot.clone(), players, Arc::new(move || test_database(&tested)), output.clone());
     open_web(&data, &convars, &endpoint, &snapshot);
     if mode_dev {
         tracing::info!("{}", texts::t("dev_active"));
@@ -445,6 +454,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         Ok(http) => server.attach_http(std::rc::Rc::new(http)),
         Err(e) => tracing::warn!("http : {e}"),
     }
+    server.attach_database(std::rc::Rc::new(DatabaseLink(databases.clone())));
     server.apply(&configuration);
     // Avant toute arrivée de joueur, et après `scripting_serverTickRate`, dont elle prend la grille.
     sync::attach(&server, sync_settings, fast_lane, robot_settings);
@@ -459,6 +469,11 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     // `refresh` : le catalogue relu sert aussi aux préparations suivantes du contenu.
     let for_content = content.clone();
     server::run(&server, &inputs, &in_flight, move |catalog| for_content.change_catalog(catalog));
+    // Ce que les ressources ont demandé en s'arrêtant s'écrit d'abord.
+    let left = databases.close(DATABASE_PATIENCE);
+    if left > 0 {
+        tracing::error!("{}", texts::tf("database_left", &[&left]));
+    }
     tracing::info!("{}", texts::t("stopped"));
     // Le repère part avant la main rendue au système (la fermeture de la console n'attend que la fin de l'arrêt), et
     // pendant que le port est encore tenu : un serveur relancé sur ce port ne voit jamais le sien effacé.
@@ -466,6 +481,54 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     let _ = journal;
     stop::finished();
     ExitCode::SUCCESS
+}
+
+/// L'attente des dernières écritures à l'arrêt : Windows tue une console fermée après cinq secondes.
+const DATABASE_PATIENCE: std::time::Duration = std::time::Duration::from_secs(4);
+/// Les connexions gardées ouvertes vers la base de l'exploitant (`database_connections`).
+const DATABASE_CONNECTIONS: usize = 4;
+
+/// Le même tuyau pour les scripts et pour la console.
+struct DatabaseLink(Arc<macca_database::Databases>);
+
+impl macca_resources::database::Database for DatabaseLink {
+    fn send(&self, id: u64, demand: macca_resources::database::Demand) -> Result<(), String> {
+        self.0.send(id, demand)
+    }
+
+    fn answers(&self) -> Vec<(u64, Result<macca_resources::database::Answer, String>)> {
+        self.0.answers()
+    }
+}
+
+/// `Sqlite` marche toujours ; `Database` seulement si `secrets.cfg` donne son adresse (`database_url`).
+fn open_databases(
+    data: &Path, convars: &[(String, String, bool)], secrets: &Secrets, wake: macca_resources::transport::Wake,
+) -> Result<macca_database::Databases, String> {
+    let address = match secrets.value("database_url") {
+        None => None,
+        Some(url) => Some(macca_database::Address::parse(url).map_err(|key| texts::t(&format!("database_{key}")))?),
+    };
+    if let Some(a) = address.as_ref().filter(|a| a.exposed()) {
+        tracing::warn!("{}", texts::tf("database_exposed", &[&a.name]));
+    }
+    let connections = match convar(convars, "database_connections") {
+        None => DATABASE_CONNECTIONS,
+        Some(v) => v.trim().parse().ok().filter(|n| (1..=64).contains(n)).ok_or_else(|| texts::tf("invalid_convar", &[&"database_connections", &v]))?,
+    };
+    let settings = macca_database::Settings { folder: data.join("sqlite"), address, connections };
+    macca_database::Databases::new(settings, wake).map_err(|e| e.to_string())
+}
+
+/// La commande `database`.
+fn test_database(databases: &macca_database::Databases) -> Vec<String> {
+    let mut lines = vec![match databases.test() {
+        None => texts::t("database_none"),
+        Some(Ok((version, took))) => texts::tf("database_answers", &[&databases.name(), &version, &format!("{:.1}", took.as_secs_f64() * 1000.0)]),
+        Some(Err(e)) => texts::tf("database_fails", &[&databases.name(), &e.text()]),
+    }];
+    lines.push(texts::tf("database_waiting", &[&databases.waiting()]));
+    lines
 }
 
 #[cfg(test)]

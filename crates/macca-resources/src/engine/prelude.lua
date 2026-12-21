@@ -396,6 +396,63 @@ if IsDuplicityVersion() then
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
+-- Les bases de données, côté serveur : Database (celle de l'exploitant, commune à toutes les ressources) et Sqlite (le fichier de cette ressource).
+-- Chaque fonction attend dans son fil et lève l'erreur de la base ; le serveur, lui, n'attend jamais.
+
+if IsDuplicityVersion() then
+    local pending, listening = {}, false
+
+    local function ask(own, kind, what, values)
+        if not listening then
+            listening = true
+            AddEventHandler('macca:database:' .. GetCurrentResourceName(), function(id, problem, ...)
+                local p = pending[id]
+                pending[id] = nil
+                if not p then return end
+                if problem then p:reject(problem) else p:resolve(table.pack(...)) end
+            end)
+        end
+        local sent, id = M.database(own, kind, what, values)
+        if not sent then error(id, 3) end
+        -- La ressource s'arrête : l'écriture part, sans attente ni réponse.
+        if not id then return {} end
+        local p = promise.new()
+        pending[id] = p
+        local arrived, answer = pcall(Macca.Await, p)
+        if not arrived then error(answer, 3) end
+        return answer
+    end
+
+    local function base(own)
+        return table.freeze({
+            null = M.null,
+            -- Les lignes lues, une table par ligne.
+            query = function(sql, values)
+                local answer = ask(own, 'query', sql, values)
+                return answer[1]
+            end,
+            -- La première ligne, ou nil.
+            single = function(sql, values)
+                local answer = ask(own, 'query', sql, values)
+                return answer[1][1]
+            end,
+            -- Le nombre de lignes changées, et le numéro de la ligne ajoutée.
+            execute = function(sql, values)
+                local answer = ask(own, 'execute', sql, values)
+                return answer[1], answer[2]
+            end,
+            -- Tout ou rien : { { sql, values, changes = 1 }, … }. Rend true, ou false et l'étape qui n'a pas changé `changes` lignes.
+            transaction = function(steps)
+                local answer = ask(own, 'transaction', steps)
+                return answer[1], answer[2]
+            end,
+        })
+    end
+
+    Database, Sqlite = base(false), base(true)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
 -- Les états attachés : Player(id).state, Entity(e).state, LocalPlayer.state. Lire rend une copie, comme GlobalState.
 
 do

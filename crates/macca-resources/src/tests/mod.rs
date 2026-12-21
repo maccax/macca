@@ -6,6 +6,7 @@ mod bans;
 mod bags;
 mod connecting;
 mod compat;
+mod database;
 mod http;
 mod events;
 mod examples;
@@ -73,6 +74,8 @@ pub(crate) struct Bench {
     pub sync: Option<std::rc::Rc<dyn crate::sync::EntitySync>>,
     /// Les requêtes HTTP du serveur, sans réseau.
     pub http: Option<std::rc::Rc<dyn crate::http::Http>>,
+    /// Les bases de données du serveur, sans base.
+    pub database: Option<std::rc::Rc<dyn crate::database::Database>>,
     /// La dernière liste d'IP bannies donnée au transport du serveur (`banned_addresses`).
     pub banned_addresses: Arc<Mutex<Option<Vec<(std::net::IpAddr, u64, String)>>>>,
 }
@@ -144,6 +147,7 @@ impl Bench {
             server_snapshot: Arc::new(Mutex::new(Snapshot::default())),
             sync: None,
             http: None,
+            database: None,
             banned_addresses: Arc::new(Mutex::new(None)),
         }
     }
@@ -258,6 +262,9 @@ impl Bench {
         });
         if let Some(h) = self.http.clone() {
             server.attach_http(h);
+        }
+        if let Some(d) = self.database.clone() {
+            server.attach_database(d);
         }
         server.apply(&Configuration::read(&catalog));
         if let Some(s) = self.sync.clone() {

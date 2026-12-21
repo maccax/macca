@@ -21,6 +21,10 @@ Resources
   data/resources/       yours. Nothing is installed by default: copy what you want from resources/ ([macca], [optional],
                         [examples]) and add "ensure <name>" to data/server.cfg.
 
+Database (optional)
+  data/secrets.cfg      set database_url "mysql://user:password@127.0.0.1:3306/name" for MariaDB or MySQL (apt install
+                        mariadb-server). Type "database" in the console to try it. Sqlite needs nothing.
+
 As a service
   macca-server.service is an example for systemd. Run the server as a user of its own, never as root.
 

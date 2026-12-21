@@ -1,0 +1,39 @@
+---
+name: Sqlite.single
+kind: function
+category: DATA
+status: stable
+confidence: verified
+---
+
+# Sqlite.single
+
+Reads one row in the SQLite file of your resource, data/sqlite/<resource>.db: nothing to install, and no other resource reads it.
+
+```lua
+Sqlite.single(sql: string, values: table?): table?
+```
+
+## Parameters
+
+- `sql` (string): One query, with a '?' for each value. Never join a value into the text: that is how a player rewrites your query.
+- `values` (table?): One value per '?', in order: texts, numbers, booleans. An empty one is written Sqlite.null: a nil is refused, so that a forgotten variable never becomes an empty value in silence.
+
+## Returns
+
+The first row, or nil when there is none.
+
+## Notes
+
+Server only, in a thread or an event handler: the script waits, the server does not. An error of the database is an error of your script: pcall catches it. The file is made at the first call. Whole numbers over 2^53 come as text; a BOOLEAN column gives true or false; dates come as text.
+
+## Example
+
+```lua
+CreateThread(function()
+    local player = Sqlite.single('SELECT money FROM players WHERE id = ?', { playerId })
+    print(player and player.money or 'unknown')
+end)
+```
+
+See also: Sqlite.query

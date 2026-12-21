@@ -683,6 +683,16 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
         })?,
     )?;
 
+    // Une demande à une base (`own` : le fichier de la ressource, sinon la base de l'exploitant), sa sorte, puis la requête et ses valeurs, ou les étapes.
+    m.set("null", Value::NULL)?;
+    m.set(
+        "database",
+        links.report(lua, |_, m, r, a| {
+            let base = if matches!(a.first(), Some(Value::Boolean(true))) { crate::database::Base::Own } else { crate::database::Base::Shared };
+            Ok(vec![m.database_demand(r, base, super::database::work(&a, &Value::NULL)?)?.map_or(Value::Nil, |id| Value::Integer(id as i64))])
+        })?,
+    )?;
+
     // Json et msgpack.
     let json = lua.create_table()?;
     json.set(
@@ -1381,7 +1391,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
             let state = match m.active(&resource).map(|r| r.state.get()) {
                 Some(State::Startup) => "starting",
                 Some(State::Running) => "started",
-                Some(State::Stopped) => "stopping",
+                Some(State::Stopping | State::Stopped) => "stopping",
                 None if m.catalog().manifest(&resource).is_some() => "stopped",
                 None => "missing",
             };

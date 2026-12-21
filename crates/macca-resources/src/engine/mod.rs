@@ -12,6 +12,7 @@ mod markers;
 mod connecting;
 mod plates;
 mod remote;
+mod database;
 mod requests;
 mod streaming;
 mod texts;
@@ -88,6 +89,8 @@ const NATIVE_MAX_BYTES: usize = 8 * 1024;
 pub(crate) enum State {
     Startup,
     Running,
+    /// Ses `onResourceStop` tournent ; ses fils n'auront plus de suite.
+    Stopping,
     Stopped,
 }
 
@@ -335,6 +338,7 @@ pub(crate) struct Engine {
     bags: bags::Bags,
     arrivals: connecting::Arrivals,
     requests: requests::Requests,
+    demands: database::Demands,
     created: entities::Created,
     plates: plates::Plates,
     texts: texts::Left,
@@ -519,6 +523,7 @@ impl Engine {
             bags: bags::Bags::default(),
             arrivals: connecting::Arrivals::default(),
             requests: requests::Requests::default(),
+            demands: database::Demands::default(),
             created: entities::Created::default(),
             plates: plates::Plates::default(),
             texts: texts::Left::default(),
@@ -2087,6 +2092,7 @@ impl Engine {
     pub(crate) fn stop_one(self: &Rc<Self>, name: &str) {
         let Some(res) = self.active(name) else { return };
         let side = if self.server() { "onServerResourceStop" } else { "onClientResourceStop" };
+        res.state.set(State::Stopping);
         self.trigger("onResourceStop", &[name.into()], Source::Locale);
         self.trigger(side, &[name.into()], Source::Locale);
         res.state.set(State::Stopped);
@@ -2274,6 +2280,7 @@ impl Engine {
             }
         }
         self.deliver_answers();
+        self.deliver_database();
         n
     }
 

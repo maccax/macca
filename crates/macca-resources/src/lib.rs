@@ -11,6 +11,7 @@ pub mod hash;
 pub mod clock;
 pub mod compat;
 pub mod host;
+pub mod database;
 pub mod http;
 pub mod json;
 pub mod kvp;

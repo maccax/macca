@@ -12,11 +12,14 @@ use macca_resources::output::Output;
 use crate::texts;
 
 /// Les lignes de `help`, dans l'ordre.
-const HELP: [&str; 11] =
-    ["help_1", "help_2", "help_3", "help_4", "help_5", "help_10", "help_11", "help_6", "help_7", "help_8", "help_9"];
+const HELP: [&str; 12] =
+    ["help_1", "help_2", "help_3", "help_4", "help_5", "help_10", "help_11", "help_12", "help_6", "help_7", "help_8", "help_9"];
 
 /// Les lignes de `status` : une par joueur connecté (numéro, adresse, aller-retour), données par le réseau.
 pub type Players = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
+
+/// Les lignes de `database` : la base répond-elle, et sinon pourquoi.
+pub type Test = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
 
 /// Ce que fait une ligne de commande.
 #[derive(Debug, PartialEq, Eq)]
@@ -28,6 +31,8 @@ pub enum Action {
     List,
     /// Les joueurs connectés.
     Status,
+    /// L'essai de la base de données.
+    Database,
     /// Pour le fil du serveur.
     Server(String),
 }
@@ -41,12 +46,13 @@ pub fn understand(line: &str) -> Action {
         "resmon" => Action::Resmon,
         "resources" | "list" => Action::List,
         "status" | "joueurs" => Action::Status,
+        "database" => Action::Database,
         _ => Action::Server(line.to_owned()),
     }
 }
 
 /// Lance le fil de la console. Il s'arrête avec l'entrée standard (fermée, ou sans console : le serveur continue).
-pub fn launch(inputs: Sender<Input>, snapshot: Arc<Mutex<Snapshot>>, players: Players, output: Output) {
+pub fn launch(inputs: Sender<Input>, snapshot: Arc<Mutex<Snapshot>>, players: Players, database: Test, output: Output) {
     let lance = std::thread::Builder::new().name("macca-console".into()).spawn(move || {
         let input = std::io::stdin();
         for line in input.lock().lines() {
@@ -77,6 +83,11 @@ pub fn launch(inputs: Sender<Input>, snapshot: Arc<Mutex<Snapshot>>, players: Pl
                         output.line(&texts::tf("status_title", &[&lines.len()]));
                     }
                     for l in lines {
+                        output.line(&l);
+                    }
+                }
+                Action::Database => {
+                    for l in database() {
                         output.line(&l);
                     }
                 }
@@ -113,6 +124,7 @@ mod tests {
         assert_eq!(understand("help"), Action::Help);
         assert_eq!(understand("list"), Action::List);
         assert_eq!(understand("status"), Action::Status);
+        assert_eq!(understand("database"), Action::Database);
         assert_eq!(understand(" restart sp-a "), Action::Server("restart sp-a".to_owned()));
         assert_eq!(understand("macommande 1 2"), Action::Server("macommande 1 2".to_owned()));
     }

@@ -435,6 +435,57 @@ On the server the two numbers are the same. `VehToNet`, `NetToVeh`, `PedToNet` a
 and its scripts); the server reads any file of a resource. No path leaves the folder (`..`, absolute path, a link to
 the outside: `nil`, and the log says so). 64 MiB at most per file.
 
+### Databases
+
+Three places keep things, and one resource can use all three. **Each piece of information lives in only one of them.**
+
+| | For | Read by |
+|---|---|---|
+| KVP ([below](#stored-values-kvp)) | a setting, a counter | your resource |
+| `Sqlite` | what you sort and search: a ranking, a history. Nothing to install | your resource, in its own file |
+| `Database` | what is shared: players, money, vehicles. MariaDB or MySQL | every resource, a website, another machine |
+
+`Sqlite` and `Database` have the same four functions, on the server, in a thread:
+
+```lua
+local player = Database.single('SELECT money FROM players WHERE id = ?', { id })        -- a row, or nil
+local cars = Database.query('SELECT * FROM cars WHERE owner = ?', { id })               -- every row
+local changed, newId = Database.execute('INSERT INTO cars (owner, model) VALUES (?, ?)', { id, 'akane' })
+local bought = Database.transaction({                                                   -- all of it, or none
+    { 'UPDATE players SET money = money - ? WHERE id = ? AND money >= ?', { price, id, price }, changes = 1 },
+    { 'INSERT INTO cars (owner, model) VALUES (?, ?)', { id, 'akane' } },
+})
+```
+
+- Reading the money, then writing it back in two calls lets two purchases at once spend it twice. Let the query decide, as above:
+  `changes = 1` undoes everything when the player could not pay.
+- A transaction holds within one database: what must go together lives in the same one.
+- `BEGIN`, `SET`, `USE` and `LOCK` are refused: the connections are shared.
+- A query over 200 ms is written in the console with its resource. An index on the column of the `WHERE` is the usual cure.
+- Macca makes no table and knows nothing of your players: that is yours. So are the backups: stop the server before you copy a file of
+  `data/sqlite/`.
+- When a website changes the money of a connected player that your resource keeps in memory, your next save erases it. Let the website read,
+  and ask the server to write.
+
+**Setting up MariaDB or MySQL** (`Sqlite` needs nothing). Install it with its own installer on Windows, or `apt install mariadb-server` on Debian and
+Ubuntu. Then, as its administrator:
+
+```sql
+CREATE DATABASE macca;
+CREATE USER macca@'127.0.0.1' IDENTIFIED BY 'a long password';
+GRANT ALL ON macca.* TO macca@'127.0.0.1';
+```
+
+Write its address in `data/secrets.cfg`, which resources cannot read, and restart the server:
+
+```
+set database_url "mysql://macca:a%20long%20password@127.0.0.1:3306/macca"
+```
+
+In the password, write `@ : / # ? %` and the space as `%40 %3A %2F %23 %3F %25 %20`. On another machine, end the address with `?ssl=true`, or
+`?ssl=unverified` with a certificate you made yourself. The `database` command of the server console says whether it answers, and if not, why. When the
+database falls, scripts get an error at once, nobody is sent away, and the connection comes back by itself.
+
 ### Web requests
 
 `PerformHttpRequest(url, handler, method, data, headers)` on the server talks to a website: a webhook, the API of your own
