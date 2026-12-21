@@ -4,7 +4,7 @@
 /// Où va la demande.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Base {
-    /// `Database` : la base de l'exploitant (MariaDB, MySQL), la même pour toutes les ressources.
+    /// `Database` : la base de l'exploitant (MariaDB, MySQL, PostgreSQL), la même pour toutes les ressources.
     Shared,
     /// `Sqlite` : le fichier de la ressource, à elle seule.
     Own,

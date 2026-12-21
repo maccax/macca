@@ -1,12 +1,14 @@
 //! Le tuyau entre les scripts du serveur et une base : il porte une requête et sa réponse, rien de plus : ni tables,
 //! ni logique.
 //!
-//! - [`shared`] : `Database`, la base de l'exploitant (MariaDB ou MySQL), sur quelques connexions gardées ouvertes ;
+//! - [`shared`] : `Database`, la base de l'exploitant (MariaDB, MySQL ou PostgreSQL), sur quelques connexions gardées ouvertes ;
 //! - [`own`] : `Sqlite`, un fichier par ressource, sans rien à installer.
 //!
 //! Chaque demande se fait sur un fil à part et sa réponse réveille le fil des scripts. À l'arrêt, ce qui est déjà demandé se finit d'abord.
 
+mod maria;
 mod own;
+mod postgres;
 mod shared;
 mod sql;
 
@@ -27,7 +29,7 @@ const WAITING_MAX: usize = 20_000;
 const ANSWER_MAX: usize = 64 << 20;
 /// Une requête plus longue s'écrit à la console, avec sa ressource.
 pub const SLOW: Duration = Duration::from_millis(200);
-/// Une requête SQLite plus longue est arrêtée ; MariaDB qui ne répond pas dans ce temps est tenue pour perdue.
+/// Une requête SQLite plus longue est arrêtée ; une base qui ne répond pas dans ce temps est tenue pour perdue.
 const LIMIT: Duration = Duration::from_secs(60);
 
 pub struct Settings {
@@ -122,8 +124,13 @@ impl Databases {
 
 impl Database for Databases {
     fn send(&self, id: u64, demand: Demand) -> Result<(), String> {
+        let dialect = match (demand.base, &self.shared) {
+            (Base::Own, _) => sql::Dialect::Sqlite,
+            (Base::Shared, Some(pool)) => pool.dialect(),
+            (Base::Shared, None) => sql::Dialect::Maria,
+        };
         for step in steps(&demand.work) {
-            sql::check(&step.sql, demand.base, matches!(demand.work, Work::Transaction(_)))?;
+            sql::check(&step.sql, dialect, matches!(demand.work, Work::Transaction(_)))?;
         }
         if self.desk.waiting.fetch_add(1, AcqRel) >= WAITING_MAX {
             self.desk.waiting.fetch_sub(1, AcqRel);
@@ -133,7 +140,7 @@ impl Database for Databases {
         let sent = match (job.demand.base, &self.shared) {
             (Base::Own, _) => self.own.send(job),
             (Base::Shared, Some(pool)) => pool.send(job),
-            (Base::Shared, None) => Err("no database is set on this server: write `set database_url \"mysql://user:password@host/name\"` in secrets.cfg, or use Sqlite".to_owned()),
+            (Base::Shared, None) => Err("no database is set on this server: write `set database_url \"mysql://user:password@host/name\"` (or postgresql://…) in secrets.cfg, or use Sqlite".to_owned()),
         };
         sent.inspect_err(|_| {
             self.desk.waiting.fetch_sub(1, AcqRel);

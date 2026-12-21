@@ -1,6 +1,6 @@
 [package]
 name = "macca-database"
-description = "Macca: the pipe between the scripts of the server and a database (SQLite inside, MariaDB or MySQL)."
+description = "Macca: the pipe between the scripts of the server and a database (SQLite inside, MariaDB, MySQL or PostgreSQL)."
 version = "0.0.1"
 edition = "2024"
 rust-version = "1.89"
@@ -16,6 +16,12 @@ tracing = "0.1.44"
 mysql = { version = "28.0.4", default-features = false, features = ["minimal-rust", "buffer-pool", "rustls-tls-ring", "client_ed25519"] }
 # SQLite, compilée dans le programme : rien à installer chez l'exploitant.
 rusqlite = { version = "0.44.0", default-features = false, features = ["bundled", "cache", "column_decltype", "hooks", "limits"] }
+# PostgreSQL : le client est asynchrone, une petite boucle par connexion ; chiffré par rustls et ring, comme le reste.
+tokio-postgres = { version = "0.7.19", default-features = false, features = ["runtime"] }
+tokio = { version = "1.54.1", default-features = false, features = ["rt", "time", "net"] }
+futures-util = { version = "0.3.34", default-features = false }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["ring", "tls12"] }
+webpki-roots = "1.0.12"
 
 [dev-dependencies]
 tempfile = "3.27.0"

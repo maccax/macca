@@ -23,7 +23,7 @@ Resources
 
 Database (optional)
   data/secrets.cfg      set database_url "mysql://user:password@127.0.0.1:3306/name" for MariaDB or MySQL (apt install
-                        mariadb-server). Type "database" in the console to try it. Sqlite needs nothing.
+                        mariadb-server), or postgresql://... for PostgreSQL. Type "database" in the console to try it. Sqlite needs nothing.
 
 As a service
   macca-server.service is an example for systemd. Run the server as a user of its own, never as root.

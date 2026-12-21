@@ -12,7 +12,7 @@ const TEMPLATE: &str = "\
 # Ne jamais faire « exec secrets.cfg » dans un autre cfg : le serveur refuserait de démarrer.
 # Forme : set nom \"valeur\"
 #
-# La base de données des ressources (Database), MariaDB ou MySQL ; la commande « database » de la console l'essaie :
+# La base de données des ressources (Database), MariaDB, MySQL ou PostgreSQL (postgresql://…, port 5432) ; la commande « database » de la console l'essaie :
 # set database_url \"mysql://compte:motdepasse@127.0.0.1:3306/base\"
 # Sur une autre machine, ajouter ?ssl=true à la fin. Sqlite, lui, n'a besoin de rien.
 ";
