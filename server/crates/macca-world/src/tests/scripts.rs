@@ -121,6 +121,41 @@ fn everyone_near_knows_it_comes_from_a_script_and_who_simulates_it() {
     assert!(told(&s.take(), 2).is_empty(), "dit une fois");
 }
 
+/// Un personnage du serveur : au plus proche qui le voit, puis au suivant ; sans personne il garde sa place, et reprend vie avec qui revient.
+#[test]
+fn a_character_of_the_server_lives_with_the_nearest_player_and_waits_alone() {
+    let mut s = Scene::new(Settings::default());
+    let id = s.ids.allocate().unwrap();
+    s.command(Command::ServerPed { netid: id, resource: 0xcafe, model: 5, instance: 0, pose: ped_pose(id, 1, 0, s.tick, [5.0, 0.0, 0.0]) });
+    s.tick_n(40);
+    assert_eq!(owner(&s, id).map(|o| o.0), Some(0), "personne : il attend");
+    for (player, x) in [(1, 0.0), (2, 30.0)] {
+        s.reads.insert(player, READS);
+        s.arrival(player, 0);
+        s.place_at(player, [x, 0.0, 0.0]);
+    }
+    s.tick_n(40);
+    let got = s.take();
+    assert!([1, 2].iter().all(|&p| got.contains(&(p, EntityMessage::Scripted { netid: id, resource: 0xcafe }))));
+    assert_eq!(mandates(&got, id), [(1, 1)]);
+    // Le plus proche part : au suivant, puis à personne. Aucun mode d'abandon ne le retire, son créateur est le serveur.
+    walk_to(&mut s, 1, 2000.0);
+    s.tick_n(40);
+    assert_eq!(mandates(&s.take(), id), [(2, 2)]);
+    for orphan in [Orphan::Near, Orphan::WithCreator] {
+        s.command(Command::Orphan { netid: id, orphan });
+    }
+    walk_to(&mut s, 2, 2000.0);
+    s.departure(2);
+    s.tick_n(60);
+    assert_eq!(owner(&s, id).map(|o| o.0), Some(0));
+    walk_to(&mut s, 1, 0.0);
+    s.tick_n(40);
+    assert_eq!(owner(&s, id).map(|o| o.0), Some(1));
+    s.command(Command::EndScript { netid: id });
+    assert!(s.take().contains(&(1, EntityMessage::Despawn { netid: id })) && owner(&s, id).is_none());
+}
+
 /// Qui l'a créée puis passée à un autre en garde la vraie : la suppression la lui fait ôter aussi, sans attendre qu'il ne la voie plus.
 #[test]
 fn a_deleted_entity_leaves_at_once_the_game_of_who_handed_it_over() {

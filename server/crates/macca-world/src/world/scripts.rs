@@ -35,6 +35,7 @@ impl Orphan {
 }
 
 pub(super) struct Script {
+    /// 0 : un script du serveur, toujours là.
     creator: u32,
     /// L'empreinte du nom de la ressource qui l'a créée.
     pub(super) resource: u32,
@@ -63,11 +64,22 @@ impl World {
         out.push((player, EntityMessage::Spawned { token, netid, epoch: 1 }));
     }
 
+    /// Un personnage d'un script du serveur, à personne : le plus proche de ceux qui le voient le simulera (`tick_scripts`).
+    pub(super) fn server_ped(&mut self, netid: NetId, resource: u32, model: u64, instance: u32, pose: Pose, h: TickTime) {
+        self.create(netid, KIND_PED, model, 0, instance, Some(pose), h);
+        self.scripts.insert(netid, Script { creator: 0, resource, orphan: Orphan::Kept, declined: Vec::new(), ending: false });
+    }
+
+    fn is_here(&self, creator: u32) -> bool {
+        creator == 0 || self.players.contains_key(&creator)
+    }
+
     /// Elle doit partir avec un créateur déjà parti : tout de suite.
     pub(super) fn set_orphan(&mut self, netid: NetId, orphan: Orphan, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
         let Some(s) = self.scripts.get_mut(&netid) else { return };
         s.orphan = orphan;
-        if orphan == Orphan::WithCreator && !self.players.contains_key(&s.creator) {
+        let creator = s.creator;
+        if orphan == Orphan::WithCreator && !self.is_here(creator) {
             self.end_script(netid, 0, h, out);
         }
     }
@@ -277,8 +289,8 @@ impl World {
         let Some(s) = self.scripts.get(&netid) else { return false };
         match s.orphan {
             Orphan::Kept => true,
-            Orphan::WithCreator => self.players.contains_key(&s.creator),
-            Orphan::Near => self.players.contains_key(&s.creator) || self.objects.seen_by_anyone(netid) || self.players.values().any(|v| v.sees(netid)),
+            Orphan::WithCreator => self.is_here(s.creator),
+            Orphan::Near => self.is_here(s.creator) || self.objects.seen_by_anyone(netid) || self.players.values().any(|v| v.sees(netid)),
         }
     }
 

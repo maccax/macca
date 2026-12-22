@@ -31,13 +31,22 @@ const POPULATION_SCRIPT: i64 = 7;
 
 impl Engine {
     pub(super) fn create_vehicle(&self, r: &Resource, model: u32, position: [f32; 3], heading: f32) -> Result<i64, String> {
-        let known = models::list(Kind::Vehicles).iter().find(|m| m.hash == model).ok_or("this model is not a vehicle")?;
+        self.create_model(r, (Kind::Vehicles, "this model is not a vehicle"), model, position, heading, |s, code| s.create_vehicle(code, position, heading))
+    }
+
+    pub(super) fn create_ped(&self, r: &Resource, model: u32, position: [f32; 3], heading: f32) -> Result<i64, String> {
+        let resource = crate::hash::joaat(r.name.as_bytes());
+        self.create_model(r, (Kind::Peds, "this model is not a character"), model, position, heading, |s, code| s.create_ped(code, position, heading, resource))
+    }
+
+    fn create_model(&self, r: &Resource, (kind, wrong): (Kind, &str), model: u32, position: [f32; 3], heading: f32, create: impl FnOnce(&dyn EntitySync, u64) -> Option<i64>) -> Result<i64, String> {
+        let known = models::list(kind).iter().find(|m| m.hash == model).ok_or(wrong)?;
         if !heading.is_finite() || !position.iter().all(|x| x.abs() < LIMIT_M) {
             return Err("a position in the world and a heading in degrees are expected".to_owned());
         }
         // Le code du nom, celui des jeux ; sans nom connu, son empreinte, que les jeux savent lire.
         let code = if known.name.is_empty() { u64::from(model) } else { crate::hash::code64(known.name.to_ascii_lowercase().as_bytes()) };
-        let id = self.sync().and_then(|s| s.create_vehicle(code, position, heading)).ok_or("the synchronization of entities is not running")?;
+        let id = self.sync().and_then(|s| create(&*s, code)).ok_or("the synchronization of entities is not running")?;
         self.born(r, id);
         Ok(id)
     }

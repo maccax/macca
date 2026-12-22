@@ -656,7 +656,7 @@ fn a_proof_gives_the_verified_identifier() {
     c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: declared }).unwrap();
     match wait(&mut s, Duration::from_secs(5)) {
         Some((Origin::Player(j), Message::Arrival { identifiers, .. })) => {
-            assert_eq!(identifiers, ["ip:127.0.0.1".to_owned(), key.identifier()]);
+            assert_eq!(identifiers, [key.identifier(), "ip:127.0.0.1".to_owned()]);
             let m = s.monitor().measures().into_iter().find(|m| m.player == j).unwrap();
             assert_eq!(m.identity, Some(key.identifier()));
         }
@@ -676,7 +676,7 @@ fn a_repeated_arrival_keeps_the_first_identifiers() {
     for _ in 0..2 {
         match wait(&mut s, Duration::from_secs(5)) {
             Some((Origin::Player(_), Message::Arrival { identifiers, .. })) => {
-                assert_eq!(identifiers, ["ip:127.0.0.1".to_owned(), key.identifier()]);
+                assert_eq!(identifiers, [key.identifier(), "ip:127.0.0.1".to_owned()]);
             }
             other => panic!("{other:?}"),
         }

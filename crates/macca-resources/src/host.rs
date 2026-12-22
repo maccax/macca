@@ -733,7 +733,9 @@ impl Host for FakeHost {
         }
         for (slot, bytes) in self.writes.lock().unwrap_or_else(|e| e.into_inner()).get(&id).into_iter().flatten() {
             let at = block.arguments[*slot] as *mut u8;
-            assert!(!at.is_null() && (at as usize).is_multiple_of(16), "une variable alignée sur 16");
+            // Une variable commence à un multiple de 16 ; un bloc donné par adresse, 8 octets après (`object_address`).
+            let after = at as usize % 16;
+            assert!(!at.is_null() && (after == 0 || after == 8 && bytes.len() > 64), "alignée sur 16");
             // SAFETY: la couche tient à cette adresse une variable d'au moins 64 octets, jusqu'au retour de la native.
             unsafe {
                 let memory = std::slice::from_raw_parts_mut(at, bytes.len());

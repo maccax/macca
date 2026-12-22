@@ -15,7 +15,7 @@ use crate::value::ScriptValue;
 pub(super) const EVENT: &str = "macca:native";
 
 /// Leur premier argument est l'entité. Seulement des valeurs simples : ni adresse, ni texte, ni retour attendu.
-pub(crate) const NATIVES: [&str; 35] = [
+pub(crate) const NATIVES: [&str; 60] = [
     "SetEntityCoords",
     "SetEntityCoordsNoOffset",
     "SetEntityHeading",
@@ -51,6 +51,32 @@ pub(crate) const NATIVES: [&str; 35] = [
     "ClearPedBloodDamage",
     "ResurrectPed",
     "ClearPlayerWantedLevel",
+    // Un personnage du serveur : où aller, qui combattre, comment se tenir.
+    "TaskGoToCoordAnyMeans",
+    "TaskGoToEntity",
+    "TaskFollowToOffsetOfEntity",
+    "TaskWanderStandard",
+    "TaskWanderInArea",
+    "TaskStandStill",
+    "TaskTurnPedToFaceEntity",
+    "TaskTurnPedToFaceCoord",
+    "TaskCombatPed",
+    "TaskHandsUp",
+    "TaskCower",
+    "TaskVehicleDriveToCoord",
+    "TaskVehicleDriveWander",
+    "SetBlockingOfNonTemporaryEvents",
+    "SetPedKeepTask",
+    "SetPedRelationshipGroupHash",
+    "SetPedAccuracy",
+    "SetPedCombatAbility",
+    "SetPedCombatAttributes",
+    "SetPedFleeAttributes",
+    "SetPedMaxMoveBlendRatio",
+    "ResetPedMaxMoveBlendRatio",
+    "SetPedMaxHealth",
+    "SetEntityMaxHealth",
+    "SetEntityCanBeDamaged",
 ];
 
 /// La table, celle du programme du serveur : lue une fois, au démarrage ([`prepare`]).

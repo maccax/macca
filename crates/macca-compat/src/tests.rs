@@ -86,6 +86,22 @@ fn n(x: f64) -> Word {
     Word::number(x)
 }
 
+/// Une couleur vaut pour tout le triangle ; données, celles du deuxième et du troisième coin font un dégradé.
+#[test]
+fn a_triangle_fades_from_corner_to_corner() {
+    let colors = |more: &[f64]| {
+        let numbers = [&[0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 255.0, 60.0, 0.0, 200.0][..], more].concat();
+        run("DrawPoly", &numbers.into_iter().map(n).collect::<Vec<_>>());
+        let mut d = Drawn { texts: Text::EMPTY, texts_changed: false, vertices: std::ptr::null(), vertex_count: 0, shapes_changed: false };
+        (COMPAT.tick)(mine(), &raw mut d);
+        // SAFETY : les sommets que la DLL vient de donner, lus avant l'appel suivant.
+        unsafe { std::slice::from_raw_parts(d.vertices, d.vertex_count) }.iter().map(|v| v.color).collect::<Vec<_>>()
+    };
+    let first = [255, 60, 0, 200];
+    assert_eq!(colors(&[]), [first; 3]);
+    assert_eq!(colors(&[255.0, 60.0, 0.0, 0.0, 0.0, 0.0, 255.0, 10.0]), [first, [255, 60, 0, 0], [0, 0, 255, 10]]);
+}
+
 #[test]
 fn a_text_is_composed_then_shown_once() {
     let draw = |text: &str| {
@@ -113,6 +129,7 @@ fn a_text_is_composed_then_shown_once() {
 #[test]
 fn a_model_takes_its_parts_and_a_text_follows_a_place_of_the_world() {
     run("AddTextEntry", &[Word::text("MINE"), Word::text("Reste ~1~ sur ~a~")]);
+    assert_eq!(run("GetLabelText", &[Word::text("MINE")]), "Reste ~1~ sur ~a~");
     let draw = |z: f32| {
         run("SetDrawOrigin", &[Word { kind: abi::VECTOR, vector: [1.0, 2.0, z], ..Word::NIL }]);
         run("BeginTextCommandDisplayText", &[Word::text("MINE")]);
@@ -183,6 +200,8 @@ fn a_player_is_asked_for_a_line() {
 fn what_the_game_does_not_open_is_read() {
     assert_eq!(run("GetStreetNameFromHashKey", &[n(f64::from(joaat("street_ocean")))]), "Ocean Drive");
     assert_eq!(run("GetNameOfZone", &[1.0, 2.0, 3.0].map(n)), "Ocean Drive");
+    assert_eq!((run("GetLabelText", &[Word::text("street_ocean")]).as_str(), run("GetLabelText", &[Word::text("nothing_here")]).as_str()), ("Ocean Drive", "NULL"));
+    assert_eq!((run("DoesTextLabelExist", &[Word::text("street_ocean")]).as_str(), run("DoesTextLabelExist", &[n(12.0)]).as_str()), ("1.000", "0.000"));
     assert_eq!((run("GetVehicleDirtLevel", &[n(3.0)]).as_str(), run("GetRenderingCam", &[]).as_str()), ("7.500", "-1.000"));
     assert_eq!(run("GetAnimDuration", &[Word::text("dict"), Word::text("clip")]), "0.000", "inconnue");
 }

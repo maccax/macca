@@ -111,6 +111,11 @@ pub trait EntitySync {
     fn create_vehicle(&self, _model: u64, _position: [f32; 3], _heading_degrees: f32) -> Option<i64> {
         None
     }
+    /// Un personnage que le joueur le plus proche simule, gardé jusqu'à [`EntitySync::delete`] (`resource` : l'empreinte du nom de sa ressource) ; `None` : la
+    /// synchronisation dort.
+    fn create_ped(&self, _model: u64, _position: [f32; 3], _heading_degrees: f32, _resource: u32) -> Option<i64> {
+        None
+    }
     /// Un objet immobile, que le serveur garde jusqu'à [`EntitySync::delete`] ; `None` : la synchronisation dort, ou il y en a trop.
     fn create_object(&self, _model: u64, _position: [f32; 3]) -> Option<i64> {
         None

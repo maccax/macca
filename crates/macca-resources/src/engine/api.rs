@@ -1963,25 +1963,29 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
             Ok(vec![Value::Number(entity_of(m, &a).map_or(0.0, |e| f64::from(e.heading_degrees)))])
         })?,
     )?;
-    // Un véhicule du serveur : le modèle, la place (trois nombres ou un vecteur), le cap en degrés. Les derniers arguments (réseau, mission)
-    // sont sans effet. `CreateVehicleServerSetter` : le genre du véhicule en deuxième, lu dans le modèle.
-    for (name, skip) in [("CreateVehicle", 0), ("CreateVehicleServerSetter", 1)] {
+    // Un véhicule ou un personnage du serveur : le modèle, la place (trois nombres ou un vecteur), le cap en degrés. Les derniers arguments (réseau,
+    // mission) sont sans effet. `CreateVehicleServerSetter` : le genre du véhicule en deuxième, lu dans le modèle ; `CreatePed` : le genre du personnage en premier, de même.
+    for (name, first, skip) in [("CreateVehicle", 0, 0), ("CreateVehicleServerSetter", 0, 1), ("CreatePed", 1, 0)] {
         p.set(
             name,
             links.report(lua, move |_, m, r, a| {
-                let model = a.first().and_then(model_hash).ok_or("argument 1 (model): a model name or its hash is expected")?;
+                if first == 1 && matches!(a.first(), Some(Value::String(_))) {
+                    return Err("argument 1 (pedType): a number is expected, then the model".to_owned());
+                }
+                let a = a.get(first..).unwrap_or_default();
+                let model = a.first().and_then(model_hash).ok_or_else(|| format!("argument {} (model): a model name or its hash is expected", 1 + first))?;
                 let rest = a.get(1 + skip..).unwrap_or_default();
                 let number = |i: usize| match rest.get(i) {
                     Some(Value::Integer(n)) => Ok(*n as f32),
                     Some(Value::Number(x)) => Ok(*x as f32),
-                    other => Err(format!("argument {}: a number is expected, got {}", i + 2 + skip, name_kind(other))),
+                    other => Err(format!("argument {}: a number is expected, got {}", i + 2 + first + skip, name_kind(other))),
                 };
                 let (position, next) = match rest.first() {
                     Some(Value::Vector(v)) => ([v.x(), v.y(), v.z()], 1),
                     _ => ([number(0)?, number(1)?, number(2)?], 3),
                 };
                 let heading = if rest.get(next).is_none_or(Value::is_nil) { 0.0 } else { number(next)? };
-                Ok(vec![Value::Integer(m.create_vehicle(r, model, position, heading)?)])
+                Ok(vec![Value::Integer(if first == 1 { m.create_ped(r, model, position, heading)? } else { m.create_vehicle(r, model, position, heading)? })])
             })?,
         )?;
     }

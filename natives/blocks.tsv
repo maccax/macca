@@ -1,0 +1,74 @@
+# Les blocs d'octets que lisent des natives, champ par champ : un script donne une table ({ dict = '…', clip = '…' }) au lieu de les fabriquer avec string.pack, qui marche toujours.
+# octet : où le champ commence dans le bloc. genre : hash (un nom ou une empreinte), line (une réplique : son nom, haché sans le mélange final), uint, int, uint64, float, byte, entity, vector, angle (degrés chez le script, radians dans le jeu), flagN (vrai pose le bit N du mot de 32 bits).
+# défaut : ce que vaut un champ que le script ne donne pas ; « ! » : il doit le donner. Un champ nommé « - » a une valeur fixe, que le script ne connaît pas. pose aussi : « octet=valeur », écrit en plus quand le champ est donné.
+native	argument	champ	octet	genre	défaut	pose aussi	anglais	français
+PlayEntityScriptedAnim	anim	dict	8	hash	!		The dictionary. Load it first (RequestAnimDict).	Le dictionnaire. À charger d’abord (RequestAnimDict).
+PlayEntityScriptedAnim	anim	clip	12	hash	!		The clip in that dictionary.	Le clip dans ce dictionnaire.
+PlayEntityScriptedAnim	anim	start	16	float	0		Where it starts, from 0.0 to 1.0.	Où elle commence, de 0.0 à 1.0.
+PlayEntityScriptedAnim	anim	rate	20	float	1		Its speed: 2.0 is twice as fast.	Sa vitesse : 2.0, deux fois plus vite.
+PlayEntityScriptedAnim	anim	weight	24	float	1		How much it counts against the movement under it, from 0.0 to 1.0.	Son poids face au mouvement en dessous, de 0.0 à 1.0.
+PlayEntityScriptedAnim	anim	filter	28	hash	0		The bones it moves; 0x35B1D869 for the upper body, 0 for all.	Les os qu’elle bouge ; 0x35B1D869 pour le haut du corps, 0 pour tous.
+PlayEntityScriptedAnim	anim	blendIn	32	float	0.125		How long it takes to come in, in seconds.	Le temps de son arrivée, en secondes.
+PlayEntityScriptedAnim	anim	blendOut	36	float	0.125		How long it takes to leave, in seconds.	Le temps de son départ, en secondes.
+PlayEntityScriptedAnim	anim	duration	40	int	-1		Stops after that many milliseconds; -1: at its end.	S’arrête après ce nombre de millisecondes ; -1 : à sa fin.
+PlayEntityScriptedAnim	anim	loop	56	flag0			true: it starts again at its end, until StopEntityAnim.	true : elle recommence à sa fin, jusqu’à StopEntityAnim.
+PlayEntityScriptedAnim	anim	hold	56	flag1			true: it keeps its last image, until StopEntityAnim.	true : elle garde sa dernière image, jusqu’à StopEntityAnim.
+PlayEntityScriptedAnim	anim	overlay	64	flag0			true: over what the body does, walking included. With filter for the upper body.	true : par-dessus ce que fait le corps, la marche comprise. Avec filter pour le haut du corps.
+PlayEntityScriptedAnim	anim	-	80	float	-1			
+CreateSound	creation	entity	8	entity			An entity the sound belongs to.	Une entité à qui le son appartient.
+CreateSound	creation	policy	24	uint	2		0 reuses a sound already made, 1 replaces it, 2 takes a new one.	0 reprend un son déjà créé, 1 le remplace, 2 en prend un neuf.
+PlaySound	playback	entity	12	entity		8=1	Plays it from this entity, and follows it.	Le joue depuis cette entité, et la suit.
+PlaySound	playback	position	40	vector		8=2	Plays it from this place.	Le joue depuis cet endroit.
+PlaySound	playback	policy	68	uint	2		As in CreateSound.	Comme dans CreateSound.
+PlayPedAmbientSpeechNative	speech	line	16	line	!		The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name.	La réplique à dire, par son nom ('buddy_ch1_warning_reply') ou son code. Ce code n’est pas celui de GetHashKey : donner le nom.
+PlayPedAmbientSpeechNative	speech	voice	20	hash	!		The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another.	La voix : 0x257E5BAC ou 0x2FE5AF54 pour les deux personnages principaux, ou l’empreinte d’une autre.
+PlayPedAmbientSpeechNative	speech	variant	24	int	-1		Which recording of that line; -1: the game chooses.	Quel enregistrement de cette réplique ; -1 : le jeu choisit.
+PlayPedAmbientSpeechNative	speech	profile	28	hash	0xA7D938A5		How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'.	La façon de la dire : 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (entendue partout, comme une radio) ou, sans lui, 'SPEECH_PARAMS_BEAT'.
+PlayPedAmbientSpeechNative	speech	mode	32	int	0		A setting of the game, 0.	Un réglage du jeu, 0.
+PlayPedAmbientSpeechNative	speech	-	36	uint	4			
+PlayPedAmbientSpeechNative	speech	-	40	uint	2			
+PlayPedAmbientSpeechNative	speech	entity	44	entity			Who it is said to.	À qui elle est dite.
+PlayPedAmbientSpeechNative	speech	-	60	uint	2			
+PlayPedAmbientSpeechNative	speech	-	64	uint	2			
+PlayPedAmbientSpeechNative	speech	-	68	uint	0x10101			
+PlayAmbientSpeechFromPositionNative	speech	line	16	line	!		The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name.	La réplique à dire, par son nom ('buddy_ch1_warning_reply') ou son code. Ce code n’est pas celui de GetHashKey : donner le nom.
+PlayAmbientSpeechFromPositionNative	speech	voice	20	hash	!		The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another.	La voix : 0x257E5BAC ou 0x2FE5AF54 pour les deux personnages principaux, ou l’empreinte d’une autre.
+PlayAmbientSpeechFromPositionNative	speech	variant	24	int	-1		Which recording of that line; -1: the game chooses.	Quel enregistrement de cette réplique ; -1 : le jeu choisit.
+PlayAmbientSpeechFromPositionNative	speech	profile	28	hash	0xA7D938A5		How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'.	La façon de la dire : 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (entendue partout, comme une radio) ou, sans lui, 'SPEECH_PARAMS_BEAT'.
+PlayAmbientSpeechFromPositionNative	speech	mode	32	int	0		A setting of the game, 0.	Un réglage du jeu, 0.
+PlayAmbientSpeechFromPositionNative	speech	-	36	uint	4			
+PlayAmbientSpeechFromPositionNative	speech	-	40	uint	2			
+PlayAmbientSpeechFromPositionNative	speech	entity	44	entity			Who it is said to.	À qui elle est dite.
+PlayAmbientSpeechFromPositionNative	speech	-	60	uint	2			
+PlayAmbientSpeechFromPositionNative	speech	-	64	uint	2			
+PlayAmbientSpeechFromPositionNative	speech	-	68	uint	0x10101			
+PlayAmbientSpeechOnEntity	speech	line	16	line	!		The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name.	La réplique à dire, par son nom ('buddy_ch1_warning_reply') ou son code. Ce code n’est pas celui de GetHashKey : donner le nom.
+PlayAmbientSpeechOnEntity	speech	voice	20	hash	!		The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another.	La voix : 0x257E5BAC ou 0x2FE5AF54 pour les deux personnages principaux, ou l’empreinte d’une autre.
+PlayAmbientSpeechOnEntity	speech	variant	24	int	-1		Which recording of that line; -1: the game chooses.	Quel enregistrement de cette réplique ; -1 : le jeu choisit.
+PlayAmbientSpeechOnEntity	speech	profile	28	hash	0xA7D938A5		How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'.	La façon de la dire : 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (entendue partout, comme une radio) ou, sans lui, 'SPEECH_PARAMS_BEAT'.
+PlayAmbientSpeechOnEntity	speech	mode	32	int	0		A setting of the game, 0.	Un réglage du jeu, 0.
+PlayAmbientSpeechOnEntity	speech	-	36	uint	4			
+PlayAmbientSpeechOnEntity	speech	-	40	uint	2			
+PlayAmbientSpeechOnEntity	speech	entity	44	entity			Who it is said to.	À qui elle est dite.
+PlayAmbientSpeechOnEntity	speech	-	60	uint	2			
+PlayAmbientSpeechOnEntity	speech	-	64	uint	2			
+PlayAmbientSpeechOnEntity	speech	-	68	uint	0x10101			
+CreateNewScriptedPedAmbientSpeech	speech	line	16	line	!		The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name.	La réplique à dire, par son nom ('buddy_ch1_warning_reply') ou son code. Ce code n’est pas celui de GetHashKey : donner le nom.
+CreateNewScriptedPedAmbientSpeech	speech	voice	20	hash	!		The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another.	La voix : 0x257E5BAC ou 0x2FE5AF54 pour les deux personnages principaux, ou l’empreinte d’une autre.
+CreateNewScriptedPedAmbientSpeech	speech	variant	24	int	-1		Which recording of that line; -1: the game chooses.	Quel enregistrement de cette réplique ; -1 : le jeu choisit.
+CreateNewScriptedPedAmbientSpeech	speech	profile	28	hash	0xA7D938A5		How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'.	La façon de la dire : 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (entendue partout, comme une radio) ou, sans lui, 'SPEECH_PARAMS_BEAT'.
+CreateNewScriptedPedAmbientSpeech	speech	mode	32	int	0		A setting of the game, 0.	Un réglage du jeu, 0.
+CreateNewScriptedPedAmbientSpeech	speech	-	36	uint	4			
+CreateNewScriptedPedAmbientSpeech	speech	-	40	uint	2			
+CreateNewScriptedPedAmbientSpeech	speech	entity	44	entity			Who it is said to.	À qui elle est dite.
+CreateNewScriptedPedAmbientSpeech	speech	-	60	uint	2			
+CreateNewScriptedPedAmbientSpeech	speech	-	64	uint	2			
+CreateNewScriptedPedAmbientSpeech	speech	-	68	uint	0x10101			
+TaskGoStraightToCoord	movementData	position	0	vector	!		Where to go.	Où aller.
+TaskGoStraightToCoord	movementData	speed	16	float	1		1.0 walks, 2.0 runs, 3.0 sprints.	1.0 au pas, 2.0 en courant, 3.0 au sprint.
+TaskGoStraightToCoord	movementData	timeout	20	int	-1		Gives up after that many milliseconds; -1: never.	Abandonne après ce nombre de millisecondes ; -1 : jamais.
+TaskGoStraightToCoord	movementData	distance	28	float	0.5		How close is close enough.	À quelle distance il est arrivé.
+TaskGoStraightToCoord	movementData	heading	32	angle	40000		Where to look once there, in degrees; without it, as it comes.	Où regarder une fois arrivé, en degrés ; sans lui, comme il vient.
+SetPedToRagdollWithRequest	request	kind	0	hash	0x1D381118		The kind of fall; without it, the ordinary one.	Le genre de chute ; sans lui, l’ordinaire.
+SetPedToRagdollWithRequest	request	min	4	int	1000		The shortest time on the ground, in milliseconds.	Le temps le plus court à terre, en millisecondes.
+SetPedToRagdollWithRequest	request	max	8	int	1000		The longest.	Le plus long.

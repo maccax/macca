@@ -10,6 +10,7 @@ use crate::sync::{EntityKind, EntityState, EntitySync};
 const CAR: i64 = (1 << 24) + 7;
 const HIS_CAR: i64 = (1 << 24) + 8;
 const NEW_CAR: i64 = 1 << 30;
+const NEW_PED: i64 = 9_000_000;
 const PED: i64 = 1 << 24;
 
 /// Deux voitures : la première simulée par le joueur 1, l'autre par le joueur 2.
@@ -24,6 +25,8 @@ struct Cars {
     watched: RefCell<Vec<(i64, bool)>>,
     /// Les véhicules créés par les scripts : leur code, leur place, leur cap ; leur numéro suit NEW_CAR.
     made: RefCell<Vec<(u64, [f32; 3], f32)>>,
+    /// Les personnages, avec l'empreinte de leur ressource ; leur numéro suit NEW_PED.
+    peds: RefCell<Vec<(u64, [f32; 3], f32, u32)>>,
 }
 
 impl EntitySync for Cars {
@@ -65,8 +68,13 @@ impl EntitySync for Cars {
         Some(NEW_CAR + self.made.borrow().len() as i64)
     }
 
+    fn create_ped(&self, model: u64, position: [f32; 3], heading: f32, resource: u32) -> Option<i64> {
+        self.peds.borrow_mut().push((model, position, heading, resource));
+        Some(NEW_PED + self.peds.borrow().len() as i64)
+    }
+
     fn delete(&self, id: i64) -> bool {
-        let known = [CAR, HIS_CAR].contains(&id) || (id > NEW_CAR && id <= NEW_CAR + self.made.borrow().len() as i64);
+        let known = [CAR, HIS_CAR].contains(&id) || (id > NEW_CAR && id <= NEW_CAR + self.made.borrow().len() as i64) || id > NEW_PED;
         let gone = !known || !self.slow.get() && self.gone.borrow().contains(&id);
         self.gone.borrow_mut().push(id);
         !gone
@@ -314,6 +322,25 @@ fn the_server_creates_and_deletes_vehicles() {
     assert_eq!(*b.host.deleted.lock().unwrap(), [CAR]);
     b.server.as_ref().unwrap().engine().stop("sp-a");
     assert_eq!(*cars.gone.borrow(), [NEW_CAR + 1, 77, CAR, NEW_CAR + 2], "le premier n'est pas retiré deux fois");
+}
+
+/// Un personnage du serveur : son genre en premier, comme dans les autres scripts, puis le modèle, la place et le cap ; il part avec sa ressource.
+#[test]
+fn the_server_creates_a_character() {
+    let mut b = bench();
+    let world = Rc::new(Cars::default());
+    b.sync = Some(world.clone());
+    b.launch();
+    let made = "return CreatePed(4, 'ag_beuz_m_00', 1.0, 2.0, 3.0, 90.0, true, true), CreatePed(0, GetHashKey('ag_beuz_m_00'), vector3(4, 5, 6))";
+    assert_eq!(b.server_side::<(i64, i64)>("sp-a", made), (NEW_PED + 1, NEW_PED + 2));
+    let (guard, mine) = (crate::hash::code64(b"ag_beuz_m_00"), crate::hash::joaat(b"sp-a"));
+    assert_eq!(*world.peds.borrow(), [(guard, [1.0, 2.0, 3.0], 90.0, mine), (guard, [4.0, 5.0, 6.0], 0.0, mine)]);
+    for (wrong, said) in [("CreatePed('ag_beuz_m_00', 1, 2, 3)", "argument 1 (pedType)"), ("CreatePed(4, {}, 1, 2, 3)", "argument 2 (model)"), ("CreatePed(4, 'akane', 0, 0, 0)", "this model is not a character"), ("CreatePed(4, 'ag_beuz_m_00', 0, 0)", "argument 5: a number is expected")] {
+        let (ok, e): (bool, String) = b.server_side("sp-a", &format!("return pcall(function() return {wrong} end)"));
+        assert!(!ok && e.contains(said), "{wrong} : {e}");
+    }
+    b.server.as_ref().unwrap().engine().stop("sp-a");
+    assert_eq!(*world.gone.borrow(), [NEW_PED + 1, NEW_PED + 2]);
 }
 
 /// Une native du serveur sur l'entité d'un joueur se fait dans son jeu, avec les mêmes valeurs ; sans personne pour la simuler, rien.

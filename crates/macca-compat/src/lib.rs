@@ -132,9 +132,11 @@ fn line(s: &mut State, a: &mut Asked) -> Answer {
     s.shapes.line(place(&p), place(&p[3..]), color(&p[6..]));
     Ok(0)
 }
+/// Une couleur pour tout, ou une par coin (le deuxième et le troisième, à la suite) : le jeu fait le dégradé.
 fn triangle(s: &mut State, a: &mut Asked) -> Answer {
-    let p = a.flat::<13>();
-    s.shapes.triangle([place(&p), place(&p[3..]), place(&p[6..])], [color(&p[9..]); 3]);
+    let p = a.flat::<21>();
+    let corner = |i: usize| if p[i..i + 4].iter().all(Option::is_none) { color(&p[9..13]) } else { color(&p[i..i + 4]) };
+    s.shapes.triangle([place(&p), place(&p[3..]), place(&p[6..])], [color(&p[9..13]), corner(13), corner(17)]);
     Ok(0)
 }
 fn cuboid(s: &mut State, a: &mut Asked) -> Answer {

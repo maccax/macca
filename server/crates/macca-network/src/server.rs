@@ -449,14 +449,15 @@ impl Player {
     }
 
     /// Les identifiants du joueur, pris de la connexion et de ce que le serveur vérifie, jamais de ce qu'il déclare :
-    /// l'IP, et l'identifiant Macca si sa preuve est juste ([`player_identity`]). Sans preuve juste, il entre quand
-    /// même, avec son IP seule.
+    /// l'identifiant Macca si sa preuve est juste ([`player_identity`]), puis l'IP. Sans preuve juste, il entre quand
+    /// même, avec son IP seule. Le Macca d'abord : bien des scripts prennent le premier, et deux joueurs d'une même
+    /// maison ont la même IP.
     fn verified_identifiers(&self, shared: &Shared, declared: &[String]) -> Vec<String> {
         let (address, connection) = {
             let link = self.link();
             (link.address, link.connection.clone())
         };
-        let mut identifiers = vec![format!("ip:{}", address.ip().to_canonical())];
+        let mut identifiers = Vec::with_capacity(2);
         let id = self.id;
         match player_identity::binding(&connection)
             .map(|binding| player_identity::verify(declared, shared.key.bytes(), &binding))
@@ -471,6 +472,7 @@ impl Player {
             }
             None => tracing::warn!("réseau : export de clé refusé (joueur {id}) : sans identifiant Macca"),
         }
+        identifiers.push(format!("ip:{}", address.ip().to_canonical()));
         identifiers
     }
 

@@ -2717,6 +2717,9 @@ impl Engine {
         self.sweep_bags(now);
         self.follow_plates(now);
         self.check_arrivals(now);
+        if !self.server() && let Some(host) = &self.host {
+            self.entities.borrow_mut().forget(now / 1000, |e| host.entity_exists(e));
+        }
         // Le nettoyage de la mémoire piloté, dans son budget, hors de tout script.
         if self.pilot.pending() && self.stack.borrow().is_empty() {
             self.pilot.image(self.tick_number.get(), self.budget_gc);

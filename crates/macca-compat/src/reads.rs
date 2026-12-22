@@ -1,11 +1,11 @@
-//! Cinq lectures que le jeu fait pour lui-même sans les ouvrir à une native : le nom d'une rue, d'un quartier, la durée d'un clip, la saleté d'un
-//! véhicule, la caméra qui rend l'image.
+//! Sept lectures que le jeu fait pour lui-même sans les ouvrir à une native : un texte par son étiquette, le nom d'une rue, d'un quartier, la durée d'un
+//! clip, la saleté d'un véhicule, la caméra qui rend l'image.
 
 use crate::abi::{Game, Word};
 use crate::{Answer, Asked, Function, State};
 
 fn label(game: &Game, key: u32) -> Option<String> {
-    let mut text = vec![0u8; 512];
+    let mut text = vec![0u8; 2048];
     let long = (game.label)(game.host, key, text.as_mut_ptr(), text.len()).min(text.len());
     text.truncate(long);
     (long > 0).then(|| String::from_utf8_lossy(&text).into_owned())
@@ -16,6 +16,19 @@ fn say(s: &mut State, a: &mut Asked, text: String) -> Answer {
     a.give(0, Word::text(&s.said))
 }
 
+/// Celui que la ressource a donné par AddTextEntry, sinon celui du jeu.
+fn wording(s: &State, a: &Asked) -> Option<String> {
+    s.entry(a.0.resource, &a.text(1)).or_else(|| label(a.game(), a.hash(1)))
+}
+/// « NULL » sans texte, comme dans le jeu précédent : les scripts convertis le comparent.
+fn text(s: &mut State, a: &mut Asked) -> Answer {
+    let text = wording(s, a).unwrap_or_else(|| "NULL".to_owned());
+    say(s, a, text)
+}
+fn known(s: &mut State, a: &mut Asked) -> Answer {
+    let known = wording(s, a).is_some();
+    a.give(0, Word::bool(known))
+}
 fn street(s: &mut State, a: &mut Asked) -> Answer {
     let text = label(a.game(), a.hash(1)).unwrap_or_default();
     say(s, a, text)
@@ -52,4 +65,4 @@ fn camera(_: &mut State, a: &mut Asked) -> Answer {
 }
 
 pub const FUNCTIONS: &[(&str, Function)] =
-    &[("GetStreetNameFromHashKey", street), ("GetNameOfZone", zone), ("GetAnimDuration", clip), ("GetVehicleDirtLevel", dirt), ("GetRenderingCam", camera)];
+    &[("GetLabelText", text), ("DoesTextLabelExist", known), ("GetStreetNameFromHashKey", street), ("GetNameOfZone", zone), ("GetAnimDuration", clip), ("GetVehicleDirtLevel", dirt), ("GetRenderingCam", camera)];

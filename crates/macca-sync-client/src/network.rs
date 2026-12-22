@@ -269,6 +269,8 @@ struct State {
     owners: HashMap<NetId, u32>,
     scripts: HashMap<NetId, u32>,
     control_ms: HashMap<NetId, u64>,
+    /// Les entités de script que le serveur me confie et dont la copie naît encore ici : leur mandat, et depuis quand.
+    awaited: HashMap<NetId, (u32, u64)>,
     throw: super::flights::Teller,
     flights: HashMap<NetId, super::flights::Flight>,
     /// Les objets du décor déplacés.
@@ -458,6 +460,7 @@ fn session(net: Box<dyn Network>) -> State {
         owners: HashMap::new(),
         scripts: HashMap::new(),
         control_ms: HashMap::new(),
+        awaited: HashMap::new(),
         throw: super::flights::Teller::new(),
         flights: HashMap::new(),
         loose: Default::default(),
@@ -542,6 +545,7 @@ fn tick() {
     {
         let _c = super::cost::section("mon véhicule");
         s.answer_scripts(local_ms);
+        s.take_born(local_ms);
         s.ride_frame(local_ms);
         s.drive(now, local_ms);
     }
@@ -1267,7 +1271,10 @@ impl State {
             EntityMessage::Remove { netid } => {
                 self.borrowed.removed(netid, self.start.elapsed().as_millis() as u64, self.my_vehicle.as_ref().map(|v| v.netid));
                 self.population.unseen(netid);
-                self.drop_netid(netid, None);
+                // Celle qu'il me confie ne m'est plus montrée ; sa copie naît encore ici, elle me reste ([`State::take_born`]).
+                if !self.awaited.contains_key(&netid) {
+                    self.drop_netid(netid, None);
+                }
             }
             EntityMessage::Seat { ped, vehicle, seat } => {
                 if self.me.is_some_and(|(id, _)| id == ped) {
@@ -1528,6 +1535,7 @@ impl State {
                 tracing::info!(target: "macca_bridge", "objets : {netid:?} n'est plus tenu par mes scripts");
             }
             EntityMessage::Release { netid } => {
+                self.awaited.remove(&netid);
                 if self.population.release(&NetLink(&*self.net), netid) {
                     tracing::info!(target: "macca_bridge", "population : {netid:?} passée à un autre joueur");
                 }
@@ -1550,6 +1558,9 @@ impl State {
                 if let Some((e, kind)) = self.population.ended(&NetLink(&*self.net), netid) {
                     tracing::info!(target: "macca_bridge", "scripts : {netid:?} supprimée par le serveur, ôtée de mon jeu");
                     super::take_away(e, kind == KIND_VEHICLE);
+                }
+                if self.awaited.contains_key(&netid) {
+                    self.drop_netid(netid, None);
                 }
             }
             // Changement d'instance déjà effectué par le serveur. Lui seul envoie ce
@@ -1639,10 +1650,39 @@ impl State {
         tracing::info!(target: "macca_bridge", "population : {netid:?} reprise d'un joueur parti : {taken}");
     }
 
-    /// L'entité de script d'un autre passe à moi : la copie que j'en ai, telle quelle, attend les ordres d'un script. Pas encore née ici, ou plus de case :
-    /// le serveur la donne à un autre, et je garde ma copie.
+    /// Celles dont la copie est née depuis : à moi ; celles qui se font trop attendre : au serveur, pour un autre.
+    fn take_born(&mut self, now_ms: u64) {
+        let ready: Vec<(NetId, u32, bool)> = self.awaited.iter()
+            .map(|(&id, &(epoch, since))| (id, epoch, self.is_born(id), since))
+            .filter(|&(_, _, born, since)| born || now_ms >= since + BIRTH_MS)
+            .map(|(id, epoch, born, _)| (id, epoch, born)).collect();
+        for (netid, epoch, born) in ready {
+            self.awaited.remove(&netid);
+            if born {
+                self.inherit(netid, epoch);
+            } else {
+                // Le serveur me la remontrera, puisqu'elle n'est plus à moi.
+                self.drop_netid(netid, None);
+                self.net.send_message(&EntityMessage::Release { netid });
+                tracing::info!(target: "macca_bridge", "scripts : {netid:?} n'est pas née ici à temps, à un autre joueur");
+            }
+        }
+    }
+
+    fn is_born(&self, netid: NetId) -> bool {
+        let ped = self.remotes.values().find(|r| r.netid == netid).map(|r| r.puppet.entity().is_some());
+        ped.or_else(|| self.vehicles.values().find(|v| v.netid == netid).map(|v| v.entity().is_some())).unwrap_or(false)
+    }
+
+    /// L'entité de script d'un autre passe à moi : la copie que j'en ai, telle quelle, attend les ordres d'un script. Pas encore née ici : dès qu'elle l'est
+    /// ([`State::take_born`]). Plus de case : le serveur la donne à un autre, et je garde ma copie.
     fn inherit_scripted(&mut self, netid: NetId, epoch: u32, ped: Option<u16>, car: Option<u16>, script: Option<u32>) {
         let here = ped.map(|slot| self.remotes[&slot].puppet.entity()).or_else(|| car.map(|slot| self.vehicles[&slot].entity()));
+        if here == Some(None) && self.population.has_script_slot() {
+            let now_ms = self.start.elapsed().as_millis() as u64;
+            self.awaited.entry(netid).or_insert((epoch, now_ms)).0 = epoch;
+            return;
+        }
         if here == Some(None) || !self.population.has_script_slot() || (here.is_none() && !self.population.is_handed(netid)) {
             self.net.send_message(&EntityMessage::Release { netid });
             tracing::info!(target: "macca_bridge", "scripts : {netid:?} ne peut pas être simulée ici, à un autre joueur");
@@ -1826,6 +1866,7 @@ impl State {
             self.scripts.remove(&netid);
         }
         self.control_ms.remove(&netid);
+        self.awaited.remove(&netid);
         let gone: Vec<u16> = self.vehicles.iter().filter(|(_, v)| v.netid == netid).map(|(&s, _)| s).collect();
         for slot in gone {
             if let Some(mut v) = self.vehicles.remove(&slot) {
@@ -2660,6 +2701,9 @@ fn to_driver(p: &PedPose, hz: u32) -> Pose {
 /// Le pas de la mouillure et de la sueur dites au serveur : un dixième.
 const MOISTURE_STEP: u8 = 26;
 
+/// Une copie qui n'est pas née dans ce délai (modèle long à charger) laisse son mandat à un autre.
+const BIRTH_MS: u64 = 4000;
+
 /// Presque rien (la sueur d'un joueur au repos, la fin d'un séchage) : rien.
 fn quiet(v: u8) -> u8 {
     if v < 8 { 0 } else { v }
@@ -2800,20 +2844,35 @@ mod tests {
         }
     }
 
-    /// Une entité de script que je ne peux pas simuler (pas encore née ici) : à un autre, et ma copie reste.
+    /// Une entité de script que le serveur me confie avant que sa copie soit née ici : elle attend, même quand il cesse de me la montrer. Trop tard, elle va à
+    /// un autre ; supprimée entre-temps, elle s'en va.
     #[test]
-    fn a_scripted_copy_not_born_yet_is_declined_and_kept() {
+    fn a_scripted_copy_not_born_yet_waits_then_is_declined() {
         let ped = NetId { index: 8, generation: 2 };
         let net = Quiet::default();
         let told = net.told.clone();
         let mut s = session(Box::new(net));
         s.me = Some((NetId { index: 1, generation: 1 }, 1));
-        s.apply(EntityMessage::Create { netid: ped, epoch: 1, kind: KIND_PED, model: 0x55, owner: 4, instance: 0, slot: 6, pose: macca_sync::Pose::Ped(PedPose::default()) });
-        s.apply(EntityMessage::Scripted { netid: ped, resource: 0xcafe });
+        let shown = |s: &mut State| {
+            s.apply(EntityMessage::Create { netid: ped, epoch: 1, kind: KIND_PED, model: 0x55, owner: 0, instance: 0, slot: 6, pose: macca_sync::Pose::Ped(PedPose::default()) });
+            s.apply(EntityMessage::Scripted { netid: ped, resource: 0xcafe });
+        };
+        shown(&mut s);
         s.apply(EntityMessage::Ownership { netid: ped, epoch: 5, owner: 9, effective_tick: 60 });
+        s.apply(EntityMessage::Remove { netid: ped });
+        s.take_born(BIRTH_MS / 2);
+        assert!(told.lock().unwrap().is_empty() && s.awaited.contains_key(&ped) && s.remotes[&6].netid == ped);
+        s.take_born(2 * BIRTH_MS);
         assert_eq!(*told.lock().unwrap(), [EntityMessage::Release { netid: ped }]);
-        assert_eq!(s.remotes[&6].netid, ped);
+        assert!(s.awaited.is_empty() && s.remotes.is_empty());
+        // Supprimée pendant l'attente.
+        shown(&mut s);
+        s.apply(EntityMessage::Ownership { netid: ped, epoch: 6, owner: 9, effective_tick: 90 });
+        s.apply(EntityMessage::Remove { netid: ped });
+        s.apply(EntityMessage::Despawn { netid: ped });
+        assert!(s.awaited.is_empty() && s.remotes.is_empty());
         // Celui qui la simule change : les scripts d'ici le savent.
+        shown(&mut s);
         s.apply(EntityMessage::Owner { netid: ped, owner: 12 });
         assert_eq!((s.owners.get(&ped), s.scripts.get(&ped)), (Some(&12), Some(&0xcafe)));
         s.apply(EntityMessage::Remove { netid: ped });

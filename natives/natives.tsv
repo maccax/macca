@@ -1783,8 +1783,8 @@ PinInteriorInMemory	12566	interior:int	void	strong	experimental
 PinMapEntity	12567	entity:entity	int	strong	open
 PlaceEntityOnGroundProperly	12568	entity:entity, groundOption:bool	bool	probable	open
 PlaceObjectOnGroundProperly	12569	object:entity, groundOption:bool, secondGroundOption:bool	bool	strong	open
-PlayAmbientSpeechFromPositionNative	13506	position:vector3, speechInfo:int64	bool	strong	experimental
-PlayAmbientSpeechOnEntity	15737	entity:entity, speechInfo:int64	bool	strong	experimental
+PlayAmbientSpeechFromPositionNative	13506	position:vector3, speech:address(80)	bool	strong	open
+PlayAmbientSpeechOnEntity	15737	entity:entity, speech:address(80)	bool	strong	open
 PlayEntityScriptedAnim	13507	entity:entity, anim:address(144)	void	verified	open
 PlayerPedId	12570	-	entity	probable	open
 PlayFacialAnim	12571	ped:entity, animationHash:hash, dictionaryHash:hash	void	strong	open
@@ -2230,7 +2230,7 @@ SetEntityEntryNumberListText	13595	entity:entity, entryKey:int, alternateFormat:
 SetEntityEntryTextByHash	15670	entity:entity, entryIndex:uint, textHash:hash	void	strong	open
 SetEntityFadeIn	12787	entity:entity	void	verified	open
 SetEntityFlagsFromMask	14316	entity:entity, mask:int64, enabled:bool	void	strong	open
-SetEntityForNullConvPed	12788	conversation:int, speaker:int, entity:entity	void	strong	open
+SetEntityForNullConvPed	12788	conversation:hash, role:hash, entity:entity	void	strong	open
 SetEntityFullyLooted	12789	entity:entity, looted:bool	void	verified	open
 SetEntityHasGravity	12790	entity:entity, hasGravity:bool	void	strong	open
 SetEntityHeading	12791	entity:entity, heading:float	void	verified	open
@@ -2541,7 +2541,7 @@ SetPlayerTargetingMode	12987	targetMode:int, targetOption:bool	void	strong	open
 SetPlayerTeleportSwitchAngles	15815	heading:float, angle:float	void	verified	experimental
 SetPopulationSwitches	13584	enabled:bool, mask:uint	void	strong	experimental
 SetPositionAboveGround	16196	groundCoords:inout(vector3)	bool	verified	open
-SetPositionForNullConvPed	12988	conversation:int, speaker:int, position:vector3	void	strong	open
+SetPositionForNullConvPed	12988	conversation:hash, role:hash, position:vector3	void	strong	open
 SetPropForScenarioPoint	15816	pointId:int64, reserved:int64, object:entity, linkKey:uint, option:bool	bool	strong	experimental
 SetRadioStationPlaybackTime	15753	stationKey:hash, targetTime:float	bool	strong	open
 SetRagdollBlockingFlags	12989	ped:entity, flags:int	void	strong	open
@@ -2592,7 +2592,7 @@ SetTemperValue	13023	characterHash:hash, temperScore:float	void	verified	open
 SetTextRenderId	13024	renderId:int	void	strong	open
 SetThisScriptCanBePaused	13025	enabled:bool	void	strong	open
 SetThisThreadPriority	13026	priority:int	void	strong	experimental
-SetTimecycleModifier	13903	modifierCode:uint	void	strong	open
+SetTimecycleModifier	13903	modifier:hash	void	strong	open
 SetTimecycleModifierStrength	13027	strength:float	void	strong	open
 SetTimeScale	13028	timeScale:float	void	verified	open
 SetTotalPedDamageFromAi	13029	ped:entity, damage:float	void	strong	open
@@ -2738,7 +2738,9 @@ StartNewScriptWithManagedArgument	15466	scriptRef:int64, argument:int64	uint	str
 StartParticleFxLoopedAtCoord	14668	effectHash:hash, position:vector3, rotation:vector3, scale:float, axisX:bool, axisY:bool, axisZ:bool, _reserved8:int=0, option:int=0	int	strong	open
 StartParticleFxLoopedOnEntityBoneWithOptions	14954	effectKey:hash, entity:entity, boneIndex:int, offset:vector3, rotation:vector3, scale:float, axisX:bool, axisY:bool, axisZ:bool, _reserved:int64, option:int	int	verified	open
 StartParticleFxLoopedOnEntityWithOptions	14370	effectKey:hash, entity:entity, offset:vector3, rotation:vector3, scale:float, axisX:bool, axisY:bool, axisZ:bool, _reserved:int64, option:int	int	verified	open
-StartParticleFxNonLoopedOnEntityBoneWithOptions	15691	effectKey:hash, entity:entity, boneIndex:int, offset:vector3, rotation:vector3, scale:float, axisX:bool, axisY:bool, axisZ:bool, _reserved:int64=0, mode:int=0	int64	strong	experimental
+StartParticleFxNonLoopedAtCoord	14655	effectHash:hash, position:vector3, rotation:vector3, scale:float, axisX:bool, axisY:bool, axisZ:bool, _reserved8:int=0, option:int=0	void	strong	open
+StartParticleFxNonLoopedOnEntityBoneWithOptions	15691	effectHash:hash, entity:entity, boneIndex:int, offset:vector3, rotation:vector3, scale:float, axisX:bool, axisY:bool, axisZ:bool, _reserved:int64=0, option:int=0	void	strong	open
+StartParticleFxNonLoopedOnEntityWithOptions	14203	effectHash:hash, entity:entity, offset:vector3, rotation:vector3, scale:float, axisX:bool, axisY:bool, axisZ:bool, _reserved:int64=0, option:int=0	void	strong	open
 StartPetrolTrailDecals	13137	trailType:hash, width:float	void	strong	open
 StartPlayerSwitchBetweenCoords	15817	settings:in(64)	void	strong	experimental
 StartPlayerSwitchBetweenPeds	15818	settings:in(40)	void	strong	experimental
@@ -3516,7 +3518,6 @@ Unnamed_14199	14199	arg1:int64	uint	guess	experimental
 Unnamed_14200	14200	ped:entity	uint	strong	experimental
 Unnamed_14201	14201	entity:entity, firstCode:int, secondCode:int, enabled:bool	void	strong	experimental
 Unnamed_14202	14202	entity:entity, enabled:bool	void	strong	experimental
-Unnamed_14203	14203	effectKey:hash, entity:entity, offset:vector3, rotation:vector3, scale:float, axisX:bool, axisY:bool, axisZ:bool, _reserved:int64, mode:int	int64	strong	experimental
 Unnamed_14204	14204	-	bool	verified	experimental
 Unnamed_14207	14207	vehicle:entity, flagIndex:uint	void	strong	experimental
 Unnamed_14208	14208	lookupCode:uint	int64	guess	experimental
@@ -3837,7 +3838,6 @@ Unnamed_14650	14650	ped:entity, value:float	void	strong	experimental
 Unnamed_14651	14651	tableKey:hash, entryKey:hash	uint	strong	experimental
 Unnamed_14652	14652	subject:bytes(16), lookupCode:uint, alternate:bool	bool	guess	experimental
 Unnamed_14654	14654	reference:bytes(16)	bool	strong	experimental
-Unnamed_14655	14655	effectId:int, origin:vector3, target:bytes(16), scale:float, firstOption:bool, secondOption:bool, thirdOption:bool, _reserved8:int=0, selector:int	int64	guess	experimental
 Unnamed_14656	14656	threadId:int, value:int	void	strong	experimental
 Unnamed_14657	14657	entity:entity, filter:int, relatedEntity:entity, output:inout(int64)	int	strong	experimental
 Unnamed_14658	14658	entryId:int, enabled:bool	void	strong	experimental

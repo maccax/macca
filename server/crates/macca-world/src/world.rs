@@ -136,6 +136,8 @@ pub enum Command {
     AttachObject { player: u32, netid: NetId, on: macca_sync::Attachment, alpha: u8 },
     /// La place d'un personnage de la population d'un joueur (−3 : à pied), redite aux autres.
     NpcSeat { ped: NetId, vehicle: NetId, seat: i8 },
+    /// Un personnage créé par un script du serveur, à personne.
+    ServerPed { netid: NetId, resource: u32, model: u64, instance: u32, pose: Pose },
     /// La tenue et l'arme d'un personnage de la population d'un joueur, redites aux autres.
     NpcLook { ped: NetId, outfit: u32, weapon: u32 },
     /// Ce qu'un script a changé à l'apparence d'un personnage que ce joueur simule : `Clothes`, `Appearance`, `Moisture` ou `Opacity`, avec son NetId.
@@ -1262,6 +1264,7 @@ impl World {
                     self.show(ped, EntityMessage::Look { ped, outfit, weapon }, out);
                 }
             }
+            Command::ServerPed { netid, resource, model, instance, pose } => self.server_ped(netid, resource, model, instance, pose, h),
             Command::NpcClips { ped, time_ms, clips } => self.set_npc_clips(ped, time_ms, clips, h, out),
             Command::NpcShown { ped, state } => {
                 let allowed = match state {

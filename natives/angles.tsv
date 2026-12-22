@@ -66,6 +66,9 @@ SimulatePlayerInputGait	heading	angle	radians	déduit : tous les caps vérifiés
 StartParticleFxLoopedAtCoord	rotation	rotation	radians	fiche
 StartParticleFxLoopedOnEntityBoneWithOptions	rotation	rotation	radians	déduit de StartParticleFxLoopedAtCoord
 StartParticleFxLoopedOnEntityWithOptions	rotation	rotation	radians	déduit de StartParticleFxLoopedAtCoord
+StartParticleFxNonLoopedAtCoord	rotation	rotation	radians	déduit de StartParticleFxLoopedAtCoord
+StartParticleFxNonLoopedOnEntityBoneWithOptions	rotation	rotation	radians	déduit de StartParticleFxLoopedAtCoord
+StartParticleFxNonLoopedOnEntityWithOptions	rotation	rotation	radians	déduit de StartParticleFxLoopedAtCoord
 StartPlayerTeleport	heading	angle	radians	fiche
 StartShapeTestBox	rotation	rotation	radians	fiche
 TaskAchieveHeading	heading	angle	radians	fiche

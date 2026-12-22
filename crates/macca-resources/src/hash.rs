@@ -5,6 +5,14 @@
 use std::borrow::Cow;
 
 pub fn joaat(name: &[u8]) -> u32 {
+    let mut h = unmixed(name);
+    h = h.wrapping_add(h << 3);
+    h ^= h >> 11;
+    h.wrapping_add(h << 15)
+}
+
+/// La même sans le mélange final : le code d'une réplique (« buddy_ch1_warning_reply » : 0xD9530DD7).
+pub fn unmixed(name: &[u8]) -> u32 {
     let mut h = 0u32;
     for &o in name {
         let o = match o {
@@ -15,9 +23,7 @@ pub fn joaat(name: &[u8]) -> u32 {
         h = h.wrapping_add(h << 10);
         h ^= h >> 6;
     }
-    h = h.wrapping_add(h << 3);
-    h ^= h >> 11;
-    h.wrapping_add(h << 15)
+    h
 }
 
 /// Le code de 64 bits que le jeu donne à un nom (les couches du monde, les modèles) : MurmurHash3 x64 de 128 bits, graine 0, sa moitié
@@ -132,7 +138,13 @@ pub fn grave_accents(code: &[u8]) -> Cow<'_, [u8]> {
 mod tests {
     use super::*;
 
-    /// Les deux premiers sont les valeurs connues de l'algorithme ; un nom du jeu ; 16 octets juste, et une fin de plus de 8.
+    #[test]
+    fn a_line_of_the_game_has_its_own_code() {
+        assert_eq!((unmixed(b"buddy_ch1_warning_reply"), unmixed(b"BUDDY_CH1_WARNING_REPLY")), (0xD953_0DD7, 0xD953_0DD7));
+        assert_ne!(joaat(b"buddy_ch1_warning_reply"), 0xD953_0DD7);
+    }
+
+    /// Des noms du jeu et leur numéro, relevés dans ses données (couches de circuits, une texture) ; courts, de 16 octets, longs.
     #[test]
     fn names_give_their_64_bit_code() {
         for (name, code) in [

@@ -354,6 +354,10 @@ impl EntitySync for Bridge {
         self.0.create_vehicle(model, 0, position, heading_degrees).map(ids::script_id)
     }
 
+    fn create_ped(&self, model: u64, position: [f32; 3], heading_degrees: f32, resource: u32) -> Option<i64> {
+        self.0.create_ped(model, 0, position, heading_degrees, resource).map(ids::script_id)
+    }
+
     fn create_object(&self, model: u64, position: [f32; 3]) -> Option<i64> {
         self.0.create_object(Object { model, instance: 0, owner: 0, position, rotation: [0.0; 3], alpha: u8::MAX, on: None }).map(ids::script_id)
     }

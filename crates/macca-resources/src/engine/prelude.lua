@@ -1162,10 +1162,14 @@ if not IS_SERVER then
             if reason then print(('SetPedOutfit: %s'):format(tostring(reason))) end
         end)
     end
-    -- GetGamePool('CPed' | 'CVehicle') : les personnages ou les véhicules présents, dans une liste neuve.
+    -- GetGamePool('CPed' | 'CVehicle') : les personnages ou les véhicules présents, dans une liste neuve. Les objets se comptent par milliers, et chacun
+    -- donné à un script coûte une fiche au jeu : ils se cherchent autour d'un endroit.
     function GetGamePool(name)
         if name == 'CPed' then return M.entity_pool(false) end
         if name == 'CVehicle' then return M.entity_pool(true) end
+        if name == 'CObject' then
+            error("GetGamePool: 'CObject' is not available on the client, there are thousands of them: GetEntitiesNearPoint gives those around a place, GetClosestObjectOfType the nearest of a model", 2)
+        end
         error(("GetGamePool: '%s' is not available, expected 'CPed' or 'CVehicle'"):format(tostring(name)), 2)
     end
     -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante }, … } (les personnages principaux sont habillés

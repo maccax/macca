@@ -9,6 +9,7 @@ use std::sync::{Arc, LazyLock};
 
 use mlua::{Lua, MultiValue, Value};
 
+use crate::blocks::{self, Field};
 use crate::host::{NativeBlock, ARGUMENTS_SLOTS, Host};
 use crate::value::{Tools, ScriptValue, to_lua};
 
@@ -219,6 +220,8 @@ pub struct Argument {
     pub cache: bool,
     /// En degrés chez le script, en radians dans le jeu.
     pub angle: Angle,
+    /// Les champs d'un bloc d'octets que le script peut donner par une table ; aucun : des octets seulement.
+    pub fields: Arc<[Field]>,
 }
 
 impl Argument {
@@ -330,7 +333,8 @@ impl Native {
                     ),
                     None => None,
                 };
-                arguments.push(Argument { name: name.to_owned(), kind, passing, default, cache: name.starts_with('_'), angle: Angle::of(c[0], name) });
+                arguments.push(Argument { name: name.to_owned(), kind, passing, default, cache: name.starts_with('_'), angle: Angle::of(c[0], name),
+                    fields: if matches!(kind, Kind::Block(_) | Kind::Address(_)) { Field::of(c[0], name) } else { Arc::default() } });
             }
         }
         // Une valeur donnée par adresse se range d'abord en entier dans le bloc : elle doit y tenir aussi. Une sortie, non.
@@ -522,11 +526,32 @@ pub fn public_names() -> HashMap<u32, &'static str> {
     .collect()
 }
 
-/// Les références d'entité du jeu (16 octets), rangées sous un numéro que le script garde. Zéro : pas d'entité.
+/// Les références d'entité du jeu (16 octets), rangées sous un numéro que le script garde. Zéro : pas d'entité. Le jeu refait une référence neuve à
+/// chaque recherche d'un objet du décor : passé `KEPT`, celles que le jeu ne connaît plus depuis une minute s'oublient ; leur numéro ne sert plus jamais.
 #[derive(Debug, Default)]
 pub(crate) struct Entities {
     numbers: HashMap<[u64; 2], i64>,
-    references: Vec<[u64; 2]>,
+    packs: Vec<Option<Box<Pack>>>,
+    /// Le dernier numéro donné.
+    last: usize,
+    /// Le ménage : la prochaine place à regarder, et l'heure du début de ce passage (ms).
+    next: usize,
+    started: u64,
+}
+
+const PACK: usize = 256;
+/// Tant qu'il y en a moins, rien ne s'oublie.
+const KEPT: usize = 8192;
+/// Une entité absente à deux passages, espacés d'au moins ce temps, est oubliée.
+const PASS_MS: u64 = 60_000;
+
+/// 256 références de suite ; tout oublié, le paquet est rendu.
+#[derive(Debug)]
+struct Pack {
+    references: [[u64; 2]; PACK],
+    /// Absente au passage d'avant.
+    gone: [bool; PACK],
+    left: usize,
 }
 
 impl Entities {
@@ -537,22 +562,74 @@ impl Entities {
         if let Some(n) = self.numbers.get(&reference) {
             return *n;
         }
-        self.references.push(reference);
-        let n = self.references.len() as i64;
+        let place = self.last;
+        self.last += 1;
+        if place.is_multiple_of(PACK) {
+            self.packs.push(Some(Box::new(Pack { references: [[0, 0]; PACK], gone: [false; PACK], left: PACK })));
+        }
+        if let Some(Some(pack)) = self.packs.last_mut() {
+            pack.references[place % PACK] = reference;
+        }
+        let n = self.last as i64;
         self.numbers.insert(reference, n);
         n
     }
 
+    /// `None` : un numéro jamais donné. Une entité oubliée se lit comme « pas d'entité ».
     pub fn reference(&self, number: i64) -> Option<[u64; 2]> {
-        match number {
-            0 => Some([0, 0]),
-            n => self.references.get(usize::try_from(n).ok()?.checked_sub(1)?).copied(),
+        if number == 0 {
+            return Some([0, 0]);
+        }
+        let place = usize::try_from(number).ok()?.checked_sub(1).filter(|&p| p < self.last)?;
+        Some(self.packs[place / PACK].as_ref().map_or([0, 0], |p| p.references[place % PACK]))
+    }
+
+    /// Le ménage, un peu à chaque tick ; `exists` interroge le jeu.
+    pub fn forget(&mut self, now: u64, exists: impl Fn([u64; 2]) -> bool) {
+        if self.next == 0 {
+            if self.numbers.len() < KEPT || now.saturating_sub(self.started) < PASS_MS {
+                return;
+            }
+            self.started = now;
+        }
+        // Un passage tient en 4 096 ticks au plus, si longue que soit la table.
+        let mut left = (self.numbers.len() / 4096).max(64);
+        let mut looked = left * 32;
+        // Le paquet en cours se remplit encore : il attend.
+        let end = self.last / PACK * PACK;
+        while left > 0 && looked > 0 && self.next < end {
+            looked -= 1;
+            let (rank, slot) = (self.next / PACK, self.next % PACK);
+            let Some(pack) = &mut self.packs[rank] else {
+                self.next = (rank + 1) * PACK;
+                continue;
+            };
+            self.next += 1;
+            let reference = pack.references[slot];
+            if reference == [0, 0] {
+                continue;
+            }
+            left -= 1;
+            let gone = !exists(reference);
+            if gone && pack.gone[slot] {
+                pack.references[slot] = [0, 0];
+                pack.left -= 1;
+                self.numbers.remove(&reference);
+                if pack.left == 0 {
+                    self.packs[rank] = None;
+                }
+            } else {
+                pack.gone[slot] = gone;
+            }
+        }
+        if self.next >= end {
+            self.next = 0;
         }
     }
 
     #[cfg(test)]
     pub fn count(&self) -> usize {
-        self.references.len()
+        self.numbers.len()
     }
 }
 
@@ -661,7 +738,7 @@ fn vector_slots(c: [f64; 3]) -> [u64; 2] {
     [float_32(c[0]) | float_32(c[1]) << 32, float_32(c[2])]
 }
 
-fn table_vector(t: &mlua::Table, tools: &Tools) -> Option<[f64; 3]> {
+pub(crate) fn table_vector(t: &mlua::Table, tools: &Tools) -> Option<[f64; 3]> {
     let mt = t.metatable()?;
     tools.vectors.contains(&mt).then(|| {
         let x = |i: usize| t.raw_get::<Option<f64>>(i).ok().flatten().unwrap_or(0.0);
@@ -669,7 +746,7 @@ fn table_vector(t: &mlua::Table, tools: &Tools) -> Option<[f64; 3]> {
     })
 }
 
-fn count(v: &Value) -> Option<f64> {
+pub(crate) fn count(v: &Value) -> Option<f64> {
     match v {
         Value::Integer(i) => Some(*i as f64),
         Value::Number(n) => Some(*n),
@@ -677,7 +754,7 @@ fn count(v: &Value) -> Option<f64> {
     }
 }
 
-fn integer(v: &Value) -> Option<i64> {
+pub(crate) fn integer(v: &Value) -> Option<i64> {
     match v {
         Value::Integer(i) => Some(*i),
         Value::Number(n) if n.fract() == 0.0 && n.abs() < 9.3e18 => Some(*n as i64),
@@ -990,7 +1067,7 @@ impl Native {
             kind => {
                 let v = given.next().unwrap_or(Value::Nil);
                 // Un entier par référence n'a pas de défaut : le jeu lirait l'adresse 0.
-                if matches!(v, Value::Nil) && kind != Kind::IntegerRef {
+                if matches!(v, Value::Nil) && kind != Kind::IntegerRef && arg.fields.is_empty() {
                     block.arguments[slot] = arg.default.unwrap_or(0);
                     return Ok(());
                 }
@@ -1067,42 +1144,28 @@ impl Native {
                         Value::String(s) => block.arguments[slot] = text_address(s, guards),
                         other => return Err(expected("a string", other)),
                     },
-                    Kind::Block(n) => match &v {
-                        Value::String(s) => {
-                            let bytes = s.as_bytes();
-                            if bytes.len() > usize::from(n) {
-                                return Err(format!(
-                                    "{}: argument {} ({}): {} bytes given, maximum {n}",
-                                    self.name,
-                                    rank + 1,
-                                    arg.name,
-                                    bytes.len()
-                                ));
-                            }
+                    Kind::Block(n) | Kind::Address(n) => {
+                        let here = |e: String| format!("{}: argument {} ({}): {e}", self.name, rank + 1, arg.name);
+                        let bytes = match &v {
+                            Value::String(s) => s.as_bytes().to_vec(),
+                            Value::Table(t) if !arg.fields.is_empty() => blocks::pack(&arg.fields, Some(t), usize::from(n), a).map_err(here)?,
+                            // Rien de donné, et rien d'obligatoire : les réglages d'origine.
+                            Value::Nil if blocks::all_optional(&arg.fields) => blocks::pack(&arg.fields, None, usize::from(n), a).map_err(here)?,
+                            other if arg.fields.is_empty() => return Err(expected("a byte string (string.pack)", other)),
+                            other => return Err(expected(&format!("a table ({})", blocks::names(&arg.fields)), other)),
+                        };
+                        if bytes.len() > usize::from(n) {
+                            return Err(here(format!("{} bytes given, maximum {n}", bytes.len())));
+                        }
+                        if let Kind::Address(_) = kind {
+                            block.arguments[slot] = object_address(&bytes, n, objects);
+                        } else {
                             for (i, chunk) in bytes.chunks(8).enumerate() {
                                 let mut m = [0u8; 8];
                                 m[..chunk.len()].copy_from_slice(chunk);
                                 block.arguments[slot + i] = u64::from_le_bytes(m);
                             }
                         }
-                        other => return Err(expected("a byte string (string.pack)", other)),
-                    },
-                    Kind::Address(n) => {
-                        let bytes: &[u8] = match &v {
-                            Value::String(s) => &s.as_bytes(),
-                            Value::Nil => &[],
-                            other => return Err(expected("a byte string (string.pack) or nil", other)),
-                        };
-                        if bytes.len() > usize::from(n) {
-                            return Err(format!(
-                                "{}: argument {} ({}): {} bytes given, maximum {n}",
-                                self.name,
-                                rank + 1,
-                                arg.name,
-                                bytes.len()
-                            ));
-                        }
-                        block.arguments[slot] = object_address(bytes, n, objects);
                     }
                     Kind::Nothing | Kind::Vector => {}
                 }
@@ -1518,7 +1581,7 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 2458);
+        assert_eq!(t.count(), 2463);
         // Le plancher de l'exploration suit les ouvertures.
         assert!(t.exploration.len() >= 1550, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
@@ -1554,5 +1617,37 @@ mod tests {
         assert_eq!(e.reference(2), Some([0xbbbb, 1]));
         assert_eq!(e.reference(0), Some([0, 0]));
         assert_eq!((e.reference(3), e.reference(-1), e.count()), (None, None, 2));
+    }
+
+    /// Une ressource qui cherche des objets sans arrêt : les références mortes s'oublient, les vivantes gardent leur numéro, aucun numéro ne ressert.
+    #[test]
+    fn dead_entities_are_forgotten_and_their_numbers_never_come_back() {
+        let mut e = Entities::default();
+        let living = |r: [u64; 2]| r[1].is_multiple_of(1000);
+        let pass = |e: &mut Entities, now: u64| {
+            for _ in 0..4200 {
+                e.forget(now, living);
+            }
+        };
+        for k in 1..=5000u64 {
+            e.number([7, k]);
+        }
+        pass(&mut e, 1_000_000);
+        pass(&mut e, 2_000_000);
+        assert_eq!(e.count(), 5000, "sous le seuil, rien ne s'oublie");
+        for k in 5001..=100_000u64 {
+            assert_eq!(e.number([7, k]), k as i64);
+        }
+        pass(&mut e, 3_000_000);
+        assert_eq!(e.count(), 100_000, "une absence d'un instant ne suffit pas");
+        pass(&mut e, 3_000_000 + PASS_MS - 1);
+        assert_eq!(e.count(), 100_000);
+        pass(&mut e, 3_000_000 + PASS_MS);
+        // Restent les cent vivantes, et le paquet qui se remplit encore.
+        let filling = 100_000 % PACK;
+        assert_eq!(e.count(), 100_000 / 1000 + filling - 1);
+        assert_eq!((e.reference(999), e.reference(1000), e.reference(2000)), (Some([0, 0]), Some([7, 1000]), Some([7, 2000])));
+        assert_eq!((e.number([7, 2000]), e.number([7, 999]), e.reference(100_002)), (2000, 100_001, None));
+        assert!(e.packs.iter().filter(|p| p.is_none()).count() > 200, "la mémoire est rendue");
     }
 }

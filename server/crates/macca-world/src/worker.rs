@@ -50,10 +50,10 @@ struct LocalRecord {
     instance: u32,
 }
 
-/// Une entité créée pour tous par un script d'un joueur, telle que les scripts du serveur la connaissent.
+/// Une entité créée pour tous par un script d'un joueur, ou un personnage d'un script du serveur, telle que les scripts du serveur la connaissent.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ScriptEntity {
-    /// Le joueur dont le script l'a créée, même s'il ne la simule plus.
+    /// Le joueur dont le script l'a créée, même s'il ne la simule plus ; 0 : le serveur.
     pub creator: u32,
     /// L'empreinte du nom de sa ressource.
     pub resource: u32,
@@ -291,6 +291,24 @@ impl Handle {
         let rotation = [0, 0, macca_sync::angle_from_radians(heading_degrees.to_radians())];
         let pose = Pose::Vehicle(macca_sync::VehiclePose { position, rotation, ..Default::default() });
         self.command(Command::Create { netid, kind: KIND_VEHICLE, model, owner: 0, instance, pose: Some(pose) });
+        Some(netid)
+    }
+
+    /// Un personnage des scripts du serveur, debout à sa place : le plus proche de ceux qui le voient le simule, et ses scripts lui donnent des ordres. Sans
+    /// personne, il garde sa place ; `delete` le retire. `None` quand la synchronisation dort.
+    pub fn create_ped(&self, model: u64, instance: u32, position: [f32; 3], heading_degrees: f32, resource: u32) -> Option<NetId> {
+        self.link.as_ref()?;
+        let heading = heading_degrees.rem_euclid(360.0);
+        let pose = Pose::Ped(macca_sync::PedPose { position, heading: macca_sync::heading_from_radians(heading.to_radians()), ..Default::default() });
+        let netid = {
+            let mut l = self.local.borrow_mut();
+            let netid = l.ids.allocate()?;
+            l.records.insert(netid.index, LocalRecord { netid, kind: KIND_PED, model, owner: 0, instance });
+            let entity = ScriptEntity { creator: 0, resource, orphan: Orphan::Kept };
+            l.client_scripts.insert(netid, LocalScript { entity, born: (position, heading), pending: None, doomed: false });
+            netid
+        };
+        self.command(Command::ServerPed { netid, resource, model, instance, pose });
         Some(netid)
     }
 

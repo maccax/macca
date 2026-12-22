@@ -309,6 +309,46 @@ fn values_written_by_address_come_after_the_result() {
     assert_eq!(read[2..8], [int(1999), int(12), vec![0], int(-7), int(5), vec![0]]);
 }
 
+/// Un bloc donné par une table est celui que `string.pack` fabriquait ; un champ oublié, inconnu ou mal rempli se dit.
+#[test]
+fn a_block_is_given_as_a_table() {
+    let mut b = bench();
+    b.host.writes(13507, 2, &[0; 144]);
+    b.host.writes(15231, 1, &[0; 80]);
+    b.simple(
+        "sp-a",
+        r#"
+        local me = PlayerPedId()
+        PlayEntityScriptedAnim(me, string.pack('<I8I4I4fffI4ffi4I4I4I4I8I8I8f', 0, GetHashKey('dico') % 4294967296, GetHashKey('clip') % 4294967296, 0, 1, 1, 0x35B1D869, 0.5, 0.6, -1,
+            0, 0, 0, 3, 1, 0, -1))
+        PlayEntityScriptedAnim(me, { dict = 'dico', clip = 'clip', filter = 0x35B1D869, blendIn = 0.5, blendOut = 0.6, loop = true, hold = true, overlay = true })
+        PlaySound(4, string.pack('<I8I4I8I8', 0, 1, 0, 0) .. string.rep('\0', 40) .. string.pack('<I4', 2))
+        PlaySound(4)
+        PlaySound(4, { entity = me })
+        PlaySound(4, { position = vector3(1, 2, 3) })
+        TaskGoStraightToCoord(me, { position = vector3(1, 2, 3), heading = 90.0 })
+        for _, wrong in ipairs({ { dict = 'a' }, { dict = 'a', clip = 'b', boucle = true }, { dict = 'a', clip = 'b', rate = 'vite' }, 5 }) do print(pcall(PlayEntityScriptedAnim, me, wrong)) end
+        print(pcall(PlayEntityScriptedAnim, me))
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let l = b.lines();
+    for (line, said) in l.iter().zip(["'clip' is missing", "no field 'boucle' (dict, clip, start", "'rate': expected a number, got string", "expected a table (dict, clip", "expected a table (dict, clip"]) {
+        assert!(line.starts_with("[sp-a] false") && line.contains(said), "{line} : {said}");
+    }
+    let read = b.host.read_before_writing();
+    assert_eq!(read[0], read[1], "les mêmes octets");
+    let word = |r: &[u8], at: usize| u32::from_le_bytes(r[at..at + 4].try_into().unwrap());
+    // Le son de l'interface : sans place, puis depuis une entité, puis depuis un endroit.
+    assert_eq!([3, 4, 5].map(|i| (word(&read[i], 8), word(&read[i], 68))), [(0, 2), (1, 2), (2, 2)]);
+    assert_eq!(read[4][12..28], PED.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>()[..]);
+    assert_eq!(word(&read[5], 44), 2.0f32.to_bits());
+    let calls = b.host.calls();
+    let go = &calls.iter().find(|c| c.id == 13201).unwrap().arguments[2..];
+    assert_eq!(go[..5], [two(1.0, 2.0), float(3.0), float(1.0) | u64::from(u32::MAX) << 32, float(0.5) << 32, float(std::f32::consts::FRAC_PI_2)]);
+}
+
 /// Le script donne et reçoit des degrés, le jeu des radians : une rotation, un cap (de 0 à 360) et une valeur de sortie. `Citizen.InvokeNative` aussi.
 #[test]
 fn angles_are_in_degrees_for_the_script() {
