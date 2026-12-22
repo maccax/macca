@@ -4,6 +4,13 @@ What you need to know to work on the network. The exact values and messages are 
 
 - The player's program (`macca-net`) and the server talk over **QUIC**. The server proves who it is with its public key,
   the one in its `macca://` link.
+- A player gives an address, or the whole link. With the address alone, the launcher asks for the key
+  (`macca-net --probe` without `--key`) and the server proves it. The launcher keeps it once the player is in. If another
+  key answers one day at the same address, it says so and asks before starting the game. A whole link says which key to
+  expect. `macca-net` never joins without a key.
+- A name can lead to a machine and a port: an SRV record, `_macca._udp.play.example.com`. The server can move, the name stays.
+- Too many attempts from one address: the address first proves that it receives (QUIC retry), then it is ignored. Packets
+  forged with the address of someone else do not close the door to them. An IPv6 address counts by its /64 block.
 - Ports: **30120 to 30139**.
 - Both sides give their protocol number when they connect. The server refuses a number it does not speak, and says which
   side is too old.

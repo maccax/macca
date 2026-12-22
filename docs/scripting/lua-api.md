@@ -914,6 +914,44 @@ end)
 - The other players see them fall, lie and get up. `WasPedKnockedOut` only answers for your own ped: tell the others with a state bag.
 - The server decides who may help: check the distance there, and never trust an event that says "I am healed".
 
+### Finding the objects of the decor (client)
+
+`GetGamePool` lists the peds and the vehicles. The objects are thousands: they are looked for around a place, in a set.
+
+```lua
+-- client
+local function objectsNear(at, radius)
+    local set, found = CreateItemSet(true), {}
+    GetEntitiesNearPoint(at, radius, set, 3) -- 1: peds, 2: vehicles, 3: objects
+    for i = 0, GetItemSetSize(set) - 1 do
+        found[#found + 1] = GetObjectFromIndexedItem(GetIndexedItemInItemSet(i, set))
+    end
+    DestroyItemSet(set)
+    return found
+end
+```
+
+- 256 at most in one search, among what the game has loaded around the player. Once a second is enough for a script that watches what is around.
+- **An object keeps its number** as long as it is there: keep it, compare it, find it again. When the player goes away, the game removes the object, and
+  `DoesEntityExist` returns false; when they come back, it is another object.
+- Destroy the set once it is read. The sets a resource leaves are given back when it stops.
+- **Is there one here?** `DoesObjectOfTypeExistAtCoords(at, radius, model, false)` answers for one model, the objects of the map included.
+- **The nearest object of a model**, a cash machine for instance: search around the player and keep the model you want. `GetClosestObjectOfType` does not see
+  what the map placed, only the objects created since.
+
+```lua
+-- client
+local function nearest(models, radius)
+    local at, best, distance = GetEntityCoords(PlayerPedId()), 0, radius
+    for _, object in ipairs(objectsNear(at, radius)) do
+        local far = #(GetEntityCoords(object) - at)
+        if models[GetEntityModel(object)] and far < distance then best, distance = object, far end
+    end
+    return best, distance
+end
+local machine = nearest({ [GetHashKey('prop_am_atm_03a')] = true, [GetHashKey('prop_am_atm_lombank_01a')] = true }, 3.0)
+```
+
 ### Removing an entity, and the density of the streets (client)
 
 - `DeleteEntity(entity)`: removes a vehicle, a ped or an object, whoever created it, within a frame or two; never your own ped.
@@ -1065,7 +1103,8 @@ say('AG_SUR_GEN_CHATTER_2E', 0xFB54A1B0, GetEntityCoords(PlayerPedId())) -- a li
 - `role` is who speaks in the data of the game. [AddPedToConversation](../reference/natives/AUDIO/AddPedToConversation.md) gives it to a character, whose lips move;
   [SetEntityForNullConvPed](../reference/natives/AUDIO/SetEntityForNullConvPed.md) gives it to a vehicle or an object.
 - It is ready in about half a second. `IsScriptedConversationPlaying` tells when it is over, `StopScriptedConversation(talk)` cuts it at once. The player being hit can cut it too.
-- A conversation with several lines says one each time, never the same twice; once they are all said, it stays silent.
+- A conversation with several lines says one each time, never the same twice; once they are all said, it stays silent, until
+  [ClearConversationHistoryForScriptedConversation](../reference/natives/AUDIO/ClearConversationHistoryForScriptedConversation.md)`(talk)`.
 - The subtitle is part of the HUD: element 27 (`FEED_SUBTITLES`) must stay visible.
 - **One line alone**, with no subtitle: [PlayPedAmbientSpeechNative](../reference/natives/AUDIO/PlayPedAmbientSpeechNative.md) for a character,
   [PlayAmbientSpeechFromPositionNative](../reference/natives/AUDIO/PlayAmbientSpeechFromPositionNative.md) for a place, [PlayAmbientSpeechOnEntity](../reference/natives/AUDIO/PlayAmbientSpeechOnEntity.md)
