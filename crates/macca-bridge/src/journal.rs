@@ -7,6 +7,7 @@
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::Path;
+use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -17,7 +18,7 @@ const KEEP: usize = 10;
 const MAX_BYTES: u64 = 32 << 20;
 const PREFIX: &str = "bridge-";
 
-/// Au-delà (un disque bloqué), les lignes sont perdues plutôt que gardées en mémoire.
+/// Au-delà (un disque bloqué, un script qui écrit tout d'un coup), les lignes sont perdues plutôt que gardées en mémoire, et le journal dit combien.
 const WAITING_MAX: usize = 1 << 14;
 const FLUSH_MS: u64 = 500;
 
@@ -45,7 +46,8 @@ enum Order {
 
 enum Journal {
     Here(Mutex<Output>),
-    Aside(SyncSender<Order>),
+    /// La file, et les lignes perdues depuis la dernière gardée.
+    Aside(SyncSender<Order>, AtomicU64),
 }
 
 static QUEUE: OnceLock<SyncSender<Order>> = OnceLock::new();
@@ -61,7 +63,7 @@ impl Journal {
         match std::thread::Builder::new().name("macca-journal".into()).spawn(move || write_all(&receive, &theirs)) {
             Ok(_) => {
                 let _ = QUEUE.set(send.clone());
-                Journal::Aside(send)
+                Journal::Aside(send, AtomicU64::new(0))
             }
             Err(_) => match Arc::try_unwrap(output) {
                 Ok(output) => Journal::Here(output),
@@ -100,7 +102,13 @@ impl Write for Line<'_> {
     fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
         match self.0 {
             Journal::Here(output) => output.lock().unwrap_or_else(|e| e.into_inner()).write(bytes),
-            Journal::Aside(queue) => drop(queue.try_send(Order::Line(bytes.to_vec()))),
+            Journal::Aside(queue, lost) => {
+                let gap = lost.swap(0, Relaxed);
+                let said = gap == 0 || queue.try_send(Order::Line(format!("  WARN journal : {gap} lignes perdues ici, trop d'un coup\n").into_bytes())).is_ok();
+                if !said || queue.try_send(Order::Line(bytes.to_vec())).is_err() {
+                    lost.fetch_add(if said { 1 } else { gap + 1 }, Relaxed);
+                }
+            }
         }
         Ok(bytes.len())
     }
@@ -175,6 +183,24 @@ mod tests {
         let text = fs::read_to_string(&path).unwrap();
         assert_eq!(text.lines().map(|l| l.parse::<u32>().unwrap()).collect::<Vec<_>>(), (0..200).collect::<Vec<_>>());
         let _ = fs::remove_file(&path);
+    }
+
+    #[test]
+    fn the_journal_says_how_many_lines_it_lost() {
+        let (send, receive) = sync_channel(3);
+        let journal = Journal::Aside(send, AtomicU64::new(0));
+        let say = |text: &str| journal.make_writer().write_all(text.as_bytes()).unwrap();
+        let next = || match receive.try_recv() {
+            Ok(Order::Line(bytes)) => String::from_utf8(bytes).unwrap(),
+            _ => String::new(),
+        };
+        for i in 0..5 {
+            say(&format!("{i}\n"));
+        }
+        assert_eq!([next(), next(), next(), next()], ["0\n", "1\n", "2\n", ""]);
+        say("5\n");
+        assert!(next().contains(": 2 lignes perdues ici"));
+        assert_eq!([next(), next()], ["5\n", ""]);
     }
 
     #[test]
