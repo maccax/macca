@@ -25,9 +25,11 @@ relies on.
 | Folder | What it is for |
 |---|---|
 | `server/` | the server, its network, the shared world, the example resources |
-| `crates/` | [the bridge](docs/bridge.md) that runs in the game, the Lua scripts, and the format of what players exchange |
+| `crates/` | [the bridge](docs/bridge.md) that runs in the game, the scripts in Lua and JavaScript, and the format of what players exchange |
 | `natives/`, `docs/` | the functions scripts can use, and [their documentation](docs/reference/README.md) |
 | `docs/server/` | [running a server](docs/server/README.md): open it, let players join, keep its keys |
+| `types/` | the functions of the game and of the server, for an editor that reads TypeScript |
+| `third-party/` | the JavaScript engine, QuickJS-ng |
 | `tools/` | preparing your PC, writing an error report |
 
 A few parts come already built. `tools/setup.ps1` downloads them: you do not need to change them to work on Macca. The installer

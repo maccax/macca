@@ -10,7 +10,7 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 | The mouse wheel and the shapes in the world (`DrawLine`, `DrawSphere`... of `macca-compat.dll`) with `Macca.exe` | they need more from the [launcher](../contracts/bridge-host.md#version-7); nothing happens, without an error |
 | Remote web pages (`https://...` in `ui_page`) | a page only loads its own files |
 | Functions that only the previous game had | [convert the script](lua-api.md#scripts-written-for-the-previous-game); a few are in `macca-compat.dll` |
-| Other languages than Lua | JavaScript lives in web pages |
+| Other languages (C#) | Lua and [JavaScript](javascript.md) only. In JavaScript: no `import` or `require` between files (bundle them), no `fetch` on the client, no Node modules |
 
 ## Different from what you may expect
 

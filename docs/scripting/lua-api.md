@@ -3,6 +3,7 @@
 What a resource can do, on the client and on the server. Resources run on a Macca server; players receive them when
 they join in Multiplayer mode. Story mode runs the game alone, without resources.
 
+- In JavaScript or TypeScript, the same functions: [javascript.md](javascript.md).
 - What does not exist yet: [missing.md](missing.md).
 - Each function and native, one by one: [the reference](../reference/README.md).
 - Examples to read and copy: the `[examples]` category of the server's resources.
