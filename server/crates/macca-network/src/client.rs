@@ -1123,13 +1123,25 @@ pub enum ProbeRefusal {
 /// La sonde : le serveur répond-il, avec cette clé ? Une connexion, le bonjour de la sonde et la réponse, sans place
 /// ni numéro chez le serveur, en `delay` au plus. Pour le lanceur, par `macca-net.exe --probe`.
 pub fn probe(address: SocketAddr, verification: Verification, delay: Duration) -> Result<Probing, ProbeRefusal> {
+    probe_as(address, &Arc::new(Checker::new(verification)), delay)
+}
+
+/// La même sonde sans clé attendue : rend celle que le serveur présente, une fois la poignée de main finie, donc prouvée. Elle ne dit pas que ce
+/// serveur est celui que le joueur voulait. **Pour la sonde seulement** : entrer sur un serveur demande toujours sa clé.
+pub fn discover(address: SocketAddr, delay: Duration) -> Result<(PublicKey, Probing), ProbeRefusal> {
+    let checker = Arc::new(Checker::new(Arc::new(|_: &PublicKey| Ok(()))));
+    let answer = probe_as(address, &checker, delay)?;
+    let key = *checker.presented.lock().unwrap_or_else(|e| e.into_inner());
+    key.map(|key| (key, answer)).ok_or_else(|| ProbeRefusal::Mute("the server presented no key".to_owned()))
+}
+
+fn probe_as(address: SocketAddr, checker: &Arc<Checker>, delay: Duration) -> Result<Probing, ProbeRefusal> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
         .map_err(|e| ProbeRefusal::Mute(format!("cannot start the network thread: {e}")))?;
-    let checker = Arc::new(Checker::new(verification));
     let refusal = checker.refusal.clone();
-    let tls = checker.config_tls().map_err(ProbeRefusal::Mute)?;
+    let tls = checker.clone().config_tls().map_err(ProbeRefusal::Mute)?;
     let quic = quinn::crypto::rustls::QuicClientConfig::try_from(tls).map_err(|e| ProbeRefusal::Mute(format!("TLS: {e}")))?;
     let mut config = quinn::ClientConfig::new(Arc::new(quic));
     let settings = Settings { handle_delay: delay, ..Settings::default() };

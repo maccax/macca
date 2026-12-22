@@ -589,6 +589,20 @@ fn huge_length_is_refused_without_allocate() {
     assert!(matches!(wait(&mut s, Duration::from_secs(5)), Some((_, Message::Departure { .. }))));
 }
 
+/// Sans clé attendue, la sonde rend celle du serveur ; avec une autre clé attendue, elle refuse toujours.
+#[test]
+fn discovery_gives_the_server_key() {
+    let s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), Settings { max_players: 7, ..Settings::default() }).unwrap();
+    let delay = Duration::from_secs(5);
+    let (key, answer) = crate::discover(s.address(), delay).unwrap();
+    assert_eq!((key, answer.slots, answer.players), (s.public_key(), 7, 0));
+    assert_eq!(crate::probe(s.address(), key.pinned(), delay).unwrap(), answer, "la clé rendue est celle qu'on épingle ensuite");
+    assert!(matches!(crate::probe(s.address(), crate::PublicKey([9; 32]).pinned(), delay), Err(crate::ProbeRefusal::ContentKey(_))));
+    let gone = s.address();
+    drop(s);
+    assert!(matches!(crate::discover(gone, Duration::from_millis(400)), Err(crate::ProbeRefusal::Mute(_))));
+}
+
 /// Le serveur choisit la version du jeu : la sonde la dit, un joueur sur une autre n'entre pas, et sa place se libère.
 #[test]
 fn a_player_on_another_game_version_does_not_enter() {
@@ -950,6 +964,24 @@ fn too_many_attempts_from_one_address_are_ignored() {
         tokio::time::timeout(Duration::from_secs(2), connecting).await
     });
     assert!(third.is_err(), "la troisième tentative reste sans réponse");
+}
+
+/// Des tentatives qui ne prouvent rien n'usent la part de personne : après elles, un vrai joueur de la même adresse entre quand même.
+#[test]
+fn a_forged_address_closes_nobodys_door() {
+    let Some(here) = local_non_loopback() else { return };
+    let s = ServerEndpoint::listen(SocketAddr::new(here, 0), &identity(), Settings { attempts_burst: 2, attempts_per_minute: 0, ..Settings::default() }).unwrap();
+    let raw = Raw::new_on(here);
+    // Une autre clé attendue : le client s'arrête avant la fin de la poignée de main, comme un paquet dont personne n'attend la réponse.
+    for _ in 0..2 {
+        let checker = Arc::new(Checker::new(PublicKey([9; 32]).pinned()));
+        let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.config_tls().unwrap()).unwrap();
+        let config = quinn::ClientConfig::new(Arc::new(quic));
+        let refused = raw.runtime.block_on(async { raw.point.connect_with(config, s.address(), crate::TLS_NAME).unwrap().await });
+        assert!(refused.is_err());
+    }
+    let (_c, _scripts, player) = raw.admitted(s.address(), s.public_key());
+    assert!(player >= 1);
 }
 
 /// Une IP bannie (point 7c) : renvoyée dès la poignée de main avec la raison du ban, avant toute place ; la sonde du

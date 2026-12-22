@@ -5,12 +5,13 @@
 //! ```text
 //! macca-net.exe --server <hôte:port> --key <clé publique du serveur, 64 chiffres hexadécimaux>
 //!               --cache <dossier de la réserve> --link <nom de la liaison> [--game <version du jeu>]
-//! macca-net.exe --probe --server <hôte:port> --key <clé publique du serveur>
+//! macca-net.exe --probe --server <hôte:port> [--key <clé publique du serveur>]
 //! ```
 //!
 //! Sortie : 0 partie finie, 1 erreur de la liaison, 2 arguments faux ou liaison introuvable, 3 connexion refusée. La
 //! sonde du lanceur : 0 répond avec cette clé, 3 ne répond pas, 4 autre clé, 5 autre version, 2 arguments faux ; à 0, une ligne
-//! sur la sortie : `{"players":3,"slots":64,"game":"dev"}` (`game` absent : un serveur qui ne le dit pas).
+//! sur la sortie : `{"players":3,"slots":64,"game":"dev"}` (`game` absent : un serveur qui ne le dit pas). Sans `--key`, la sonde
+//! commence sa ligne par la clé du serveur, `"key":"…"`, pour un premier contact. Entrer demande toujours `--key`.
 
 use std::process::ExitCode;
 
@@ -79,7 +80,7 @@ mod program {
         link: Option<String>,
         /// La version du jeu chargé : un serveur qui joue sur une autre est refusé avant tout téléchargement.
         game: Option<String>,
-        /// La sonde (`--probe`) : seulement `--server` et `--key`.
+        /// La sonde (`--probe`) : seulement `--server`, et `--key` si on la connaît.
         probe: bool,
     }
 
@@ -140,13 +141,13 @@ mod program {
         run(&mut l, &a, &gone_game)
     }
 
-    /// La sonde. Le serveur répond-il, avec cette clé ? Ce qu'il dit va sur la sortie, une erreur sur la sortie d'erreur.
+    /// La sonde. Le serveur répond-il, avec cette clé ? Sans clé, avec laquelle ? Ce qu'il dit va sur la sortie, une erreur sur la sortie d'erreur.
     fn probe(a: &Arguments) -> u8 {
-        let (Some(server), Some(key)) = (&a.server, &a.key) else {
-            eprintln!("macca-net : --probe demande --server <hôte:port> et --key <clé publique>");
+        let Some(server) = &a.server else {
+            eprintln!("macca-net : --probe demande --server <hôte:port>");
             return ARGUMENTS_OUTPUT;
         };
-        let key: PublicKey = match key.parse() {
+        let expected = match a.key.as_deref().map(str::parse::<PublicKey>).transpose() {
             Ok(c) => c,
             Err(e) => {
                 eprintln!("macca-net : la clé du serveur est illisible ({e})");
@@ -160,12 +161,16 @@ mod program {
                 return if e.starts_with("unreadable") { ARGUMENTS_OUTPUT } else { REFUSAL_OUTPUT };
             }
         };
-        match macca_network::probe(address, key.pinned(), PROBE_DELAY) {
-            Ok(p) => {
+        let answer = match expected {
+            Some(key) => macca_network::probe(address, key.pinned(), PROBE_DELAY).map(|p| (String::new(), p)),
+            None => macca_network::discover(address, PROBE_DELAY).map(|(key, p)| (format!("\"key\":\"{key}\","), p)),
+        };
+        match answer {
+            Ok((key, p)) => {
                 // Le nom est vérifié à la lecture : rien à échapper.
                 let game = p.game_version.map(|g| format!(",\"game\":\"{g}\"")).unwrap_or_default();
                 // Une sortie fermée n'est pas une erreur : le code de sortie suffit.
-                let _ = writeln!(std::io::stdout(), "{{\"players\":{},\"slots\":{}{game}}}", p.players, p.slots);
+                let _ = writeln!(std::io::stdout(), "{{{key}\"players\":{},\"slots\":{}{game}}}", p.players, p.slots);
                 0
             }
             Err(refusal) => {
@@ -583,16 +588,22 @@ mod program {
     /// clé ou sans export de clé, il part sans preuve : le joueur entre avec son identifiant d'IP.
     fn with_proof(m: Message, endpoint: &ClientEndpoint, key: Option<&PlayerKey>, limits: &Limits) -> Message {
         match m {
-            Message::Arrival { name, mut identifiers } => {
-                if let Some(proof) = key.and_then(|k| endpoint.identity_proof(k)) {
-                    identifiers.retain(|i| !i.starts_with(player_identity::PROOF_PREFIX));
-                    identifiers.truncate(limits.max_identifiers.saturating_sub(1));
-                    identifiers.push(proof);
-                }
-                Message::Arrival { name, identifiers }
+            Message::Arrival { name, identifiers } => {
+                let proof = key.and_then(|k| endpoint.identity_proof(k));
+                Message::Arrival { name, identifiers: prove(identifiers, proof, limits.max_identifiers) }
             }
             other => other,
         }
+    }
+
+    /// Ce que déclare le jeu, sans rien qui se donne pour une preuve, puis la nôtre.
+    fn prove(mut declared: Vec<String>, proof: Option<String>, max: usize) -> Vec<String> {
+        declared.retain(|i| !i.starts_with(player_identity::PROOF_FAMILY));
+        if let Some(proof) = proof {
+            declared.truncate(max.saturating_sub(1));
+            declared.push(proof);
+        }
+        declared
     }
 
     fn broken_link(l: &mut NetLink, endpoint: &mut ClientEndpoint, reason: String) -> u8 {
@@ -605,6 +616,14 @@ mod program {
     #[cfg(test)]
     mod tests {
         use super::*;
+
+        /// Une preuve ne vient jamais du jeu, même d'une sorte que ce programme ne connaît pas, et même quand nous n'en avons pas.
+        #[test]
+        fn the_game_declares_no_proof() {
+            let declared = || ["game:dev", "proof:ed25519:ab:cd", "proof:attestation:abc", "steam:1"].map(String::from).to_vec();
+            assert_eq!(prove(declared(), None, 32), ["game:dev", "steam:1"]);
+            assert_eq!(prove(declared(), Some("proof:ed25519:la:nôtre".into()), 2), ["game:dev", "proof:ed25519:la:nôtre"]);
+        }
 
         #[test]
         fn each_reason_network_at_its_kind() {
@@ -655,6 +674,9 @@ mod program {
             let probe = ["--probe", "--server", "h:1", "--key", "k"].map(String::from);
             let a = parse_arguments(&probe).unwrap();
             assert!(a.probe && a.link.is_none());
+            // Sans clé, seule la sonde marche : entrer (`run`) refuse ce qui n'en a pas.
+            let first = parse_arguments(&["--probe", "--server", "h:1"].map(String::from)).unwrap();
+            assert!(first.probe && first.key.is_none());
             let server = |v: Option<&str>| Probing { players: 0, slots: 64, game_version: v.map(str::to_owned) };
             assert_eq!(other_game(&server(Some("dev")), "dev"), None);
             // Le lien reconnaît ce refus à son début : le lanceur relance alors le bon build.

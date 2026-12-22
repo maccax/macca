@@ -255,7 +255,9 @@ struct Limiter {
 }
 
 impl Limiter {
+    /// Une IPv6 compte par son bloc : une box y change d'adresse à volonté.
     fn allow(&mut self, ip: IpAddr, now: Instant) -> bool {
+        let ip = macca_network::subscriber(ip);
         if self.seen.len() >= TRACKED_MAX && !self.seen.contains_key(&ip) {
             // Celles qu'un seau plein ne distingue plus d'une nouvelle sont oubliées.
             let full = Duration::from_secs_f64(BURST / RATE);

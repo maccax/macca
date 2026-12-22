@@ -27,7 +27,8 @@ use std::time::Duration;
 
 /// Le chiffrement du serveur (ring), aussi pour les requêtes HTTP des ressources.
 pub use identity::provider as crypto_provider;
-pub use client::{ClientEndpoint, ProbeRefusal, Probing, Monitor, PlayerLane, probe};
+pub use attempts::subscriber;
+pub use client::{ClientEndpoint, ProbeRefusal, Probing, Monitor, PlayerLane, discover, probe};
 pub use content::ServerContent;
 pub use identity::{PublicKey, Identity, Verification};
 pub use fast_lane::{KIND_BATCH, FastLaneStats};
@@ -92,7 +93,8 @@ pub struct Settings {
     /// coupure est un départ.
     pub resume_delay: Duration,
     /// Serveur : les tentatives de connexion d'une même adresse IP d'un coup (`network_attemptsBurst`) et ensuite par
-    /// minute (`network_attemptsPerMinute`) ; au-delà, ignorées et notées. `attempts_burst` à 0 : sans limite.
+    /// minute (`network_attemptsPerMinute`) ; au-delà, elle prouve d'abord qu'elle reçoit, puis elle est ignorée, et notée. `attempts_burst` à 0 :
+    /// sans limite.
     pub attempts_burst: u32,
     pub attempts_per_minute: u32,
     /// Serveur : au-delà de tant de poignées de main en cours, une adresse prouve d'abord qu'elle reçoit (le paquet

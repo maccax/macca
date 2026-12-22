@@ -6,6 +6,8 @@ use std::fmt;
 use ed25519_dalek::{Signature, Signer, SigningKey, VerifyingKey};
 use zeroize::Zeroizing;
 
+/// Le début de toute preuve, de cette sorte ou d'une autre à venir. Seul `macca-net` en écrit : ce que déclare le jeu n'en est jamais une.
+pub const PROOF_FAMILY: &str = "proof:";
 /// Le début d'une preuve parmi les identifiants du message d'arrivée ; le serveur la lit puis la retire.
 pub const PROOF_PREFIX: &str = "proof:ed25519:";
 /// Le début de l'identifiant vérifié.

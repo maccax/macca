@@ -1010,31 +1010,38 @@ pub(crate) fn transport(r: &Settings, allowed_stream: u32) -> Result<quinn::Tran
 }
 
 /// L'entrée du serveur (point 7 de docs/server-work.md), avant tout travail : beaucoup de poignées de main à la fois
-/// (une avalanche de fausses connexions), l'adresse prouve d'abord qu'elle reçoit ; trop de tentatives d'une même IP,
-/// elles sont ignorées et notées. Larges par défaut : un joueur honnête ne le voit jamais.
+/// (une avalanche de fausses connexions) ou trop de tentatives sous une même IP, l'adresse prouve d'abord qu'elle reçoit ; si elle le prouve et
+/// insiste, elle est ignorée et notée. Une adresse falsifiée ne ferme donc la porte à personne. Larges par défaut : un joueur honnête ne le voit jamais.
 async fn accept(point: quinn::Endpoint, shared: Arc<Shared>) {
     while let Some(arrival) = point.accept().await {
         if shared.stop.load(Relaxed) {
             arrival.refuse();
             continue;
         }
-        if !arrival.remote_address_validated() && shared.handshakes.load(Relaxed) >= shared.settings.validate_above {
-            if let Err(e) = arrival.retry() {
-                e.into_incoming().ignore();
+        let (address, proven) = (arrival.remote_address(), arrival.remote_address_validated());
+        let verdict = if !proven && shared.handshakes.load(Relaxed) >= shared.settings.validate_above {
+            Attempt::Prove
+        } else {
+            shared.attempts.lock().unwrap_or_else(|e| e.into_inner()).check(address.ip(), proven, Instant::now())
+        };
+        match verdict {
+            Attempt::Allow => {}
+            Attempt::Prove => {
+                if let Err(e) = arrival.retry() {
+                    e.into_incoming().ignore();
+                }
+                continue;
             }
-            continue;
-        }
-        let address = arrival.remote_address();
-        let verdict = shared.attempts.lock().unwrap_or_else(|e| e.into_inner()).check(address.ip(), Instant::now());
-        if let Attempt::Ignore(quiet) = verdict {
-            if let Some(quiet) = quiet {
-                tracing::warn!(
-                    "réseau : trop de tentatives de connexion de {} : ignorées pour l'instant ({quiet} tues depuis la dernière ligne ; network_attemptsBurst, network_attemptsPerMinute)",
-                    address.ip()
-                );
+            Attempt::Ignore(quiet) => {
+                if let Some(quiet) = quiet {
+                    tracing::warn!(
+                        "réseau : trop de tentatives de connexion de {} : ignorées pour l'instant ({quiet} tues depuis la dernière ligne ; network_attemptsBurst, network_attemptsPerMinute)",
+                        address.ip()
+                    );
+                }
+                arrival.ignore();
+                continue;
             }
-            arrival.ignore();
-            continue;
         }
         shared.handshakes.fetch_add(1, Relaxed);
         tokio::spawn(connection(arrival, shared.clone()));
@@ -1267,7 +1274,11 @@ async fn resume(
 /// La poignée de main : un joueur neuf admis (sa session faite), une reprise reconnue, ou une sonde répondue.
 async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<Admission, String> {
     let r = &shared.settings;
+    let (from, proven) = (arrival.remote_address().ip(), arrival.remote_address_validated());
     let connection = arrival.accept().map_err(|e| e.to_string())?.await.map_err(|e| stream::reason_of(&e).1)?;
+    if !proven {
+        shared.attempts.lock().unwrap_or_else(|e| e.into_inner()).finished(from, Instant::now());
+    }
     let refuse = |closing: Closing, reason: String| {
         connection.close(VarInt::from_u32(closing.code()), stream::short_reason(&reason));
         reason
