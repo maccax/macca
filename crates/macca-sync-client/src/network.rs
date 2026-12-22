@@ -221,6 +221,8 @@ struct State {
     opacities: HashMap<NetId, u8>,
     /// Les joueurs mouillés ou en sueur par un script (`Moisture`).
     moistures: HashMap<NetId, (u8, u8)>,
+    /// La démarche des personnages de script des autres (`EntityMessage::Style`).
+    styles: HashMap<NetId, (u32, f32)>,
     /// Posés par les scripts du serveur.
     objects: super::objects::Objects,
     /// Ma tenue et mon arme dites au serveur, et quand elles ont été relues ; le bit du tir tenu jusque-là.
@@ -242,6 +244,7 @@ struct State {
     opacity_sent: u8,
     car_opacity_sent: Option<(NetId, u8)>,
     moisture_sent: (u8, u8),
+    style_sent: (u32, u8),
     /// Les objets tenus : par personnage, et les miens tels que dits (heure locale de la dernière lecture).
     held: HashMap<NetId, Carry>,
     /// Leurs armes telles qu'elles sont montées, par os (0 : en main), et combien de fois elles ont changé.
@@ -432,12 +435,14 @@ fn session(net: Box<dyn Network>) -> State {
         appearances: HashMap::new(),
         opacities: HashMap::new(),
         moistures: HashMap::new(),
+        styles: HashMap::new(),
         objects: Default::default(),
         clothes_sent: None,
         appearance_sent: Default::default(),
         opacity_sent: u8::MAX,
         car_opacity_sent: None,
         moisture_sent: (0, 0),
+        style_sent: (0, 0),
         held: HashMap::new(),
         builds: HashMap::new(),
         doors: Doors::default(),
@@ -551,7 +556,7 @@ fn tick() {
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| (m.netid, m.epoch));
     let sender = s.me.filter(|_| !s.life.dead);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, styles, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
     let me = game::player_ped();
     // Son conducteur (place −1) peut déjà donner son retard avant la création de sa marionnette ; un joueur, ou un passant.
     let drivers: HashMap<NetId, (Option<Ref>, Option<u64>, bool)> = seats
@@ -675,6 +680,7 @@ fn tick() {
         }
         r.puppet.set_opacity(opacities.get(&r.netid).copied().unwrap_or(u8::MAX));
         r.puppet.set_moisture(moistures.get(&r.netid).copied().unwrap_or_default());
+        r.puppet.set_style(styles.get(&r.netid).copied().unwrap_or_default());
         let part = super::cost::section("· leurs poses");
         let seat = seats.get(&r.netid).copied();
         let requested = seat.filter(|&(_, slot)| person && slot == -1)
@@ -843,7 +849,7 @@ fn tick() {
         trace_seats(&mut ride.trace, me, inside.filter(|&v| netid_of_vehicle(v).is_some()), &netid_of_vehicle, seats, players, remotes, leaving, local_ms);
     }
     let around = super::population::Around {
-        me, my_id: s.me.map(|m| m.0), players: &players_at, exclude: &exclude, copies: &copies, vehicles: &netid_of_vehicle, inside,
+        me, my_id: s.me.map(|m| m.0), players: &players_at, exclude: &exclude, copies: &copies, vehicles: &netid_of_vehicle, inside, time_ms: now.ms() as u32,
     };
     population.update(&NetLink(&**net), &around, (now.tick, now.offset_us), local_ms);
     if local_ms >= lent.1 {
@@ -1206,7 +1212,7 @@ impl State {
                 (self.car_look_sent, self.car_wear_sent) = (None, None);
                 self.clothes_sent = None;
                 self.appearance_sent = Default::default();
-                (self.opacity_sent, self.car_opacity_sent, self.moisture_sent) = (u8::MAX, None, (0, 0));
+                (self.opacity_sent, self.car_opacity_sent, self.moisture_sent, self.style_sent) = (u8::MAX, None, (0, 0), (0, 0));
                 self.builds_sent.clear();
             }
             EntityMessage::Create { netid, kind: KIND_OBJECT, model, owner, pose: macca_sync::Pose::Vehicle(pose), .. } => {
@@ -1483,6 +1489,9 @@ impl State {
             EntityMessage::Opacity { entity, alpha } => {
                 tracing::info!(target: "macca_bridge", "synchro : {entity:?} : opacité {alpha}");
                 self.opacities.insert(entity, alpha);
+            }
+            EntityMessage::Style { ped, motion, pace } => {
+                self.styles.insert(ped, (motion, f32::from(pace) / super::population::PACE_STEPS));
             }
             EntityMessage::Moisture { ped, wet, sweat } => {
                 tracing::info!(target: "macca_bridge", "synchro : {ped:?} : mouillure {wet}, sueur {sweat}");
@@ -1805,6 +1814,7 @@ impl State {
         self.appearances.remove(&netid);
         self.opacities.remove(&netid);
         self.moistures.remove(&netid);
+        self.styles.remove(&netid);
         self.held.remove(&netid);
         self.builds.remove(&netid);
         self.aims.remove(&netid);
@@ -1920,11 +1930,18 @@ impl State {
                 self.opacity_sent = alpha;
             }
             // Un script m'a mouillé ou mis en sueur.
-            if let Some(now) = me.and_then(game::moisture).map(|(wet, sweat)| (quiet(wet), quiet(sweat))).filter(|&now| moisture_moved(self.moisture_sent, now))
+            if let Some(now) = me.and_then(game::moisture).map(quiet_moisture).filter(|&now| moisture_moved(self.moisture_sent, now))
                 && self.net.send_message(&EntityMessage::Moisture { ped: NetId::NONE, wet: now.0, sweat: now.1 })
             {
                 tracing::info!(target: "macca_bridge", "marionnettes : ma mouillure {} et ma sueur {} dites au serveur", now.0, now.1);
                 self.moisture_sent = now;
+            }
+            // Un script m'a donné une démarche.
+            if let Some(now) = me.map(super::population::style_of).filter(|&now| now != self.style_sent)
+                && self.net.send_message(&EntityMessage::Style { ped: NetId::NONE, motion: now.0, pace: now.1 })
+            {
+                tracing::info!(target: "macca_bridge", "marionnettes : ma démarche {:08x} et mon allure {} dites au serveur", now.0, now.1);
+                self.style_sent = now;
             }
             let object = me.and_then(super::body::ped_of);
             if let Some(pieces) = object.and_then(super::clothes::worn)
@@ -2648,8 +2665,12 @@ fn quiet(v: u8) -> u8 {
     if v < 8 { 0 } else { v }
 }
 
+pub(crate) fn quiet_moisture((wet, sweat): (u8, u8)) -> (u8, u8) {
+    (quiet(wet), quiet(sweat))
+}
+
 /// Assez changé pour être redit : d'un pas, ou revenu à rien, ou parti de rien.
-fn moisture_moved(sent: (u8, u8), now: (u8, u8)) -> bool {
+pub(crate) fn moisture_moved(sent: (u8, u8), now: (u8, u8)) -> bool {
     let moved = |a: u8, b: u8| a.abs_diff(b) >= MOISTURE_STEP || (a == 0) != (b == 0);
     moved(sent.0, now.0) || moved(sent.1, now.1)
 }

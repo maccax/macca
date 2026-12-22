@@ -3,7 +3,7 @@
 /// Premier octet d'un lot et d'un message d'entité.
 pub const VERSION: u8 = 1;
 /// Ce que lit ce programme, annoncé dans l'octet 2 des lots. Zéro pour les premiers clients, qui ne lisent que la version 1.
-pub const READS: u8 = READS_SCRIPTS;
+pub const READS: u8 = READS_STYLE;
 /// Reprend une entité de la population d'un autre joueur qui part ou s'éloigne (`Ownership` vers lui) : sa copie devient la sienne.
 pub const READS_HEIR: u8 = 6;
 /// La population par zones : `Source` (qui fournit la population de chacun) et `Release` (une entité de ma population passe à un autre
@@ -14,6 +14,8 @@ pub const READS_AREAS: u8 = 7;
 pub const READS_RIDE: u8 = 8;
 /// Les entités que les scripts des joueurs créent pour tous (22/12/2026) : il reprend celles d'un autre (`Ownership`), ou le dit s'il ne peut pas (`Release`).
 pub const READS_SCRIPTS: u8 = 9;
+/// La démarche qu'un script donne à un personnage (`Style`, 22/12/2026) : envoyée à qui la lit seulement.
+pub const READS_STYLE: u8 = 10;
 /// Au plus tant d'entités de scripts simulées par un joueur, les siennes et celles qu'il a reprises : leurs cases dans la liaison.
 pub const SCRIPT_SLOTS: usize = 64;
 /// D'un bloc, depuis le client 0.0.6 et le serveur 0.0.7 : les deux couches d'animation datées, le rappel des arrêts, la création numérotée au volant, la
@@ -481,6 +483,9 @@ pub enum EntityMessage {
     /// Serveur → joueur, avec son `Create` : un script d'un joueur l'a créée (`resource` : l'empreinte du nom de sa ressource). Reprise, elle attend les
     /// ordres d'un script, et ne s'efface pas avec la distance.
     Scripted { netid: NetId, resource: u32 },
+    /// La démarche d'un personnage de script : l'empreinte de sa façon de bouger (0 : celle de son modèle) et son allure la plus vive, en cinquantièmes (0 : la
+    /// sienne). De celui qui le simule au serveur, puis à ceux qui le voient.
+    Style { ped: NetId, motion: u32, pace: u8 },
     /// Serveur → ceux qui la voient : un autre joueur la simule maintenant (0 : personne).
     Owner { netid: NetId, owner: u32 },
     /// Un objet de script, là où il est maintenant, tenu par rien : du joueur dont les scripts le tiennent au serveur, puis du serveur à ceux qui le voient
@@ -960,6 +965,7 @@ const SCRIPTED: u8 = 59;
 const OWNER: u8 = 60;
 const OBJECT_AT: u8 = 61;
 const OBJECT_ON: u8 = 62;
+const STYLE: u8 = 63;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
@@ -1101,6 +1107,12 @@ impl EntityMessage {
                 s.push(*alpha);
                 position.iter().for_each(|v| s.extend_from_slice(&v.to_le_bytes()));
                 rotation.iter().for_each(|v| s.extend_from_slice(&v.to_le_bytes()));
+            }
+            EntityMessage::Style { ped, motion, pace } => {
+                s.push(STYLE);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&motion.to_le_bytes());
+                s.push(*pace);
             }
             EntityMessage::ObjectOn { netid, alpha, on } => {
                 s.push(OBJECT_ON);
@@ -1486,6 +1498,10 @@ impl EntityMessage {
                 let real = |i: usize| f32::from_le_bytes(c[i..i + 4].try_into().unwrap_or_default());
                 let angle = |i: usize| i16::from_le_bytes([c[i], c[i + 1]]);
                 EntityMessage::ObjectAt { netid: netid_at(c, 0), alpha: c[8], position: [real(9), real(13), real(17)], rotation: [angle(21), angle(23), angle(25)] }
+            }
+            STYLE => {
+                exact(13)?;
+                EntityMessage::Style { ped: netid_at(c, 0), motion: u32_at(c, 8), pace: c[12] }
             }
             OBJECT_ON => {
                 exact(31)?;
@@ -2322,6 +2338,7 @@ mod tests {
             EntityMessage::Control { netid: id },
             EntityMessage::Scripted { netid: id, resource: 0x89ab_cdef },
             EntityMessage::Owner { netid: id, owner: 12 },
+            EntityMessage::Style { ped: id, motion: 0x89ab_cdef, pace: 150 },
             EntityMessage::ObjectAt { netid: id, alpha: 7, position: [-6170.5, 4754.25, 5.5], rotation: [-1, 300, i16::MIN] },
             EntityMessage::ObjectOn { netid: id, alpha: 255, on: Attachment { to: NetId { index: 9, generation: 2 }, bone: 0xb35a_ba83, offset: [-12, 0, 350], turn: 0x89ab_cdef } },
             EntityMessage::Source { ped: id, provider: NetId { index: 9, generation: 2 } },

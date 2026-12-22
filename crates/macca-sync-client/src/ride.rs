@@ -148,7 +148,7 @@ const INPUT_ENTER: u32 = 0xcefd_9220;
 const INPUT_VEH_EXIT: u32 = 0xfefa_b9b4;
 /// La prise du volant depuis une place passager, côté preneur (159), et la tâche qui la précède (161).
 const PULL_TASKS: [u32; 2] = [159, 161];
-const EXIT_TASK: u32 = 2;
+pub(crate) const EXIT_TASK: u32 = 2;
 /// La réservation du crochet de la touche pour une voiture pleine : le volant, sans sortir personne.
 pub(super) const FULL: i8 = -1;
 

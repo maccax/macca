@@ -340,6 +340,9 @@ pub struct Puppet {
     /// Mouillée ou en sueur par un script chez son joueur (`EntityMessage::Moisture`), et ce qui lui est déjà remis.
     moisture: (u8, u8),
     moisture_shown: (u8, u8),
+    /// Sa démarche (`EntityMessage::Style`), les essais qui lui restent (la façon de bouger se charge d'abord ; 0 : prise, ou laissée), et le prochain.
+    style: ((u32, f32), u8),
+    style_ms: u64,
     aiming: bool,
     hurt: Hurt,
     /// Le point que vise son joueur, s'il est frais (`EntityMessage::Aim`) ; le dernier donné au jeu, et quand.
@@ -417,6 +420,9 @@ const CARRY_M: f32 = 1.0;
 
 /// Un corps pas pris est redemandé après ce temps.
 const BODY_AGAIN_MS: u64 = 1000;
+/// Une façon de bouger pas encore chargée est redemandée après ce temps, tant de fois.
+const STYLE_AGAIN_MS: u64 = 250;
+const STYLE_TRIES: u8 = 40;
 
 impl Puppet {
     /// `model` : l'empreinte joaat du modèle de personnage.
@@ -465,6 +471,8 @@ impl Puppet {
             shown: u8::MAX,
             moisture: (0, 0),
             moisture_shown: (0, 0),
+            style: ((0, 0.0), 0),
+            style_ms: 0,
             aiming: false,
             hurt: Hurt::default(),
             aim_target: None,
@@ -520,7 +528,9 @@ impl Puppet {
         melee::unfriend(e);
         game::hush(e);
         tracing::info!(target: "macca_bridge", "marionnette : un personnage de ce jeu suit maintenant les poses d'un autre joueur");
-        Puppet { state: State::Ready(e), adopted: true, ..Puppet::new(model) }
+        let shown = game::opacity(e).unwrap_or(u8::MAX);
+        let style = (game::styles::of(e), 0);
+        Puppet { state: State::Ready(e), adopted: true, shown, moisture_shown: game::moisture(e).unwrap_or_default(), style, ..Puppet::new(model) }
     }
 
     /// Sur une échelle ou en parachute.
@@ -1089,6 +1099,13 @@ impl Puppet {
         self.moisture = moisture;
     }
 
+    /// La démarche qu'un script a donnée à l'original (`EntityMessage::Style`).
+    pub fn set_style(&mut self, style: (u32, f32)) {
+        if self.style.0 != style {
+            (self.style, self.style_ms) = ((style, STYLE_TRIES), 0);
+        }
+    }
+
     /// Le reste de l'apparence de son joueur (`EntityMessage::Appearance`).
     pub fn set_appearance<'a>(&mut self, pieces: impl Iterator<Item = &'a (u32, u32)> + Clone) {
         self.look.set_appearance(pieces);
@@ -1254,6 +1271,7 @@ impl Puppet {
                     self.births = 0;
                     self.shown = u8::MAX;
                     self.moisture_shown = (0, 0);
+                    self.style.1 = if self.style.0 == (0, 0.0) { 0 } else { STYLE_TRIES };
                     self.state = State::Ready(e);
                 }
                 Some(tasks::Status::Failure(e)) => self.try_again(e, now_ms),
@@ -1311,6 +1329,11 @@ impl Puppet {
                 if self.moisture_shown != self.moisture {
                     game::set_moisture(e, self.moisture.0, self.moisture.1);
                     self.moisture_shown = self.moisture;
+                }
+                if self.style.1 > 0 && now_ms >= self.style_ms {
+                    let ((motion, pace), left) = self.style;
+                    self.style.1 = if game::styles::give(e, motion, pace) { 0 } else { left - 1 };
+                    self.style_ms = now_ms + STYLE_AGAIN_MS;
                 }
                 drop(part);
                 let part = super::cost::section("· · c objets");
@@ -1978,13 +2001,6 @@ impl Puppet {
         let State::Ready(e) = self.state else { return None };
         if self.moored.take().is_some() {
             game::detach(e);
-        }
-        // Rendue au jeu, elle se voit.
-        if self.shown != u8::MAX {
-            game::set_opacity(e, u8::MAX);
-        }
-        if self.moisture_shown != (0, 0) {
-            game::set_moisture(e, 0, 0);
         }
         self.state = State::Failed;
         self.remove();

@@ -268,7 +268,9 @@ impl Handle {
             if l.records.get(&ped.index).is_some_and(|f| f.netid == *ped && f.instance == instance) {
                 return;
             }
-            for f in l.records.values_mut().filter(|f| f.owner == player && f.kind != KIND_OBJECT) {
+            let l = &mut *l;
+            // Ce que ses scripts ont créé pour tous reste dans l'ancienne.
+            for f in l.records.values_mut().filter(|f| f.owner == player && f.kind != KIND_OBJECT && !l.client_scripts.contains_key(&f.netid)) {
                 f.instance = instance;
             }
         }
@@ -565,6 +567,13 @@ impl Handle {
         }
     }
 
+    /// La démarche qu'un script lui donne, dite par son jeu (`EntityMessage::Style`).
+    pub fn style(&self, player: u32, motion: u32, pace: u8) {
+        if self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::Style { player, motion, pace });
+        }
+    }
+
     /// Mouillé ou en sueur par un script, dit par son jeu (`EntityMessage::Moisture`).
     pub fn moisture(&self, player: u32, wet: u8, sweat: u8) {
         if self.local.borrow().peds.contains_key(&player) {
@@ -574,6 +583,9 @@ impl Handle {
 
     /// Invisible ou transparent, lui ou sa voiture, dit par son jeu (`EntityMessage::Opacity`).
     pub fn opacity(&self, player: u32, entity: NetId, alpha: u8) {
+        if self.local.borrow().records.get(&entity.index).is_some_and(|f| f.netid == entity && f.kind == KIND_PED) {
+            return self.population_state(player, Command::NpcShown { ped: entity, state: EntityMessage::Opacity { entity, alpha } });
+        }
         if self.local.borrow().peds.contains_key(&player) {
             self.command(Command::Opacity { player, entity, alpha });
         }
@@ -861,10 +873,10 @@ impl Handle {
         self.command(Command::Despawn { player, netid });
     }
 
-    /// La place ou la tenue d'un personnage de sa population (`Seat`, `Look` avec son NetId) : redite aux autres.
+    /// La place, la tenue ou l'apparence d'un personnage de sa population ou de ses scripts (avec son NetId) : redite aux autres.
     pub fn population_state(&self, player: u32, c: Command) {
         let ped = match c {
-            Command::NpcSeat { ped, .. } | Command::NpcLook { ped, .. } => ped,
+            Command::NpcSeat { ped, .. } | Command::NpcLook { ped, .. } | Command::NpcShown { ped, .. } | Command::NpcClips { ped, .. } => ped,
             _ => return,
         };
         if self.local.borrow().spawned.get(&player).is_some_and(|list| list.contains(&ped)) {

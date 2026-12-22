@@ -307,6 +307,8 @@ impl World {
         if told {
             out.push((owner, EntityMessage::Despawn { netid }));
         }
+        // Qui l'a passée à un autre en garde la vraie tant qu'il la voit : lui aussi l'ôte tout de suite.
+        out.extend(self.players.iter().filter(|&(&p, v)| p != owner && v.reads >= READS_SCRIPTS && v.sees(netid)).map(|(&p, _)| (p, EntityMessage::Despawn { netid })));
         self.destroy(netid);
         self.retired.push(netid);
     }

@@ -277,6 +277,7 @@ macro_rules! contract {
             fn on_a_vehicle(e: Ref) -> bool;
             fn on_this_vehicle(e: Ref, v: Ref) -> bool;
             fn detach(o: Ref);
+            fn before_native(native: u32, arguments: &[u64]) -> bool;
             fn door_target(key: u64, ratio: f32, from: [f32; 3], towards: bool);
             fn unnoticed(me: Ref);
             fn pass_through(e: Ref, other: Ref);
@@ -335,6 +336,10 @@ macro_rules! contract {
             fn added(e: u64) -> Vec<(u32, u32)>;
             fn takes(e: u64, kit: u32) -> bool;
             fn place(kit: u32) -> Option<(u32, bool)>;
+        }
+        mod styles {
+            fn of(e: Ref) -> (u32, f32);
+            fn give(e: Ref, motion: u32, pace: f32) -> bool;
         }
         mod held {
             fn read(me: Ref) -> Option<Vec<(HeldItem, WeaponBuild)>>;

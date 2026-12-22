@@ -85,6 +85,8 @@ pub enum Command {
     Opacity { player: u32, entity: NetId, alpha: u8 },
     /// Mouillé ou en sueur par un script (son `EntityMessage::Moisture`).
     Moisture { player: u32, wet: u8, sweat: u8 },
+    /// La démarche qu'un script lui donne (son `EntityMessage::Style`).
+    Style { player: u32, motion: u32, pace: u8 },
     /// Une explosion de ce joueur, ou ce qu'il a lancé (ses `EntityMessage::Blast` et `Flight`, déjà à son nom vide), redits à ceux qui le
     /// voient ; comptés, au plus SHOWS_PER_SECOND de chaque.
     Blast { player: u32, kind: u8, power: u16, at: [f32; 3] },
@@ -136,6 +138,10 @@ pub enum Command {
     NpcSeat { ped: NetId, vehicle: NetId, seat: i8 },
     /// La tenue et l'arme d'un personnage de la population d'un joueur, redites aux autres.
     NpcLook { ped: NetId, outfit: u32, weapon: u32 },
+    /// Ce qu'un script a changé à l'apparence d'un personnage que ce joueur simule : `Clothes`, `Appearance`, `Moisture` ou `Opacity`, avec son NetId.
+    NpcShown { ped: NetId, state: EntityMessage },
+    /// L'animation qu'un script lui fait jouer (son `EntityMessage::Clips`).
+    NpcClips { ped: NetId, time_ms: u32, clips: macca_sync::ClipPair },
     /// Le point que vise ce joueur (son `EntityMessage::Aim`), redit à ceux qui le voient.
     Aim { player: u32, point: [f32; 3] },
     /// Un coup de mêlée de ce joueur (son `EntityMessage::Strike`), redit à ceux qui le voient.
@@ -187,6 +193,7 @@ fn commander(c: &Command) -> Option<u32> {
         | Command::Appearance { player, .. }
         | Command::Opacity { player, .. }
         | Command::Moisture { player, .. }
+        | Command::Style { player, .. }
         | Command::PedModel { player, .. } => Some(player),
         _ => None,
     }
@@ -225,6 +232,7 @@ fn mirrored(c: &Command, (robot, offset): (u32, [f32; 3])) -> Option<Command> {
         Command::Appearance { player, part, pieces } if other(player) => Command::Appearance { player: robot, part, pieces },
         Command::Opacity { player, entity, alpha } if other(player) && entity.is_none() => Command::Opacity { player: robot, entity, alpha },
         Command::Moisture { player, wet, sweat } if other(player) => Command::Moisture { player: robot, wet, sweat },
+        Command::Style { player, motion, pace } if other(player) => Command::Style { player: robot, motion, pace },
         Command::PedModel { player, model } if other(player) => Command::PedModel { player: robot, model },
         _ => return None,
     })
@@ -533,10 +541,16 @@ fn is_plain(m: &EntityMessage) -> bool {
         EntityMessage::Clothes { pieces, .. } | EntityMessage::Appearance { pieces, .. } => pieces.as_slice().is_empty(),
         EntityMessage::Opacity { alpha, .. } => *alpha == u8::MAX,
         EntityMessage::Moisture { wet, sweat, .. } => (*wet, *sweat) == (0, 0),
+        EntityMessage::Style { motion, pace, .. } => (*motion, *pace) == (0, 0),
         EntityMessage::Held { held, .. } => held.as_slice().is_empty(),
         EntityMessage::Weapon { build, .. } => build.weapon == 0,
         _ => false,
     }
+}
+
+/// Un programme de ce niveau lit ce message ; les plus anciens états se lisent tous.
+fn read_by(m: &EntityMessage, reads: u8) -> bool {
+    !matches!(m, EntityMessage::Style { .. }) || reads >= macca_sync::READS_STYLE
 }
 
 /// Le même état d'un personnage : la nouvelle valeur remplace l'ancienne.
@@ -1248,6 +1262,20 @@ impl World {
                     self.show(ped, EntityMessage::Look { ped, outfit, weapon }, out);
                 }
             }
+            Command::NpcClips { ped, time_ms, clips } => self.set_npc_clips(ped, time_ms, clips, h, out),
+            Command::NpcShown { ped, state } => {
+                let allowed = match state {
+                    EntityMessage::Clothes { .. } | EntityMessage::Style { .. } => true,
+                    EntityMessage::Appearance { .. } => self.r.appearance,
+                    EntityMessage::Moisture { .. } => self.r.moisture,
+                    EntityMessage::Opacity { .. } => self.r.opacity,
+                    _ => false,
+                };
+                // La population n'a que sa tenue de naissance : seul un script habille quelqu'un.
+                if allowed && self.scripts.contains_key(&ped) && alive(&self.records, ped).is_some_and(|f| f.kind == KIND_PED) {
+                    self.show(ped, state, out);
+                }
+            }
             Command::Aim { player, point } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
                 let m = EntityMessage::Aim { ped, point };
@@ -1433,6 +1461,10 @@ impl World {
             Command::Appearance { player, part, pieces } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped).filter(|_| self.r.appearance) else { return };
                 self.show(ped, EntityMessage::Appearance { ped, part, pieces }, out);
+            }
+            Command::Style { player, motion, pace } => {
+                let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
+                self.show(ped, EntityMessage::Style { ped, motion, pace }, out);
             }
             Command::Moisture { player, wet, sweat } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped).filter(|_| self.r.moisture) else { return };
@@ -1676,7 +1708,7 @@ impl World {
     fn tell_viewers(&self, netid: NetId, m: EntityMessage, out: &mut Vec<(u32, EntityMessage)>) {
         let Some(entity) = live_mirror(&self.mirrors, netid) else { return };
         out.extend(self.players.iter().filter(|(p, v)| **p != entity.owner && v.instance == entity.instance
-            && v.sees(netid)).map(|(&p, v)| (p, Self::carry_for(m, v.reads))));
+            && v.sees(netid) && read_by(&m, v.reads)).map(|(&p, v)| (p, Self::carry_for(m, v.reads))));
     }
 
     /// Un coup au personnage d'un autre joueur, ou à un passant de sa population, transmis à celui-ci après contrôle :
@@ -3166,7 +3198,7 @@ impl World {
         if let Some(&wear) = self.vehicle_wears.get(&f.netid) {
             out.push((player, EntityMessage::VehicleWear { vehicle: f.netid, wear }));
         }
-        out.extend(self.shown.get(&f.netid).into_iter().flatten().map(|&m| (player, Self::carry_for(m, reads))));
+        out.extend(self.shown.get(&f.netid).into_iter().flatten().filter(|m| read_by(m, reads)).map(|&m| (player, Self::carry_for(m, reads))));
         if let Some(active) = self.actions.get(&f.netid) {
             active.replay(player, reads, f.netid, h.us / 1000, out);
         }

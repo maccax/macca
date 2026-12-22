@@ -105,7 +105,7 @@ impl Host for GameHost {
             block.returns = [seat as u32 as u64, 0, 0, 0];
             return Ok(());
         }
-        if crate::game::prompts::handled(id, args) {
+        if crate::game::before_native(id, args) {
             block.returns = [0; 4];
             return Ok(());
         }

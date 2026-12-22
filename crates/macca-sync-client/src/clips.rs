@@ -26,6 +26,11 @@ pub struct Teller {
 }
 
 impl Teller {
+    /// Son personnage vient d'un autre joueur : ce qu'il joue maintenant se dit, même si ce n'est plus rien.
+    pub fn again() -> Teller {
+        Teller { retry: true, ..Teller::default() }
+    }
+
     pub fn refresh(&mut self) {
         self.retry |= self.tracks.iter().any(|t| t.now.is_some());
     }
@@ -415,7 +420,11 @@ impl Channel {
     fn play(&mut self, e: Ref, now_ms: u64) {
         let Some((wanted, _)) = self.wanted else { return };
         self.playing = self.given.is_some() && game::playing_anim(e, wanted.dict, wanted.clip);
+        let refused = self.given.is_some() && !self.playing;
         if let Some((clip, late)) = self.request(now_ms, || game::anim_phase(e, wanted.dict, wanted.clip)) {
+            if refused {
+                tracing::info!(target: "macca_bridge", "marionnette : geste pas pris (dans un véhicule {}, à terre {}), redonné", game::vehicle_of(e).is_some(), game::fallen(e));
+            }
             game::play_anim(e, &clip);
             tracing::info!(target: "macca_bridge", "marionnette : animation {:08x}/{:08x} à {:.2} (couche {}, boucle {}, décalée {late})", clip.dict, clip.clip, clip.phase, clip.flags & clip_flags::LAYER != 0, clip.flags & clip_flags::LOOP != 0);
         }
@@ -469,6 +478,15 @@ mod tests {
             assert_eq!(sent[1].0, MEASURED_MS);
             assert!((sent[1].1 - speed).abs() < 1e-5);
         }
+    }
+
+    #[test]
+    fn a_character_taken_over_says_what_it_plays_now_even_if_it_is_nothing() {
+        let (mut teller, mut sent) = (Teller::again(), Vec::new());
+        for ms in [100, 150, 200] {
+            teller.observe([None, None], ms, |pair| { sent.push(pair); true });
+        }
+        assert_eq!(sent, [ClipPair::NONE], "une fois");
     }
 
     #[test]

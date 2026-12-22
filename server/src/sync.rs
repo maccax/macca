@@ -313,13 +313,18 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::Held { held, .. }) => self.0.held(player, held),
             Ok(EntityMessage::HeldAt { held, epoch, time_ms, .. }) => self.0.held_at(player, held, epoch, time_ms),
             Ok(EntityMessage::Weapon { bone, build, .. }) => self.0.weapon(player, bone, build),
+            Ok(state @ (EntityMessage::Clothes { ped, .. } | EntityMessage::Appearance { ped, .. } | EntityMessage::Moisture { ped, .. } | EntityMessage::Style { ped, .. })) if !ped.is_none() => {
+                self.0.population_state(player, Command::NpcShown { ped, state });
+            }
             Ok(EntityMessage::Clothes { pieces, .. }) => self.0.clothes(player, pieces),
             Ok(EntityMessage::Appearance { part, pieces, .. }) => self.0.appearance(player, part, pieces),
             Ok(EntityMessage::Opacity { entity, alpha }) => self.0.opacity(player, entity, alpha),
             Ok(EntityMessage::Moisture { ped, wet, sweat }) if ped.is_none() => self.0.moisture(player, wet, sweat),
+            Ok(EntityMessage::Style { motion, pace, .. }) => self.0.style(player, motion, pace),
             Ok(EntityMessage::Hit { ped, from, damage, weapon }) => self.0.hit_at(player, from, ped, damage, weapon, None),
             Ok(EntityMessage::HitAt { ped, from, damage, weapon, stamp }) => self.0.hit_at(player, from, ped, damage, weapon, Some(stamp)),
             Ok(EntityMessage::Clip { clip, .. }) => self.0.clip(player, clip),
+            Ok(EntityMessage::Clips { ped, time_ms, clips }) if !ped.is_none() => self.0.population_state(player, Command::NpcClips { ped, time_ms, clips }),
             Ok(EntityMessage::Clips { time_ms, clips, .. }) => self.0.clips(player, time_ms, clips),
             Ok(EntityMessage::Act { act, .. }) => self.0.act(player, act),
             Ok(EntityMessage::PhoneAt { act, epoch, time_ms, .. }) => self.0.phone_at(player, act, epoch, time_ms),

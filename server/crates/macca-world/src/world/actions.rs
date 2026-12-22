@@ -145,7 +145,21 @@ impl World {
         if !clips.is_valid() || !view.current_life(h, time_ms) {
             return;
         }
-        let (ped, now) = (view.ped, h.us / 1000);
+        let (ped, instance) = (view.ped, view.instance);
+        self.show_clips(player, ped, instance, time_ms, clips, h, out);
+    }
+
+    /// De même, pour un personnage de script qu'il simule.
+    pub(super) fn set_npc_clips(&mut self, ped: NetId, time_ms: u32, clips: ClipPair, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let known = super::alive(&self.records, ped).filter(|_| self.scripts.contains_key(&ped)).map(|f| (f.owner, f.instance));
+        if let Some((owner, instance)) = known.filter(|_| clips.is_valid()) {
+            self.show_clips(owner, ped, instance, time_ms, clips, h, out);
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn show_clips(&mut self, player: u32, ped: NetId, instance: u32, time_ms: u32, clips: ClipPair, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+        let now = h.us / 1000;
         let delta = time_ms.wrapping_sub(now as u32) as i32;
         if delta > 250 || delta <= -(CLIP_MS as i32) {
             return;
@@ -161,7 +175,7 @@ impl World {
         let old = message(ped, 0, at, clips, now);
         let new = message(ped, READS_SCENE, at, clips, now);
         for (&p, v) in &self.players {
-            if p != player && v.instance == view.instance && v.sees(ped) {
+            if p != player && v.instance == instance && v.sees(ped) {
                 out.push((p, if v.reads < READS_SCENE { old } else { new }));
             }
         }

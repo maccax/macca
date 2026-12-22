@@ -193,6 +193,7 @@ impl Poses {
             | EntityMessage::Owner { .. }
             | EntityMessage::ObjectAt { .. }
             | EntityMessage::ObjectOn { .. }
+            | EntityMessage::Style { .. }
             | EntityMessage::Drive { .. }
             | EntityMessage::DriveNew { .. }
             | EntityMessage::DrivingNew { .. }
@@ -343,6 +344,9 @@ impl Poses {
                 }
                 None
             }
+            // Un serveur d'avant les prendrait pour l'apparence et le geste du joueur lui-même.
+            Ok(EntityMessage::Clothes { ped, .. } | EntityMessage::Appearance { ped, .. } | EntityMessage::Clips { ped, .. })
+                if !ped.is_none() && self.server_reads < macca_sync::READS_STYLE => None,
             Ok(EntityMessage::Clips { ped, clips, .. }) if self.server_reads < macca_sync::READS_SCENE => {
                 Some(EntityMessage::Clip { ped, clip: clips.first() }.to_bytes().into())
             }
@@ -975,6 +979,26 @@ mod tests {
         for m in [EntityMessage::Evict { ped: vehicle, vehicle, seat: 0, by: vehicle }, EntityMessage::Rules { flags: macca_sync::rules::CARJACK }] {
             let payload: std::sync::Arc<[u8]> = m.to_bytes().into();
             assert_eq!(p.message(&payload).as_deref(), Some(&payload[..]));
+        }
+    }
+
+    #[test]
+    fn what_a_script_puts_on_its_character_only_goes_to_a_server_that_tells_it_from_the_player() {
+        use macca_sync::{ClipPair, Pieces, READS_STYLE};
+        let heap = HeapTable::new();
+        let mut p = Poses::new(heap.table());
+        let ped = NetId { index: 7, generation: 2 };
+        for reads in [0, READS_STYLE - 1, READS_STYLE] {
+            let mut header = write_batch(71, &[]).unwrap();
+            header[2] = reads;
+            p.batch(&header);
+            for (whose, passes) in [(ped, reads >= READS_STYLE), (NetId::NONE, true)] {
+                for m in [EntityMessage::Clothes { ped: whose, pieces: Pieces::from_slice(&[(1, 2)]) }, EntityMessage::Appearance { ped: whose, part: 0, pieces: Pieces::from_slice(&[]) }] {
+                    assert_eq!(p.outgoing(m.to_bytes().into(), |_| panic!("voie fiable")).is_some(), passes, "{reads} {m:?}");
+                }
+                let clips = EntityMessage::Clips { ped: whose, time_ms: 88, clips: ClipPair::NONE };
+                assert_eq!(p.outgoing(clips.to_bytes().into(), |_| panic!("voie fiable")).is_some(), passes, "{reads}");
+            }
         }
     }
 

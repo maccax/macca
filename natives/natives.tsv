@@ -2050,6 +2050,7 @@ ResetPedGestureAnimationOverride	15974	ped:entity	void	strong	open
 ResetPedHealthRechargeOverride	15975	ped:entity	void	strong	open
 ResetPedHealthStateLimits	15976	ped:entity	void	strong	open
 ResetPedLastVehicle	12673	ped:entity	void	strong	open
+ResetPedMaxMoveBlendRatio	13966	ped:entity	void	strong	open
 ResetPedMinimumHealthState	15977	ped:entity	void	strong	experimental
 ResetPedMinMoveBlendRatio	15978	ped:entity	void	strong	open
 ResetPedStamina	12674	ped:entity	void	strong	open
@@ -3349,7 +3350,6 @@ Unnamed_13961	13961	ped:entity	bool	strong	experimental
 Unnamed_13962	13962	recordId:int	void	strong	experimental
 Unnamed_13964	13964	ped:entity, arg2:int, arg3:int, arg4:bool, _reserved5:int=0, arg6:bool, arg7:bool	float	guess	experimental
 Unnamed_13965	13965	ped:entity	bool	strong	experimental
-Unnamed_13966	13966	ped:entity	void	strong	experimental
 Unnamed_13967	13967	playerId:int, firstEnabled:bool, firstValue:float, secondEnabled:bool, secondValue:float	void	strong	experimental
 Unnamed_13968	13968	arg1:int64, arg2:bytes(16), arg3:bytes(16), arg4:float, arg5:float, arg6:float	void	guess	experimental
 Unnamed_13969	13969	first:entity, second:entity, firstOption:bool, secondOption:bool	void	strong	experimental

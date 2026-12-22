@@ -5,7 +5,7 @@
 use std::collections::HashMap;
 use std::ffi::c_void;
 use std::path::Path;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 
 use mlua::{Lua, MultiValue, Value};
 
@@ -31,17 +31,20 @@ pub enum Angle {
     Heading(Option<f64>),
 }
 
+/// Les angles de chaque native, par argument (ou `return`). Lus une fois : la table entière, à chaque argument, coûtait dix fois le reste de la lecture.
+static ANGLES_OF: LazyLock<HashMap<&str, Vec<(&str, Angle)>>> = LazyLock::new(|| {
+    let mut all: HashMap<_, Vec<_>> = HashMap::new();
+    for c in ANGLES.lines().map(|l| l.split('\t').collect::<Vec<_>>()).filter(|c| c.len() >= 5 && c[3] == "radians") {
+        let apart = c.get(5).and_then(|x| x.parse().ok());
+        all.entry(c[0]).or_default().push((c[1], if c[2] == "cap" { Angle::Heading(apart) } else { Angle::Plain(apart) }));
+    }
+    all
+});
+
 impl Angle {
     /// Celui de cet argument (ou `return`) de cette native.
     fn of(native: &str, argument: &str) -> Self {
-        ANGLES
-            .lines()
-            .map(|l| l.split('\t').collect::<Vec<_>>())
-            .find(|c| c.len() >= 5 && c[0] == native && c[1] == argument && c[3] == "radians")
-            .map_or(Self::No, |c| {
-                let apart = c.get(5).and_then(|x| x.parse().ok());
-                if c[2] == "cap" { Self::Heading(apart) } else { Self::Plain(apart) }
-            })
+        ANGLES_OF.get(native).and_then(|all| all.iter().find(|a| a.0 == argument)).map_or(Self::No, |a| a.1)
     }
 
     pub(crate) fn to_game(self, x: f64) -> f64 {
@@ -1294,6 +1297,18 @@ mod tests {
         assert!(named("LaunchEntityTowardsPoint").arguments.iter().all(|a| a.angle == Angle::No), "déjà en degrés");
     }
 
+    /// Mesure (`cargo test --release -- --ignored the_table_is_read_fast --nocapture`) : le temps de lire la table, une fois par lancement du jeu.
+    #[test]
+    #[ignore = "mesure"]
+    fn the_table_is_read_fast() {
+        let _ = TableNatives::builtin();
+        let start = std::time::Instant::now();
+        for _ in 0..10 {
+            assert!(TableNatives::builtin().count() > 2000);
+        }
+        println!("table des natives : {:.1} ms", start.elapsed().as_secs_f64() * 100.0);
+    }
+
     /// Un angle fait l'aller et retour ; un cap sort de 0 à 360, 360 exclu, même après l'arrondi d'un réel de 32 bits.
     #[test]
     fn a_heading_goes_from_0_to_360() {
@@ -1503,7 +1518,7 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 2457);
+        assert_eq!(t.count(), 2458);
         // Le plancher de l'exploration suit les ouvertures.
         assert!(t.exploration.len() >= 1550, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.

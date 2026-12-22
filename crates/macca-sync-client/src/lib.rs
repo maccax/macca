@@ -359,11 +359,22 @@ fn leaving() -> Vec<Ref> {
     LEAVING.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|l| l.0).collect()
 }
 
+/// Mon joueur descend d'un véhicule : sa place. Le véhicule ôté sous ses pieds, il tombe.
+fn getting_out() -> Option<[f32; 3]> {
+    game::player_ped().filter(|&me| game::task_active(me, ride::EXIT_TASK)).and_then(game::coords)
+}
+const GETTING_OUT_M: f32 = 6.0;
+
 fn one_leaves() {
+    if LEAVING.lock().unwrap_or_else(|e| e.into_inner()).is_empty() {
+        return;
+    }
+    let me = getting_out();
+    let waits = |v: Ref| me.zip(game::coords(v)).is_some_and(|(a, b)| driver::flat_distance(a, b) < GETTING_OUT_M);
     loop {
         let (next, left) = {
             let mut all = LEAVING.lock().unwrap_or_else(|e| e.into_inner());
-            let first = all.iter().position(|l| !l.1).unwrap_or(0);
+            let Some(first) = all.iter().position(|l| !l.1).or_else(|| all.iter().position(|l| !waits(l.0))) else { return };
             (all.remove(first), all.len())
         };
         match next {

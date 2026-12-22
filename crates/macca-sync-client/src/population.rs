@@ -10,6 +10,7 @@
 
 mod scripted;
 pub use scripted::{Sharing, is_an_object};
+pub(crate) use scripted::{PACE_STEPS, style_of};
 
 use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
 
@@ -242,6 +243,8 @@ pub struct Around<'a> {
     pub vehicles: &'a dyn Fn(Ref) -> Option<NetId>,
     /// Le véhicule où je suis (s'il est partagé, sa pose part à chaque image).
     pub inside: Option<Ref>,
+    /// L'heure commune, en ms.
+    pub time_ms: u32,
 }
 
 enum State {
@@ -313,6 +316,9 @@ struct Shared {
     /// L'apparence dite d'un véhicule.
     car_look: Option<VehicleLook>,
     car_wear: Option<VehicleWear>,
+    /// Ce que son script a changé à son apparence, tel que dit ; et l'animation qu'il lui fait jouer.
+    worn: scripted::Worn,
+    clips: super::clips::Teller,
     /// Les signaux d'un véhicule (feux, klaxon…), relus toutes les SIGNALS_MS.
     signals: u16,
     signals_ms: u64,
@@ -337,7 +343,7 @@ impl Shared {
     fn new(kind: u8, state: State) -> Shared {
         Shared {
             kind, script: None, state, sequence: 0, read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0,
-            car_look: None, car_wear: None, signals: 0, signals_ms: 0, shoot_until_ms: 0,
+            car_look: None, car_wear: None, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
         }
     }
 }
@@ -694,6 +700,12 @@ impl Population {
             let _c = super::cost::section("pop. états");
             self.states(link, a.vehicles, now_ms);
         }
+        // Les animations de mes personnages de script, lues aussi souvent que les miennes.
+        for (&e, s) in self.shared.iter_mut().filter(|(_, s)| s.script.is_some() && s.kind == KIND_PED) {
+            if let State::Live { netid, .. } = s.state {
+                s.clips.tell(e, now_ms, |clips| link.send(&EntityMessage::Clips { ped: netid, time_ms: a.time_ms, clips }));
+            }
+        }
         // Sa couleur tout de suite après son numéro : dite au relevé suivant, elle arrivait après la naissance de la copie,
         // refaite alors une seconde fois.
         for (&e, s) in self.shared.iter_mut().filter(|(_, s)| s.kind == KIND_VEHICLE && s.car_look.is_none() && now_ms >= s.look_ms + FIRST_LOOK_MS) {
@@ -890,6 +902,9 @@ impl Population {
                 continue;
             }
             tell_car(link, e, s, netid, now_ms);
+            if s.script.is_some() {
+                s.worn.tell_opacity(link, netid, game::opacity(e));
+            }
         }
         for (&e, s) in self.shared.iter_mut().filter(|(_, s)| s.kind == KIND_PED) {
             let State::Live { netid, .. } = s.state else { continue };
@@ -909,6 +924,9 @@ impl Population {
                     && link.send(&EntityMessage::Look { ped: netid, outfit, weapon })
                 {
                     s.look = look;
+                }
+                if s.script.is_some() {
+                    s.worn.tell(link, e, netid);
                 }
             }
         }
@@ -1253,7 +1271,7 @@ mod tests {
         p.shared.insert(e, Shared {
             kind: KIND_VEHICLE, script: None, state: State::Asked { token: 3, since_ms: 10 }, sequence: 0,
             read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0,
-            car_look: None, car_wear: None, signals: 0, signals_ms: 0, shoot_until_ms: 0,
+            car_look: None, car_wear: None, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
         });
         assert!(!p.awaiting_vehicle([1, 3], 12));
         assert!(p.awaiting_vehicle(e, 10 + ASK_MS));
@@ -1271,7 +1289,7 @@ mod tests {
         p.shared.insert(e, Shared {
             kind: KIND_VEHICLE, script: None, state: State::Live { netid: id, epoch: 3, slot }, sequence: 25,
             read_ms: 450, refresh_ms: 1450, last, seat: None, look: None, look_ms: 0,
-            car_look: None, car_wear: None, signals: 0, signals_ms: 0, shoot_until_ms: 0,
+            car_look: None, car_wear: None, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
         });
         p.renew(NetId { generation: 2, ..id }, 4);
         p.renew(id, 3);

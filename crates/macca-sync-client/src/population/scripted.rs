@@ -3,7 +3,8 @@
 //! un script ou le serveur.
 
 use super::*;
-use macca_sync::refusals;
+use crate::{clothes, network};
+use macca_sync::{APPEARANCE_PARTS, MAX_PIECES, Pieces, refusals};
 
 /// Où en est la demande d'un script.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -32,6 +33,87 @@ const HANDED_MS: u64 = 3000;
 const TEND_MS: u64 = 100;
 /// Leur tenue et leur arme relues plus souvent que celles des passants : un script les change.
 pub(super) const SCRIPT_LOOK_MS: u64 = 500;
+
+/// L'allure la plus vive voyage en cinquantièmes.
+pub(crate) const PACE_STEPS: f32 = 50.0;
+
+/// La démarche qu'un script a donnée à ce personnage, telle qu'elle voyage.
+pub(crate) fn style_of(e: Ref) -> (u32, u8) {
+    let (motion, pace) = game::styles::of(e);
+    (motion, (pace * PACE_STEPS).round() as u8)
+}
+
+/// L'apparence d'une entité de script, telle que dite au serveur : un script la change quand il veut.
+#[derive(Default)]
+pub(super) struct Worn {
+    /// 0 pour « pas encore dite » serait une valeur : absente, elle vaut 255, comme à la naissance chez les autres.
+    opacity: Option<u8>,
+    moisture: (u8, u8),
+    clothes: Vec<(u32, u32)>,
+    parts: [Vec<(u32, u32)>; APPEARANCE_PARTS],
+    /// Sa démarche : l'empreinte et l'allure la plus vive, en cinquantièmes.
+    style: (u32, u8),
+}
+
+impl Worn {
+    /// Repris d'un autre joueur : ce qu'il porte ici, les autres le savent déjà. Une copie encore à moitié habillée ne le défait pas chez eux.
+    fn of(e: Ref) -> Worn {
+        let body = crate::body::ped_of(e);
+        Worn {
+            opacity: game::opacity(e),
+            moisture: game::moisture(e).map(network::quiet_moisture).unwrap_or_default(),
+            clothes: body.and_then(clothes::worn).unwrap_or_default(),
+            parts: body.and_then(|o| clothes::pieces(o, true)).map(parts).unwrap_or_default(),
+            style: style_of(e),
+        }
+    }
+
+    pub(super) fn tell_opacity(&mut self, link: &dyn Link, entity: NetId, seen: Option<u8>) {
+        if let Some(alpha) = seen.filter(|&a| a != self.opacity.unwrap_or(u8::MAX)) && link.send(&EntityMessage::Opacity { entity, alpha }) {
+            self.opacity = Some(alpha);
+        }
+    }
+
+    pub(super) fn tell(&mut self, link: &dyn Link, e: Ref, netid: NetId) {
+        self.tell_opacity(link, netid, game::opacity(e));
+        self.tell_moisture(link, netid, game::moisture(e));
+        self.tell_style(link, netid, style_of(e));
+        let Some(object) = crate::body::ped_of(e) else { return };
+        self.tell_pieces(link, netid, clothes::worn(object), clothes::pieces(object, true));
+    }
+
+    fn tell_moisture(&mut self, link: &dyn Link, ped: NetId, seen: Option<(u8, u8)>) {
+        if let Some(now) = seen.map(network::quiet_moisture).filter(|&now| network::moisture_moved(self.moisture, now))
+            && link.send(&EntityMessage::Moisture { ped, wet: now.0, sweat: now.1 })
+        {
+            self.moisture = now;
+        }
+    }
+
+    fn tell_style(&mut self, link: &dyn Link, ped: NetId, now: (u32, u8)) {
+        if now != self.style && link.send(&EntityMessage::Style { ped, motion: now.0, pace: now.1 }) {
+            self.style = now;
+        }
+    }
+
+    /// Ses vêtements, puis le reste (cheveux, barbe, tatouages…) part par part ; une part vidée se dit aussi.
+    fn tell_pieces(&mut self, link: &dyn Link, ped: NetId, clothes: Option<Vec<(u32, u32)>>, body: Option<Vec<(u32, u32, u32)>>) {
+        if let Some(pieces) = clothes.filter(|p| *p != self.clothes) && link.send(&EntityMessage::Clothes { ped, pieces: Pieces::from_slice(&pieces) }) {
+            self.clothes = pieces;
+        }
+        let Some(body) = body else { return };
+        for (part, (told, pieces)) in self.parts.iter_mut().zip(parts(body)).enumerate() {
+            if *told != pieces && link.send(&EntityMessage::Appearance { ped, part: part as u8, pieces: Pieces::from_slice(&pieces) }) {
+                *told = pieces;
+            }
+        }
+    }
+}
+
+fn parts(body: Vec<(u32, u32, u32)>) -> [Vec<(u32, u32)>; APPEARANCE_PARTS] {
+    let body: Vec<(u32, u32)> = body.into_iter().map(|(kit, state, _)| (kit, state)).collect();
+    std::array::from_fn(|part| body.chunks(MAX_PIECES).nth(part).unwrap_or_default().to_vec())
+}
 
 /// Les cases de la liaison qui leur sont réservées.
 pub(super) fn script_slots() -> Vec<usize> {
@@ -163,7 +245,8 @@ impl Population {
     pub fn inherit_scripted(&mut self, e: Ref, kind: u8, resource: u32, netid: NetId, epoch: u32) -> bool {
         self.handed.remove(&netid);
         let Some(slot) = self.script_slots.pop() else { return false };
-        self.shared.insert(e, Shared { script: Some(resource), ..Shared::new(kind, State::Live { netid, epoch, slot }) });
+        let (worn, clips) = if kind == KIND_PED { (Worn::of(e), crate::clips::Teller::again()) } else { Default::default() };
+        self.shared.insert(e, Shared { script: Some(resource), worn, clips, ..Shared::new(kind, State::Live { netid, epoch, slot }) });
         true
     }
 
@@ -306,6 +389,38 @@ mod tests {
         assert_eq!(p.netid_of([1, 1]), Some(id(4)));
         assert_eq!(p.netid_of([2, 2]), None);
         assert!(p.free_slots.contains(&crowd) && !p.free_slots.contains(&slot) && !p.script_slots.contains(&slot));
+    }
+
+    #[test]
+    fn what_a_script_puts_on_its_character_is_told_once() {
+        let (mut worn, wire) = (Worn::default(), Wire::default());
+        let ped = id(4);
+        let told = |wire: &Wire| std::mem::take(&mut *wire.sent.borrow_mut());
+        worn.tell_opacity(&wire, ped, Some(255));
+        worn.tell_opacity(&wire, ped, None);
+        worn.tell_moisture(&wire, ped, Some((0, 3)));
+        worn.tell_style(&wire, ped, (0, 0));
+        worn.tell_pieces(&wire, ped, Some(vec![]), Some(vec![]));
+        assert!(told(&wire).is_empty(), "né comme son modèle : rien à dire");
+        for _ in 0..2 {
+            worn.tell_opacity(&wire, ped, Some(0));
+            worn.tell_moisture(&wire, ped, Some((120, 0)));
+            worn.tell_style(&wire, ped, (0xda2e, 150));
+            worn.tell_pieces(&wire, ped, Some(vec![(7, 1)]), Some((0..30).map(|k| (k, 2, 9)).collect()));
+        }
+        let hair: Vec<(u32, u32)> = (0..30).map(|k| (k, 2)).collect();
+        assert_eq!(told(&wire), [
+            EntityMessage::Opacity { entity: ped, alpha: 0 },
+            EntityMessage::Moisture { ped, wet: 120, sweat: 0 },
+            EntityMessage::Style { ped, motion: 0xda2e, pace: 150 },
+            EntityMessage::Clothes { ped, pieces: Pieces::from_slice(&[(7, 1)]) },
+            EntityMessage::Appearance { ped, part: 0, pieces: Pieces::from_slice(&hair[..MAX_PIECES]) },
+            EntityMessage::Appearance { ped, part: 1, pieces: Pieces::from_slice(&hair[MAX_PIECES..]) },
+        ]);
+        // Remis à rien : dit aussi, sinon les autres garderaient l'ancien.
+        worn.tell_opacity(&wire, ped, Some(255));
+        worn.tell_pieces(&wire, ped, Some(vec![]), Some(vec![]));
+        assert_eq!(told(&wire).len(), 4);
     }
 
     #[test]

@@ -121,6 +121,90 @@ fn everyone_near_knows_it_comes_from_a_script_and_who_simulates_it() {
     assert!(told(&s.take(), 2).is_empty(), "dit une fois");
 }
 
+/// Qui l'a créée puis passée à un autre en garde la vraie : la suppression la lui fait ôter aussi, sans attendre qu'il ne la voie plus.
+#[test]
+fn a_deleted_entity_leaves_at_once_the_game_of_who_handed_it_over() {
+    for kind in [KIND_PED, KIND_VEHICLE] {
+        let mut s = crowd();
+        let id = create(&mut s, 1, kind, Orphan::Near, [5.0, 0.0, 0.0]);
+        s.command(Command::Control { player: 2, netid: id });
+        s.tick_n(20);
+        assert_eq!(owner(&s, id).map(|o| o.0), Some(2));
+        s.take();
+        s.command(Command::EndScript { netid: id });
+        let mut told: Vec<u32> = s.take().into_iter().filter(|(_, m)| *m == EntityMessage::Despawn { netid: id }).map(|g| g.0).collect();
+        told.sort_unstable();
+        assert_eq!(told, [1, 2], "pas au joueur loin");
+    }
+}
+
+/// Ivre, blessé : la démarche d'un joueur se dit à ceux qui le voient et la lisent, à qui arrive, et sa fin aussi.
+#[test]
+fn the_way_a_script_makes_a_player_walk_is_shown_to_those_who_read_it() {
+    let mut s = crowd();
+    s.reads.insert(4, macca_sync::READS_SCRIPTS);
+    s.arrival(4, 0);
+    s.place_at(4, [10.0, 0.0, 0.0]);
+    s.tick_n(20);
+    s.take();
+    let ped = s.peds[&1];
+    let told = |motion, pace| EntityMessage::Style { ped, motion, pace };
+    for (motion, pace) in [(0xda2e, 50), (0, 0)] {
+        s.command(Command::Style { player: 1, motion, pace });
+        assert_eq!(s.take(), [(2, told(motion, pace))], "ni à lui, ni au programme d'avant, ni au joueur loin");
+        s.command(Command::Style { player: 1, motion, pace });
+        assert!(s.take().is_empty(), "la même : rien");
+        walk_to(&mut s, 3, 40.0);
+        assert_eq!(s.take().contains(&(3, told(motion, pace))), motion != 0, "à qui arrive, s'il en reste une");
+        walk_to(&mut s, 3, 2000.0);
+        s.take();
+    }
+}
+
+#[test]
+fn what_a_script_puts_on_its_character_is_shown_to_all_and_to_who_arrives() {
+    use macca_sync::{Clip, ClipPair, Pieces, clip_flags};
+    let mut s = crowd();
+    let id = create(&mut s, 1, KIND_PED, Orphan::Near, [5.0, 0.0, 0.0]);
+    s.take();
+    let time_ms = (s.h().us / 1000) as u32;
+    let clip = ClipPair::single(Clip { dict: 11, clip: 12, rate: 1.0, flags: clip_flags::LOOP, ..Clip::NONE });
+    let states = [
+        EntityMessage::Opacity { entity: id, alpha: 90 }, EntityMessage::Moisture { ped: id, wet: 200, sweat: 0 }, EntityMessage::Style { ped: id, motion: 0xda2e, pace: 150 },
+        EntityMessage::Clothes { ped: id, pieces: Pieces::from_slice(&[(7, 1)]) }, EntityMessage::Appearance { ped: id, part: 1, pieces: Pieces::from_slice(&[(9, 2)]) },
+    ];
+    for state in states {
+        s.command(Command::NpcShown { ped: id, state });
+    }
+    s.command(Command::NpcClips { ped: id, time_ms, clips: clip });
+    let got = s.take();
+    for state in states {
+        assert_eq!(got.iter().filter(|g| g.1 == state).map(|g| g.0).collect::<Vec<_>>(), [2], "au voisin seul : {state:?}");
+    }
+    let plays = |got: &[(u32, EntityMessage)], player: u32| got.iter().any(|(p, m)| *p == player && matches!(m, EntityMessage::Clips { ped, clips, .. } if *ped == id && *clips == clip));
+    assert!(plays(&got, 2) && !plays(&got, 1));
+    // Redit : rien. Qui arrive le voit tel qu'il est.
+    s.command(Command::NpcShown { ped: id, state: states[0] });
+    assert!(s.take().is_empty());
+    walk_to(&mut s, 3, 40.0);
+    let got = s.take();
+    assert!(states.iter().all(|state| got.contains(&(3, *state))) && plays(&got, 3));
+    // Un programme de la 0.4.9 ne lit pas la démarche : le reste lui parvient.
+    s.reads.insert(4, macca_sync::READS_SCRIPTS);
+    s.arrival(4, 0);
+    s.place_at(4, [10.0, 0.0, 0.0]);
+    s.tick_n(20);
+    let got = s.take();
+    assert!(states.iter().all(|state| got.contains(&(4, *state)) != matches!(state, EntityMessage::Style { .. })));
+    // Un passant garde la tenue de sa naissance : seul un script habille quelqu'un.
+    let crowd = s.ids.allocate().unwrap();
+    s.command(Command::Spawn { player: 1, token: 3, netid: crowd, kind: KIND_PED, model: 5, pose: ped_pose(crowd, 1, 0, s.tick, [6.0, 0.0, 0.0]) });
+    s.tick_n(20);
+    s.take();
+    s.command(Command::NpcShown { ped: crowd, state: EntityMessage::Opacity { entity: crowd, alpha: 0 } });
+    assert!(s.take().is_empty());
+}
+
 #[test]
 fn a_scripted_character_hits_another_player_in_its_own_name() {
     let mut s = crowd();
@@ -635,6 +719,10 @@ fn the_handle_reserves_settles_counts_and_refuses() {
     assert!(p.set_orphan(first, Orphan::Kept));
     assert!(p.settle(first, true));
     assert!(!p.settle(first, true), "une seule fois");
+    // Son créateur change d'instance : elle reste dans la sienne, et les scripts du serveur le savent.
+    p.set_instance(1, 9);
+    assert_eq!(p.state(first).unwrap().instance, 0);
+    p.set_instance(1, 0);
     let mut got = Vec::new();
     assert!(wait_for(&us, || {
         got.extend(p.messages());

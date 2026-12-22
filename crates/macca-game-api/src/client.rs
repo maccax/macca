@@ -300,6 +300,9 @@ pub mod game {
         pub use crate::cost::*;
     }
 
+    pub mod styles {
+        pub use super::super::raw::styles::*;
+    }
     pub mod held {
         pub use super::super::raw::held::*;
         pub use crate::shared::held::*;
