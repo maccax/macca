@@ -18,7 +18,6 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 
 | What | How |
 |---|---|
-| `GetEntityHeading`, `SetEntityHeading` on the client | in radians |
 | Natives with an output parameter | their values come after the result: `local found, z = ...` |
 | `CreateVehicle`, `CreatePed` | `network` and `mission` have no effect |
 | `TriggerLatentClientEvent`, `TriggerLatentServerEvent` | sent like ordinary events |

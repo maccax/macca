@@ -441,7 +441,7 @@ stays where you put it, its collision kept, until `DeleteEntity`.
 
 ```lua
 local cup = CreateObject('prop_am_cup_paper_01a', vector3(-2031.6, -5686.0, 2.0))
-SetEntityHeading(cup, math.rad(90.0))     -- radians, as on the client
+SetEntityHeading(cup, 90.0)               -- degrees, as everywhere
 Entity(cup).state.owner = 'police'
 -- later
 DeleteEntity(cup)
@@ -770,8 +770,8 @@ result.
 ```lua
 CreateThread(function()
     local me = PlayerPedId()
-    local p, heading = GetEntityCoords(me), GetEntityHeading(me) -- the game's heading is in radians
-    local e = CreatePed(4, GetHashKey('ag_beuz_m_00'), p.x + 1.5, p.y, p.z, math.deg(heading), false, false)
+    local p, heading = GetEntityCoords(me), GetEntityHeading(me) -- in degrees
+    local e = CreatePed(4, GetHashKey('ag_beuz_m_00'), p.x + 1.5, p.y, p.z, heading, false, false)
     if e ~= 0 and ChangePlayerPed(PlayerId(), e, false, false) then
         print('you are someone else')
     end
@@ -955,8 +955,11 @@ What scripts give and receive:
 - A missing argument is zero, or the native's default. An argument of the wrong kind is a Lua error at the script's
   line.
 - Some natives need one of the game's own script machines to be running: those calls are refused.
-- `GetEntityHeading` and `SetEntityHeading` are in **radians**; `GetVehicleEngineHealth` returns a share between 0
-  and 1.
+- **Angles are in degrees** since Macca 0.4.8: a heading, a rotation, a camera, a tolerance. A heading goes from 0 to
+  360, 0 is north and 90 west. The game itself counts in radians; Macca converts, on both sides (the list of what it converts:
+  [natives/angles.tsv](../../natives/angles.tsv)). A field of view was already in degrees. The raw blocks you pack yourself
+  (`string.pack`) go to the game as they are: an angle inside one stays in radians.
+- `GetVehicleEngineHealth` returns a share between 0 and 1.
 
 ### Values written by address
 
