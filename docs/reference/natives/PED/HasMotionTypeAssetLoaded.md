@@ -16,8 +16,8 @@ HasMotionTypeAssetLoaded(motionHash: Hash, ped: Ped): boolean
 
 ## Parameters
 
-- `motionHash` (Hash): Identifier of the movement state or asset named by this operation.
-- `ped` (Ped): Ped being examined or modified. Use a live ped handle.
+- `motionHash` (Hash): Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth" or "combat". One the model does not have never loads.
+- `ped` (Ped): Handle of the target ped.
 
 ## Returns
 
@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(HasMotionTypeAssetLoaded(motionHash, PlayerPedId()))
+print(HasMotionTypeAssetLoaded("dazed", PlayerPedId()))
 ```
 
 See also: RemoveMotionTypeAsset, RequestMotionTypeAsset

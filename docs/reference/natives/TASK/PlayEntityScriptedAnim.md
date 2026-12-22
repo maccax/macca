@@ -17,7 +17,7 @@ PlayEntityScriptedAnim(entity: Entity, anim: address(144)): void
 ## Parameters
 
 - `entity` (Entity): The ped or entity to animate.
-- `anim` (address(144)): The animation object, as bytes, its 8-byte header first: +0x08 the dictionary (uint32, full joaat), +0x0C the clip (uint32, full joaat), +0x10 the start phase (float, 0), +0x14 the rate (float, 1), +0x18 a weight (float, 1), +0x1C a bone filter (uint32, 0), +0x20 the blend-in (float, 0.125), +0x24 the blend-out (float, 0.125), +0x28 a time limit in ms (int32, -1 none), +0x2C 0, +0x30 0, +0x34 a mask (uint32, 0), +0x38, +0x40, +0x48 three masks (uint64, 0), +0x50 a float (-1); the rest 0.
+- `anim` (address(144)): The animation object, as bytes, its 8-byte header first: +0x08 the dictionary (uint32, full joaat), +0x0C the clip (uint32, full joaat), +0x10 the start phase (float, 0), +0x14 the rate (float, 1), +0x18 a weight (float, 1), +0x1C a bone filter (uint32, 0), +0x20 the blend-in (float, 0.125), +0x24 the blend-out (float, 0.125), +0x28 a time limit in ms (int32, -1 none), +0x2C 0, +0x30 0, +0x34 a mask (uint32, 0), +0x38 what it does at its end (uint64: 0 stops, 1 loops, 2 holds its last image), +0x40 its layer (uint64: 0 the whole body, 1 over the walk), +0x48 a mask (uint64, 0), +0x50 a float (-1); the rest 0.
 
 ## Returns
 

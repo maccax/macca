@@ -8,7 +8,7 @@ confidence: strong
 
 # ClearPedDesiredLocoMotionType
 
-Clears the ped's requested locomotion type.
+Gives the ped back the way of moving of its model, after SetPedDesiredLocoMotionType.
 
 ```lua
 ClearPedDesiredLocoMotionType(ped: Ped): void
@@ -16,7 +16,7 @@ ClearPedDesiredLocoMotionType(ped: Ped): void
 
 ## Parameters
 
-- `ped` (Ped): Ped being examined or modified. Use a live ped handle.
+- `ped` (Ped): Handle of the target ped.
 
 ## Returns
 
@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. On the player or on a ped created by a script, the other players see the change too.
 
 ## Example
 
@@ -32,4 +32,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ClearPedDesiredLocoMotionType(PlayerPedId())
 ```
 
-See also: DoesEntityExist, IsEntityAPed
+See also: SetPedDesiredLocoMotionType

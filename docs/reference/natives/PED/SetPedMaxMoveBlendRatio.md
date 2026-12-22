@@ -8,7 +8,7 @@ confidence: verified
 
 # SetPedMaxMoveBlendRatio
 
-Sets the ped's maximum movement blend ratio and updates movement.
+Sets the fastest pace a ped may take, whatever its tasks ask. It stays until ResetPedMaxMoveBlendRatio.
 
 ```lua
 SetPedMaxMoveBlendRatio(ped: Ped, ratio: number): void
@@ -17,7 +17,7 @@ SetPedMaxMoveBlendRatio(ped: Ped, ratio: number): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `ratio` (number): Maximum movement blend ratio, observed values range from 1.6 to 3.
+- `ratio` (number): Fastest pace allowed, from 0.0 to 3.0 (no limit). Seen in game: 1.0 brings a ped that runs from 7 to 4 metres per second, it does not make it walk.
 
 ## Returns
 
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Once is enough: no need to call it every frame. On the player or on a ped created by a script, the other players see it too; such a ped keeps it when another player takes it over.
 
 ## Example
 
@@ -33,4 +33,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 SetPedMaxMoveBlendRatio(PlayerPedId(), 1.0)
 ```
 
-See also: SetPedKeepTask
+See also: ResetPedMaxMoveBlendRatio, SetPedMinMoveBlendRatio, SetPedDesiredLocoMotionType
