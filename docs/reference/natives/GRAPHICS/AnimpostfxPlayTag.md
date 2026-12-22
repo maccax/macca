@@ -8,7 +8,7 @@ confidence: strong
 
 # AnimpostfxPlayTag
 
-Starts animated post-processing associated with a tag.
+Plays an effect of the game over the whole picture, with its own movement: a pulse, a flash, a blur.
 
 ```lua
 AnimpostfxPlayTag(tagHash: Hash): void
@@ -16,7 +16,7 @@ AnimpostfxPlayTag(tagHash: Hash): void
 
 ## Parameters
 
-- `tagHash` (Hash): 32-bit identifier of the animation tag used to select an effect stack. Examples include 0x5823444F, 0x96145F10, 0x6D417861, 0x9BFD2F56.
+- `tagHash` (Hash): The effect, by its name or its hash. Seen in game: 'Player_HealthLowCritical', 'Player_HealthAdrenalinShot', 'Player_MeleeDodge', 'Player_BulletTime', 'Vehicle_NitrousBoost', 'Transition_KillCam' and 'Mission_BilFinale_SpecialFocus'. The other names of the group "Screen effects" of screen-filters.md are worth a try.
 
 ## Returns
 
@@ -24,12 +24,14 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only: only this player sees it. Seen in game on 22/12/2026. Drawn by the graphics card: far cheaper than a page over the whole screen.
 
 ## Example
 
 ```lua
-AnimpostfxPlayTag(tagHash)
+AnimpostfxPlayTag('Player_HealthLowCritical')
+Wait(4000)
+AnimpostfxStopTag('Player_HealthLowCritical')
 ```
 
-See also: AnimpostfxStopStackhashPostfx, AnimpostfxIsStackhashPlaying, AnimpostfxSetStrength, AnimpostfxPreloadPostfxByStackhash
+See also: AnimpostfxStopTag, AnimpostfxGetStackhash, AnimpostfxStopAll, SetTimecycleModifier

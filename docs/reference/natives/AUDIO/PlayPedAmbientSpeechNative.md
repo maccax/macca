@@ -11,13 +11,24 @@ confidence: verified
 Makes a character say a line of the game, with a given voice.
 
 ```lua
-PlayPedAmbientSpeechNative(ped: Ped, speech: address(80)): boolean
+PlayPedAmbientSpeechNative(ped: Ped, speech: table): boolean
 ```
 
 ## Parameters
 
 - `ped` (Ped): The speaking character.
-- `speech` (address(80)): The speech object, as bytes (string.pack), its 8-byte header first: +0x08 a context string reference (leave 0 when a code is given), +0x10 the line code (uint32), +0x14 the voice (uint32: 0x257E5BAC and 0x2FE5AF54 for the two main characters), +0x18 the variant (int32, -1 automatic), +0x1C a profile (uint32, 0xA7D938A5), +0x20 a mode (int32, 0), +0x24 4, +0x28 2, +0x2C an optional entity (16 bytes), +0x3C 2, +0x40 2, +0x44 to +0x46 three flags at 1, +0x47 0, +0x48 0, +0x4C an optional code (0).
+- `speech` (table): What to say, and with which voice. Its fields are below. Bytes made with string.pack still work.
+
+### The fields of `speech`
+
+| Field | Type | Without it | Meaning |
+|---|---|---|---|
+| `line` | name or code | required | The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name. |
+| `voice` | name or hash | required | The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another. |
+| `variant` | integer | -1 | Which recording of that line; -1: the game chooses. |
+| `profile` | name or hash | 0xA7D938A5 | How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'. |
+| `mode` | integer | 0 | A setting of the game, 0. |
+| `entity` | entity |  | Who it is said to. |
 
 ## Returns
 
@@ -30,10 +41,8 @@ Client only. Seen in game on 18/12/2026: true and heard with the line code and v
 ## Example
 
 ```lua
--- A main character, a line of the game's own scripts: line code and voice as they pair them, variant 1, mode 0.
-local speech = string.pack('<I8I8I4I4i4I4i4I4I4I8I8I4I4BBBBI4I4',
-    0, 0, 0x4F245DC9, 0x2FE5AF54, 1, 0xA7D938A5, 0, 4, 2, 0, 0, 2, 2, 1, 1, 1, 0, 0, 0)
-local spoken = PlayPedAmbientSpeechNative(PlayerPedId(), speech)
+-- A line of the game's own scripts.
+local spoken = PlayPedAmbientSpeechNative(PlayerPedId(), { line = 'buddy_ch1_warning_reply', voice = 0x257E5BAC, variant = 1 })
 ```
 
 See also: CreateNewScriptedPedAmbientSpeech, StopCurrentPlayingSpeech, IsAnySpeechPlaying

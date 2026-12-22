@@ -28,7 +28,7 @@ No return value.
 
 ## Notes
 
-Client only. The driving style is a combination of flags. The last argument is a true/false switch. The speed unit and the switch's effect are unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client and server. The driving style is a combination of flags. The last argument is a true/false switch. The speed unit and the switch's effect are unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

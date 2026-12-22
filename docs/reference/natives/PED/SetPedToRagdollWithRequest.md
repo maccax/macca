@@ -11,26 +11,34 @@ confidence: strong
 Makes a ped fall.
 
 ```lua
-SetPedToRagdollWithRequest(ped: Ped, request: bytes[128]): boolean
+SetPedToRagdollWithRequest(ped: Ped, request: table = nil): boolean
 ```
 
 ## Parameters
 
 - `ped` (Ped): The ped.
-- `request` (bytes[128]): What to do: the kind of fall (0x1D381118 is the ordinary one) as a uint32, then the shortest and the longest time in milliseconds, as int32; the rest is zero.
+- `request` (table): Optional: how it falls, and for how long. Its fields are below. Bytes made with string.pack still work.
+
+### The fields of `request`
+
+| Field | Type | Without it | Meaning |
+|---|---|---|---|
+| `kind` | name or hash | 0x1D381118 | The kind of fall; without it, the ordinary one. |
+| `min` | integer | 1000 | The shortest time on the ground, in milliseconds. |
+| `max` | integer | 1000 | The longest. |
 
 ## Returns
 
-true when the ped falls.
+true when the request was taken; the fall itself shows in IsPedRagdoll.
 
 ## Notes
 
-Client only. Seen in game on 20/12/2026.
+Client only. Seen in game on 20/12/2026. The game only does it near this player: up to about 30 metres when the ped is on the screen, about 5 metres when it is not. Further, it answers true and nothing happens (22/12/2026).
 
 ## Example
 
 ```lua
-SetPedToRagdollWithRequest(PlayerPedId(), string.pack('<I4i4i4', 0x1D381118, 2000, 2000) .. string.rep('\0', 116))
+SetPedToRagdollWithRequest(PlayerPedId(), { min = 2000, max = 2000 })
 ```
 
 See also: SetPedCanRagdoll, IsPedRagdoll

@@ -24,7 +24,7 @@ Array of identifier strings, empty for an unknown player.
 
 ## Notes
 
-Server only.
+Server only. The first is macca:<id>, proved by the key of the player's PC and the same on every server; the last is ip:<address>, which two players of one home share. A player without a valid key only has the address.
 
 ## Example
 

@@ -8,7 +8,7 @@ confidence: strong
 
 # AnimpostfxStopTag
 
-Stops the animated post-processing associated with a tag.
+Stops an effect started by AnimpostfxPlayTag.
 
 ```lua
 AnimpostfxStopTag(tagHash: Hash): void
@@ -16,7 +16,7 @@ AnimpostfxStopTag(tagHash: Hash): void
 
 ## Parameters
 
-- `tagHash` (Hash): 32-bit identifier of the animation tag used to select an effect stack.
+- `tagHash` (Hash): The effect, by its name or its hash, as given to AnimpostfxPlayTag.
 
 ## Returns
 
@@ -29,7 +29,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AnimpostfxStopTag(tagHash)
+AnimpostfxStopTag('Player_HealthLowCritical')
 ```
 
 See also: AnimpostfxStopStackhashPostfx, AnimpostfxPlayTag, AnimpostfxIsStackhashPlaying, AnimpostfxSetStrength

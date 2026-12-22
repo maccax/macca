@@ -29,7 +29,7 @@ No return value.
 
 ## Notes
 
-Client only. The first wander timing or distance setting must be less than or equal to the second. Their individual units are unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client and server. The first wander timing or distance setting must be less than or equal to the second. Their individual units are unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

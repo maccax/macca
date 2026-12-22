@@ -11,13 +11,23 @@ confidence: verified
 Directs the ped to travel straight towards a destination described by a movement record.
 
 ```lua
-TaskGoStraightToCoord(ped: Ped, movementData: bytes[80]): void
+TaskGoStraightToCoord(ped: Ped, movementData: table): void
 ```
 
 ## Parameters
 
 - `ped` (Ped): Character receiving the order.
-- `movementData` (bytes[80]): Where and how, from the start: x, y, z as float32, 4 zero bytes, the speed as float32 (1.0 walks, 2.0 runs), the time limit in milliseconds as int32 (-1: none), 4 zero bytes, how close is close enough as float32, the heading at the end in radians as float32 (40000.0: any); the rest is zero.
+- `movementData` (table): Where to go, and how. Its fields are below. Bytes made with string.pack still work.
+
+### The fields of `movementData`
+
+| Field | Type | Without it | Meaning |
+|---|---|---|---|
+| `position` | vector3 | required | Where to go. |
+| `speed` | number | 1 | 1.0 walks, 2.0 runs, 3.0 sprints. |
+| `timeout` | integer | -1 | Gives up after that many milliseconds; -1: never. |
+| `distance` | number | 0.5 | How close is close enough. |
+| `heading` | degrees |  | Where to look once there, in degrees; without it, as it comes. |
 
 ## Returns
 
@@ -30,8 +40,7 @@ Client only. Seen in game on 20/12/2026.
 ## Example
 
 ```lua
-local data = string.pack('<fffI4fi4I4ff', 120.0, -40.0, 8.0, 0, 1.0, 10000, 0, 0.5, 40000.0) .. string.rep('\0', 44)
-TaskGoStraightToCoord(PlayerPedId(), data)
+TaskGoStraightToCoord(PlayerPedId(), { position = vector3(120.0, -40.0, 8.0), speed = 1.0, timeout = 10000, heading = 90.0 })
 ```
 
 See also: TaskGoToEntity

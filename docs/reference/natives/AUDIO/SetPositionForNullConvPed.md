@@ -8,17 +8,17 @@ confidence: strong
 
 # SetPositionForNullConvPed
 
-Assigns a world position to an unassigned conversation speaker.
+Lets a role of a conversation speak from a place, with no character.
 
 ```lua
-SetPositionForNullConvPed(conversation: integer, speaker: integer, position: vector3): void
+SetPositionForNullConvPed(conversation: Hash, role: Hash, position: vector3): void
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
-- `speaker` (integer): Slot or key identifying one speaker within the conversation.
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `conversation` (Hash): The conversation, by its name or its hash.
+- `role` (Hash): Who speaks: a role of the conversation.
+- `position` (vector3): Where the voice comes from.
 
 ## Returns
 
@@ -26,10 +26,12 @@ No direct return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026: the voice is heard and the game shows its subtitle. Between PreloadScriptConversation and StartScriptConversation; the guide has the whole recipe.
 
 ## Example
 
 ```lua
-SetPositionForNullConvPed(0, 0, GetEntityCoords(PlayerPedId()))
+SetPositionForNullConvPed(GetHashKey('AG_SUR_GEN_CHATTER_2E'), 0xFB54A1B0, GetEntityCoords(PlayerPedId()))
 ```
+
+See also: SetEntityForNullConvPed, AddPedToConversation, CreateNewScriptedConversation, StartScriptConversation

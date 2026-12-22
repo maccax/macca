@@ -8,7 +8,7 @@ confidence: strong
 
 # GetEntitiesNearPoint
 
-Adds entities inside a sphere to the supplied item set.
+Finds the peds, the vehicles or the objects around a place, and puts them in a set.
 
 ```lua
 GetEntitiesNearPoint(position: vector3, radius: number, itemSet: integer, entityClass: integer): integer
@@ -16,23 +16,29 @@ GetEntitiesNearPoint(position: vector3, radius: number, itemSet: integer, entity
 
 ## Parameters
 
-- `position` (vector3): World position in metres, ordered x, y, z.
-- `radius` (number): Nonnegative distance in metres. Observed values (4, 10, 1.0, 3, 50, 20, 40, 8, 150, 0.5).
-- `itemSet` (integer): Destination item-set handle created by the caller. The query appends matches.
-- `entityClass` (integer): Entity class filter. 1 selects peds and 2 vehicles. Code 3 selects a third class, probably objects, used in model-based lookups. Observed values (2, 1, 3).
+- `position` (vector3): The centre, in the world.
+- `radius` (number): How far around it, in metres.
+- `itemSet` (integer): The set that receives what is found, from CreateItemSet.
+- `entityClass` (integer): What to look for: 1 the peds, 2 the vehicles, 3 the objects.
 
 ## Returns
 
-Number of matching entities added to the item set.
+How many were found, 256 at most.
 
 ## Notes
 
-Client only. The item set accepts at most 256 entries on this path. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026: 114 objects within 20 metres in a street. An object of the decor is only good for the frame it was found in: on the next one, DoesEntityExist returns false. Read what you need at once, and search again later. Peds, vehicles and what a script created keep their number.
 
 ## Example
 
 ```lua
-print(GetEntitiesNearPoint(GetEntityCoords(PlayerPedId()), 1.0, 0, 0))
+local at, set = GetEntityCoords(PlayerPedId()), CreateItemSet(true)
+GetEntitiesNearPoint(at, 20.0, set, 3)
+for i = 0, GetItemSetSize(set) - 1 do
+    local object = GetObjectFromIndexedItem(GetIndexedItemInItemSet(i, set))
+    print(object, GetEntityModel(object), #(GetEntityCoords(object) - at))
+end
+DestroyItemSet(set)
 ```
 
-See also: GetEntitiesInVolume, GetMatchingEntities
+See also: CreateItemSet, GetItemSetSize, GetIndexedItemInItemSet, GetObjectFromIndexedItem, DestroyItemSet, GetClosestObjectOfType, GetEntitiesInVolume

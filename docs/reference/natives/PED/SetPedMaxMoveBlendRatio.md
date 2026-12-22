@@ -17,7 +17,7 @@ SetPedMaxMoveBlendRatio(ped: Ped, ratio: number): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `ratio` (number): Fastest pace allowed, from 0.0 to 3.0 (no limit). Seen in game: 1.0 brings a ped that runs from 7 to 4 metres per second, it does not make it walk.
+- `ratio` (number): Fastest pace allowed, from 0.0 to 3.0 (no limit). Measured on a man of the street: 0.5 gives 1.1 metres per second, 1.0 1.8 (a walk), 1.5 2.3, 2.0 5.7 (a run), 2.5 6.4 and 3.0 7.1. A ped that already runs takes about two seconds to slow down.
 
 ## Returns
 
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Once is enough: no need to call it every frame. On the player or on a ped created by a script, the other players see it too; such a ped keeps it when another player takes it over.
+Client and server. Once is enough: no need to call it every frame. On the player or on a ped created by a script, the other players see it too; such a ped keeps it when another player takes it over. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

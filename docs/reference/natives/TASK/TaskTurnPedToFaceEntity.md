@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Client only. The final public parameter is a float. Its physical meaning is unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client and server. The final public parameter is a float. Its physical meaning is unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 

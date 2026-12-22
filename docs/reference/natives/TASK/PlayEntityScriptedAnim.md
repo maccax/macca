@@ -11,13 +11,30 @@ confidence: verified
 Plays an animation clip on an entity, from an animation object. Load the dictionary first.
 
 ```lua
-PlayEntityScriptedAnim(entity: Entity, anim: address(144)): void
+PlayEntityScriptedAnim(entity: Entity, anim: table): void
 ```
 
 ## Parameters
 
 - `entity` (Entity): The ped or entity to animate.
-- `anim` (address(144)): The animation object, as bytes, its 8-byte header first: +0x08 the dictionary (uint32, full joaat), +0x0C the clip (uint32, full joaat), +0x10 the start phase (float, 0), +0x14 the rate (float, 1), +0x18 a weight (float, 1), +0x1C a bone filter (uint32, 0), +0x20 the blend-in (float, 0.125), +0x24 the blend-out (float, 0.125), +0x28 a time limit in ms (int32, -1 none), +0x2C 0, +0x30 0, +0x34 a mask (uint32, 0), +0x38 what it does at its end (uint64: 0 stops, 1 loops, 2 holds its last image), +0x40 its layer (uint64: 0 the whole body, 1 over the walk), +0x48 a mask (uint64, 0), +0x50 a float (-1); the rest 0.
+- `anim` (table): What to play, and how. Its fields are below. Bytes made with string.pack still work.
+
+### The fields of `anim`
+
+| Field | Type | Without it | Meaning |
+|---|---|---|---|
+| `dict` | name or hash | required | The dictionary. Load it first (RequestAnimDict). |
+| `clip` | name or hash | required | The clip in that dictionary. |
+| `start` | number | 0 | Where it starts, from 0.0 to 1.0. |
+| `rate` | number | 1 | Its speed: 2.0 is twice as fast. |
+| `weight` | number | 1 | How much it counts against the movement under it, from 0.0 to 1.0. |
+| `filter` | name or hash | 0 | The bones it moves; 0x35B1D869 for the upper body, 0 for all. |
+| `blendIn` | number | 0.125 | How long it takes to come in, in seconds. |
+| `blendOut` | number | 0.125 | How long it takes to leave, in seconds. |
+| `duration` | integer | -1 | Stops after that many milliseconds; -1: at its end. |
+| `loop` | true or false |  | true: it starts again at its end, until StopEntityAnim. |
+| `hold` | true or false |  | true: it keeps its last image, until StopEntityAnim. |
+| `overlay` | true or false |  | true: over what the body does, walking included. With filter for the upper body. |
 
 ## Returns
 
@@ -25,15 +42,16 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: the gestures of the two main characters play; with the filter 0x35B1D869 at +0x1C and bit 0 of the mask at +0x40, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. Right after leaving a vehicle, the game can cancel it on its first frame: check that GetEntityAnimCurrentTime moves, and ask again.
+Client only. Seen in game on 18/12/2026: the gestures of the two main characters play; with filter = 0x35B1D869 and overlay = true, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. Right after leaving a vehicle, the game can cancel it on its first frame: check that GetEntityAnimCurrentTime moves, and ask again.
 
 ## Example
 
 ```lua
--- A nod of a main character, upper body only over walking or idling (filter 0x35B1D869, bit 0 of the mask at +0x40), softer blends.
-local anim = string.pack('<I8I4I4fffI4ffi4I4I4I4I8I8I8f',
-    0, 0x6CEC3DA5, GetHashKey('j_greet_nod_001'), 0, 1, 1, 0x35B1D869, 0.5, 0.6, -1, 0, 0, 0, 0, 1, 0, -1)
-PlayEntityScriptedAnim(PlayerPedId(), anim)
+-- A nod of a main character, the upper body only, while he walks.
+local dict = 0x6CEC3DA5 -- a dictionary of standing gestures
+RequestAnimDict(dict)
+while not HasAnimDictLoaded(dict) do Wait(0) end
+PlayEntityScriptedAnim(PlayerPedId(), { dict = dict, clip = 'j_greet_nod_001', filter = 0x35B1D869, overlay = true, blendIn = 0.5, blendOut = 0.6 })
 ```
 
 See also: StopAnimTask, IsEntityPlayingAnim

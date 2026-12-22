@@ -31,7 +31,7 @@ Ped handle, or 0 on failure.
 
 ## Notes
 
-Client only. Call from a yieldable thread. The model must be a ped. With isNetwork, the player who creates it simulates it, the others see a copy that follows it, and the nearest player takes over when they leave or walk away (NetworkHasControlOfEntity). Its position, gait, clothes, weapon, falls and death travel; the tasks do not. A player has at most 50 at a time (sync_maxScriptEntities). A server can refuse it (entityCreating, sv_entityLockdown): the function then returns 0 and the console says why. It leaves with the resource that created it.
+Client and server. On the client: call from a yieldable thread. The model must be a ped. With isNetwork, the player who creates it simulates it, the others see a copy that follows it, and the nearest player takes over when they leave or walk away (NetworkHasControlOfEntity). Its position, gait, clothes, weapon, falls and death travel; the tasks do not. A player has at most 50 at a time (sync_maxScriptEntities). A server can refuse it (entityCreating, sv_entityLockdown): the function then returns 0 and the console says why. It leaves with the resource that created it. On the server: returns at once, with no player around. The nearest player who sees it simulates it; with nobody near, it keeps its place. It stays when players leave, until DeleteEntity or until the resource that created it stops. Give it orders from the server (TaskGoToCoordAnyMeans, TaskCombatPed: true when a game simulates it), or from the client scripts of the resource, where NetworkHasControlOfEntity is true.
 
 ## Example
 
@@ -41,6 +41,14 @@ CreateThread(function()
     if not entry then return end
     local p = GetEntityCoords(PlayerPedId())
     print(CreatePed(0, entry.hash, p.x + 3, p.y, p.z, 0))
+end)
+-- server: a guard who walks his round, seen by every player
+local guard = CreatePed(0, "ex_dtchdt_m_02", vector3(-2037.0, -5680.0, 3.0), 180.0)
+CreateThread(function()
+    while DoesEntityExist(guard) do
+        TaskWanderInArea(guard, vector3(-2037.0, -5680.0, 3.0), 15.0, 3.0, 6.0, false) -- false while nobody is near
+        Wait(20000)
+    end
 end)
 ```
 
