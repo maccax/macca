@@ -140,13 +140,15 @@ struct Indexed {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct ResourceIndex {
     version: u32,
+    /// Les réglages et la clé qui ont fait ses objets ; les réglages seuls, dans un index d'avant la 0.5.1.
+    made: String,
     files: BTreeMap<String, Indexed>,
 }
 
 /// L'index du cache : ce qui a été préparé, ressource par ressource.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Index {
-    /// Les réglages qui ont fait ces objets ; d'autres réglages font d'autres objets.
+    /// Les réglages de la dernière préparation.
     settings: String,
     resources: BTreeMap<String, ResourceIndex>,
 }
@@ -170,6 +172,7 @@ impl Index {
                         index.resources.entry((*name).to_owned()).or_default().version = v;
                     }
                 }
+                ["S", name, made] => index.resources.entry((*name).to_owned()).or_default().made = (*made).to_owned(),
                 ["F", name, path, date, size, content, object, object_size, key_version, sent_size] => {
                     let read = (|| {
                         Some(Indexed {
@@ -189,6 +192,9 @@ impl Index {
                 _ => {}
             }
         }
+        for r in index.resources.values_mut().filter(|r| r.made.is_empty()) {
+            r.made.clone_from(&index.settings);
+        }
         index
     }
 
@@ -196,7 +202,8 @@ impl Index {
     fn write(&self, path: &Path) -> Result<(), String> {
         let mut text = format!("{INDEX_HEADER} {}\n", self.settings);
         for (name, r) in &self.resources {
-            text.push_str(&format!("R\t{name}\t{}\n", r.version));
+            // `S` à part : un serveur plus ancien passe cette ligne.
+            text.push_str(&format!("R\t{name}\t{}\nS\t{name}\t{}\n", r.version, r.made));
             for (c, f) in &r.files {
                 text.push_str(&format!(
                     "F\t{name}\t{c}\t{}\t{}\t{}\t{}\t{}\t{}\t{}\n",
@@ -246,7 +253,8 @@ impl List {
 fn to_send(m: &Manifest, notes: &mut Vec<String>) -> Vec<ToSend> {
     let prefix = format!("{}/", m.name);
     let own = |s: &macca_resources::manifest::Script| s.name.strip_prefix(&prefix).map(str::to_owned);
-    let server: HashSet<String> = m.server_scripts.iter().filter_map(own).map(|c| c.to_lowercase()).collect();
+    // Les scripts de données aussi restent au serveur : un joker de `files` les envoyait (22/12/2026).
+    let server: HashSet<String> = m.server_scripts.iter().chain(&m.data_scripts).filter_map(own).map(|c| c.to_lowercase()).collect();
     let mut list = List { name: m.name.clone(), files: Vec::new(), seen: HashSet::new() };
     list.take(m.file.clone(), m.folder.join(&m.file), Kind::Manifest, notes);
     for s in m.shared_scripts.iter().chain(&m.scripts_client) {
@@ -327,6 +335,20 @@ impl Shipping {
         std::fs::metadata(self.object_path(&f.object)).is_ok_and(|m| m.len() == f.object_size)
     }
 
+    /// Les objets de cette ressource sont-ils faits pour la clé de ce serveur ? Un index d'avant la 0.5.1 ne le dit pas : un objet lisible par version de
+    /// clé suffit à le savoir.
+    fn ours(&self, name: &str, r: &ResourceIndex) -> bool {
+        let mut seen = BTreeSet::new();
+        r.files.values().all(|f| {
+            if seen.contains(&f.key_version) {
+                return true;
+            }
+            let Some(key) = object::key_of(&self.object_path(&f.object)) else { return true };
+            seen.insert(f.key_version);
+            key == self.root.key(name, f.key_version).identifier()
+        })
+    }
+
     fn signature_settings(&self) -> String {
         format!("alleger={} niveau={} objet=1", u8::from(self.settings.lighten), self.settings.level)
     }
@@ -340,7 +362,9 @@ impl Shipping {
         let index_path = self.cache.join("index.txt");
         let old = Index::read(&index_path);
         let settings = self.signature_settings();
-        let settings_same = old.settings == settings;
+        // Une clé remplacée (`keys\server.key` retiré : volée, ou un serveur copié) laisse au cache les objets de l'ancienne, qu'aucun joueur ne pourrait
+        // lire. Au démarrage, les ressources arrivent en plusieurs préparations : chacune porte ce qui l'a faite.
+        let made = format!("{settings} cle={}", hex(&self.root.key("", 0).identifier().0));
         let mut report = Report::default();
         let mut index = Index { settings, resources: old.resources.clone() };
 
@@ -412,6 +436,7 @@ impl Shipping {
         let mut objects = HashMap::new();
         for (name, list) in lists {
             let previous = old.resources.get(&name);
+            let settings_same = previous.is_some_and(|r| r.made == made || r.made == index.settings && self.ours(&name, r));
             let mut change = previous.is_none() || !settings_same;
             let mut files = Vec::new();
             for f in list {
@@ -521,7 +546,7 @@ impl Shipping {
                 });
                 indexes.insert(f.path, indexed);
             }
-            index.resources.insert(name.clone(), ResourceIndex { version, files: indexes });
+            index.resources.insert(name.clone(), ResourceIndex { version, made: made.clone(), files: indexes });
             // Ce que la réserve d'un joueur refuserait (ses limites par défaut) se dit ici, au serveur.
             let sum: u64 = inputs.iter().map(|e| e.size.max(e.object_size)).sum();
             if sum > self.limits.resource {

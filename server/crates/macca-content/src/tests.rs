@@ -23,7 +23,7 @@ fn write(root: &Path, path: &str, text: &str) {
 }
 
 /// Ce qui ne doit jamais arriver chez le joueur en clair : le code des scripts serveur, et rien de lisible du reste.
-const SERVER_SECRETS: [&str; 3] = ["SECRET-LIB-SERVEUR", "SECRET-SERVEUR-A", "SECRET-RACINE"];
+const SERVER_SECRETS: [&str; 4] = ["SECRET-LIB-SERVEUR", "SECRET-SERVEUR-A", "SECRET-RACINE", "SECRET-DONNEES"];
 const READABLE: [&str; 6] = ["Config", "pain", "<html", "Lib =", "print(", "fx_version"];
 
 const CLIENT_A: &str = "print('client', Config.Nom, Lib.cote)\n\
@@ -43,6 +43,7 @@ fn test_server(data: &Path) {
          shared_scripts { '@sp-lib/partage.lua', 'shared/config.lua' }\n\
          client_scripts { 'client/*.lua' }\n\
          server_scripts { 'server/*.lua', 'sv_racine.lua' }\n\
+         data_scripts { 'dt_racine.lua' }\n\
          files { 'data/*.json', 'html/*', '*.lua' }\n\
          ui_page 'html/index.html'\n",
     );
@@ -50,6 +51,7 @@ fn test_server(data: &Path) {
     write(data, "resources/[jeu]/sp-a/client/cl_main.lua", CLIENT_A);
     write(data, "resources/[jeu]/sp-a/server/sv_main.lua", "local s = 'SECRET-SERVEUR-A'\nprint('serveur', Config.Nom, Lib.cote)\n");
     write(data, "resources/[jeu]/sp-a/sv_racine.lua", "local s = 'SECRET-RACINE'\nprint('racine')\n");
+    write(data, "resources/[jeu]/sp-a/dt_racine.lua", "local s = 'SECRET-DONNEES'\n");
     write(data, "resources/[jeu]/sp-a/data/prix.json", "{\"pain\":2}");
     write(data, "resources/[jeu]/sp-a/html/index.html", "<html><script src=\"app.js\"></script></html>");
     write(data, "resources/[jeu]/sp-a/html/app.js", "console.log('page')\n");
@@ -139,6 +141,67 @@ fn make_run(data: &Path, source: Arc<SourceMemory>) -> (Vec<String>, Vec<PageCal
     (lines, host.pages())
 }
 
+/// Un index comme les écrivaient les serveurs d'avant la 0.5.1 : sans la ligne qui dit ce qui a fait les objets d'une ressource.
+fn old_index(data: &Path) {
+    let path = data.join("cache/send/index.txt");
+    let text = std::fs::read_to_string(&path).unwrap();
+    let kept: Vec<&str> = text.lines().filter(|l| !l.starts_with("S\t")).collect();
+    assert!(kept.len() < text.lines().count());
+    std::fs::write(&path, kept.join("\n") + "\n").unwrap();
+}
+
+/// Le serveur change de clé et garde son cache : les objets de l'ancienne ne servent plus, un joueur reçoit et lit tout. Au démarrage, les ressources
+/// arrivent en plusieurs préparations. Ensuite, rien ne se refait.
+#[test]
+fn a_new_server_key_makes_new_objects() {
+    for old in [false, true] {
+        new_server_key(old);
+    }
+}
+
+fn new_server_key(from_old_index: bool) {
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    test_server(data);
+    let prepare = |s: &Shipping| s.prepare(&Catalog::read(data), &names()).unwrap();
+    let old = Shipping::open(data, SendSettings::default()).unwrap();
+    let before = prepare(&old);
+    let one_by_one = |s: &Shipping| {
+        let first = s.prepare(&Catalog::read(data), &names()[..1]).unwrap().report.facts_objects;
+        (first, prepare(s))
+    };
+    if from_old_index {
+        old_index(data);
+        let same = Shipping::open(data, SendSettings::default()).unwrap();
+        let (first, all) = one_by_one(&same);
+        assert_eq!((first, all.report.facts_objects), (0, 0), "la même clé : rien ne se refait");
+        old_index(data);
+    }
+    std::fs::rename(data.join("keys"), data.join("keys-avant")).unwrap();
+    let new = Shipping::open(data, SendSettings::default()).unwrap();
+    assert_ne!(new.key().public(), old.key().public());
+    let (first, prep) = one_by_one(&new);
+    assert_eq!((first + prep.report.facts_objects, prep.report.files), (before.report.files, before.report.files));
+    let (downloaded, source) = connection(&Reserve::open(j.path(), Limits::default()), &prep, &new.key().public());
+    assert_eq!(downloaded, prep.report.objects_bytes);
+    let (lines, _) = make_run(data, source);
+    assert!(lines.iter().any(|l| l == "[sp-a] client\tsp-a\tclient"), "{lines:#?}");
+    assert_eq!(prepare(&Shipping::open(data, SendSettings::default()).unwrap()).report.facts_objects, 0, "relancé avec la même clé");
+}
+
+/// Un réglage d'envoi changé vaut pour toutes les ressources, même préparées l'une après l'autre.
+#[test]
+fn new_settings_remake_every_resource() {
+    let d = tempfile::tempdir().unwrap();
+    let data = d.path();
+    test_server(data);
+    let prepare = |s: &Shipping, names: &[String]| s.prepare(&Catalog::read(data), names).unwrap().report;
+    let files = prepare(&Shipping::open(data, SendSettings::default()).unwrap(), &names()).files;
+    let s = Shipping::open(data, SendSettings { lighten: !SendSettings::default().lighten, ..SendSettings::default() }).unwrap();
+    assert_eq!(prepare(&s, &names()[..1]).facts_objects + prepare(&s, &names()).facts_objects, files);
+    assert_eq!(prepare(&s, &names()).facts_objects, 0);
+}
+
 #[test]
 fn complete_round_trip() {
     let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
@@ -167,7 +230,9 @@ fn complete_round_trip() {
             "sp-a/html/index.html",
         ]
     );
-    assert!(prep.report.notes.iter().any(|r| r.contains("sv_racine.lua") && r.contains("script serveur")), "{:?}", prep.report.notes);
+    for kept in ["sv_racine.lua", "dt_racine.lua"] {
+        assert!(prep.report.notes.iter().any(|r| r.contains(kept) && r.contains("script serveur")), "{kept} : {:?}", prep.report.notes);
+    }
     assert_eq!(prep.object(&Hash::of(b"n'importe quoi")), None, "rien hors du manifeste ne se sert");
 
     // Première connexion : tout se télécharge.

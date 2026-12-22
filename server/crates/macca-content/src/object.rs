@@ -92,6 +92,19 @@ pub(crate) fn header(object: &[u8]) -> Result<Header, Refusal> {
     Ok(Header { key: KeyId(key), compression: object[6], size: u64::from_le_bytes(size) })
 }
 
+/// La clé que désigne un objet rangé dans le cache, lue dans son en-tête ; `None` : absent, ou illisible.
+pub(crate) fn key_of(path: &std::path::Path) -> Option<KeyId> {
+    use std::io::Read;
+    let mut start = [0u8; HEADER];
+    std::fs::File::open(path).ok()?.read_exact(&mut start).ok()?;
+    if start[..4] != MAGIC || start[4] != FORMAT {
+        return None;
+    }
+    let mut key = [0u8; 16];
+    key.copy_from_slice(&start[8..24]);
+    Some(KeyId(key))
+}
+
 /// Ouvre un objet en mémoire : déchiffré par la clé qu'il désigne (au trousseau), décompressé, au plus `max_size`
 /// octets. Rien ne passe par le disque ; ce qui est rendu s'efface quand on le lâche.
 pub(crate) fn open(object: &[u8], keyring: &Keyring, max_size: u64) -> Result<Plain, Refusal> {
