@@ -22,7 +22,14 @@ use crate::host_api;
 enum Send_ {
     Line(String),
     Page(ResourcePage, u32, u32, bool),
+    Messages(Vec<Message>),
 }
+
+/// Un message d'un script à sa page : la ressource, son JSON, et si c'est pour l'écran de chargement.
+type Message = (String, String, bool);
+
+/// Les messages de cette image. Ils partent ensemble à sa fin ([`flush`]) : un seul réveil du fil des ordres, qui fait lui-même leurs lignes.
+static MESSAGES: Mutex<Vec<Message>> = Mutex::new(Vec::new());
 
 static ORDERS: OnceLock<Sender<Send_>> = OnceLock::new();
 /// Le programme tourne ; faux avant, et pour de bon s'il n'a pu être lancé ou s'est arrêté.
@@ -34,6 +41,10 @@ static CURSOR: AtomicU8 = AtomicU8::new(host_api::CURSOR_ARROW);
 static FOCUS: Mutex<Vec<(String, bool, bool)>> = Mutex::new(Vec::new());
 /// Les ressources dont le jeu garde les entrées pendant leur focus (`SetNuiFocusKeepInput`).
 static KEEP: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+/// Les pages ouvertes, pour les rouvrir ; et celles que sert l'outil qui les construit sur ce PC (`nuidev`), avec son adresse.
+static OPENED: Mutex<Vec<ResourcePage>> = Mutex::new(Vec::new());
+static BUILT: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
 
 /// La saisie d'un texte demandée par un script, dans la page de base : elle prend le focus comme une page, par-dessus toutes les autres
 /// (« @ » : aucune ressource ne peut porter ce nom).
@@ -73,7 +84,30 @@ fn send_to_program(what: Send_) {
         let _ = std::thread::Builder::new().name("macca-nui orders".into()).spawn(move || drive(from));
         to
     });
+    // Les messages d'avant cet ordre arrivent avant lui.
+    let before = std::mem::take(&mut *lock(&MESSAGES));
+    if !before.is_empty() {
+        let _ = orders.send(Send_::Messages(before));
+    }
     let _ = orders.send(what);
+}
+
+/// La fin d'une image : ses messages partent.
+pub fn flush() {
+    follow_setting();
+    let Some(orders) = ORDERS.get() else { return };
+    let all = std::mem::take(&mut *lock(&MESSAGES));
+    if !all.is_empty() {
+        let _ = orders.send(Send_::Messages(all));
+    }
+}
+
+fn message_line((resource, json, loadscreen): &Message) -> String {
+    let mut fields = vec![("command", text("message")), ("resource", text(resource)), ("json", text(json))];
+    if *loadscreen {
+        fields.push(("loadscreen", ScriptValue::Boolean(true)));
+    }
+    line(fields)
 }
 
 /// Des octets en base 64 (l'alphabet standard, avec `=`).
@@ -120,7 +154,78 @@ fn open_line(page: &ResourcePage, width: u32, height: u32, memory: bool, loadscr
         ("painted", int(i64::from(painted()))),
         ("memory", ScriptValue::Boolean(memory)),
         ("loadscreen", ScriptValue::Boolean(loadscreen)),
+        ("dev", text(&if loadscreen { String::new() } else { built_by(&page.resource).unwrap_or_default() })),
     ])
+}
+
+/// L'adresse de l'outil qui sert la page de cette ressource, si `nuidev` en a donné une.
+fn built_by(resource: &str) -> Option<String> {
+    lock(&BUILT).iter().find(|(r, _)| r == resource).map(|(_, url)| url.clone())
+}
+
+/// `nuidev <ressource> [adresse]` : la page de cette ressource vient de l'outil qui la construit sur ce PC, jusqu'à la fin de la partie ; sans adresse, de nouveau de ses fichiers.
+/// Sur un serveur de ce PC seulement : ailleurs, elle remplacerait la page d'un autre. Rend ce qui se dit au joueur.
+pub fn dev(resource: &str, url: Option<&str>) -> String {
+    let said = |key: &str| macca_locales::text(&format!("macca.console.nuidev_{key}")).replace("{0}", resource).replace("{1}", url.unwrap_or_default());
+    if !crate::multiplayer::server_is_local() {
+        return said("elsewhere");
+    }
+    if url.is_some_and(|u| !is_this_computer(u)) {
+        return said("address");
+    }
+    if !build_with(resource, url) {
+        return said("none");
+    }
+    said(if url.is_some() { "on" } else { "off" })
+}
+
+/// Retient d'où vient cette page, et la rouvre si elle l'est ; vrai si elle l'était.
+fn build_with(resource: &str, url: Option<&str>) -> bool {
+    {
+        let mut built = lock(&BUILT);
+        built.retain(|(r, _)| r != resource);
+        built.extend(url.map(|u| (resource.to_owned(), u.to_owned())));
+    }
+    let page = lock(&OPENED).iter().find(|p| p.resource == resource).cloned();
+    page.as_ref().inspect(|p| open_frame(p, false)).is_some()
+}
+
+/// `setr nui_devPages "garage http://localhost:5173/, hud http://localhost:5174/"` : la même chose que `nuidev`, sans le taper à chaque partie. Relu une image sur soixante, hors du tick de
+/// la couche, qui garde ses convars pour elle.
+fn follow_setting() {
+    static TURN: AtomicU32 = AtomicU32::new(0);
+    static LAST: Mutex<String> = Mutex::new(String::new());
+    if !TURN.fetch_add(1, Ordering::Relaxed).is_multiple_of(60) || !crate::multiplayer::server_is_local() {
+        return;
+    }
+    let now = macca_resources::convar_client("nui_devPages").unwrap_or_default();
+    if *lock(&LAST) == now {
+        return;
+    }
+    let before = std::mem::replace(&mut *lock(&LAST), now.clone());
+    // Les messages déjà envoyés sont pour la page qui s'ouvre, pas pour celle qu'elle remplace.
+    let messages = std::mem::take(&mut *lock(&MESSAGES));
+    let now = named_pages(&now);
+    for (resource, _) in named_pages(&before).iter().filter(|(r, _)| !now.iter().any(|(n, _)| n == r)) {
+        build_with(resource, None);
+    }
+    for (resource, url) in &now {
+        build_with(resource, Some(url));
+        say(&macca_locales::text("macca.console.nuidev_on").replace("{0}", resource).replace("{1}", url));
+    }
+    lock(&MESSAGES).splice(0..0, messages);
+}
+
+/// « ressource adresse, ressource adresse » : celles dont l'adresse est de ce PC.
+fn named_pages(text: &str) -> Vec<(String, String)> {
+    let one = |part: &str| part.trim().split_once(char::is_whitespace).map(|(r, url)| (r.to_owned(), url.trim().to_owned())).filter(|(_, url)| is_this_computer(url));
+    text.split(',').filter_map(one).collect()
+}
+
+/// `http://localhost:<port>/…`, sans chiffrement : ce que donne Vite.
+fn is_this_computer(url: &str) -> bool {
+    let host = url.strip_prefix("http://").map(|rest| rest.split('/').next().unwrap_or_default());
+    host.and_then(|h| h.rsplit_once(':')).is_some_and(|(name, port)| ["localhost", "127.0.0.1", "[::1]"].contains(&name) && port.parse::<u16>().is_ok_and(|p| p != 0))
 }
 
 /// Au journal et dans la console F8.
@@ -180,6 +285,11 @@ fn open_frame(page: &ResourcePage, loadscreen: bool) {
     if !host_api::draws() {
         return;
     }
+    if !loadscreen {
+        let mut opened = lock(&OPENED);
+        opened.retain(|p| p.resource != page.resource);
+        opened.push(page.clone());
+    }
     let (width, height) = size();
     if page.source.in_memory() {
         send_to_program(Send_::Page(page.clone(), width, height, loadscreen));
@@ -198,12 +308,7 @@ pub fn close_loadscreen(resource: &str) {
 /// Un message pour l'écran de chargement.
 pub fn loadscreen_message(resource: &str, json: &str) {
     if ORDERS.get().is_some() {
-        send(line(vec![
-            ("command", text("message")),
-            ("resource", text(resource)),
-            ("json", text(json)),
-            ("loadscreen", ScriptValue::Boolean(true)),
-        ]));
+        lock(&MESSAGES).push((resource.to_owned(), json.to_owned(), true));
     }
 }
 
@@ -211,6 +316,7 @@ pub fn close(resource: &str) {
     if ORDERS.get().is_some() {
         send(line(vec![("command", text("close")), ("resource", text(resource))]));
     }
+    lock(&OPENED).retain(|p| p.resource != resource);
     let had = lock(&FOCUS).iter().any(|(r, _, _)| r == resource);
     lock(&KEEP).retain(|r| r != resource);
     if had {
@@ -221,7 +327,7 @@ pub fn close(resource: &str) {
 /// `SendNUIMessage`.
 pub fn message(resource: &str, json: &str) {
     if ORDERS.get().is_some() {
-        send(line(vec![("command", text("message")), ("resource", text(resource)), ("json", text(json))]));
+        lock(&MESSAGES).push((resource.to_owned(), json.to_owned(), false));
     }
 }
 
@@ -510,11 +616,10 @@ fn drive(orders: Receiver<Send_>) {
         let lines = match what {
             Send_::Line(t) => vec![t],
             Send_::Page(page, w, h, loadscreen) => page_lines(&page, w, h, loadscreen),
+            Send_::Messages(all) => all.iter().map(message_line).collect(),
         };
-        for t in lines {
-            if writeln!(to, "{t}").and_then(|()| to.flush()).is_err() {
-                break 'orders;
-            }
+        if lines.iter().try_for_each(|t| writeln!(to, "{t}")).and_then(|()| to.flush()).is_err() {
+            break 'orders;
         }
     }
     RUNNING.store(false, Ordering::Release);
@@ -684,6 +789,17 @@ mod tests {
     }
 
     #[test]
+    fn a_page_in_development_comes_from_this_computer() {
+        assert!(is_this_computer("http://localhost:5173/") && is_this_computer("http://127.0.0.1:5173/web/") && is_this_computer("http://[::1]:5173"));
+        for wrong in ["https://localhost:5173/", "http://localhost/", "http://exemple.fr:80/", "http://localhost.exemple.fr:80/", "localhost:5173", ""] {
+            assert!(!is_this_computer(wrong), "{wrong}");
+        }
+        let two = |a: &str, b: &str| (a.to_owned(), b.to_owned());
+        assert_eq!(named_pages(" garage http://localhost:5173/ ,hud  http://127.0.0.1:5174/web/, loin https://exemple.fr/, seul"), [two("garage", "http://localhost:5173/"), two("hud", "http://127.0.0.1:5174/web/")]);
+        assert!(named_pages("").is_empty());
+    }
+
+    #[test]
     fn the_size_is_told_once_even_if_the_picture_came_before_the_program() {
         let (small, full) = (((1920, 1080), 0), ((3840, 2160), 0));
         assert!(to_tell(None, full, full), "déjà la bonne au démarrage du programme : elle se dit quand même");
@@ -698,6 +814,37 @@ mod tests {
             assert_eq!(base64(plain.as_bytes()), expected);
         }
         assert_eq!(base64(&[0xff, 0xfe, 0x00]), "//4A");
+    }
+
+    #[test]
+    fn messages_keep_their_order_and_their_words() {
+        assert_eq!(message_line(&("a".to_owned(), r#"{"x":1}"#.to_owned(), false)), r#"{"command":"message","resource":"a","json":"{\"x\":1}"}"#);
+        assert!(message_line(&("a".to_owned(), "1".to_owned(), true)).ends_with(r#""json":"1","loadscreen":true}"#));
+    }
+
+    /// Une mesure, pas un essai : `cargo test --profile fast -p macca-bridge --no-default-features message_cost -- --ignored --nocapture`.
+    #[test]
+    #[ignore]
+    fn message_cost() {
+        send(line(vec![("command", text("focus"))]));
+        for bytes in [200usize, 2000, 20_000] {
+            let json = format!("{{\"a\":\"{}\"}}", "é\"x ".repeat(bytes / 6).replace('"', "\\\""));
+            let time = |n: u32, f: &mut dyn FnMut()| {
+                let start = std::time::Instant::now();
+                (0..n).for_each(|_| f());
+                start.elapsed().as_nanos() as f64 / f64::from(n) / 1000.0
+            };
+            let before = time(2000, &mut || send(line(vec![("command", text("message")), ("resource", text("a")), ("json", text(&json))])));
+            let mut n = 0;
+            let after = time(2000, &mut || {
+                message("a", &json);
+                n += 1;
+                if n % 5 == 0 {
+                    flush();
+                }
+            });
+            println!("{} octets : {before:.1} µs avant, {after:.1} µs maintenant", json.len());
+        }
     }
 
     #[test]

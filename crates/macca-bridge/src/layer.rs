@@ -536,6 +536,7 @@ fn turn() {
             tracing::info!(target: "macca_bridge", frame, thread = ?std::thread::current().id(), "couche : premier tick");
         }
         resources::tick_client();
+        crate::overlay::pages::flush();
         crate::hud::turn();
         crate::programs::turn(EXPLORATION.load(Acquire));
     });

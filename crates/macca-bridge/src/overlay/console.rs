@@ -333,7 +333,7 @@ fn word_after(s: &[char], mut i: usize) -> usize {
 /// Les commandes de la console : celles de la couche, et les nôtres.
 fn completions() -> (Vec<String>, Vec<String>) {
     let (mut commands, resources) = macca_resources::completions();
-    commands.extend(["disconnect", "quit"].map(String::from));
+    commands.extend(["disconnect", "nuidev", "quit"].map(String::from));
     commands.sort_unstable();
     commands.dedup();
     (commands, resources)
@@ -345,6 +345,8 @@ enum Order {
     Send(String),
     Quit,
     Disconnect,
+    /// La page d'une ressource, servie par l'outil qui la construit : sa ressource, et son adresse ou rien.
+    Page(String, Option<String>),
 }
 
 /// Une touche enfoncée, console ouverte. Elle les prend toutes.
@@ -400,6 +402,15 @@ pub fn key(vk: u16, ctrl: bool) -> bool {
                         let note = if open { "macca.console.resmon_open" } else { "macca.console.resmon_closed" };
                         e.lines.push_back(macca_locales::text(note).to_owned());
                         RESMON_OPEN.store(open, Relaxed);
+                    }
+                    [w, _] | [w, _, _] if w == "nuidev" => {
+                        e.lines.push_back(format!("> {text}"));
+                        let mut words = text.split_whitespace().skip(1).map(str::to_owned);
+                        order = Order::Page(words.next().unwrap_or_default(), words.next());
+                    }
+                    [w, ..] if w == "nuidev" => {
+                        e.lines.push_back(format!("> {text}"));
+                        e.lines.push_back(macca_locales::text("macca.console.nuidev_usage").to_owned());
                     }
                     _ if !text.is_empty() => order = Order::Send(text),
                     _ => {}
@@ -461,6 +472,7 @@ pub fn key(vk: u16, ctrl: bool) -> bool {
         Order::Send(text) => macca_resources::console::capture(&text),
         Order::Quit => crate::host_api::quit_game(),
         Order::Disconnect => crate::multiplayer::disconnect(),
+        Order::Page(resource, url) => macca_resources::console::add(&super::pages::dev(&resource, url.as_deref())),
         Order::None => {}
     }
     if let Some(text) = copy

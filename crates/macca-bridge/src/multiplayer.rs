@@ -40,6 +40,11 @@ fn is_local(address: &str) -> bool {
     address.rsplit_once(':').map_or(address, |(host, _)| host).eq_ignore_ascii_case("localhost")
 }
 
+/// Le serveur rejoint tourne sur ce PC : celui d'un créateur qui essaie ses ressources.
+pub fn server_is_local() -> bool {
+    variable("MACCA_SERVER").is_some_and(|a| is_local(&a))
+}
+
 fn readable_key(key: &str) -> bool {
     key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit())
 }
