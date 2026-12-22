@@ -16,7 +16,7 @@ Unnamed_14536(entryCode: Hash): integer
 
 ## Parameters
 
-- `entryCode` (Hash): Key of the entry in the selected collection. Observed literals include Player_Jason (0x072B3FF4), Player_Lucia (0xD058819F).
+- `entryCode` (Hash): Key of the entry in the selected collection. Observed literals include 0x072B3FF4 and 0xD058819F, the two main characters.
 
 ## Returns
 
