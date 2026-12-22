@@ -409,6 +409,78 @@ end)
   value for money or items: write those from the server.
 - The state of a player leaves with them, the state of an entity a few seconds after it.
 
+### What the server knows of an entity
+
+On the server, `GetAllVehicles()` and `GetAllPeds()` list what the players share, and these answer like on the client:
+`GetEntityCoords`, `GetEntityHeading`, `GetEntityModel`, `GetEntityType`, `GetVehiclePedIsUsing`, `GetPedInVehicleSeat`,
+`DoesEntityExist`. `NetworkGetEntityOwner` gives the player who simulates it. All of it comes from the games of the
+players: good to check a position, not to prove one.
+
+### Vehicles of the server
+
+`CreateVehicle(model, x, y, z, heading)` also works in a server script, with no player around. The vehicle belongs to no
+one: players see it when they come near, the one who drives it simulates it, and it stays where they leave it, even when
+they leave the game.
+
+```lua
+local car = CreateVehicle('akane', vector3(-2031.6, -5686.0, 3.0), 90.0)
+Entity(car).state.plate = 'MACCA 1'
+-- later
+DeleteEntity(car)
+```
+
+- The height is the one you give, then the vehicle drops onto its wheels: give one close to the ground.
+- Returns the vehicle at once, to use right away in events and states.
+- A resource that stops takes its vehicles with it.
+- `DeleteEntity(vehicle)` removes any vehicle for everyone, also the one a player drives.
+
+### Objects of the server
+
+`CreateObject(model, x, y, z)` in a server script puts an object that every player sees when they come near: a barrier, a bag on the ground, a crate. It
+stays where you put it, its collision kept, until `DeleteEntity`.
+
+```lua
+local cup = CreateObject('prop_am_cup_paper_01a', vector3(-2031.6, -5686.0, 2.0))
+SetEntityHeading(cup, math.rad(90.0))     -- radians, as on the client
+Entity(cup).state.owner = 'police'
+-- later
+DeleteEntity(cup)
+```
+
+- `SetEntityCoords`, `SetEntityHeading`, `SetEntityRotation`, `SetEntityVisible` and `SetEntityAlpha` change it for everyone; `FreezeEntityPosition` does
+  nothing, it never moves by itself. `GetAllObjects()` lists them.
+- The model is looked for in the game of each player: a name the game does not have shows nothing (the console of the player says so).
+- A resource that stops takes its objects with it. 10,000 at most on a server; a player sees the 400 nearest.
+
+### Natives called by the server
+
+A server script can call these on an entity, with the same arguments as on the client: the game of the player who simulates
+it makes the call.
+
+```lua
+local ped = GetPlayerPed(source)
+FreezeEntityPosition(ped, true)
+SetEntityCoords(ped, 120.0, -40.0, 8.0)
+SetVehicleFixed(GetVehiclePedIsUsing(ped))
+```
+
+- On any entity: `SetEntityCoords`, `SetEntityCoordsNoOffset`, `SetEntityHeading`, `SetEntityRotation`, `SetEntityVelocity`,
+  `SetEntityHealth`, `SetEntityInvincible`, `SetEntityVisible`, `SetEntityCollision`, `SetEntityAlpha`, `FreezeEntityPosition`,
+  `ActivatePhysics`.
+- On a vehicle: `SetVehicleDoorsLocked`, `SetVehicleDoorOpen`, `SetVehicleDoorShut`, `SetVehicleEngineOn`, `SetVehicleEngineHealth`,
+  `SetVehicleBodyHealth`, `SetVehicleDirtLevel`, `SetVehicleFixed`, `SetVehicleUndriveable`, `SetVehicleForwardSpeed`,
+  `SetVehicleOnGroundProperly`.
+- On a ped: `SetPedIntoVehicle`, `TaskWarpPedIntoVehicle`, `TaskEnterVehicle`, `TaskLeaveAnyVehicle`, `ClearPedTasks`,
+  `ClearPedTasksImmediately`, `ClearPedSecondaryTask`, `SetCurrentPedWeapon`, `SetPedCanRagdoll`, `ClearPedBloodDamage`,
+  `ResurrectPed`, `ClearPlayerWantedLevel`.
+- They return true when the request was sent, and false when nobody simulates the entity: a vehicle of the server that nobody
+  has driven yet does not move. Read the result a moment later, it takes the time of a round trip.
+- Hidden or see-through (`SetEntityVisible`, `SetEntityAlpha`), a player or the vehicle they drive is so for the others too: an admin who watches, for
+  example. `sync_opacity 0` turns that off, when none of your scripts hides players.
+- Wet or sweaty (`SetPedWetnessAmount`, `SetPedSweat`, `ClearPedWetness`), a player is so for the others too, a few tenths of a second later: a
+  shower, a gym. Water and rain already wet the copy of a swimming player by themselves. `sync_moisture 0` turns that off.
+- A wrong argument is an error in your script, on the server.
+
 ### Network IDs
 
 The number of an entity on the client is only good in that game. `NetworkGetNetworkIdFromEntity(entity)` gives one that
@@ -429,6 +501,7 @@ On the server the two numbers are the same. `VehToNet`, `NetToVeh`, `PedToNet` a
 | `IsDuplicityVersion()` | both | `true` on the server |
 | `GetMaccaVersion()` | both | the version of Macca on this side, `'0.4.1'`; the function itself is `nil` before 0.4.1 |
 | `GetResourceState(name)` | both | `'missing'`, `'stopped'`, `'starting'`, `'started'`, `'stopping'` (the state **on this side**) |
+| `StartResource(name)`, `StopResource(name)` | server | starts or stops a resource, here and for every player; `false` if it could not start, or was not running |
 | `GetNumResources()`, `GetResourceByFindIndex(i)` | both | the resources of the folder (`i` from 0) |
 | `GetResourceMetadata(resource, key, i)`, `GetNumResourceMetadata(resource, key)` | both | the manifest's declarations |
 | `GetResourcePath(resource)` | both | its folder |
@@ -468,8 +541,8 @@ local bought = Database.transaction({                                           
 - PostgreSQL gives the number of a new row only when the query asks for it: end the `INSERT` with `RETURNING id`, and `newId` is that value.
   The rest is written the same, `?` included; its JSON operator `?` is written `??`. A type Lua does not have (a list, a range) is asked for
   as text: `tags::text`. Dates with a time zone are read in universal time.
-- A yes-or-no answer (`name IS NOT NULL`, a `BOOLEAN` column) comes back as `true` or `false` from PostgreSQL, and as `1` or `0` from MariaDB
-  and MySQL.
+- A `BOOLEAN` column comes back as `true` or `false`. A computed answer (`name IS NOT NULL`) does too from PostgreSQL, but is `1` or `0` from MariaDB
+  and MySQL, and `0` is true in Lua: compare it (`== 1`).
 - `BEGIN`, `SET`, `USE` and `LOCK` are refused: the connections are shared.
 - A query over 200 ms is written in the console with its resource. An index on the column of the `WHERE` is the usual cure.
 - Macca makes no table and knows nothing of your players: that is yours. So are the backups: stop the server before you copy a file of
@@ -708,6 +781,74 @@ end)
 - `GiveWeaponToPed(ped, weapon, ammo, hidden, equip)`: gives the weapon (the hash of its `weaponspec_...` definition,
   as `GetModelCatalog('weapons')` gives it, or that name); returns at once, the game gives it within a few frames, and
   gifts follow one another; a failure is shown on the console. Ammo, hiding and equipping have no effect yet.
+
+- `DeleteEntity(entity)`: removes a vehicle, a ped or an object, whoever created it, within a frame or two; never your own ped.
+
+The density natives (`SetPedDensityMultiplierThisFrame`, `SetVehicleDensityMultiplierThisFrame`, `SetRandomVehicleDensityMultiplierThisFrame`,
+`SetParkedVehicleDensityMultiplierThisFrame`) are to be called every frame (`Wait(0)`).
+
+### Clothes, haircuts and beards (client)
+
+The main characters wear pieces, one per slot of the body (`hair`, `beard`, `hats`, `tShirts`, `shoes`...). A new piece takes the place of the one in its slot.
+
+- `GetClothesSlots()`: the names of the slots;
+- `GetClothesCatalog(slot)`: the pieces of the game for one slot, each `{ model, color, gender, state, kits }`, with one kit per colour, pattern or level.
+  Both also answer on the server, for a shop that checks what it sells;
+- `GetPedClothes(ped)`: the clothes a ped wears; `GetPedBodyParts(ped)`: its hair, beard, face and skin. Each piece is `{ kit, state, slot }`;
+- `SetPedClothes(ped, pieces)`: puts pieces on a ped, each `{ kit, state }`. It returns at once: the game does it over a few frames.
+
+```lua
+-- Another haircut for a main character
+for _, piece in ipairs(GetClothesCatalog('hair')) do
+    if piece.model:find('hairbob') and piece.gender == 'female' then
+        SetPedClothes(PlayerPedId(), { { piece.kits[1], piece.state } })
+        break
+    end
+end
+```
+
+The colour of the hair comes with the haircut: the same `model` has one entry per `color` (`blonde`, `brunette`, `dyed`...). Everything else works the same
+way: a lipstick (`makeupLipstick`), a tattoo (`tattooBackFull`, `tattooArmSleeveLt`...: left is `Lt`, right is `Rt`), a build (`bodyShapeWeight`: 21 kits from the thinnest to the
+heaviest, the 11th is the usual one; `bodyShapeMuscle`: 11 kits).
+
+A helmet on a motorbike goes on by itself, with the gesture: `RequestPedHelmetFromKit(ped, true, kit, false)`, with a kit of `GetClothesCatalog('helmets')`, or 0 for
+the usual one. `RequestPedHelmetRemoval(ped)` takes it off.
+
+**A ped takes 22 added pieces**, on top of the ones it was made with: a limit of the game. A piece that takes the place of an added one costs nothing, and
+`RemoveOutfitKitFromPed` gives a place back. `SetPedClothes` leaves out what the ped already wears and puts the most visible first (clothes, hair, large
+tattoos, then nails and rings); the console names what found no place. `SetPedOutfit(ped)` puts a ped you created back in its first outfit, with its 22 places free.
+The other players see you with the same limit.
+
+Keep what a player chose as `{ kit, state }` (in a KVP or on the server) and give it back when the player comes in: it survives a
+death, not a departure. A piece only fits the body it was made for.
+
+### Death, and coming back (client)
+
+When a player dies, the game shows its red screen, fades to black after 6 seconds, then puts them back on their feet somewhere near. To decide yourself,
+act before that. Here the player stays on the ground until someone helps them:
+
+```lua
+AddEventHandler('EVENT_ENTITY_DESTROYED', function(data)
+    local me = PlayerPedId()
+    if data.victim ~= me then return end
+    ResurrectPed(me)                -- alive again: the game no longer takes them away
+    TaskKnockedOut(me, -1, false)   -- on the ground, and the keys do nothing
+    Wait(300)
+    SetEntityHealth(me, GetEntityMaxHealth(me))
+    TriggerServerEvent('hospital:server:down', data.cause)
+end)
+
+RegisterNetEvent('hospital:client:help', function()
+    TaskKnockedOutSetDuration(PlayerPedId(), 0) -- they get up
+end)
+```
+
+- `data.source` is the entity that did it, 0 if there is none, and `data.cause` what did it (a weapon), 0 when the game does not say.
+- To come back elsewhere: `ResurrectPed`, then `SetEntityCoords`.
+- The other players see them fall, lie and get up. `WasPedKnockedOut` only answers for your own ped: tell the others with a state bag.
+- The server decides who may help: check the distance there, and never trust an event that says "I am healed".
+
+### Removing an entity, and the density of the streets (client)
 
 - `DeleteEntity(entity)`: removes a vehicle, a ped or an object, whoever created it, within a frame or two; never your own ped.
 
@@ -988,3 +1129,25 @@ resources received, the game, the session, the character, the world, the server'
   and line: `pcall` catches it, `..` concatenates it.
 - Nothing is shared between two resources or between the two sides: everything is copied.
 - The client tick never blocks; when nothing is due, it only looks at its queues and the clock.
+
+## 13. What it costs
+
+Measured without the game, on an optimized build:
+
+| What | Cost |
+|---|---|
+| Idle client tick, ten resources running | 46 ns |
+| Ten threads doing `Wait(0)` every frame | 3.8 µs (0.4 µs per thread) |
+| Ten resources, each a thread per frame with 3 natives and a distance | 17 to 24 µs, without the time spent in the natives |
+| A local event delivered to ten resources (a table argument) | 30 µs |
+| An export called from one resource to another | 1.4 µs |
+| A client, server, client network event round trip | 6.1 µs of work, both sides included |
+| Yielding and resuming (Lua alone) | 68 ns |
+| A failing `pcall` | 2.2 µs |
+
+A caught error is expensive under Luau: `pcall` and `error` are not meant for the usual path of a script that runs
+every frame. A new Luau state weighs about 420 KB, so 200 resources take about 84 MB.
+
+Good habits: no permanent `Wait(0)` thread without a reason, a `Wait` that matches what you watch, no event every
+frame. At 120 frames per second a frame lasts 8,333 µs: ten resources that each run every frame take less than 1 % of
+it.

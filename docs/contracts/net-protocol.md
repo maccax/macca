@@ -19,6 +19,12 @@ The server chooses the version of the game it plays on (`server_gameVersion`). T
   `game version mismatch`, before anything is downloaded.
 - A program older than 0.3.16 says nothing: it counts as the first version. The protocol number did not change.
 
+## What lasts about a character
+
+The server keeps what lasts about a character (its seat, its clothes, the rest of its appearance, whether a script hid it or made it see-through,
+wet or sweaty) and tells it to every player who comes near. Each has its setting (`sync_appearance`, `sync_opacity`, `sync_moisture`). An older
+program ignores a message it does not know: 0.3.1 and later still join each other.
+
 ## Two lanes
 
 | Lane | What goes through it | If a packet is lost |

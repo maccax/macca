@@ -32,16 +32,17 @@ Build the bridge and choose yours in the settings ([bridge.md](../bridge.md#tryi
 | File | Subject |
 |---|---|
 | `network.rs`, `network/` | the heart: what arrives, what leaves, who is shown, at each frame |
-| `puppet.rs`, `driver.rs`, `driver/` | a player on foot: stand, walk, run, turn, jump |
+| `puppet.rs`, `driver.rs`, `driver/` | a player on foot: stand, walk, run, turn, jump; hidden or see-through (`Opacity`, also in `vehicle.rs`); wet or sweaty by a script (`Moisture`) |
 | `delay.rs`, `steady.rs` | how late others are shown, and how short gaps are hidden |
 | `births.rs` | who appears first: models to load, then who is created |
 | `vehicle.rs`, `vehicle/` | the vehicle of another player: steering, braking, getting back in place |
 | `ride.rs` | my seat in a shared vehicle |
 | `signals.rs`, `vehicle_wear.rs` | lights, horn, siren; doors, tires, glass, damage |
-| `look.rs`, `held.rs`, `phone.rs` | clothes and weapon, objects in hand, phone |
+| `look.rs`, `held.rs`, `phone.rs` | clothes, hair, tattoos, build and weapon; objects in hand; phone |
 | `gaze.rs`, `clips.rs`, `speech.rs`, `air.rs` | where they look, animations of scripts, voice, ladders and parachutes |
 | `hurt.rs`, `spared.rs`, `blasts.rs`, `flights.rs` | hits, explosions, what is thrown |
 | `doors.rs`, `glass.rs`, `loose.rs` | doors, broken glass, objects of the scenery |
+| `objects.rs` | objects placed by a script of the server: created, moved, hidden, removed for all |
 | `population.rs`, `suppress.rs` | passers-by and traffic shared between players |
 | `recorder.rs`, `mirror.rs`, `vehicle_mirror.rs`, `gesture.rs`, `sprint.rs` | tools to try alone ([below](#try-it)) |
 
