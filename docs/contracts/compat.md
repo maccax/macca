@@ -11,10 +11,10 @@ single file that both read: `crates/macca-resources/src/compat.rs`.
 2. Nothing was found in the game, or the function was born with the scripts of the previous one: **yes**, with its page in
    `docs/reference/compat/`.
 
-Today, 43 functions: free text on the screen (`BeginTextCommandDisplayText`..., `SetText...`, `SetDrawOrigin`, the size of a text), a
+Today, 45 functions: free text on the screen (`BeginTextCommandDisplayText`..., `SetText...`, `SetDrawOrigin`, the size of a text), a
 text typed by the player (`DisplayOnscreenKeyboard`...), lines and surfaces in the world (`DrawLine`, `DrawPoly`, `DrawBox`,
-`DrawSphere`), and five readings that have no open native (`GetStreetNameFromHashKey`, `GetNameOfZone`, `GetAnimDuration`,
-`GetVehicleDirtLevel`, `GetRenderingCam`). The list comes from the DLL itself.
+`DrawSphere`), and seven readings that have no open native (`GetLabelText`, `DoesTextLabelExist`, `GetStreetNameFromHashKey`,
+`GetNameOfZone`, `GetAnimDuration`, `GetVehicleDirtLevel`, `GetRenderingCam`). The list comes from the DLL itself.
 
 ## Loading
 

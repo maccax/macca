@@ -434,6 +434,27 @@ DeleteEntity(car)
 - A resource that stops takes its vehicles with it.
 - `DeleteEntity(vehicle)` removes any vehicle for everyone, also the one a player drives.
 
+### Characters of the server
+
+`CreatePed(type, model, x, y, z, heading)` works in a server script too, with no player around: a guard, a shopkeeper, a wave of enemies.
+
+```lua
+-- server
+local guard = CreatePed(0, 'ex_dtchdt_m_02', vector3(-2037.0, -5680.0, 3.0), 180.0)
+SetPedRelationshipGroupHash(guard, 'my_guards')
+CreateThread(function()
+    while DoesEntityExist(guard) do
+        TaskWanderInArea(guard, vector3(-2037.0, -5680.0, 3.0), 15.0, 3.0, 6.0, false)
+        Wait(20000)
+    end
+end)
+```
+
+- **The nearest player who sees it simulates it.** When they leave, the next one takes over; with nobody near, it keeps its place and waits.
+- **Its orders** come from the server, with the functions of the list above: they return `false` while nobody simulates it, so give them again. Or from the client
+  scripts of the resource, on the player where `NetworkHasControlOfEntity(ped)` is true: `GetEntityScript(ped)` tells them it is yours.
+- It stays when players leave, until `DeleteEntity` or until the resource that created it stops. A game simulates at most 64 of them: the others stand still.
+
 ### Objects of the server
 
 `CreateObject(model, x, y, z)` in a server script puts an object that every player sees when they come near: a barrier, a bag on the ground, a crate. It
@@ -473,6 +494,10 @@ SetVehicleFixed(GetVehiclePedIsUsing(ped))
 - On a ped: `SetPedIntoVehicle`, `TaskWarpPedIntoVehicle`, `TaskEnterVehicle`, `TaskLeaveAnyVehicle`, `ClearPedTasks`,
   `ClearPedTasksImmediately`, `ClearPedSecondaryTask`, `SetCurrentPedWeapon`, `SetPedCanRagdoll`, `ClearPedBloodDamage`,
   `ResurrectPed`, `ClearPlayerWantedLevel`.
+- On a character of a script: `TaskGoToCoordAnyMeans`, `TaskGoToEntity`, `TaskFollowToOffsetOfEntity`, `TaskWanderStandard`, `TaskWanderInArea`, `TaskStandStill`,
+  `TaskTurnPedToFaceEntity`, `TaskTurnPedToFaceCoord`, `TaskCombatPed`, `TaskHandsUp`, `TaskCower`, `TaskVehicleDriveToCoord`, `TaskVehicleDriveWander`,
+  `SetBlockingOfNonTemporaryEvents`, `SetPedKeepTask`, `SetPedRelationshipGroupHash`, `SetPedAccuracy`, `SetPedCombatAbility`, `SetPedCombatAttributes`,
+  `SetPedFleeAttributes`, `SetPedMaxMoveBlendRatio`, `ResetPedMaxMoveBlendRatio`, `SetPedMaxHealth`, `SetEntityMaxHealth`, `SetEntityCanBeDamaged`.
 - They return true when the request was sent, and false when nobody simulates the entity: a vehicle of the server that nobody
   has driven yet does not move. Read the result a moment later, it takes the time of a round trip.
 - Hidden or see-through (`SetEntityVisible`, `SetEntityAlpha`), a player or the vehicle they drive is so for the others too: an admin who watches, for
@@ -595,7 +620,7 @@ thread. See [the page](../reference/functions/PerformHttpRequest.md) for its lim
 | `GetPlayers()` | server | the players' numbers, **as strings** |
 | `GetNumPlayerIndices()`, `GetPlayerFromIndex(i)` | server | the older way |
 | `GetPlayerName(player)` | both | their name (on the client: the local player only) |
-| `GetNumPlayerIdentifiers`, `GetPlayerIdentifier(player, i)`, `GetPlayerIdentifiers(player)`, `GetPlayerIdentifierByType(player, kind)` | server | their verified Macca identifier, `macca:...`, the one to keep a player by, and their address, `ip:<address>` |
+| `GetNumPlayerIdentifiers`, `GetPlayerIdentifier(player, i)`, `GetPlayerIdentifiers(player)`, `GetPlayerIdentifierByType(player, kind)` | server | who they are: `macca:<id>` first, proved by the key of their PC and the same on every server, then their address, `ip:<address>`. Keep the first one to know a player again: two players of one home share the same address |
 | `GetPlayerEndpoint(player)` | server | their IP address, without the port |
 | `GetPlayerPing(player)` | server | Current QUIC round-trip estimate in milliseconds, rounded up to at least 1. Returns 0 for unknown players, local sessions and sessions waiting to resume. Reading it sends no probe. |
 | `DoesPlayerExist(player)` | server | |
@@ -1001,6 +1026,51 @@ What scripts give and receive:
   [natives/angles.tsv](../../natives/angles.tsv)). A field of view was already in degrees. The raw blocks you pack yourself
   (`string.pack`) go to the game as they are: an angle inside one stays in radians.
 - `GetVehicleEngineHealth` returns a share between 0 and 1.
+
+### Settings given in a table
+
+Some natives read a whole group of settings: an animation, a sound, a destination. Give them a table, with only what you need; the page of the native lists its fields and what each is worth
+without it.
+
+```lua
+PlayEntityScriptedAnim(ped, { dict = dict, clip = 'j_greet_nod_001', filter = 0x35B1D869, overlay = true }) -- a nod, while walking
+PlaySound(sound, { entity = vehicle })                                                                     -- from the car, and it follows it
+TaskGoStraightToCoord(ped, { position = vector3(120.0, -40.0, 8.0), speed = 2.0, heading = 90.0 })
+```
+
+A missing or unknown field raises an error that names it. Angles are in degrees, as everywhere. The bytes some scripts build with `string.pack` still work.
+
+### Voices and their subtitles
+
+A conversation of the game plays with its subtitle, in the language of the player, at the level of the game's dialogues. Nobody has to be there: a place can speak.
+
+```lua
+-- client
+local function say(name, role, at)
+    local talk = GetHashKey(name)
+    if not CreateNewScriptedConversation(talk) then return false end
+    PreloadScriptConversation(talk)
+    SetPositionForNullConvPed(talk, role, at)
+    local limit = GetGameTimer() + 6000
+    while not IsScriptedConversationLoaded(talk) do
+        if GetGameTimer() > limit then return false end
+        Wait(0)
+    end
+    StartScriptConversation(talk)
+    return true
+end
+say('AG_SUR_GEN_CHATTER_2E', 0xFB54A1B0, GetEntityCoords(PlayerPedId())) -- a line of the arcade game Survivor
+```
+
+- `role` is who speaks in the data of the game. [AddPedToConversation](../reference/natives/AUDIO/AddPedToConversation.md) gives it to a character, whose lips move;
+  [SetEntityForNullConvPed](../reference/natives/AUDIO/SetEntityForNullConvPed.md) gives it to a vehicle or an object.
+- It is ready in about half a second. `IsScriptedConversationPlaying` tells when it is over, `StopScriptedConversation(talk)` cuts it at once. The player being hit can cut it too.
+- A conversation with several lines says one each time, never the same twice; once they are all said, it stays silent.
+- The subtitle is part of the HUD: element 27 (`FEED_SUBTITLES`) must stay visible.
+- **One line alone**, with no subtitle: [PlayPedAmbientSpeechNative](../reference/natives/AUDIO/PlayPedAmbientSpeechNative.md) for a character,
+  [PlayAmbientSpeechFromPositionNative](../reference/natives/AUDIO/PlayAmbientSpeechFromPositionNative.md) for a place, [PlayAmbientSpeechOnEntity](../reference/natives/AUDIO/PlayAmbientSpeechOnEntity.md)
+  for an object. With `profile = 'SPEECH_PARAMS_FORCE_FRONTEND'` it is heard everywhere, like a radio. The game refuses a line of the same group said again too soon.
+- [GetLabelText](../reference/compat/GetLabelText.md) reads a subtitle, or any text of the game, to show it yourself.
 
 ### Values written by address
 
