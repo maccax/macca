@@ -39,11 +39,14 @@ A program says what it can read (its reading level); these messages need level 9
 | 60 | `Owner` | server | who simulates an entity now, or nobody |
 | 61 | `ObjectAt` | both | where an object is: its place, its rotation, its opacity |
 | 62 | `ObjectOn` | both | what an object is attached to: the carrier, the bone, the offset, the rotation |
+| 63 | `Style` | both | the way of moving and the fastest pace a script gives to a player or to one of these peds (level 10) |
 
 - A ped or a vehicle is simulated by one player at a time. An object is not simulated: a player holds it and says what changes, 10 times a
   second at most.
 - A player of an older version sees these entities like the others, creates none for all and never takes one over. An object someone carries
   stays, for them, where it was when they first saw it.
+- Since 0.5.0, what a script puts on one of these peds is told too: the clothes, the opacity, the moisture and the animations go in the same
+  messages as for a player, with the number of the ped. The server keeps them for those who arrive later. An older program ignores them.
 - An older server does not answer: after 5 seconds, the entity stays with the player who created it.
 
 ## Two lanes

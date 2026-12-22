@@ -774,10 +774,13 @@ end)
   away, the nearest player takes over: the entity does not come back to life, it goes on from where it is.
 - **Give your orders where it is simulated**: `NetworkHasControlOfEntity(entity)`. `NetworkRequestControlOfEntity(entity)` asks for
   it, `NetworkGetEntityOwner(entity)` tells who has it. An order given to a copy does nothing that lasts.
-- **What travels**: the place, the gait, the seat, the clothes of the outfit, the weapon, a fall, the death, the look and the damage
-  of a vehicle. **What does not**: the tasks and the settings (relationship group, accuracy, `SetBlockingOfNonTemporaryEvents`...). A
-  character taken over stands still: that is why the loop above runs on every player. Keep what it must remember in
-  `Entity(entity).state`.
+- **What travels**: the place, the gait, the seat, the weapon, the aim and the shots, a fall, the death, the look and the damage of a vehicle. And
+  what your script puts on a character, whenever it does: its clothes and its hair (`SetPedClothes`), its opacity (`SetEntityAlpha`,
+  `SetEntityVisible`), its wetness and its sweat, the animations it plays (`PlayEntityScriptedAnim`), its way of moving
+  (`SetPedDesiredLocoMotionType`) and its fastest pace (`SetPedMaxMoveBlendRatio`). A player who arrives later sees it as it is, and the one who
+  takes it over keeps it so.
+- **What does not**: the tasks and the settings (relationship group, accuracy, `SetBlockingOfNonTemporaryEvents`...). A character taken over stands
+  still: that is why the loop above runs on every player. Keep what it must remember in `Entity(entity).state`.
 - Hits work both ways: a player hurts it wherever it is simulated, and it hurts the player it strikes.
 - **At most 50 per player** at a time (`sync_maxScriptEntities`). Beyond that, the function returns `0` and the console says why.
 - It leaves for everyone when you delete it, or when the resource that created it stops on the player who simulates it.
@@ -1134,8 +1137,15 @@ one browser: a root page, and one full-screen frame per resource, in start order
 - A callback only reaches its own resource's handlers: two resources can each have their own `close`.
 - `RegisterNUICallback(name, f)` listens to the event `__macca_nui:<name>`.
 - What the page writes to its console (`console.log`, errors) is written to the F8 console, with the resource.
+- [SetNuiFocus](../reference/functions/SetNuiFocus.md) gives the keyboard, the mouse or both to the page, the last one that
+  asked first; [SetNuiFocusKeepInput](../reference/functions/SetNuiFocusKeepInput.md) lets the game keep its controls meanwhile.
+- A page plays its own sounds (`<audio>`, Web Audio) without waiting for a click. They come from another program than the
+  game: the volume sliders of the game's options do not change them, so give your players a setting for them.
+- **What an animated page costs**: a still page is not painted again. In 2560 x 1440 at 60 images per second, a small block animated with
+  `transform` or `opacity` takes about a quarter of a processor core; a veil or a canvas over the whole screen takes a whole one, and sends the
+  whole image to the game each time. The rows between the first and the last changed one are sent: keep what moves at the same moment on the same
+  band of the screen, and hide (`display: none`) what is not shown.
 - **Not yet**:
-  - `SetNuiFocus` is remembered (`IsNuiFocused`) but does not give the keyboard or the mouse to the page;
   - a remote `ui_page` (`https://...`) is refused, and a page loads nothing outside its files (no web fonts, no images
     from a CDN);
   - the Chromium sandbox;
