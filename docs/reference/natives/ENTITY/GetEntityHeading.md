@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntityHeading
 
-Returns the entity's heading in radians, normalized to one turn.
+Returns the entity's heading in degrees, normalized to one turn.
 
 ```lua
 GetEntityHeading(entity: Entity): number
@@ -20,17 +20,16 @@ GetEntityHeading(entity: Entity): number
 
 ## Returns
 
-The entity's heading in radians, normalized to one turn.
+The entity's heading in degrees, normalized to one turn.
 
 ## Notes
 
-Client only.
+Client only. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. A heading goes from 0 to 360: 0 is north, 90 west.
 
 ## Example
 
 ```lua
-local radians = GetEntityHeading(PlayerPedId())
-print(math.deg(radians))
+print(GetEntityHeading(PlayerPedId())) -- 0 to 360, 0 is north, 90 west
 ```
 
 See also: SetEntityHeading, SetEntityCoordsNoOffset, GetAngleBetween2dVectors, GetHeadingFromVector2d

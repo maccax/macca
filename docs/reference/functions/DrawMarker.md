@@ -23,9 +23,9 @@ DrawMarker(type: Hash, posX: number, posY: number, posZ: number, dirX: number, d
 - `dirX` (number): Where it points; three zeros to leave it standing.
 - `dirY` (number): Y of the direction.
 - `dirZ` (number): Z of the direction.
-- `rotX` (number): Rotation around X, in radians.
-- `rotY` (number): Rotation around Y, in radians.
-- `rotZ` (number): Rotation around Z, in radians.
+- `rotX` (number): Rotation around X, in degrees.
+- `rotY` (number): Rotation around Y, in degrees.
+- `rotZ` (number): Rotation around Z, in degrees.
 - `scaleX` (number): Width in metres, 1.0 by default.
 - `scaleY` (number): Depth in metres.
 - `scaleZ` (number): Height in metres.
@@ -44,7 +44,7 @@ false if the game has no such shape.
 
 ## Notes
 
-Client only. To call at every frame. The game draws it, with its own light and depth: walls, vehicles and people hide it. The first time, a shape can take a second to load. About a hundred at once were seen; the game has room for 64 of some shapes and 128 of others. Seen in game on 20/12/2026.
+Client only. To call at every frame. The game draws it, with its own light and depth: walls, vehicles and people hide it. The first time, a shape can take a second to load. About a hundred at once were seen; the game has room for 64 of some shapes and 128 of others. Seen in game on 20/12/2026. Angles in degrees since Macca 0.4.8.
 
 ## Example
 

@@ -30,7 +30,7 @@ Client only.
 
 ```lua
 local function setHeading(ped)
-    Macca.InvokeNative("SetEntityHeading", ped, Macca.Float(1.0))
+    Macca.InvokeNative("SetEntityHeading", ped, Macca.Float(90.0))
 end
 ```
 

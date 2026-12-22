@@ -1,0 +1,81 @@
+# Every angle of the open natives. Scripts speak in degrees (since Macca 0.4.8); what the game wants in radians is converted.
+# genre: angle (one number), cap (a heading, given back from 0 to 360: 0 is north, 90 west), rotation (three angles), aucun (looks like an angle, is not one).
+# unité du jeu: what the game itself counts in. preuve: how we know it. valeur à part: a number the game does not read as an angle; it goes through as it is.
+# An open native with an argument or a return that looks like an angle must be here (test every_angle_is_declared).
+native	argument	genre	unité du jeu	preuve	valeur à part
+AddDecal	direction	aucun	-	un vecteur de direction
+AddNavmeshBlockingObject	heading	angle	radians	déduit : tous les caps vérifiés sont en radians
+AttachEntityToEntity	rotation	rotation	radians	fiche
+AttachVolumeToEntity	rotation	rotation	radians	déduit des volumes, vérifiés en radians
+BreakEntityGlass	impactDirection	aucun	-	un vecteur de direction
+CreateAntiGriefVolume	rotation	rotation	radians	fiche
+CreateCameraWithParams	rotation	rotation	radians	vérifié en jeu : 90 donne 2,035 (90 rad), 1,5708 donne 1,571
+CreateScenarioPointHash	heading	angle	radians	fiche
+CreateScenarioPointHashAttachedToEntity	heading	angle	radians	fiche
+CreateVolumeByHash	rotation	rotation	radians	vérifié en jeu : 0,5 relu 0,5
+DrawRectRt	heading	angle	radians	vérifié en jeu : 0,5236 penche de 30 degrés, 30 non
+DrawSpriteAlphaModeUv	heading	angle	radians	la même fonction du jeu que DrawRectRt
+DrawSpriteHash64Uv	heading	angle	radians	la même fonction du jeu que DrawRectRt
+DrawSpriteUv	heading	angle	radians	la même fonction du jeu que DrawRectRt
+GetAngleBetween2dVectors	return	angle	radians	vérifié en jeu : (1,0) et (0,1) donnent 1,5708
+GetCamRot	return	rotation	radians	vérifié en jeu
+GetClosestVehicleNodeWithHeading	headingOut	cap	radians	vérifié en jeu : le jeu le donne de -180 à 180
+GetEntityBoneLocalRotation	return	rotation	radians	vérifié en jeu
+GetEntityHeading	return	cap	radians	vérifié en jeu : 270 et -90 posés se relisent 270
+GetEntityRotation	return	rotation	radians	vérifié en jeu
+GetFinalRenderedCamRot	return	rotation	radians	vérifié en jeu : la caméra rendue à 1,5708 relue 1,571
+GetGameplayCamRelativeHeading	return	angle	radians	vérifié en jeu : 0,5 relu 0,5
+GetGameplayCamRelativePitch	return	angle	radians	vérifié en jeu
+GetGameplayCamRot	return	rotation	radians	vérifié en jeu
+GetHeadingFromVector2d	return	cap	radians	vérifié en jeu : (-1,0) donne 90, (1,0) donne 270
+GetHeadingOfEntityBone	return	rotation	radians	vérifié en jeu
+GetNthClosestVehicleNodeIdWithHeading	heading	cap	radians	vérifié en jeu : 1,01, 2,80, 2,67
+GetOffsetFromCoordAndHeadingInWorldCoords	heading	angle	radians	fiche
+GetOffsetFromCoordAndHeadingInWorldCoords	return	aucun	-	une position
+GetPedFacingHeading	return	cap	radians	vérifié en jeu : le jeu le donne de -180 à 180 ; -1000 sans personnage	-1000
+GetPerscharHeading	return	cap	radians	fiche
+GetScenarioPointHeading	return	cap	radians	déduit de CreateScenarioPointHash
+GetSpawnDataForRoadNode	headingOut	cap	radians	déduit des autres caps de route
+GetVehicleAreaSlotDirection	return	aucun	-	un vecteur de direction
+GetVehicleDoorAngleRatio	return	aucun	-	un rapport de 0 à 1
+GetVolumeRotation	return	rotation	radians	vérifié en jeu
+GetWorldPointFromEulerTransform	euler	rotation	radians	fiche
+GetWorldPointFromEulerTransform	return	aucun	-	une position
+IntersectLineWithOrientedBox	rotation	rotation	radians	fiche
+IntersectLineWithOrientedCylinder	rotation	rotation	radians	fiche
+IsEntityUpright	maxTilt	angle	radians	fiche, π/2
+IsPedFacingPed	angle	angle	radians	fiche
+IsPedHeadingTowardsPosition	angle	angle	radians	fiche
+LaunchEntityTowardsPoint	elevationDegrees	angle	degrés	vérifié en jeu : 45 degrés
+LoadSceneStart	direction	aucun	-	un vecteur de direction
+SetCamParams	rotation	rotation	radians	vérifié en jeu : 45 donne 1,018 (45 rad)
+SetCamRot	rotation	rotation	radians	vérifié en jeu : 1,0 relu 1,0
+SetEntityCoordsAndHeading	heading	angle	radians	fiche
+SetEntityCoordsAndHeadingNoOffset	heading	angle	radians	fiche
+SetEntityHeading	heading	angle	radians	vérifié en jeu
+SetEntityRotation	rotation	rotation	radians	fiche
+SetGameplayCamRelativeHeading	heading	angle	radians	vérifié en jeu
+SetGameplayCamRelativeHeadingAndPitch	heading	angle	radians	vérifié en jeu
+SetGameplayCamRelativeHeadingAndPitch	pitch	angle	radians	vérifié en jeu
+SetParticleFxLoopedOffsets	rotation	rotation	radians	fiche
+SetPedDefensiveAreaDirection	direction	aucun	-	un vecteur de direction
+SetPedDesiredHeading	heading	angle	radians	fiche
+SetPedMoveArrivalHeading	arrivalHeading	angle	radians	fiche ; 40000 : aucun cap imposé	40000
+SetVolumeRotation	rotation	rotation	radians	vérifié en jeu : 1,0 relu 1,0
+SimulatePlayerInputGait	heading	angle	radians	déduit : tous les caps vérifiés sont en radians
+StartParticleFxLoopedAtCoord	rotation	rotation	radians	fiche
+StartParticleFxLoopedOnEntityBoneWithOptions	rotation	rotation	radians	déduit de StartParticleFxLoopedAtCoord
+StartParticleFxLoopedOnEntityWithOptions	rotation	rotation	radians	déduit de StartParticleFxLoopedAtCoord
+StartPlayerTeleport	heading	angle	radians	fiche
+StartShapeTestBox	rotation	rotation	radians	fiche
+TaskAchieveHeading	heading	angle	radians	fiche
+TaskGotoEntityOffset	angle	angle	radians	fiche
+TaskGuardDefensiveArea	heading	angle	radians	déduit : tous les caps vérifiés sont en radians
+TaskStartScenarioAtPosition	heading	angle	radians	fiche
+TaskTurnPedToFaceEntity	turnTuning	aucun	-	un réglage, pas un angle prouvé
+TaskVehicleDriveToTargetWithDirection	direction	aucun	-	un vecteur de direction
+TaskVehiclePark	heading	angle	radians	fiche
+TaskVehiclePark	angleDegrees	angle	degrés	fiche
+TryGetEntityBoneTransform	rotationOut	rotation	radians	déduit des autres os
+UiPromptSetRotateMode	rotationAmount	aucun	-	une avance, pas un angle prouvé
+UpdateNavmeshBlockingObject	heading	angle	radians	déduit : tous les caps vérifiés sont en radians

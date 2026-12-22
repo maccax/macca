@@ -71,7 +71,8 @@ fn by_name_on_request() {
     assert_eq!(l[0], "[sp-a] nil\tfunction\tfalse\tnil");
     assert_eq!(l[1], "[sp-a] 1\tinteger\ttrue\ttrue\t0");
     assert_eq!(l[2], "[sp-a] vector\tvector3(10.5, -20.25, 30.0)");
-    assert_eq!(l[3], "[sp-a] 200\t1.5\t0");
+    // Le jeu répond 1,5 radian : le script lit des degrés.
+    assert_eq!(l[3], "[sp-a] 200\t85.94367218017578\t0");
     assert!(l[4].starts_with("[sp-a] nil\tfalse\t"), "{}", l[4]);
     // Le message de Luau ne nomme pas la globale.
     assert!(l[4].contains("sp-a/cl.lua:12: attempt to call a nil value"), "{}", l[4]);
@@ -88,7 +89,7 @@ fn by_name_on_request() {
     assert_eq!(calls[4], note(ID_PLACER, &[PED[0], PED[1], two(1.5, 2.5), float(3.5), 0, 0, 0, 0], 0));
     assert_eq!(calls[5], note(ID_PLACER, &[PED[0], PED[1], two(4.0, 5.0), float(6.0), 1, 0, 1, float(0.25)], 0));
     assert_eq!(calls[6], note(10353, &[PED[0], PED[1]], 1));
-    assert_eq!(calls[8], note(12791, &[PED[0], PED[1], float(1.0)], 0));
+    assert_eq!(calls[8], note(12791, &[PED[0], PED[1], float(1.0_f32.to_radians())], 0));
     assert_eq!(calls.len(), 9);
 }
 
@@ -306,6 +307,40 @@ fn values_written_by_address_come_after_the_result() {
     assert_eq!(read[..2], [vec![0; 4], vec![0; 12]]);
     assert_eq!(read[12], *b"une cle\0\0\0\0\0\0\0\0\0");
     assert_eq!(read[2..8], [int(1999), int(12), vec![0], int(-7), int(5), vec![0]]);
+}
+
+/// Le script donne et reçoit des degrés, le jeu des radians : une rotation, un cap (de 0 à 360) et une valeur de sortie. `Citizen.InvokeNative` aussi.
+#[test]
+fn angles_are_in_degrees_for_the_script() {
+    let mut b = bench();
+    use std::f32::consts::{FRAC_PI_2, PI};
+    b.host.signatures.store(true, std::sync::atomic::Ordering::Relaxed);
+    b.host.returns(10361, [two(-FRAC_PI_2, 0.0), float(PI), 0, 0]);
+    b.host.returns(15896, [float(-FRAC_PI_2), 0, 0, 0]);
+    b.host.returns(13403, [1, 0, 0, 0]);
+    b.host.writes(13403, 2, &[1.0f32, 2.0, 3.0].iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>());
+    b.host.writes(13403, 3, &(-FRAC_PI_2).to_le_bytes());
+    b.simple(
+        "sp-a",
+        r#"
+        local me = PlayerPedId()
+        print(GetEntityRotation(me), GetPedFacingHeading(me))
+        print(GetClosestVehicleNodeWithHeading(vector3(1, 2, 3)))
+        SetEntityRotation(me, 0.0, 0.0, 90.0)
+        SetEntityRotation(me, vector3(0, 0, 90))
+        Citizen.InvokeNative('SetEntityHeading', me, 180.0)
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let l = b.lines();
+    assert_eq!(l[0], "[sp-a] vector3(-90.0, 0.0, 180.0)\t270");
+    assert_eq!(l[1], "[sp-a] true\tvector3(1.0, 2.0, 3.0)\t270");
+    let calls = b.host.calls();
+    let given = |id: u32| calls.iter().filter(|c| c.id == id).map(|c| c.arguments[2..].to_vec()).collect::<Vec<_>>();
+    // Trois nombres ou un vecteur : la même rotation, un quart de tour.
+    assert_eq!(given(12805), vec![vec![0, float(FRAC_PI_2), 2, 1]; 2]);
+    assert_eq!(given(12791), [[float(PI)]]);
 }
 
 /// `DoesEntityExist` répond faux à un numéro inconnu ; un pneu reçoit un coup sans dégâts, puis le vrai.

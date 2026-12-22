@@ -8,7 +8,7 @@ confidence: verified
 
 # GetCamRot
 
-Returns the script camera's Euler angles in radians.
+Returns the script camera's Euler angles in degrees.
 
 ```lua
 GetCamRot(cam: Cam, rotationOrder: integer = 2): vector3
@@ -21,11 +21,11 @@ GetCamRot(cam: Cam, rotationOrder: integer = 2): vector3
 
 ## Returns
 
-The script camera's Euler angles in radians.
+The script camera's Euler angles in degrees.
 
 ## Notes
 
-Client only.
+Client only. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

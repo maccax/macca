@@ -1188,7 +1188,7 @@ GetWorldEventGroupCodeAtIndex	15627	groupId:int, index:int	int	verified	open
 GetWorldEventGroupId	13879	eventKey:bytes(16)	uint	strong	experimental
 GetWorldEventInstanceState	15285	eventId:bytes(16), state:out(int), firstFlag:out(bool), secondFlag:out(bool)	bool	verified	experimental
 GetWorldEventInstanceStatus	10601	worldEvent:uint	uint	verified	open
-GetWorldPointFromEulerTransform	10602	origin:vector3, eulerRadians:vector3, localPoint:vector3	vector3	verified	open
+GetWorldPointFromEulerTransform	10602	origin:vector3, euler:vector3, localPoint:vector3	vector3	verified	open
 GetWorldPositionOfEntityBone	10603	entity:entity, boneIndex:int	vector3	strong	open
 GetWorldState	13582	zone:hash	hash	probable	open
 GetYearFromTimestamp	10604	timestamp:int	int	verified	open
@@ -1685,6 +1685,7 @@ ItemDatabaseIsBundleValid	10937	bundleHash:hash, reserved:int=0	bool	verified	op
 ItemDatabaseIsBuyableAwardValid	10938	awardHash:hash, reserved:int=0	bool	verified	open
 ItemDatabaseIsIntrinsicItem	10939	itemHash:hash, reserved:int=0	bool	verified	open
 ItemDatabaseIsKeyValid	10940	itemHash:hash, reserved:int=0	bool	verified	open
+ItemDatabaseIsSoldInShop	14281	itemHash:hash, sellingMode:hash, shopList:hash, displayType:hash=0, reserved:int=0	bool	strong	open
 ItemDatabaseLocalizationGetNumLabelTypes	10941	itemHash:hash, reserved:int=0	uint	verified	open
 ItemDatabaseLocalizationGetNumValues	10942	itemHash:hash, labelType:hash, reserved:int=0	uint	verified	open
 ItemDatabaseLocalizationGetType	10943	itemHash:hash, labelIndex:int, reserved:int=0	hash	verified	open
@@ -2369,7 +2370,7 @@ SetParticleFxLoopedAlpha	12864	effect:int, alpha:float	void	strong	open
 SetParticleFxLoopedColour	12865	effect:int, redFactor:float, greenFactor:float, blueFactor:float	void	strong	open
 SetParticleFxLoopedEvolution	12866	effect:int, evolutionHash:hash, value:float	void	strong	open
 SetParticleFxLoopedFarClipDist	12867	effect:int, distance:float	void	strong	open
-SetParticleFxLoopedOffsets	12868	effect:int, offset:vector3, rotationRadians:vector3	void	strong	open
+SetParticleFxLoopedOffsets	12868	effect:int, offset:vector3, rotation:vector3	void	strong	open
 SetParticleFxLoopedScale	12869	effect:int, particleScale:float	void	strong	open
 SetParticleFxNonLoopedAlpha	12870	alpha:float	void	strong	open
 SetParticleFxNonLoopedColour	12871	redFactor:float, greenFactor:float, blueFactor:float	void	strong	open
@@ -3569,7 +3570,6 @@ Unnamed_14275	14275	-	int	verified	experimental
 Unnamed_14276	14276	modelId:model, placement:bytes(16), firstOption:bool, secondOption:bool, _reserved:int64, thirdOption:bool, mode:int, context:int64, taskToken:uint	int64	strong	experimental
 Unnamed_14278	14278	firstPed:entity, targetEntity:entity	bool	strong	experimental
 Unnamed_14280	14280	ped:entity, selector:int, value:int64	void	probable	experimental
-Unnamed_14281	14281	entryKey:int, firstList:int, secondList:int, optionalKey:int, reserved:int	bool	strong	experimental
 Unnamed_14283	14283	ped:entity, level:int	void	strong	experimental
 Unnamed_14284	14284	entity:entity, entryCode:uint, data:bytes(16)	void	guess	experimental
 Unnamed_14287	14287	vehicle:entity, index:int	void	strong	experimental

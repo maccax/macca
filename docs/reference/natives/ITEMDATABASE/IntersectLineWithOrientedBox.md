@@ -17,7 +17,7 @@ IntersectLineWithOrientedBox(shapeCenter: vector3, rotation: vector3, boxSize: v
 ## Parameters
 
 - `shapeCenter` (vector3): Shape center in world coordinates.
-- `rotation` (vector3): Three rotation angles in radians.
+- `rotation` (vector3): Three rotation angles in degrees.
 - `boxSize` (vector3): Positive full box dimensions along its three local axes.
 - `segmentStart` (vector3): Starting point of the line or segment.
 - `segmentEnd` (vector3): Second point, distinct from the first, defining the direction.
@@ -33,7 +33,7 @@ IntersectLineWithOrientedBox(shapeCenter: vector3, rotation: vector3, boxSize: v
 
 ## Notes
 
-Client only. Checked in game on 22/12/2026: the exact entry point and distance on a 4 m box, and nothing when the line passes beside it.
+Client only. Checked in game on 22/12/2026: the exact entry point and distance on a 4 m box, and nothing when the line passes beside it. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

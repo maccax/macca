@@ -17,7 +17,7 @@ IntersectLineWithOrientedCylinder(shapeCenter: vector3, rotation: vector3, halfH
 ## Parameters
 
 - `shapeCenter` (vector3): Shape center in world coordinates.
-- `rotation` (vector3): Three rotation angles in radians.
+- `rotation` (vector3): Three rotation angles in degrees.
 - `halfHeight` (number): Strictly positive half-height along the cylinder's local vertical axis.
 - `cylinderRadius` (number): Strictly positive radius of the circular cross section.
 - `segmentStart` (vector3): Starting point of the line or segment.
@@ -34,7 +34,7 @@ IntersectLineWithOrientedCylinder(shapeCenter: vector3, rotation: vector3, halfH
 
 ## Notes
 
-Client only. Checked in game on 22/12/2026: the exact entry point and distance on a cylinder of 3 m radius.
+Client only. Checked in game on 22/12/2026: the exact entry point and distance on a cylinder of 3 m radius. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

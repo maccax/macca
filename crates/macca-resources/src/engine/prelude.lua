@@ -1108,7 +1108,7 @@ if not IS_SERVER then
         for i = -1, vehicle ~= 0 and 15 or -2 do
             if GetPedInVehicleSeat(vehicle, i) == old then seat = i break end
         end
-        local ped = CreatePed(4, model, place.x, place.y, place.z, math.deg(heading))
+        local ped = CreatePed(4, model, place.x, place.y, place.z, heading)
         if ped == 0 then return false end
         if not ChangePlayerPed(0, ped) then
             DeleteEntity(ped)

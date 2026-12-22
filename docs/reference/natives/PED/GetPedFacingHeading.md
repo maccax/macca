@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedFacingHeading
 
-Reads the facing angle used by the ped heading test in radians. Returns -1000 for a missing ped.
+Reads the facing angle used by the ped heading test in degrees. Returns -1000 for a missing ped.
 
 ```lua
 GetPedFacingHeading(ped: Ped): number
@@ -20,11 +20,11 @@ GetPedFacingHeading(ped: Ped): number
 
 ## Returns
 
-Reads the facing angle used by the ped heading test in radians. Returns -1000 for a missing ped.
+Reads the facing angle used by the ped heading test in degrees. Returns -1000 for a missing ped.
 
 ## Notes
 
-Client only. Checked in game on 21/12/2026: the same heading as GetEntityHeading when standing still.
+Client only. Checked in game on 21/12/2026: the same heading as GetEntityHeading when standing still. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. A heading goes from 0 to 360: 0 is north, 90 west.
 
 ## Example
 

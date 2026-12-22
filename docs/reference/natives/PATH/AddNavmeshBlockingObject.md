@@ -27,7 +27,7 @@ A navigation obstacle handle to use for later updates or removal.
 
 ## Notes
 
-Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

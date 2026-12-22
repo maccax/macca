@@ -27,7 +27,7 @@ The angle between two planar vectors.
 
 ## Notes
 
-Client only. The angular unit at this call boundary is unconfirmed.
+Client only. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

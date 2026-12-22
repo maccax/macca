@@ -26,7 +26,7 @@ GetSpawnDataForRoadNode(nodeId: integer, referencePoint: vector3): (vector3, num
 
 ## Notes
 
-Client only. Checked in game on 19/12/2026: a starting place in the lane, four metres from the node, and its heading.
+Client only. Checked in game on 19/12/2026: a starting place in the lane, four metres from the node, and its heading. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. A heading goes from 0 to 360: 0 is north, 90 west.
 
 ## Example
 

@@ -27,7 +27,7 @@ Returns the three bone angles in model space in the selected rotation order. An 
 
 ## Notes
 
-Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

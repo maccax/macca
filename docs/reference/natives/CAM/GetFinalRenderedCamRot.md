@@ -24,7 +24,7 @@ Euler angles of the rendered view in degrees, in the requested order.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: camera rotations read in game with the order 2 are right.
+Client only. Seen in game on 18/12/2026: camera rotations read in game with the order 2 are right. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

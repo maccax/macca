@@ -1936,7 +1936,8 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
         "GetEntityRotation",
         links.report(lua, |_, m, _, a| {
             let id = integer(&a, 0, "entity")?;
-            let [x, y, z] = m.sync().and_then(|s| s.object(id)).map(|o| o.rotation).unwrap_or_else(|| [0.0, 0.0, entity_of(m, &a).map_or(0.0, |e| e.heading_degrees.to_radians())]);
+            // En degrés, comme partout chez le script ; un objet garde sa rotation en radians.
+            let [x, y, z] = m.sync().and_then(|s| s.object(id)).map(|o| o.rotation.map(f32::to_degrees)).unwrap_or_else(|| [0.0, 0.0, entity_of(m, &a).map_or(0.0, |e| e.heading_degrees)]);
             Ok(vec![Value::Vector(mlua::Vector::new(x, y, z))])
         })?,
     )?;

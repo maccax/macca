@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPerscharHeading
 
-Reads the persistent character's stored heading in radians. Returns zero when unavailable.
+Reads the persistent character's stored heading in degrees. Returns zero when unavailable.
 
 ```lua
 GetPerscharHeading(perschar: Entity): number
@@ -20,11 +20,11 @@ GetPerscharHeading(perschar: Entity): number
 
 ## Returns
 
-Reads the persistent character's stored heading in radians. Returns zero when unavailable.
+Reads the persistent character's stored heading in degrees. Returns zero when unavailable.
 
 ## Notes
 
-Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. A heading goes from 0 to 360: 0 is north, 90 west.
 
 ## Example
 

@@ -27,7 +27,7 @@ The bone's orientation as three Euler angles in the selected order.
 
 ## Notes
 
-Client only. The result contains angles in radians. The supplied order determines their interpretation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. The result contains angles in degrees. The supplied order determines their interpretation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

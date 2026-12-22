@@ -16,7 +16,7 @@ SetGameplayCamRelativeHeadingAndPitch(heading: number, pitch: number, adjustment
 
 ## Parameters
 
-- `heading` (number): Heading in radians, wrapped around zero.
+- `heading` (number): Heading in degrees, wrapped around zero.
 - `pitch` (number): Pitch, unit unconfirmed.
 - `adjustment` (number): Shared adjustment for both axes, unit unknown.
 
@@ -26,10 +26,10 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 
 ```lua
-SetGameplayCamRelativeHeadingAndPitch(1.0, 1.0, 1.0)
+SetGameplayCamRelativeHeadingAndPitch(45.0, -10.0, 1.0)
 ```

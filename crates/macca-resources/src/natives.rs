@@ -16,6 +16,66 @@ use crate::value::{Tools, ScriptValue, to_lua};
 const TABLE: &str = include_str!("../../../natives/natives.tsv");
 /// Les noms remplacés (ancien, nouveau, version du changement) : ils marchent jusqu'à leur retrait, annoncé dans les notes de version.
 const OLD_NAMES: &str = include_str!("../../../natives/old-names.tsv");
+/// Les angles des natives : les scripts parlent en degrés ; ceux que le jeu veut en radians sont convertis (Macca 0.4.8).
+const ANGLES: &str = include_str!("../../../natives/angles.tsv");
+
+/// Ce qu'une case tient d'un angle : le jeu compte en radians, le script en degrés.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Angle {
+    /// Pas un angle, ou un que le jeu prend déjà en degrés.
+    No,
+    /// Un angle, ou les trois d'une rotation : rendus comme le jeu les donne, de -180 à 180 le plus souvent. Avec eux, la valeur du jeu qui n'est
+    /// pas un angle (40000 : aucun cap imposé) et passe telle quelle.
+    Plain(Option<f64>),
+    /// Un cap : rendu de 0 à 360, même quand le jeu le donne négatif. La valeur à part, de même (-1000 : pas de personnage).
+    Heading(Option<f64>),
+}
+
+impl Angle {
+    /// Celui de cet argument (ou `return`) de cette native.
+    fn of(native: &str, argument: &str) -> Self {
+        ANGLES
+            .lines()
+            .map(|l| l.split('\t').collect::<Vec<_>>())
+            .find(|c| c.len() >= 5 && c[0] == native && c[1] == argument && c[3] == "radians")
+            .map_or(Self::No, |c| {
+                let apart = c.get(5).and_then(|x| x.parse().ok());
+                if c[2] == "cap" { Self::Heading(apart) } else { Self::Plain(apart) }
+            })
+    }
+
+    pub(crate) fn to_game(self, x: f64) -> f64 {
+        match self {
+            Self::No => x,
+            Self::Plain(apart) | Self::Heading(apart) if apart == Some(x) => x,
+            _ => x.to_radians(),
+        }
+    }
+
+    pub(crate) fn to_script(self, x: f64) -> f64 {
+        // Les petits écarts du jeu (89,99998) ne se voient pas : arrondi au millionième.
+        let rounded = |d: f64| (d * 1e6).round() / 1e6;
+        match self {
+            Self::No => x,
+            Self::Plain(apart) | Self::Heading(apart) if apart == Some(x) => x,
+            Self::Plain(_) => rounded(x.to_degrees()),
+            Self::Heading(_) => {
+                let d = rounded(x.to_degrees().rem_euclid(360.0));
+                if d as f32 >= 360.0 { 0.0 } else { d }
+            }
+        }
+    }
+
+    /// Une valeur rendue par le jeu, pour le script : un nombre, ou les trois d'un vecteur.
+    fn value(self, v: Value) -> Value {
+        let one = |x: f32| self.to_script(f64::from(x)) as f32;
+        match v {
+            Value::Number(x) => Value::Number(self.to_script(x)),
+            Value::Vector(v) if self != Self::No => Value::Vector(mlua::Vector::new(one(v.x()), one(v.y()), one(v.z()))),
+            other => other,
+        }
+    }
+}
 
 /// Les lectures d'une commande même coupée (`DisableControlAction`), que cette version du jeu n'a plus : la lecture ordinaire, faite avec
 /// le bit qui ignore la coupure.
@@ -154,6 +214,8 @@ pub struct Argument {
     pub default: Option<u64>,
     /// Une case que le script ne donne jamais.
     pub cache: bool,
+    /// En degrés chez le script, en radians dans le jeu.
+    pub angle: Angle,
 }
 
 impl Argument {
@@ -184,6 +246,8 @@ pub struct Native {
     pub vm: bool,
     /// En exploration (signature probable) : seulement par `Citizen.InvokeNative`, avec le réglage.
     pub exploration: bool,
+    /// L'angle qu'elle rend : en radians du jeu, en degrés au script.
+    pub return_angle: Angle,
 }
 
 /// Le numéro d'une native, écrit en décimal ou en hexadécimal (`0x…`) ; zéro n'en est pas un.
@@ -263,7 +327,7 @@ impl Native {
                     ),
                     None => None,
                 };
-                arguments.push(Argument { name: name.to_owned(), kind, passing, default, cache: name.starts_with('_') });
+                arguments.push(Argument { name: name.to_owned(), kind, passing, default, cache: name.starts_with('_'), angle: Angle::of(c[0], name) });
             }
         }
         // Une valeur donnée par adresse se range d'abord en entier dans le bloc : elle doit y tenir aussi. Une sortie, non.
@@ -297,6 +361,7 @@ impl Native {
             reads_disabled: false,
             vm,
             exploration,
+            return_angle: Angle::of(c[0], "return"),
         })
     }
 }
@@ -739,8 +804,8 @@ impl Native {
         let mut objects: Vec<Vec<u128>> = Vec::new();
         let mut given = arguments.into_iter().peekable();
         let mut slot = 0usize;
-        // Les variables à rendre au script : leur genre, leur rang dans `objects`, et si c'est une liste du jeu.
-        let mut variables: Vec<(Kind, usize, bool)> = Vec::new();
+        // Les variables à rendre au script : leur genre, leur rang dans `objects`, si c'est une liste du jeu, et son angle.
+        let mut variables: Vec<(Kind, usize, bool, Angle)> = Vec::new();
         for (rank, arg) in self.arguments.iter().enumerate() {
             if arg.cache {
                 block.arguments[slot] = arg.default.unwrap_or(0);
@@ -758,7 +823,7 @@ impl Native {
                 };
                 block.arguments[slot] = memory.as_mut_ptr() as u64;
                 if arg.passing != Passing::In {
-                    variables.push((arg.kind, objects.len(), arg.is_list()));
+                    variables.push((arg.kind, objects.len(), arg.is_list(), arg.angle));
                 }
                 objects.push(memory);
             }
@@ -778,10 +843,13 @@ impl Native {
             called.map_err(|e| format!("{}: {e}", self.name))?;
         }
         let mut result = read_return(lua, self.return_kind, &block, a)?;
+        if self.return_angle != Angle::No {
+            result = result.into_iter().map(|v| self.return_angle.value(v)).collect();
+        }
         let block_list = BLOCK_LISTS.iter().find(|(name, _)| *name == self.name).map(|&(_, at)| at);
-        for (kind, rank, list) in variables {
+        for (kind, rank, list, angle) in variables {
             let value = if list { read_list(lua, objects[rank][0] as u64, a.host) } else { read_variable(lua, kind, &objects[rank], a) };
-            result.push_back(value?);
+            result.push_back(angle.value(value?));
             if let (Kind::Block(size), Some(at)) = (kind, block_list) {
                 result.push_back(read_block_list(lua, &objects[rank], at, size, a.host)?);
             }
@@ -837,10 +905,10 @@ impl Native {
                     at[..2].copy_from_slice(&reference);
                 }
                 (_, ScriptValue::Nil) => at[0] = arg.default.unwrap_or(0),
-                (Kind::Vector, &ScriptValue::Vector3(c)) => at[..2].copy_from_slice(&vector_slots(c)),
+                (Kind::Vector, &ScriptValue::Vector3(c)) => at[..2].copy_from_slice(&vector_slots(c.map(|x| arg.angle.to_game(x)))),
                 (Kind::Integer, &ScriptValue::Integer(n)) => at[0] = n as i32 as i64 as u64,
                 (Kind::Natural | Kind::Hash, &ScriptValue::Integer(n)) => at[0] = u64::from(n as u32),
-                (Kind::Float, &ScriptValue::Float(x)) if x.is_finite() && x.abs() <= f64::from(f32::MAX) => at[0] = float_32(x),
+                (Kind::Float, &ScriptValue::Float(x)) if x.is_finite() && x.abs() <= f64::from(f32::MAX) => at[0] = float_32(arg.angle.to_game(x)),
                 (Kind::Bool, &ScriptValue::Boolean(b)) => at[0] = u64::from(b),
                 _ => return Err(format!("{}: argument {} cannot be read", self.name, arg.name)),
             }
@@ -914,7 +982,7 @@ impl Native {
                         c
                     }
                 };
-                block.arguments[slot..slot + 2].copy_from_slice(&vector_slots(c));
+                block.arguments[slot..slot + 2].copy_from_slice(&vector_slots(c.map(|x| arg.angle.to_game(x))));
             }
             kind => {
                 let v = given.next().unwrap_or(Value::Nil);
@@ -957,7 +1025,7 @@ impl Native {
                         if !x.is_finite() || x.abs() > f64::from(f32::MAX) {
                             return Err(expected("a finite number", &v));
                         }
-                        block.arguments[slot] = float_32(x);
+                        block.arguments[slot] = float_32(arg.angle.to_game(x));
                     }
                     Kind::Bool => {
                         block.arguments[slot] = match &v {
@@ -1189,6 +1257,62 @@ pub(crate) fn invoke(
 mod tests {
     use super::*;
 
+    /// Tout angle d'une native ouverte est dans natives/angles.tsv (converti, ou déclaré « aucun ») ; chaque ligne nomme une native ouverte
+    /// et un de ses arguments.
+    #[test]
+    fn every_angle_is_declared() {
+        let t = TableNatives::builtin();
+        let looks = |name: &str| {
+            let n = name.to_lowercase();
+            ["heading", "angle", "yaw", "pitch", "roll", "rot", "direction", "orientation", "bearing", "turn", "spin", "degrees", "radians", "euler"]
+                .iter()
+                .any(|w| n.contains(w))
+        };
+        let declared: Vec<Vec<&str>> =
+            ANGLES.lines().filter(|l| !l.starts_with('#') && !l.starts_with("native\t") && !l.is_empty()).map(|l| l.split('\t').collect()).collect();
+        let has = |native: &str, argument: &str| declared.iter().any(|c| c[0] == native && c[1] == argument);
+        let mut missing = Vec::new();
+        for n in t.all() {
+            for a in n.arguments.iter().filter(|a| matches!(a.kind, Kind::Float | Kind::Vector) && looks(&a.name)) {
+                if !has(&n.name, &a.name) {
+                    missing.push(format!("{} {}", n.name, a.name));
+                }
+            }
+            if matches!(n.return_kind, Kind::Float | Kind::Vector) && looks(&n.name) && !has(&n.name, "return") {
+                missing.push(format!("{} return", n.name));
+            }
+        }
+        assert!(missing.is_empty(), "à déclarer dans natives/angles.tsv : {missing:?}");
+        for c in &declared {
+            assert!((c.len() == 5 || c.len() == 6 && c[5].parse::<f64>().is_ok()) && matches!(c[2], "angle" | "cap" | "rotation" | "aucun") && matches!(c[3], "radians" | "degrés" | "-"), "ligne : {c:?}");
+            let n = t.all().into_iter().find(|n| n.name == c[0]).unwrap_or_else(|| panic!("{} n'est pas ouverte", c[0]));
+            assert!(c[1] == "return" || n.arguments.iter().any(|a| a.name == c[1]), "{} n'a pas d'argument {}", c[0], c[1]);
+        }
+        let named = |name: &str| t.all().into_iter().find(|n| n.name == name).unwrap();
+        assert!(named("SetEntityHeading").arguments.iter().any(|a| a.angle == Angle::Plain(None)));
+        assert_eq!((named("GetEntityHeading").return_angle, named("GetEntityRotation").return_angle), (Angle::Heading(None), Angle::Plain(None)));
+        assert!(named("LaunchEntityTowardsPoint").arguments.iter().all(|a| a.angle == Angle::No), "déjà en degrés");
+    }
+
+    /// Un angle fait l'aller et retour ; un cap sort de 0 à 360, 360 exclu, même après l'arrondi d'un réel de 32 bits.
+    #[test]
+    fn a_heading_goes_from_0_to_360() {
+        let plain = Angle::Plain(None);
+        assert_eq!(plain.to_script(plain.to_game(-90.0)), -90.0);
+        assert_eq!((Angle::No.to_game(90.0), Angle::No.to_script(1.5)), (90.0, 1.5));
+        let read = |radians: f32| Angle::Heading(None).to_script(f64::from(radians)) as f32;
+        assert_eq!((read(-std::f32::consts::FRAC_PI_2), read(0.0), read(std::f32::consts::PI)), (270.0, 0.0, 180.0));
+        for tiny in [-1e-7_f32, -1e-9, std::f32::consts::TAU, 1e-9] {
+            assert!((0.0..360.0).contains(&read(tiny)), "{tiny} : {}", read(tiny));
+        }
+        // Ce qui n'est pas un angle passe tel quel, pour la native qui le comprend seulement.
+        let named = |name: &str| TableNatives::builtin().all().into_iter().find(|n| n.name == name).unwrap().clone();
+        assert_eq!(named("GetPedFacingHeading").return_angle.to_script(-1000.0), -1000.0);
+        let arrival = named("SetPedMoveArrivalHeading").arguments.iter().find(|a| a.name == "arrivalHeading").unwrap().angle;
+        assert_eq!((arrival.to_game(40000.0), arrival.to_game(180.0)), (40000.0, std::f64::consts::PI));
+        assert_ne!(named("SetEntityHeading").arguments[1].angle.to_game(40000.0), 40000.0);
+    }
+
     #[test]
     fn the_integer_mark_fits_unsigned_and_hash_returns() {
         assert!(mark_fits(Kind::Integer, Kind::Integer) && mark_fits(Kind::Integer, Kind::Natural) && mark_fits(Kind::Integer, Kind::Hash));
@@ -1379,7 +1503,7 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 2455);
+        assert_eq!(t.count(), 2456);
         // Le plancher de l'exploration suit les ouvertures.
         assert!(t.exploration.len() >= 1550, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.

@@ -18,7 +18,7 @@ StartParticleFxLoopedAtCoord(effectHash: Hash, position: vector3, rotation: vect
 
 - `effectHash` (Hash): Effect hash. Select its asset with UseParticleFxAsset before each call.
 - `position` (vector3): Fixed world position with no entity attachment.
-- `rotation` (vector3): Angles around the three axes, apparently in radians.
+- `rotation` (vector3): Angles around the three axes, apparently in degrees.
 - `scale` (number): Its size, 1.0 for the normal size, from 0 to 50.
 - `axisX` (boolean): true flips the effect on X; what you see depends on the effect.
 - `axisY` (boolean): true flips the effect on Y.
@@ -31,7 +31,7 @@ Keep the handle to change or stop the effect. Zero means failure.
 
 ## Notes
 
-Client only. Seen in game on 19/12/2026. Load the file and call UseParticleFxAsset first. Start it within about 200 metres of the player: asked for at 340 metres, it returns a handle but the effect never shows, even when the player comes closer.
+Client only. Seen in game on 19/12/2026. Load the file and call UseParticleFxAsset first. Start it within about 200 metres of the player: asked for at 340 metres, it returns a handle but the effect never shows, even when the player comes closer. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

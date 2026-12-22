@@ -532,6 +532,8 @@ pub struct FakeHost {
     at_each_call: Mutex<Option<Box<dyn Fn(u32) + Send>>>,
     /// Ne note plus les appels (les mesures : seul le coût de la couche compte).
     mute: AtomicBool,
+    /// `InvokeNative` passe par la signature, comme en jeu.
+    pub signatures: AtomicBool,
     /// Ce que la couche a demandé à l'interface web.
     pages: Mutex<Vec<PageCall>>,
     /// Les modèles demandés : combien de fois leur état a été lu depuis (le premier coup « en cours », puis chargé).
@@ -668,6 +670,10 @@ impl FakeHost {
 }
 
 impl Host for FakeHost {
+    fn requires_signature(&self) -> bool {
+        self.signatures.load(Relaxed)
+    }
+
     fn call_native(&self, id: u32, block: &mut NativeBlock) -> Result<(), String> {
         if self.disabled_reads.0.load(Relaxed) {
             self.disabled_reads.1.lock().unwrap_or_else(|e| e.into_inner()).push(id);

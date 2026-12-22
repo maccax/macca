@@ -79,7 +79,7 @@ local function driven(ped)
 end
 
 -- Le véhicule `m`, puis le joueur au volant (lot 2, 6/12/2026) : son modèle chargé d'abord, puis la tâche du jeu qui le
--- crée (`CreateVehicle`, dans ce fil). Le cap du jeu est en radians. À pied : à cinq mètres devant le joueur, tourné comme
+-- crée (`CreateVehicle`, dans ce fil). À pied : à cinq mètres devant le joueur, tourné comme
 -- lui. Au volant : il remplace sur place celui qu'il conduit ; créé au-dessus, le joueur
 -- y passe, l'ancien est supprimé, puis le nouveau prend sa place et son cap. Les récents ne notent qu'un véhicule venu.
 function Spawn(m)
@@ -94,9 +94,9 @@ function Spawn(m)
         end
         Wait(0)
     end
-    local x, y, z = p.x - math.sin(heading) * 5.0, p.y + math.cos(heading) * 5.0, p.z + 0.5
+    local x, y, z = p.x - math.sin(math.rad(heading)) * 5.0, p.y + math.cos(math.rad(heading)) * 5.0, p.z + 0.5
     if old then x, y, z = p.x, p.y, p.z + 6.0 end
-    local v = CreateVehicle(m.hash, x, y, z, math.deg(heading), false, false)
+    local v = CreateVehicle(m.hash, x, y, z, heading, false, false)
     if v == 0 then
         return Announce(('« %s » n’a pas pu apparaître (voir la console F8).'):format(name(m)), true)
     end

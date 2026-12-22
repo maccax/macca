@@ -44,7 +44,8 @@ impl Engine {
         Ok(id)
     }
 
-    /// Ce qu'un script du serveur change à un objet du serveur : sa place, sa rotation (radians), s'il se voit. `None` : ce n'en est pas un.
+    /// Ce qu'un script du serveur change à un objet du serveur : sa place, sa rotation (en degrés chez le script, en radians sur le fil), s'il se voit.
+    /// `None` : ce n'en est pas un.
     pub(super) fn change_object(&self, name: &str, a: &[Value]) -> Option<Result<bool, String>> {
         let (sync, id) = (self.sync()?, integer_of(a.first())?);
         let mut to = sync.object(id)?;
@@ -59,8 +60,8 @@ impl Engine {
         };
         let changed = match name {
             "SetEntityCoords" | "SetEntityCoordsNoOffset" => three().map(|p| to.position = p),
-            "SetEntityRotation" => three().map(|r| to.rotation = r),
-            "SetEntityHeading" => number(1).map(|h| to.rotation = [0.0, 0.0, h]),
+            "SetEntityRotation" => three().map(|r| to.rotation = r.map(f32::to_radians)),
+            "SetEntityHeading" => number(1).map(|h| to.rotation = [0.0, 0.0, h.to_radians()]),
             "SetEntityAlpha" => number(1).map(|n| to.alpha = n.clamp(0.0, 255.0) as u8),
             "SetEntityVisible" => match a.get(1) {
                 Some(Value::Boolean(shown)) => {

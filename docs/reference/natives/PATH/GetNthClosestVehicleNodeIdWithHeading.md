@@ -28,7 +28,7 @@ GetNthClosestVehicleNodeIdWithHeading(position: vector3, rank: integer, nodeFlag
 
 ## Notes
 
-Client only. Checked in game on 19/12/2026: the number of the closest road node, to pass to GetVehicleNodePosition.
+Client only. Checked in game on 19/12/2026: the number of the closest road node, to pass to GetVehicleNodePosition. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. A heading goes from 0 to 360: 0 is north, 90 west.
 
 ## Example
 

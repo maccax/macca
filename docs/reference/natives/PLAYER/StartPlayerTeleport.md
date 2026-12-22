@@ -18,7 +18,7 @@ StartPlayerTeleport(player: uint32, position: vector3, heading: number, teleport
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
 - `position` (vector3): World coordinates of the point, in world distance units.
-- `heading` (number): Destination heading in radians, normalised over one full turn (2π).
+- `heading` (number): Destination heading in degrees, normalised over one full turn (360).
 - `teleportOptionA` (boolean): Additional teleport a switch. The effect of each state is unresolved.
 - `teleportOptionB` (boolean): Additional teleport b switch. The effect of each state is unresolved.
 - `teleportOptionC` (boolean): Additional teleport c switch. The effect of each state is unresolved.
@@ -31,7 +31,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

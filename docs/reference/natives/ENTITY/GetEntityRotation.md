@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntityRotation
 
-Returns the entity's Euler angles in radians, in the requested order.
+Returns the entity's Euler angles in degrees, in the requested order.
 
 ```lua
 GetEntityRotation(entity: Entity, rotationOrder: integer = 2): vector3
@@ -21,11 +21,11 @@ GetEntityRotation(entity: Entity, rotationOrder: integer = 2): vector3
 
 ## Returns
 
-The entity's Euler angles in radians, in the requested order.
+The entity's Euler angles in degrees, in the requested order.
 
 ## Notes
 
-Client only.
+Client only. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

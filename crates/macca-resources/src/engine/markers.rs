@@ -7,13 +7,13 @@ use crate::host::Marker;
 const CAMERA: u32 = 10376;
 pub(crate) static NATIVES: [(u32, &str); 1] = [(CAMERA, "GetGameplayCamCoord")];
 
-/// La forme, puis à la suite (trois nombres ou un vecteur partout) : la place, la direction, la rotation, la taille, la couleur et l'opacité ; puis
+/// La forme, puis à la suite (trois nombres ou un vecteur partout) : la place, la direction, la rotation (en degrés), la taille, la couleur et l'opacité ; puis
 /// s'il monte et descend, s'il regarde la caméra, un argument sans effet, s'il tourne.
 fn draw(s: &Stack) -> Returned {
     let a = s.flat::<20>(2)?;
     let three = |first: usize, or: f32| std::array::from_fn(|i| a[first + i].unwrap_or(or));
     let on = |i: usize| a[i].is_some_and(|x| x != 0.0);
-    let (mut at, mut rotation): ([f32; 3], [f32; 3]) = (three(0, 0.0), three(6, 0.0));
+    let (mut at, mut rotation): ([f32; 3], [f32; 3]) = (three(0, 0.0), three(6, 0.0).map(f32::to_radians));
     let now = s.engine.clock.micros() as f64 / 1000.0;
     if on(16) {
         at[2] += ((now / 400.0).sin() * 0.12) as f32;

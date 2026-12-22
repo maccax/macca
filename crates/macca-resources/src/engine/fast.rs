@@ -14,7 +14,7 @@ use mlua::{Function, Lua};
 use super::{Engine, Resource};
 use crate::compat::{ANSWERS, ARGUMENTS, Call, Text, Word};
 use crate::host::NativeBlock;
-use crate::natives::{Kind, Native, Passing};
+use crate::natives::{Angle, Kind, Native, Passing};
 
 /// Les variables rendues au script, au plus (`out`) ; au-delà, le chemin long.
 const OUTS: usize = 6;
@@ -350,6 +350,7 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
     // Les variables de la native, alignées sur 16, avec de la place en plus : une native qui écrit un peu trop ne touche rien d'autre.
     let mut outs = [[0u128; 5]; OUTS];
     let mut kinds = [Kind::Nothing; OUTS];
+    let mut angles = [Angle::No; OUTS];
     let (mut slot, mut at, mut out) = (0usize, 1 as c_int, 0usize);
     // SAFETY : on ne lit que des places de la pile, après leur genre ; une place au-delà des arguments a le genre LUA_TNONE.
     unsafe {
@@ -362,6 +363,7 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
             if arg.passing == Passing::Out {
                 block.arguments[slot] = outs[out].as_mut_ptr() as u64;
                 kinds[out] = arg.kind;
+                angles[out] = arg.angle;
                 out += 1;
                 slot += 1;
                 continue;
@@ -383,6 +385,7 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
                     }
                     c
                 };
+                let c = c.map(|x| arg.angle.to_game(f64::from(x)) as f32);
                 block.arguments[slot] = u64::from(c[0].to_bits()) | u64::from(c[1].to_bits()) << 32;
                 block.arguments[slot + 1] = u64::from(c[2].to_bits());
                 slot += 2;
@@ -403,7 +406,7 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
                     if !x.is_finite() || x.abs() > f64::from(f32::MAX) {
                         return Outcome::Long;
                     }
-                    block.arguments[slot] = u64::from((x as f32).to_bits());
+                    block.arguments[slot] = u64::from((arg.angle.to_game(x) as f32).to_bits());
                 }
                 Kind::Hash if kind == ffi::LUA_TSTRING => {
                     let mut long = 0usize;
@@ -441,16 +444,27 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
     unsafe {
         let mut given = 0;
         if native.return_kind != Kind::Nothing {
-            give(state, engine, native.return_kind, [block.returns[0], block.returns[1]]);
+            give(state, engine, native.return_kind, in_degrees(native.return_angle, native.return_kind, [block.returns[0], block.returns[1]]));
             given += 1;
         }
-        for (kind, memory) in kinds.iter().zip(&outs).take(out) {
+        for ((kind, memory), angle) in kinds.iter().zip(&outs).zip(angles).take(out) {
             // Un booléen s'écrit sur un octet.
             let first = if *kind == Kind::Bool { u64::from(memory[0] as u8) } else { memory[0] as u64 };
-            give(state, engine, *kind, [first, (memory[0] >> 64) as u64]);
+            give(state, engine, *kind, in_degrees(angle, *kind, [first, (memory[0] >> 64) as u64]));
             given += 1;
         }
         Outcome::Done(given)
+    }
+}
+
+/// Un angle rendu par le jeu en radians (un réel, ou les trois d'un vecteur), en degrés pour le script, dans les mêmes cases.
+fn in_degrees(angle: Angle, kind: Kind, r: [u64; 2]) -> [u64; 2] {
+    let degrees = |bits: u64| u64::from((angle.to_script(f64::from(f32::from_bits(bits as u32))) as f32).to_bits());
+    match kind {
+        _ if angle == Angle::No => r,
+        Kind::Float => [degrees(r[0]), r[1]],
+        Kind::Vector => [degrees(r[0]) | degrees(r[0] >> 32) << 32, degrees(r[1]) | (r[1] & !0xffff_ffff)],
+        _ => r,
     }
 }
 

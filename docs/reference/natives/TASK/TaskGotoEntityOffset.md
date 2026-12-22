@@ -20,7 +20,7 @@ TaskGotoEntityOffset(ped: Ped, target: Entity, duration: integer, targetRadius: 
 - `target` (Entity): Live target entity.
 - `duration` (integer): Positive duration or -1 for special handling. Unit unconfirmed.
 - `targetRadius` (number): Requested distance from the target.
-- `angle` (number): Angle in radians from -π to π.
+- `angle` (number): Angle in degrees from -180 to 180.
 - `moveBlendRatio` (number): Requested movement blend ratio.
 - `flags` (uint32): Movement flags. Start with zero.
 
@@ -30,7 +30,7 @@ No return value.
 
 ## Notes
 
-Client only. Checked in game on 21/12/2026: the ped walks up to three metres from the player and stops.
+Client only. Checked in game on 21/12/2026: the ped walks up to three metres from the player and stops. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

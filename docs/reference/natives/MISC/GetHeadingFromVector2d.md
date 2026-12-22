@@ -8,7 +8,7 @@ confidence: strong
 
 # GetHeadingFromVector2d
 
-Returns the heading in radians corresponding to the supplied planar direction.
+Returns the heading in degrees corresponding to the supplied planar direction.
 
 ```lua
 GetHeadingFromVector2d(x: number, y: number): number
@@ -21,11 +21,11 @@ GetHeadingFromVector2d(x: number, y: number): number
 
 ## Returns
 
-The heading in radians corresponding to the supplied planar direction.
+The heading in degrees corresponding to the supplied planar direction.
 
 ## Notes
 
-Client only.
+Client only. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. A heading goes from 0 to 360: 0 is north, 90 west.
 
 ## Example
 

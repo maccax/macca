@@ -101,7 +101,7 @@ function Become(p)
     local at = spot(me)
     local pos = GetEntityCoords(me)
     local heading = GetEntityHeading(me)
-    local e = CreatePed(4, p.model.hash, pos.x + math.cos(heading) * 1.5, pos.y + math.sin(heading) * 1.5, pos.z, math.deg(heading), false, false)
+    local e = CreatePed(4, p.model.hash, pos.x + math.cos(math.rad(heading)) * 1.5, pos.y + math.sin(math.rad(heading)) * 1.5, pos.z, heading, false, false)
     if e == 0 then
         return Announce(('« %s » n’a pas pu apparaître (voir la console F8).'):format(p.name), true)
     end

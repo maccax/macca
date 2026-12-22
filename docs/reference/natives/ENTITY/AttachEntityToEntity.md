@@ -20,7 +20,7 @@ AttachEntityToEntity(child: Entity, parent: Entity, boneIndex: integer, offset: 
 - `parent` (Entity): Handle of the entity that carries the child.
 - `boneIndex` (integer): Zero-based index in this skeleton. Obtain it for the same model and reject a negative lookup result. Observed values (0).
 - `offset` (vector3): Displacement from the reference origin along its axes, in metres.
-- `rotation` (vector3): Euler angles around the three axes, in radians.
+- `rotation` (vector3): Euler angles around the three axes, in degrees.
 - `attachmentOption` (boolean): Attachment switch. Behaviour when changed in isolation remains unconfirmed. Observed values (0).
 - `softPin` (boolean): Attachment switch. Behaviour when changed in isolation remains unconfirmed. Observed values (0).
 - `collisionEnabled` (boolean): True enables collision handling. False disables it. Observed values (0).
@@ -33,7 +33,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

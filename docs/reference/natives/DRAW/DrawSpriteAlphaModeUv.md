@@ -39,7 +39,7 @@ No return value.
 
 ## Notes
 
-Client only. Use an exactly representable numeric value for each 64-bit identifier. Repeat on every frame while the effect is required. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Use an exactly representable numeric value for each 64-bit identifier. Repeat on every frame while the effect is required. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. A positive heading turns it counter-clockwise. The turn is made in fractions of the screen, so on a wide screen a turned shape leans out of square. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 
