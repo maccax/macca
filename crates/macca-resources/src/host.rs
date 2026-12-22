@@ -395,7 +395,7 @@ pub trait Host: Send + Sync {
     fn delete_entity(&self, _id: i64) {}
 
     /// Ce qui se vérifie avant d'appeler une native fragile, une ligne par garde : numéro, nom, garde, raison. `entities` : chaque entité
-    /// donnée doit exister ; `<argument><N` ou `<argument><=N` : de 0 à N.
+    /// donnée doit exister ; `<argument><N` ou `<argument><=N` : de 0 à N ; `room` : le jeu a la place d'une recherche de plus.
     fn native_guards(&self) -> String {
         String::new()
     }
@@ -403,6 +403,25 @@ pub trait Host: Send + Sync {
     /// L'entité de cette référence est-elle encore là ? (La garde `entities`.)
     fn entity_exists(&self, _entity: [u64; 2]) -> bool {
         true
+    }
+
+    /// L'identité d'un objet du décor ; `None` : autre chose. Le jeu oublie à chaque image la référence d'un objet qu'aucun de ses scripts ne tient : la
+    /// couche garde l'identité, et redemande une référence quand le script se sert de l'objet.
+    fn object_id(&self, _entity: [u64; 2]) -> Option<u32> {
+        None
+    }
+
+    fn object_reference(&self, _id: u32) -> Option<[u64; 2]> {
+        None
+    }
+
+    fn object_alive(&self, _id: u32) -> bool {
+        false
+    }
+
+    /// Combien d'entités le jeu peut encore donner aux scripts. (La garde `room`.)
+    fn entity_room(&self) -> u32 {
+        u32::MAX
     }
 
     /// L'identité de 64 bits du modèle de cette empreinte, celle que le jeu demande à ses natives ; et l'empreinte d'une identité.
@@ -542,6 +561,8 @@ pub struct FakeHost {
     refusal: Mutex<HashMap<u32, String>>,
     /// Les entités qui ne sont plus là ; les autres joueurs présents.
     gone: Mutex<Vec<[u64; 2]>>,
+    /// Combien d'entités le jeu peut encore donner ; 0 : sans limite.
+    room: std::sync::atomic::AtomicU32,
     /// Les commandes se lisent même coupées ; les appels faits ainsi.
     disabled_reads: (AtomicBool, Mutex<Vec<u32>>),
     others: Mutex<Vec<(u32, [u64; 2])>>,
@@ -610,6 +631,11 @@ impl FakeHost {
         let id = tasks.len() as u64 + 1;
         tasks.insert(id, 0);
         Ok(id)
+    }
+
+    /// La place qui reste au jeu pour les entités trouvées.
+    pub fn room(&self, left: u32) {
+        self.room.store(left, std::sync::atomic::Ordering::Relaxed);
     }
 
     /// Ce que la native `id` rendra désormais.
@@ -978,6 +1004,13 @@ impl Host for FakeHost {
 
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {
         self.others.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn entity_room(&self) -> u32 {
+        match self.room.load(std::sync::atomic::Ordering::Relaxed) {
+            0 => u32::MAX,
+            left => left,
+        }
     }
 
     fn entity_exists(&self, entity: [u64; 2]) -> bool {

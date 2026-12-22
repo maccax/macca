@@ -96,7 +96,7 @@ impl Kind {
                 _ => return Err("true or false"),
             },
             Kind::Entity => {
-                let reference = integer(v).and_then(|n| a.entities.borrow().reference(n)).ok_or("an entity")?;
+                let reference = integer(v).and_then(|n| a.entities.borrow_mut().reference(n)).ok_or("an entity")?;
                 reference.iter().flat_map(|half| half.to_le_bytes()).collect()
             }
             Kind::Vector => {

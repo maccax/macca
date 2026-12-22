@@ -347,7 +347,7 @@ impl Engine {
             if self.server() {
                 return self.sync().is_some_and(|s| s.entity(id).is_none());
             }
-            let reference = self.entities.borrow().reference(id);
+            let reference = self.entities.borrow_mut().reference(id);
             !self.host.as_deref().zip(reference).is_some_and(|(h, r)| h.entity_exists(r))
         };
         let absent: HashSet<String> = bags.into_iter().filter(gone).collect();

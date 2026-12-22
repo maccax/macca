@@ -933,7 +933,11 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                         return Err(format!("{} requires an active game script VM: call rejected", native.name));
                     }
                     let call = Call { host, entities: &m.entities, tools };
+                    let first = integer_of(a.first());
                     let given = native.call(lua, MultiValue::from_vec(a), &call).map(MultiValue::into_vec)?;
+                    if let (Some(what), Some(handle)) = (super::owned::removed(&native.name), first) {
+                        m.note_gone(r.number, what, handle as u32);
+                    }
                     if let (Some(what), Some(handle)) = (super::owned::what(&native.name), integer_of(given.first())) {
                         m.note_made(r.number, what, handle as u32);
                     }
@@ -1061,7 +1065,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     m.set(
         "plate",
         links.direct(lua, |_, m, _, (number, text): (i64, Option<String>)| {
-            let entity = m.entities.borrow().reference(number);
+            let entity = m.entities.borrow_mut().reference(number);
             let (Some(host), Some(v)) = (m.host.as_deref(), entity) else { return Ok((None, false)) };
             Ok(match text {
                 Some(t) => (None, host.set_plate(v, &t)),
@@ -1072,7 +1076,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     m.set(
         "simulates",
         links.direct(lua, |_, m, _, number: i64| {
-            let entity = m.entities.borrow().reference(number);
+            let entity = m.entities.borrow_mut().reference(number);
             Ok(entity.is_some_and(|e| m.host.as_deref().is_some_and(|h| h.simulates(e))))
         })?,
     )?;
@@ -1108,7 +1112,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     m.set(
         "sharing",
         links.direct(lua, |_, m, _, number: i64| {
-            let entity = m.entities.borrow().reference(number);
+            let entity = m.entities.borrow_mut().reference(number);
             let state = entity.zip(m.host.as_deref()).map_or(crate::host::Sharing::Local, |(e, h)| h.sharing(e));
             Ok(match state {
                 crate::host::Sharing::Pending => ("pending", None),
@@ -1134,7 +1138,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     m.set(
         "give_weapon",
         links.direct(lua, |_, m, _, (number, weapon): (i64, Value)| {
-            let Some(ped) = m.entities.borrow().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
+            let Some(ped) = m.entities.borrow_mut().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
             let Some(h) = model_hash(&weapon) else { return Ok((None, Some("invalid weapon".to_owned()))) };
             if !crate::models::list(crate::models::Kind::Weapons).iter().any(|e| e.hash == h) {
                 return Ok((None, Some("this weapon is not in the catalog".to_owned())));
@@ -1150,7 +1154,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     m.set(
         "ped_outfit",
         links.direct(lua, |_, m, _, (number, outfit): (i64, Option<i64>)| {
-            let Some(ped) = m.entities.borrow().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
+            let Some(ped) = m.entities.borrow_mut().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
             let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
             Ok(match host.outfit_task(ped, outfit.unwrap_or(0) as u32) {
                 Ok(id) => (Some(id as i64), None),
@@ -1162,7 +1166,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     m.set(
         "ped_piece",
         links.direct(lua, |_, m, _, (number, kit, variant): (i64, i64, i64)| {
-            let Some(ped) = m.entities.borrow().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
+            let Some(ped) = m.entities.borrow_mut().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
             let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
             Ok(match host.piece_task(ped, kit as u32, variant as u32) {
                 Ok(id) => (Some(id as i64), None),
@@ -1175,7 +1179,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
         "pieces_to_put",
         links.direct(lua, |_, m, _, (number, flat): (i64, Vec<i64>)| {
             let pieces: Vec<_> = flat.chunks_exact(2).map(|p| (p[0] as u32, p[1] as u32)).collect();
-            let put = match (m.entities.borrow().reference(number), m.host.as_deref()) {
+            let put = match (m.entities.borrow_mut().reference(number), m.host.as_deref()) {
                 (Some(ped), Some(host)) => host.pieces_to_put(ped, pieces),
                 _ => pieces,
             };
@@ -1186,7 +1190,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     m.set(
         "ped_clothes",
         links.direct(lua, |lua, m, _, (number, body): (i64, bool)| {
-            let pieces = m.entities.borrow().reference(number).and_then(|ped| m.host.as_deref()?.ped_clothes(ped, body)).unwrap_or_default();
+            let pieces = m.entities.borrow_mut().reference(number).and_then(|ped| m.host.as_deref()?.ped_clothes(ped, body)).unwrap_or_default();
             let piece = |(kit, state, slot)| lua.create_sequence_from([Value::Integer(i64::from(kit)), Value::Integer(i64::from(state)), Value::String(lua.create_string(crate::clothes::slot_name(slot))?)]);
             pieces.into_iter().map(piece).collect::<mlua::Result<Vec<_>>>()
         })?,
@@ -1216,7 +1220,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     m.set(
         "change_player",
         links.direct(lua, |_, m, _, number: i64| {
-            let Some(target) = m.entities.borrow().reference(number) else { return Ok((false, Some("unknown entity".to_owned()))) };
+            let Some(target) = m.entities.borrow_mut().reference(number) else { return Ok((false, Some("unknown entity".to_owned()))) };
             let Some(host) = m.host.as_deref() else { return Ok((false, Some("no game host available".to_owned()))) };
             Ok(match host.change_ped(target) {
                 Ok(()) => (true, None),
@@ -1580,7 +1584,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
         p.set(
             "NetworkGetNetworkIdFromEntity",
             links.report(lua, |_, m, _, a| {
-                let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                let reference = m.entities.borrow_mut().reference(integer(&a, 0, "entity")?);
                 let id = reference.and_then(|r| m.host.as_deref()?.network_id(r));
                 Ok(vec![Value::Integer(id.unwrap_or(0))])
             })?,
@@ -1597,7 +1601,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
         p.set(
             "NetworkGetEntityIsNetworked",
             links.report(lua, |_, m, _, a| {
-                let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                let reference = m.entities.borrow_mut().reference(integer(&a, 0, "entity")?);
                 Ok(vec![Value::Boolean(reference.and_then(|r| m.host.as_deref()?.network_id(r)).is_some())])
             })?,
         )?;
@@ -1612,7 +1616,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
             p.set(
                 name,
                 links.report(lua, move |_, m, _, a| {
-                    let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                    let reference = m.entities.borrow_mut().reference(integer(&a, 0, "entity")?);
                     let (Some(host), Some(e)) = (m.host.as_deref(), reference) else { return Ok(vec![Value::Boolean(false)]) };
                     let mine = host.entity_exists(e) && host.simulates(e);
                     if asks && !mine {
@@ -1625,7 +1629,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
         p.set(
             "NetworkGetEntityOwner",
             links.report(lua, move |_, m, _, a| {
-                let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                let reference = m.entities.borrow_mut().reference(integer(&a, 0, "entity")?);
                 let (Some(host), Some(e)) = (m.host.as_deref(), reference) else { return Ok(vec![Value::Integer(-1)]) };
                 let local = m.local_player.as_ref().map_or(0, |j| i64::from(j.index));
                 Ok(vec![Value::Integer(match host.entity_owner(e) {
@@ -1638,7 +1642,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
         p.set(
             "GetEntityScript",
             links.report(lua, |lua, m, _, a| {
-                let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                let reference = m.entities.borrow_mut().reference(integer(&a, 0, "entity")?);
                 let hash = reference.and_then(|r| m.host.as_deref()?.entity_script(r));
                 let name = hash.and_then(|h| m.active_resources.borrow().iter().map(|r| r.name.clone()).find(|n| crate::hash::joaat(n.as_bytes()) == h));
                 Ok(vec![name.map_or(Ok(Value::Nil), |n| string(lua, &n))?])
@@ -1670,7 +1674,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
             "NetworkGetPlayerIndexFromPed",
             links.report(lua, |_, m, _, a| {
                 let ped = integer(&a, 0, "ped")?;
-                let reference = m.entities.borrow().reference(ped);
+                let reference = m.entities.borrow_mut().reference(ped);
                 let others = m.host.as_deref().map(|h| h.other_players()).unwrap_or_default();
                 let found = others.into_iter().find(|p| Some(p.1) == reference && p.1 != [0, 0]);
                 Ok(vec![Value::Integer(found.map_or(-1, |p| i64::from(p.0)))])

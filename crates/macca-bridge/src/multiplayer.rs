@@ -137,7 +137,7 @@ fn layer_settings(home: &Path, address: &str, key: &str) -> Settings {
 }
 
 static LINK: OnceLock<Link> = OnceLock::new();
-/// `MACCA_RETURN_FILE` : le lanceur y lit la suite, et `.ready` quand le jeu est à son écran d'accueil.
+/// `MACCA_RETURN_FILE` : le lanceur y lit la suite, `.joined` quand le serveur a accepté le joueur, et `.ready` quand le jeu est à son écran d'accueil.
 static RETURN_FILE: OnceLock<PathBuf> = OnceLock::new();
 static READY_WRITTEN: AtomicBool = AtomicBool::new(false);
 /// Le dossier de ce serveur : `home\servers\<clé>`.
@@ -295,15 +295,27 @@ fn ready_check() {
         return;
     }
     READY_WRITTEN.store(true, Ordering::Relaxed);
+    tell_launcher(".ready", "écran d'accueil");
+}
+
+/// Le serveur a accepté le joueur et ses fichiers sont là : `<MACCA_RETURN_FILE>.joined`, une fois. Le lanceur retient alors la clé de ce serveur.
+fn say_joined() {
+    static ONCE: AtomicBool = AtomicBool::new(false);
+    if !ONCE.swap(true, Ordering::AcqRel) {
+        tell_launcher(".joined", "entré sur le serveur");
+    }
+}
+
+/// Un signe au lanceur : le fichier de retour, suivi de `suffix`, avec le numéro de ce processus.
+fn tell_launcher(suffix: &str, what: &str) {
     let Some(file) = RETURN_FILE.get() else { return };
     let mut name = file.as_os_str().to_owned();
-    name.push(".ready");
-    let ready = PathBuf::from(name);
+    name.push(suffix);
+    let sign = PathBuf::from(name);
     let text = format!("{{\"format\": 2, \"pid\": {}}}\n", std::process::id());
-    let written = write_then_rename(&ready, &text);
-    match written {
-        Ok(()) => tracing::info!(target: "macca_bridge", "multijoueur : écran d'accueil, dit au lanceur ({})", ready.display()),
-        Err(e) => tracing::warn!(target: "macca_bridge", "multijoueur : {} non écrit ({e})", ready.display()),
+    match write_then_rename(&sign, &text) {
+        Ok(()) => tracing::info!(target: "macca_bridge", "multijoueur : {what}, dit au lanceur ({})", sign.display()),
+        Err(e) => tracing::warn!(target: "macca_bridge", "multijoueur : {} non écrit ({e})", sign.display()),
     }
 }
 
@@ -375,7 +387,12 @@ fn on_step(step: &Step) {
             // Hors du fil de la liaison : la fin du jeu l'arrête.
             let _ = std::thread::Builder::new().name("macca-bridge-quit".into()).spawn(crate::host_api::quit_game);
         }
-        other => tracing::info!(target: "macca_bridge", "multijoueur : {other:?}"),
+        other => {
+            if matches!(other, Step::Ready { .. }) {
+                say_joined();
+            }
+            tracing::info!(target: "macca_bridge", "multijoueur : {other:?}");
+        }
     }
 }
 

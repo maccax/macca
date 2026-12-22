@@ -17,6 +17,7 @@ const MAKERS: &[(&str, What)] = &[
     ("CreateCameraWithParams", What::Camera),
     ("CreateVolumeByHash", What::Volume),
     ("CreateVolumeAggregate", What::Volume),
+    ("CreateItemSet", What::ItemSet),
     ("AddDecal", What::Decal),
     ("StartParticleFxLoopedAtCoord", What::Effect),
     ("StartParticleFxLoopedOnEntityWithOptions", What::Effect),
@@ -31,6 +32,7 @@ pub(super) enum What {
     Prompt,
     Camera,
     Volume,
+    ItemSet,
     Decal,
     Effect,
 }
@@ -43,6 +45,7 @@ impl What {
             What::Prompt => (Some("UiPromptIsValid"), "UiPromptDelete"),
             What::Camera => (Some("DoesCamExist"), "DestroyCam"),
             What::Volume => (Some("DoesVolumeExist"), "DeleteVolume"),
+            What::ItemSet => (Some("IsItemSetValid"), "DestroyItemSet"),
             What::Decal => (None, "RemoveDecal"),
             What::Effect => (Some("DoesParticleFxLoopedExist"), "StopParticleFxLooped"),
         }
@@ -51,6 +54,11 @@ impl What {
 
 pub(super) fn what(native: &str) -> Option<What> {
     MAKERS.iter().find(|m| m.0 == native).map(|m| m.1)
+}
+
+/// Ce que retire cette native, donné en premier argument.
+pub(super) fn removed(native: &str) -> Option<What> {
+    MAKERS.iter().map(|m| m.1).find(|w| w.natives().1 == native)
 }
 
 impl Engine {
@@ -64,6 +72,15 @@ impl Engine {
             mine.drain(..MOST / 2);
         }
         mine.push((what, handle));
+    }
+
+    /// Le script l'a retiré lui-même. Le jeu redonne ses numéros : gardé ici, il ferait retirer celui d'une autre ressource à l'arrêt de celle-ci.
+    pub(super) fn note_gone(&self, resource: u32, what: What, handle: u32) {
+        if let Some(mine) = self.made.borrow_mut().get_mut(&resource)
+            && let Some(at) = mine.iter().rposition(|m| *m == (what, handle))
+        {
+            mine.remove(at);
+        }
     }
 
     /// La ressource s'arrête : ce qu'elle a laissé s'en va, le plus récent d'abord.

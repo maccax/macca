@@ -397,6 +397,22 @@ impl Host for GameHost {
         pools::alive(pool).into_iter().map(crate::script::reference).filter(|r| r[0] != 0).collect()
     }
 
+    fn object_id(&self, entity: [u64; 2]) -> Option<u32> {
+        crate::game::pools::object_id(entity)
+    }
+
+    fn object_reference(&self, id: u32) -> Option<[u64; 2]> {
+        crate::game::pools::object_reference(id)
+    }
+
+    fn object_alive(&self, id: u32) -> bool {
+        crate::game::pools::object_alive(id)
+    }
+
+    fn entity_room(&self) -> u32 {
+        crate::game::pools::room()
+    }
+
     fn read_disabled_controls(&self, on: bool) {
         crate::game::pad::read_disabled(on);
     }

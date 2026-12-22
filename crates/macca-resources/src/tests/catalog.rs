@@ -301,7 +301,8 @@ fn resource_copies_clothes() {
     assert!(lines.iter().any(|l| l.contains("SetPedClothes: unknown entity")), "{lines:?}");
 }
 
-/// Une ressource qui s'arrête emporte ses repères, ses invites, ses caméras et ses marques ; ce qu'elle a déjà supprimé n'est pas redemandé.
+/// Une ressource qui s'arrête emporte ses repères, ses invites, ses caméras, ses ensembles et ses marques ; ce qu'elle a déjà supprimé n'est pas redemandé :
+/// le jeu a pu donner ce numéro à une autre ressource.
 #[test]
 fn a_stopped_resource_takes_what_it_made() {
     let mut b = Bench::new();
@@ -311,14 +312,18 @@ fn a_stopped_resource_takes_what_it_made() {
         CreateCameraWithParams('DEFAULT_SCRIPTED_CAMERA', vector3(1.0, 2.0, 3.0), vector3(0.0, 0.0, 0.0), 50.0, true, 2)
         AddDecal('un_genre', vector3(1.0, 2.0, 3.0), vector3(0.0, 0.0, -1.0), vector3(0.0, 1.0, 0.0), 1.0, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0, -1.0)
         UiPromptDelete(12)
+        DestroyItemSet(CreateItemSet(true))
+        CreateItemSet(true)
     "#;
     let table = crate::natives::TableNatives::builtin();
     let id = |name: &str| table.find(name).unwrap_or_else(|| panic!("{name}")).id;
+    b.host.returns(id("CreateItemSet"), [15, 0, 0, 0]);
+    b.host.returns(id("IsItemSetValid"), [1, 0, 0, 0]);
     b.host.returns(id("BlipAddForCoords"), [11, 0, 0, 0]);
     b.host.returns(id("UiPromptRegisterBegin"), [12, 0, 0, 0]);
     b.host.returns(id("CreateCameraWithParams"), [13, 0, 0, 0]);
     b.host.returns(id("AddDecal"), [14, 0, 0, 0]);
-    // Le repère et la caméra sont encore là ; l'invite, déjà partie.
+    // Le repère et la caméra sont encore là.
     b.host.returns(id("DoesBlipExist"), [1, 0, 0, 0]);
     b.host.returns(id("DoesCamExist"), [1, 0, 0, 0]);
     b.simple("sp-a", code, "");
@@ -334,7 +339,20 @@ fn a_stopped_resource_takes_what_it_made() {
     assert!(blip.len() == 1 && blip[0][0] > 0xFFFF, "l'adresse du numéro, pas le numéro : {blip:x?}");
     assert_eq!(of("DestroyCam"), [vec![13, 0]]);
     assert_eq!(of("RemoveDecal"), [vec![14]]);
-    assert_eq!((of("UiPromptIsValid"), of("UiPromptDelete").len()), (vec![vec![12]], 0));
+    assert_eq!((of("UiPromptIsValid").len(), of("UiPromptDelete").len()), (0, 0), "l'invite, supprimée par le script");
+    assert_eq!(of("DestroyItemSet"), [vec![15]], "le second ensemble, lui seul");
+}
+
+/// Une recherche s'arrête avec un message quand le jeu n'a plus la place de ce qu'elle trouverait.
+#[test]
+fn a_search_needs_room() {
+    let mut b = Bench::new();
+    let code = "print(pcall(GetEntitiesNearPoint, vector3(1.0, 2.0, 3.0), 20.0, 15, 3))";
+    b.host.room(455);
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert!(lines[0].contains("false") && lines[0].contains("Wait(0)"), "{lines:?}");
 }
 
 /// Les places du vestiaire, puis les pièces d'une place ; une place inconnue se dit.

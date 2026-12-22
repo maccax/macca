@@ -184,7 +184,7 @@ impl Engine {
 
     /// Côté client : un script veut montrer cette entité à tous. Elle partira avec sa ressource.
     pub(super) fn share_entity(&self, r: &Resource, number: i64) {
-        let reference = self.entities.borrow().reference(number);
+        let reference = self.entities.borrow_mut().reference(number);
         if let (Some(entity), Some(host)) = (reference, &self.host) {
             host.share(entity, crate::hash::joaat(r.name.as_bytes()));
             self.created.0.borrow_mut().entry(r.number).or_default().push(number);
@@ -196,7 +196,7 @@ impl Engine {
         let all = self.created.0.borrow_mut().remove(&resource).unwrap_or_default();
         let Some(host) = &self.host else { return };
         for number in all {
-            let id = self.entities.borrow().reference(number).filter(|&e| host.entity_exists(e) && host.simulates(e)).and_then(|e| host.network_id(e));
+            let id = self.entities.borrow_mut().reference(number).filter(|&e| host.entity_exists(e) && host.simulates(e)).and_then(|e| host.network_id(e));
             if let Some(id) = id {
                 host.delete_entity(id);
             }

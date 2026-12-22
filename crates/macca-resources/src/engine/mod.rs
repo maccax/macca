@@ -513,9 +513,9 @@ impl Engine {
             read_sizes: RefCell::default(),
             natives_pending: RefCell::default(),
             natives: n.natives,
+            entities: RefCell::new(Entities::new(n.host.clone())),
             host: n.host,
             local_player,
-            entities: RefCell::new(Entities::default()),
             transport: RefCell::new(n.transport),
             active_resources: RefCell::new(Vec::new()),
             per_name: RefCell::new(HashMap::new()),
@@ -2717,8 +2717,8 @@ impl Engine {
         self.sweep_bags(now);
         self.follow_plates(now);
         self.check_arrivals(now);
-        if !self.server() && let Some(host) = &self.host {
-            self.entities.borrow_mut().forget(now / 1000, |e| host.entity_exists(e));
+        if !self.server() {
+            self.entities.borrow_mut().forget(now / 1000);
         }
         // Le nettoyage de la mémoire piloté, dans son budget, hors de tout script.
         if self.pilot.pending() && self.stack.borrow().is_empty() {

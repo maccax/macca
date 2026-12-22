@@ -1168,7 +1168,7 @@ if not IS_SERVER then
         if name == 'CPed' then return M.entity_pool(false) end
         if name == 'CVehicle' then return M.entity_pool(true) end
         if name == 'CObject' then
-            error("GetGamePool: 'CObject' is not available on the client, there are thousands of them: GetEntitiesNearPoint gives those around a place, GetClosestObjectOfType the nearest of a model", 2)
+            error("GetGamePool: 'CObject' is not available on the client, there are thousands of them: GetEntitiesNearPoint gives those around a place", 2)
         end
         error(("GetGamePool: '%s' is not available, expected 'CPed' or 'CVehicle'"):format(tostring(name)), 2)
     end

@@ -39,8 +39,9 @@ struct Short {
     resource: Weak<Resource>,
     /// Son numéro.
     owner: u32,
-    /// Ce qu'elle crée, à retirer avec la ressource.
+    /// Ce qu'elle crée, à retirer avec la ressource ; ce qu'elle retire.
     made: Option<super::owned::What>,
+    gone: Option<super::owned::What>,
 }
 
 /// Les cases d'une native, remplies dans l'ordre de ses arguments.
@@ -219,7 +220,7 @@ impl Stack<'_> {
     /// L'entité de ce numéro, telle que le jeu la connaît.
     pub fn entity(&self, at: c_int) -> Result<[u64; 2], String> {
         let number = self.integer(at);
-        self.engine.entities.borrow().reference(number).ok_or_else(|| format!("argument {at}: {number} is not an entity returned by a native"))
+        self.engine.entities.borrow_mut().reference(number).ok_or_else(|| format!("argument {at}: {number} is not an entity returned by a native"))
     }
 }
 
@@ -259,7 +260,8 @@ pub(super) fn function(
         return Ok(None);
     }
     let made = native.as_ref().and_then(|n| super::owned::what(&n.0.name));
-    let short = Short { native, direct, engine: engine.clone(), resource: resource.clone(), owner: resource.upgrade().map_or(0, |r| r.number), made };
+    let gone = native.as_ref().and_then(|n| super::owned::removed(&n.0.name));
+    let short = Short { native, direct, engine: engine.clone(), resource: resource.clone(), owner: resource.upgrade().map_or(0, |r| r.number), made, gone };
     // SAFETY : la fonction C et ses deux valeurs gardées, posées selon l'ordre de Luau ; la mémoire de `Short` est à Luau, qui la rend par `forget`.
     unsafe {
         lua.exec_raw(long, |state| {
@@ -420,7 +422,7 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
                         Kind::Natural | Kind::Hash => block.arguments[slot] = u64::from(n as u32),
                         Kind::Bool => block.arguments[slot] = u64::from(n != 0),
                         Kind::Entity => {
-                            let Some(reference) = engine.entities.borrow().reference(n) else { return Outcome::Long };
+                            let Some(reference) = engine.entities.borrow_mut().reference(n) else { return Outcome::Long };
                             block.arguments[slot..slot + 2].copy_from_slice(&reference);
                             slot += 1;
                         }
@@ -434,11 +436,15 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
     }
     block.argument_slots = slot as u32;
     block.return_slots = native.return_kind.slots() as u32;
+    let first = block.arguments[0] as u32;
     if let Err(why) = host.call_native(native.id, &mut block) {
         return Outcome::Refused(format!("{}: {why}", native.name));
     }
     if let Some(what) = short.made {
         engine.note_made(short.owner, what, block.returns[0] as u32);
+    }
+    if let Some(what) = short.gone {
+        engine.note_gone(short.owner, what, first);
     }
     // SAFETY : la pile a toujours vingt places libres à l'entrée d'une fonction C, et sept valeurs au plus partent.
     unsafe {

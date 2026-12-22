@@ -96,14 +96,22 @@ const DISABLED_READS: [(&str, &str); 6] = [
 pub enum Guard {
     /// Chaque entité donnée doit exister.
     Entities,
+    /// Le jeu doit avoir la place de ce que trouve une recherche (`FOUND`).
+    Room,
     /// L'entier de cet argument (son rang) va de 0 à ce nombre.
     UpTo(usize, i64),
 }
+
+/// Ce qu'une recherche peut trouver au plus (256), et une marge pour le jeu.
+const FOUND: u32 = 456;
 
 impl Guard {
     fn read(text: &str, native: &Native) -> Option<Guard> {
         if text == "entities" {
             return native.arguments.iter().any(|a| a.kind == Kind::Entity).then_some(Guard::Entities);
+        }
+        if text == "room" {
+            return Some(Guard::Room);
         }
         let (name, limit) = text.split_once('<')?;
         let rank = native.arguments.iter().position(|a| a.name == name && a.passing == Passing::Value && a.kind.slots() == 1)?;
@@ -526,11 +534,16 @@ pub fn public_names() -> HashMap<u32, &'static str> {
     .collect()
 }
 
-/// Les références d'entité du jeu (16 octets), rangées sous un numéro que le script garde. Zéro : pas d'entité. Le jeu refait une référence neuve à
-/// chaque recherche d'un objet du décor : passé `KEPT`, celles que le jeu ne connaît plus depuis une minute s'oublient ; leur numéro ne sert plus jamais.
-#[derive(Debug, Default)]
+/// Les références d'entité du jeu (16 octets), rangées sous un numéro que le script garde. Zéro : pas d'entité. Un objet du décor garde son numéro tant
+/// qu'il existe : le jeu oublie sa référence à chaque image, la couche en redemande une par son identité. Passé `KEPT`, les entités disparues depuis une
+/// minute s'oublient ; leur numéro ne sert plus jamais.
+#[derive(Default)]
 pub(crate) struct Entities {
+    host: Option<Arc<dyn Host>>,
     numbers: HashMap<[u64; 2], i64>,
+    /// Les objets : leur numéro par leur identité, et l'inverse.
+    objects: HashMap<u32, i64>,
+    ids: HashMap<i64, u32>,
     packs: Vec<Option<Box<Pack>>>,
     /// Le dernier numéro donné.
     last: usize,
@@ -555,12 +568,21 @@ struct Pack {
 }
 
 impl Entities {
+    pub fn new(host: Option<Arc<dyn Host>>) -> Entities {
+        Entities { host, ..Entities::default() }
+    }
+
     pub fn number(&mut self, reference: [u64; 2]) -> i64 {
         if reference == [0, 0] {
             return 0;
         }
         if let Some(n) = self.numbers.get(&reference) {
             return *n;
+        }
+        let object = self.host.as_deref().and_then(|h| h.object_id(reference));
+        if let Some(n) = object.and_then(|id| self.objects.get(&id)).copied() {
+            self.renew(n, reference);
+            return n;
         }
         let place = self.last;
         self.last += 1;
@@ -572,20 +594,42 @@ impl Entities {
         }
         let n = self.last as i64;
         self.numbers.insert(reference, n);
+        if let Some(id) = object {
+            self.objects.insert(id, n);
+            self.ids.insert(n, id);
+        }
         n
     }
 
+    /// Le même objet, sous la référence que le jeu lui donne maintenant.
+    fn renew(&mut self, number: i64, reference: [u64; 2]) {
+        let place = number as usize - 1;
+        let Some(pack) = &mut self.packs[place / PACK] else { return };
+        let old = std::mem::replace(&mut pack.references[place % PACK], reference);
+        self.numbers.remove(&old);
+        self.numbers.insert(reference, number);
+    }
+
     /// `None` : un numéro jamais donné. Une entité oubliée se lit comme « pas d'entité ».
-    pub fn reference(&self, number: i64) -> Option<[u64; 2]> {
+    pub fn reference(&mut self, number: i64) -> Option<[u64; 2]> {
         if number == 0 {
             return Some([0, 0]);
         }
         let place = usize::try_from(number).ok()?.checked_sub(1).filter(|&p| p < self.last)?;
-        Some(self.packs[place / PACK].as_ref().map_or([0, 0], |p| p.references[place % PACK]))
+        let reference = self.packs[place / PACK].as_ref().map_or([0, 0], |p| p.references[place % PACK]);
+        if let (Some(id), Some(host)) = (self.ids.get(&number), self.host.as_deref())
+            && !host.entity_exists(reference)
+            && let Some(now) = host.object_reference(*id)
+        {
+            self.renew(number, now);
+            return Some(now);
+        }
+        Some(reference)
     }
 
-    /// Le ménage, un peu à chaque tick ; `exists` interroge le jeu.
-    pub fn forget(&mut self, now: u64, exists: impl Fn([u64; 2]) -> bool) {
+    /// Le ménage, un peu à chaque tick.
+    pub fn forget(&mut self, now: u64) {
+        let Some(host) = self.host.clone() else { return };
         if self.next == 0 {
             if self.numbers.len() < KEPT || now.saturating_sub(self.started) < PASS_MS {
                 return;
@@ -610,11 +654,15 @@ impl Entities {
                 continue;
             }
             left -= 1;
-            let gone = !exists(reference);
+            let number = self.next as i64;
+            let gone = !self.ids.get(&number).map_or_else(|| host.entity_exists(reference), |&id| host.object_alive(id));
             if gone && pack.gone[slot] {
                 pack.references[slot] = [0, 0];
                 pack.left -= 1;
                 self.numbers.remove(&reference);
+                if let Some(id) = self.ids.remove(&number) {
+                    self.objects.remove(&id);
+                }
                 if pack.left == 0 {
                     self.packs[rank] = None;
                 }
@@ -912,6 +960,9 @@ impl Native {
         block.argument_slots = slot as u32;
         block.return_slots = return_slots(self.return_kind);
         // Refusée par sa garde, la native n'est pas appelée : elle rend zéro, comme pour une entité qu'elle ne trouve pas.
+        if self.guards.contains(&Guard::Room) && a.host.entity_room() < FOUND {
+            return Err(format!("{}: the game has no room left for found entities in this frame: wait for the next one, Wait(0), between two searches", self.name));
+        }
         if self.guards.iter().all(|g| self.passes(g, &block, a.host)) {
             if self.reads_disabled {
                 a.host.read_disabled_controls(true);
@@ -1010,6 +1061,7 @@ impl Native {
                     arg.kind != Kind::Entity || arg.passing != Passing::Value || host.entity_exists([given, block.arguments[slot + 1]])
                 }
                 Guard::UpTo(at, last) => rank != *at || (0..=*last).contains(&(given as i64)),
+                Guard::Room => true,
             };
             if !good {
                 return false;
@@ -1124,7 +1176,7 @@ impl Native {
                     }
                     Kind::Entity | Kind::EntityRef => {
                         let number = integer(&v).ok_or_else(|| expected("an entity", &v))?;
-                        let reference = a.entities.borrow().reference(number).ok_or_else(|| {
+                        let reference = a.entities.borrow_mut().reference(number).ok_or_else(|| {
                             format!(
                                 "{}: argument {} ({}): {number} is not an entity returned by a native",
                                 self.name,
@@ -1292,7 +1344,7 @@ pub(crate) fn invoke(
                     .borrow::<EntityReference>()
                     .map_err(|_| format!("Macca.InvokeNative: argument {}: unsupported type", rank + 1))?
                     .0;
-                slots = a.entities.borrow().reference(number).ok_or_else(|| {
+                slots = a.entities.borrow_mut().reference(number).ok_or_else(|| {
                     format!(
                         "Macca.InvokeNative: argument {}: {number} is not an entity returned by a native",
                         rank + 1
@@ -1622,11 +1674,10 @@ mod tests {
     /// Une ressource qui cherche des objets sans arrêt : les références mortes s'oublient, les vivantes gardent leur numéro, aucun numéro ne ressert.
     #[test]
     fn dead_entities_are_forgotten_and_their_numbers_never_come_back() {
-        let mut e = Entities::default();
-        let living = |r: [u64; 2]| r[1].is_multiple_of(1000);
+        let mut e = Entities::new(Some(Arc::new(Street)));
         let pass = |e: &mut Entities, now: u64| {
             for _ in 0..4200 {
-                e.forget(now, living);
+                e.forget(now);
             }
         };
         for k in 1..=5000u64 {
@@ -1649,5 +1700,46 @@ mod tests {
         assert_eq!((e.reference(999), e.reference(1000), e.reference(2000)), (Some([0, 0]), Some([7, 1000]), Some([7, 2000])));
         assert_eq!((e.number([7, 2000]), e.number([7, 999]), e.reference(100_002)), (2000, 100_001, None));
         assert!(e.packs.iter().filter(|p| p.is_none()).count() > 200, "la mémoire est rendue");
+    }
+
+    /// Une rue d'essai : une référence `[7, n]` vit si `n` est un millier ; `[9, …]` est un objet du décor, d'identité `OBJECT + n % 100`, dont une référence ne
+    /// vaut que si elle finit par 1 ; l'objet 5 n'est plus là.
+    struct Street;
+    const OBJECT: u32 = 0x0048_0000;
+    impl Host for Street {
+        fn call_native(&self, _id: u32, _block: &mut NativeBlock) -> Result<(), String> {
+            Ok(())
+        }
+        fn game_time_ms(&self) -> u64 {
+            0
+        }
+        fn local_player(&self) -> crate::host::LocalPlayer {
+            crate::host::LocalPlayer { name: String::new(), index: 0 }
+        }
+        fn entity_exists(&self, e: [u64; 2]) -> bool {
+            if e[0] == 9 { e[1] / 1000 == 1 } else { e[1].is_multiple_of(1000) }
+        }
+        fn object_id(&self, e: [u64; 2]) -> Option<u32> {
+            (e[0] == 9).then_some(OBJECT + (e[1] % 100) as u32)
+        }
+        fn object_reference(&self, id: u32) -> Option<[u64; 2]> {
+            self.object_alive(id).then_some([9, 1000 + u64::from(id - OBJECT)])
+        }
+        fn object_alive(&self, id: u32) -> bool {
+            id != OBJECT + 5
+        }
+    }
+
+    /// Un objet du décor garde son numéro, quelle que soit la référence que le jeu lui donne ; le script s'en sert encore quand elle est morte.
+    #[test]
+    fn an_object_keeps_its_number_as_long_as_it_is_there() {
+        let mut e = Entities::new(Some(Arc::new(Street)));
+        let (car, cone, gone) = (e.number([7, 1000]), e.number([9, 2003]), e.number([9, 2005]));
+        assert_eq!((car, cone, gone), (1, 2, 3));
+        // Une autre recherche, une autre référence : le même numéro. L'ancienne ne compte plus.
+        assert_eq!((e.number([9, 3003]), e.number([9, 3003]), e.count()), (2, 2, 3));
+        // La référence est morte : une neuve ; l'objet parti garde la sienne, que le jeu refuse.
+        assert_eq!((e.reference(2), e.reference(2), e.reference(3), e.reference(1)), (Some([9, 1003]), Some([9, 1003]), Some([9, 2005]), Some([7, 1000])));
+        assert_eq!((e.number([9, 1003]), e.count()), (2, 3));
     }
 }

@@ -212,7 +212,7 @@ ClearBlip	10095	blip:int	bool	strong	open
 ClearBlipName	15778	blip:int	void	verified	open
 ClearControlBindingState	15190	controlGroup:int, controlHash:hash	void	strong	open
 ClearConversationHistory	10096	-	void	strong	open
-ClearConversationHistoryForScriptedConversation	10097	conversation:int	void	strong	open
+ClearConversationHistoryForScriptedConversation	10097	conversation:hash	void	strong	open
 ClearCurrentThreadEventAssociations	15842	-	void	strong	experimental
 ClearDoorActionFlags	15585	doorId:int64	void	strong	open
 ClearEntityLastDamageEntity	10098	entity:entity	void	strong	open
@@ -1455,7 +1455,7 @@ IsPedHuman	10778	ped:entity	bool	verified	open
 IsPedInAnyConversation	10779	ped:entity, conversationFilter:bool	bool	verified	open
 IsPedInAnyVehicle	10780	ped:entity, includeTargetA:bool=false, includeTargetB:bool=false, invertFilter:bool=false	bool	verified	open
 IsPedInCombat	10781	ped:entity, targetPed:entity	bool	verified	open
-IsPedInCurrentConversation	10782	conversation:int, ped:entity, conversationFilter:bool=false	bool	verified	open
+IsPedInCurrentConversation	10782	conversation:hash, ped:entity, conversationFilter:bool=false	bool	verified	open
 IsPedInGroup	10783	ped:entity, groupOption:bool	bool	strong	open
 IsPedInMeleeCombat	10784	ped:entity	bool	strong	open
 IsPedInNavigableWater	10785	ped:entity	bool	strong	open
@@ -1555,10 +1555,10 @@ IsScreenFadedOut	10857	-	bool	verified	open
 IsScreenFadingIn	10858	-	bool	verified	open
 IsScreenFadingOut	10859	-	bool	verified	open
 IsScriptBindingCountPositive	10860	bindingId:uint	bool	strong	open
-IsScriptedConversationCreated	10861	conversation:int	bool	strong	open
+IsScriptedConversationCreated	10861	conversation:hash	bool	strong	open
 IsScriptedConversationLoaded	10862	conversation:hash	bool	verified	open
 IsScriptedConversationPlaying	10863	conversation:hash	bool	strong	open
-IsScriptedConversionOngoing	10864	conversation:int	bool	strong	open
+IsScriptedConversionOngoing	10864	conversation:hash	bool	strong	open
 IsScriptedSpeechDisabled	15733	ped:entity	bool	verified	open
 IsScriptedSpeechPlaying	10865	ped:entity	bool	verified	open
 IsScriptGlobalShaking	15637	-	bool	verified	open
@@ -1766,7 +1766,7 @@ ParsedDataIsFileLoaded	12551	fileId:int	bool	verified	open
 ParsedDataLoadFileHash	12552	fileHash:hash	int	strong	open
 ParsedDataUnloadFile	12553	fileId:int	void	strong	open
 PauseClock	12554	paused:bool	void	verified	open
-PauseScriptedConversation	12555	conversation:int, pauseOption1:bool, pauseOption2:bool, pauseOption3:bool, pauseOption4:bool	void	verified	open
+PauseScriptedConversation	12555	conversation:hash, pauseOption1:bool, pauseOption2:bool, pauseOption3:bool, pauseOption4:bool	void	verified	open
 PauseScriptTimer	14476	timerId:int	void	verified	open
 PedApplySpeechRelationship	12556	ped:entity, relationshipHash:hash	bool	strong	open
 PedClearLocoMotion	12557	ped:entity	void	strong	open
@@ -2075,7 +2075,7 @@ ResetVolumePerscharOverrides	15982	volumeId:int	void	strong	experimental
 ResetWantedLevelDifficulty	12679	playerPed:entity	void	strong	open
 ResolveScriptBinding	13749	lookupCode:uint	uint	strong	open
 ResolveSpecialInventoryId	12680	inventoryId:uint	int	strong	open
-RestartScriptedConversation	12681	conversation:int	void	strong	experimental
+RestartScriptedConversation	12681	conversation:hash	void	strong	experimental
 RestartScriptTimer	15037	timerId:int	void	verified	experimental
 RestorePedInjuredOnGroundBehaviour	16101	ped:entity	void	verified	experimental
 RestorePedStamina	12683	ped:entity, stamina:float	void	verified	experimental
@@ -2718,7 +2718,7 @@ SimulatedRouteExists	13122	route:int	bool	verified	open
 SimulatedRouteIsLoaded	13123	route:int	bool	strong	open
 SimulatePlayerInputGait	13124	player:uint, speed:float, durationMs:int, heading:float, gaitOptionA:bool, gaitOptionB:bool=false	void	verified	open
 SkipRadioForward	13125	-	void	strong	open
-SkipToNextScriptedConversationLine	13126	conversation:int	void	strong	open
+SkipToNextScriptedConversationLine	13126	conversation:hash	void	strong	open
 SmashVehicleWindow	15690	vehicle:entity, windowIndex:int	void	verified	open
 SpawnpointsCancelSearch	13127	-	void	strong	open
 SpawnpointsGetNumSearchResults	13128	-	int	strong	open

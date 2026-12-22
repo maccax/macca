@@ -352,7 +352,11 @@ macro_rules! contract {
         }
         mod pools {
             fn alive(pool: u64) -> Vec<u64>;
+            fn object_alive(id: u32) -> bool;
+            fn object_id(e: Ref) -> Option<u32>;
+            fn object_reference(id: u32) -> Option<Ref>;
             fn player() -> Option<u64>;
+            fn room() -> u32;
             fn world_position(e: u64) -> Option<[f32; 3]>;
         }
         mod crowd {

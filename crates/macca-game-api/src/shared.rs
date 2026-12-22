@@ -521,6 +521,7 @@ pub mod melee {
 pub mod pools {
     pub const VEHICLE_POOL: u64 = 2;
     pub const PED_POOL: u64 = 3;
+    pub const OBJECT_POOL: u64 = 4;
 }
 
 pub mod skeleton {

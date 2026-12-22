@@ -153,7 +153,7 @@ extern "C" fn clip_seconds(at: *const c_void, dict: u32, clip: u32) -> f32 {
 extern "C" fn dirt(at: *const c_void, vehicle: i64) -> f32 {
     // SAFETY : voir `host`.
     let Some((engine, host)) = (unsafe { host(at) }) else { return -1.0 };
-    let vehicle = engine.entities.borrow().reference(vehicle);
+    let vehicle = engine.entities.borrow_mut().reference(vehicle);
     vehicle.and_then(|v| host.vehicle_dirt(v)).unwrap_or(-1.0)
 }
 
