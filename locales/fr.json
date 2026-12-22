@@ -9,7 +9,7 @@
     "fr-LU"
   ],
   "messages": {
-    "macca.server.usage": "Usage : macca-server [--data <dossier>] [+set <nom> <valeur>]… [+exec <fichier.cfg>] [--no-watchdog] ; macca-server --key [--data <dossier>] écrit la clé publique du serveur (créée si elle manque) ; macca-server --replace-key [--new-recovery] fait une nouvelle clé de serveur dans le dossier courant, sur votre PC, avec la clé de secours ; macca-server --licenses montre les licences des données d'autres auteurs qu'il porte",
+    "macca.server.usage": "Usage : macca-server [--data <dossier>] [+set <nom> <valeur>]… [+exec <fichier.cfg>] [--no-watchdog] ; macca-server --key [--data <dossier>] écrit la clé publique du serveur (créée si elle manque) ; macca-server --replace-key [--new-recovery] fait une nouvelle clé de serveur dans le dossier courant, sur votre PC, avec la clé de secours ; macca-server --licenses montre les licences des travaux d'autres auteurs qu'il porte",
     "macca.server.missing_argument": "Il manque une valeur après {0}.",
     "macca.server.unknown_argument": "Argument inconnu : {0}.",
     "macca.server.invalid_argument": "{0} {1} : un nom d'un seul mot et une valeur sans caractère de contrôle (ni retour à la ligne, ni tabulation) sont attendus.",

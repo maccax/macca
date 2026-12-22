@@ -1,6 +1,6 @@
 [package]
 name = "macca-resources"
-description = "Macca: the Lua layer of resources (client, server, events, natives)."
+description = "Macca: the scripts of resources, in Lua and JavaScript (client, server, events, natives)."
 version = "0.0.1"
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,7 @@ publish.workspace = true
 [dependencies]
 tracing.workspace = true
 mlua.workspace = true
+rquickjs-sys.workspace = true
 
 # La console F8 : une fenêtre Windows à nous (windows-sys est déjà dans le dépôt).
 [target.'cfg(windows)'.dependencies]
@@ -17,6 +18,7 @@ windows-sys = { workspace = true, features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
     "Win32_System_LibraryLoader",
+    "Win32_System_Threading",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }

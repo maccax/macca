@@ -91,3 +91,31 @@ fn the_client_has_no_requests_and_a_bad_address_is_an_error() {
     let (ok, message): (bool, String) = b.server_side("sp-a", "return pcall(PerformHttpRequest, 'ftp://x', print)");
     assert!(!ok && message.contains("only http:// and https://"), "{message}");
 }
+
+/// `fetch` en JavaScript : la même demande, une promesse ; sans réponse, une faute qui s'attrape.
+#[test]
+fn fetch_in_javascript() {
+    let mut b = Bench::new();
+    let http = Rc::new(Fake::default());
+    b.http = Some(http.clone());
+    let code = r#"
+        (async () => {
+          const r = await fetch('https://example.org/api', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ a: 1 }) });
+          console.log(r.status, r.ok, r.headers.get('SERVER'), r.headers.get('absent'), (await r.json()).nom);
+          try { await fetch('https://example.org/muet'); } catch (e) { console.log(e.name, e.message); }
+        })();
+    "#;
+    b.resource("sp-js", "server_script 'sv.js'", &[("sv.js", code)]);
+    b.launch();
+    b.lines();
+    let (id, request) = http.sent.borrow()[0].clone();
+    assert_eq!((request.method.as_str(), request.body.as_slice()), ("POST", br#"{"a":1}"#.as_slice()));
+    let answer = |status, body: &str, error: Option<&str>| Response { status, headers: vec![("Server".to_owned(), "x".to_owned())], body: body.as_bytes().to_vec(), error: error.map(str::to_owned) };
+    http.ready.borrow_mut().push((id, answer(201, r#"{"nom":"garage"}"#, None)));
+    b.rounds(2);
+    assert_eq!(b.lines(), ["[sp-js/server] 201 true x null garage"]);
+    let id = http.sent.borrow()[1].0;
+    http.ready.borrow_mut().push((id, answer(0, "", Some("connection refused"))));
+    b.rounds(2);
+    assert_eq!(b.lines(), ["[sp-js/server] TypeError fetch: connection refused"]);
+}

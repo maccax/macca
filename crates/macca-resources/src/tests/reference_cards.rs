@@ -23,7 +23,7 @@ fn every_function_of_the_layer_has_its_card() {
     let has_page = |n: &str| folders.iter().any(|d| d.join(format!("{n}.md")).is_file());
     let public = |n: &str| n.starts_with(|c: char| c.is_ascii_uppercase()) && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
     let mut functions = std::collections::BTreeSet::new();
-    for f in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src/engine")).unwrap().flatten() {
+    for f in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src/engine")).unwrap().flatten().filter(|f| f.path().is_file()) {
         let text = std::fs::read_to_string(f.path()).unwrap();
         let rust = text.split(".set(").skip(1).filter_map(|rest| rest.trim_start().strip_prefix('"')?.split('"').next());
         let lua = text.lines().filter_map(|l| l.trim_start().strip_prefix("function ")?.split('(').next());
@@ -32,6 +32,24 @@ fn every_function_of_the_layer_has_its_card() {
     assert!(functions.len() > 150, "{} fonctions seulement : l'essai ne lit plus la couche", functions.len());
     let missing: Vec<&String> = functions.iter().filter(|n| !has_page(n)).collect();
     assert!(missing.is_empty(), "fonctions sans page : {missing:?}");
+}
+
+/// Chaque fonction ouverte est dans les types TypeScript (`types/`).
+#[test]
+fn every_open_function_has_its_type() {
+    // Un autre mot les remplace en JavaScript : `Vector3`, `GetHashKey`, `setTimeout`, `setTick`.
+    const OTHERWISE: [&str; 12] = ["CreateThread", "SetTimeout", "ClearTimeout", "vector2", "vector3", "vector4", "vec", "vec2", "vec3", "vec4", "norm", "joaat"];
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../types");
+    let types: String = ["client", "server", "runtime"].map(|f| std::fs::read_to_string(folder.join(format!("{f}.d.ts"))).unwrap()).concat();
+    let typed: std::collections::HashSet<&str> = types.lines().filter_map(|l| l.strip_prefix("declare ")?.split([' ', '(', ':', '<']).nth(1)).collect();
+    let reference = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference");
+    let families = std::fs::read_dir(reference.join("natives")).unwrap().flatten().map(|d| d.path()).filter(|d| d.is_dir());
+    let pages = families.chain([reference.join("functions")]).flat_map(|d| std::fs::read_dir(d).unwrap().flatten()).map(|f| f.path());
+    let stable = pages.filter(|f| std::fs::read_to_string(f).unwrap().lines().any(|l| l == "status: stable"));
+    let open: Vec<String> = stable.map(|f| f.file_stem().unwrap().to_string_lossy().into_owned()).filter(|n| n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')).collect();
+    assert!(open.len() > 2000, "{} pages lues seulement", open.len());
+    let missing: Vec<&String> = open.iter().filter(|n| !typed.contains(n.as_str()) && !OTHERWISE.contains(&n.as_str())).collect();
+    assert!(missing.is_empty(), "sans type TypeScript : {missing:?}");
 }
 
 #[test]

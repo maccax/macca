@@ -29,6 +29,8 @@ macca-resources = { path = "crates/macca-resources" }
 macca-sync = { path = "crates/macca-sync" }
 anyhow = "1.0.104"
 mlua = { version = "0.12.3", features = ["luau-jit"] }
+# QuickJS-ng, for the JavaScript scripts, with our changes (third-party/rquickjs-sys/README.md).
+rquickjs-sys = { path = "third-party/rquickjs-sys" }
 serde = { version = "1.0.229", features = ["derive"] }
 tempfile = "3.27.0"
 thiserror = "2.0.21"

@@ -6,7 +6,7 @@
     "en-GB"
   ],
   "messages": {
-    "macca.server.usage": "Usage: macca-server [--data <folder>] [+set <name> <value>]… [+exec <file.cfg>] [--no-watchdog]; macca-server --key [--data <folder>] writes the server's public key (created if missing); macca-server --replace-key [--new-recovery] makes a new server key in the current folder, on your own PC, with the recovery key; macca-server --licenses shows the licenses of the third-party data it carries",
+    "macca.server.usage": "Usage: macca-server [--data <folder>] [+set <name> <value>]… [+exec <file.cfg>] [--no-watchdog]; macca-server --key [--data <folder>] writes the server's public key (created if missing); macca-server --replace-key [--new-recovery] makes a new server key in the current folder, on your own PC, with the recovery key; macca-server --licenses shows the licenses of the work of other authors it carries",
     "macca.server.missing_argument": "A value is missing after {0}.",
     "macca.server.unknown_argument": "Unknown argument: {0}.",
     "macca.server.invalid_argument": "{0} {1}: expected a one-word name and a value without control characters (no line break, no tab).",

@@ -27,7 +27,7 @@ pub(super) fn prelude_compile() -> Result<&'static [u8], String> {
     compiled(&COMPILE, "prelude", PRELUDE)
 }
 
-fn compiled(once: &'static std::sync::OnceLock<Result<Vec<u8>, String>>, name: &str, text: &str) -> Result<&'static [u8], String> {
+pub(super) fn compiled(once: &'static std::sync::OnceLock<Result<Vec<u8>, String>>, name: &str, text: &str) -> Result<&'static [u8], String> {
     once.get_or_init(|| mlua::chunk::Compiler::new().compile(text).map_err(|e| format!("{name}: {}", error_message(&e)))).as_deref().map_err(Clone::clone)
 }
 
@@ -189,6 +189,7 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         state: Cell::new(State::Startup),
         label: if server { format!("[{}/server]", manifest.name) } else { format!("[{}]", manifest.name) },
         lua,
+        js: OnceCell::new(),
         tools: OnceCell::new(),
         threads: RefCell::new(Vec::new()),
         buffers: RefCell::new((Vec::new(), Vec::new())),

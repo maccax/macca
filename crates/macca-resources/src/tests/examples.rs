@@ -4,7 +4,9 @@
 use std::path::Path;
 
 use super::Bench;
+use crate::client::Order;
 use crate::clock::Clock;
+use crate::host::PageCall;
 
 /// Copie un dossier et ce qu'il contient, comme le poseur du serveur (`server\packet\windows\place.ps1`) : sans les
 /// sources des interfaces ni leurs outils.
@@ -117,6 +119,14 @@ fn repo_examples() {
     assert!(densities(&mut b).is_empty());
     b.lines();
 
+    // L'exemple en JavaScript : une commande qui mesure, la même qui s'arrête.
+    b.command("follow");
+    b.round();
+    b.advance(300);
+    b.command("follow");
+    b.round();
+    assert_eq!(b.lines(), ["[macca-example-javascript] 0 m parcourus"]);
+
     // Une boucle par image : cinq secondes de l'heure du jeu, une image par tour.
     b.command("frames");
     for second in 1..=7 {
@@ -133,4 +143,42 @@ fn repo_examples() {
     b.command("count 3");
     b.round();
     assert_eq!(b.lines(), ["[macca-example-exports] compteur : 3"]);
+}
+
+/// L'exemple en TypeScript, tel qu'il est construit : la page demande son état, la commande l'ouvre avec la liste venue du serveur, puis la ferme.
+#[test]
+fn typescript_example_talks_to_its_page() {
+    let data = repo_data();
+    let mut b = Bench::on(data.path(), Clock::manual());
+    b.launch();
+    b.rounds(3);
+    b.host.pages();
+    let name = "macca-example-typescript";
+    let orders = b.orders.clone().unwrap();
+    let ask = |b: &mut Bench, what: &str| {
+        orders.send(Order::PageCallback(1, name.into(), what.into(), b"null".to_vec())).unwrap();
+        b.round();
+        b.host.pages()
+    };
+    assert_eq!(ask(&mut b, "ready"), [PageCall::Response(1, 200, "null".into())]);
+
+    b.command("garage");
+    b.round();
+    let pages = b.host.pages();
+    assert_eq!(pages[0], PageCall::Focus(name.into(), true, true));
+    let PageCall::Message(_, open) = &pages[1] else { panic!("{pages:?}") };
+    let whole = |list: &str| list.matches(r#""model":"#).count() == 4 && list.contains(r#""model":"akane""#) && list.contains(r#""taken":0"#);
+    assert!(open.contains(r#""action":"open""#) && whole(open), "{open}");
+    // Rechargée pendant qu'on l'écrit, la page retrouve ce qu'elle montrait.
+    let PageCall::Response(1, 200, again) = &ask(&mut b, "ready")[0] else { panic!() };
+    assert!(again.starts_with('[') && whole(again), "{again}");
+
+    assert_eq!(
+        ask(&mut b, "close"),
+        [
+            PageCall::Focus(name.into(), false, false),
+            PageCall::Message(name.into(), r#"{"action":"close"}"#.into()),
+            PageCall::Response(1, 200, "null".into()),
+        ]
+    );
 }

@@ -7,6 +7,7 @@ mod bags;
 mod entities;
 mod fast;
 mod fixes;
+mod js;
 mod lent;
 mod markers;
 mod owned;
@@ -174,6 +175,8 @@ pub(crate) struct Resource {
     /// Ce qui précède ses lignes dans la console : `[name]`, ou `[name/server]`.
     label: String,
     pub lua: Lua,
+    /// Son JavaScript, né à son premier fichier `.js`.
+    js: OnceCell<Rc<js::Js>>,
     tools: OnceCell<Tools>,
     /// Les fils qui attendent une heure, dans l'ordre où ils se sont mis en attente.
     threads: RefCell<Vec<ScriptThread>>,
@@ -2067,6 +2070,14 @@ impl Engine {
         }
         // La marque d'ordre des octets de l'UTF-8, que des éditeurs posent en tête de fichier.
         let code = read.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&read);
+        if js::to_build(name) {
+            self.output.alert(&format!("{} error in {name}: build it into one .js file first (docs/scripting/javascript.md)", res.label));
+            return;
+        }
+        if js::is_javascript(name) {
+            self.load_javascript(res, name, code);
+            return;
+        }
         let mut code = crate::hash::grave_accents(code);
         self.enter(res);
         // Le bytecode seulement ici : traduire tout le fichier en code machine coûtait environ 0,35 µs par octet (14 µs par
@@ -2098,6 +2109,23 @@ impl Engine {
                 self.output.alert(&format!("{} error in {name}: {message}", res.label));
             }
             (Ok(()), None) => {}
+        }
+    }
+
+    /// Un fichier JavaScript : l'état JavaScript de la ressource naît au premier.
+    fn load_javascript(self: &Rc<Self>, res: &Rc<Resource>, name: &str, code: &[u8]) {
+        self.enter(res);
+        let js = match res.js.get() {
+            Some(js) => Ok(js.clone()),
+            None => js::Js::new(self, res).inspect(|js| {
+                let _ = res.js.set(js.clone());
+            }),
+        };
+        let done = js.and_then(|js| js.load(name, code));
+        self.exit();
+        let outage = res.outage.borrow_mut().take();
+        if let Some(why) = outage.map(|o| o.0).or(done.err()) {
+            self.output.alert(&format!("{} error in {name}: {why}", res.label));
         }
     }
 
@@ -2848,7 +2876,7 @@ impl Engine {
                     us_mean,
                     max_us,
                     total_us: measure.total_micros,
-                    memory: res.lua.used_memory() as u64,
+                    memory: (res.lua.used_memory() + res.js.get().map_or(0, |js| js.memory())) as u64,
                     us_cleanup: res.tracked.get().map_or(0, |s| s.micros.get()),
                     threads: (res.threads.borrow().len() + res.parked.borrow().len()) as u32,
                     handlers: res.handlers.borrow().values().map(|g| g.list.len() as u32).sum(),

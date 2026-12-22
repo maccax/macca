@@ -11,6 +11,7 @@ mod http;
 mod events;
 mod examples;
 mod exports;
+mod javascript;
 mod threads;
 mod limits;
 mod catalog;

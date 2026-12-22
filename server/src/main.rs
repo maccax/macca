@@ -47,7 +47,7 @@ pub struct Arguments {
     pub replace_key: bool,
     /// `--new-recovery`, avec `--replace-key` : une nouvelle clé de secours aussi.
     pub new_recovery: bool,
-    /// `--licenses` : les données d'autres auteurs que porte ce programme, et leur accord ; rien ne démarre.
+    /// `--licenses` : les travaux d'autres auteurs que porte ce programme, et leur accord ; rien ne démarre.
     pub licenses: bool,
     /// Les arguments tels quels, à redonner à l'enfant.
     pub raw: Vec<String>,
