@@ -3,7 +3,7 @@ name: SetEntityAlpha
 kind: native
 category: ENTITY
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # SetEntityAlpha
@@ -17,8 +17,8 @@ SetEntityAlpha(entity: Entity, alpha: integer, alphaOption: boolean): void
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `alpha` (integer): Opacity value. Use 0 for transparent. The full rendering response is unverified. Observed values (0).
-- `alphaOption` (boolean): Selects an additional opacity treatment on the drawable. Its visual scope is unconfirmed. Observed values (0).
+- `alpha` (integer): Opacity, from 0 (invisible) to 255 (opaque).
+- `alphaOption` (boolean): Pass false. With true, a vehicle disappears whatever the opacity.
 
 ## Returns
 
@@ -26,10 +26,13 @@ No return value.
 
 ## Notes
 
-Client and server. 0 is invisible, 255 fully opaque. The meaning of alphaOption is not known yet: pass false. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
+Client and server. The change is not even: a vehicle stays opaque down to about 100, is see-through at 90 and 80, and almost invisible at 50. Seen in game. ResetEntityAlpha puts it back. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. A ped is almost gone at 60. What it holds stays opaque. On your own ped, or the vehicle you drive, the other players see it too, within half a second (the server can turn that off: sync_opacity).
 
 ## Example
 
 ```lua
-SetEntityAlpha(PlayerPedId(), 255, false)
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then SetEntityAlpha(car, 85, false) end
 ```
+
+See also: GetEntityAlpha, ResetEntityAlpha, SetEntityVisible

@@ -8,7 +8,7 @@ confidence: strong
 
 # ResurrectPed
 
-Requests that a dead ped return to life.
+Brings a dead ped back to life, where it lies. On the player, the red screen goes and the game no longer takes them elsewhere.
 
 ```lua
 ResurrectPed(ped: Ped): void
@@ -24,12 +24,12 @@ No return value.
 
 ## Notes
 
-Client and server. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
+Client and server. Checked in game on 22/12/2026: two seconds after a death, the player stands up on the spot with full health and can walk. Without it, the game fades to black 6 seconds after a death and puts the player somewhere near. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 
 ```lua
-ResurrectPed(PlayerPedId())
+if IsEntityDead(PlayerPedId()) then ResurrectPed(PlayerPedId()) end
 ```
 
-See also: DoesEntityExist, IsEntityAPed
+See also: IsEntityDead, TaskKnockedOut, EVENT_ENTITY_DESTROYED

@@ -1,0 +1,35 @@
+---
+name: TryGetScriptRegistryBlockByKey
+kind: native
+category: PLAYER
+status: experimental
+confidence: strong
+---
+
+# TryGetScriptRegistryBlockByKey
+
+Reads a sixteen-byte block by field and single key. Returns false and leaves the output unchanged if missing.
+
+```lua
+TryGetScriptRegistryBlockByKey(lookupKey: integer, fieldKey: Hash): (boolean, bytes[16])
+```
+
+## Parameters
+
+- `lookupKey` (integer): Integer lookup key for the entry.
+- `fieldKey` (Hash): Key of the requested field.
+
+## Returns
+
+- `result` (boolean): Reads a sixteen-byte block by field and single key. Returns false and leaves the output unchanged if missing.
+- `dataOut` (bytes[16]): Receives all sixteen bytes of the matching value.
+
+## Notes
+
+Client only. Read in the game, not tried yet.
+
+## Example
+
+```lua
+TryGetScriptRegistryBlockByKey(lookupKey, fieldKey)
+```

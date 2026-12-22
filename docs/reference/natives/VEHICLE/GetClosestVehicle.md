@@ -27,7 +27,7 @@ The vehicle found by the search, or an empty reference.
 
 ## Notes
 
-Client only. Model 0 means any model. Seen in game on 18/12/2026: flags 70 find a car with a driver in it; the other bits remain unconfirmed.
+Client only. Model 0 means any model. Seen in game: searchFlags 2 finds a parked, empty car, and 70 one with a driver too; 0 finds nothing. The other bits remain unconfirmed.
 
 ## Example
 

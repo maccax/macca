@@ -32,3 +32,5 @@ Client only. A ped made by CreatePed can start fully transparent (alpha 0): rese
 local ped = CreatePed(4, GetEntityModel(PlayerPedId()), -6723.4, 2208.4, 18.6, 140.0, false, false)
 ResetEntityAlpha(ped)
 ```
+
+See also: SetEntityAlpha

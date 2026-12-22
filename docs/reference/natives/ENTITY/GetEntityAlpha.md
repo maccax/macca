@@ -20,11 +20,11 @@ GetEntityAlpha(entity: Entity): integer
 
 ## Returns
 
-The entity's opacity value.
+The opacity, from 0 to 255 (opaque).
 
 ## Notes
 
-Client only. The exact scale and bounds of this reading are unconfirmed.
+Client only. Checked in game on 22/12/2026: 255 by default, and the number given to SetEntityAlpha.
 
 ## Example
 
@@ -32,4 +32,4 @@ Client only. The exact scale and bounds of this reading are unconfirmed.
 print(GetEntityAlpha(PlayerPedId()))
 ```
 
-See also: IsEntityOccluded, SetEntityVisible
+See also: SetEntityAlpha, IsEntityVisible

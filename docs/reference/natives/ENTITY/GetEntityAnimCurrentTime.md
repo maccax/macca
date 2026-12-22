@@ -8,7 +8,7 @@ confidence: strong
 
 # GetEntityAnimCurrentTime
 
-Returns the current playback position of the matching animation.
+Tells how far an animation has got.
 
 ```lua
 GetEntityAnimCurrentTime(entity: Entity, animDict: Hash, clip: Hash): number
@@ -22,11 +22,11 @@ GetEntityAnimCurrentTime(entity: Entity, animDict: Hash, clip: Hash): number
 
 ## Returns
 
-The current playback position of the matching animation.
+The progress of the animation, from 0 to 1; 0 when it is not playing.
 
 ## Notes
 
-Client only. Playback variables are clamped to 0-1 when available. A fallback reads the current animation task value. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Checked in game on 22/12/2026, on the player's gestures.
 
 ## Example
 

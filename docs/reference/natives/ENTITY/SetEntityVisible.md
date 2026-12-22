@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client and server. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
+Client and server. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. Seen in game on 22/12/2026: what a hidden ped holds disappears with it. On your own ped, or the vehicle you drive, the other players see it too, within half a second (the server can turn that off: sync_opacity).
 
 ## Example
 
@@ -33,4 +33,4 @@ Client and server. On the server: done in the game of the player who simulates t
 SetEntityVisible(PlayerPedId(), true)
 ```
 
-See also: GetEntityAlpha, IsEntityOnScreen, IsPedReadyToRender
+See also: IsEntityVisible, SetEntityAlpha

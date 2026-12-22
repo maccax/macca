@@ -3,7 +3,7 @@ name: SetPedWetnessAmount
 kind: native
 category: PED
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # SetPedWetnessAmount
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026: at 1.0 the hair turns dark and slicked and the skin shines with drops; at 0.5, darker hair and a light shine. It dries by itself (0.85 after 2 s, 0.65 after 10 s on a player standing). Since Macca 0.4.6 the others see it on a player (sync_moisture).
 
 ## Example
 

@@ -27,7 +27,7 @@ True if the entity is playing the specified animation clip.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Checked in game on 22/12/2026 with 1 as the last argument, on the player and on the others. It can be true for one frame before the game cancels the animation: GetEntityAnimCurrentTime tells if it moves.
 
 ## Example
 

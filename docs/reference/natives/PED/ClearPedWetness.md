@@ -3,7 +3,7 @@ name: ClearPedWetness
 kind: native
 category: PED
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # ClearPedWetness
@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026: dry at once, the amount at 0 and no wet zone left. Since Macca 0.4.6 the others see it on a player.
 
 ## Example
 

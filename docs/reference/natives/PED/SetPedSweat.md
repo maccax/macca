@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026: at 100, sweat runs down the chest; the value holds (still 100 after 5 s) and 0 takes it off. Values from 0 to 100. Since Macca 0.4.6 the others see it on a player (sync_moisture).
 
 ## Example
 

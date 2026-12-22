@@ -8,7 +8,7 @@ confidence: strong
 
 # WasPedKnockedOut
 
-Checks whether the ped was knocked unconscious.
+Tells whether a ped is knocked out.
 
 ```lua
 WasPedKnockedOut(ped: Ped): boolean
@@ -20,11 +20,11 @@ WasPedKnockedOut(ped: Ped): boolean
 
 ## Returns
 
-true if the ped was knocked unconscious, otherwise false.
+true while the ped is knocked out, otherwise false.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Checked in game on 22/12/2026: true from TaskKnockedOut until the ped gets up. For another player it reads false: say it with a state bag.
 
 ## Example
 
@@ -32,4 +32,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 print(WasPedKnockedOut(PlayerPedId()))
 ```
 
-See also: IsPedDeadOrDying, IsPedFatallyInjured
+See also: TaskKnockedOut, IsPedDeadOrDying

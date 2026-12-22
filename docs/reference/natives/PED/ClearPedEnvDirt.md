@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026: takes off the environment part of GetPedCombinedDirtLevel (1.085 to 1.0); the other part stays.
 
 ## Example
 

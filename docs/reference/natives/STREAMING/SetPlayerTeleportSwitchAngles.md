@@ -1,0 +1,34 @@
+---
+name: SetPlayerTeleportSwitchAngles
+kind: native
+category: STREAMING
+status: experimental
+confidence: verified
+---
+
+# SetPlayerTeleportSwitchAngles
+
+Sets two view angles for a teleport switch. The first is adjusted by one turn if needed.
+
+```lua
+SetPlayerTeleportSwitchAngles(heading: number, angle: number): void
+```
+
+## Parameters
+
+- `heading` (number): Horizontal angle in radians.
+- `angle` (number): Second angle passed unchanged, units unconfirmed.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Read in the game, not tried yet.
+
+## Example
+
+```lua
+SetPlayerTeleportSwitchAngles(heading, angle)
+```

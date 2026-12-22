@@ -24,7 +24,7 @@ True if the entity is flagged as visible.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Checked in game on 22/12/2026, with SetEntityVisible.
 
 ## Example
 
@@ -32,4 +32,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 print(IsEntityVisible(PlayerPedId()))
 ```
 
-See also: FreezeEntityPosition
+See also: SetEntityVisible

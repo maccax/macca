@@ -24,7 +24,7 @@ True if the entity has registered a collision.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game: true when a car hits a wall or another car.
 
 ## Example
 

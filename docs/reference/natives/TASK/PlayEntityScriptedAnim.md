@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: the gestures of the two main characters play; with the filter 0x35B1D869 at +0x1C and bit 0 of the mask at +0x40, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame.
+Client only. Seen in game on 18/12/2026: the gestures of the two main characters play; with the filter 0x35B1D869 at +0x1C and bit 0 of the mask at +0x40, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. Right after leaving a vehicle, the game can cancel it on its first frame: check that GetEntityAnimCurrentTime moves, and ask again.
 
 ## Example
 

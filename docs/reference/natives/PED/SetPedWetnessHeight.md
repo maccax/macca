@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game on 22/12/2026: alone, after ClearPedWetness, nothing shows and the amount stays 0.
 
 ## Example
 

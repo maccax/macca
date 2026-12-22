@@ -1,0 +1,34 @@
+---
+name: DoesPedVehicleMatchCategory
+kind: native
+category: PED
+status: stable
+confidence: strong
+---
+
+# DoesPedVehicleMatchCategory
+
+Tests the ped's associated vehicle against a category. Some checks also depend on the ped.
+
+```lua
+DoesPedVehicleMatchCategory(ped: Ped, transportTest: integer): boolean
+```
+
+## Parameters
+
+- `ped` (Ped): Current ped handle.
+- `transportTest` (integer): Criterion from 0 through 8. Value 6 restricts the check to type 1.
+
+## Returns
+
+Tests the ped's associated vehicle against a category. Some checks also depend on the ped.
+
+## Notes
+
+Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+print(DoesPedVehicleMatchCategory(PlayerPedId(), 0))
+```

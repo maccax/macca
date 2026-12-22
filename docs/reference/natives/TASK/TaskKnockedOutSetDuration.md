@@ -8,7 +8,7 @@ confidence: strong
 
 # TaskKnockedOutSetDuration
 
-Changes the duration of the ped's knocked-out task.
+Changes how long a ped stays knocked out. With 0, it gets up, with the gesture.
 
 ```lua
 TaskKnockedOutSetDuration(ped: Ped, durationMs: integer): void
@@ -16,8 +16,8 @@ TaskKnockedOutSetDuration(ped: Ped, durationMs: integer): void
 
 ## Parameters
 
-- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include 0.
+- `ped` (Ped): Character receiving the order.
+- `durationMs` (integer): The new duration, in milliseconds; 0 wakes them now.
 
 ## Returns
 
@@ -25,10 +25,12 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Checked in game on 22/12/2026 with 0: the player gets up in about two seconds; the other players see it.
 
 ## Example
 
 ```lua
 TaskKnockedOutSetDuration(PlayerPedId(), 0)
 ```
+
+See also: TaskKnockedOut, WasPedKnockedOut

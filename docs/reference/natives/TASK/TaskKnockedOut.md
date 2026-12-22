@@ -8,7 +8,7 @@ confidence: strong
 
 # TaskKnockedOut
 
-Assigns a knocked-out state to the ped.
+Knocks the ped out: it falls and lies there, alive, and the player's keys no longer move it.
 
 ```lua
 TaskKnockedOut(ped: Ped, durationMs: integer, optionA: boolean): void
@@ -16,9 +16,9 @@ TaskKnockedOut(ped: Ped, durationMs: integer, optionA: boolean): void
 
 ## Parameters
 
-- `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `durationMs` (integer): Duration of the requested state or action, in milliseconds. Observed values include 0, 10000, 25000, -1, 15000.
-- `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+- `ped` (Ped): Character receiving the order.
+- `durationMs` (integer): How long, in milliseconds; -1 for no limit.
+- `optionA` (boolean): Effect unknown. false in our tests.
 
 ## Returns
 
@@ -26,10 +26,14 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Checked in game on 22/12/2026, on the player; the other players see them lying in the same pose. Health falls to 5: give it back with SetEntityHealth a moment later. With 8 seconds, the player was still down after 13: wake them with TaskKnockedOutSetDuration(ped, 0), or at once with ClearPedTasksImmediately.
 
 ## Example
 
 ```lua
-TaskKnockedOut(PlayerPedId(), 0, true)
+TaskKnockedOut(PlayerPedId(), -1, false)
+-- Later, to wake them:
+TaskKnockedOutSetDuration(PlayerPedId(), 0)
 ```
+
+See also: TaskKnockedOutSetDuration, WasPedKnockedOut, ResurrectPed

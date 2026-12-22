@@ -24,7 +24,7 @@ Single-precision number. Returns the larger of two floating-point values on the 
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026: it reads what SetPedWetnessAmount gave, drying by itself. The water where the ped swims does not count here (0 in the sea): read DoesPedHaveWetZones for that.
 
 ## Example
 

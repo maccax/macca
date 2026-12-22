@@ -25,14 +25,15 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Works for clothes, beard, make-up and tattoos read by GetPedClothes and GetPedBodyParts. Never remove the face or the skin.
 
 ## Example
 
 ```lua
-local function apply(ped, kitHash)
-    RemoveOutfitKitFromPed(ped, kitHash)
+-- Shave the player.
+for _, piece in ipairs(GetPedBodyParts(PlayerPedId())) do
+    if piece[3] == 'beard' then RemoveOutfitKitFromPed(PlayerPedId(), piece[1]) end
 end
 ```
 
-See also: RequestOutfitForPedFromKit, ReleaseOutfit
+See also: GetPedClothes, GetPedBodyParts, SetPedClothes, ReleaseOutfit

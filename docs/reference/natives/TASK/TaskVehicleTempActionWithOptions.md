@@ -1,0 +1,38 @@
+---
+name: TaskVehicleTempActionWithOptions
+kind: native
+category: TASK
+status: stable
+confidence: strong
+---
+
+# TaskVehicleTempActionWithOptions
+
+Requests a temporary maneuver with two additional options. Accepts a positive duration or -1.
+
+```lua
+TaskVehicleTempActionWithOptions(ped: Ped, taskVehicle: Vehicle, tempAction: integer, tempDuration: integer, taskOptionA: boolean, taskOptionB: boolean): void
+```
+
+## Parameters
+
+- `ped` (Ped): Current ped handle.
+- `taskVehicle` (Vehicle): Valid vehicle to receive the task.
+- `tempAction` (integer): Temporary maneuver code supported by this vehicle.
+- `tempDuration` (integer): Strictly positive duration or -1 for special handling.
+- `taskOptionA` (boolean): First command option. Effect unconfirmed.
+- `taskOptionB` (boolean): Second command option. Effect unconfirmed.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+
+## Example
+
+```lua
+TaskVehicleTempActionWithOptions(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), 0, 0, true, true)
+```

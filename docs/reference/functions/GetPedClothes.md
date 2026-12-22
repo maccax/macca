@@ -20,18 +20,18 @@ GetPedClothes(ped: Ped): table
 
 ## Returns
 
-The clothing pieces the ped wears, in the game's order: a list of { kit, variant } (two 32-bit codes each). Empty if they cannot be read.
+The clothing pieces the ped wears, in the game's order: a list of { kit, state, slot }: two 32-bit codes, then the name of the slot, as in GetClothesSlots. Empty if they cannot be read.
 
 ## Notes
 
-Client only. Body parts (hair, skin) come from the model and are not listed.
+Client only. Hair, beard, face and skin are read by GetPedBodyParts.
 
 ## Example
 
 ```lua
 for _, piece in ipairs(GetPedClothes(PlayerPedId())) do
-    print(('kit %x, variant %x'):format(piece[1], piece[2]))
+    print(('%s: kit %x, state %x'):format(piece[3], piece[1], piece[2]))
 end
 ```
 
-See also: SetPedClothes, SetPedOutfit
+See also: SetPedClothes, GetPedBodyParts, GetClothesCatalog
