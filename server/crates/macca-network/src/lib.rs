@@ -102,6 +102,8 @@ pub struct Settings {
     pub validate_above: usize,
     /// Serveur : la version du jeu sur laquelle il joue (`server_gameVersion`) ; un joueur sur une autre n'entre pas.
     pub game_version: String,
+    /// Serveur : les actes de sa clé, signés par sa clé de secours (`macca_listing::name_key`). La sonde les montre, sans les vérifier.
+    pub succession: Vec<String>,
 }
 
 /// Le contrôle de congestion de QUIC : il règle le débit sur ce que le chemin laisse passer.
@@ -142,6 +144,7 @@ impl Default for Settings {
             attempts_per_minute: 60,
             validate_above: 32,
             game_version: macca_resources::game_version::FIRST.to_owned(),
+            succession: Vec::new(),
         }
     }
 }

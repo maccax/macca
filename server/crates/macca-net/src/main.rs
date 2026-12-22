@@ -11,7 +11,8 @@
 //! Sortie : 0 partie finie, 1 erreur de la liaison, 2 arguments faux ou liaison introuvable, 3 connexion refusée. La
 //! sonde du lanceur : 0 répond avec cette clé, 3 ne répond pas, 4 autre clé, 5 autre version, 2 arguments faux ; à 0, une ligne
 //! sur la sortie : `{"players":3,"slots":64,"game":"dev"}` (`game` absent : un serveur qui ne le dit pas). Sans `--key`, la sonde
-//! commence sa ligne par la clé du serveur, `"key":"…"`, pour un premier contact. Entrer demande toujours `--key`.
+//! commence sa ligne par la clé du serveur, `"key":"…"`, pour un premier contact. Entrer demande toujours `--key`. La ligne finit par les actes de cette
+//! clé, tels que le serveur les montre : `"succession":["<acte signé>",…]`.
 
 use std::process::ExitCode;
 
@@ -169,8 +170,10 @@ mod program {
             Ok((key, p)) => {
                 // Le nom est vérifié à la lecture : rien à échapper.
                 let game = p.game_version.map(|g| format!(",\"game\":\"{g}\"")).unwrap_or_default();
+                let deeds = Some(p.succession).filter(|s| !s.is_empty()).and_then(|s| serde_json::to_string(&s).ok());
+                let deeds = deeds.map(|d| format!(",\"succession\":{d}")).unwrap_or_default();
                 // Une sortie fermée n'est pas une erreur : le code de sortie suffit.
-                let _ = writeln!(std::io::stdout(), "{{{key}\"players\":{},\"slots\":{}{game}}}", p.players, p.slots);
+                let _ = writeln!(std::io::stdout(), "{{{key}\"players\":{},\"slots\":{}{game}{deeds}}}", p.players, p.slots);
                 0
             }
             Err(refusal) => {
@@ -677,7 +680,7 @@ mod program {
             // Sans clé, seule la sonde marche : entrer (`run`) refuse ce qui n'en a pas.
             let first = parse_arguments(&["--probe", "--server", "h:1"].map(String::from)).unwrap();
             assert!(first.probe && first.key.is_none());
-            let server = |v: Option<&str>| Probing { players: 0, slots: 64, game_version: v.map(str::to_owned) };
+            let server = |v: Option<&str>| Probing { players: 0, slots: 64, game_version: v.map(str::to_owned), succession: Vec::new() };
             assert_eq!(other_game(&server(Some("dev")), "dev"), None);
             // Le lien reconnaît ce refus à son début : le lanceur relance alors le bon build.
             assert_eq!(macca_link::return_path::BUILD_REFUSAL, macca_resources::game_version::REFUSAL);

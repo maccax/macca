@@ -21,7 +21,7 @@ use macca_network::{ServerEndpoint, Congestion, ServerContent, Identity, Setting
 use macca_sync::FastLane;
 
 use crate::secrets::Secrets;
-use crate::{Arguments, SETTINGS_OUTPUT, stop, console, dev, journal, metronome, sync, texts, web};
+use crate::{Arguments, SETTINGS_OUTPUT, stop, console, dev, directory, journal, metronome, sync, texts, web};
 
 /// La convar du mode développeur (`set server_devMode 1`, ou `+set server_devMode 1` au lancement).
 pub const CONVAR_DEV: &str = "server_devMode";
@@ -99,16 +99,18 @@ fn network_settings(convars: &[(String, String, bool)]) -> Result<(SocketAddr, N
 }
 
 /// La clé d'identité du serveur (`data\keys\server.key`, créée si elle manque), le contenu des joueurs préparé dans
-/// `data\cache\send` et signé par elle, et le bout serveur du réseau qui le leur remet.
+/// `data\cache\send` et signé par elle, et le bout serveur du réseau qui le leur remet ; et les actes de cette clé.
 fn open_network(
     data: &std::path::Path,
     convars: &[(String, String, bool)],
     catalog: Arc<Catalog>,
-) -> Result<(ServerEndpoint, Arc<ServerContent>), String> {
+) -> Result<(ServerEndpoint, Arc<ServerContent>, Vec<String>), String> {
     let (address, settings) = network_settings(convars)?;
     let path = data.join("keys").join("server.key");
     let key = macca_content::server_key(&path).map_err(|e| texts::tf("key_failed", &[&path.display(), &e]))?;
     let identity = Identity::read(&path).map_err(|e| texts::tf("key_failed", &[&path.display(), &e]))?;
+    let succession = crate::keys::succession(data, &key, address.ip().is_loopback());
+    let settings = NetworkSettings { succession: succession.clone(), ..settings };
     let lighten = convar(convars, CONVAR_LIGHTEN).is_some_and(is_true);
     let send = SendSettings { lighten, ..SendSettings::default() };
     macca_content::rename_old_folder(&data.join("cache").join("envoi"), &data.join("cache").join("send"));
@@ -116,7 +118,7 @@ fn open_network(
     let impossible = |e: String| texts::tf("network_failed", &[&address, &e]);
     let content = ServerContent::launch(Arc::new(shipping), catalog).map_err(impossible)?;
     let endpoint = ServerEndpoint::listen_with(address, &identity, settings, Some(content.clone())).map_err(impossible)?;
-    Ok((endpoint, content))
+    Ok((endpoint, content, succession))
 }
 
 /// Le texte de configuration du lancement : les `+set` et `+exec` de la ligne de commande dans leur ordre ; sans
@@ -177,7 +179,7 @@ fn server_public_key(data: &Path) -> Result<String, String> {
 }
 
 /// `--key` : la clé publique du serveur, seule sur sa ligne de la sortie ; rien d'autre ne démarre (ni journal, ni
-/// réseau). L'installateur la lit pour le lien à donner aux joueurs.
+/// réseau). Pour un lien complet, `macca://hôte:port/<clé>`, qui n'accepte que ce serveur-là.
 pub fn write_key(arguments: &Arguments) -> ExitCode {
     let result = arguments.data_folder().and_then(|data| server_public_key(&data));
     match result {
@@ -238,17 +240,10 @@ fn open_web(
         show_identifiers: convar(convars, "web_showIdentifiers").is_some_and(is_true),
         show_addresses: convar(convars, "web_showAddresses").is_some_and(is_true),
     };
-    let max_players =
-        count::<usize>(convars, "network_maxPlayers").ok().flatten().unwrap_or(NetworkSettings::default().max_players).max(1);
-    let game_version = game_version(convars).unwrap_or_else(|_| macca_resources::game_version::FIRST.to_owned());
+    let (max_players, game_version) = (max_players(convars), game_version_or_first(convars));
     let (name, monitor, snapshot) = (server_name(data, convars), endpoint.monitor(), snapshot.clone());
     let source = Arc::new(move || {
-        let (mut resources, players) = snapshot
-            .lock()
-            .map(|s| (s.lines.iter().map(|l| l.resource.clone()).collect::<Vec<_>>(), s.players.clone()))
-            .unwrap_or_default();
-        resources.sort();
-        resources.dedup();
+        let (resources, players) = snapshot.lock().map(|s| (running(&s), s.players.clone())).unwrap_or_default();
         let measures = monitor.measures();
         let players = players
             .into_iter()
@@ -280,6 +275,50 @@ fn open_web(
     }
 }
 
+fn max_players(convars: &[(String, String, bool)]) -> usize {
+    count::<usize>(convars, "network_maxPlayers").ok().flatten().unwrap_or(NetworkSettings::default().max_players).max(1)
+}
+
+fn game_version_or_first(convars: &[(String, String, bool)]) -> String {
+    game_version(convars).unwrap_or_else(|_| macca_resources::game_version::FIRST.to_owned())
+}
+
+/// Les ressources en marche, chacune une fois.
+fn running(s: &Snapshot) -> Vec<String> {
+    let mut resources: Vec<String> = s.lines.iter().map(|l| l.resource.clone()).collect();
+    resources.sort();
+    resources.dedup();
+    resources
+}
+
+/// L'annonce à l'annuaire, si `server_directory` en donne un. Une erreur de réglage se dit, et le serveur marche sans.
+fn announce(data: &Path, convars: &[(String, String, bool)], address: SocketAddr, succession: Vec<String>, snapshot: &Arc<Mutex<Snapshot>>) -> Option<directory::Announcer> {
+    let fixed = macca_listing::Announcement {
+        name: server_name(data, convars),
+        port: address.port(),
+        slots: u32::try_from(max_players(convars)).unwrap_or(u32::MAX),
+        game: game_version_or_first(convars),
+        succession,
+        ..macca_listing::Announcement::default()
+    };
+    let path = data.join("keys").join("server.key");
+    let ready = directory::Directory::read(convars, fixed).and_then(|d| {
+        let Some(d) = d else { return Ok(None) };
+        // Il n'écoute que ce PC : personne ne viendrait. Un annuaire de ce PC, lui, est un essai.
+        if address.ip().is_loopback() && !d.is_here() {
+            return Err(texts::t("directory_local"));
+        }
+        let key = macca_content::server_key(&path).map_err(|e| texts::tf("key_failed", &[&path.display(), &e]))?;
+        Ok(Some((d, key)))
+    });
+    let (directory, key) = ready.unwrap_or_else(|e| {
+        tracing::warn!("{e}");
+        None
+    })?;
+    let snapshot = snapshot.clone();
+    Some(directory.announce(key, Arc::new(move || snapshot.lock().map_or((0, 0), |s| (s.players.len() as u32, running(&s).len() as u32)))))
+}
+
 pub fn launch(arguments: &Arguments) -> ExitCode {
     let data = match arguments.data_folder() {
         Ok(d) => d,
@@ -295,6 +334,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
             return ExitCode::from(SETTINGS_OUTPUT);
         }
     };
+    let ignored = crate::secrets::keep_out_of_git(&data);
     let journal = match journal::installer(&data.join("logs"), secrets.to_hide()) {
         Ok(j) => j,
         Err(e) => {
@@ -307,6 +347,9 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         tracing::info!("{}", texts::t("secrets_created"));
     } else {
         tracing::info!("{}", texts::tf("secrets_read", &[&secrets.count()]));
+    }
+    if ignored {
+        tracing::info!("{}", texts::t("gitignore_created"));
     }
 
     // Le catalogue des ressources et la configuration, comme dans le jeu.
@@ -368,7 +411,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
 
     // Le transport : le réseau. Il réveille le fil du serveur à chaque arrivée, et remet aux joueurs le code des
     // ressources.
-    let (mut endpoint, content) = match open_network(&data, &convars, catalog.clone()) {
+    let (mut endpoint, content, succession) = match open_network(&data, &convars, catalog.clone()) {
         Ok(b) => b,
         Err(e) => {
             tracing::error!("{e}");
@@ -431,6 +474,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     let tested = databases.clone();
     console::launch(send_inputs.clone(), snapshot.clone(), players, Arc::new(move || test_database(&tested)), output.clone());
     open_web(&data, &convars, &endpoint, &snapshot);
+    let address = endpoint.address();
     if mode_dev {
         tracing::info!("{}", texts::t("dev_active"));
         dev::watch(data.clone(), snapshot.clone(), send_inputs.clone());
@@ -465,13 +509,19 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     server.tick();
     let started = snapshot.lock().map(|r| r.lines.len()).unwrap_or(0);
     tracing::info!("{}", texts::tf("ready", &[&started]));
+    let announcer = announce(&data, &convars, address, succession, &snapshot);
     drop(send_inputs);
 
     // `refresh` : le catalogue relu sert aussi aux préparations suivantes du contenu.
     let for_content = content.clone();
     server::run(&server, &inputs, &in_flight, move |catalog| for_content.change_catalog(catalog));
+    // Le serveur sort de la liste aussitôt, pendant que la base finit d'écrire.
+    let goodbye = announcer.map(directory::Announcer::leave);
     // Ce que les ressources ont demandé en s'arrêtant s'écrit d'abord.
     let left = databases.close(DATABASE_PATIENCE);
+    if let Some(wait) = goodbye {
+        wait();
+    }
     if left > 0 {
         tracing::error!("{}", texts::tf("database_left", &[&left]));
     }

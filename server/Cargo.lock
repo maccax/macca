@@ -1060,6 +1060,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "macca-listing"
+version = "0.0.1"
+dependencies = [
+ "ed25519-dalek",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "macca-locales"
 version = "0.0.1"
 dependencies = [
@@ -1076,6 +1085,7 @@ dependencies = [
  "macca-network",
  "macca-resources",
  "macca-sync",
+ "serde_json",
  "tempfile",
 ]
 
@@ -1112,12 +1122,14 @@ dependencies = [
 
 [[package]]
 name = "macca-server"
-version = "0.5.2"
+version = "0.5.3"
 dependencies = [
  "chrono",
+ "getrandom 0.4.3",
  "libc",
  "macca-content",
  "macca-database",
+ "macca-listing",
  "macca-locales",
  "macca-network",
  "macca-resources",
@@ -1126,6 +1138,7 @@ dependencies = [
  "macca-world",
  "serde_json",
  "signal-hook",
+ "tempfile",
  "tracing",
  "tracing-subscriber",
  "ureq",

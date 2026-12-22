@@ -124,7 +124,7 @@ fn fake_game_plays_on_real_macca_server() {
             copy.record(l);
         }
     });
-    // « Réseau : à l'écoute sur 127.0.0.1:<port> (QUIC). Clé publique du serveur, à donner aux joueurs : <clé> »
+    // « Réseau : à l'écoute sur 127.0.0.1:<port> (QUIC). Les joueurs le rejoignent par son adresse. Sa clé publique : <clé> »
     let listen = lines.wait("(QUIC)");
     let address = listen.split_whitespace().find(|m| m.starts_with("127.0.0.1:")).unwrap().to_owned();
     let key = listen.split(|c: char| !c.is_ascii_hexdigit()).find(|m| m.len() == 64).unwrap().to_owned();

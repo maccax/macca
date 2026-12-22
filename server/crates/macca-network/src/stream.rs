@@ -58,6 +58,12 @@ const PROBE_RESPONSE: u8 = 3;
 
 /// Le genre de la trame qui suit la réponse à une sonde : la version du jeu du serveur (depuis Macca 0.3.16).
 const PROBE_GAME: u8 = 4;
+/// Un acte de sa clé, signé par sa clé de secours ; une trame par acte.
+const PROBE_DEED: u8 = 5;
+/// La plus grande trame d'une sonde après la première.
+pub(crate) const MAX_PROBE: usize = 1 + (1 << 10);
+/// Les trames d'une sonde après la première : la version du jeu, huit actes, et de la place pour la suite.
+pub(crate) const PROBE_FRAMES: usize = 16;
 
 /// La taille d'une demande de fichier : l'empreinte de l'objet.
 pub(crate) const REQUEST: usize = 32;
@@ -404,6 +410,17 @@ pub(crate) fn probe_game(version: &str) -> Vec<u8> {
     let mut body = vec![PROBE_GAME];
     body.extend_from_slice(version.as_bytes());
     frame_bytes(&body)
+}
+
+/// Les actes du serveur. Un acte trop long pour une trame ne part pas.
+pub(crate) fn probe_succession(deeds: &[String]) -> Vec<u8> {
+    deeds.iter().filter(|d| d.len() < MAX_PROBE).flat_map(|d| frame_bytes(&[&[PROBE_DEED][..], d.as_bytes()].concat())).collect()
+}
+
+/// L'acte de cette trame ; `None` : elle dit autre chose.
+pub(crate) fn read_probe_deed(body: &[u8]) -> Option<String> {
+    let [PROBE_DEED, text @ ..] = body else { return None };
+    std::str::from_utf8(text).ok().map(str::to_owned)
 }
 
 pub(crate) fn read_probe_game(body: &[u8]) -> Option<String> {

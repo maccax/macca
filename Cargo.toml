@@ -6,6 +6,7 @@ members = [
     "crates/macca-compat",
     "crates/macca-game-api",
     "crates/macca-link",
+    "crates/macca-listing",
     "crates/macca-locales",
     "crates/macca-resources",
     "crates/macca-sync",

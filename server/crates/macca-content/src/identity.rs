@@ -112,6 +112,13 @@ fn create(path: &Path) -> std::io::Result<ServerKey> {
     if let Some(folder) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(folder)?;
     }
+    let text = Zeroizing::new(format!("{START}\n{}\n{END}\n", base64(&key.pkcs8_der())));
+    write_private(path, text.as_bytes())?;
+    Ok(key)
+}
+
+/// Écrit un fichier neuf réservé à l'utilisateur du processus, jamais par-dessus un autre.
+pub(crate) fn write_private(path: &Path, content: &[u8]) -> std::io::Result<()> {
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create_new(true);
     #[cfg(unix)]
@@ -134,15 +141,14 @@ fn create(path: &Path) -> std::io::Result<ServerKey> {
         let _ = std::fs::remove_file(path);
         return Err(std::io::Error::other(format!("le fichier n'a pas pu être réservé à l'utilisateur ({e})")));
     }
-    let text = Zeroizing::new(format!("{START}\n{}\n{END}\n", base64(&key.pkcs8_der())));
-    let written = file.write_all(text.as_bytes()).and_then(|()| file.sync_all());
+    let written = file.write_all(content).and_then(|()| file.sync_all());
     if let Err(e) = written {
         drop(file);
         // (Le fichier vient d'être créé par nous, à moitié écrit : on le retire.)
         let _ = std::fs::remove_file(path);
         return Err(e);
     }
-    Ok(key)
+    Ok(())
 }
 
 /// Lit une clé privée ed25519 en PKCS #8 PEM. Le message d'erreur ne montre jamais le contenu.

@@ -22,12 +22,16 @@ mod tests {
     fn each_text_exists() {
         let keys = [
             "usage", "missing_argument", "unknown_argument", "invalid_argument", "cfg_not_found", "folder_not_found", "startup",
-            "secrets_created", "secrets_read", "secret_in_convar", "ready", "stopped", "panic", "help_title", "help_1",
+            "secrets_created", "secrets_read", "gitignore_created", "secret_in_convar", "ready", "stopped", "panic", "help_title", "help_1",
             "help_2", "help_3", "help_4", "help_5", "help_6", "help_7", "help_8", "help_9", "no_resources",
             "resource_line", "console_failed", "dev_active", "dev_new", "dev_restarted", "dev_not_started",
             "dev_cfg", "dev_failed", "snapshot_code", "watchdog_error", "watchdog_gave_up",
             "watchdog_restart", "invalid_convar", "key_failed", "network_failed", "network_listening",
             "status_title", "status_line", "no_players", "help_10", "status_content", "marker_failed",
+            "recovery_file", "recovery_created", "recovery_exposed", "recovery_failed", "succession_unread", "succession_other", "replace_intro",
+            "replace_shape", "replace_typo", "replace_exists", "replace_other", "replace_done", "replace_new_recovery",
+            "directory_checking", "directory_listed", "directory_unlisted", "directory_unreachable", "directory_clock", "directory_address", "directory_twin",
+            "directory_often", "directory_moderated", "directory_replaced", "directory_refused", "directory_silent", "directory_local",
             "status_resume", "status_resumes", "status_identity", "status_no_identity", "help_11", "web_listening",
             "web_failed", "game_lists_missing", "versions_unread", "server_deprecated", "server_retired",
             "server_retired_player", "game_deprecated", "game_retired", "game_retired_player",

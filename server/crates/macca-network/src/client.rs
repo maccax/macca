@@ -1107,6 +1107,8 @@ pub struct Probing {
     pub slots: u32,
     /// La version du jeu sur laquelle il joue ; `None` : un serveur d'avant Macca 0.3.16, qui ne la dit pas.
     pub game_version: Option<String>,
+    /// Les actes de sa clé, à vérifier ; vide : un serveur d'avant.
+    pub succession: Vec<String>,
 }
 
 /// Pourquoi une sonde n'a pas eu de réponse.
@@ -1171,10 +1173,17 @@ fn probe_as(address: SocketAddr, checker: &Arc<Checker>, delay: Duration) -> Res
                 });
             }
             let (players, slots) = stream::read_response_probe(&buffer)?;
-            let more = stream::read(&mut reception, &mut buffer, stream::MAX_HANDLE).await;
-            let game_version = more.ok().and_then(|_| stream::read_probe_game(&buffer));
+            // Le reste vient dans d'autres trames, jusqu'à la fin du flux ; un genre inconnu ne dit rien.
+            let mut answer = Probing { players, slots, game_version: None, succession: Vec::new() };
+            for _ in 0..stream::PROBE_FRAMES {
+                if stream::read(&mut reception, &mut buffer, stream::MAX_PROBE).await.is_err() {
+                    break;
+                }
+                answer.game_version = answer.game_version.or_else(|| stream::read_probe_game(&buffer));
+                answer.succession.extend(stream::read_probe_deed(&buffer));
+            }
             connection.close(VarInt::from_u32(Closing::End.code()), b"probe");
-            Ok(Probing { players, slots, game_version })
+            Ok(answer)
         };
         let r = tokio::time::timeout(delay, exchange).await;
         let _ = tokio::time::timeout(Duration::from_millis(200), point.wait_idle()).await;

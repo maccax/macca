@@ -1323,6 +1323,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
         send.write_all(&stream::probe_response(players, slots)).await.map_err(|e| e.to_string())?;
         // Un lanceur d'avant s'en va après la première trame : l'écriture de la seconde peut échouer sans dommage.
         let _ = send.write_all(&stream::probe_game(&r.game_version)).await;
+        let _ = send.write_all(&stream::probe_succession(&r.succession)).await;
         let _ = send.finish();
         let _ = tokio::time::timeout(Duration::from_secs(1), send.stopped()).await;
         connection.close(VarInt::from_u32(Closing::End.code()), b"probe answered");

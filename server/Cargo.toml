@@ -8,7 +8,7 @@ members = [
 [package]
 name = "macca-server"
 # La version du programme serveur : à part de celle du jeu, montée par sa propre distribution.
-version = "0.5.2"
+version = "0.5.3"
 edition = "2024"
 rust-version = "1.89"
 license-file = "../LICENSE.md"
@@ -25,6 +25,9 @@ macca-resources = { path = "../crates/macca-resources" }
 macca-locales = { path = "../crates/macca-locales" }
 # La liste signée des versions : une version retirée refuse les nouveaux joueurs, avec la raison.
 macca-versions = { path = "../crates/macca-versions" }
+# L'annonce à l'annuaire des serveurs, et sa signature.
+macca-listing = { path = "../crates/macca-listing" }
+getrandom = "0.4"
 # Le réseau (QUIC) et la clé d'identité du serveur (créée par l'envoi du code si elle manque).
 macca-network = { path = "crates/macca-network" }
 macca-content = { path = "crates/macca-content" }
@@ -50,6 +53,9 @@ windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Syste
 [target.'cfg(unix)'.dependencies]
 signal-hook = "0.4"
 libc = "0.2"
+
+[dev-dependencies]
+tempfile = "3.27.0"
 
 # Tests: no incremental cache and less debug info, or the build folder grows without end.
 [profile.dev]

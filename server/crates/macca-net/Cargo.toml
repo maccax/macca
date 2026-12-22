@@ -21,6 +21,8 @@ macca-link = { path = "../../../crates/macca-link" }
 # La connexion au serveur (QUIC) et le code des ressources, reçu, vérifié et gardé chiffré dans la réserve du joueur.
 macca-network = { path = "../macca-network" }
 macca-content = { path = "../macca-content" }
+# La ligne de la sonde (`--probe`), en JSON.
+serde_json = "1.0.154"
 # Les messages de la couche des scripts, leurs trames, le catalogue des ressources reçues.
 macca-resources = { path = "../../../crates/macca-resources" }
 # Macca Games (10/12/2026) : le format des poses et des messages d'entité.

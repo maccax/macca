@@ -603,6 +603,16 @@ fn discovery_gives_the_server_key() {
     assert!(matches!(crate::discover(gone, Duration::from_millis(400)), Err(crate::ProbeRefusal::Mute(_))));
 }
 
+/// La sonde porte les actes du serveur, dans l'ordre ; ce qui ne tient pas dans une trame ne part pas, et n'empêche rien.
+#[test]
+fn a_probe_shows_the_deeds() {
+    let long = |n: usize| "r".repeat(n);
+    let settings = Settings { succession: vec!["un".into(), long(1 << 10), long(5 << 10), "deux".into()], game_version: "pc-1.1".into(), ..Settings::default() };
+    let s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), settings).unwrap();
+    let (_, answer) = crate::discover(s.address(), Duration::from_secs(5)).unwrap();
+    assert_eq!((answer.game_version.as_deref(), answer.succession), (Some("pc-1.1"), vec!["un".to_owned(), long(1 << 10), "deux".into()]));
+}
+
 /// Le serveur choisit la version du jeu : la sonde la dit, un joueur sur une autre n'entre pas, et sa place se libère.
 #[test]
 fn a_player_on_another_game_version_does_not_enter() {

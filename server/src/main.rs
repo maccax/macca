@@ -5,9 +5,11 @@
 mod stop;
 mod console;
 mod dev;
+mod directory;
 mod http;
 mod throttling;
 mod journal;
+mod keys;
 mod launch;
 mod metronome;
 mod secrets;
@@ -41,6 +43,10 @@ pub struct Arguments {
     /// `--key` : la clé du serveur créée si elle manque, sa clé publique écrite
     /// sur la sortie ; rien d'autre ne démarre.
     pub key: bool,
+    /// `--replace-key` : une nouvelle clé de serveur, autorisée par la clé de secours, dans le dossier courant ; rien ne démarre.
+    pub replace_key: bool,
+    /// `--new-recovery`, avec `--replace-key` : une nouvelle clé de secours aussi.
+    pub new_recovery: bool,
     /// `--licenses` : les données d'autres auteurs que porte ce programme, et leur accord ; rien ne démarre.
     pub licenses: bool,
     /// Les arguments tels quels, à redonner à l'enfant.
@@ -61,6 +67,8 @@ impl Arguments {
                 "--no-watchdog" => a.no_watchdog = true,
                 "--child" => a.child = true,
                 "--key" => a.key = true,
+                "--replace-key" => a.replace_key = true,
+                "--new-recovery" => a.new_recovery = true,
                 "--licenses" => a.licenses = true,
                 "+exec" => {
                     let file = next(&mut i, "+exec")?;
@@ -137,6 +145,9 @@ fn main() -> ExitCode {
     }
     if arguments.key {
         return launch::write_key(&arguments);
+    }
+    if arguments.replace_key {
+        return keys::replace_key(arguments.new_recovery);
     }
     if arguments.child || arguments.no_watchdog {
         launch::launch(&arguments)

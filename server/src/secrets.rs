@@ -17,6 +17,20 @@ const TEMPLATE: &str = "\
 # Sur une autre machine, ajouter ?ssl=true à la fin. Sqlite, lui, n'a besoin de rien.
 ";
 
+/// Un dossier de serveur finit souvent dans un dépôt git, parfois public : ce qui est secret n'y part pas.
+const IGNORED: &str = "\
+# Jamais dans un depot git : les cles du serveur, sa cle de secours, ses mots de passe.
+/keys/
+/RECOVERY-KEY*.txt
+/secrets.cfg
+";
+
+/// Écrit `data\.gitignore` s'il n'y en a pas ; celui de l'exploitant reste tel quel. Vrai s'il vient d'être écrit.
+pub fn keep_out_of_git(folder: &Path) -> bool {
+    let path = folder.join(".gitignore");
+    !path.exists() && std::fs::write(path, IGNORED).is_ok()
+}
+
 #[derive(Default)]
 pub struct Secrets {
     values: BTreeMap<String, String>,
@@ -98,5 +112,17 @@ mod tests {
         assert_eq!(s.value("db_user"), Some("macca"));
         assert!(s.contains("DB_PASSWORD"));
         assert_eq!(s.to_hide(), ["un mot de passe", "macca"]);
+    }
+
+    #[test]
+    fn secrets_stay_out_of_git() {
+        let d = tempfile::tempdir().unwrap();
+        let path = d.path().join(".gitignore");
+        assert!(keep_out_of_git(d.path()));
+        let written = std::fs::read_to_string(&path).unwrap();
+        assert!(["/keys/", "/RECOVERY-KEY*.txt", "/secrets.cfg"].iter().all(|n| written.lines().any(|l| l == *n)));
+        std::fs::write(&path, "logs\n").unwrap();
+        assert!(!keep_out_of_git(d.path()));
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "logs\n", "celui de l'exploitant");
     }
 }

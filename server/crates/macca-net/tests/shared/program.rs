@@ -38,7 +38,7 @@ impl Program {
                 copy.record(l);
             }
         });
-        // « Réseau : à l'écoute sur 127.0.0.1:<port> (QUIC). Clé publique du serveur, à donner aux joueurs : <clé> »
+        // « Réseau : à l'écoute sur 127.0.0.1:<port> (QUIC). Les joueurs le rejoignent par son adresse. Sa clé publique : <clé> »
         // Dès cette ligne, même une assertion pendant le démarrage ferme le processus.
         let mut server = Program { child, console, lines, address: ([127, 0, 0, 1], 0).into(), key: String::new() };
         let listen = server.lines.wait("(QUIC)");
