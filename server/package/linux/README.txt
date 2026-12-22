@@ -17,6 +17,12 @@ Settings
   data/config_cl.cfg    what the server imposes on the players.
   data/permissions.cfg  who may do what.
 
+Keys
+  data/RECOVERY-KEY.txt written at the first start. Move it off this machine: it alone can name a new key for your server
+                        after a theft. The console reminds you as long as it is here.
+  data/keys/            the key of your server: back it up, and copy it when you change machine.
+  https://github.com/maccax/macca/tree/main/docs/server says it all.
+
 Resources
   data/resources/       yours. Nothing is installed by default: copy what you want from resources/ ([macca], [optional],
                         [examples]) and add "ensure <name>" to data/server.cfg.

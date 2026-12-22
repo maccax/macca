@@ -27,6 +27,7 @@ relies on.
 | `server/` | the server, its network, the shared world, the example resources |
 | `crates/` | [the bridge](docs/bridge.md) that runs in the game, the Lua scripts, and the format of what players exchange |
 | `natives/`, `docs/` | the functions scripts can use, and [their documentation](docs/reference/README.md) |
+| `docs/server/` | [running a server](docs/server/README.md): open it, let players join, keep its keys |
 | `tools/` | preparing your PC, writing an error report |
 
 A few parts come already built. `tools/setup.ps1` downloads them: you do not need to change them to work on Macca. The installer
