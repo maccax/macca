@@ -387,6 +387,7 @@ pub(crate) fn interpreter_in(
     server: bool,
     file: &str,
 ) -> Result<Manifest, String> {
+    let code = code.trim_start_matches('\u{feff}');
     let mut m = Manifest {
         name: found.name.clone(),
         file: file.to_owned(),

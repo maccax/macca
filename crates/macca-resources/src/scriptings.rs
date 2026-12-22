@@ -286,7 +286,8 @@ impl Configuration {
 
     fn interpreter_in(&mut self, text: &str, file: &str, catalog: &Catalog, read: &mut Read) {
         let c = self;
-        for (n, line) in text.lines().enumerate() {
+        // Le Bloc-notes peut enregistrer avec une marque UTF-8 : la première ligne compte aussi.
+        for (n, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
             let words = split(line, true);
             let Some(order) = words.first() else { continue };
             let here = format!("{file} line {}", n + 1);
@@ -493,6 +494,18 @@ mod tests {
         assert_eq!(c.manifest("sp-c").unwrap().categories, Vec::<String>::new());
         let configuration = Configuration::read(&c);
         assert_eq!(configuration.to_start(), ["sp-a", "sp-b"]);
+    }
+
+    /// Enregistrés avec une marque UTF-8 (le Bloc-notes) : la première ligne se lit comme les autres.
+    #[test]
+    fn a_byte_order_mark_hides_nothing() {
+        let d = tempfile::tempdir().unwrap();
+        write(d.path(), "server.cfg", "\u{feff}ensure sp-a\r\nensure sp-b\r\n");
+        write(d.path(), "resources/sp-a/manifest.lua", "\u{feff}");
+        write(d.path(), "resources/sp-b/manifest.lua", "");
+        let c = Configuration::read(&Catalog::read(d.path()));
+        assert_eq!(c.to_start(), ["sp-a", "sp-b"]);
+        assert!(c.notes.is_empty(), "{:?}", c.notes);
     }
 
     #[test]
