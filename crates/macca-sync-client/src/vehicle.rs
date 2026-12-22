@@ -562,6 +562,9 @@ pub struct RemoteVehicle {
     wear: Option<VehicleWear>,
     worn: Option<VehicleWear>,
     wear_ms: u64,
+    /// Son opacité chez son conducteur, et celle déjà remise.
+    opacity: u8,
+    shown: u8,
     /// J'y monte : ses portières sont celles de mon jeu (son simulateur redit, en retard, celles que j'ouvre).
     doors_mine: bool,
 }
@@ -637,6 +640,8 @@ impl RemoteVehicle {
             wear: None,
             worn: None,
             wear_ms: 0,
+            opacity: u8::MAX,
+            shown: u8::MAX,
             doors_mine: false,
         }
     }
@@ -665,6 +670,11 @@ impl RemoteVehicle {
     /// Son apparence (`EntityMessage::VehicleLook`).
     pub fn set_look(&mut self, look: &VehicleLook) {
         self.look = Some(*look);
+    }
+
+    /// Cachée ou transparente chez son conducteur (`EntityMessage::Opacity`).
+    pub fn set_opacity(&mut self, alpha: u8) {
+        self.opacity = alpha;
     }
 
     /// Son état (`EntityMessage::VehicleWear`).
@@ -1310,6 +1320,7 @@ impl RemoteVehicle {
                 Some(tasks::Status::Done(v)) => {
                     game::engine_on(v);
                     self.asleep_since = Some(shown_ms);
+                    self.shown = u8::MAX;
                     if std::env::var_os("MACCA_VEHICLE_PROBE").is_some() {
                         self.probe = Some(0);
                     }
@@ -1349,6 +1360,10 @@ impl RemoteVehicle {
                 self.dress(v, shown_ms);
                 if self.entity() == Some(v) {
                     self.wear_out(v, shown_ms);
+                }
+                if self.shown != self.opacity {
+                    game::set_opacity(v, self.opacity);
+                    self.shown = self.opacity;
                 }
                 if self.entity() != Some(v) {
                     return;

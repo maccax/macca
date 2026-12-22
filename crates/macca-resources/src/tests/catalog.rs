@@ -284,7 +284,7 @@ fn resource_copies_clothes() {
         CreateThread(function()
             local p = CreatePed(4, GetHashKey('player_story000_00'), 1.0, 2.0, 3.0, 90.0, false, false)
             local pieces = GetPedClothes(p)
-            print('pièces', #pieces, pieces[1][1], pieces[1][2])
+            print('pièces', #pieces, pieces[1][1], pieces[1][2], GetPedBodyParts(p)[1][3])
             SetPedClothes(p, pieces)
             SetPedClothes(123456, pieces)
             print('inconnu', #GetPedClothes(123456))
@@ -296,7 +296,7 @@ fn resource_copies_clothes() {
         b.round();
     }
     let lines = b.lines();
-    assert!(lines.iter().any(|l| l == "[sp-a] pièces\t2\t1228934310\t1155669136"), "{lines:?}");
+    assert!(lines.iter().any(|l| l == "[sp-a] pièces\t2\t1228934310\t1155669136\thair"), "{lines:?}");
     assert!(lines.iter().any(|l| l == "[sp-a] inconnu\t0"), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("SetPedClothes: unknown entity")), "{lines:?}");
 }
@@ -335,4 +335,32 @@ fn a_stopped_resource_takes_what_it_made() {
     assert_eq!(of("DestroyCam"), [vec![13, 0]]);
     assert_eq!(of("RemoveDecal"), [vec![14]]);
     assert_eq!((of("UiPromptIsValid"), of("UiPromptDelete").len()), (vec![vec![12]], 0));
+}
+
+/// Les places du vestiaire, puis les pièces d'une place ; une place inconnue se dit.
+#[test]
+fn a_script_reads_the_wardrobe() {
+    // Les pièces nommées sont dans la liste complète du SDK (`tools/setup.ps1`).
+    if !cfg!(full_models) {
+        return;
+    }
+    let mut b = Bench::new();
+    let code = r#"
+        local slots = GetClothesSlots()
+        print(#slots > 60, table.find(slots, 'hair') ~= nil, table.find(slots, 'shoes') ~= nil)
+        for _, piece in ipairs(GetClothesCatalog('hair')) do
+            if piece.model:find('^player_story000_00_hairbob_fr1_001') and piece.color == '' then print(piece.gender, piece.state, piece.kits[1]) end
+        end
+        for _, piece in ipairs(GetClothesCatalog('hairColor')) do
+            if piece.color == 'blonde' then print(#piece.kits > 50) end
+        end
+        print(pcall(GetClothesCatalog, 'chapeaux'))
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert_eq!(lines[0], "[sp-a] true\ttrue\ttrue", "{lines:?}");
+    assert!(lines[1].starts_with("[sp-a] female\t1155669136\t"), "{lines:?}");
+    assert_eq!(lines[2], "[sp-a] true", "{lines:?}");
+    assert!(lines[3].starts_with("[sp-a] false") && lines[3].contains("unknown slot 'chapeaux'"), "{lines:?}");
 }

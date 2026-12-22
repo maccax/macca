@@ -186,6 +186,125 @@ pub mod clothes {
         let put = wanted.iter().filter(|p| !now.contains(p)).copied().collect();
         (remove, put)
     }
+
+    /// Le jeu garde 24 calques à un personnage : sa tenue de naissance, puis un par pièce posée à part. À 24 il refuse toute
+    /// pièce, et pour de bon, car un calque ne se libère qu'à la pose suivante (celui d'une pièce remplacée ou retirée). On
+    /// s'arrête donc à 23.
+    pub const LAYERS: u32 = 23;
+
+    /// L'importance d'une pièce pour qui regarde : 0 les vêtements, la coiffure et la silhouette, 1 le reste, 2 ce qu'un vêtement cache souvent, 3 un détail.
+    pub fn rank(slot: u32, clothing: bool) -> u8 {
+        static RANKS: std::sync::OnceLock<std::collections::HashMap<u32, u8>> = std::sync::OnceLock::new();
+        let ranks = RANKS.get_or_init(|| RANKED.iter().flat_map(|(rank, slots)| slots.split_whitespace().map(|s| (crate::joaat(s), *rank))).collect());
+        ranks.get(&slot).copied().unwrap_or(u8::from(!clothing))
+    }
+
+    pub const RANKED: [(u8, &str); 3] = [
+        (0, "hair hairColor beard beardColor heads eyes skinTone bodyShapeWeight bodyShapeMuscle"),
+        (2, "tattooRibsLt tattooRibsRt tattooStomach tattooStomachLt tattooStomachRt tattooHipLt tattooHipRt tattooWristLt tattooWristLtBck tattooWristLtOut
+             tattooWristRt tattooWristRtBck tattooAnkleLtBck tattooAnkleLtOut tattooAnkleRtOut tattooHandLt tattooHandRt undies bras baseBottoms baseTops socks anklets
+             piercingInvEarlobes piercingInvLip piercingInvNose"),
+        (3, "toenails fingernails teeth teethAccs lashes lashesColor makeupLashes makeupLashesColor armpitHair armpitHairColor legHair legHairColor bodyHair
+             bodyHairColor chestHair chestHairColor tattooFeetLt tattooFeetRt tattooHandFingersLt tattooHandFingersRt rings piercings piercingInvBrowLt
+             piercingInvBrowRt piercingInvUpEarLt piercingInvUpEarRt tags"),
+    ];
+
+    /// Ce qu'une demande change vraiment à ce que porte un personnage, le plus visible d'abord : ni ce qu'il porte déjà, ni une pièce dont la place est donnée à
+    /// une autre plus loin dans la demande.
+    pub fn changes(worn: &[(u32, u32)], asked: &[(u32, u32)], place: impl Fn(u32) -> Option<(u32, bool)>) -> Vec<(u32, u32)> {
+        let slot = |kit: u32| place(kit).map(|(slot, _)| slot);
+        let last = |i: usize, kit: u32| slot(kit).is_none_or(|s| !asked[i + 1..].iter().any(|(k, _)| slot(*k) == Some(s)));
+        let mut put: Vec<(u32, u32)> = asked.iter().enumerate().filter(|(i, p)| !worn.contains(p) && last(*i, p.0)).map(|(_, p)| *p).collect();
+        put.sort_by_key(|p| place(p.0).map_or(1, |(slot, clothing)| rank(slot, clothing)));
+        put
+    }
+
+    /// Ce qui tient de `put`, le plus visible d'abord, et une pièce moins visible à retirer pour faire place à la suite. `added` : les pièces posées à part
+    /// (kit, place) que le personnage porte encore. Sans place, une seule pièce passe : celle qui en remplace une, ou qui prend le calque de la retirée.
+    pub fn fit(layers: u32, added: &[(u32, u32)], mut put: Vec<(u32, u32)>, place: impl Fn(u32) -> Option<(u32, bool)>) -> (Vec<(u32, u32)>, Option<u32>) {
+        let seen = |kit: u32| place(kit).map_or(1, |(slot, clothing)| rank(slot, clothing));
+        put.sort_by_key(|p| seen(p.0));
+        let room = LAYERS.saturating_sub(layers) as usize;
+        if put.len() <= room {
+            return (put, None);
+        }
+        let mut kept = put.split_off(room);
+        std::mem::swap(&mut kept, &mut put);
+        // `kept` : ce qui tient ; `put` : ce qui attend, le plus visible d'abord.
+        let next = put[0];
+        let slot = place(next.0).map(|(slot, _)| slot);
+        if room == 0 {
+            let replaces = added.iter().any(|(_, s)| Some(*s) == slot);
+            let least = added.iter().map(|(kit, _)| *kit).max_by_key(|kit| seen(*kit)).filter(|kit| seen(*kit) > seen(next.0));
+            if replaces {
+                kept.push(next);
+            } else if least.is_some() {
+                kept.push(next);
+                return (kept, least);
+            }
+        }
+        (kept, None)
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        /// Les kits de l'essai : leur numéro dit leur place.
+        fn place(kit: u32) -> Option<(u32, bool)> {
+            let slot = match kit / 100 {
+                1 => "shirts",
+                2 => "hair",
+                3 => "tattooBackUpr",
+                4 => "toenails",
+                _ => return None,
+            };
+            Some((crate::joaat(slot), kit / 100 == 1))
+        }
+        fn slot(kit: u32) -> (u32, u32) {
+            (kit, place(kit).map_or(0, |p| p.0))
+        }
+
+        #[test]
+        fn what_is_seen_most_goes_first() {
+            let (nails, tattoo, hair, shirt) = ((400, 1), (300, 1), (200, 1), (100, 1));
+            assert_eq!(fit(1, &[], vec![nails, tattoo, hair, shirt], place), (vec![hair, shirt, tattoo, nails], None));
+            // Deux places : le tatouage et les ongles attendent, rien n'est retiré tant qu'il reste de la place.
+            assert_eq!(fit(21, &[], vec![nails, tattoo, hair, shirt], place), (vec![hair, shirt], None));
+        }
+
+        #[test]
+        fn a_demand_only_asks_for_what_changes() {
+            let (nails, tattoo, hair, shirt) = ((400, 1), (300, 1), (200, 1), (100, 1));
+            assert_eq!(changes(&[tattoo], &[nails, tattoo, hair, shirt], place), [hair, shirt, nails]);
+            // Deux coiffures : la dernière.
+            assert_eq!(changes(&[], &[hair, (201, 1)], place), [(201, 1)]);
+            // La même pièce dans un autre état se remet.
+            assert_eq!(changes(&[hair], &[(200, 2)], place), [(200, 2)]);
+        }
+
+        #[test]
+        fn a_full_ped_makes_room_for_what_matters() {
+            let (nails, tattoo, hair) = ((400, 1), (300, 1), (200, 1));
+            // Pleine : les ongles laissent leur calque à la coiffure ; un tatouage ne prend pas celui d'un autre.
+            assert_eq!(fit(23, &[slot(400), slot(301)], vec![hair], place), (vec![hair], Some(400)));
+            assert_eq!(fit(23, &[slot(301)], vec![nails], place), (vec![], None));
+            // La même place : elle remplace, sans rien retirer.
+            assert_eq!(fit(23, &[slot(301), slot(400)], vec![tattoo], place), (vec![tattoo], None));
+            // Une à la fois.
+            assert_eq!(fit(23, &[slot(400)], vec![hair, tattoo], place), (vec![hair], Some(400)));
+        }
+
+        #[test]
+        fn a_ranked_place_exists_in_the_game() {
+            // La liste complète vient avec le SDK (`tools/setup.ps1`) ; sans elle, rien à comparer.
+            let Ok(list) = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../sdk/data/clothes.tsv")) else { return };
+            let slots: std::collections::HashSet<&str> = list.lines().skip(1).filter_map(|l| l.split('\t').next()).collect();
+            for name in RANKED.iter().flat_map(|(_, names)| names.split_whitespace()) {
+                assert!(slots.contains(name), "{name}");
+            }
+        }
+    }
 }
 
 pub mod doors {

@@ -59,6 +59,10 @@ impl Signals {
             let lit = |group: u32, flag: u16| if game::light_group(v, group) { flag } else { 0 };
             let seen = lit(game::HEADLIGHTS, LIGHTS) | lit(game::FULL_BEAM, FULL_BEAM);
             changed |= seen ^ (wanted & (LIGHTS | FULL_BEAM));
+            // Le conducteur d'une copie rallume de lui-même son moteur.
+            if self.given.is_some_and(|given| (given ^ wanted) & ENGINE == 0) {
+                changed |= (if game::engine_running(v) { ENGINE } else { 0 }) ^ (wanted & ENGINE);
+            }
         }
         if changed & !HORN == 0 {
             self.given = Some(wanted);

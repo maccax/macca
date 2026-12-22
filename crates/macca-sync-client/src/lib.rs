@@ -37,6 +37,7 @@ mod spared;
 mod sprint;
 mod steady;
 mod network;
+mod objects;
 mod phone;
 mod population;
 mod puppet;

@@ -78,10 +78,18 @@ pub fn hash_of(code: u64) -> Option<u32> {
     codes.get(&code).copied()
 }
 
+/// La liste du vestiaire de cette version ([`crate::clothes`]), telle qu'écrite.
+pub(crate) fn clothes() -> &'static str {
+    LISTS[CHOSEN.get().copied().unwrap_or(0)].1[3]
+}
+
 /// Les modèles d'un genre, dans l'ordre de leur liste.
 pub fn list(kind: Kind) -> &'static [Model] {
     static READ: OnceLock<[Vec<Model>; 3]> = OnceLock::new();
-    let [v, p, a] = READ.get_or_init(|| LISTS[CHOSEN.get().copied().unwrap_or(0)].1.map(|text| read(text, true)));
+    let [v, p, a] = READ.get_or_init(|| {
+        let [v, p, a, _] = LISTS[CHOSEN.get().copied().unwrap_or(0)].1;
+        [v, p, a].map(|text| read(text, true))
+    });
     match kind {
         Kind::Vehicles => v,
         Kind::Peds => p,

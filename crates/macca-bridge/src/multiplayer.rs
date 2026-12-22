@@ -76,7 +76,7 @@ fn kvp_folder(home: &Path, key: &str) -> PathBuf {
     new.join("kvp")
 }
 
-/// La version de Macca, celle du serveur : tout ce qui sort avec lui la porte. Lue à la construction : seul le numéro entre dans la DLL.
+/// La version de Macca, celle du serveur : tout ce qui sort avec lui la porte. Lue à la construction : seul le numéro entre dans la DLL, pas la fiche.
 fn version() -> &'static str {
     const SHEET: &[u8] = include_bytes!("../../../server/Cargo.toml");
     const PLACE: (usize, usize) = version_place(SHEET);
@@ -101,15 +101,16 @@ const fn version_place(sheet: &[u8]) -> (usize, usize) {
             same += 1;
         }
         if same == key.len() {
-            let mut end = at + same;
+            let start = at + same;
+            let mut end = start;
             while sheet[end] != b'"' {
                 end += 1;
             }
-            return (at + same, end - at - same);
+            return (start, end - start);
         }
         at += 1;
     }
-    panic!("no version in this sheet")
+    panic!("pas de version dans cette fiche")
 }
 
 /// La couche en multijoueur : ni dossier de ressources, ni côté serveur, ni natives en plus ; le kvp rangé par serveur.

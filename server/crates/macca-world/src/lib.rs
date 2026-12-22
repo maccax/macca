@@ -14,6 +14,6 @@ mod settings;
 mod tests;
 
 pub use worker::{State, UNKNOWN_MODEL, Handle, ClockSource};
-pub use world::{Command, Counters, DriverSample, PlayerSample, Loose, Record, TickTime, World, Snapshot, PoseError, Summary};
+pub use world::{Command, Counters, DriverSample, PlayerSample, Loose, Object, Record, TickTime, World, Snapshot, PoseError, Summary};
 pub use areas::AreaSettings;
 pub use settings::{Settings, SpeedCheck, PopulationMode, MAX_VISIBLE, joaat};

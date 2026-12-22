@@ -23,6 +23,16 @@ pub enum EntityKind {
     #[default]
     Ped,
     Vehicle,
+    /// Posé par un script du serveur : immobile, à personne.
+    Object,
+}
+
+/// La place d'un objet du serveur, sa rotation (radians), son opacité (0 : caché ; 255 : opaque).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ObjectState {
+    pub position: [f32; 3],
+    pub rotation: [f32; 3],
+    pub alpha: u8,
 }
 
 /// Une seule lecture du véhicule effectivement conduit, de son mandat et de l'heure de sa pose.
@@ -85,7 +95,18 @@ pub trait EntitySync {
     fn create_vehicle(&self, _model: u64, _position: [f32; 3], _heading_degrees: f32) -> Option<i64> {
         None
     }
-    /// Retire un véhicule pour tous (occupé : à la dernière sortie) ; faux : pas un véhicule connu.
+    /// Un objet immobile, que le serveur garde jusqu'à [`EntitySync::delete`] ; `None` : la synchronisation dort, ou il y en a trop.
+    fn create_object(&self, _model: u64, _position: [f32; 3]) -> Option<i64> {
+        None
+    }
+    fn object(&self, _script_id: i64) -> Option<ObjectState> {
+        None
+    }
+    /// Faux : pas un objet du serveur.
+    fn change_object(&self, _script_id: i64, _to: ObjectState) -> bool {
+        false
+    }
+    /// Retire un véhicule pour tous (occupé : à la dernière sortie), ou un objet du serveur ; faux : ni l'un ni l'autre.
     fn delete(&self, _script_id: i64) -> bool {
         false
     }

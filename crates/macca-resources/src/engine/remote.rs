@@ -72,6 +72,9 @@ fn native(name: &str) -> Option<&'static Native> {
 impl Engine {
     /// Vrai : la demande est partie vers le jeu qui simule l'entité. Faux : elle n'existe pas, ou personne ne la simule.
     pub(super) fn ask_native(&self, name: &str, given: Vec<Value>) -> Result<bool, String> {
+        if let Some(done) = self.change_object(name, &given) {
+            return done;
+        }
         let native = native(name).ok_or_else(|| format!("{name} is not available"))?;
         let entity = integer_of(given.first()).ok_or_else(|| format!("{name}: argument 1: an entity is expected"))?;
         let arguments = native.plain(given)?;

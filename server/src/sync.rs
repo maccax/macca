@@ -5,10 +5,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use macca_world::{TickTime, Handle, Settings, SpeedCheck, PopulationMode, ClockSource, Command, Loose, ids};
+use macca_world::{TickTime, Handle, Settings, SpeedCheck, PopulationMode, ClockSource, Command, Loose, Object, ids};
 use macca_resources::server::Server;
 use macca_resources::ScriptValue;
-use macca_resources::sync::{DAMAGE, EXPLOSION, EntityKind, EntityState, EntitySync};
+use macca_resources::sync::{DAMAGE, EXPLOSION, EntityKind, EntityState, EntitySync, ObjectState};
 use macca_sync::{EntityMessage, FastLane};
 
 use crate::launch::{convar, count};
@@ -33,6 +33,9 @@ pub const CONVAR_CARJACK: &str = "sync_carjack";
 /// Les objets que tient un joueur, montrés aux autres (1 par défaut).
 pub const CONVAR_HELD: &str = "sync_heldObjects";
 pub const CONVAR_WEAPON_PARTS: &str = "sync_weaponParts";
+pub const CONVAR_APPEARANCE: &str = "sync_appearance";
+pub const CONVAR_OPACITY: &str = "sync_opacity";
+pub const CONVAR_MOISTURE: &str = "sync_moisture";
 /// Les portes que pousse un joueur, ouvertes aussi chez les autres (1 par défaut).
 pub const CONVAR_DOORS: &str = "sync_doors";
 pub const CONVAR_GLASS: &str = "sync_glass";
@@ -88,6 +91,15 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> 
     }
     if let Some(n) = count::<u8>(convars, CONVAR_WEAPON_PARTS)? {
         r.weapon_parts = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_APPEARANCE)? {
+        r.appearance = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_OPACITY)? {
+        r.opacity = n != 0;
+    }
+    if let Some(n) = count::<u8>(convars, CONVAR_MOISTURE)? {
+        r.moisture = n != 0;
     }
     if let Some(n) = count::<u8>(convars, CONVAR_DOORS)? {
         r.doors = n != 0;
@@ -253,6 +265,9 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::HeldAt { held, epoch, time_ms, .. }) => self.0.held_at(player, held, epoch, time_ms),
             Ok(EntityMessage::Weapon { bone, build, .. }) => self.0.weapon(player, bone, build),
             Ok(EntityMessage::Clothes { pieces, .. }) => self.0.clothes(player, pieces),
+            Ok(EntityMessage::Appearance { part, pieces, .. }) => self.0.appearance(player, part, pieces),
+            Ok(EntityMessage::Opacity { entity, alpha }) => self.0.opacity(player, entity, alpha),
+            Ok(EntityMessage::Moisture { ped, wet, sweat }) if ped.is_none() => self.0.moisture(player, wet, sweat),
             Ok(EntityMessage::Hit { ped, damage, weapon, .. }) => self.0.hit(player, ped, damage, weapon),
             Ok(EntityMessage::HitAt { ped, damage, weapon, stamp, .. }) => self.0.hit_at(player, ped, damage, weapon, Some(stamp)),
             Ok(EntityMessage::Clip { clip, .. }) => self.0.clip(player, clip),
@@ -285,6 +300,19 @@ impl EntitySync for Bridge {
         self.0.create_vehicle(model, 0, position, heading_degrees).map(ids::script_id)
     }
 
+    fn create_object(&self, model: u64, position: [f32; 3]) -> Option<i64> {
+        self.0.create_object(Object { model, instance: 0, position, rotation: [0.0; 3], alpha: u8::MAX }).map(ids::script_id)
+    }
+
+    fn object(&self, script_id: i64) -> Option<ObjectState> {
+        let o = self.0.object(ids::from_script_id(script_id)?)?;
+        Some(ObjectState { position: o.position, rotation: o.rotation, alpha: o.alpha })
+    }
+
+    fn change_object(&self, script_id: i64, to: ObjectState) -> bool {
+        ids::from_script_id(script_id).is_some_and(|id| self.0.change_object(id, |o| (o.position, o.rotation, o.alpha) = (to.position, to.rotation, to.alpha)))
+    }
+
     fn delete(&self, script_id: i64) -> bool {
         ids::from_script_id(script_id).is_some_and(|id| self.0.delete(id))
     }
@@ -309,7 +337,11 @@ impl EntitySync for Bridge {
 }
 
 fn kind(number: u8) -> EntityKind {
-    if number == macca_sync::KIND_VEHICLE { EntityKind::Vehicle } else { EntityKind::Ped }
+    match number {
+        macca_sync::KIND_VEHICLE => EntityKind::Vehicle,
+        macca_sync::KIND_OBJECT => EntityKind::Object,
+        _ => EntityKind::Ped,
+    }
 }
 
 /// Avant toute arrivée de joueur. Sans voie, ou si son fil ne démarre pas : endormie, et le journal le dit.

@@ -45,6 +45,14 @@ struct Giving {
 }
 /// Les pièces de la marionnette relues au plus souvent que ça (une fois faites, pour réparer ce que le jeu change).
 const PIECES_CHECK_MS: u64 = 3000;
+/// Une pièce de son apparence se met, ou se retire, au plus tant de fois : le jeu change de lui-même l'état d'une coiffure sous un chapeau.
+const TRIES_MAX: u8 = 2;
+/// Une pièce que le jeu n'a pas mise se redemande : il refuse parfois un instant. Après tant de refus, on n'en parle plus.
+const REFUSALS_MAX: u8 = 5;
+/// Tant de pièces se posent à la fois : une à une, une copie mettait deux secondes à s'habiller sous les yeux des autres.
+const TOGETHER: usize = 4;
+/// L'état d'un kit à retirer, dans le compte des essais.
+const REMOVED: u32 = u32::MAX;
 
 /// Ce que son joueur porte, ce qui est fait, et les tâches en cours.
 #[derive(Default)]
@@ -73,12 +81,18 @@ pub struct Look {
     burst_ms: Option<u64>,
     clip: bool,
     /// Les pièces de vêtement voulues, celles qui restent à mettre, la tâche en cours, la prochaine relecture, et les
-    /// pièces que le jeu a refusées (pas redemandées).
+    /// pièces que le jeu a refusées, combien de fois.
     pieces: Vec<(u32, u32)>,
     queue: Vec<(u32, u32)>,
-    piece_task: Option<(u64, (u32, u32))>,
+    piece_tasks: Vec<(u64, (u32, u32))>,
     pieces_check_ms: u64,
-    refused: Vec<(u32, u32)>,
+    refused: Vec<((u32, u32), u8)>,
+    /// Le reste de son apparence (cheveux, barbe, tatouages, corpulence) ; combien de fois chaque pièce a été mise ; des pièces en trop vues au dernier passage.
+    appearance: Vec<(u32, u32)>,
+    tries: Vec<((u32, u32), u8)>,
+    extra: bool,
+    /// Combien de pièces n'ont pas trouvé de calque (`clothes::LAYERS`), dit une fois.
+    left_out: usize,
     /// Les coups demandés, ceux que son arme a datés, et l'heure du dernier (`body::last_shot`).
     shots: u32,
     fired: u32,
@@ -113,7 +127,16 @@ impl Look {
     pub fn set_pieces(&mut self, pieces: &[(u32, u32)]) {
         if self.pieces != pieces {
             self.pieces = pieces.to_vec();
+            (self.queue, self.pieces_check_ms, self.refused, self.tries) = (Vec::new(), 0, Vec::new(), Vec::new());
+        }
+    }
+
+    /// Le reste de son apparence (`EntityMessage::Appearance`).
+    pub fn set_appearance<'a>(&mut self, pieces: impl Iterator<Item = &'a (u32, u32)> + Clone) {
+        if !self.appearance.iter().eq(pieces.clone()) {
+            self.appearance = pieces.copied().collect();
             (self.queue, self.pieces_check_ms, self.refused) = (Vec::new(), 0, Vec::new());
+            (self.tries, self.extra) = (Vec::new(), false);
         }
     }
 
@@ -122,7 +145,8 @@ impl Look {
         let (outfit, weapon, light) = (self.outfit, self.weapon, self.light);
         let (pieces, mut builds) = (std::mem::take(&mut self.pieces), std::mem::take(&mut self.builds));
         builds.iter_mut().for_each(|(_, tries)| *tries = 0);
-        *self = Look { outfit, weapon, pieces, builds, light, ..Look::default() };
+        let appearance = std::mem::take(&mut self.appearance);
+        *self = Look { outfit, weapon, pieces, appearance, builds, light, ..Look::default() };
     }
 
     /// À chaque passage d'une marionnette prête. `hurry` : son joueur vise ou tire, son arme doit être en main.
@@ -135,36 +159,48 @@ impl Look {
         self.shine(e);
     }
 
-    /// Les pièces une à une : la tâche en cours suivie, la suivante lancée ; la file vide, les pièces relues et
+    /// Les pièces, TOGETHER à la fois : les tâches en cours suivies, les suivantes lancées ; la file vide, les pièces relues et
     /// comparées à celles voulues (les kits en trop retirés tout de suite).
     fn dress_pieces(&mut self, e: Ref, now_ms: u64) {
-        if let Some((id, piece)) = self.piece_task {
+        for (id, piece) in std::mem::take(&mut self.piece_tasks) {
             match tasks::status(id) {
-                Some(tasks::Status::Pending) => return,
+                Some(tasks::Status::Pending) => self.piece_tasks.push((id, piece)),
                 Some(tasks::Status::Done(_)) => {}
                 Some(tasks::Status::Failure(why)) => {
                     tracing::warn!(target: "macca_bridge", "marionnette : pièce {:#x}/{:#x} pas mise ({why})", piece.0, piece.1);
-                    self.refused.push(piece);
+                    self.failed(piece);
                 }
-                None => self.refused.push(piece),
+                None => self.failed(piece),
             }
-            self.piece_task = None;
         }
-        if let Some(piece) = self.queue.pop() {
-            self.piece_task = Some((tasks::outfit_piece(e, piece.0, piece.1), piece));
-            if self.queue.is_empty() {
-                self.pieces_check_ms = now_ms + 500;
-            }
+        while self.piece_tasks.len() < TOGETHER && let Some(piece) = self.queue.pop() {
+            self.piece_tasks.push((tasks::outfit_piece(e, piece.0, piece.1), piece));
+            self.pieces_check_ms = now_ms + 500;
+        }
+        if !self.piece_tasks.is_empty() {
             return;
         }
-        if self.pieces.is_empty() || now_ms < self.pieces_check_ms {
+        if (self.pieces.is_empty() && self.appearance.is_empty()) || now_ms < self.pieces_check_ms {
             return;
         }
         self.pieces_check_ms = now_ms + PIECES_CHECK_MS;
         let Some(object) = body::ped_of(e) else { return };
         let Some(now) = clothes::worn(object) else { return };
-        let (remove, put) = clothes::plan(&now, &self.pieces);
-        let put = to_put(put, &self.refused, || clothes::body_parts(object));
+        // Son joueur n'a rien dit de ses vêtements : les siens restent.
+        let (mut remove, mut put) = if self.pieces.is_empty() { Default::default() } else { clothes::plan(&now, &self.pieces) };
+        put.retain(|p| !self.is_refused(p));
+        self.plan_appearance(object, now_ms, &mut remove, &mut put);
+        let missing = put.clone();
+        let (put, least) = clothes::fit(clothes::layers(object).unwrap_or(0), &clothes::added(object), put, clothes::place);
+        // Celles qui attendent n'ont pas été essayées.
+        for (_, n) in self.tries.iter_mut().filter(|(p, _)| missing.contains(p) && !put.contains(p)) {
+            *n = n.saturating_sub(1);
+        }
+        remove.extend(least);
+        if self.left_out != missing.len() - put.len() {
+            self.left_out = missing.len() - put.len();
+            tracing::info!(target: "macca_bridge", "marionnette : {} pièces attendent un calque", self.left_out);
+        }
         if remove.is_empty() && put.is_empty() {
             return;
         }
@@ -172,7 +208,7 @@ impl Look {
             target: "macca_bridge",
             "marionnette : pièces de vêtement : {} portées, {} voulues ; {} retirées, {} à mettre",
             now.len(),
-            self.pieces.len(),
+            self.pieces.len() + self.appearance.len(),
             remove.len(),
             put.len()
         );
@@ -183,6 +219,46 @@ impl Look {
         clothes::allow(&put.iter().map(|&(kit, variant)| [kit, variant]).collect::<Vec<_>>());
         // Mises dans l'ordre voulu : la file se vide par la fin.
         self.queue = put.into_iter().rev().collect();
+    }
+
+    /// Ce qui manque à son apparence, ajouté à ce qu'il y a à mettre ; ce qu'elle a en trop, à retirer s'il y est encore au passage suivant
+    /// (une seconde part peut être en route).
+    fn plan_appearance(&mut self, object: u64, now_ms: u64, remove: &mut Vec<u32>, put: &mut Vec<(u32, u32)>) {
+        if self.appearance.is_empty() {
+            return;
+        }
+        let Some(has) = clothes::pieces(object, true) else { return };
+        let tried = |p: &(u32, u32)| self.tries.iter().any(|(had, n)| had == p && *n >= TRIES_MAX);
+        let (extra, more) = appearance_plan(&has, &self.appearance, |p| self.is_refused(p) || tried(p), || clothes::body_parts(object), |kit| Some(clothes::place(kit)?.0));
+        let extra: Vec<u32> = extra.into_iter().filter(|&kit| !tried(&(kit, REMOVED))).collect();
+        let again = std::mem::replace(&mut self.extra, !extra.is_empty());
+        let extra = if again { extra } else { Vec::new() };
+        if self.extra && !again {
+            self.pieces_check_ms = now_ms + 1000;
+        }
+        for p in more.iter().copied().chain(extra.iter().map(|&kit| (kit, REMOVED))) {
+            match self.tries.iter_mut().find(|(had, _)| *had == p) {
+                Some((_, n)) => *n += 1,
+                None => self.tries.push((p, 1)),
+            }
+        }
+        remove.extend(extra);
+        put.extend(more);
+    }
+
+    /// Le jeu n'a pas mis cette pièce : ce passage ne compte pas parmi les essais, elle sera redemandée à la prochaine relecture.
+    fn failed(&mut self, piece: (u32, u32)) {
+        match self.refused.iter_mut().find(|(had, _)| *had == piece) {
+            Some((_, n)) => *n += 1,
+            None => self.refused.push((piece, 1)),
+        }
+        if let Some((_, n)) = self.tries.iter_mut().find(|(had, _)| *had == piece) {
+            *n = n.saturating_sub(1);
+        }
+    }
+
+    fn is_refused(&self, piece: &(u32, u32)) -> bool {
+        self.refused.iter().any(|(had, n)| had == piece && *n >= REFUSALS_MAX)
     }
 
     fn dress(&mut self, e: Ref, now_ms: u64) {
@@ -404,21 +480,25 @@ impl Look {
     }
 }
 
-/// Les pièces à mettre : ni celles que le jeu a refusées, ni ses parties du corps (cheveux, visage) qu'elle a déjà. `worn()` ne les lit
-/// pas : elles ne sont jamais retirées ; lues seulement s'il reste quelque chose à mettre.
-fn to_put(put: Vec<(u32, u32)>, refused: &[(u32, u32)], parts: impl FnOnce() -> Option<Vec<(u32, u32)>>) -> Vec<(u32, u32)> {
-    let mut put: Vec<(u32, u32)> = put.into_iter().filter(|p| !refused.contains(p)).collect();
-    if !put.is_empty() && let Some(parts) = parts() {
-        put.retain(|p| !parts.contains(p));
+/// Pour passer de ce qu'elle a (`has`, avec les places) à l'apparence voulue : les kits en trop, jamais ses parties du corps ni celle dont la place attend
+/// une autre pièce (qui la remplacera d'elle-même) ; puis les pièces à mettre, sauf celles déjà réglées (`done`).
+fn appearance_plan(
+    has: &[(u32, u32, u32)],
+    wanted: &[(u32, u32)],
+    done: impl Fn(&(u32, u32)) -> bool,
+    parts: impl FnOnce() -> Option<Vec<(u32, u32)>>,
+    slot: impl Fn(u32) -> Option<u32>,
+) -> (Vec<u32>, Vec<(u32, u32)>) {
+    let put: Vec<(u32, u32)> = wanted.iter().filter(|w| !has.iter().any(|h| (h.0, h.1) == **w) && !done(w)).copied().collect();
+    // Celle dont la place attend une autre pièce reste jusque-là : la nouvelle peut être refusée, ou attendre un calque.
+    let absent: Vec<Option<u32>> = wanted.iter().filter(|w| !has.iter().any(|h| h.0 == w.0)).map(|w| slot(w.0)).collect();
+    let mut extra: Vec<u32> = has.iter().filter(|h| !wanted.iter().any(|w| w.0 == h.0) && !absent.contains(&Some(h.2))).map(|h| h.0).collect();
+    if extra.is_empty() || absent.contains(&None) {
+        return (Vec::new(), put);
     }
-    put
-}
-
-/// `MACCA_CLOTHES_BODY=1` : mes parties du corps (cheveux, visage) partent avec mes vêtements, pour l'essai des cheveux ; une copie
-/// les met sans jamais retirer les siennes.
-pub fn send_body_parts() -> bool {
-    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ON.get_or_init(|| std::env::var("MACCA_CLOTHES_BODY").is_ok_and(|v| v.trim() == "1"))
+    let Some(parts) = parts() else { return (Vec::new(), put) };
+    extra.retain(|kit| !parts.iter().any(|p| p.0 == *kit));
+    (extra, put)
 }
 
 /// L'avant d'un personnage de cap `heading` (radians, 0 au nord, vers l'ouest en tournant).
@@ -484,20 +564,37 @@ mod tests {
         assert_eq!(l.builds.len(), BUILDS_MAX);
     }
 
-    /// Les cheveux de son joueur (une partie du corps) arrivent après ses vêtements : ceux qu'elle a déjà ne sont pas remis, les siens
-    /// jamais retirés.
+    /// Une coiffure remplace la sienne ; un tatouage enlevé ou une barbe rasée se retirent, son visage jamais ; une pièce refusée ne la laisse pas chauve.
     #[test]
-    fn body_parts_are_put_on_but_never_taken_off() {
-        let (shirt, hair, other_hair, face) = ((10, 1), (20, 2), (20, 5), (30, 0));
-        // Elle porte une autre chemise, ses cheveux à elle et son visage, qui ne sont pas dans `now`.
-        let (remove, put) = clothes::plan(&[(11, 0)], &[shirt, hair, face]);
-        assert_eq!(remove, [11], "seuls les vêtements en trop");
-        assert_eq!(to_put(put.clone(), &[], || Some(vec![other_hair, face])), [shirt, hair]);
-        assert_eq!(to_put(put.clone(), &[shirt], || None), [hair, face]);
-        assert_eq!(to_put(Vec::new(), &[], || unreachable!("rien à mettre : pas de lecture")), []);
-        // Son joueur n'envoie pas ses parties du corps (le réglage d'essai coupé) : les siennes restent telles quelles.
-        let (remove, put) = clothes::plan(&[shirt], &[shirt]);
-        assert!(remove.is_empty() && to_put(put, &[], || Some(vec![other_hair])).is_empty());
+    fn its_look_follows_its_player() {
+        let (face, hair, other_hair, beard, tattoo) = ((30, 0), (20, 2), (21, 2), (40, 2), (50, 2));
+        // La place d'un kit de l'essai : ses dizaines.
+        let slot = |kit: u32| Some(kit / 10);
+        let has = |all: &[(u32, u32)]| all.iter().map(|p| (p.0, p.1, p.0 / 10)).collect::<Vec<_>>();
+        let parts = || Some(vec![face]);
+        let plan = |now: &[(u32, u32)], wanted: &[(u32, u32)]| appearance_plan(&has(now), wanted, |_| false, parts, slot);
+        // Elle naît avec la coiffure et la barbe du modèle : la coiffure sera remplacée, la barbe s'en va, le visage non.
+        assert_eq!(plan(&[face, other_hair, beard], &[hair, tattoo]), (vec![beard.0], vec![hair, tattoo]));
+        assert_eq!(plan(&[face, hair, beard, tattoo], &[hair, tattoo]), (vec![beard.0], vec![]));
+        // Refusée par le jeu : ni redemandée, ni celle d'avant retirée.
+        assert_eq!(appearance_plan(&has(&[face, other_hair]), &[hair], |p| *p == hair, parts, slot), (vec![], vec![]));
+        // Le jeu a changé l'état de sa coiffure sous un chapeau : c'est bien elle, rien en trop.
+        assert_eq!(appearance_plan(&has(&[face, (hair.0, 9)]), &[hair], |_| true, parts, slot), (vec![], vec![]));
+        assert_eq!(appearance_plan(&has(&[face, beard]), &[face], |_| false, || None, slot), (vec![], vec![]), "corps illisible : rien ne se retire");
+        let mut l = Look::default();
+        l.set_appearance([hair, tattoo].iter());
+        l.tries.push((hair, 2));
+        l.set_appearance([hair, tattoo].iter());
+        assert_eq!(l.tries.len(), 1, "la même : rien n'est refait");
+        // Un refus passager ne condamne pas la pièce ; cinq, oui.
+        l.failed(hair);
+        assert!(l.tries[0].1 == 1 && !l.is_refused(&hair));
+        (0..4).for_each(|_| l.failed(hair));
+        assert!(l.is_refused(&hair) && !l.is_refused(&tattoo));
+        l.reset();
+        assert_eq!((l.appearance.as_slice(), l.tries.len()), ([hair, tattoo].as_slice(), 0));
+        l.set_appearance([hair].iter());
+        assert_eq!(l.appearance, [hair]);
     }
 
     #[test]

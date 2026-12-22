@@ -1155,12 +1155,23 @@ if not IS_SERVER then
     -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante }, … } (les personnages principaux sont habillés
     -- par pièces). SetPedClothes : les pose une à une par une tâche du jeu, sans attendre ; un échec se dit à la console.
     function GetPedClothes(ped)
-        return M.ped_clothes(ped or 0)
+        return M.ped_clothes(ped or 0, false)
     end
+    -- Ses cheveux, sa barbe, son visage et sa peau, de la même forme : une coiffure se pose avec SetPedClothes.
+    function GetPedBodyParts(ped)
+        return M.ped_clothes(ped or 0, true)
+    end
+    -- Le jeu garde 22 pièces posées à part sur un personnage : ce qu'il porte déjà est laissé, et le plus visible passe d'abord.
     function SetPedClothes(ped, pieces)
+        local flat = {}
+        for _, piece in ipairs(pieces or {}) do
+            flat[#flat + 1] = piece[1] or 0
+            flat[#flat + 1] = piece[2] or 0
+        end
         CreateThread(function()
-            for _, piece in ipairs(pieces or {}) do
-                local request, reason = M.ped_piece(ped or 0, piece[1] or 0, piece[2] or 0)
+            local put = M.pieces_to_put(ped or 0, flat)
+            for i = 1, #put, 2 do
+                local request, reason = M.ped_piece(ped or 0, put[i], put[i + 1])
                 while request do
                     local finished, why = M.task_done(request)
                     if finished then

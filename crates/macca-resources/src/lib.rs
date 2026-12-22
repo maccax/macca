@@ -16,6 +16,7 @@ pub mod http;
 pub mod json;
 pub mod kvp;
 pub mod manifest;
+pub mod clothes;
 pub mod models;
 mod engine;
 mod game_events;

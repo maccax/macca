@@ -374,11 +374,21 @@ impl Host for GameHost {
     }
 
     fn piece_task(&self, ped: [u64; 2], kit: u32, variant: u32) -> Result<u64, String> {
+        if crate::game::body::ped_of(ped).is_some_and(|e| !crate::game::clothes::takes(e, kit)) {
+            return Err(format!("{kit:#x} left out: the game keeps {} added pieces on a ped; take one off with RemoveOutfitKitFromPed", crate::game::clothes::LAYERS - 1));
+        }
         Ok(tasks::outfit_piece(ped, kit, variant))
     }
 
-    fn ped_clothes(&self, ped: [u64; 2]) -> Option<Vec<(u32, u32)>> {
-        crate::game::body::ped_of(ped).and_then(crate::game::clothes::worn)
+    fn pieces_to_put(&self, ped: [u64; 2], pieces: Vec<(u32, u32)>) -> Vec<(u32, u32)> {
+        use crate::game::clothes;
+        let Some(e) = crate::game::body::ped_of(ped) else { return pieces };
+        let worn = [false, true].into_iter().filter_map(|body| clothes::pieces(e, body)).flatten().map(|(kit, state, _)| (kit, state)).collect::<Vec<_>>();
+        clothes::changes(&worn, &pieces, clothes::place)
+    }
+
+    fn ped_clothes(&self, ped: [u64; 2], body: bool) -> Option<Vec<(u32, u32, u32)>> {
+        crate::game::body::ped_of(ped).and_then(|e| crate::game::clothes::pieces(e, body))
     }
 
     fn entity_pool(&self, vehicles: bool) -> Vec<[u64; 2]> {

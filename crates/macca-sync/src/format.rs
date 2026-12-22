@@ -28,6 +28,9 @@ pub const BATCH_MAX: usize = 1200;
 /// Le genre d'une pose ou d'une entité.
 pub const KIND_PED: u8 = 1;
 pub const KIND_VEHICLE: u8 = 2;
+/// Un objet posé par un script du serveur : son `Create` porte une pose de véhicule (place, rotation), sans case ; aucune autre pose ne suit. Redit, il est
+/// déplacé. Depuis la 0.4.5 ; un client d'avant l'ignore.
+pub const KIND_OBJECT: u8 = 3;
 /// Décalage maximal dans un battement de 1/60 s, en µs.
 pub const OFFSET_MAX_US: u16 = 16_666;
 
@@ -397,6 +400,15 @@ pub enum EntityMessage {
     /// garde-robe d'un joueur ne dit pas. Joueur → serveur à chaque changement ; serveur → joueurs à chaque changement
     /// et régulièrement.
     Clothes { ped: NetId, pieces: Pieces },
+    /// Le reste de son apparence (cheveux, barbe, couleurs, maquillage, tatouages, teint, corpulence), rangé comme `Clothes`, en [`APPEARANCE_PARTS`] parts au plus,
+    /// chacune dite à part. Un serveur d'avant la 0.4.2 l'ignore.
+    Appearance { ped: NetId, part: u8, pieces: Pieces },
+    /// Un joueur, ou la voiture qu'il conduit, rendu invisible (0) ou transparent (1 à 254) par un script ; 255 : comme d'habitude. Joueur → serveur (son
+    /// personnage : `NetId::NONE`), serveur → les autres. Un serveur d'avant la 0.4.5 l'ignore.
+    Opacity { entity: NetId, alpha: u8 },
+    /// Un joueur mouillé ou en sueur par un script : la mouillure (0 à 255 pour 0 à 1) et la sueur (0 à 255 pour 0 à 100). Joueur → serveur (`NetId::NONE`),
+    /// serveur → les autres. L'eau et la pluie mouillent déjà sa copie d'elles-mêmes. Un serveur d'avant la 0.4.6 l'ignore.
+    Moisture { ped: NetId, wet: u8, sweat: u8 },
     /// Les objets que tient ou porte un joueur ; du joueur (`ped` : rien), puis du serveur aux autres, à chaque changement.
     Held { ped: NetId, held: Held },
     /// Comme `Held`, avec le mandat du personnage et l'heure de capture sur la grille commune.
@@ -699,6 +711,10 @@ pub mod acts {
 
 /// Au plus tant de pièces de vêtement par personnage (au-delà, les dernières sont perdues).
 pub const MAX_PIECES: usize = 24;
+/// Au plus tant de parts de [`MAX_PIECES`] pièces pour le reste de l'apparence.
+pub const APPEARANCE_PARTS: usize = 3;
+/// L'état ordinaire d'une pièce dans le jeu (« base ») : il ne s'envoie pas.
+const BASE_STATE: u32 = 0x44e2_1c90;
 
 /// Les pièces portées, (kit, variante), dans l'ordre du jeu.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -882,6 +898,9 @@ const RELEASE: u8 = 46;
 const BOARD_TAKE: u8 = 48;
 const EVICT: u8 = 49;
 const RULES: u8 = 50;
+const APPEARANCE: u8 = 53;
+const OPACITY: u8 = 54;
+const MOISTURE: u8 = 55;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
@@ -1201,6 +1220,28 @@ impl EntityMessage {
                 s.extend_from_slice(&build.weapon.to_le_bytes());
                 s.extend_from_slice(&[u8::from(build.light), build.parts().len() as u8]);
                 s.extend(build.parts().iter().flat_map(|p| p.to_le_bytes()));
+            }
+            EntityMessage::Opacity { entity, alpha } => {
+                s.push(OPACITY);
+                write_netid(&mut s, *entity);
+                s.push(*alpha);
+            }
+            EntityMessage::Moisture { ped, wet, sweat } => {
+                s.push(MOISTURE);
+                write_netid(&mut s, *ped);
+                s.extend_from_slice(&[*wet, *sweat]);
+            }
+            EntityMessage::Appearance { ped, part, pieces } => {
+                s.push(APPEARANCE);
+                write_netid(&mut s, *ped);
+                let pieces = pieces.as_slice();
+                s.extend_from_slice(&[*part, pieces.len() as u8]);
+                s.extend(pieces.iter().flat_map(|(kit, _)| kit.to_le_bytes()));
+                // Un bit par pièce qui n'est pas à son état ordinaire, puis ces états.
+                let special = pieces.iter().enumerate().filter(|(_, (_, state))| *state != BASE_STATE);
+                let mask = special.clone().fold(0u32, |m, (i, _)| m | 1 << i);
+                s.extend_from_slice(&mask.to_le_bytes()[..3]);
+                s.extend(special.flat_map(|(_, (_, state))| state.to_le_bytes()));
             }
             EntityMessage::Clothes { ped, pieces } => {
                 s.push(CLOTHES);
@@ -1545,6 +1586,37 @@ impl EntityMessage {
                 exact(18 + count * 4)?;
                 let parts: Vec<u32> = (0..count).map(|i| u32_at(c, 18 + i * 4)).collect();
                 EntityMessage::Weapon { ped: netid_at(c, 0), bone: u32_at(c, 8), build: WeaponBuild::new(u32_at(c, 12), &parts).lit(c[16] != 0) }
+            }
+            OPACITY => {
+                exact(9)?;
+                EntityMessage::Opacity { entity: netid_at(c, 0), alpha: c[8] }
+            }
+            MOISTURE => {
+                exact(10)?;
+                EntityMessage::Moisture { ped: netid_at(c, 0), wet: c[8], sweat: c[9] }
+            }
+            APPEARANCE => {
+                let (&part, count) = (c.get(8).ok_or(DecodeError::Truncated)?, usize::from(*c.get(9).ok_or(DecodeError::Truncated)?));
+                if usize::from(part) >= APPEARANCE_PARTS || count > MAX_PIECES {
+                    return Err(DecodeError::Trailing(usize::from(part).max(count)));
+                }
+                let states = 13 + count * 4;
+                let mask = c.get(states - 3..states).ok_or(DecodeError::Truncated)?;
+                let mask = u32::from_le_bytes([mask[0], mask[1], mask[2], 0]);
+                exact(states + mask.count_ones() as usize * 4)?;
+                if mask >> count != 0 {
+                    return Err(DecodeError::Trailing(count));
+                }
+                let mut at = states;
+                let items: Vec<(u32, u32)> = (0..count)
+                    .map(|i| {
+                        let special = mask & 1 << i != 0;
+                        let state = if special { u32_at(c, at) } else { BASE_STATE };
+                        at += usize::from(special) * 4;
+                        (u32_at(c, 10 + i * 4), state)
+                    })
+                    .collect();
+                EntityMessage::Appearance { ped: netid_at(c, 0), part, pieces: Pieces::from_slice(&items) }
             }
             CLOTHES => {
                 let count = usize::from(*c.get(8).ok_or(DecodeError::Truncated)?);
@@ -2079,6 +2151,12 @@ mod tests {
             EntityMessage::Look { ped: id, outfit: 0x1234_5678, weapon: 0 },
             EntityMessage::Clothes { ped: id, pieces: Pieces::from_slice(&[(0x11, 0x22), (0x33, 0x44)]) },
             EntityMessage::Clothes { ped: id, pieces: Pieces::default() },
+            EntityMessage::Appearance { ped: id, part: 0, pieces: Pieces::from_slice(&[(0x11, BASE_STATE), (0x33, 0x44), (0x55, BASE_STATE), (0x66, 0)]) },
+            EntityMessage::Appearance { ped: id, part: 2, pieces: Pieces::default() },
+            EntityMessage::Opacity { entity: id, alpha: 0 },
+            EntityMessage::Opacity { entity: id, alpha: 128 },
+            EntityMessage::Moisture { ped: id, wet: 255, sweat: 0 },
+            EntityMessage::Moisture { ped: id, wet: 30, sweat: 200 },
             EntityMessage::Held { ped: id, held: Held::default() },
             EntityMessage::Aboard { ped: id, vehicle: NetId { index: 8, generation: 3 } },
             EntityMessage::Weapon { ped: id, bone: 0xcd32_e889, build: WeaponBuild::default() },
@@ -2176,8 +2254,19 @@ mod tests {
         let p = Pieces::from_slice(&many);
         assert_eq!(p.as_slice().len(), MAX_PIECES);
         assert_eq!(p.as_slice()[MAX_PIECES - 1], (23, 123));
-        let m = EntityMessage::Clothes { ped: NetId { index: 3, generation: 1 }, pieces: p };
+        let ped = NetId { index: 3, generation: 1 };
+        let m = EntityMessage::Clothes { ped, pieces: p };
         assert_eq!(EntityMessage::from_bytes(&m.to_bytes()), Ok(m));
+        let m = EntityMessage::Appearance { ped, part: 1, pieces: p };
+        assert_eq!(EntityMessage::from_bytes(&m.to_bytes()), Ok(m));
+        // Huit pièces à leur état ordinaire tiennent en 47 octets ; une part de trop, ou un état annoncé pour une pièce absente, sont refusés.
+        let m = EntityMessage::Appearance { ped, part: 0, pieces: Pieces::from_slice(&[(7, BASE_STATE); 8]) };
+        let mut o = m.to_bytes();
+        assert_eq!((o.len(), EntityMessage::from_bytes(&o)), (47, Ok(m)));
+        o[46] = 0x80;
+        assert!(EntityMessage::from_bytes(&o).is_err());
+        (o[46], o[10]) = (0, APPEARANCE_PARTS as u8);
+        assert!(EntityMessage::from_bytes(&o).is_err());
     }
 
     #[test]

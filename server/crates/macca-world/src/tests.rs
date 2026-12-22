@@ -20,7 +20,7 @@ use macca_sync::{
 };
 
 use crate::ids::Allocator;
-use crate::{Command, Loose, TickTime, World, Handle, Settings, PoseError, ClockSource};
+use crate::{Command, Loose, Object, TickTime, World, Handle, Settings, PoseError, ClockSource};
 
 const HZ: u32 = 60;
 
@@ -728,6 +728,10 @@ fn what_lasts_goes_to_those_who_see() {
     let told = [
         (Command::Look { player: 1, outfit: 7, weapon: 9 }, EntityMessage::Look { ped: a, outfit: 7, weapon: 9 }),
         (Command::Clothes { player: 1, pieces }, EntityMessage::Clothes { ped: a, pieces }),
+        (Command::Appearance { player: 1, part: 0, pieces }, EntityMessage::Appearance { ped: a, part: 0, pieces }),
+        (Command::Appearance { player: 1, part: 1, pieces }, EntityMessage::Appearance { ped: a, part: 1, pieces }),
+        (Command::Opacity { player: 1, entity: NetId::NONE, alpha: 0 }, EntityMessage::Opacity { entity: a, alpha: 0 }),
+        (Command::Moisture { player: 1, wet: 200, sweat: 40 }, EntityMessage::Moisture { ped: a, wet: 200, sweat: 40 }),
         (Command::Held { player: 1, held }, EntityMessage::Held { ped: a, held }),
         (Command::Weapon { player: 1, bone: 0, build }, EntityMessage::Weapon { ped: a, bone: 0, build }),
         (Command::Weapon { player: 1, bone: 6, build: build.lit(true) }, EntityMessage::Weapon { ped: a, bone: 6, build: build.lit(true) }),
@@ -748,9 +752,9 @@ fn what_lasts_goes_to_those_who_see() {
     let about: Vec<EntityMessage> = s.take().into_iter().filter(|(p, _)| *p == 3).map(|(_, m)| m).collect();
     let i = about.iter().position(|m| matches!(m, EntityMessage::Create { netid, .. } if *netid == a)).expect("créé");
     assert_eq!(about[i + 1], EntityMessage::Player { ped: a, player: 1 });
-    assert_eq!(about[i + 2..][..4], told[..4].iter().map(|(_, m)| *m).collect::<Vec<_>>()[..]);
+    assert_eq!(about[i + 2..][..8], told[..8].iter().map(|(_, m)| *m).collect::<Vec<_>>()[..]);
 
-    let mut s = Scene::new(Settings { weapon_parts: false, held_objects: false, ..Settings::default() });
+    let mut s = Scene::new(Settings { weapon_parts: false, held_objects: false, appearance: false, opacity: false, moisture: false, ..Settings::default() });
     s.arrival(1, 0);
     s.arrival(2, 0);
     s.place_at(1, [0.0; 3]);
@@ -759,6 +763,8 @@ fn what_lasts_goes_to_those_who_see() {
     s.take();
     s.command(Command::Weapon { player: 1, bone: 0, build });
     s.command(Command::Held { player: 1, held });
+    s.command(Command::Opacity { player: 1, entity: NetId::NONE, alpha: 0 });
+    s.command(Command::Moisture { player: 1, wet: 255, sweat: 0 });
     assert!(s.take().is_empty(), "le serveur ne les veut pas");
 }
 
@@ -1318,6 +1324,21 @@ fn a_vehicle_look_comes_with_its_create() {
     assert!(s.take().is_empty(), "pas le sien");
     s.command(Command::VehicleWear { player: 1, vehicle: car, wear });
     assert_eq!(s.take(), [(2, EntityMessage::VehicleWear { vehicle: car, wear })]);
+    // Cachée par un script : par celui qui la simule seulement, et redite à qui arrive.
+    let hidden = |player, alpha| Command::Opacity { player, entity: car, alpha };
+    s.command(hidden(2, 0));
+    s.command(hidden(1, 255));
+    assert!(s.take().is_empty(), "pas la sienne ; déjà comme ça");
+    s.command(hidden(1, 0));
+    assert_eq!(s.take(), [(2, EntityMessage::Opacity { entity: car, alpha: 0 })]);
+    s.arrival(3, 0);
+    s.place_at(3, [6.0, 0.0, 0.0]);
+    s.tick_n(HZ as usize);
+    assert!(s.take().contains(&(3, EntityMessage::Opacity { entity: car, alpha: 0 })));
+    s.command(hidden(1, 255));
+    assert_eq!(s.take().iter().filter(|(_, m)| matches!(m, EntityMessage::Opacity { alpha: 255, .. })).count(), 2);
+    s.command(Command::Departure { player: 3 });
+    s.take();
     // Quitté, garé : son dernier conducteur le dit encore, les autres non.
     s.command(Command::Drive { player: 1, vehicle: car, model: 0, seat: -1, pose: None });
     s.command(Command::Drive { player: 1, vehicle: NetId::NONE, model: 0, seat: -3, pose: None });
@@ -2018,4 +2039,52 @@ fn a_passenger_keeps_a_despawned_population_vehicle_until_exit() {
     p.despawn(1, car);
     p.departure(1);
     assert!(wait_for(&us, || !p.exists(replacement) && !p.exists(other)));
+}
+
+/// Un objet des scripts : créé chez qui approche, redit à son déplacement à ceux qui le voient, ôté quand on s'éloigne, qu'on change d'instance ou qu'il part.
+#[test]
+fn an_object_is_seen_by_who_comes_near() {
+    use macca_sync::{KIND_OBJECT, Pose};
+    let mut s = Scene::new(Settings::default());
+    s.arrival(1, 0);
+    s.arrival(2, 0);
+    s.place_at(1, [0.0; 3]);
+    s.place_at(2, [1000.0, 0.0, 0.0]);
+    s.tick_n(2);
+    s.take();
+    let id = s.ids.allocate().unwrap();
+    let object = Object { model: 7, instance: 0, position: [10.0, 0.0, 1.0], rotation: [0.0; 3], alpha: 255 };
+    s.command(Command::PlaceObject { netid: id, object });
+    s.tick_n(HZ as usize);
+    let created = |all: &[(u32, EntityMessage)]| -> Vec<(u32, [f32; 3])> {
+        all.iter().filter_map(|(p, m)| match m {
+            EntityMessage::Create { netid, kind: KIND_OBJECT, model: 7, owner: 0, pose: Pose::Vehicle(v), .. } if *netid == id => Some((*p, v.position)),
+            _ => None,
+        }).collect()
+    };
+    let removed = |all: &[(u32, EntityMessage)]| -> Vec<u32> { all.iter().filter(|(_, m)| *m == EntityMessage::Remove { netid: id }).map(|(p, _)| *p).collect() };
+    assert_eq!(created(&s.take()), [(1, [10.0, 0.0, 1.0])], "au joueur proche seul, une fois");
+    // Déplacé : tout de suite, à celui qui le voit ; le même : rien.
+    let moved = Object { position: [12.0, 0.0, 1.0], ..object };
+    s.command(Command::PlaceObject { netid: id, object: moved });
+    assert_eq!(created(&s.take()), [(1, [12.0, 0.0, 1.0])]);
+    s.command(Command::PlaceObject { netid: id, object: Object { alpha: 0, ..moved } });
+    assert_eq!(s.take(), [(1, EntityMessage::Opacity { entity: id, alpha: 0 })], "caché : pas recréé");
+    // Le second approche : il l'a, caché ; le premier change d'instance : il ne l'a plus.
+    s.place_at(2, [20.0, 0.0, 0.0]);
+    s.command(Command::Instance { player: 1, instance: 5 });
+    s.tick_n(HZ as usize);
+    let all = s.take();
+    assert_eq!((created(&all), removed(&all)), (vec![(2, [12.0, 0.0, 1.0])], vec![1]));
+    assert!(all.contains(&(2, EntityMessage::Opacity { entity: id, alpha: 0 })));
+    s.place_at(2, [1000.0, 0.0, 0.0]);
+    s.tick_n(HZ as usize);
+    assert_eq!(removed(&s.take()), [2]);
+    s.place_at(2, [20.0, 0.0, 0.0]);
+    s.tick_n(HZ as usize);
+    s.take();
+    s.command(Command::RemoveObject { netid: id });
+    assert_eq!(removed(&s.take()), [2]);
+    s.tick_n(HZ as usize);
+    assert!(created(&s.take()).is_empty());
 }

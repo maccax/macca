@@ -332,6 +332,12 @@ pub struct Puppet {
     yielded: bool,
     /// Sa tenue et son arme ; en visée (arme en main) à la pose précédente.
     look: Look,
+    /// Invisible ou transparent chez son joueur, et ce qui lui est déjà remis (`EntityMessage::Opacity`).
+    opacity: u8,
+    shown: u8,
+    /// Mouillée ou en sueur par un script chez son joueur (`EntityMessage::Moisture`), et ce qui lui est déjà remis.
+    moisture: (u8, u8),
+    moisture_shown: (u8, u8),
     aiming: bool,
     hurt: Hurt,
     /// Le point que vise son joueur, s'il est frais (`EntityMessage::Aim`) ; le dernier donné au jeu, et quand.
@@ -452,6 +458,10 @@ impl Puppet {
             blocker: None,
             yielded: false,
             look: Look::default(),
+            opacity: u8::MAX,
+            shown: u8::MAX,
+            moisture: (0, 0),
+            moisture_shown: (0, 0),
             aiming: false,
             hurt: Hurt::default(),
             aim_target: None,
@@ -1049,6 +1059,21 @@ impl Puppet {
         self.look.set_pieces(pieces);
     }
 
+    /// Invisible (0) ou transparent chez son joueur (`EntityMessage::Opacity`).
+    pub fn set_opacity(&mut self, alpha: u8) {
+        self.opacity = alpha;
+    }
+
+    /// Sa mouillure et sa sueur posées par un script chez son joueur (`EntityMessage::Moisture`).
+    pub fn set_moisture(&mut self, moisture: (u8, u8)) {
+        self.moisture = moisture;
+    }
+
+    /// Le reste de l'apparence de son joueur (`EntityMessage::Appearance`).
+    pub fn set_appearance<'a>(&mut self, pieces: impl Iterator<Item = &'a (u32, u32)> + Clone) {
+        self.look.set_appearance(pieces);
+    }
+
     /// Pas encore créée dans le jeu.
     pub fn waiting(&self) -> bool {
         matches!(self.state, State::Loading) && self.seat_missing.is_none()
@@ -1207,6 +1232,8 @@ impl Puppet {
                     self.look.reset();
                     self.hurt.reset();
                     self.births = 0;
+                    self.shown = u8::MAX;
+                    self.moisture_shown = (0, 0);
                     self.state = State::Ready(e);
                 }
                 Some(tasks::Status::Failure(e)) => self.try_again(e, now_ms),
@@ -1253,9 +1280,23 @@ impl Puppet {
                 let copied = self.body.as_ref().is_some_and(Body::shown);
                 let hurry = wanted.flags & (AIM | SHOOT) != 0 || copied;
                 self.look.update(e, hurry, now_ms);
+                if self.shown != self.opacity {
+                    game::set_opacity(e, self.opacity);
+                    // Ce qu'elle tient est à part : rien ne flotte à sa place.
+                    if self.opacity == 0 {
+                        self.props.clear();
+                    }
+                    self.shown = self.opacity;
+                }
+                if self.moisture_shown != self.moisture {
+                    game::set_moisture(e, self.moisture.0, self.moisture.1);
+                    self.moisture_shown = self.moisture;
+                }
                 drop(part);
                 let part = super::cost::section("· · c objets");
-                self.props.update(e, self.phone.out() && !copied, now_ms);
+                if self.opacity != 0 {
+                    self.props.update(e, self.phone.out() && !copied, now_ms);
+                }
                 drop(part);
                 let part = super::cost::section("· · d assise, chute");
                 if self.riding_along(e, wanted) {
@@ -1914,6 +1955,13 @@ impl Puppet {
         let State::Ready(e) = self.state else { return None };
         if self.moored.take().is_some() {
             game::detach(e);
+        }
+        // Rendue au jeu, elle se voit.
+        if self.shown != u8::MAX {
+            game::set_opacity(e, u8::MAX);
+        }
+        if self.moisture_shown != (0, 0) {
+            game::set_moisture(e, 0, 0);
         }
         self.state = State::Failed;
         self.remove();

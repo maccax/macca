@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 
-use mlua::{Function, Lua, MultiValue, StdLib, Table, Value, VmState};
+use mlua::{Function, IntoLua, Lua, MultiValue, StdLib, Table, Value, VmState};
 
 use super::fast::Own;
 use super::{Side, State, Player, Engine, What, Response, Resource, Source, error_message};
@@ -1149,12 +1149,25 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })
         })?,
     )?;
-    // Les pièces de vêtement d'un personnage (`GetPedClothes`) : une liste de { kit, variante }, vide si illisible.
+    // Ce que `SetPedClothes` a vraiment à mettre, dans l'ordre : kit, état, kit, état…
+    m.set(
+        "pieces_to_put",
+        links.direct(lua, |_, m, _, (number, flat): (i64, Vec<i64>)| {
+            let pieces: Vec<_> = flat.chunks_exact(2).map(|p| (p[0] as u32, p[1] as u32)).collect();
+            let put = match (m.entities.borrow().reference(number), m.host.as_deref()) {
+                (Some(ped), Some(host)) => host.pieces_to_put(ped, pieces),
+                _ => pieces,
+            };
+            Ok(put.into_iter().flat_map(|(kit, state)| [i64::from(kit), i64::from(state)]).collect::<Vec<_>>())
+        })?,
+    )?;
+    // Les pièces de vêtement d'un personnage (`GetPedClothes`), ou celles de son corps (`GetPedBodyParts`) : une liste de { kit, état, nom de la place }, vide si illisible.
     m.set(
         "ped_clothes",
-        links.direct(lua, |_, m, _, number: i64| {
-            let pieces = m.entities.borrow().reference(number).and_then(|ped| m.host.as_deref()?.ped_clothes(ped)).unwrap_or_default();
-            Ok(pieces.into_iter().map(|(kit, variant)| vec![i64::from(kit), i64::from(variant)]).collect::<Vec<_>>())
+        links.direct(lua, |lua, m, _, (number, body): (i64, bool)| {
+            let pieces = m.entities.borrow().reference(number).and_then(|ped| m.host.as_deref()?.ped_clothes(ped, body)).unwrap_or_default();
+            let piece = |(kit, state, slot)| lua.create_sequence_from([Value::Integer(i64::from(kit)), Value::Integer(i64::from(state)), Value::String(lua.create_string(crate::clothes::slot_name(slot))?)]);
+            pieces.into_iter().map(piece).collect::<mlua::Result<Vec<_>>>()
         })?,
     )?;
     // Les entités présentes (`GetGamePool`) : leurs numéros.
@@ -1341,6 +1354,11 @@ fn resource_file(m: &Engine, a: &[Value]) -> Result<Option<(Arc<Manifest>, Strin
     }
 }
 
+/// Une liste pour le script.
+fn sequence<T: IntoLua>(lua: &Lua, all: Vec<T>) -> Result<Value, String> {
+    lua.create_sequence_from(all).map(Value::Table).map_err(|e| error_message(&e))
+}
+
 /// Les fonctions qui vérifient leurs arguments : à compte rendu, sous leur nom public.
 fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
     let p = lua.create_table()?;
@@ -1403,6 +1421,51 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
             Ok(vec![string(lua, state)?])
         })?,
     )?;
+    // Le vestiaire du jeu ([`crate::clothes`]) : ses places, puis les pièces d'une place, à donner à `SetPedClothes`.
+    p.set("GetClothesSlots", links.report(lua, |lua, _, _, _| sequence(lua, crate::clothes::slots()).map(|t| vec![t]))?)?;
+    p.set(
+        "GetClothesCatalog",
+        links.report(lua, |lua, _, _, a| {
+            let slot = text(&a, 0, "slot")?;
+            let pieces: Vec<_> = crate::clothes::list().iter().filter(|p| p.slot.eq_ignore_ascii_case(&slot)).collect();
+            if pieces.is_empty() {
+                return Err(format!("unknown slot '{slot}': see GetClothesSlots()"));
+            }
+            let table = |piece: &crate::clothes::Piece| -> mlua::Result<Table> {
+                let e = lua.create_table_with_capacity(0, 5)?;
+                e.raw_set("model", piece.model)?;
+                e.raw_set("color", piece.color)?;
+                e.raw_set("gender", piece.gender())?;
+                e.raw_set("state", i64::from(piece.state))?;
+                e.raw_set("kits", lua.create_sequence_from(piece.kits.iter().map(|&k| i64::from(k)))?)?;
+                Ok(e)
+            };
+            let all = pieces.into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
+            sequence(lua, all).map(|t| vec![t])
+        })?,
+    )?;
+    // Démarrer ou arrêter une ressource, chez le serveur et chez chaque joueur : vrai si elle est dans l'état demandé.
+    if server {
+        p.set(
+            "StartResource",
+            links.report(lua, |_, m, _, a| {
+                let resource = text(&a, 0, "resource")?;
+                let good = m.active(&resource).is_some() || m.start(&resource).map_err(|e| m.output.alert(&e)).is_ok();
+                Ok(vec![Value::Boolean(good)])
+            })?,
+        )?;
+        p.set(
+            "StopResource",
+            links.report(lua, |_, m, _, a| {
+                let resource = text(&a, 0, "resource")?;
+                let there = m.active(&resource).is_some();
+                if there {
+                    m.stop(&resource);
+                }
+                Ok(vec![Value::Boolean(there)])
+            })?,
+        )?;
+    }
     p.set(
         "GetResourceByFindIndex",
         links.report(lua, |lua, m, _, a| {
@@ -1850,14 +1913,41 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
             })?,
         )?;
     }
+    // Un objet du serveur : le modèle et la place, trois nombres ou un vecteur. Les derniers arguments (réseau, mission, porte) sont sans effet.
+    for name in ["CreateObject", "CreateObjectNoOffset"] {
+        p.set(
+            name,
+            links.report(lua, |_, m, r, a| {
+                let model = a.first().and_then(model_hash).ok_or("argument 1 (model): a model name or its hash is expected")?;
+                let number = |i: usize| match a.get(i) {
+                    Some(Value::Integer(n)) => Ok(*n as f32),
+                    Some(Value::Number(x)) => Ok(*x as f32),
+                    other => Err(format!("argument {}: a number is expected, got {}", i + 1, name_kind(other))),
+                };
+                let position = match a.get(1) {
+                    Some(Value::Vector(v)) => [v.x(), v.y(), v.z()],
+                    _ => [number(1)?, number(2)?, number(3)?],
+                };
+                Ok(vec![Value::Integer(m.create_object(r, model, position)?)])
+            })?,
+        )?;
+    }
+    p.set(
+        "GetEntityRotation",
+        links.report(lua, |_, m, _, a| {
+            let id = integer(&a, 0, "entity")?;
+            let [x, y, z] = m.sync().and_then(|s| s.object(id)).map(|o| o.rotation).unwrap_or_else(|| [0.0, 0.0, entity_of(m, &a).map_or(0.0, |e| e.heading_degrees.to_radians())]);
+            Ok(vec![Value::Vector(mlua::Vector::new(x, y, z))])
+        })?,
+    )?;
     for name in super::remote::NATIVES {
         p.set(name, links.report(lua, move |_, m, _, a| Ok(vec![Value::Boolean(m.ask_native(name, a)?)]))?)?;
     }
-    for name in ["DeleteEntity", "DeleteVehicle"] {
+    for name in ["DeleteEntity", "DeleteVehicle", "DeleteObject"] {
         p.set(name, links.report(lua, |_, m, _, a| Ok(vec![Value::Boolean(m.delete_entity(integer(&a, 0, "entity")?))]))?)?;
     }
     // Les mêmes noms et les mêmes réponses que côté client : une ressource s'écrit pareil des deux côtés.
-    for (name, kind) in [("GetAllPeds", EntityKind::Ped), ("GetAllVehicles", EntityKind::Vehicle)] {
+    for (name, kind) in [("GetAllPeds", EntityKind::Ped), ("GetAllVehicles", EntityKind::Vehicle), ("GetAllObjects", EntityKind::Object)] {
         p.set(name, links.report(lua, move |lua, m, _, _| all_of(lua, m, kind))?)?;
     }
     p.set(
@@ -1865,13 +1955,18 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
         links.report(lua, |lua, m, _, a| match text(&a, 0, "pool name")?.as_str() {
             "CPed" => all_of(lua, m, EntityKind::Ped),
             "CVehicle" => all_of(lua, m, EntityKind::Vehicle),
-            other => Err(format!("GetGamePool: '{other}' is not available on the server (CPed and CVehicle are)")),
+            "CObject" => all_of(lua, m, EntityKind::Object),
+            other => Err(format!("GetGamePool: '{other}' is not available on the server (CPed, CVehicle and CObject are)")),
         })?,
     )?;
     p.set(
         "GetEntityType",
         links.report(lua, |_, m, _, a| {
-            let kind = entity_of(m, &a).map(|e| if e.kind == EntityKind::Vehicle { 2 } else { 1 });
+            let kind = entity_of(m, &a).map(|e| match e.kind {
+                EntityKind::Ped => 1,
+                EntityKind::Vehicle => 2,
+                EntityKind::Object => 3,
+            });
             Ok(vec![Value::Integer(kind.unwrap_or(0))])
         })?,
     )?;

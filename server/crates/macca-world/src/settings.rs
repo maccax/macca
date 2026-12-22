@@ -50,6 +50,12 @@ pub struct Settings {
     pub held_objects: bool,
     /// Les pièces et la lampe de l'arme d'un joueur se voient chez les autres (`sync_weaponParts`, vrai par défaut).
     pub weapon_parts: bool,
+    /// La coiffure, la barbe, le maquillage, les tatouages et la corpulence d'un joueur se voient chez les autres (`sync_appearance`, vrai par défaut).
+    pub appearance: bool,
+    /// Un joueur rendu invisible ou transparent par un script l'est aussi chez les autres (`sync_opacity`, vrai par défaut).
+    pub opacity: bool,
+    /// Un joueur mouillé ou en sueur par un script l'est aussi chez les autres (`sync_moisture`, vrai par défaut).
+    pub moisture: bool,
     /// Les portes que pousse un joueur s'ouvrent aussi chez les autres (`sync_doors`, vrai par défaut).
     pub doors: bool,
     /// Une vitre cassée à la main par un joueur casse aussi chez les autres (`sync_glass`, vrai par défaut).
@@ -124,6 +130,9 @@ impl Default for Settings {
             carjack: true,
             held_objects: true,
             weapon_parts: true,
+            appearance: true,
+            opacity: true,
+            moisture: true,
             doors: true,
             glass: true,
             loose_objects: true,

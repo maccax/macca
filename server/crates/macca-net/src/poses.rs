@@ -190,6 +190,9 @@ impl Poses {
             | EntityMessage::Driving { .. }
             | EntityMessage::Look { .. }
             | EntityMessage::Clothes { .. }
+            | EntityMessage::Appearance { .. }
+            | EntityMessage::Opacity { .. }
+            | EntityMessage::Moisture { .. }
             | EntityMessage::Held { .. }
             | EntityMessage::HeldAt { .. }
             | EntityMessage::Weapon { .. }

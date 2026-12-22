@@ -441,8 +441,14 @@ pub trait Host: Send + Sync {
         Err("dressing peds is unavailable here".to_owned())
     }
 
-    /// `GetPedClothes` : les pièces de vêtement (kit, variante) que porte ce personnage, dans l'ordre du jeu.
-    fn ped_clothes(&self, _ped: [u64; 2]) -> Option<Vec<(u32, u32)>> {
+    /// Ce que `SetPedClothes` a vraiment à mettre de ces pièces (kit, état), et dans quel ordre : le jeu n'en garde qu'un nombre limité.
+    fn pieces_to_put(&self, _ped: [u64; 2], pieces: Vec<(u32, u32)>) -> Vec<(u32, u32)> {
+        pieces
+    }
+
+    /// `GetPedClothes` : les pièces de vêtement (kit, état, place) que porte ce personnage, dans l'ordre du jeu ; `body` : `GetPedBodyParts`, ses cheveux, sa
+    /// barbe, son visage et sa peau à la place.
+    fn ped_clothes(&self, _ped: [u64; 2], _body: bool) -> Option<Vec<(u32, u32, u32)>> {
         None
     }
 
@@ -996,8 +1002,9 @@ impl Host for FakeHost {
     }
 
     /// Toute entité simulée porte deux pièces.
-    fn ped_clothes(&self, ped: [u64; 2]) -> Option<Vec<(u32, u32)>> {
-        (ped[0] != 0).then(|| vec![(0x4940_0ca6, 0x44e2_1c90), (0x6539_db49, 0x44e2_1c90)])
+    fn ped_clothes(&self, ped: [u64; 2], body: bool) -> Option<Vec<(u32, u32, u32)>> {
+        let hair = vec![(0x1234_5678, 0x44e2_1c90, crate::hash::joaat(b"hair"))];
+        (ped[0] != 0).then(|| if body { hair } else { vec![(0x4940_0ca6, 0x44e2_1c90, 0xd7c6_badd), (0x6539_db49, 0x44e2_1c90, 0x1d4c_528a)] })
     }
 
     fn task_state(&self, request: u64) -> Option<Result<[u64; 2], String>> {

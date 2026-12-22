@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 mod actions;
+mod objects;
 mod population;
 
 use macca_sync::{
@@ -21,6 +22,7 @@ use crate::grid::{Cell, Grid};
 use crate::alert_log::{AlertLog, Reason};
 use crate::ids::{GENERATION_MAX, INDEX_MAX};
 use crate::settings::{Settings, SpeedCheck};
+pub use objects::Object;
 
 /// L'heure commune d'un battement.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -51,6 +53,9 @@ pub enum Command {
     /// Mandat 1 ; visible tout de suite avec une pose de départ.
     Create { netid: NetId, kind: u8, model: u64, owner: u32, instance: u32, pose: Option<Pose> },
     Destroy { netid: NetId },
+    /// Un objet des scripts du serveur, posé ou changé ; puis ôté pour tous.
+    PlaceObject { netid: NetId, object: Object },
+    RemoveObject { netid: NetId },
     /// Les scripts veulent savoir qui connaît cette entité ([`World::witnesses`]), ou ne le veulent plus.
     Watch { netid: NetId, on: bool },
     /// Le créateur le retire. Le numéro ne revient au fil des scripts qu'une fois le véhicule vide.
@@ -72,6 +77,12 @@ pub enum Command {
     Pose { player: u32, pose: Pose },
     /// Les pièces de vêtement de ce joueur (son `EntityMessage::Clothes`).
     Clothes { player: u32, pieces: Pieces },
+    /// Une part du reste de son apparence (son `EntityMessage::Appearance`).
+    Appearance { player: u32, part: u8, pieces: Pieces },
+    /// Invisible ou transparent : lui (`NetId::NONE`), ou la voiture qu'il conduit (son `EntityMessage::Opacity`).
+    Opacity { player: u32, entity: NetId, alpha: u8 },
+    /// Mouillé ou en sueur par un script (son `EntityMessage::Moisture`).
+    Moisture { player: u32, wet: u8, sweat: u8 },
     /// Une explosion de ce joueur, ou ce qu'il a lancé (ses `EntityMessage::Blast` et `Flight`, déjà à son nom vide), redits à ceux qui le
     /// voient ; comptés, au plus SHOWS_PER_SECOND de chaque.
     Blast { player: u32, kind: u8, power: u16, at: [f32; 3] },
@@ -159,6 +170,9 @@ fn commander(c: &Command) -> Option<u32> {
         | Command::PhoneAt { player, .. }
         | Command::Weapon { player, .. }
         | Command::Clothes { player, .. }
+        | Command::Appearance { player, .. }
+        | Command::Opacity { player, .. }
+        | Command::Moisture { player, .. }
         | Command::PedModel { player, .. } => Some(player),
         _ => None,
     }
@@ -194,6 +208,9 @@ fn mirrored(c: &Command, (robot, offset): (u32, [f32; 3])) -> Option<Command> {
         Command::Held { player, held } | Command::HeldAt { player, held, .. } if other(player) => Command::Held { player: robot, held },
         Command::Weapon { player, bone, build } if other(player) => Command::Weapon { player: robot, bone, build },
         Command::Clothes { player, pieces } if other(player) => Command::Clothes { player: robot, pieces },
+        Command::Appearance { player, part, pieces } if other(player) => Command::Appearance { player: robot, part, pieces },
+        Command::Opacity { player, entity, alpha } if other(player) && entity.is_none() => Command::Opacity { player: robot, entity, alpha },
+        Command::Moisture { player, wet, sweat } if other(player) => Command::Moisture { player: robot, wet, sweat },
         Command::PedModel { player, model } if other(player) => Command::PedModel { player: robot, model },
         _ => return None,
     })
@@ -489,15 +506,17 @@ fn seat_message(ped: NetId, seat: Option<(NetId, i8)>) -> EntityMessage {
 
 /// Délai maximal du rattrapage du décor à l'arrivée.
 const DOORS_TOLD_S: u64 = 5;
-/// Au plus tant d'états gardés par personnage : sa place, sa tenue, ses vêtements, ses objets, ses armes.
-const SHOWN_MAX: usize = 16;
+/// Au plus tant d'états gardés par personnage : sa place, sa tenue, ses vêtements, son apparence, ses objets, ses armes.
+const SHOWN_MAX: usize = 20;
 
 /// L'état d'un personnage qui n'a rien de spécial : à pied, les mains vides, sans rien porter. Celui de sa naissance.
 fn is_plain(m: &EntityMessage) -> bool {
     match m {
         EntityMessage::Seat { vehicle, .. } | EntityMessage::Aboard { vehicle, .. } => vehicle.is_none(),
         EntityMessage::Look { outfit, weapon, .. } => (*outfit, *weapon) == (0, 0),
-        EntityMessage::Clothes { pieces, .. } => pieces.as_slice().is_empty(),
+        EntityMessage::Clothes { pieces, .. } | EntityMessage::Appearance { pieces, .. } => pieces.as_slice().is_empty(),
+        EntityMessage::Opacity { alpha, .. } => *alpha == u8::MAX,
+        EntityMessage::Moisture { wet, sweat, .. } => (*wet, *sweat) == (0, 0),
         EntityMessage::Held { held, .. } => held.as_slice().is_empty(),
         EntityMessage::Weapon { build, .. } => build.weapon == 0,
         _ => false,
@@ -508,6 +527,7 @@ fn is_plain(m: &EntityMessage) -> bool {
 fn same_subject(a: &EntityMessage, b: &EntityMessage) -> bool {
     match (a, b) {
         (EntityMessage::Weapon { bone: a, .. }, EntityMessage::Weapon { bone: b, .. }) => a == b,
+        (EntityMessage::Appearance { part: a, .. }, EntityMessage::Appearance { part: b, .. }) => a == b,
         _ => std::mem::discriminant(a) == std::mem::discriminant(b),
     }
 }
@@ -749,6 +769,9 @@ pub struct World {
     /// L'apparence des véhicules, dite avec leur `Create`.
     vehicle_looks: HashMap<NetId, VehicleLook>,
     vehicle_wears: HashMap<NetId, VehicleWear>,
+    /// Les voitures cachées ou transparentes.
+    vehicle_opacities: HashMap<NetId, u8>,
+    objects: objects::Objects,
     /// Le dernier à avoir simulé chaque véhicule garé.
     last_drivers: HashMap<NetId, u32>,
     /// Position définitive à confirmer si la voiture reste garée à la fin du battement.
@@ -939,6 +962,8 @@ impl World {
             takes: HashMap::new(),
             vehicle_looks: HashMap::new(),
             vehicle_wears: HashMap::new(),
+            vehicle_opacities: HashMap::new(),
+            objects: Default::default(),
             last_drivers: HashMap::new(),
             parked: HashSet::new(),
             retiring: HashMap::new(),
@@ -1106,6 +1131,7 @@ impl World {
                 self.areas_due = true;
             }
             Command::Departure { player } => {
+                self.objects.left(player);
                 let population = self.population_of(player);
                 if let Some(view) = self.players.remove(&player) {
                     self.seats_changed |= view.seat.is_some();
@@ -1123,6 +1149,8 @@ impl World {
                 self.create(netid, kind, model, owner, instance, pose, h)
             }
             Command::Destroy { netid } => self.destroy(netid),
+            Command::PlaceObject { netid, object } => self.place_object(netid, object, out),
+            Command::RemoveObject { netid } => self.remove_object(netid, out),
             Command::Despawn { player, netid } => self.despawn(netid, player, h, out),
             Command::RetireVehicle { netid } => {
                 // Un passager seul conserve le véhicule garé, sans l'ancien simulateur de la population.
@@ -1358,6 +1386,25 @@ impl World {
             Command::Clothes { player, pieces } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
                 self.show(ped, EntityMessage::Clothes { ped, pieces }, out);
+            }
+            Command::Appearance { player, part, pieces } => {
+                let Some(ped) = self.players.get(&player).map(|v| v.ped).filter(|_| self.r.appearance) else { return };
+                self.show(ped, EntityMessage::Appearance { ped, part, pieces }, out);
+            }
+            Command::Moisture { player, wet, sweat } => {
+                let Some(ped) = self.players.get(&player).map(|v| v.ped).filter(|_| self.r.moisture) else { return };
+                self.show(ped, EntityMessage::Moisture { ped, wet, sweat }, out);
+            }
+            Command::Opacity { player, entity, alpha } => {
+                let Some(ped) = self.players.get(&player).map(|v| v.ped).filter(|_| self.r.opacity) else { return };
+                if entity.is_none() {
+                    self.show(ped, EntityMessage::Opacity { entity: ped, alpha }, out);
+                } else if self.drives(player, entity) {
+                    let had = if alpha == u8::MAX { self.vehicle_opacities.remove(&entity) } else { self.vehicle_opacities.insert(entity, alpha) };
+                    if had.unwrap_or(u8::MAX) != alpha {
+                        self.tell_viewers(entity, EntityMessage::Opacity { entity, alpha }, out);
+                    }
+                }
             }
             Command::Watch { netid, on } => {
                 if !on {
@@ -2159,6 +2206,7 @@ impl World {
         self.return_checks.remove(&netid);
         self.vehicle_looks.remove(&netid);
         self.vehicle_wears.remove(&netid);
+        self.vehicle_opacities.remove(&netid);
         self.last_drivers.remove(&netid);
         self.bodies.remove(&netid);
     }
@@ -2178,6 +2226,7 @@ impl World {
         view.before_driving = None;
         view.doors_told = false;
         view.sources_due = true;
+        self.objects.look_again();
         self.areas_due = true;
         self.next_scenery_tick = h.tick;
         self.check_vehicle_links = true;
@@ -2545,6 +2594,11 @@ impl World {
                     self.apply(Command::VehicleLook { player: robot, vehicle, look }, h, out);
                 }
             }
+            Command::Opacity { player, entity, alpha } if player != robot && !entity.is_none() => {
+                if let Some(entity) = copy(&self.mirror_cars, entity) {
+                    self.apply(Command::Opacity { player: robot, entity, alpha }, h, out);
+                }
+            }
             Command::VehicleWear { player, vehicle, wear } if player != robot => {
                 if let Some(vehicle) = copy(&self.mirror_cars, vehicle) {
                     self.apply(Command::VehicleWear { player: robot, vehicle, wear }, h, out);
@@ -2708,7 +2762,7 @@ impl World {
     }
 
     fn knows(&self, player: u32, netid: NetId) -> bool {
-        self.players.get(&player).is_some_and(|v| v.ped == netid || v.sees(netid))
+        self.players.get(&player).is_some_and(|v| v.ped == netid || v.sees(netid)) || self.objects.sees(player, netid)
             || alive(&self.records, netid).is_some_and(|f| f.owner == player)
     }
 
@@ -2806,6 +2860,7 @@ impl World {
             }
         }
         self.players = players;
+        self.tick_objects(h, out);
     }
 
     /// Après les transferts et les créations. La voie rapide garde la priorité à l'écran,
@@ -3019,6 +3074,9 @@ impl World {
                 pose,
             },
         ));
+        if let Some(&alpha) = self.vehicle_opacities.get(&f.netid) {
+            out.push((player, EntityMessage::Opacity { entity: f.netid, alpha }));
+        }
         if let Some(&look) = self.vehicle_looks.get(&f.netid) {
             out.push((player, EntityMessage::VehicleLook { vehicle: f.netid, look }));
         }

@@ -51,8 +51,9 @@ pub struct Read<T> {
     pub password: Option<String>,
 }
 
-#[derive(Clone)]
+// Une seule adresse par programme : sa taille ne compte pas.
 #[allow(clippy::large_enum_variant)]
+#[derive(Clone)]
 enum Kind {
     Maria(mysql::Opts),
     Postgres(postgres::Opts),

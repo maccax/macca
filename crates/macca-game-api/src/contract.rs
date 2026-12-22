@@ -194,6 +194,10 @@ macro_rules! contract {
             fn entity_between(from: [f32; 3], to: [f32; 3]) -> Option<Ref>;
             fn break_glass(e: Ref, at: [f32; 3], radius: f32, push: [f32; 3], profile: u8);
             fn remove_outfit_kit(e: Ref, kit: u32);
+            fn opacity(e: Ref) -> Option<u8>;
+            fn set_opacity(e: Ref, alpha: u8);
+            fn moisture(e: Ref) -> Option<(u8, u8)>;
+            fn set_moisture(e: Ref, wet: u8, sweat: u8);
             fn is_dead(e: Ref) -> bool;
             fn health(e: Ref) -> Option<i32>;
             fn max_health(e: Ref) -> Option<i32>;
@@ -325,7 +329,12 @@ macro_rules! contract {
         mod clothes {
             fn worn(e: u64) -> Option<Vec<(u32, u32)>>;
             fn body_parts(e: u64) -> Option<Vec<(u32, u32)>>;
+            fn pieces(e: u64, body: bool) -> Option<Vec<(u32, u32, u32)>>;
             fn allow(items: &[[u32; 2]]) -> usize;
+            fn layers(e: u64) -> Option<u32>;
+            fn added(e: u64) -> Vec<(u32, u32)>;
+            fn takes(e: u64, kit: u32) -> bool;
+            fn place(kit: u32) -> Option<(u32, bool)>;
         }
         mod held {
             fn read(me: Ref) -> Option<Vec<(HeldItem, WeaponBuild)>>;

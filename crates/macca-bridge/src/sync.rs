@@ -103,6 +103,11 @@ impl Network for PoseTable {
         self.poses.send_entity(&macca_sync::EntityMessage::Clothes { ped: macca_sync::NetId::NONE, pieces }).is_ok()
     }
 
+    fn send_appearance(&self, part: u8, pieces: &[(u32, u32)]) -> bool {
+        let pieces = macca_sync::Pieces::from_slice(pieces);
+        self.poses.send_entity(&macca_sync::EntityMessage::Appearance { ped: macca_sync::NetId::NONE, part, pieces }).is_ok()
+    }
+
     fn send_hit(&self, ped: macca_sync::NetId, damage: u16, weapon: u32) -> bool {
         // Le serveur met le personnage du tireur.
         self.poses.send_entity(&macca_sync::EntityMessage::Hit { ped, from: macca_sync::NetId::NONE, damage, weapon }).is_ok()

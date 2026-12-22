@@ -333,3 +333,22 @@ fn files_run_before_and_after_their_native_code() {
     b.rounds(5);
     assert_eq!(b.client_side::<i64>("sp-calc", "return Fib(20)"), 6765);
 }
+
+/// Le serveur démarre et arrête une ressource depuis un script ; elle peut s'arrêter elle-même.
+#[test]
+fn a_script_starts_and_stops_a_resource() {
+    let mut b = Bench::new();
+    b.simple("sp-a", "", "print(StopResource('sp-b'), GetResourceState('sp-b')) print(StopResource('sp-b')) print(StartResource('sp-b'), StartResource('sp-b'), GetResourceState('sp-b')) print(StartResource('sp-inconnue'))");
+    b.simple("sp-b", "", "RegisterCommand('fini', function() print(StopResource(GetCurrentResourceName())) print('jamais') end, false)");
+    b.launch();
+    b.round();
+    b.lines();
+    b.server_command("restart sp-a");
+    b.round();
+    let lines = b.lines();
+    let said: Vec<_> = lines.iter().filter(|l| l.starts_with("[sp-a/server]")).collect();
+    assert_eq!(said, ["[sp-a/server] true\tstopped", "[sp-a/server] false", "[sp-a/server] true\ttrue\tstarted", "[sp-a/server] false"], "{lines:?}");
+    b.server_command("fini");
+    b.round();
+    assert!(!b.lines().iter().any(|l| l.contains("error")));
+}

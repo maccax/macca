@@ -10,9 +10,9 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use macca_sync::{Clip, KIND_PED, KIND_VEHICLE, EntityMessage, NetId, FastLane, Hands, Held, Pieces, Pose, VehicleLook, VehicleWear, WeaponBuild};
+use macca_sync::{Clip, KIND_OBJECT, KIND_PED, KIND_VEHICLE, EntityMessage, NetId, FastLane, Hands, Held, Pieces, Pose, VehicleLook, VehicleWear, WeaponBuild};
 
-use crate::world::{Command, DriverSample, PlayerSample, Loose, TickTime, World, Snapshot};
+use crate::world::{Command, DriverSample, PlayerSample, Loose, Object, TickTime, World, Snapshot};
 use crate::ids::Allocator;
 
 /// Les véhicules créés au nom d'un joueur, au plus (un jeu qui en demanderait sans fin) : le plus ancien part.
@@ -38,6 +38,9 @@ pub struct State {
     /// (position en m, cap en degrés de 0 à 360) de la dernière pose acceptée ; `None` avant la première.
     pub pose: Option<([f32; 3], f32)>,
 }
+
+/// Au plus tant d'objets posés par les scripts, dans tout le monde.
+const OBJECTS_MAX: usize = 10_000;
 
 struct LocalRecord {
     netid: NetId,
@@ -72,6 +75,7 @@ struct Local {
     witnesses: Vec<(u32, NetId, bool)>,
     /// Les véhicules des scripts du serveur, et où chacun est né : lu tant que le monde ne l'a pas publié.
     scripted: HashMap<NetId, ([f32; 3], f32)>,
+    objects: HashMap<NetId, Object>,
 }
 
 /// Ce que le monde rend au fil des scripts : un numéro libre, ou une entité de population passée à un autre joueur.
@@ -251,9 +255,51 @@ impl Handle {
         Some(netid)
     }
 
-    /// Retire un véhicule, de qui qu'il vienne, pour tous ; occupé, à la dernière sortie. Faux : pas un véhicule connu.
+    /// Un objet des scripts du serveur : immobile, à personne, montré à qui approche. `None` quand la synchronisation dort, ou au-delà d'OBJECTS_MAX.
+    pub fn create_object(&self, object: Object) -> Option<NetId> {
+        self.link.as_ref()?;
+        self.collect_retired();
+        let netid = {
+            let mut l = self.local.borrow_mut();
+            if l.objects.len() >= OBJECTS_MAX {
+                return None;
+            }
+            let netid = l.ids.allocate()?;
+            l.records.insert(netid.index, LocalRecord { netid, kind: KIND_OBJECT, model: object.model, owner: 0, instance: object.instance });
+            l.objects.insert(netid, object);
+            netid
+        };
+        self.command(Command::PlaceObject { netid, object });
+        Some(netid)
+    }
+
+    pub fn object(&self, netid: NetId) -> Option<Object> {
+        self.local.borrow().objects.get(&netid).copied()
+    }
+
+    /// Le déplace, le tourne, le cache. Faux : pas un objet du serveur.
+    pub fn change_object(&self, netid: NetId, change: impl FnOnce(&mut Object)) -> bool {
+        let object = {
+            let mut l = self.local.borrow_mut();
+            let Some(o) = l.objects.get_mut(&netid) else { return false };
+            let had = *o;
+            change(o);
+            if *o == had {
+                return true;
+            }
+            *o
+        };
+        self.command(Command::PlaceObject { netid, object });
+        true
+    }
+
+    /// Retire un véhicule, de qui qu'il vienne, pour tous ; occupé, à la dernière sortie. Un objet du serveur, tout de suite. Faux : ni l'un ni l'autre.
     pub fn delete(&self, netid: NetId) -> bool {
         self.collect_retired();
+        if self.local.borrow_mut().objects.remove(&netid).is_some() {
+            self.command(Command::RemoveObject { netid });
+            return true;
+        }
         {
             let mut l = self.local.borrow_mut();
             if !l.records.get(&netid.index).is_some_and(|f| f.netid == netid && f.kind == KIND_VEHICLE) {
@@ -444,6 +490,27 @@ impl Handle {
     pub fn clothes(&self, player: u32, pieces: Pieces) {
         if self.local.borrow().peds.contains_key(&player) {
             self.command(Command::Clothes { player, pieces });
+        }
+    }
+
+    /// Une part du reste de son apparence, dite par son jeu (`EntityMessage::Appearance`).
+    pub fn appearance(&self, player: u32, part: u8, pieces: Pieces) {
+        if self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::Appearance { player, part, pieces });
+        }
+    }
+
+    /// Mouillé ou en sueur par un script, dit par son jeu (`EntityMessage::Moisture`).
+    pub fn moisture(&self, player: u32, wet: u8, sweat: u8) {
+        if self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::Moisture { player, wet, sweat });
+        }
+    }
+
+    /// Invisible ou transparent, lui ou sa voiture, dit par son jeu (`EntityMessage::Opacity`).
+    pub fn opacity(&self, player: u32, entity: NetId, alpha: u8) {
+        if self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::Opacity { player, entity, alpha });
         }
     }
 
@@ -682,6 +749,10 @@ impl Handle {
         self.collect_retired();
         let l = self.local.borrow();
         let f = l.records.get(&id.index).filter(|f| f.netid == id)?;
+        if f.kind == KIND_OBJECT {
+            let o = l.objects.get(&id)?;
+            return Some(State { kind: f.kind, model: f.model, owner: 0, instance: o.instance, pose: Some((o.position, o.rotation[2].to_degrees().rem_euclid(360.0))) });
+        }
         let snapshot = self.snapshot();
         let entity = snapshot.entity(id);
         let pose = entity.map(|r| (r.position, r.heading_degrees)).or_else(|| l.scripted.get(&id).copied());
@@ -692,7 +763,10 @@ impl Handle {
     /// Toutes les entités connues, avec leur genre, dans l'ordre de leur naissance.
     pub fn entities(&self) -> Vec<(NetId, u8)> {
         self.collect_retired();
-        let mut all: Vec<_> = self.local.borrow().records.values().map(|f| (f.netid, f.kind)).collect();
+        let l = self.local.borrow();
+        // Un objet ôté garde son numéro jusqu'au prochain battement.
+        let here = |f: &&LocalRecord| f.kind != KIND_OBJECT || l.objects.contains_key(&f.netid);
+        let mut all: Vec<_> = l.records.values().filter(here).map(|f| (f.netid, f.kind)).collect();
         all.sort_unstable_by_key(|(id, _)| (id.generation, id.index));
         all
     }

@@ -10,7 +10,7 @@ use super::skeleton::{self, Film};
 use super::vehicle::RemoteVehicle;
 use super::{TEST_MODEL, controls, game, joaat, recorder, signals, vehicle_look, vehicle_wear};
 use macca_sync::{
-    EntityMessage, Header, KIND_PED, KIND_VEHICLE, NO_SLOT, NetId, PedPose, VehicleLook, VehiclePose, VehicleWear, angle_from_radians, cm_per_second,
+    EntityMessage, Header, KIND_OBJECT, KIND_PED, KIND_VEHICLE, NO_SLOT, NetId, PedPose, VehicleLook, VehiclePose, VehicleWear, angle_from_radians, cm_per_second,
     heading_from_radians, heading_to_radians,
 };
 use std::collections::{HashMap, VecDeque};
@@ -69,6 +69,8 @@ pub trait Network: Send {
     fn send_look(&self, outfit: u32, weapon: u32) -> bool;
     /// Mes pièces de vêtement au serveur (`EntityMessage::Clothes`) ; faux si rien n'est parti.
     fn send_clothes(&self, pieces: &[(u32, u32)]) -> bool;
+    /// Une part du reste de mon apparence au serveur (`EntityMessage::Appearance`) ; faux si rien n'est parti.
+    fn send_appearance(&self, part: u8, pieces: &[(u32, u32)]) -> bool;
     /// Un coup que je porte au personnage `ped` (`EntityMessage::Hit`) ; faux si rien n'est parti.
     fn send_hit(&self, ped: NetId, damage: u16, weapon: u32) -> bool;
     /// Un geste ponctuel (`EntityMessage::Act`) ; faux si rien n'est parti.
@@ -212,6 +214,14 @@ struct State {
     left: Option<(NetId, Ref, u64)>,
     /// Les pièces de vêtement de chaque personnage, par son NetId (`Clothes`).
     clothes: HashMap<NetId, macca_sync::Pieces>,
+    /// Le reste de son apparence, par parts (`Appearance`) ; sans la première, rien n'est connu.
+    appearances: HashMap<NetId, [Option<macca_sync::Pieces>; macca_sync::APPEARANCE_PARTS]>,
+    /// Les joueurs invisibles ou transparents (`Opacity`).
+    opacities: HashMap<NetId, u8>,
+    /// Les joueurs mouillés ou en sueur par un script (`Moisture`).
+    moistures: HashMap<NetId, (u8, u8)>,
+    /// Posés par les scripts du serveur.
+    objects: super::objects::Objects,
     /// Ma tenue et mon arme dites au serveur, et quand elles ont été relues ; le bit du tir tenu jusque-là.
     look_sent: Option<(u32, u32)>,
     look_read_ms: u64,
@@ -227,6 +237,10 @@ struct State {
     spared: super::spared::Spared,
     /// Mes pièces de vêtement dites au serveur.
     clothes_sent: Option<Vec<(u32, u32)>>,
+    appearance_sent: [Option<Vec<(u32, u32)>>; macca_sync::APPEARANCE_PARTS],
+    opacity_sent: u8,
+    car_opacity_sent: Option<(NetId, u8)>,
+    moisture_sent: (u8, u8),
     /// Les objets tenus : par personnage, et les miens tels que dits (heure locale de la dernière lecture).
     held: HashMap<NetId, Carry>,
     /// Leurs armes telles qu'elles sont montées, par os (0 : en main), et combien de fois elles ont changé.
@@ -398,7 +412,15 @@ fn session(net: Box<dyn Network>) -> State {
         entering: None,
         spared: Default::default(),
         clothes: HashMap::new(),
+        appearances: HashMap::new(),
+        opacities: HashMap::new(),
+        moistures: HashMap::new(),
+        objects: Default::default(),
         clothes_sent: None,
+        appearance_sent: Default::default(),
+        opacity_sent: u8::MAX,
+        car_opacity_sent: None,
+        moisture_sent: (0, 0),
         held: HashMap::new(),
         builds: HashMap::new(),
         doors: Doors::default(),
@@ -497,10 +519,12 @@ fn tick() {
         s.ride_frame(local_ms);
         s.drive(now, local_ms);
     }
+    let opacities = &s.opacities;
+    s.objects.frame(local_ms, |id| opacities.get(&id).copied().unwrap_or(u8::MAX));
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| (m.netid, m.epoch));
     let sender = s.me.filter(|_| !s.life.dead);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
     let me = game::player_ped();
     // Son conducteur (place −1) peut déjà donner son retard avant la création de sa marionnette ; un joueur, ou un passant.
     let drivers: HashMap<NetId, (Option<Ref>, Option<u64>, bool)> = seats
@@ -544,6 +568,7 @@ fn tick() {
         if let Some(look) = car_looks.get(&v.netid) {
             v.set_look(look);
         }
+        v.set_opacity(opacities.get(&v.netid).copied().unwrap_or(u8::MAX));
         if let Some(wear) = car_wears.get(&v.netid) {
             v.set_wear(wear);
         }
@@ -617,6 +642,11 @@ fn tick() {
         if let Some(pieces) = clothes.get(&r.netid) {
             r.puppet.set_clothes(pieces.as_slice());
         }
+        if let Some(parts) = appearances.get(&r.netid).filter(|parts| parts[0].is_some()) {
+            r.puppet.set_appearance(parts.iter().flatten().flat_map(|p| p.as_slice()));
+        }
+        r.puppet.set_opacity(opacities.get(&r.netid).copied().unwrap_or(u8::MAX));
+        r.puppet.set_moisture(moistures.get(&r.netid).copied().unwrap_or_default());
         let part = super::cost::section("· leurs poses");
         let seat = seats.get(&r.netid).copied();
         let requested = seat.filter(|&(_, slot)| person && slot == -1)
@@ -1143,8 +1173,11 @@ impl State {
                 self.look_sent = None;
                 (self.car_look_sent, self.car_wear_sent) = (None, None);
                 self.clothes_sent = None;
+                self.appearance_sent = Default::default();
+                (self.opacity_sent, self.car_opacity_sent, self.moisture_sent) = (u8::MAX, None, (0, 0));
                 self.builds_sent.clear();
             }
+            EntityMessage::Create { netid, kind: KIND_OBJECT, model, pose: macca_sync::Pose::Vehicle(pose), .. } => self.objects.told(netid, model, &pose),
             EntityMessage::Create { netid, epoch, kind, model, slot, pose, .. } => {
                 let original = if kind == KIND_VEHICLE {
                     self.vehicles.values().find(|v| v.netid == netid).and_then(RemoteVehicle::original)
@@ -1393,6 +1426,23 @@ impl State {
                     tracing::info!(target: "macca_bridge", "marionnettes : {ped:?} : {} pièces de vêtement", pieces.as_slice().len());
                 }
             }
+            EntityMessage::Opacity { entity, alpha } => {
+                tracing::info!(target: "macca_bridge", "synchro : {entity:?} : opacité {alpha}");
+                self.opacities.insert(entity, alpha);
+            }
+            EntityMessage::Moisture { ped, wet, sweat } => {
+                tracing::info!(target: "macca_bridge", "synchro : {ped:?} : mouillure {wet}, sueur {sweat}");
+                self.moistures.insert(ped, (wet, sweat));
+            }
+            EntityMessage::Appearance { ped, part, pieces } => {
+                if self.me.is_some_and(|(id, _)| id == ped) {
+                    return;
+                }
+                let Some(had) = self.appearances.entry(ped).or_default().get_mut(usize::from(part)) else { return };
+                if had.replace(pieces) != Some(pieces) {
+                    tracing::info!(target: "macca_bridge", "marionnettes : {ped:?} : {} pièces d'apparence (part {part})", pieces.as_slice().len());
+                }
+            }
             EntityMessage::Player { ped, player } => {
                 self.players.insert(ped);
                 self.numbers.insert(ped, player);
@@ -1458,6 +1508,9 @@ impl State {
             self.aboards.remove(&netid);
             self.held.remove(&netid);
             self.clothes.remove(&netid);
+            self.appearances.remove(&netid);
+            self.opacities.remove(&netid);
+            self.moistures.remove(&netid);
             self.builds.remove(&netid);
             let e = r.puppet.hand_over();
             if let Some(e) = e {
@@ -1469,6 +1522,7 @@ impl State {
             self.net.release(slot, netid);
             self.car_looks.remove(&netid);
             self.car_wears.remove(&netid);
+            self.opacities.remove(&netid);
             (v.hand_over(), KIND_VEHICLE)
         } else {
             (None, KIND_PED)
@@ -1568,12 +1622,16 @@ impl State {
 
     /// Un nouveau Create peut reprendre la même case. Seul le Remove la rend à la liaison.
     fn drop_netid(&mut self, netid: NetId, reused: Option<u16>) {
+        self.objects.gone(netid);
         self.seats.remove(&netid);
         self.aboards.remove(&netid);
         self.looks.remove(&netid);
         self.car_looks.remove(&netid);
         self.car_wears.remove(&netid);
         self.clothes.remove(&netid);
+        self.appearances.remove(&netid);
+        self.opacities.remove(&netid);
+        self.moistures.remove(&netid);
         self.held.remove(&netid);
         self.builds.remove(&netid);
         self.aims.remove(&netid);
@@ -1675,20 +1733,38 @@ impl State {
         }
         if due {
             self.look_read_ms = local_ms;
+            // Un script m'a caché, ou rendu transparent.
+            if let Some(alpha) = me.and_then(game::opacity).filter(|a| *a != self.opacity_sent)
+                && self.net.send_message(&EntityMessage::Opacity { entity: NetId::NONE, alpha })
+            {
+                tracing::info!(target: "macca_bridge", "marionnettes : mon opacité dite au serveur : {alpha}");
+                self.opacity_sent = alpha;
+            }
+            // Un script m'a mouillé ou mis en sueur.
+            if let Some(now) = me.and_then(game::moisture).map(|(wet, sweat)| (quiet(wet), quiet(sweat))).filter(|&now| moisture_moved(self.moisture_sent, now))
+                && self.net.send_message(&EntityMessage::Moisture { ped: NetId::NONE, wet: now.0, sweat: now.1 })
+            {
+                tracing::info!(target: "macca_bridge", "marionnettes : ma mouillure {} et ma sueur {} dites au serveur", now.0, now.1);
+                self.moisture_sent = now;
+            }
             let object = me.and_then(super::body::ped_of);
-            let worn = object.and_then(super::clothes::worn).map(|mut pieces| {
-                // L'essai des cheveux : mes parties du corps après mes vêtements (au-delà de 24 pièces, elles partent les premières).
-                if super::look::send_body_parts() && let Some(parts) = object.and_then(super::clothes::body_parts) {
-                    pieces.extend(parts);
-                }
-                pieces
-            });
-            if let Some(pieces) = worn
+            if let Some(pieces) = object.and_then(super::clothes::worn)
                 && self.clothes_sent.as_ref() != Some(&pieces)
                 && self.net.send_clothes(&pieces)
             {
                 tracing::info!(target: "macca_bridge", "marionnettes : mes {} pièces de vêtement dites au serveur : {pieces:x?}", pieces.len());
                 self.clothes_sent = Some(pieces);
+            }
+            // Mes cheveux, ma barbe, mes tatouages, ma corpulence : chaque part à son changement, une part vidée aussi.
+            if let Some(mine) = object.and_then(|o| super::clothes::pieces(o, true)) {
+                let mine: Vec<(u32, u32)> = mine.into_iter().map(|(kit, state, _)| (kit, state)).collect();
+                for (part, sent) in self.appearance_sent.iter_mut().enumerate() {
+                    let pieces = mine.chunks(macca_sync::MAX_PIECES).nth(part).unwrap_or_default();
+                    if sent.as_deref().unwrap_or_default() != pieces && self.net.send_appearance(part as u8, pieces) {
+                        tracing::info!(target: "macca_bridge", "marionnettes : mes {} pièces d'apparence dites au serveur (part {part}) : {pieces:x?}", pieces.len());
+                        *sent = Some(pieces.to_vec());
+                    }
+                }
             }
         }
         drop(cost);
@@ -1928,7 +2004,7 @@ pub fn network_id(e: Ref) -> Option<i64> {
     let guard = STATE.try_lock().ok()?;
     let s = guard.as_ref()?;
     let mine = s.me.map(|(id, _)| id).filter(|_| game::player_ped() == Some(e));
-    let id = mine.or_else(|| s.netid_of(e)).or_else(|| s.netid_of_vehicle(e))?;
+    let id = mine.or_else(|| s.netid_of(e)).or_else(|| s.netid_of_vehicle(e)).or_else(|| s.objects.netid(e))?;
     (!id.is_none()).then(|| id.script_id())
 }
 
@@ -1943,7 +2019,7 @@ pub fn simulates(e: Ref) -> bool {
     if let Some((id, _)) = s.mine.iter().find(|(_, v)| **v == e) {
         return wheel_puppet(*id, &s.seats, &s.players, &s.remotes).is_none();
     }
-    s.netid_of(e).is_none() && !s.vehicles.values().any(|v| v.entity() == Some(e))
+    s.netid_of(e).is_none() && s.objects.netid(e).is_none() && !s.vehicles.values().any(|v| v.entity() == Some(e))
 }
 
 /// L'entité de mon jeu qui porte ce numéro.
@@ -1951,7 +2027,7 @@ pub fn network_entity(id: i64) -> Option<Ref> {
     let id = NetId::from_script_id(id)?;
     let guard = STATE.try_lock().ok()?;
     let s = guard.as_ref()?;
-    s.entity_of(id).or_else(|| s.vehicle_of(id))
+    s.entity_of(id).or_else(|| s.vehicle_of(id)).or_else(|| s.objects.entity(id))
 }
 
 impl State {
@@ -2182,6 +2258,12 @@ impl State {
             tracing::info!(target: "macca_bridge", "véhicules : état du mien dit : {wear:?}");
             self.car_wear_sent = Some((vehicle, wear));
         }
+        // Un script l'a cachée, ou rendue transparente.
+        let had = self.car_opacity_sent.filter(|(id, _)| *id == vehicle).map_or(u8::MAX, |(_, alpha)| alpha);
+        if let Some(alpha) = game::opacity(local).filter(|a| *a != had) && self.net.send_message(&EntityMessage::Opacity { entity: vehicle, alpha }) {
+            tracing::info!(target: "macca_bridge", "véhicules : opacité du mien dite : {alpha}");
+            self.car_opacity_sent = Some((vehicle, alpha));
+        }
     }
 }
 
@@ -2318,9 +2400,33 @@ fn to_driver(p: &PedPose, hz: u32) -> Pose {
     }
 }
 
+/// Le pas de la mouillure et de la sueur dites au serveur : un dixième.
+const MOISTURE_STEP: u8 = 26;
+
+/// Presque rien (la sueur d'un joueur au repos, la fin d'un séchage) : rien.
+fn quiet(v: u8) -> u8 {
+    if v < 8 { 0 } else { v }
+}
+
+/// Assez changé pour être redit : d'un pas, ou revenu à rien, ou parti de rien.
+fn moisture_moved(sent: (u8, u8), now: (u8, u8)) -> bool {
+    let moved = |a: u8, b: u8| a.abs_diff(b) >= MOISTURE_STEP || (a == 0) != (b == 0);
+    moved(sent.0, now.0) || moved(sent.1, now.1)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn moisture_is_told_by_steps_and_when_it_ends() {
+        assert!(!moisture_moved((0, 0), (quiet(5), quiet(3))), "la sueur d'un joueur au repos ne se dit pas");
+        assert!(moisture_moved((0, 0), (255, 0)));
+        assert!(!moisture_moved((255, 0), (240, 0)), "un séchage se dit par pas");
+        assert!(moisture_moved((255, 0), (229, 0)));
+        assert!(moisture_moved((30, 0), (quiet(7), 0)), "la fin du séchage se dit");
+        assert!(moisture_moved((0, 0), (0, 255)));
+    }
 
     #[test]
     fn changing_car_without_waiting_for_the_server_invalidates_the_first_reply() {
@@ -2371,6 +2477,7 @@ mod tests {
         fn send_drive(&self, _: NetId, _: u64, _: i8, _: macca_sync::Pose) -> bool { unreachable!() }
         fn send_look(&self, _: u32, _: u32) -> bool { unreachable!() }
         fn send_clothes(&self, _: &[(u32, u32)]) -> bool { unreachable!() }
+        fn send_appearance(&self, _: u8, _: &[(u32, u32)]) -> bool { unreachable!() }
         fn send_hit(&self, _: NetId, _: u16, _: u32) -> bool { unreachable!() }
         fn send_act(&self, _: u8) -> bool { unreachable!() }
         fn send_message(&self, message: &EntityMessage) -> bool {
@@ -2625,6 +2732,7 @@ mod tests {
         s.apply(EntityMessage::Aboard { ped: id, vehicle });
         s.apply(EntityMessage::Held { ped: id, held });
         s.apply(EntityMessage::Clothes { ped: id, pieces: macca_sync::Pieces::from_slice(&[(3, 4)]) });
+        s.apply(EntityMessage::Appearance { ped: id, part: 0, pieces: macca_sync::Pieces::from_slice(&[(5, 6)]) });
         assert_eq!(s.remotes[&7].puppet.pending_actions(), (true, true));
         s.apply(remote_ped(2));
         let r = &s.remotes[&7];
@@ -2632,7 +2740,7 @@ mod tests {
         assert!(!Arc::ptr_eq(&film, &r.bodies));
         assert_eq!(r.first.unwrap().header.epoch, 2);
         assert!(s.players.is_empty() && s.seats.is_empty() && s.aboards.is_empty());
-        assert!(s.held.is_empty() && s.clothes.is_empty());
+        assert!(s.held.is_empty() && s.clothes.is_empty() && s.appearances.is_empty());
         assert!(net.returned.lock().unwrap().is_empty());
         s.apply(EntityMessage::Held { ped: id, held });
         s.apply(EntityMessage::Remove { netid: id });

@@ -4,6 +4,9 @@
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
+use mlua::Value;
+
+use super::api::integer_of;
 use super::{Engine, Resource};
 use crate::models::{self, Kind};
 use crate::transport::{Message, Target};
@@ -29,6 +32,53 @@ impl Engine {
         let id = self.sync().and_then(|s| s.create_vehicle(code, position, heading)).ok_or("the synchronization of entities is not running")?;
         self.created.0.borrow_mut().entry(r.number).or_default().push(id);
         Ok(id)
+    }
+
+    /// Un objet du serveur : son modèle n'est dans aucune liste, le jeu de chaque joueur le cherche.
+    pub(super) fn create_object(&self, r: &Resource, model: u32, position: [f32; 3]) -> Result<i64, String> {
+        if model == 0 || !position.iter().all(|x| x.abs() < LIMIT_M) {
+            return Err("a model and a position in the world are expected".to_owned());
+        }
+        let id = self.sync().and_then(|s| s.create_object(u64::from(model), position)).ok_or("no object can be created now: the synchronization of entities is not running, or there are too many")?;
+        self.created.0.borrow_mut().entry(r.number).or_default().push(id);
+        Ok(id)
+    }
+
+    /// Ce qu'un script du serveur change à un objet du serveur : sa place, sa rotation (radians), s'il se voit. `None` : ce n'en est pas un.
+    pub(super) fn change_object(&self, name: &str, a: &[Value]) -> Option<Result<bool, String>> {
+        let (sync, id) = (self.sync()?, integer_of(a.first())?);
+        let mut to = sync.object(id)?;
+        let number = |i: usize| match a.get(i) {
+            Some(Value::Integer(n)) => Ok(*n as f32),
+            Some(Value::Number(x)) if x.is_finite() => Ok(*x as f32),
+            _ => Err(format!("{name}: argument {}: a number is expected", i + 1)),
+        };
+        let three = || match a.get(1) {
+            Some(Value::Vector(v)) => Ok([v.x(), v.y(), v.z()]),
+            _ => Ok([number(1)?, number(2)?, number(3)?]),
+        };
+        let changed = match name {
+            "SetEntityCoords" | "SetEntityCoordsNoOffset" => three().map(|p| to.position = p),
+            "SetEntityRotation" => three().map(|r| to.rotation = r),
+            "SetEntityHeading" => number(1).map(|h| to.rotation = [0.0, 0.0, h]),
+            "SetEntityAlpha" => number(1).map(|n| to.alpha = n.clamp(0.0, 255.0) as u8),
+            "SetEntityVisible" => match a.get(1) {
+                Some(Value::Boolean(shown)) => {
+                    to.alpha = if *shown { u8::MAX } else { 0 };
+                    Ok(())
+                }
+                _ => Err(format!("{name}: argument 2: true or false is expected")),
+            },
+            // Il l'est toujours.
+            "FreezeEntityPosition" => return Some(Ok(true)),
+            _ => return Some(Err(format!("{name} is not available on an object of the server"))),
+        };
+        Some(changed.and_then(|()| {
+            if !to.position.iter().all(|x| x.abs() < LIMIT_M) || !to.rotation.iter().all(|x| x.is_finite()) {
+                return Err(format!("{name}: a place in the world is expected"));
+            }
+            Ok(sync.change_object(id, to))
+        }))
     }
 
     /// Faux : pas un véhicule connu, ou déjà supprimé.

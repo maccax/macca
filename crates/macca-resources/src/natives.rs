@@ -713,6 +713,16 @@ fn read_list(lua: &Lua, address: u64, host: &dyn Host) -> Result<Value, String> 
     table.map(Value::Table).map_err(|e| e.to_string())
 }
 
+/// Les natives dont un bloc rendu porte l'adresse d'une liste du jeu (à cet octet du bloc) : la liste est lue aussitôt, depuis la mémoire que la
+/// native vient d'écrire, et rendue en plus, comme une liste rendue par adresse. Jamais une adresse donnée par un script.
+const BLOCK_LISTS: &[(&str, usize)] = &[("ItemDatabaseGetAcquireCost", 16)];
+
+fn read_block_list(lua: &Lua, memory: &[u128], at: usize, size: u16, host: &dyn Host) -> Result<Value, String> {
+    let bytes: Vec<u8> = memory.iter().flat_map(|w| w.to_le_bytes()).take(usize::from(size)).collect();
+    let address = bytes.get(at..at + 8).map(|b| u64::from_le_bytes(b.try_into().unwrap_or_default())).unwrap_or(0);
+    read_list(lua, address, host)
+}
+
 fn return_slots(kind: Kind) -> u32 {
     match kind {
         Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef => 0,
@@ -768,9 +778,13 @@ impl Native {
             called.map_err(|e| format!("{}: {e}", self.name))?;
         }
         let mut result = read_return(lua, self.return_kind, &block, a)?;
+        let block_list = BLOCK_LISTS.iter().find(|(name, _)| *name == self.name).map(|&(_, at)| at);
         for (kind, rank, list) in variables {
             let value = if list { read_list(lua, objects[rank][0] as u64, a.host) } else { read_variable(lua, kind, &objects[rank], a) };
             result.push_back(value?);
+            if let (Kind::Block(size), Some(at)) = (kind, block_list) {
+                result.push_back(read_block_list(lua, &objects[rank], at, size, a.host)?);
+            }
         }
         drop(guards);
         drop(objects);
@@ -1365,7 +1379,7 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 2290);
+        assert_eq!(t.count(), 2455);
         // Le plancher de l'exploration suit les ouvertures.
         assert!(t.exploration.len() >= 1550, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
