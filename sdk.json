@@ -1,6 +1,7 @@
 {
   "version": 29,
   "url": "https://github.com/maccax/macca-releases/releases/download",
+  "release": "files-2",
   "files": [
     {
       "path": "bin/macca-events.dll",

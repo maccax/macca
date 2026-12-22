@@ -26,8 +26,10 @@ foreach ($part in $list.files) {
     if (-not $base) { throw 'sdk.json has no address yet: the built parts are not online.' }
     [void][System.IO.Directory]::CreateDirectory((Split-Path $path -Parent))
     $temp = "$path.part"
-    # A GitHub release has no folders: data/peds.tsv is sdk-1.data.peds.tsv there.
-    $from = "$($base.TrimEnd('/', '\'))/files/sdk-$($list.version).$($part.path.Replace('/', '.'))"
+    # A GitHub release has no folders: data/peds.tsv is sdk-1.data.peds.tsv there. It holds a thousand files at most: sdk.json
+    # names the release that has these.
+    $release = if ($list.release) { $list.release } else { 'files' }
+    $from = "$($base.TrimEnd('/', '\'))/$release/sdk-$($list.version).$($part.path.Replace('/', '.'))"
     Write-Host "Downloading $($part.path)..."
     if ($from -match '^https://') { Invoke-WebRequest -UseBasicParsing -Uri $from -OutFile $temp }
     elseif ($from -match '^[a-z]+://') { throw "Only https addresses are allowed: $from" }
