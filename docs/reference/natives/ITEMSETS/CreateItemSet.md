@@ -8,7 +8,7 @@ confidence: verified
 
 # CreateItemSet
 
-Creates an empty item set for collecting search results.
+Creates an empty set, that a search fills.
 
 ```lua
 CreateItemSet(cleanInvalid: boolean): integer
@@ -24,12 +24,21 @@ A new item-set handle. Check it with IsItemSetValid and release it with DestroyI
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026. A resource that stops gives back the sets it left.
 
 ## Example
 
 ```lua
-print(CreateItemSet(true))
+local function objectsNear(at, radius)
+    local set, found = CreateItemSet(true), {}
+    GetEntitiesNearPoint(at, radius, set, 3)
+    for i = 0, GetItemSetSize(set) - 1 do
+        found[#found + 1] = GetObjectFromIndexedItem(GetIndexedItemInItemSet(i, set))
+    end
+    DestroyItemSet(set)
+    return found
+end
+print(#objectsNear(GetEntityCoords(PlayerPedId()), 20.0))
 ```
 
-See also: DestroyItemSet, GetIndexedItemInItemSet, IsItemSetValid
+See also: GetEntitiesNearPoint, GetItemSetSize, GetIndexedItemInItemSet, DestroyItemSet, IsItemSetValid

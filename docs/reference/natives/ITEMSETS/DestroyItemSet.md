@@ -8,7 +8,7 @@ confidence: verified
 
 # DestroyItemSet
 
-Destroys an item set and releases its handle.
+Destroys a set of entities, once it is read.
 
 ```lua
 DestroyItemSet(itemSet: integer): void
@@ -24,12 +24,15 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026. The entities it held stay in the world.
 
 ## Example
 
 ```lua
-DestroyItemSet(0)
+local set = CreateItemSet(true)
+GetEntitiesNearPoint(GetEntityCoords(PlayerPedId()), 20.0, set, 1)
+print(GetItemSetSize(set))
+DestroyItemSet(set)
 ```
 
 See also: CreateItemSet, GetIndexedItemInItemSet, IsItemSetValid

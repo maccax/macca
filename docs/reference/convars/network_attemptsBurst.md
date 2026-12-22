@@ -8,7 +8,7 @@ read_by: server
 
 # network_attemptsBurst
 
-Connection attempts allowed at once from one IP address; beyond, they are ignored and logged. This PC is never limited.
+Connection attempts allowed at once from one IP address. Beyond, the address first proves that it receives, then it is ignored and logged: packets forged with someone else's address never close the door to them. An IPv6 address counts by its /64 block. This PC is never limited.
 
 ## Values
 

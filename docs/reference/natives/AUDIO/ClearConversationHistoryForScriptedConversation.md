@@ -8,26 +8,28 @@ confidence: strong
 
 # ClearConversationHistoryForScriptedConversation
 
-Clears the recorded history for one scripted conversation.
+Lets a conversation say all its lines again.
 
 ```lua
-ClearConversationHistoryForScriptedConversation(conversation: integer): void
+ClearConversationHistoryForScriptedConversation(conversation: Hash): void
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
+- `conversation` (Hash): The conversation, by its name or its number in the game data.
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026: a conversation of five lines says one each time; the sixth time it ends at once, silent. After this call, it speaks again.
 
 ## Example
 
 ```lua
-ClearConversationHistoryForScriptedConversation(0)
+ClearConversationHistoryForScriptedConversation(GetHashKey('AG_SUR_GEAR_COLLECTED2'))
 ```
+
+See also: StartScriptConversation, ClearConversationHistory

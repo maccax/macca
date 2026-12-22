@@ -11,12 +11,12 @@ confidence: verified
 Checks whether the ped participates in the specified conversation.
 
 ```lua
-IsPedInCurrentConversation(conversation: integer, ped: Ped, conversationFilter: boolean = false): boolean
+IsPedInCurrentConversation(conversation: Hash, ped: Ped, conversationFilter: boolean = false): boolean
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
+- `conversation` (Hash): The conversation, by its name or its number in the game data.
 - `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
 - `conversationFilter` (boolean): Conversation membership filter. Both states occur. Which participants it includes remains unconfirmed. Observed examples include false.
 

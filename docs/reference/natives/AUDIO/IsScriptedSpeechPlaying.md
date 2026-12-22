@@ -24,7 +24,7 @@ True if scripted speech is playing on the ped, otherwise false.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026: false during a conversation played without a character, even when the voice was given to this ped; ask IsScriptedConversationPlaying.
 
 ## Example
 

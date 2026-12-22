@@ -20,7 +20,7 @@ GetCurrentScriptedConversationLine(conversation: Hash): integer
 
 ## Returns
 
-Number of the line being said, -1 when there is none.
+Number of the line being said, from 0; -1 when there is none.
 
 ## Notes
 

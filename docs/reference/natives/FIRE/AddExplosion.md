@@ -16,12 +16,12 @@ AddExplosion(position: vector3, explosionType: integer, damageScale: number, aud
 
 ## Parameters
 
-- `position` (vector3): World coordinates in metres, in x, y, z order.
-- `explosionType` (integer): Explosion type identifier. Use a type defined for this game version. The full creation list is unconfirmed.
-- `damageScale` (number): Explosion scale, interpreted as a damage multiplier. The effective range and zero behaviour are unconfirmed.
-- `audible` (boolean): Probable sound switch. true is the observed setting for an attributed explosion.
-- `invisible` (boolean): Probable visual suppression switch. false is the observed setting for an attributed explosion.
-- `shakeScale` (number): Probable camera shake scale. 1.0 is observed for ordinary and attributed explosions. Its limits are unconfirmed.
+- `position` (vector3): The place in the world.
+- `explosionType` (integer): What explodes, from 0. Seen from 38 metres: 6 a tall burst, 7, 11, 15 and 17 large ones, 8, 12, 18 and 34 a ball of fire that rises, 22 a red and green firework; 9, 10, 14, 23, 28, 30 and 37 show almost nothing.
+- `damageScale` (number): How much it hurts, 1.0 for the normal damage.
+- `audible` (boolean): true to hear it.
+- `invisible` (boolean): false to see it.
+- `shakeScale` (number, 1.0 by default): How much it shakes the camera.
 
 ## Returns
 
@@ -29,7 +29,7 @@ No return value.
 
 ## Notes
 
-Client only. Type 13 has a distinct effect path. Type 55 is also used. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026, types 0 to 40.
 
 ## Example
 

@@ -8,7 +8,7 @@ confidence: verified
 
 # DoesObjectOfTypeExistAtCoords
 
-Tests whether an object of the requested model meets the search criteria near the point.
+Tells whether an object of a model is near a place, those of the map included.
 
 ```lua
 DoesObjectOfTypeExistAtCoords(position: vector3, radius: number, modelId: Model, requireComponent: boolean): boolean
@@ -16,21 +16,23 @@ DoesObjectOfTypeExistAtCoords(position: vector3, radius: number, modelId: Model,
 
 ## Parameters
 
-- `position` (vector3): World position in metres, ordered x, y, z.
-- `radius` (number): Nonnegative distance in metres.
+- `position` (vector3): The centre, in the world.
+- `radius` (number): How far around it, in metres.
 - `modelId` (Model): Model name, or its hash (GetHashKey).
-- `requireComponent` (boolean): True adds a requirement for an additional object component. Its exact class is unconfirmed.
+- `requireComponent` (boolean): Leave it at false: true leaves out a few objects.
 
 ## Returns
 
-True if an object of the requested model meets the search criteria near the point.
+true when an object of this model is there.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026: true for each of the 164 models the map had placed around the player, false 200 metres above them. To get the object itself, search with GetEntitiesNearPoint.
 
 ## Example
 
 ```lua
-print(DoesObjectOfTypeExistAtCoords(GetEntityCoords(PlayerPedId()), 1.0, 'akane', true))
+print(DoesObjectOfTypeExistAtCoords(GetEntityCoords(PlayerPedId()), 2.0, 'prop_am_atm_03a', false))
 ```
+
+See also: GetEntitiesNearPoint, GetClosestObjectOfType

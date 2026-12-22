@@ -11,12 +11,12 @@ confidence: strong
 Tests whether the scripted conversation has been created.
 
 ```lua
-IsScriptedConversationCreated(conversation: integer): boolean
+IsScriptedConversationCreated(conversation: Hash): boolean
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
+- `conversation` (Hash): The conversation, by its name or its number in the game data.
 
 ## Returns
 

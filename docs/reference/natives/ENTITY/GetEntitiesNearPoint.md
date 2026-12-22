@@ -27,18 +27,21 @@ How many were found, 256 at most.
 
 ## Notes
 
-Client only. Seen in game on 22/12/2026: 114 objects within 20 metres in a street. An object of the decor is only good for the frame it was found in: on the next one, DoesEntityExist returns false. Read what you need at once, and search again later. Peds, vehicles and what a script created keep their number.
+Client only. Seen in game on 22/12/2026: 114 objects within 20 metres in a street. An object of the decor keeps its number as long as it is there.
 
 ## Example
 
 ```lua
-local at, set = GetEntityCoords(PlayerPedId()), CreateItemSet(true)
-GetEntitiesNearPoint(at, 20.0, set, 3)
-for i = 0, GetItemSetSize(set) - 1 do
-    local object = GetObjectFromIndexedItem(GetIndexedItemInItemSet(i, set))
-    print(object, GetEntityModel(object), #(GetEntityCoords(object) - at))
+local function objectsNear(at, radius)
+    local set, found = CreateItemSet(true), {}
+    GetEntitiesNearPoint(at, radius, set, 3)
+    for i = 0, GetItemSetSize(set) - 1 do
+        found[#found + 1] = GetObjectFromIndexedItem(GetIndexedItemInItemSet(i, set))
+    end
+    DestroyItemSet(set)
+    return found
 end
-DestroyItemSet(set)
+print(#objectsNear(GetEntityCoords(PlayerPedId()), 20.0))
 ```
 
 See also: CreateItemSet, GetItemSetSize, GetIndexedItemInItemSet, GetObjectFromIndexedItem, DestroyItemSet, GetClosestObjectOfType, GetEntitiesInVolume

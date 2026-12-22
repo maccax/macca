@@ -11,12 +11,12 @@ confidence: strong
 Advances the specified conversation to its next line.
 
 ```lua
-SkipToNextScriptedConversationLine(conversation: integer): void
+SkipToNextScriptedConversationLine(conversation: Hash): void
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
+- `conversation` (Hash): The conversation, by its name or its number in the game data.
 
 ## Returns
 

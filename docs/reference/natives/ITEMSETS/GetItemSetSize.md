@@ -24,12 +24,21 @@ Current number of entries, or zero for an invalid set. The cleanup mode can remo
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026.
 
 ## Example
 
 ```lua
-print(GetItemSetSize(0))
+local function objectsNear(at, radius)
+    local set, found = CreateItemSet(true), {}
+    GetEntitiesNearPoint(at, radius, set, 3)
+    for i = 0, GetItemSetSize(set) - 1 do
+        found[#found + 1] = GetObjectFromIndexedItem(GetIndexedItemInItemSet(i, set))
+    end
+    DestroyItemSet(set)
+    return found
+end
+print(#objectsNear(GetEntityCoords(PlayerPedId()), 20.0))
 ```
 
 See also: IsItemSetValid, GetIndexedItemInItemSet, CreateItemSet

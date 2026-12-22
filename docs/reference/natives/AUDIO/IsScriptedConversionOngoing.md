@@ -11,12 +11,12 @@ confidence: strong
 Tells whether a conversation is paused and ready to start again.
 
 ```lua
-IsScriptedConversionOngoing(conversation: integer): boolean
+IsScriptedConversionOngoing(conversation: Hash): boolean
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
+- `conversation` (Hash): The conversation, by its name or its number in the game data.
 
 ## Returns
 

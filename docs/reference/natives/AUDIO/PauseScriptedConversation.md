@@ -11,12 +11,12 @@ confidence: verified
 Pauses the specified scripted conversation using four playback switches.
 
 ```lua
-PauseScriptedConversation(conversation: integer, pauseOption1: boolean, pauseOption2: boolean, pauseOption3: boolean, pauseOption4: boolean): void
+PauseScriptedConversation(conversation: Hash, pauseOption1: boolean, pauseOption2: boolean, pauseOption3: boolean, pauseOption4: boolean): void
 ```
 
 ## Parameters
 
-- `conversation` (integer): 32-bit identifier of the scripted conversation. Reuse the identifier used to create or look up that conversation.
+- `conversation` (Hash): The conversation, by its name or its number in the game data.
 - `pauseOption1` (boolean): Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include false.
 - `pauseOption2` (boolean): Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include true.
 - `pauseOption3` (boolean): Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include false.

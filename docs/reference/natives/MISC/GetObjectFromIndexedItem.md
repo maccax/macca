@@ -8,7 +8,7 @@ confidence: strong
 
 # GetObjectFromIndexedItem
 
-Resolves the indexed item to a world object.
+Returns the object a member of a set stands for.
 
 ```lua
 GetObjectFromIndexedItem(item: integer): Entity
@@ -16,18 +16,29 @@ GetObjectFromIndexedItem(item: integer): Entity
 
 ## Parameters
 
-- `item` (integer): Script item index. Use an item obtained from an indexed item query.
+- `item` (integer): What GetIndexedItemInItemSet returns.
 
 ## Returns
 
-A world entity handle for the indexed item, or a null reference when unresolved.
+The object, or 0 when the member is something else.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026. The object keeps this number as long as it is there, even once the set is destroyed, and other searches give the same.
 
 ## Example
 
 ```lua
-print(GetObjectFromIndexedItem(0))
+local function objectsNear(at, radius)
+    local set, found = CreateItemSet(true), {}
+    GetEntitiesNearPoint(at, radius, set, 3)
+    for i = 0, GetItemSetSize(set) - 1 do
+        found[#found + 1] = GetObjectFromIndexedItem(GetIndexedItemInItemSet(i, set))
+    end
+    DestroyItemSet(set)
+    return found
+end
+print(#objectsNear(GetEntityCoords(PlayerPedId()), 20.0))
 ```
+
+See also: GetEntitiesNearPoint, GetIndexedItemInItemSet, CreateItemSet, DestroyItemSet, GetPedFromIndexedItem, GetVehicleFromIndexedItem

@@ -24,7 +24,7 @@ true while the ped speaks, otherwise false.
 
 ## Notes
 
-Client only. Seen in game on 19/12/2026.
+Client only. Seen in game on 19/12/2026. A conversation played without a character (SetPositionForNullConvPed, SetEntityForNullConvPed) does not count, even when the voice was given to this ped: ask IsScriptedConversationPlaying (22/12/2026).
 
 ## Example
 
