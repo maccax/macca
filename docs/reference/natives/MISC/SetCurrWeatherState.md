@@ -16,9 +16,9 @@ SetCurrWeatherState(fromWeather: Hash, toWeather: Hash, blend: number, frozen: b
 
 ## Parameters
 
-- `fromWeather` (Hash): Source or destination weather name key as indicated, in transition order.
-- `toWeather` (Hash): Source or destination weather name key as indicated, in transition order.
-- `blend` (number): Weather transition weight, expressed as a floating-point fraction.
+- `fromWeather` (Hash): The weather it starts from.
+- `toWeather` (Hash): The weather it goes to.
+- `blend` (number): How far the change is, from 0.0 (the first) to 1.0 (the second).
 - `frozen` (boolean): True holds the weather progression. False releases it.
 
 ## Returns
@@ -27,7 +27,7 @@ No direct return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026: called again at each frame with a blend that goes from 0.0 to 1.0, it turns one sky into the other little by little. SetWeatherType then SetWeatherTypeFrozen keep the last one.
 
 ## Example
 

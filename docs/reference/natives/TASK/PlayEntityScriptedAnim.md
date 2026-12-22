@@ -42,7 +42,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: the gestures of the two main characters play; with filter = 0x35B1D869 and overlay = true, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. Right after leaving a vehicle, the game can cancel it on its first frame: check that GetEntityAnimCurrentTime moves, and ask again.
+Client only. Seen in game on 18/12/2026: the gestures of the two main characters play; with filter = 0x35B1D869 and overlay = true, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. A ped that gets out of a vehicle is not done when GetVehiclePedIsUsing returns 0. Seen in game on 23/12/2026: its tasks cleared and its place changed at that moment, the game cancels its animations on their first frame for about two seconds. Wait until GetIsTaskActive(ped, 2) is false first.
 
 ## Example
 

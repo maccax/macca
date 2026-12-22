@@ -25,7 +25,7 @@ The vehicle occupied by the ped or found through its transport task, or 0 on foo
 
 ## Notes
 
-Client and server.
+Client and server. It returns 0 as soon as the ped has left its seat, while the end of the way out still plays: GetIsTaskActive(ped, 2) tells when it is over.
 
 ## Example
 

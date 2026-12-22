@@ -1255,12 +1255,29 @@ one browser: a root page, and one full-screen frame per resource, in start order
   whole image to the game each time. The rows between the first and the last changed one are sent: keep what moves at the same moment on the same
   band of the screen, and hide (`display: none`) what is not shown.
 - **Not yet**:
-  - a remote `ui_page` (`https://...`) is refused, and a page loads nothing outside its files (no web fonts, no images
-    from a CDN);
+  - a remote `ui_page` (`https://...`) is refused, and a page has no network at all: nothing outside its files (no web
+    fonts, no images from a CDN), no WebSocket, no WebRTC. What it needs from outside goes through the server of your
+    resource;
   - the Chromium sandbox;
   - the image goes through the CPU; only changed lines are copied, and nothing when the page is fully transparent.
+- Several messages in the same frame leave together: no need to group them yourself.
 - Example: the `macca-example-page` resource (the `page` command). The page's files come from the server and are
   served from the game's memory.
+
+### While you build a page
+
+With [Vite](https://vite.dev) (Svelte, React, Vue, TypeScript or none of them), a change saved in your editor appears in the game at once, without restarting anything.
+
+1. Start Vite in the folder of the page: `npx vite`. It tells its address, `http://localhost:5173/`.
+2. In the game, on a server that runs on your PC, open the F8 console: `nuidev garage http://localhost:5173/`, with the name of your resource.
+3. Write. The page keeps its state when your framework knows how to replace a component alone; else it reloads.
+
+The page is served under its usual address: its callbacks, `GetParentResourceName()` and the messages of your scripts work as usual. A page that waits for a message sent once, when the
+resource starts, does not receive it again when it reloads: let it ask for its state with a callback. `nuidev garage` alone goes back to the files of the resource. To have it in every session, write it in your
+`server.cfg`: `setr nui_devPages "garage http://localhost:5173/"` ([nui_devPages](../reference/convars/nui_devPages.md)).
+
+For your players, build it into the files the manifest names: in `vite.config`, `base: './'` and `build: { outDir: '../web' }`; in the manifest, `ui_page 'web/index.html'` and
+`files { 'web/**/*' }`.
 
 ### Loading screen
 

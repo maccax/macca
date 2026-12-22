@@ -8,7 +8,7 @@ confidence: strong
 
 # ForceLightningFlashAtCoords
 
-Requests a lightning flash at the specified world location.
+Makes a lightning bolt fall at a place.
 
 ```lua
 ForceLightningFlashAtCoords(position: vector3): void
@@ -24,7 +24,7 @@ No direct return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026: a real lightning bolt falls there about one second after the call, with its light, its sound and a fire that bursts. It pushes what it touches: aim away from the players. ForceLightningFlash() is the flash alone, in the sky.
 
 ## Example
 

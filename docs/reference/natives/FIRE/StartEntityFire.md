@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Client only. The largest finite single-precision value occurs with both integer options zero. Its meaning as a sentinel is unconfirmed. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. The largest finite single-precision value occurs with both integer options zero. Its meaning as a sentinel is unconfirmed. Seen in game on 23/12/2026: the entity burns.
 
 ## Example
 

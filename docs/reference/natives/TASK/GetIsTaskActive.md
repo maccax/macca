@@ -25,7 +25,7 @@ true if the ped is running the specified task, otherwise false.
 
 ## Notes
 
-Client only. Use a task index from the task system. A script-task status query can use a different identifier. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Use a task index from the task system. A script-task status query can use a different identifier. Seen in game on 23/12/2026: 2 is true while a ped gets out of a vehicle, for longer than GetVehiclePedIsUsing says. The other indexes have no list yet.
 
 ## Example
 

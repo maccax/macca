@@ -29,7 +29,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 23/12/2026, types 0 to 40.
+Client only. Seen in game on 23/12/2026, types 0 to 40. With damageScale at 0 it still pushes: a player fell off a roof.
 
 ## Example
 

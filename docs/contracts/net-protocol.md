@@ -8,6 +8,9 @@ What you need to know to work on the network. The exact values and messages are 
   (`macca-net --probe` without `--key`) and the server proves it. The launcher keeps it once the player is in. If another
   key answers one day at the same address, it says so and asks before starting the game. A whole link says which key to
   expect. `macca-net` never joins without a key.
+- The key of a server can be replaced. A recovery key, kept away from the machine, signs a deed for each key; the probe also
+  sends these deeds (eight at most), and the launcher checks them. A new key named by the recovery key the launcher remembers
+  is accepted without a question. For the person who runs the server: [keys](../server/keys.md).
 - A name can lead to a machine and a port: an SRV record, `_macca._udp.play.example.com`. The server can move, the name stays.
 - Too many attempts from one address: the address first proves that it receives (QUIC retry), then it is ignored. Packets
   forged with the address of someone else do not close the door to them. An IPv6 address counts by its /64 block.
