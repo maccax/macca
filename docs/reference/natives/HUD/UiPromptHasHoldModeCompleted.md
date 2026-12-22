@@ -24,7 +24,7 @@ True if the hold interaction on a prompt has completed.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026, also for a prompt shown in the world (attribute 26).
 
 ## Example
 

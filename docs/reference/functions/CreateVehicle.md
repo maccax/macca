@@ -21,7 +21,7 @@ CreateVehicle(model: Hash, x: number, y: number, z: number, heading: number = 0,
 - `y` (number): Y world coordinate in world distance units.
 - `z` (number): Z world coordinate in world distance units.
 - `heading` (number): Heading in degrees. One full turn is 360. Default is 0.
-- `isNetwork` (boolean): No effect.
+- `isNetwork` (boolean): true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only.
 - `missionEntity` (boolean): No effect.
 - `preparation` (Hash): Optional: a preparation of the game (its name or hash, for example cypher_gellhornracers_filler_preset), the vehicle as the game prepares it. Load the model first.
 
@@ -31,7 +31,7 @@ Vehicle handle, or 0 on failure.
 
 ## Notes
 
-Client and server. On the client: call from a yieldable thread; network and mission flags have no effect; the preparation is not yet seen in game. On the server: returns at once. The vehicle belongs to no one, players see it when they come near, and whoever drives it simulates it. It stays when players leave, until DeleteEntity or until the resource that created it stops. Give a height close to the ground: it drops onto its wheels. The preparation is only for the client.
+Client and server. On the client: call from a yieldable thread; the mission flag has no effect; the preparation is not yet seen in game. With isNetwork, the player who creates it simulates it, the others see a copy that follows it, and the nearest player takes over when they leave or walk away (NetworkHasControlOfEntity). Its position, gait, clothes, weapon, falls and death travel; the tasks do not. A player has at most 50 at a time (sync_maxScriptEntities). A server can refuse it (entityCreating, sv_entityLockdown): the function then returns 0 and the console says why. It leaves with the resource that created it. On the server: returns at once. The vehicle belongs to no one, players see it when they come near, and whoever drives it simulates it. It stays when players leave, until DeleteEntity or until the resource that created it stops. Give a height close to the ground: it drops onto its wheels. The preparation is only for the client.
 
 ## Example
 
@@ -46,4 +46,4 @@ local car = CreateVehicle("akane", vector3(-2031.6, -5686.0, 3.0), 90.0)
 Entity(car).state.owner = "police"
 ```
 
-See also: CreateVehicleServerSetter, DeleteEntity, GetModelCatalog, IsModelAVehicle, CreateVehicle (native)
+See also: CreateVehicleServerSetter, DeleteEntity, GetModelCatalog, IsModelAVehicle, CreateVehicle (native), NetworkHasControlOfEntity

@@ -25,7 +25,7 @@ true. An error when this script has not been checked or the game cannot do witho
 
 ## Notes
 
-Client only. Turn it off before it starts its work: stopped halfway, it leaves on screen what it has put there. When the resource stops, the server's settings apply again (game_scripts, game_disabledScripts, game_enabledScripts). When two resources disagree, the script is off. Only the scripts checked in game are accepted, as others of the game depend on one another: 0x9EDAAB12, the timed challenges; 'acthub', the sign-up places of the activities: their characters, their prompts and the vehicles on show go, the tents and tables stay (turn it off as soon as the resource starts). Ask us for another one.
+Client only. Turn it off before it starts its work: stopped halfway, it leaves on screen what it has put there. When the resource stops, the server's settings apply again (game_scripts, game_disabledScripts, game_enabledScripts). When two resources disagree, the script is off. Only the scripts checked in game are accepted, as others of the game depend on one another: 0x9EDAAB12, the timed challenges; 'acthub', the sign-up places of the activities: their characters, their prompts and the vehicles on show go, the tents and tables stay; 'worldshops', the displays of the shops: their prompts, their rings and the welcome go, the shop, its staff and its music stay. Turn these two off as soon as the resource starts: turned back on during a game, the prompts of the shops can stay grey. Ask us for another one.
 
 ## Example
 

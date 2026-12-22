@@ -25,7 +25,7 @@ Integer action-binding result. An unresolved prompt returns 4. Other codes are u
 
 ## Notes
 
-Client only. Code 4 is returned if the prompt cannot be resolved. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Code 4 is returned if the prompt cannot be resolved. For a prompt shown in the world (attribute 26), 'input_context_a', '_b', '_x' and '_y' show their button; 'input_context' shows nothing (seen in game on 22/12/2026).
 
 ## Example
 

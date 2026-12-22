@@ -7,7 +7,7 @@ cancellable: yes
 
 # weaponDamageEvent
 
-A player has hit another player's character, and the other one does not know it yet. Call CancelEvent() to refuse the hit: it never reaches them. sender is the number of the player who hits; data holds hitGlobalId (the character hit, for the server's entity functions), weaponDamage (in health points) and weaponType (the hash of the weapon, 0 when unknown).
+A player has hit another player's character, and the other one does not know it yet. Call CancelEvent() to refuse the hit: it never reaches them. sender is the number of the player who hits; data holds hitGlobalId (the character hit, for the server's entity functions), parentGlobalId (0 when it is the player who hits; otherwise the character of a script that hits, simulated by that player), weaponDamage (in health points) and weaponType (the hash of the weapon, 0 when unknown).
 
 ```lua
 AddEventHandler('weaponDamageEvent', function(sender, data) end)

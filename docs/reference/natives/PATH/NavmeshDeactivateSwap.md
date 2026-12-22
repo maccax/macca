@@ -8,7 +8,7 @@ confidence: verified
 
 # NavmeshDeactivateSwap
 
-Queues deactivation of a navigation mesh swap. The immediate return is always 1.
+Goes back to the ordinary walkable ground of a place.
 
 ```lua
 NavmeshDeactivateSwap(swapId: int64): integer
@@ -16,7 +16,7 @@ NavmeshDeactivateSwap(swapId: int64): integer
 
 ## Parameters
 
-- `swapId` (int64): 64-bit identifier stored with the navigation swap request. Its construction is unconfirmed.
+- `swapId` (int64): The walkable ground to use: its name, such as 'minigame_survivor', or its 64-bit number as text ('0x...').
 
 ## Returns
 
@@ -24,12 +24,13 @@ The constant integer 1, including before the queued change has been applied.
 
 ## Notes
 
-Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Takes the name given to NavmeshActivateSwap. Called in game without error on 19/12/2026.
 
 ## Example
 
 ```lua
-print(NavmeshDeactivateSwap(0))
+NavmeshDeactivateSwap('minigame_survivor')
+RemoveIpl('survivor_city')
 ```
 
-See also: NavmeshActivateSwap, NavmeshIsSwapActive
+See also: NavmeshActivateSwap

@@ -16,7 +16,7 @@ NavmeshIsSwapActive(swapId: int64): boolean
 
 ## Parameters
 
-- `swapId` (int64): 64-bit identifier stored with the navigation swap request. Its construction is unconfirmed.
+- `swapId` (int64): The walkable ground to use: its name, such as 'minigame_survivor', or its 64-bit number as text ('0x...').
 
 ## Returns
 
@@ -24,12 +24,12 @@ True if a navigation mesh swap is active, otherwise false.
 
 ## Notes
 
-Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026. True as soon as NavmeshActivateSwap was called, even with a number that means nothing: it does not prove that characters can walk there.
 
 ## Example
 
 ```lua
-print(NavmeshIsSwapActive(0))
+print(NavmeshIsSwapActive('minigame_survivor'))
 ```
 
-See also: NavmeshActivateSwap, NavmeshDeactivateSwap
+See also: NavmeshActivateSwap, GetSafeCoordForPed

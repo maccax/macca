@@ -25,7 +25,7 @@ Checks navigation mesh coverage between two world-space bounds.
 
 ## Notes
 
-Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026. It answers true for the ordinary ground of the place, even under a city put there by a layer: that one needs NavmeshActivateSwap.
 
 ## Example
 

@@ -8,19 +8,19 @@ confidence: verified
 
 # GetPlayerPing
 
-Supplies the compatibility value for player latency.
+Gives the latency of a player.
 
 ```lua
-GetPlayerPing(serverId: PlayerId): integer
+GetPlayerPing(playerId: integer|string): integer
 ```
 
 ## Parameters
 
-- `serverId` (PlayerId): Player ID accepted for compatibility. The value is ignored.
+- `playerId` (integer or string): ID of the player on the server.
 
 ## Returns
 
-Always 0 milliseconds in this implementation.
+The round trip of the network to this player, in milliseconds, 1 at least; 0 when it is not known (a player who is not connected or is coming back, a game without a server).
 
 ## Notes
 
@@ -29,7 +29,7 @@ Server only.
 ## Example
 
 ```lua
-print(GetPlayerPing(1))
+for _, id in ipairs(GetPlayers()) do print(GetPlayerName(id), GetPlayerPing(id)) end
 ```
 
-See also: GetPlayerName
+See also: GetPlayerName, GetPlayers

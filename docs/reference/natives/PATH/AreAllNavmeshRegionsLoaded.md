@@ -20,7 +20,7 @@ True if all requested navigation mesh regions are loaded, otherwise false.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026. It does not count the ground of a place put there by a layer (see NavmeshActivateSwap).
 
 ## Example
 

@@ -8,31 +8,31 @@ confidence: verified
 
 # IsPlayerAceAllowed
 
-Answers the player permission query using player existence in this version.
+Tells whether a player has a right given in the .cfg files.
 
 ```lua
-IsPlayerAceAllowed(serverId: PlayerId, permission: string): boolean
+IsPlayerAceAllowed(playerId: integer|string, object: string): boolean
 ```
 
 ## Parameters
 
-- `serverId` (PlayerId): ID of the player on the server. Server-side lookups also accept a decimal string.
-- `permission` (string): Permission name accepted for compatibility. Its value is currently ignored.
+- `playerId` (integer or string): ID of the player on the server.
+- `object` (string): The right to check: a name of your own, or command.<name> for a command.
 
 ## Returns
 
-true for any known player. The permission string is ignored.
+true when an add_ace of the server allows it to this player or to one of their groups.
 
 ## Notes
 
-Server only.
+Server only. In the .cfg: add_ace group.admin garage.admin allow, then add_principal identifier.macca:... group.admin. false for a player who is not connected.
 
 ## Example
 
 ```lua
-local function hasPermission(id)
-    return IsPlayerAceAllowed(id, "example.open")
-end
+RegisterNetEvent('garage:open', function()
+    if IsPlayerAceAllowed(source, 'garage.admin') then TriggerClientEvent('garage:menu', source) end
+end)
 ```
 
-See also: GetPlayerName
+See also: IsPrincipalAceAllowed

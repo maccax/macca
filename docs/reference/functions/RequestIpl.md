@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. As in the previous game. The game only knows the number of a layer, which Macca works out from its name: a misspelled name does nothing. The text of a number ('0x...') also works.
+Client only. As in the previous game. The game only knows the number of a layer, which Macca works out from its name: a misspelled name does nothing. It is the name of the layer, not of the map file: survivor_city, not sea_cargo_02_survivor_city. The text of a number ('0x...') also works.
 
 ## Example
 

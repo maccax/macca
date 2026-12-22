@@ -2,28 +2,37 @@
 name: RemoveNavmeshBlockingObject
 kind: native
 category: PATH
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # RemoveNavmeshBlockingObject
 
-Removes a navigation obstacle through a mutable handle slot.
+Removes an obstacle that characters walk around: they can cross the place again.
 
 ```lua
-RemoveNavmeshBlockingObject(obstacleSlot: Entity): void
+RemoveNavmeshBlockingObject(obstacle: integer): void
 ```
 
 ## Parameters
 
-- `obstacleSlot` (Entity): Variable holding a navigation obstacle handle on entry.
+- `obstacle` (integer): The number AddNavmeshBlockingObject gave.
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 22/12/2026. The obstacle blocks the paths of the characters, not the player, and only shows in the way they walk; put a real object there too. Remove it yourself when your resource stops: the game keeps it otherwise.
+
+## Example
+
+```lua
+local at = GetEntityCoords(PlayerPedId()) + vector3(0.0, 8.0, 0.0)
+local barrier = AddNavmeshBlockingObject(at, vector3(4.0, 0.6, 2.0), 0.0, 7)
+Wait(10000)
+RemoveNavmeshBlockingObject(barrier)
+```
 
 See also: AddNavmeshBlockingObject, DoesNavmeshBlockingObjectExist, UpdateNavmeshBlockingObject
