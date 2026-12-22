@@ -19,7 +19,7 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 | What | How |
 |---|---|
 | Natives with an output parameter | their values come after the result: `local found, z = ...` |
-| `CreateVehicle`, `CreatePed` | `network` and `mission` have no effect |
+| `CreateVehicle`, `CreatePed`, `CreateObject` | `network` shows it to every player since Macca 0.4.9, `mission` has no effect |
 | `TriggerLatentClientEvent`, `TriggerLatentServerEvent` | sent like ordinary events |
 | A function given to a network event | arrives as `nil` |
 | `data_scripts` in a manifest | read, not run |

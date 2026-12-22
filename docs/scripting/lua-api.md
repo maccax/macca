@@ -480,6 +480,7 @@ SetVehicleFixed(GetVehiclePedIsUsing(ped))
 - Wet or sweaty (`SetPedWetnessAmount`, `SetPedSweat`, `ClearPedWetness`), a player is so for the others too, a few tenths of a second later: a
   shower, a gym. Water and rain already wet the copy of a swimming player by themselves. `sync_moisture 0` turns that off.
 - A wrong argument is an error in your script, on the server.
+- The game of the player makes the call: a modified game can ignore it. Do not build a protection on it.
 
 ### Network IDs
 
@@ -637,50 +638,6 @@ accepted a pose in the current instance and epoch. A stopped player may have an 
 Compare its time with `GetNetworkTime() * 1000` and choose a maximum age for your activity.
 The alive flag follows the reported gait.
 
-#### Vehicles of the server
-
-`CreateVehicle(model, x, y, z, heading)` also works in a server script, with no player around. The vehicle belongs to no
-one: players see it when they come near, the one who drives it simulates it, and it stays where they leave it, even when
-they leave the game.
-
-```lua
-local car = CreateVehicle('akane', vector3(-2031.6, -5686.0, 3.0), 90.0)
-Entity(car).state.plate = 'MACCA 1'
--- later
-DeleteEntity(car)
-```
-
-- The height is the one you give, then the vehicle drops onto its wheels: give one close to the ground.
-- Returns the vehicle at once, to use right away in events and states.
-- A resource that stops takes its vehicles with it.
-- `DeleteEntity(vehicle)` removes any vehicle for everyone, also the one a player drives.
-
-#### Natives called by the server
-
-A server script can call these on an entity, with the same arguments as on the client: the game of the player who simulates
-it makes the call.
-
-```lua
-local ped = GetPlayerPed(source)
-FreezeEntityPosition(ped, true)
-SetEntityCoords(ped, 120.0, -40.0, 8.0)
-SetVehicleFixed(GetVehiclePedIsUsing(ped))
-```
-
-- On any entity: `SetEntityCoords`, `SetEntityCoordsNoOffset`, `SetEntityHeading`, `SetEntityRotation`, `SetEntityVelocity`,
-  `SetEntityHealth`, `SetEntityInvincible`, `SetEntityVisible`, `SetEntityCollision`, `SetEntityAlpha`, `FreezeEntityPosition`,
-  `ActivatePhysics`.
-- On a vehicle: `SetVehicleDoorsLocked`, `SetVehicleDoorOpen`, `SetVehicleDoorShut`, `SetVehicleEngineOn`, `SetVehicleEngineHealth`,
-  `SetVehicleBodyHealth`, `SetVehicleDirtLevel`, `SetVehicleFixed`, `SetVehicleUndriveable`, `SetVehicleForwardSpeed`,
-  `SetVehicleOnGroundProperly`.
-- On a ped: `SetPedIntoVehicle`, `TaskWarpPedIntoVehicle`, `TaskEnterVehicle`, `TaskLeaveAnyVehicle`, `ClearPedTasks`,
-  `ClearPedTasksImmediately`, `ClearPedSecondaryTask`, `SetCurrentPedWeapon`, `SetPedCanRagdoll`, `ClearPedBloodDamage`,
-  `ResurrectPed`, `ClearPlayerWantedLevel`.
-- They return true when the request was sent, and false when nobody simulates the entity: a vehicle of the server that nobody
-  has driven yet does not move. Read the result a moment later, it takes the time of a round trip.
-- The game of the player makes the call: a modified game can ignore it. Do not build a protection on it.
-- A wrong argument is an error in your script, on the server.
-
 ### json and msgpack
 
 | Function | What it does |
@@ -755,9 +712,9 @@ end
 **In a thread** (`CreateThread`): creation goes through a game task over several frames, and the call waits for its
 result.
 
-- `CreateVehicle(model, x, y, z, heading, network, mission)`: the heading in degrees; `network` and `mission` have no
-  effect yet (the vehicle only exists for this player). Returns the vehicle's number, `0` on failure (the reason in
-  the F8 console).
+- `CreateVehicle(model, x, y, z, heading, network, mission)`: the heading in degrees; `network`: `true` to show it to every
+  player ([below](#entities-for-every-player-client)), `false` for this player only; `mission` has no effect. Returns the
+  vehicle's number, `0` on failure (the reason in the F8 console).
 - `CreatePed(type, model, x, y, z, heading, network, scriptHost)`: the same; the ped type comes from the model (the
   first argument is read and ignored).
 - A model of another kind is refused before reaching the game: a ped for `CreatePed`, a vehicle for
@@ -786,6 +743,87 @@ end)
 
 The density natives (`SetPedDensityMultiplierThisFrame`, `SetVehicleDensityMultiplierThisFrame`, `SetRandomVehicleDensityMultiplierThisFrame`,
 `SetParkedVehicleDensityMultiplierThisFrame`) are to be called every frame (`Wait(0)`).
+
+### Entities for every player (client)
+
+With `network` set to `true`, `CreatePed` and `CreateVehicle` show what they create to every player. The function waits for the
+answer of the server, a few frames more, and the network ID is good as soon as it returns.
+
+```lua
+-- client: one enemy, seen by all
+CreateThread(function()
+    local at = GetEntityCoords(PlayerPedId()) + vector3(0.0, 10.0, 0.0)
+    local enemy = CreatePed(4, 'ag_beuz_m_00', at, 180.0, true, true)
+    if enemy ~= 0 then TriggerServerEvent('waves:born', NetworkGetNetworkIdFromEntity(enemy)) end
+end)
+
+-- client, on every player: each one gives orders to the enemies they simulate
+CreateThread(function()
+    while true do
+        for _, ped in ipairs(GetGamePool('CPed')) do
+            if GetEntityScript(ped) == GetCurrentResourceName() and NetworkHasControlOfEntity(ped) and not IsEntityDead(ped) then
+                TaskCombatPed(ped, PlayerPedId())
+            end
+        end
+        Wait(1000)
+    end
+end)
+```
+
+- **One game simulates it, the others see a copy.** At first, the game of the player who created it. When they leave or walk
+  away, the nearest player takes over: the entity does not come back to life, it goes on from where it is.
+- **Give your orders where it is simulated**: `NetworkHasControlOfEntity(entity)`. `NetworkRequestControlOfEntity(entity)` asks for
+  it, `NetworkGetEntityOwner(entity)` tells who has it. An order given to a copy does nothing that lasts.
+- **What travels**: the place, the gait, the seat, the clothes of the outfit, the weapon, a fall, the death, the look and the damage
+  of a vehicle. **What does not**: the tasks and the settings (relationship group, accuracy, `SetBlockingOfNonTemporaryEvents`...). A
+  character taken over stands still: that is why the loop above runs on every player. Keep what it must remember in
+  `Entity(entity).state`.
+- Hits work both ways: a player hurts it wherever it is simulated, and it hurts the player it strikes.
+- **At most 50 per player** at a time (`sync_maxScriptEntities`). Beyond that, the function returns `0` and the console says why.
+- It leaves for everyone when you delete it, or when the resource that created it stops on the player who simulates it.
+- `NetworkRegisterEntityAsNetworked(entity)` shares one you created for yourself first.
+
+The server keeps the last word:
+
+```lua
+-- server
+AddEventHandler('entityCreating', function(entity)              -- no one sees it yet
+    if GetEntityScript(entity) ~= 'waves' then CancelEvent() end -- it leaves the game of its creator too
+end)
+AddEventHandler('entityCreated', function(entity) SetEntityOrphanMode(entity, 1) end) -- it leaves with its creator
+AddEventHandler('entityRemoved', function(entity) print('gone', entity) end)
+```
+
+- `sv_entityLockdown strict`: the scripts of the players create nothing for all, only the server does.
+  `SetRoutingBucketEntityLockdownMode(bucket, mode)` decides for one instance.
+- `SetEntityOrphanMode(entity, mode)`: what becomes of it when no one is left to simulate it. `0`, the default: it stays as long as
+  its creator is connected or someone sees it. `1`: it leaves with its creator. `2`: it always stays.
+- None of this touches the traffic, the passers-by, the players' cars or what they hold.
+
+**Objects** work the same way, with a simpler rule: an object is not simulated, a game holds it. `CreateObject(model, x, y, z, true)` shows it to every
+player, and what your script does with it there is shown to the others.
+
+```lua
+-- client: a crate that every player sees in my hands, then on my truck
+CreateThread(function()
+    local crate = CreateObject('prop_am_roadcone_01a', GetEntityCoords(PlayerPedId()), true, true, false)
+    AttachEntityToEntity(crate, PlayerPedId(), GetEntityBoneIndexByName(PlayerPedId(), 'SKEL_R_Hand'), vector3(0.1, 0.0, 0.0), vector3(0.0, 0.0, 0.0),
+        false, true, false, false, 2)
+    Wait(5000)
+    AttachEntityToEntity(crate, truck, 0, vector3(0.0, -1.5, 1.0), vector3(0.0, 0.0, 0.0), false, true, false, false, 2)
+end)
+```
+
+- **What travels**: its place, its rotation, `SetEntityVisible`, `SetEntityAlpha`, and what it is attached to: a player, a character, a vehicle or another
+  object that the players share. Attached to an entity that only this game has, it is shown where it is.
+- Its place is read 10 times a second, and the others see it slide from one to the next. It does not fall or roll on its own in their games: they bump into it,
+  they do not push it.
+- `NetworkRequestControlOfEntity` passes it to another player, even from the hands of the first: a script that takes an object from someone starts there. It comes
+  frozen: `FreezeEntityPosition(object, false)` lets it move again.
+- What a player carries on them leaves with them, unless `SetEntityOrphanMode(object, 2)`. An object left on the ground stays, as the mode says.
+- On the server, `GetEntityCoords(object)` follows what carries it and `GetEntityAttachedTo(object)` tells who that is.
+- An object that belongs to no player (a barrier, a crate of the map) is better created [on the server](#objects-of-the-server): it costs nothing while it does
+  not change.
 
 ### Clothes, haircuts and beards (client)
 

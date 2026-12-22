@@ -42,8 +42,10 @@ Build the bridge and choose yours in the settings ([bridge.md](../bridge.md#tryi
 | `gaze.rs`, `clips.rs`, `speech.rs`, `air.rs` | where they look, animations of scripts, voice, ladders and parachutes |
 | `hurt.rs`, `spared.rs`, `blasts.rs`, `flights.rs` | hits, explosions, what is thrown |
 | `doors.rs`, `glass.rs`, `loose.rs` | doors, broken glass, objects of the scenery |
-| `objects.rs` | objects placed by a script of the server: created, moved, hidden, removed for all |
+| `objects.rs` | objects placed for all by a script, of the server or of another player: created, moved, attached, hidden, removed |
+| `objects/held.rs` | the objects that the scripts of this player hold: what changes is told to the server; handed over without being created again |
 | `population.rs`, `suppress.rs` | passers-by and traffic shared between players |
+| `population/scripted.rs` | peds and vehicles a script created for every player: asked, numbered or refused, handed from one player to another |
 | `recorder.rs`, `mirror.rs`, `vehicle_mirror.rs`, `gesture.rs`, `sprint.rs` | tools to try alone ([below](#try-it)) |
 
 ## Add something that others must see

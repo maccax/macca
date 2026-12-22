@@ -25,6 +25,27 @@ The server keeps what lasts about a character (its seat, its clothes, the rest o
 wet or sweaty) and tells it to every player who comes near. Each has its setting (`sync_appearance`, `sync_opacity`, `sync_moisture`). An older
 program ignores a message it does not know: 0.3.1 and later still join each other.
 
+## What the scripts of the players create for all
+
+A script that creates a ped, a vehicle or an object with `network` set to `true` asks the server, which gives it a number or refuses it.
+A program says what it can read (its reading level); these messages need level 9, which comes with 0.4.9.
+
+| Type | Message | From | What it says |
+|---|---|---|---|
+| 56 | `SpawnScripted` | player | a ped, a vehicle or an object to create: a token, the resource, the model, the pose |
+| 57 | `Spawned`, `SpawnRefused` | server | the answer: the number of the entity, or the reason of the refusal |
+| 58 | `Control` | player | asks to simulate one of these entities |
+| 59 | `Scripted` | server | the resource an entity comes from, after its `Create` |
+| 60 | `Owner` | server | who simulates an entity now, or nobody |
+| 61 | `ObjectAt` | both | where an object is: its place, its rotation, its opacity |
+| 62 | `ObjectOn` | both | what an object is attached to: the carrier, the bone, the offset, the rotation |
+
+- A ped or a vehicle is simulated by one player at a time. An object is not simulated: a player holds it and says what changes, 10 times a
+  second at most.
+- A player of an older version sees these entities like the others, creates none for all and never takes one over. An object someone carries
+  stays, for them, where it was when they first saw it.
+- An older server does not answer: after 5 seconds, the entity stays with the player who created it.
+
 ## Two lanes
 
 | Lane | What goes through it | If a packet is lost |
