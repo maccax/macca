@@ -1,0 +1,17 @@
+@font-face { font-family: "Barlow Semi Condensed"; src: url("./fonts/BarlowSemiCondensed-ExtraBoldItalic.ttf"); font-weight: 800; font-style: italic; }
+@font-face { font-family: "Poppins"; src: url("./fonts/Poppins-Regular.ttf"); }
+@font-face { font-family: "IBM Plex Mono"; src: url("./fonts/IBMPlexMono-Regular.ttf"); }
+
+:root {
+  --fond: 23 26 31;
+  --texte: 242 244 248;
+  --rose: 247 86 145;
+  --enseigne: "Barlow Semi Condensed", sans-serif;
+  --machine: "IBM Plex Mono", monospace;
+}
+
+/* La page a la taille de l'image du jeu, jusqu'à 3840 x 2160 : tout se mesure en rem, 16 px sur un écran de 1080 lignes, 32 sur un de 2160. */
+html { font-size: calc(100vh / 67.5); }
+
+/* Elle est posée sur le jeu : son fond reste transparent. */
+body { margin: 0; background: transparent; color: rgb(var(--texte)); font: 1rem "Poppins", sans-serif; }
