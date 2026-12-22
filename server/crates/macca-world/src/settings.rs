@@ -83,6 +83,29 @@ pub struct Settings {
     pub population: PopulationMode,
     /// Les zones de la population (`population_areaJoinMeters`, `population_areaLeaveMeters`, `population_areaDwellMs`).
     pub areas: crate::areas::AreaSettings,
+    /// Au plus tant d'entités créées pour tous par les scripts d'un joueur (`sync_maxScriptEntities`), et si elles sont permises (`sv_entityLockdown`).
+    pub max_script_entities: usize,
+    pub lockdown: Lockdown,
+}
+
+/// Ce que les scripts des joueurs peuvent créer pour tous (`sv_entityLockdown`). La population, la voiture d'un joueur, ce qu'il tient et le
+/// décor qu'il déplace sont à Macca : ils n'y passent jamais.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Lockdown {
+    #[default]
+    Inactive,
+    /// Rien. `strict` ferme ailleurs aussi la population, qui a ici ses propres réglages (`population_mode`, les densités).
+    Closed,
+}
+
+impl Lockdown {
+    pub fn read(text: &str) -> Option<Lockdown> {
+        match text.trim().to_ascii_lowercase().as_str() {
+            "inactive" => Some(Lockdown::Inactive),
+            "relaxed" | "strict" => Some(Lockdown::Closed),
+            _ => None,
+        }
+    }
 }
 
 /// `population_mode` : `shared`, un fournisseur par zone (par défaut) ; `local`, chacun la sienne,
@@ -145,6 +168,8 @@ impl Default for Settings {
             mirror_population: false,
             population: PopulationMode::Shared,
             areas: crate::areas::AreaSettings::default(),
+            max_script_entities: 50,
+            lockdown: Lockdown::Inactive,
         }
     }
 }
@@ -226,6 +251,9 @@ impl Settings {
                  grande et au plus 2 000 m",
                 a.join_m, a.leave_m
             ));
+        }
+        if self.max_script_entities > macca_sync::SCRIPT_SLOTS {
+            return Err(format!("un joueur crée {} entités de scripts au plus (reçu {})", macca_sync::SCRIPT_SLOTS, self.max_script_entities));
         }
         if a.dwell_us > 600_000_000 {
             return Err(format!("l'attente entre deux changements de zone va jusqu'à 600 000 ms (reçu {} ms)", a.dwell_us / 1000));

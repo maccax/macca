@@ -3,7 +3,7 @@
 /// Premier octet d'un lot et d'un message d'entité.
 pub const VERSION: u8 = 1;
 /// Ce que lit ce programme, annoncé dans l'octet 2 des lots. Zéro pour les premiers clients, qui ne lisent que la version 1.
-pub const READS: u8 = READS_RIDE;
+pub const READS: u8 = READS_SCRIPTS;
 /// Reprend une entité de la population d'un autre joueur qui part ou s'éloigne (`Ownership` vers lui) : sa copie devient la sienne.
 pub const READS_HEIR: u8 = 6;
 /// La population par zones : `Source` (qui fournit la population de chacun) et `Release` (une entité de ma population passe à un autre
@@ -12,6 +12,10 @@ pub const READS_AREAS: u8 = 7;
 /// Les places des véhicules (17/12/2026) : `Board` dit l'intention de prendre la place d'un joueur, `Evict` prévient le propriétaire
 /// d'un passant délogé, `Rules` dit ce que le serveur permet. Le serveur n'envoie les deux derniers qu'à un lecteur de ce niveau.
 pub const READS_RIDE: u8 = 8;
+/// Les entités que les scripts des joueurs créent pour tous (22/12/2026) : il reprend celles d'un autre (`Ownership`), ou le dit s'il ne peut pas (`Release`).
+pub const READS_SCRIPTS: u8 = 9;
+/// Au plus tant d'entités de scripts simulées par un joueur, les siennes et celles qu'il a reprises : leurs cases dans la liaison.
+pub const SCRIPT_SLOTS: usize = 64;
 /// D'un bloc, depuis le client 0.0.6 et le serveur 0.0.7 : les deux couches d'animation datées, le rappel des arrêts, la création numérotée au volant, la
 /// voiture garée confirmée, les coups, objets tenus et téléphone datés, la prise dans la paume, les vitesses à l'échelle, les véhicules en 50 octets, et la
 /// place déjà tenue dans la rue. En dessous (3 en ligne avant eux), les anciens formats.
@@ -464,13 +468,32 @@ pub enum EntityMessage {
     Spawn { token: u32, kind: u8, model: u64, pose: Pose },
     /// Serveur → joueur : l'entité de son `Spawn` a ce NetId, sous ce mandat ; ses poses partent dans une case locale.
     Spawned { token: u32, netid: NetId, epoch: u32 },
-    /// Joueur → serveur : il ne partage plus cette entité (sortie de sa population, ou loin des autres joueurs) ; elle part pour tous.
+    /// Joueur → serveur : un script de son jeu a créé ce personnage ou ce véhicule pour tous (`resource` : l'empreinte du nom de sa ressource). Le serveur
+    /// le numérote ([`EntityMessage::Spawned`]) ou le refuse ([`EntityMessage::SpawnRefused`]). Un serveur d'avant la 0.4.9 l'ignore : il reste local.
+    SpawnScripted { token: u32, kind: u8, resource: u32, model: u64, pose: Pose },
+    /// Serveur → joueur : sa demande est refusée, avec la raison ([`refusals`]) ; l'entité part de son jeu.
+    SpawnRefused { token: u32, reason: u8 },
+    /// Joueur → serveur : il ne partage plus cette entité (sortie de sa population, loin des autres joueurs, ou supprimée par un script) ; elle part pour
+    /// tous. Serveur → joueur : cette entité d'un script, qu'il simule, est supprimée ; il l'ôte de son jeu.
     Despawn { netid: NetId },
+    /// Joueur → serveur : un script demande à simuler cette entité d'un script (`NetworkRequestControlOfEntity`). Accordé : `Ownership`.
+    Control { netid: NetId },
+    /// Serveur → joueur, avec son `Create` : un script d'un joueur l'a créée (`resource` : l'empreinte du nom de sa ressource). Reprise, elle attend les
+    /// ordres d'un script, et ne s'efface pas avec la distance.
+    Scripted { netid: NetId, resource: u32 },
+    /// Serveur → ceux qui la voient : un autre joueur la simule maintenant (0 : personne).
+    Owner { netid: NetId, owner: u32 },
+    /// Un objet de script, là où il est maintenant, tenu par rien : du joueur dont les scripts le tiennent au serveur, puis du serveur à ceux qui le voient
+    /// (et à celui qui le tient, si un script du serveur l'a changé). Opacité 0 : caché.
+    ObjectAt { netid: NetId, alpha: u8, position: [f32; 3], rotation: [i16; 3] },
+    /// De même, attaché à une autre entité en réseau, qu'il suit. Serveur → joueur : aussi après son `Create`.
+    ObjectOn { netid: NetId, alpha: u8, on: Attachment },
     /// Serveur → joueurs de l'instance : la population du joueur dont le personnage est `ped` vient de celui dont le personnage est
     /// `provider` ; le même : il la fournit ; [`NetId::NONE`] : personne (population `local`, ou pas encore de place). À chaque
     /// changement, et toutes à l'arrivée et à la reprise.
     Source { ped: NetId, provider: NetId },
-    /// Serveur → joueur : cette entité de sa population passe à un autre fournisseur ; il ne la publie plus.
+    /// Serveur → joueur : cette entité passe à un autre joueur ; il ne la publie plus. Joueur → serveur : il ne peut pas simuler cette entité d'un script
+    /// (sans copie, ou plus de place) ; à un autre.
     Release { netid: NetId },
     /// Le point que vise un personnage (le rayon de sa caméra), pendant sa visée et ses tirs : joueur → serveur (`ped`
     /// sans importance), serveur → les autres joueurs.
@@ -519,6 +542,25 @@ pub struct Clip {
     pub rate: f32,
     pub filter: u32,
     pub flags: u8,
+}
+
+/// Ce message demande une entité pour tous ([`EntityMessage::SpawnScripted`]) : reconnu sans décoder les autres.
+pub fn is_scripted_spawn(payload: &[u8]) -> bool {
+    payload.get(1) == Some(&SPAWN_SCRIPTED)
+}
+
+/// Pourquoi le serveur refuse une entité d'un script ([`EntityMessage::SpawnRefused`]).
+pub mod refusals {
+    /// Ce joueur en a déjà créé autant que le serveur le permet (`sync_maxScriptEntities`).
+    pub const FULL: u8 = 1;
+    /// Les créations des scripts des joueurs sont fermées (`sv_entityLockdown`, ou celle de son instance).
+    pub const LOCKED: u8 = 2;
+    /// Une ressource l'a refusée (`entityCreating`).
+    pub const CANCELLED: u8 = 3;
+    /// Un genre, un modèle ou une pose impossibles.
+    pub const INVALID: u8 = 4;
+    /// Plus aucun numéro libre au serveur.
+    pub const EXHAUSTED: u8 = 5;
 }
 
 pub mod clip_flags {
@@ -764,6 +806,16 @@ pub struct HeldItem {
 
 const HELD_ITEM_SIZE: usize = 22;
 
+/// Ce qui porte un objet attaché : une entité en réseau, la clé de l'os par lequel il tient (0 : l'entité elle-même), sa place vue de cet os (mm) et sa
+/// rotation ([`crate::pack_turn`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Attachment {
+    pub to: NetId,
+    pub bone: u32,
+    pub offset: [i16; 3],
+    pub turn: u32,
+}
+
 /// Téléphone observé dans ce build. Pour chaque côté, point animé du jeu
 /// puis main du corps transmis. Ne pas assimiler les autres objets au téléphone.
 pub const PHONE_MODEL: u64 = 0x27ff_07a6_69b1_98f4;
@@ -901,6 +953,13 @@ const RULES: u8 = 50;
 const APPEARANCE: u8 = 53;
 const OPACITY: u8 = 54;
 const MOISTURE: u8 = 55;
+const SPAWN_SCRIPTED: u8 = 56;
+const SPAWN_REFUSED: u8 = 57;
+const CONTROL: u8 = 58;
+const SCRIPTED: u8 = 59;
+const OWNER: u8 = 60;
+const OBJECT_AT: u8 = 61;
+const OBJECT_ON: u8 = 62;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
@@ -1009,6 +1068,19 @@ impl EntityMessage {
                 s.extend_from_slice(&model.to_le_bytes());
                 pose.write(&mut s);
             }
+            EntityMessage::SpawnScripted { token, kind, resource, model, pose } => {
+                s.push(SPAWN_SCRIPTED);
+                s.extend_from_slice(&token.to_le_bytes());
+                s.push(*kind);
+                s.extend_from_slice(&resource.to_le_bytes());
+                s.extend_from_slice(&model.to_le_bytes());
+                pose.write(&mut s);
+            }
+            EntityMessage::SpawnRefused { token, reason } => {
+                s.push(SPAWN_REFUSED);
+                s.extend_from_slice(&token.to_le_bytes());
+                s.push(*reason);
+            }
             EntityMessage::Spawned { token, netid, epoch } => {
                 s.push(SPAWNED);
                 s.extend_from_slice(&token.to_le_bytes());
@@ -1018,6 +1090,31 @@ impl EntityMessage {
             EntityMessage::Despawn { netid } => {
                 s.push(DESPAWN);
                 write_netid(&mut s, *netid);
+            }
+            EntityMessage::Control { netid } => {
+                s.push(CONTROL);
+                write_netid(&mut s, *netid);
+            }
+            EntityMessage::ObjectAt { netid, alpha, position, rotation } => {
+                s.push(OBJECT_AT);
+                write_netid(&mut s, *netid);
+                s.push(*alpha);
+                position.iter().for_each(|v| s.extend_from_slice(&v.to_le_bytes()));
+                rotation.iter().for_each(|v| s.extend_from_slice(&v.to_le_bytes()));
+            }
+            EntityMessage::ObjectOn { netid, alpha, on } => {
+                s.push(OBJECT_ON);
+                write_netid(&mut s, *netid);
+                s.push(*alpha);
+                write_netid(&mut s, on.to);
+                s.extend_from_slice(&on.bone.to_le_bytes());
+                on.offset.iter().for_each(|v| s.extend_from_slice(&v.to_le_bytes()));
+                s.extend_from_slice(&on.turn.to_le_bytes());
+            }
+            EntityMessage::Scripted { netid, resource: value } | EntityMessage::Owner { netid, owner: value } => {
+                s.push(if matches!(self, EntityMessage::Owner { .. }) { OWNER } else { SCRIPTED });
+                write_netid(&mut s, *netid);
+                s.extend_from_slice(&value.to_le_bytes());
             }
             EntityMessage::Source { ped, provider } => {
                 s.push(SOURCE);
@@ -1353,6 +1450,21 @@ impl EntityMessage {
                     pose,
                 }
             }
+            SPAWN_SCRIPTED => {
+                let (pose, size) = Pose::read(c.get(17..).ok_or(DecodeError::Truncated)?)?;
+                exact(17 + size)?;
+                EntityMessage::SpawnScripted {
+                    token: u32_at(c, 0),
+                    kind: c[4],
+                    resource: u32_at(c, 5),
+                    model: u64::from_le_bytes(c[9..17].try_into().unwrap_or_default()),
+                    pose,
+                }
+            }
+            SPAWN_REFUSED => {
+                exact(5)?;
+                EntityMessage::SpawnRefused { token: u32_at(c, 0), reason: c[4] }
+            }
             SPAWNED => {
                 exact(16)?;
                 EntityMessage::Spawned { token: u32_at(c, 0), netid: netid_at(c, 4), epoch: u32_at(c, 12) }
@@ -1360,6 +1472,30 @@ impl EntityMessage {
             DESPAWN => {
                 exact(8)?;
                 EntityMessage::Despawn { netid: netid_at(c, 0) }
+            }
+            CONTROL => {
+                exact(8)?;
+                EntityMessage::Control { netid: netid_at(c, 0) }
+            }
+            SCRIPTED => {
+                exact(12)?;
+                EntityMessage::Scripted { netid: netid_at(c, 0), resource: u32_at(c, 8) }
+            }
+            OBJECT_AT => {
+                exact(27)?;
+                let real = |i: usize| f32::from_le_bytes(c[i..i + 4].try_into().unwrap_or_default());
+                let angle = |i: usize| i16::from_le_bytes([c[i], c[i + 1]]);
+                EntityMessage::ObjectAt { netid: netid_at(c, 0), alpha: c[8], position: [real(9), real(13), real(17)], rotation: [angle(21), angle(23), angle(25)] }
+            }
+            OBJECT_ON => {
+                exact(31)?;
+                let half = |i: usize| i16::from_le_bytes([c[i], c[i + 1]]);
+                let on = Attachment { to: netid_at(c, 9), bone: u32_at(c, 17), offset: [half(21), half(23), half(25)], turn: u32_at(c, 27) };
+                EntityMessage::ObjectOn { netid: netid_at(c, 0), alpha: c[8], on }
+            }
+            OWNER => {
+                exact(12)?;
+                EntityMessage::Owner { netid: netid_at(c, 0), owner: u32_at(c, 8) }
             }
             SOURCE => {
                 exact(16)?;
@@ -2178,8 +2314,16 @@ mod tests {
             EntityMessage::Act { ped: id, act: acts::RELOAD },
             EntityMessage::Spawn { token: 7, kind: KIND_VEHICLE, model: 0xab82_b7e1_69e2_278e, pose: Pose::Vehicle(VehiclePose::default()) },
             EntityMessage::Spawn { token: 8, kind: KIND_PED, model: 3, pose: Pose::Ped(PedPose::default()) },
+            EntityMessage::SpawnScripted { token: 9, kind: KIND_VEHICLE, resource: 0x89ab_cdef, model: 0xab82_b7e1_69e2_278e, pose: Pose::Vehicle(VehiclePose::default()) },
+            EntityMessage::SpawnScripted { token: u32::MAX, kind: KIND_PED, resource: 1, model: 3, pose: Pose::Ped(PedPose::default()) },
+            EntityMessage::SpawnRefused { token: 9, reason: refusals::FULL },
             EntityMessage::Spawned { token: 7, netid: id, epoch: 1 },
             EntityMessage::Despawn { netid: id },
+            EntityMessage::Control { netid: id },
+            EntityMessage::Scripted { netid: id, resource: 0x89ab_cdef },
+            EntityMessage::Owner { netid: id, owner: 12 },
+            EntityMessage::ObjectAt { netid: id, alpha: 7, position: [-6170.5, 4754.25, 5.5], rotation: [-1, 300, i16::MIN] },
+            EntityMessage::ObjectOn { netid: id, alpha: 255, on: Attachment { to: NetId { index: 9, generation: 2 }, bone: 0xb35a_ba83, offset: [-12, 0, 350], turn: 0x89ab_cdef } },
             EntityMessage::Source { ped: id, provider: NetId { index: 9, generation: 2 } },
             EntityMessage::Source { ped: id, provider: NetId::NONE },
             EntityMessage::Release { netid: id },

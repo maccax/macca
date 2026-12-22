@@ -10,7 +10,7 @@ fn stamp(s: &Scene, player: u32, target: NetId) -> HitStamp {
 }
 
 fn point(player: u32, target: NetId, stamp: Option<HitStamp>) -> Command {
-    Command::Hit { player, target, damage: 3, weapon: 0, stamp }
+    Command::Hit { player, from: NetId::NONE, target, damage: 3, weapon: 0, stamp }
 }
 
 fn individual(m: &EntityMessage) -> bool {

@@ -138,6 +138,7 @@ fn finish_together(players: u32, limit: usize, runs: usize) {
                     assert!(expected.remove(&(player, netid)));
                 }
                 EntityMessage::Create { kind: KIND_VEHICLE, owner: 0, .. } => {}
+                EntityMessage::Owner { owner: 0, .. } => {}
                 _ => panic!("message inattendu {message:?}"),
             }
             actual[2] += message.to_bytes().len();

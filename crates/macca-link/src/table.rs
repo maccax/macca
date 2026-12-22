@@ -8,8 +8,9 @@ use std::sync::atomic::{AtomicU32, AtomicU64, fence};
 use macca_sync::{NetId, Pose};
 
 /// Le jeu écrit, `macca-net` lit : 0 mon personnage, 1 mon véhicule, 2 et 3 réservées, puis la population que je
-/// partage (POPULATION_SLOTS cases à partir de POPULATION_FIRST).
-pub const LOCAL_SLOTS: usize = POPULATION_FIRST + POPULATION_SLOTS;
+/// partage (POPULATION_SLOTS cases à partir de POPULATION_FIRST) et les entités de scripts que je simule (à partir de SCRIPT_FIRST).
+pub const LOCAL_SLOTS: usize = SCRIPT_FIRST + macca_sync::SCRIPT_SLOTS;
+pub const SCRIPT_FIRST: usize = POPULATION_FIRST + POPULATION_SLOTS;
 pub const POPULATION_FIRST: usize = 4;
 pub const POPULATION_SLOTS: usize = macca_sync::POPULATION_SLOTS;
 pub const LOCAL_PED: usize = 0;

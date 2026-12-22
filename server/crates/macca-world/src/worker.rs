@@ -10,16 +10,16 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use macca_sync::{Clip, KIND_OBJECT, KIND_PED, KIND_VEHICLE, EntityMessage, NetId, FastLane, Hands, Held, Pieces, Pose, VehicleLook, VehicleWear, WeaponBuild};
+use macca_sync::{Attachment, Clip, KIND_OBJECT, KIND_PED, KIND_VEHICLE, EntityMessage, NetId, FastLane, refusals, Hands, Held, Pieces, Pose, VehicleLook, VehicleWear, WeaponBuild};
 
-use crate::world::{Command, DriverSample, PlayerSample, Loose, Object, TickTime, World, Snapshot};
+use crate::world::{Command, DriverSample, PlayerSample, Loose, Object, Orphan, TickTime, World, Snapshot};
 use crate::ids::Allocator;
 
 /// Les véhicules créés au nom d'un joueur, au plus (un jeu qui en demanderait sans fin) : le plus ancien part.
 const MAX_OWN_VEHICLES: usize = 4;
 /// Les entités de sa population qu'un joueur partage, au plus (les cases locales de la liaison) : au-delà, refusées.
 const MAX_SPAWNED: usize = macca_sync::POPULATION_SLOTS;
-use crate::settings::Settings;
+use crate::settings::{Lockdown, Settings};
 
 /// L'heure commune de la couche des scripts (`Server::shared_clock`).
 pub type ClockSource = Arc<dyn Fn() -> TickTime + Send + Sync>;
@@ -50,6 +50,25 @@ struct LocalRecord {
     instance: u32,
 }
 
+/// Une entité créée pour tous par un script d'un joueur, telle que les scripts du serveur la connaissent.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ScriptEntity {
+    /// Le joueur dont le script l'a créée, même s'il ne la simule plus.
+    pub creator: u32,
+    /// L'empreinte du nom de sa ressource.
+    pub resource: u32,
+    pub orphan: Orphan,
+}
+
+struct LocalScript {
+    entity: ScriptEntity,
+    /// Où elle est née : lu tant que le monde ne l'a pas publiée.
+    born: ([f32; 3], f32),
+    /// Sa demande (le jeton, la pose), tant que les ressources n'ont pas répondu ; et si l'une d'elles l'a déjà supprimée.
+    pending: Option<(u32, Pose)>,
+    doomed: bool,
+}
+
 struct DriveRequest {
     token: u32,
     active: NetId,
@@ -76,6 +95,13 @@ struct Local {
     /// Les véhicules des scripts du serveur, et où chacun est né : lu tant que le monde ne l'a pas publié.
     scripted: HashMap<NetId, ([f32; 3], f32)>,
     objects: HashMap<NetId, Object>,
+    /// Les entités créées pour tous par les scripts des joueurs, et celles parties depuis la dernière lecture.
+    client_scripts: HashMap<NetId, LocalScript>,
+    gone: Vec<NetId>,
+    /// Les refus à envoyer au prochain relevé des messages.
+    replies: Vec<(u32, EntityMessage)>,
+    /// Ce que leurs scripts peuvent créer dans une instance (`SetRoutingBucketEntityLockdownMode`) ; absente : le réglage du serveur.
+    lockdowns: HashMap<u32, Lockdown>,
 }
 
 /// Ce que le monde rend au fil des scripts : un numéro libre, ou une entité de population passée à un autre joueur.
@@ -102,6 +128,8 @@ struct Link {
 /// La synchronisation, vue du fil des scripts.
 pub struct Handle {
     local: RefCell<Local>,
+    max_script_entities: usize,
+    lockdown: Cell<Lockdown>,
     link: Option<Link>,
     snapshot: Arc<Mutex<Arc<Snapshot>>>,
 }
@@ -109,7 +137,7 @@ pub struct Handle {
 impl Handle {
     /// Sans voie rapide, ni fil, ni message.
     pub fn asleep() -> Handle {
-        Handle { local: RefCell::default(), link: None, snapshot: Arc::default() }
+        Handle { local: RefCell::default(), max_script_entities: 0, lockdown: Cell::default(), link: None, snapshot: Arc::default() }
     }
 
     pub fn launch(r: Settings, lane: Arc<dyn FastLane>, time: ClockSource) -> Result<Handle, String> {
@@ -119,6 +147,7 @@ impl Handle {
         let (retire, retired) = channel();
         let stop = Arc::new(AtomicBool::new(false));
         let snapshot: Arc<Mutex<Arc<Snapshot>>> = Arc::default();
+        let (max_script_entities, lockdown) = (r.max_script_entities, Cell::new(r.lockdown));
         let world = World::new(r);
         let (a, p) = (stop.clone(), snapshot.clone());
         let worker = std::thread::Builder::new()
@@ -127,6 +156,8 @@ impl Handle {
             .map_err(|e| format!("le fil de la synchronisation ne démarre pas : {e}"))?;
         Ok(Handle {
             local: RefCell::default(),
+            max_script_entities,
+            lockdown,
             link: Some(Link { commands, sent: Cell::new(0), leaving, retired, stop, worker: Some(worker) }),
             snapshot,
         })
@@ -188,14 +219,20 @@ impl Handle {
                 Ended::Retired(id) => {
                     if l.ids.free(id) {
                         l.records.remove(&id.index);
-                        l.scripted.remove(&id);
                         l.spawned.values_mut().for_each(|all| all.retain(|&n| n != id));
+                        l.objects.remove(&id);
+                        if l.client_scripts.remove(&id).is_some() | l.scripted.remove(&id).is_some() {
+                            l.gone.push(id);
+                        }
                     }
                 }
                 Ended::Witness(player, id, knows) => l.witnesses.push((player, id, knows)),
                 Ended::Handed(id, heir) => {
                     l.spawned.values_mut().for_each(|all| all.retain(|&n| n != id));
-                    l.spawned.entry(heir).or_default().push(id);
+                    // 0 : plus personne ne la simule.
+                    if heir != 0 {
+                        l.spawned.entry(heir).or_default().push(id);
+                    }
                     if let Some(f) = l.records.get_mut(&id.index).filter(|f| f.netid == id) {
                         f.owner = heir;
                     }
@@ -231,7 +268,7 @@ impl Handle {
             if l.records.get(&ped.index).is_some_and(|f| f.netid == *ped && f.instance == instance) {
                 return;
             }
-            for f in l.records.values_mut().filter(|f| f.owner == player) {
+            for f in l.records.values_mut().filter(|f| f.owner == player && f.kind != KIND_OBJECT) {
                 f.instance = instance;
             }
         }
@@ -273,18 +310,35 @@ impl Handle {
         Some(netid)
     }
 
+    /// Porté, sa place est celle de son porteur.
     pub fn object(&self, netid: NetId) -> Option<Object> {
-        self.local.borrow().objects.get(&netid).copied()
+        let o = self.local.borrow().objects.get(&netid).copied()?;
+        let at = o.on.and_then(|on| self.carrier_at(on.to));
+        Some(Object { position: at.unwrap_or(o.position), ..o })
     }
 
-    /// Le déplace, le tourne, le cache. Faux : pas un objet du serveur.
+    fn carrier_at(&self, mut to: NetId) -> Option<[f32; 3]> {
+        let l = self.local.borrow();
+        for _ in 0..8 {
+            let Some(o) = l.objects.get(&to) else { return self.snapshot().entity(to).map(|r| r.position) };
+            let Some(on) = o.on else { return Some(o.position) };
+            to = on.to;
+        }
+        None
+    }
+
+    /// Le déplace, le tourne, le cache ; porté, un déplacement le détache. Faux : pas un objet.
     pub fn change_object(&self, netid: NetId, change: impl FnOnce(&mut Object)) -> bool {
+        let at = self.object(netid);
         let object = {
             let mut l = self.local.borrow_mut();
-            let Some(o) = l.objects.get_mut(&netid) else { return false };
-            let had = *o;
+            let Some((o, at)) = l.objects.get_mut(&netid).zip(at) else { return false };
+            o.position = at.position;
             change(o);
-            if *o == had {
+            if (o.position, o.rotation) != (at.position, at.rotation) {
+                o.on = None;
+            }
+            if *o == at {
                 return true;
             }
             *o
@@ -293,10 +347,21 @@ impl Handle {
         true
     }
 
-    /// Retire un véhicule, de qui qu'il vienne, pour tous ; occupé, à la dernière sortie. Un objet du serveur, tout de suite. Faux : ni l'un ni l'autre.
+    /// Retire un véhicule, de qui qu'il vienne, pour tous ; occupé, à la dernière sortie. Un objet du serveur ou un personnage d'un script, tout de suite.
+    /// Faux : rien de tout cela.
     pub fn delete(&self, netid: NetId) -> bool {
         self.collect_retired();
+        if let Some(s) = self.local.borrow_mut().client_scripts.get_mut(&netid) {
+            // Pas encore répondu (`entityCreating`) : ce sera un refus.
+            if s.pending.is_some() {
+                s.doomed = true;
+            } else {
+                self.command(Command::EndScript { netid });
+            }
+            return true;
+        }
         if self.local.borrow_mut().objects.remove(&netid).is_some() {
+            self.local.borrow_mut().gone.push(netid);
             self.command(Command::RemoveObject { netid });
             return true;
         }
@@ -516,12 +581,13 @@ impl Handle {
 
     /// Un coup qu'il porte au personnage `target` (`EntityMessage::Hit`), contrôlé par le monde.
     pub fn hit(&self, player: u32, target: NetId, damage: u16, weapon: u32) {
-        self.hit_at(player, target, damage, weapon, None);
+        self.hit_at(player, NetId::NONE, target, damage, weapon, None);
     }
 
-    pub fn hit_at(&self, player: u32, target: NetId, damage: u16, weapon: u32, stamp: Option<macca_sync::HitStamp>) {
+    /// `from` : un personnage de script que ce joueur simule, ou rien : lui-même.
+    pub fn hit_at(&self, player: u32, from: NetId, target: NetId, damage: u16, weapon: u32, stamp: Option<macca_sync::HitStamp>) {
         if self.local.borrow().peds.contains_key(&player) {
-            self.command(Command::Hit { player, target, damage, weapon, stamp });
+            self.command(Command::Hit { player, from, target, damage, weapon, stamp });
         }
     }
 
@@ -596,7 +662,8 @@ impl Handle {
             if !matches!(kind, KIND_PED | KIND_VEHICLE) || pose.kind() != kind {
                 return;
             }
-            if l.spawned.get(&player).map_or(0, Vec::len) >= MAX_SPAWNED {
+            let population = |all: &Vec<NetId>| all.iter().filter(|n| !l.client_scripts.contains_key(n)).count();
+            if l.spawned.get(&player).map_or(0, population) >= MAX_SPAWNED {
                 return;
             }
             let instance = l.records.get(&ped.index).map_or(0, |f| f.instance);
@@ -609,6 +676,163 @@ impl Handle {
             netid
         };
         self.command(Command::Spawn { player, token, netid, kind, model, pose });
+    }
+
+    /// Un script de ce joueur crée une entité pour tous (`EntityMessage::SpawnScripted`) : son numéro, réservé jusqu'à [`Handle::settle`], pour que les
+    /// ressources la voient avant qu'elle existe. `None` : refusée, il l'apprendra avec la raison.
+    pub fn request_scripted(&self, player: u32, token: u32, kind: u8, resource: u32, model: u64, pose: Pose) -> Option<NetId> {
+        self.collect_retired();
+        let mut l = self.local.borrow_mut();
+        let ped = *l.peds.get(&player)?;
+        let instance = l.records.get(&ped.index).map_or(0, |f| f.instance);
+        let finite = pose.position().iter().all(|v| v.is_finite());
+        // Un objet se dit par une pose de véhicule : sa place, sa rotation.
+        let shape = if kind == KIND_OBJECT { KIND_VEHICLE } else { kind };
+        let refusal = if !matches!(kind, KIND_PED | KIND_VEHICLE | KIND_OBJECT) || pose.kind() != shape || model == 0 || token == 0 || !finite {
+            Some(refusals::INVALID)
+        } else if l.lockdowns.get(&instance).copied().unwrap_or(self.lockdown.get()) == Lockdown::Closed {
+            Some(refusals::LOCKED)
+        } else if l.client_scripts.values().filter(|s| s.entity.creator == player).count() >= self.max_script_entities {
+            Some(refusals::FULL)
+        } else if kind == KIND_OBJECT && l.objects.len() >= OBJECTS_MAX {
+            Some(refusals::EXHAUSTED)
+        } else {
+            None
+        };
+        let netid = match refusal {
+            None => l.ids.allocate().ok_or(refusals::EXHAUSTED),
+            Some(reason) => Err(reason),
+        };
+        match netid {
+            Ok(netid) => {
+                let heading = match &pose {
+                    Pose::Ped(p) => macca_sync::heading_to_radians(p.heading),
+                    Pose::Vehicle(v) => macca_sync::angle_to_radians(v.rotation[2]),
+                };
+                let entity = ScriptEntity { creator: player, resource, orphan: Orphan::default() };
+                l.records.insert(netid.index, LocalRecord { netid, kind, model, owner: player, instance });
+                if let (KIND_OBJECT, Pose::Vehicle(v)) = (kind, &pose) {
+                    let rotation = v.rotation.map(macca_sync::angle_to_radians);
+                    l.objects.insert(netid, Object { model, instance, owner: player, position: v.position, rotation, alpha: u8::MAX, on: None });
+                }
+                let born = (pose.position(), heading.to_degrees().rem_euclid(360.0));
+                l.client_scripts.insert(netid, LocalScript { entity, born, pending: Some((token, pose)), doomed: false });
+                Some(netid)
+            }
+            Err(reason) => {
+                l.replies.push((player, EntityMessage::SpawnRefused { token, reason }));
+                None
+            }
+        }
+    }
+
+    /// Les ressources ont répondu : créée pour tous, ou refusée. Vrai : elle existe.
+    pub fn settle(&self, netid: NetId, accepted: bool) -> bool {
+        let created = {
+            let mut l = self.local.borrow_mut();
+            let l = &mut *l;
+            let Some(s) = l.client_scripts.get_mut(&netid) else { return false };
+            let Some((token, pose)) = s.pending.take() else { return false };
+            let ScriptEntity { creator: player, resource, orphan } = s.entity;
+            let record = l.records.get(&netid.index).map(|f| (f.kind, f.model));
+            if let Some((kind, model)) = record.filter(|_| accepted && !s.doomed && l.peds.contains_key(&player)) {
+                l.spawned.entry(player).or_default().push(netid);
+                Some(Command::SpawnScripted { player, token, netid, kind, resource, model, pose, orphan })
+            } else {
+                l.client_scripts.remove(&netid);
+                l.objects.remove(&netid);
+                l.records.remove(&netid.index);
+                l.ids.free(netid);
+                l.replies.push((player, EntityMessage::SpawnRefused { token, reason: refusals::CANCELLED }));
+                None
+            }
+        };
+        created.map(|c| self.command(c)).is_some()
+    }
+
+    /// Qui l'a créée, et ce qu'elle devient sans personne ; `None` : pas une entité d'un script d'un joueur.
+    pub fn script_entity(&self, netid: NetId) -> Option<ScriptEntity> {
+        self.collect_retired();
+        self.local.borrow().client_scripts.get(&netid).map(|s| s.entity)
+    }
+
+    /// Faux : pas une entité d'un script d'un joueur.
+    pub fn set_orphan(&self, netid: NetId, orphan: Orphan) -> bool {
+        let live = {
+            let mut l = self.local.borrow_mut();
+            let Some(s) = l.client_scripts.get_mut(&netid) else { return false };
+            s.entity.orphan = orphan;
+            s.pending.is_none()
+        };
+        if live {
+            self.command(Command::Orphan { netid, orphan });
+        }
+        true
+    }
+
+    /// Ce que les scripts des joueurs peuvent créer dans cette instance ; `None` : partout où rien n'est dit.
+    pub fn set_lockdown(&self, instance: Option<u32>, lockdown: Lockdown) {
+        match instance {
+            Some(i) => drop(self.local.borrow_mut().lockdowns.insert(i, lockdown)),
+            None => self.lockdown.set(lockdown),
+        }
+    }
+
+    /// Les entités des scripts, des joueurs et du serveur, parties depuis la dernière lecture.
+    pub fn gone(&self) -> Vec<NetId> {
+        self.collect_retired();
+        std::mem::take(&mut self.local.borrow_mut().gone)
+    }
+
+    /// Ce joueur ne peut pas simuler cette entité d'un script (`EntityMessage::Release`), ou demande à le faire (`EntityMessage::Control`).
+    pub fn decline(&self, player: u32, netid: NetId) {
+        if self.local.borrow().client_scripts.contains_key(&netid) {
+            self.command(Command::Decline { player, netid });
+        }
+    }
+
+    pub fn control(&self, player: u32, netid: NetId) {
+        let l = self.local.borrow();
+        if l.peds.contains_key(&player) && l.client_scripts.contains_key(&netid) {
+            self.command(Command::Control { player, netid });
+        }
+    }
+
+    /// Un objet que ses scripts tiennent, là où il est dans son jeu (`EntityMessage::ObjectAt`). Rotation en radians.
+    pub fn object_at(&self, player: u32, netid: NetId, position: [f32; 3], rotation: [f32; 3], alpha: u8) {
+        self.collect_retired();
+        {
+            let mut l = self.local.borrow_mut();
+            let held = l.client_scripts.contains_key(&netid) && l.records.get(&netid.index).is_some_and(|f| f.netid == netid && f.owner == player);
+            if !held || !position.iter().chain(&rotation).all(|v| v.is_finite()) {
+                return;
+            }
+            let Some(o) = l.objects.get_mut(&netid) else { return };
+            (o.position, o.rotation, o.alpha, o.on) = (position, rotation, alpha, None);
+        }
+        self.command(Command::MoveObject { player, netid, position, rotation, alpha });
+    }
+
+    /// Un objet que ses scripts tiennent, attaché dans son jeu à une entité en réseau (`EntityMessage::ObjectOn`).
+    pub fn object_on(&self, player: u32, netid: NetId, on: Attachment, alpha: u8) {
+        self.collect_retired();
+        {
+            let mut l = self.local.borrow_mut();
+            let held = l.client_scripts.contains_key(&netid) && l.records.get(&netid.index).is_some_and(|f| f.netid == netid && f.owner == player);
+            if !held || on.to == netid || l.records.get(&on.to.index).is_none_or(|f| f.netid != on.to) {
+                return;
+            }
+            let Some(o) = l.objects.get_mut(&netid) else { return };
+            (o.alpha, o.on) = (alpha, Some(on));
+        }
+        self.command(Command::AttachObject { player, netid, on, alpha });
+    }
+
+    /// L'entité qui porte celle-ci ; `None` : aucune, ou inconnue.
+    pub fn attached_to(&self, netid: NetId) -> Option<NetId> {
+        self.collect_retired();
+        let l = self.local.borrow();
+        l.objects.get(&netid)?.on.map(|on| on.to).filter(|to| l.records.get(&to.index).is_some_and(|f| f.netid == *to))
     }
 
     /// Il ne partage plus cette entité de sa population (`EntityMessage::Despawn`) : elle part pour tous. Un véhicule à lui
@@ -667,7 +891,10 @@ impl Handle {
     pub fn messages(&self) -> Vec<(u32, EntityMessage)> {
         self.collect_retired();
         let Some(link) = self.link.as_ref() else { return Vec::new() };
-        take_deliveries(&link.leaving, &mut self.local.borrow_mut())
+        let mut l = self.local.borrow_mut();
+        let mut all = take_deliveries(&link.leaving, &mut l);
+        all.append(&mut l.replies);
+        all
     }
 
     /// Suivre qui connaît cette entité ([`Handle::witnesses`]), ou cesser.
@@ -750,12 +977,13 @@ impl Handle {
         let l = self.local.borrow();
         let f = l.records.get(&id.index).filter(|f| f.netid == id)?;
         if f.kind == KIND_OBJECT {
-            let o = l.objects.get(&id)?;
-            return Some(State { kind: f.kind, model: f.model, owner: 0, instance: o.instance, pose: Some((o.position, o.rotation[2].to_degrees().rem_euclid(360.0))) });
+            let o = self.object(id)?;
+            return Some(State { kind: f.kind, model: f.model, owner: f.owner, instance: o.instance, pose: Some((o.position, o.rotation[2].to_degrees().rem_euclid(360.0))) });
         }
         let snapshot = self.snapshot();
         let entity = snapshot.entity(id);
-        let pose = entity.map(|r| (r.position, r.heading_degrees)).or_else(|| l.scripted.get(&id).copied());
+        let born = || l.scripted.get(&id).copied().or_else(|| l.client_scripts.get(&id).map(|s| s.born));
+        let pose = entity.map(|r| (r.position, r.heading_degrees)).or_else(born);
         let (owner, instance) = entity.filter(|_| f.kind == KIND_VEHICLE).map_or((f.owner, f.instance), |r| (r.owner, r.instance));
         Some(State { kind: f.kind, model: f.model, owner, instance, pose })
     }

@@ -6,6 +6,7 @@ use std::sync::OnceLock;
 
 use crate::game::Ref;
 pub use crate::network::{Network, Post, SceneTime};
+pub use crate::population::Sharing;
 
 /// Sauf mention, tout s'appelle sur un fil de script du jeu.
 pub trait Synchronization: Sync {
@@ -32,6 +33,26 @@ pub trait Synchronization: Sync {
 
     /// Ce joueur simule-t-il cette entité pour les autres ?
     fn simulates(&self, entity: Ref) -> bool;
+
+    /// Un script veut montrer cette entité à tous (`resource` : l'empreinte du nom de sa ressource) ; la réponse vient par `sharing`.
+    fn share(&self, _entity: Ref, _resource: u32) {}
+
+    fn sharing(&self, _entity: Ref) -> Sharing {
+        Sharing::Local
+    }
+
+    /// Un script demande à la simuler (`NetworkRequestControlOfEntity`) ; accordé, `simulates` le dit.
+    fn request_control(&self, _entity: Ref) {}
+
+    /// Le numéro au serveur du joueur qui simule cette copie (0 : personne) ; `None` : ce n'est pas l'entité d'un autre.
+    fn owner(&self, _entity: Ref) -> Option<u32> {
+        None
+    }
+
+    /// La ressource dont un script l'a créée pour tous (l'empreinte de son nom).
+    fn script(&self, _entity: Ref) -> Option<u32> {
+        None
+    }
 
     /// Les autres joueurs montrés : leur numéro au serveur et leur personnage.
     fn players(&self) -> Vec<(u32, Ref)>;
@@ -85,6 +106,26 @@ impl Synchronization for Ours {
 
     fn simulates(&self, entity: Ref) -> bool {
         crate::network::simulates(entity)
+    }
+
+    fn share(&self, entity: Ref, resource: u32) {
+        crate::network::share(entity, resource);
+    }
+
+    fn sharing(&self, entity: Ref) -> Sharing {
+        crate::network::sharing(entity)
+    }
+
+    fn request_control(&self, entity: Ref) {
+        crate::network::request_control(entity);
+    }
+
+    fn owner(&self, entity: Ref) -> Option<u32> {
+        crate::network::owner(entity)
+    }
+
+    fn script(&self, entity: Ref) -> Option<u32> {
+        crate::network::script(entity)
     }
 
     fn players(&self) -> Vec<(u32, Ref)> {

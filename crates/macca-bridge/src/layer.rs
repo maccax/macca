@@ -417,6 +417,32 @@ impl Host for GameHost {
         crate::sync::chosen().entity(id)
     }
 
+    fn share(&self, entity: [u64; 2], resource: u32) {
+        crate::sync::chosen().share(entity, resource);
+    }
+
+    fn sharing(&self, entity: [u64; 2]) -> macca_resources::Sharing {
+        use macca_resources::Sharing;
+        match crate::sync::chosen().sharing(entity) {
+            crate::sync::Sharing::Pending => Sharing::Pending,
+            crate::sync::Sharing::Shared => Sharing::Shared,
+            crate::sync::Sharing::Local => Sharing::Local,
+            crate::sync::Sharing::Refused(reason) => Sharing::Refused(crate::sync::refusal(reason).to_owned()),
+        }
+    }
+
+    fn request_control(&self, entity: [u64; 2]) {
+        crate::sync::chosen().request_control(entity);
+    }
+
+    fn entity_owner(&self, entity: [u64; 2]) -> Option<u32> {
+        crate::sync::chosen().owner(entity)
+    }
+
+    fn entity_script(&self, entity: [u64; 2]) -> Option<u32> {
+        crate::sync::chosen().script(entity)
+    }
+
     fn delete_entity(&self, id: i64) {
         if let Some(e) = self.network_entity(id) {
             crate::game::delete_for_server(e);

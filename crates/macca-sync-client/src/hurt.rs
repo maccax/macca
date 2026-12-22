@@ -1,8 +1,32 @@
 //! Les coups portés aux marionnettes : touchable, avec une grande santé remise après chaque coup ; ce qu'elle perd par
-//! mes coups (mon arme ou mon véhicule) part au serveur (`EntityMessage::Hit`), qui le transmet au joueur touché, dont
-//! le personnage perd autant (`network.rs`). Les coups d'un personnage du jeu ne comptent pas : chacun a sa population.
+//! mes coups (mon arme ou mon véhicule), ou par ceux d'un personnage de script que je simule, part au serveur (`EntityMessage::Hit`), qui le
+//! transmet au joueur touché, dont le personnage perd autant (`network.rs`). Les coups d'un passant ne comptent pas : chacun a sa population.
 
 use super::game::{self, Ref};
+use macca_sync::NetId;
+
+/// Un personnage de script que je simule, et son mandat.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Fighter {
+    pub entity: Ref,
+    pub netid: NetId,
+    pub epoch: u32,
+}
+
+/// Ce qu'une marionnette vient de perdre, et par qui (`None` : par moi).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Blow {
+    pub damage: u16,
+    pub by: Option<Fighter>,
+}
+
+/// Celui qui l'a touchée, d'après le jeu : moi d'abord.
+pub fn striker(e: Ref, me: Option<Ref>, fighters: &[Fighter]) -> Option<Option<Fighter>> {
+    if me.is_some_and(|m| game::damaged_by(e, m)) {
+        return Some(None);
+    }
+    fighters.iter().find(|f| game::damaged_by(e, f.entity)).map(|&f| Some(f))
+}
 
 /// La santé voulue d'une marionnette (le jeu peut la plafonner : la sienne relue sert de référence).
 const PUPPET_HEALTH: i32 = 10_000;
@@ -26,9 +50,9 @@ impl Hurt {
         self.full
     }
 
-    /// À chaque passage d'une marionnette prête : les points perdus par mes coups depuis le passage d'avant.
+    /// À chaque passage d'une marionnette prête : les points perdus depuis le passage d'avant par mes coups ou ceux de mes personnages de script.
     /// `health` : la sienne, lue à ce passage.
-    pub fn update(&mut self, e: Ref, me: Option<Ref>, health: i32) -> Option<u16> {
+    pub fn update(&mut self, e: Ref, me: Option<Ref>, fighters: &[Fighter], health: i32) -> Option<Blow> {
         let Some(full) = self.full else {
             game::set_invincible(e, false);
             game::set_max_health(e, PUPPET_HEALTH);
@@ -49,9 +73,9 @@ impl Hurt {
         }
         game::set_health(e, full, [0; 2]);
         self.kept = game::health(e);
-        let mine = me.is_some_and(|m| game::damaged_by(e, m));
+        let by = striker(e, me, fighters);
         game::clear_last_damage(e);
-        mine.then(|| lost(kept, health))
+        by.map(|by| Blow { damage: lost(kept, health), by })
     }
 }
 

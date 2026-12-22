@@ -1048,11 +1048,26 @@ if not IS_SERVER then
         if type(x) == 'vector' or type(x) == 'table' then return x.x, x.y, x.z, y, z, ... end
         return x, y, z, ...
     end
-    -- CreateVehicle et CreatePed (le modèle, la position, le cap en
-    -- degrés ; le réseau et la mission sont sans effet en solo, le type de personnage vient du modèle). La création
+    -- Une entité pour tous : le serveur la numérote (son numéro réseau est bon dès le retour), ou la refuse, et elle est retirée.
+    -- Sans serveur, elle reste à ce joueur.
+    local function shared(name, entity)
+        M.share(entity)
+        while true do
+            local state, why = M.sharing(entity)
+            if state == 'refused' then
+                print(('%s: %s'):format(name, why))
+                DeleteEntity(entity)
+                return 0
+            end
+            if state ~= 'pending' then return entity end
+            Wait(0)
+        end
+    end
+    -- CreateVehicle et CreatePed (le modèle, la position, le cap en degrés, puis « réseau » : vrai, tous
+    -- les joueurs la voient ; le drapeau de mission est sans effet, le type de personnage vient du modèle). La création
     -- passe par une tâche du jeu, sur plusieurs images : à appeler dans un fil (CreateThread), qui attend son
     -- résultat. Rend le numéro de l'entité, 0 en échec (la raison à la console).
-    local function creator(name, request, reason)
+    local function creator(name, network, request, reason)
         if not request then
             print(('%s: %s'):format(name, tostring(reason)))
             return 0
@@ -1061,6 +1076,7 @@ if not IS_SERVER then
             local finished, entity, why = M.task_state(request)
             if finished then
                 if not entity then print(('%s: %s'):format(name, tostring(why))) end
+                if entity and (network == true or network == 1) then return shared(name, entity) end
                 return entity or 0
             end
             Wait(0)
@@ -1068,17 +1084,17 @@ if not IS_SERVER then
     end
     -- Le 8e argument : la préparation du jeu (son nom ou son empreinte), la voiture telle que le jeu la prépare.
     function CreateVehicle(model, ...)
-        local x, y, z, cap, _network, _mission, preparation = placed(...)
-        return creator('CreateVehicle', M.create_vehicle(model, x, y, z, cap or 0.0, preparation))
+        local x, y, z, cap, network, _mission, preparation = placed(...)
+        return creator('CreateVehicle', network, M.create_vehicle(model, x, y, z, cap or 0.0, preparation))
     end
     function CreatePed(_type, model, ...)
-        local x, y, z, cap = placed(...)
-        return creator('CreatePed', M.create_ped(model, x, y, z, cap or 0.0))
+        local x, y, z, cap, network = placed(...)
+        return creator('CreatePed', network, M.create_ped(model, x, y, z, cap or 0.0))
     end
-    -- CreateObject : la place du pivot. Le modèle se charge d'abord s'il le faut, 5 s au plus. L'objet n'existe
-    -- que pour ce joueur.
+    -- CreateObject : la place du pivot, puis « réseau » : vrai, tous les joueurs le voient. Le modèle se charge d'abord s'il le
+    -- faut, 5 s au plus.
     function CreateObject(model, ...)
-        local x, y, z = placed(...)
+        local x, y, z, network = placed(...)
         local limit = GetGameTimer() + 5000
         while not HasModelLoaded(model) do
             if GetGameTimer() > limit then
@@ -1088,7 +1104,7 @@ if not IS_SERVER then
             M.lend_model(model)
             Wait(0)
         end
-        return creator('CreateObject', M.create_object(model, x, y, z))
+        return creator('CreateObject', network, M.create_object(model, x, y, z))
     end
     CreateObjectNoOffset = CreateObject
     -- ChangePlayerPed (le joueur, le personnage) : le joueur prend le
@@ -1370,6 +1386,12 @@ if not IS_SERVER then
     function RequestIpl(name) RequestIplHash(layer(name, 'RequestIpl (name of a layer)')) end
     function RemoveIpl(name) RemoveIplHash(layer(name, 'RemoveIpl (name of a layer)')) end
     function IsIplActive(name) return IsIplActiveHash(layer(name, 'IsIplActive (name of a layer)')) end
+    -- Le sol où marchent les personnages, dans un lieu posé par une couche : par son nom aussi (minigame_survivor pour la ville survivor_city).
+    for _, name in ipairs({ 'NavmeshActivateSwap', 'NavmeshDeactivateSwap', 'NavmeshIsSwapActive' }) do
+        _G[name] = function(swap)
+            return report(M.native(name)(type(swap) == 'string' and layer(swap, name) or swap))
+        end
+    end
 end
 
 return { vectors = vectors, reference = reference }

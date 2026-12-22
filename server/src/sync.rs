@@ -5,10 +5,10 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use macca_world::{TickTime, Handle, Settings, SpeedCheck, PopulationMode, ClockSource, Command, Loose, Object, ids};
+use macca_world::{TickTime, Handle, Lockdown, Settings, SpeedCheck, PopulationMode, ClockSource, Command, Loose, Object, Orphan, ids};
 use macca_resources::server::Server;
 use macca_resources::ScriptValue;
-use macca_resources::sync::{DAMAGE, EXPLOSION, EntityKind, EntityState, EntitySync, ObjectState};
+use macca_resources::sync::{DAMAGE, EXPLOSION, EntityKind, EntityState, EntitySync, ObjectState, ScriptedEntity};
 use macca_sync::{EntityMessage, FastLane};
 
 use crate::launch::{convar, count};
@@ -54,6 +54,10 @@ pub const CONVAR_POPULATION: &str = "population_mode";
 pub const CONVAR_AREA_JOIN: &str = "population_areaJoinMeters";
 pub const CONVAR_AREA_LEAVE: &str = "population_areaLeaveMeters";
 pub const CONVAR_AREA_DWELL: &str = "population_areaDwellMs";
+
+/// Les entités que créent pour tous les scripts des joueurs : permises ou non, et combien par joueur.
+pub const CONVAR_LOCKDOWN: &str = "sv_entityLockdown";
+pub const CONVAR_SCRIPT_ENTITIES: &str = "sync_maxScriptEntities";
 
 /// Une valeur illisible ou incohérente est une erreur de réglage, jamais une valeur devinée.
 pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> {
@@ -138,6 +142,13 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> 
     if let Some(ms) = count::<u64>(convars, CONVAR_AREA_DWELL)? {
         r.areas.dwell_us = ms.saturating_mul(1000);
     }
+    if let Some(v) = convar(convars, CONVAR_LOCKDOWN) {
+        r.lockdown = Lockdown::read(v)
+            .ok_or_else(|| format!("{CONVAR_LOCKDOWN} : « inactive », « relaxed » ou « strict » attendu, reçu « {v} »"))?;
+    }
+    if let Some(n) = count::<usize>(convars, CONVAR_SCRIPT_ENTITIES)? {
+        r.max_script_entities = n;
+    }
     r.check().map_err(|e| format!("Réglages de la synchronisation invalides : {e}. Arrêt."))?;
     Ok(r)
 }
@@ -220,10 +231,11 @@ impl EntitySync for Bridge {
     fn proposal(&self, payload: &[u8]) -> Option<(&'static str, ScriptValue)> {
         let table = |fields: Vec<(&str, ScriptValue)>| ScriptValue::Table(fields.into_iter().map(|(n, v)| (ScriptValue::text(n), v)).collect());
         match EntityMessage::from_bytes(payload).ok()? {
-            EntityMessage::Hit { ped, damage, weapon, .. } | EntityMessage::HitAt { ped, damage, weapon, .. } => Some((
+            EntityMessage::Hit { ped, from, damage, weapon } | EntityMessage::HitAt { ped, from, damage, weapon, .. } => Some((
                 DAMAGE,
                 table(vec![
                     ("hitGlobalId", ScriptValue::Integer(ids::script_id(ped))),
+                    ("parentGlobalId", ScriptValue::Integer(if from.is_none() { 0 } else { ids::script_id(from) })),
                     ("weaponDamage", ScriptValue::Integer(damage.into())),
                     ("weaponType", ScriptValue::Integer(weapon.cast_signed().into())),
                 ]),
@@ -242,6 +254,39 @@ impl EntitySync for Bridge {
         }
     }
 
+    fn creating(&self, player: u32, payload: &[u8]) -> Option<i64> {
+        if !macca_sync::is_scripted_spawn(payload) {
+            return None;
+        }
+        let Ok(EntityMessage::SpawnScripted { token, kind, resource, model, pose }) = EntityMessage::from_bytes(payload) else { return Some(0) };
+        Some(self.0.request_scripted(player, token, kind, resource, model, pose).map_or(0, ids::script_id))
+    }
+
+    fn settle(&self, script_id: i64, accepted: bool) -> bool {
+        ids::from_script_id(script_id).is_some_and(|id| self.0.settle(id, accepted))
+    }
+
+    fn removed(&self) -> Vec<i64> {
+        self.0.gone().into_iter().map(ids::script_id).collect()
+    }
+
+    fn scripted(&self, script_id: i64) -> Option<ScriptedEntity> {
+        let s = self.0.script_entity(ids::from_script_id(script_id)?)?;
+        Some(ScriptedEntity { creator: s.creator, resource: s.resource, orphan: s.orphan as i64 })
+    }
+
+    fn attached_to(&self, script_id: i64) -> Option<i64> {
+        self.0.attached_to(ids::from_script_id(script_id)?).map(ids::script_id)
+    }
+
+    fn set_orphan(&self, script_id: i64, mode: i64) -> bool {
+        ids::from_script_id(script_id).zip(Orphan::from_number(mode)).is_some_and(|(id, orphan)| self.0.set_orphan(id, orphan))
+    }
+
+    fn set_lockdown(&self, instance: u32, mode: &str) -> bool {
+        Lockdown::read(mode).map(|l| self.0.set_lockdown(Some(instance), l)).is_some()
+    }
+
     fn player_message(&self, player: u32, payload: &[u8]) {
         match EntityMessage::from_bytes(payload) {
             Ok(EntityMessage::PedModel { model }) => self.0.set_ped_model(player, model),
@@ -252,6 +297,10 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::Seat { ped, vehicle, seat }) => self.0.population_state(player, Command::NpcSeat { ped, vehicle, seat }),
             Ok(EntityMessage::Spawn { token, kind, model, pose }) => self.0.spawn(player, token, kind, model, pose),
             Ok(EntityMessage::Despawn { netid }) => self.0.despawn(player, netid),
+            Ok(EntityMessage::Release { netid }) => self.0.decline(player, netid),
+            Ok(EntityMessage::Control { netid }) => self.0.control(player, netid),
+            Ok(EntityMessage::ObjectAt { netid, alpha, position, rotation }) => self.0.object_at(player, netid, position, rotation.map(macca_sync::angle_to_radians), alpha),
+            Ok(EntityMessage::ObjectOn { netid, alpha, on }) => self.0.object_on(player, netid, on, alpha),
             Ok(EntityMessage::Blast { kind, power, at, .. }) => self.0.blast(player, kind, power, at),
             Ok(EntityMessage::Glass { at, push, profile, .. }) => self.0.glass(player, at, push, profile),
             Ok(EntityMessage::Flight { model, time_ms, at, turn, .. }) => self.0.flight(player, model, time_ms, at, turn),
@@ -268,8 +317,8 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::Appearance { part, pieces, .. }) => self.0.appearance(player, part, pieces),
             Ok(EntityMessage::Opacity { entity, alpha }) => self.0.opacity(player, entity, alpha),
             Ok(EntityMessage::Moisture { ped, wet, sweat }) if ped.is_none() => self.0.moisture(player, wet, sweat),
-            Ok(EntityMessage::Hit { ped, damage, weapon, .. }) => self.0.hit(player, ped, damage, weapon),
-            Ok(EntityMessage::HitAt { ped, damage, weapon, stamp, .. }) => self.0.hit_at(player, ped, damage, weapon, Some(stamp)),
+            Ok(EntityMessage::Hit { ped, from, damage, weapon }) => self.0.hit_at(player, from, ped, damage, weapon, None),
+            Ok(EntityMessage::HitAt { ped, from, damage, weapon, stamp }) => self.0.hit_at(player, from, ped, damage, weapon, Some(stamp)),
             Ok(EntityMessage::Clip { clip, .. }) => self.0.clip(player, clip),
             Ok(EntityMessage::Clips { time_ms, clips, .. }) => self.0.clips(player, time_ms, clips),
             Ok(EntityMessage::Act { act, .. }) => self.0.act(player, act),
@@ -301,7 +350,7 @@ impl EntitySync for Bridge {
     }
 
     fn create_object(&self, model: u64, position: [f32; 3]) -> Option<i64> {
-        self.0.create_object(Object { model, instance: 0, position, rotation: [0.0; 3], alpha: u8::MAX }).map(ids::script_id)
+        self.0.create_object(Object { model, instance: 0, owner: 0, position, rotation: [0.0; 3], alpha: u8::MAX, on: None }).map(ids::script_id)
     }
 
     fn object(&self, script_id: i64) -> Option<ObjectState> {
@@ -417,6 +466,13 @@ mod tests {
         assert!(settings(&c(&[("sync_zoneExitMeters", "100")])).is_err(), "la sortie avant l'entrée");
         assert!(settings(&c(&[("sync_maxVisiblePeds", "-1")])).is_err());
         assert!(settings(&c(&[("sync_maxVisiblePeds", "400"), ("sync_maxVisibleVehicles", "200")])).is_err());
+        // Ce que créent les scripts des joueurs : permis et 50 au plus par défaut ; `relaxed` et `strict` le ferment.
+        let r = settings(&[]).unwrap();
+        assert_eq!((r.lockdown, r.max_script_entities), (Lockdown::Inactive, 50));
+        let r = settings(&c(&[("sv_entityLockdown", "Strict"), ("sync_maxScriptEntities", "0")])).unwrap();
+        assert_eq!((r.lockdown, r.max_script_entities), (Lockdown::Closed, 0));
+        assert!(settings(&c(&[("sv_entityLockdown", "on")])).is_err());
+        assert!(settings(&c(&[("sync_maxScriptEntities", "65")])).is_err(), "au-delà des cases de la liaison");
         // La zone grise des vitesses : observer par défaut, corriger sur réglage ; les plafonds positifs.
         assert_eq!(settings(&[]).unwrap().speed_check, SpeedCheck::Observe);
         let r = settings(&c(&[("sync_speedCheck", "Correct"), ("sync_maxPedSpeed", "45"), ("sync_maxVehicleSpeed", "120")]))
@@ -445,6 +501,7 @@ mod tests {
         let hit = EntityMessage::Hit { ped, from: macca_sync::NetId::NONE, damage: 40, weapon: 0xfedc_ba98 };
         let (name, data) = bridge.proposal(&hit.to_bytes()).unwrap();
         assert_eq!((name, field(&data, "hitGlobalId")), (DAMAGE, Some(ScriptValue::Integer(ids::script_id(ped)))));
+        assert_eq!(field(&data, "parentGlobalId"), Some(ScriptValue::Integer(0)), "le joueur lui-même");
         assert_eq!(field(&data, "weaponDamage"), Some(ScriptValue::Integer(40)));
         assert_eq!(field(&data, "weaponType"), Some(ScriptValue::Integer(i64::from(0xfedc_ba98_u32.cast_signed()))), "signée, comme en Lua");
         let blast = EntityMessage::Blast { ped: macca_sync::NetId::NONE, kind: 2, power: 150, at: [1.0, 2.0, 3.0] };

@@ -131,10 +131,10 @@ mod tests {
         let p = list(Kind::Peds);
         assert!(p.len() >= if cfg!(full_models) { 2700 } else { 1 }, "{} personnages", p.len());
         assert!(p.iter().all(|m| !m.category.is_empty()));
-        // Les noms affichés des textes du jeu, même pour un modèle dont le nom technique n'est pas encore connu.
+        // Le nom affiché vient des textes du jeu, le nom technique d'un relevé : l'un peut manquer sans l'autre.
         let main = p.iter().find(|m| m.name == "player_story000_00").expect("player_story000_00");
         assert!(!main.label.is_empty());
-        assert!(!cfg!(full_models) || p.iter().any(|m| m.name.is_empty() && m.label == "Mandy"), "Mandy, modèle encore anonyme");
+        assert!(!cfg!(full_models) || p.iter().any(|m| m.label == "Mandy"), "Mandy, connue par son nom affiché");
         // Les armes : l'empreinte de leur définition `weaponspec_…`, avec leur nom français et leur catégorie.
         let a = list(Kind::Weapons);
         assert!(a.len() >= if cfg!(full_models) { 100 } else { 2 }, "{} armes", a.len());

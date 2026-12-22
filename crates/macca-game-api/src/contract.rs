@@ -338,6 +338,7 @@ macro_rules! contract {
         }
         mod held {
             fn read(me: Ref) -> Option<Vec<(HeldItem, WeaponBuild)>>;
+            fn grip(object: Ref, carrier: Ref) -> Option<HeldItem>;
         }
         mod weapon {
             fn install();

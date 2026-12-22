@@ -394,7 +394,7 @@ fn step(e: Ref, prop: &mut Prop, now_ms: u64) {
     }
 }
 
-fn attach(o: Ref, e: Ref, item: &HeldItem) {
+pub(super) fn attach(o: Ref, e: Ref, item: &HeldItem) {
     let bone = game::bone_index(e, item.bone).map_or(-1, |b| b as i32);
     game::attach(o, e, bone, item.offset.map(|v| f32::from(v) / 1000.0), angles(unpack_turn(item.turn)));
 }

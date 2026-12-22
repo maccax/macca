@@ -5,6 +5,7 @@ use std::sync::{Mutex, OnceLock};
 
 use macca_resources::time::ServerClock;
 use macca_sync_client::entry::{Network, Ours, Post, SceneTime, Surroundings, Synchronization};
+pub(crate) use macca_sync_client::entry::Sharing;
 
 /// Celles qui existent : la nôtre. La première tourne, sauf si `MACCA_SYNC` en nomme une autre (les essais).
 static ALL: [&dyn Synchronization; 1] = [&Ours];
@@ -20,6 +21,19 @@ pub(crate) fn chosen() -> &'static dyn Synchronization {
         }
         *found.unwrap_or(&ALL[0])
     })
+}
+
+/// Pourquoi le serveur n'a pas voulu d'une entité, pour la console du créateur ([`macca_sync::refusals`]).
+pub(crate) fn refusal(reason: u8) -> &'static str {
+    use macca_sync::refusals;
+    match reason {
+        refusals::FULL => "this player already has as many shared entities as the server allows (sync_maxScriptEntities)",
+        refusals::LOCKED => "this server does not let client scripts create shared entities (sv_entityLockdown)",
+        refusals::CANCELLED => "a server resource refused it (entityCreating)",
+        refusals::INVALID => "only a ped, a vehicle or an object that exists can be shared",
+        refusals::EXHAUSTED => "the server has no network ID left",
+        _ => "the server refused to share it",
+    }
 }
 
 /// Avant que le jeu tourne.

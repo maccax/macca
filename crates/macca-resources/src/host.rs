@@ -149,6 +149,18 @@ pub struct ShapeVertex {
     pub color: [u8; 4],
 }
 
+/// Où en est une entité qu'un script veut montrer à tous ([`Host::sharing`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Sharing {
+    /// Le serveur n'a pas encore répondu.
+    Pending,
+    Shared,
+    /// Elle reste à ce joueur : pas de serveur, ou un serveur qui ne sait pas partager.
+    Local,
+    /// Refusée, pour cette raison (à la console).
+    Refused(String),
+}
+
 pub trait Host: Send + Sync {
     /// Appelle la native de ce numéro avec ce bloc, qui reçoit le retour.
     /// Seulement depuis le tick du client ; une adresse hors du code du jeu est refusée, jamais appelée.
@@ -359,6 +371,26 @@ pub trait Host: Send + Sync {
         None
     }
 
+    /// Un script veut montrer cette entité, qu'il vient de créer, à tous les joueurs (`resource` : l'empreinte du nom de sa ressource).
+    fn share(&self, _entity: [u64; 2], _resource: u32) {}
+
+    fn sharing(&self, _entity: [u64; 2]) -> Sharing {
+        Sharing::Local
+    }
+
+    /// Un script demande à simuler une entité partagée ; accordé, [`Host::simulates`] le dit.
+    fn request_control(&self, _entity: [u64; 2]) {}
+
+    /// Le numéro au serveur du joueur qui simule cette copie (0 : personne) ; `None` : ce n'est pas l'entité d'un autre.
+    fn entity_owner(&self, _entity: [u64; 2]) -> Option<u32> {
+        None
+    }
+
+    /// L'empreinte du nom de la ressource dont un script a créé cette entité pour tous.
+    fn entity_script(&self, _entity: [u64; 2]) -> Option<u32> {
+        None
+    }
+
     /// Un script du serveur supprime cette entité, que mon jeu simule.
     fn delete_entity(&self, _id: i64) {}
 
@@ -514,6 +546,11 @@ pub struct FakeHost {
     disabled_reads: (AtomicBool, Mutex<Vec<u32>>),
     others: Mutex<Vec<(u32, [u64; 2])>>,
     shared: Mutex<Vec<(i64, [u64; 2])>>,
+    /// Les entités que les scripts ont voulu partager, et la réponse du serveur pour les suivantes ; les demandes de contrôle ; les copies et leur maître.
+    pub asked_shares: Mutex<Vec<([u64; 2], u32)>>,
+    pub answer: Mutex<Option<Sharing>>,
+    pub asked_controls: Mutex<Vec<[u64; 2]>>,
+    pub owners: Mutex<Vec<([u64; 2], u32)>>,
     /// Ce que l'écran de chargement a montré de l'attente.
     pub waits: Mutex<Vec<Option<String>>>,
     /// Les entités qu'un script du serveur fait supprimer ici.
@@ -911,6 +948,30 @@ impl Host for FakeHost {
 
     fn network_entity(&self, id: i64) -> Option<[u64; 2]> {
         self.shared.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|s| s.0 == id).map(|s| s.1)
+    }
+
+    fn share(&self, entity: [u64; 2], resource: u32) {
+        self.asked_shares.lock().unwrap_or_else(|e| e.into_inner()).push((entity, resource));
+    }
+
+    fn sharing(&self, _entity: [u64; 2]) -> Sharing {
+        self.answer.lock().unwrap_or_else(|e| e.into_inner()).clone().unwrap_or(Sharing::Local)
+    }
+
+    fn request_control(&self, entity: [u64; 2]) {
+        self.asked_controls.lock().unwrap_or_else(|e| e.into_inner()).push(entity);
+    }
+
+    fn simulates(&self, entity: [u64; 2]) -> bool {
+        self.entity_owner(entity).is_none()
+    }
+
+    fn entity_owner(&self, entity: [u64; 2]) -> Option<u32> {
+        self.owners.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|o| o.0 == entity).map(|o| o.1)
+    }
+
+    fn entity_script(&self, entity: [u64; 2]) -> Option<u32> {
+        self.asked_shares.lock().unwrap_or_else(|e| e.into_inner()).iter().find(|s| s.0 == entity).map(|s| s.1)
     }
 
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {

@@ -572,6 +572,27 @@ fn a_layer_of_the_world_is_known_by_its_name() {
     assert!(l[1].contains("RequestIpl (name of a layer)"), "{}", l[1]);
 }
 
+/// Le sol d'un lieu posé par une couche : par son nom, ou par son numéro en texte.
+#[test]
+fn a_walkable_ground_is_known_by_its_name() {
+    let mut b = bench();
+    b.host.returns(12514, [1, 0, 0, 0]);
+    b.simple(
+        "sp-a",
+        r#"
+        NavmeshActivateSwap('Minigame_Survivor')
+        print(NavmeshIsSwapActive('0xC10ECB071FD8B596'))
+        NavmeshDeactivateSwap('minigame_survivor')
+        "#,
+        "",
+    );
+    b.launch_client_alone();
+    let calls: Vec<(u32, Vec<u64>)> = b.host.calls().into_iter().map(|a| (a.id, a.arguments)).collect();
+    let ground = vec![0xC10E_CB07_1FD8_B596];
+    assert_eq!(calls, [(12511, ground.clone()), (12514, ground.clone()), (12513, ground)], "le numéro vu en jeu");
+    assert_eq!(b.lines(), ["[sp-a] true"]);
+}
+
 #[test]
 fn a_resource_knows_that_the_pause_menu_is_open() {
     let mut b = bench();

@@ -1,14 +1,17 @@
 //! Les véhicules des scripts du serveur : à personne tant que nul ne les conduit, montrés à qui approche, retirés avec la ressource qui les a
-//! créés. Un véhicule qu'un joueur simule se supprime d'abord chez lui ([`DELETE_EVENT`]).
+//! créés. Un véhicule qu'un joueur simule se supprime d'abord chez lui ([`DELETE_EVENT`]). Et celles que créent pour tous les scripts des joueurs :
+//! annoncées aux ressources, qui peuvent les refuser.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+use std::rc::Rc;
 
 use mlua::Value;
 
 use super::api::integer_of;
-use super::{Engine, Resource};
+use super::{Engine, Resource, Source};
 use crate::models::{self, Kind};
+use crate::sync::{CREATED, CREATING, EntitySync, REMOVED, SERVER_CREATED};
 use crate::transport::{Message, Target};
 use crate::value::ScriptValue;
 
@@ -17,9 +20,14 @@ pub(super) const DELETE_EVENT: &str = "macca:deleteEntity";
 /// Le monde, comme pour une pose reçue.
 const LIMIT_M: f32 = 50_000.0;
 
-/// Les véhicules créés, par numéro de ressource ; et ceux déjà supprimés que le monde montre encore.
+/// Les entités créées par les ressources du serveur, par numéro de ressource ; celles déjà supprimées que le monde montre encore ; et celles nées depuis
+/// le dernier battement, pas encore dites aux ressources.
 #[derive(Default)]
-pub(super) struct Created(RefCell<HashMap<u32, Vec<i64>>>, RefCell<HashSet<i64>>);
+pub(super) struct Created(RefCell<HashMap<u32, Vec<i64>>>, RefCell<HashSet<i64>>, RefCell<Vec<i64>>);
+
+/// Les genres de `GetEntityPopulationType` que nous distinguons : la population du jeu, et ce que créent les scripts.
+const POPULATION_AMBIENT: i64 = 5;
+const POPULATION_SCRIPT: i64 = 7;
 
 impl Engine {
     pub(super) fn create_vehicle(&self, r: &Resource, model: u32, position: [f32; 3], heading: f32) -> Result<i64, String> {
@@ -30,8 +38,63 @@ impl Engine {
         // Le code du nom, celui des jeux ; sans nom connu, son empreinte, que les jeux savent lire.
         let code = if known.name.is_empty() { u64::from(model) } else { crate::hash::code64(known.name.to_ascii_lowercase().as_bytes()) };
         let id = self.sync().and_then(|s| s.create_vehicle(code, position, heading)).ok_or("the synchronization of entities is not running")?;
-        self.created.0.borrow_mut().entry(r.number).or_default().push(id);
+        self.born(r, id);
         Ok(id)
+    }
+
+    fn born(&self, r: &Resource, id: i64) {
+        self.created.0.borrow_mut().entry(r.number).or_default().push(id);
+        if self.subscribers.borrow().contains_key(SERVER_CREATED) {
+            self.created.2.borrow_mut().push(id);
+        }
+    }
+
+    /// Un script d'un joueur crée une entité pour tous : les ressources la voient avant qu'elle existe, et l'une d'elles peut la refuser.
+    pub(super) fn entity_creating(self: &Rc<Self>, id: i64, sync: &dyn EntitySync) {
+        if id == 0 {
+            return;
+        }
+        let refused = self.trigger(CREATING, &[id.into()], Source::Locale);
+        if sync.settle(id, !refused) {
+            self.trigger(CREATED, &[id.into()], Source::Locale);
+        }
+    }
+
+    /// À chaque battement : celles du serveur nées depuis, puis celles parties.
+    pub(super) fn tell_scripted_entities(self: &Rc<Self>) {
+        if !self.server() {
+            return;
+        }
+        let born = std::mem::take(&mut *self.created.2.borrow_mut());
+        for id in born {
+            self.trigger(SERVER_CREATED, &[id.into()], Source::Locale);
+        }
+        let Some(sync) = self.sync() else { return };
+        for id in sync.removed() {
+            self.trigger(REMOVED, &[id.into()], Source::Locale);
+        }
+    }
+
+    /// La ressource dont un script l'a créée.
+    pub(super) fn script_of(&self, id: i64) -> Option<Rc<str>> {
+        let named = |wanted: &dyn Fn(&Resource) -> bool| self.active_resources.borrow().iter().find(|r| wanted(r)).map(|r| r.name.clone());
+        if let Some(number) = self.created.0.borrow().iter().find(|(_, all)| all.contains(&id)).map(|(&n, _)| n) {
+            return named(&|r| r.number == number);
+        }
+        let hash = self.sync()?.scripted(id)?.resource;
+        named(&|r| crate::hash::joaat(r.name.as_bytes()) == hash)
+    }
+
+    /// 7 : créée par un script ; 5 : la population du jeu ; 0 : aucune entité, ou un joueur.
+    pub(super) fn population_type(&self, id: i64) -> i64 {
+        let Some(sync) = self.sync().filter(|s| s.entity(id).is_some()) else { return 0 };
+        if sync.scripted(id).is_some() || self.created.0.borrow().values().any(|all| all.contains(&id)) {
+            POPULATION_SCRIPT
+        } else if self.players_numbers().iter().any(|&p| sync.ped(p) == Some(id)) {
+            0
+        } else {
+            POPULATION_AMBIENT
+        }
     }
 
     /// Un objet du serveur : son modèle n'est dans aucune liste, le jeu de chaque joueur le cherche.
@@ -40,7 +103,7 @@ impl Engine {
             return Err("a model and a position in the world are expected".to_owned());
         }
         let id = self.sync().and_then(|s| s.create_object(u64::from(model), position)).ok_or("no object can be created now: the synchronization of entities is not running, or there are too many")?;
-        self.created.0.borrow_mut().entry(r.number).or_default().push(id);
+        self.born(r, id);
         Ok(id)
     }
 
@@ -85,7 +148,8 @@ impl Engine {
     /// Faux : pas un véhicule connu, ou déjà supprimé.
     pub(super) fn delete_entity(&self, id: i64) -> bool {
         let Some(sync) = self.sync() else { return false };
-        let owner = sync.entity(id).map_or(0, |e| e.owner);
+        // Celui qui simule une entité d'un script l'apprend du monde, avec son retrait.
+        let owner = if sync.scripted(id).is_some() { 0 } else { sync.entity(id).map_or(0, |e| e.owner) };
         // Le monde le retire à son prochain pas, ou à la sortie de son conducteur.
         let mut leaving = self.created.1.borrow_mut();
         leaving.retain(|&n| sync.entity(n).is_some());
@@ -106,6 +170,27 @@ impl Engine {
         let all = self.created.0.borrow_mut().remove(&resource).unwrap_or_default();
         for id in all {
             self.delete_entity(id);
+        }
+    }
+
+    /// Côté client : un script veut montrer cette entité à tous. Elle partira avec sa ressource.
+    pub(super) fn share_entity(&self, r: &Resource, number: i64) {
+        let reference = self.entities.borrow().reference(number);
+        if let (Some(entity), Some(host)) = (reference, &self.host) {
+            host.share(entity, crate::hash::joaat(r.name.as_bytes()));
+            self.created.0.borrow_mut().entry(r.number).or_default().push(number);
+        }
+    }
+
+    /// Côté client : la ressource s'arrête. Ce qu'elle partageait part pour tous, si ce joueur le simule encore ; le reste lui survit.
+    pub(super) fn delete_shared(&self, resource: u32) {
+        let all = self.created.0.borrow_mut().remove(&resource).unwrap_or_default();
+        let Some(host) = &self.host else { return };
+        for number in all {
+            let id = self.entities.borrow().reference(number).filter(|&e| host.entity_exists(e) && host.simulates(e)).and_then(|e| host.network_id(e));
+            if let Some(id) = id {
+                host.delete_entity(id);
+            }
         }
     }
 

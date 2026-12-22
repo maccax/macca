@@ -1097,6 +1097,27 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })
         })?,
     )?;
+    // L'entité qu'un script vient de créer, pour tous : la demande, puis la réponse du serveur (`pending`, `shared`, `local`, ou `refused` et la raison).
+    m.set(
+        "share",
+        links.direct(lua, |_, m, r, number: i64| {
+            m.share_entity(r, number);
+            Ok(())
+        })?,
+    )?;
+    m.set(
+        "sharing",
+        links.direct(lua, |_, m, _, number: i64| {
+            let entity = m.entities.borrow().reference(number);
+            let state = entity.zip(m.host.as_deref()).map_or(crate::host::Sharing::Local, |(e, h)| h.sharing(e));
+            Ok(match state {
+                crate::host::Sharing::Pending => ("pending", None),
+                crate::host::Sharing::Shared => ("shared", None),
+                crate::host::Sharing::Local => ("local", None),
+                crate::host::Sharing::Refused(why) => ("refused", Some(why)),
+            })
+        })?,
+    )?;
     m.set(
         "task_state",
         links.direct(lua, |_, m, _, request: i64| {
@@ -1572,6 +1593,57 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 Ok(vec![Value::Integer(reference.map_or(0, |r| m.entities.borrow_mut().number(r)))])
             })?,
         )?;
+        // Pour les autres joueurs : partagée, simulée ici ou par qui, reprise.
+        p.set(
+            "NetworkGetEntityIsNetworked",
+            links.report(lua, |_, m, _, a| {
+                let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                Ok(vec![Value::Boolean(reference.and_then(|r| m.host.as_deref()?.network_id(r)).is_some())])
+            })?,
+        )?;
+        p.set(
+            "NetworkRegisterEntityAsNetworked",
+            links.report(lua, |_, m, r, a| {
+                m.share_entity(r, integer(&a, 0, "entity")?);
+                Ok(vec![])
+            })?,
+        )?;
+        for (name, asks) in [("NetworkHasControlOfEntity", false), ("NetworkRequestControlOfEntity", true)] {
+            p.set(
+                name,
+                links.report(lua, move |_, m, _, a| {
+                    let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                    let (Some(host), Some(e)) = (m.host.as_deref(), reference) else { return Ok(vec![Value::Boolean(false)]) };
+                    let mine = host.entity_exists(e) && host.simulates(e);
+                    if asks && !mine {
+                        host.request_control(e);
+                    }
+                    Ok(vec![Value::Boolean(mine)])
+                })?,
+            )?;
+        }
+        p.set(
+            "NetworkGetEntityOwner",
+            links.report(lua, move |_, m, _, a| {
+                let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                let (Some(host), Some(e)) = (m.host.as_deref(), reference) else { return Ok(vec![Value::Integer(-1)]) };
+                let local = m.local_player.as_ref().map_or(0, |j| i64::from(j.index));
+                Ok(vec![Value::Integer(match host.entity_owner(e) {
+                    Some(number) => present(m, i64::from(number)).map_or(-1, |p| i64::from(p.0)),
+                    None if host.entity_exists(e) => local,
+                    None => -1,
+                })])
+            })?,
+        )?;
+        p.set(
+            "GetEntityScript",
+            links.report(lua, |lua, m, _, a| {
+                let reference = m.entities.borrow().reference(integer(&a, 0, "entity")?);
+                let hash = reference.and_then(|r| m.host.as_deref()?.entity_script(r));
+                let name = hash.and_then(|h| m.active_resources.borrow().iter().map(|r| r.name.clone()).find(|n| crate::hash::joaat(n.as_bytes()) == h));
+                Ok(vec![name.map_or(Ok(Value::Nil), |n| string(lua, &n))?])
+            })?,
+        )?;
         p.set(
             "NetworkDoesNetworkIdExist",
             links.report(lua, |_, m, _, a| {
@@ -2011,6 +2083,61 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
         links.report(lua, |_, m, _, a| {
             let owner = entity_of(m, &a).map(|e| e.owner).filter(|&p| p != 0);
             Ok(vec![Value::Integer(owner.map_or(-1, i64::from))])
+        })?,
+    )?;
+    // Celui dont un script l'a créée ; pour les autres, celui qui la simule.
+    p.set(
+        "NetworkGetFirstEntityOwner",
+        links.report(lua, |_, m, _, a| {
+            let scripted = integer_of(a.first()).and_then(|id| m.sync()?.scripted(id));
+            let first = scripted.map(|s| s.creator).or_else(|| entity_of(m, &a).map(|e| e.owner)).filter(|&p| p != 0);
+            Ok(vec![Value::Integer(first.map_or(-1, i64::from))])
+        })?,
+    )?;
+    p.set(
+        "SetEntityOrphanMode",
+        links.report(lua, |_, m, _, a| {
+            let (id, mode) = (integer(&a, 0, "entity")?, integer(&a, 1, "mode")?);
+            if !(0..=2).contains(&mode) {
+                return Err("SetEntityOrphanMode: argument 2: 0 (stays while someone is near), 1 (leaves with its creator) or 2 (always stays) is expected".to_owned());
+            }
+            Ok(vec![Value::Boolean(m.sync().is_some_and(|s| s.set_orphan(id, mode)))])
+        })?,
+    )?;
+    p.set(
+        "GetEntityOrphanMode",
+        links.report(lua, |_, m, _, a| {
+            let id = integer(&a, 0, "entity")?;
+            Ok(vec![Value::Integer(m.sync().and_then(|s| s.scripted(id)).map_or(0, |s| s.orphan))])
+        })?,
+    )?;
+    p.set(
+        "GetEntityAttachedTo",
+        links.report(lua, |_, m, _, a| {
+            let id = integer(&a, 0, "entity")?;
+            Ok(vec![Value::Integer(m.sync().and_then(|s| s.attached_to(id)).unwrap_or(0))])
+        })?,
+    )?;
+    p.set(
+        "GetEntityScript",
+        links.report(lua, |lua, m, _, a| {
+            let name = m.script_of(integer(&a, 0, "entity")?);
+            Ok(vec![name.map_or(Ok(Value::Nil), |n| lua.create_string(&*n).map(Value::String)).map_err(lua_error)?])
+        })?,
+    )?;
+    p.set(
+        "GetEntityPopulationType",
+        links.report(lua, |_, m, _, a| Ok(vec![Value::Integer(m.population_type(integer(&a, 0, "entity")?))]))?,
+    )?;
+    p.set(
+        "SetRoutingBucketEntityLockdownMode",
+        links.report(lua, |_, m, _, a| {
+            let bucket = u32::try_from(integer(&a, 0, "bucket")?).map_err(|_| "argument 1 (bucket): 0 or more is expected".to_owned())?;
+            let mode = text(&a, 1, "mode")?;
+            if m.sync().is_some_and(|s| !s.set_lockdown(bucket, &mode)) {
+                return Err(format!("SetRoutingBucketEntityLockdownMode: argument 2: 'inactive', 'relaxed' or 'strict' is expected, got '{mode}'"));
+            }
+            Ok(vec![])
         })?,
     )?;
     Ok(())

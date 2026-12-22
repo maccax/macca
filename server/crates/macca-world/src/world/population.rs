@@ -119,10 +119,10 @@ impl World {
     }
 
     /// Changement de main sans disparition : `to` reçoit son mandat et reprend sa copie ; `from` cesse de la publier.
-    fn hand(&mut self, netid: NetId, from: u32, to: u32, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
+    pub(super) fn hand(&mut self, netid: NetId, from: u32, to: u32, h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
         let Some(epoch) = self.set_owner(netid, to, h) else { return };
-        if let Some(m) = self.mirrors.get_mut(netid.index as usize) {
-            m.area = to;
+        if alive(&self.records, netid).is_some_and(|f| f.population) {
+            self.mirrors[netid.index as usize].area = to;
         }
         out.push((to, EntityMessage::Ownership { netid, epoch, owner: to, effective_tick: h.tick as u32 }));
         if self.players.get(&from).is_some_and(|v| v.reads >= READS_AREAS) {

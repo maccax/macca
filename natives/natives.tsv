@@ -1909,7 +1909,7 @@ RemoveModelHide	12609	position:vector3, radius:float, modelId:model, removeOptio
 RemoveModelSwap	12610	position:vector3, radius:float, originalModel:int64, replacementModel:int64, removeOption:bool	void	strong	open
 RemoveMotionTypeAsset	12611	motionHash:hash, ped:entity	void	strong	open
 RemoveNamedPtfxAsset	12612	assetHash:hash	void	strong	open
-RemoveNavmeshBlockingObject	13513	obstacleSlot:int&	void	verified	experimental
+RemoveNavmeshBlockingObject	13513	obstacleSlot:int&	void	verified	open
 RemoveNavmeshBlockingVolume	12613	volume:int	void	strong	open
 RemoveObjectLinksByEnd	16180	linkOwner:entity, memberFilter:int	void	strong	experimental
 RemoveOutfitKitFromPed	12614	ped:entity, kitHash:hash	void	verified	open

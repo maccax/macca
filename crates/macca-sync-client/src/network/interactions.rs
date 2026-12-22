@@ -37,7 +37,8 @@ impl State {
 }
 
 impl Remote {
-    pub(super) fn interaction(&self, epoch: u32, now: u64, shown: u64, damage: u16, weapon: u32) -> Option<EntityMessage> {
+    /// Un coup porté à ce joueur, daté : `from` est nul pour les miens, sinon le personnage de script qui l'a donné, sous son mandat `epoch`.
+    pub(super) fn interaction(&self, from: NetId, epoch: u32, now: u64, shown: u64, damage: u16, weapon: u32) -> Option<EntityMessage> {
         let (target_epoch, _) = self.last?;
         let latest = self.poses.back()?;
         if latest.dead || self.poses.front()?.dead {
@@ -46,6 +47,6 @@ impl Remote {
         // Une extrapolation ne prouve pas que la copie a déjà reçu une nouvelle vie.
         let target_ms = shown.min(latest.time_ms).min(now) as u32;
         let stamp = HitStamp { epoch, time_ms: now as u32, target_epoch, target_ms };
-        Some(EntityMessage::HitAt { ped: self.netid, from: NetId::NONE, damage, weapon, stamp })
+        Some(EntityMessage::HitAt { ped: self.netid, from, damage, weapon, stamp })
     }
 }

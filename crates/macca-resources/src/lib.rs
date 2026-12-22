@@ -42,7 +42,7 @@ pub mod value;
 use std::sync::{Arc, OnceLock};
 
 pub use layer::Layer;
-pub use host::{GameEvent, GameField, NativeBlock, ModelState, Host, LocalPlayer, PAUSE_MENU_SLOT, ResourcePage, TextAsked};
+pub use host::{GameEvent, GameField, NativeBlock, ModelState, Host, LocalPlayer, PAUSE_MENU_SLOT, ResourcePage, Sharing, TextAsked};
 pub use engine::Side;
 
 /// Les natives que la couche appelle elle-même par leur numéro, et leur nom.

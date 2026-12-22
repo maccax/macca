@@ -13,7 +13,7 @@ mod settings;
 #[cfg(test)]
 mod tests;
 
-pub use worker::{State, UNKNOWN_MODEL, Handle, ClockSource};
-pub use world::{Command, Counters, DriverSample, PlayerSample, Loose, Object, Record, TickTime, World, Snapshot, PoseError, Summary};
+pub use worker::{ScriptEntity, State, UNKNOWN_MODEL, Handle, ClockSource};
+pub use world::{Command, Counters, DriverSample, PlayerSample, Loose, Object, Orphan, Record, TickTime, World, Snapshot, PoseError, Summary};
 pub use areas::AreaSettings;
-pub use settings::{Settings, SpeedCheck, PopulationMode, MAX_VISIBLE, joaat};
+pub use settings::{Lockdown, Settings, SpeedCheck, PopulationMode, MAX_VISIBLE, joaat};

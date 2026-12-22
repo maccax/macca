@@ -35,6 +35,17 @@ pub struct ObjectState {
     pub alpha: u8,
 }
 
+/// Une entité qu'un script d'un joueur a créée pour tous.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ScriptedEntity {
+    /// Le joueur dont le script l'a créée, même s'il ne la simule plus.
+    pub creator: u32,
+    /// L'empreinte (joaat) du nom de sa ressource.
+    pub resource: u32,
+    /// Ce qu'elle devient sans lui (`SetEntityOrphanMode` : 0, 1 ou 2).
+    pub orphan: i64,
+}
+
 /// Une seule lecture du véhicule effectivement conduit, de son mandat et de l'heure de sa pose.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct DriverSample {
@@ -61,6 +72,11 @@ pub struct PlayerSample {
 pub const DAMAGE: &str = "weaponDamageEvent";
 pub const EXPLOSION: &str = "explosionEvent";
 pub(crate) const PROPOSALS: [&str; 2] = [DAMAGE, EXPLOSION];
+/// Une entité d'un script : d'un joueur, elle va naître (`CancelEvent` la refuse) puis est née ; du serveur, elle est née ; de l'un ou de l'autre, elle est partie.
+pub const CREATING: &str = "entityCreating";
+pub const CREATED: &str = "entityCreated";
+pub const SERVER_CREATED: &str = "serverEntityCreated";
+pub const REMOVED: &str = "entityRemoved";
 
 pub trait EntitySync {
     /// Crée son personnage et rend l'accueil à n'envoyer qu'à lui ; `None` quand la synchronisation dort.
@@ -126,6 +142,34 @@ pub trait EntitySync {
     /// Ce message d'un joueur, s'il est de ceux qu'un script peut refuser : son événement ([`PROPOSALS`]) et ses données.
     fn proposal(&self, _payload: &[u8]) -> Option<(&'static str, crate::value::ScriptValue)> {
         None
+    }
+    /// Ce message d'un joueur demande une entité pour tous, de la part d'un de ses scripts : son numéro, réservé jusqu'à [`EntitySync::settle`] ; 0 : refusée
+    /// d'emblée, il le saura. `None` : un autre message.
+    fn creating(&self, _player: u32, _payload: &[u8]) -> Option<i64> {
+        None
+    }
+    /// Les ressources ont répondu. Vrai : elle existe ; faux : refusée, ou déjà supprimée.
+    fn settle(&self, _script_id: i64, _accepted: bool) -> bool {
+        false
+    }
+    /// Les entités des scripts (des joueurs et du serveur) parties depuis la dernière lecture.
+    fn removed(&self) -> Vec<i64> {
+        Vec::new()
+    }
+    fn scripted(&self, _script_id: i64) -> Option<ScriptedEntity> {
+        None
+    }
+    /// L'entité qui porte celle-ci.
+    fn attached_to(&self, _script_id: i64) -> Option<i64> {
+        None
+    }
+    /// Faux : pas une entité d'un script d'un joueur, ou un mode inconnu.
+    fn set_orphan(&self, _script_id: i64, _mode: i64) -> bool {
+        false
+    }
+    /// Ce que les scripts des joueurs peuvent créer dans cette instance (`sv_entityLockdown`). Faux : un mode inconnu.
+    fn set_lockdown(&self, _instance: u32, _mode: &str) -> bool {
+        false
     }
     /// Un message d'entité reçu de ce joueur (seul `PedModel` est permis).
     fn player_message(&self, _player: u32, _payload: &[u8]) {}

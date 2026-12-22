@@ -585,10 +585,11 @@ impl Engine {
         }
     }
 
-    pub(crate) fn beat(&self) {
+    pub(crate) fn beat(self: &Rc<Self>) {
         if let Some(s) = self.ticks.borrow_mut().as_mut() {
             s.beat(self.us_session(), |_, _| {});
         }
+        self.tell_scripted_entities();
         self.send_entities();
         // Après eux : l'entité existe chez le joueur avant son état.
         self.turn_witnesses();
@@ -2138,7 +2139,11 @@ impl Engine {
         self.trigger("onResourceStop", &[name.into()], Source::Locale);
         self.trigger(side, &[name.into()], Source::Locale);
         res.state.set(State::Stopped);
-        self.delete_created(res.number);
+        if self.server() {
+            self.delete_created(res.number);
+        } else {
+            self.delete_shared(res.number);
+        }
         self.remove_made(res.number);
         self.clear_texts(res.number);
         self.forget_lent(res.number);
@@ -2452,9 +2457,10 @@ impl Engine {
             // Le modèle de son personnage, compté au débit du joueur comme un événement.
             Message::Entity { payload } => match self.admit(player, payload.len()) {
                 Ok(()) => {
-                    if let Some(s) = self.sync()
-                        && !self.refused_by_script(player, &payload, &*s)
-                    {
+                    let Some(s) = self.sync() else { return };
+                    if let Some(id) = s.creating(player, &payload) {
+                        self.entity_creating(id, &*s);
+                    } else if !self.refused_by_script(player, &payload, &*s) {
                         s.player_message(player, &payload);
                     }
                 }

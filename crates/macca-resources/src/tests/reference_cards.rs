@@ -14,6 +14,26 @@ fn listed<'a>(source: &'a str, constant: &str) -> Vec<&'a str> {
     list.split('"').skip(1).step_by(2).collect()
 }
 
+/// Chaque fonction posée par `engine/`, en Rust ou en Lua : sept du serveur n'avaient pas de fiche avant la 0.4.9.
+#[test]
+fn every_function_of_the_layer_has_its_card() {
+    let reference = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference");
+    let families = std::fs::read_dir(reference.join("natives")).unwrap().flatten().map(|d| d.path());
+    let folders: Vec<std::path::PathBuf> = families.chain([reference.join("functions")]).collect();
+    let has_page = |n: &str| folders.iter().any(|d| d.join(format!("{n}.md")).is_file());
+    let public = |n: &str| n.starts_with(|c: char| c.is_ascii_uppercase()) && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    let mut functions = std::collections::BTreeSet::new();
+    for f in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/src/engine")).unwrap().flatten() {
+        let text = std::fs::read_to_string(f.path()).unwrap();
+        let rust = text.split(".set(").skip(1).filter_map(|rest| rest.trim_start().strip_prefix('"')?.split('"').next());
+        let lua = text.lines().filter_map(|l| l.trim_start().strip_prefix("function ")?.split('(').next());
+        functions.extend(rust.chain(lua).filter(|n| public(n)).map(str::to_owned));
+    }
+    assert!(functions.len() > 150, "{} fonctions seulement : l'essai ne lit plus la couche", functions.len());
+    let missing: Vec<&String> = functions.iter().filter(|n| !has_page(n)).collect();
+    assert!(missing.is_empty(), "fonctions sans page : {missing:?}");
+}
+
 #[test]
 fn every_convar_of_the_templates_has_its_card() {
     let templates = [

@@ -27,6 +27,7 @@ mod robustness;
 mod sync;
 mod reference_cards;
 mod seats;
+mod shared;
 mod texts;
 
 use std::path::{Path, PathBuf};

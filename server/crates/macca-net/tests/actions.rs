@@ -21,6 +21,8 @@ mod population;
 mod race;
 #[path = "actions/road.rs"]
 mod road;
+#[path = "actions/scripted.rs"]
+mod scripted;
 
 use shared::program::Program;
 use std::net::SocketAddr;

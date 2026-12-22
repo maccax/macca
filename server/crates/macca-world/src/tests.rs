@@ -7,6 +7,7 @@ mod load;
 mod parking;
 mod passengers;
 mod population;
+mod scripts;
 
 use std::collections::{BTreeMap, HashMap};
 use std::sync::Arc;
@@ -1239,20 +1240,20 @@ fn a_hit_goes_to_the_target_player_only() {
     s.place_at(3, [5.0, 0.0, 0.0]);
     s.tick();
     s.take();
-    s.command(Command::Hit { player: 1, target: b, damage: 40, weapon: 7, stamp: None });
+    s.command(Command::Hit { player: 1, from: NetId::NONE, target: b, damage: 40, weapon: 7, stamp: None });
     assert_eq!(s.take(), [(2, EntityMessage::Hit { ped: b, from: a, damage: 40, weapon: 7 })]);
-    s.command(Command::Hit { player: 1, target: a, damage: 40, weapon: 7, stamp: None });
+    s.command(Command::Hit { player: 1, from: NetId::NONE, target: a, damage: 40, weapon: 7, stamp: None });
     assert!(s.take().is_empty(), "pas à soi-même");
-    s.command(Command::Hit { player: 1, target: b, damage: 60_000, weapon: 7, stamp: None });
+    s.command(Command::Hit { player: 1, from: NetId::NONE, target: b, damage: 60_000, weapon: 7, stamp: None });
     assert!(matches!(s.take()[..], [(2, EntityMessage::Hit { damage: 1000, .. })]), "plafonné");
     for _ in 0..40 {
-        s.command(Command::Hit { player: 1, target: b, damage: 1, weapon: 7, stamp: None });
+        s.command(Command::Hit { player: 1, from: NetId::NONE, target: b, damage: 1, weapon: 7, stamp: None });
     }
     assert!(s.take().len() < 40, "au plus 30 par seconde");
     s.place_at(2, [900.0, 0.0, 0.0]);
     s.tick_n(HZ as usize);
     s.take();
-    s.command(Command::Hit { player: 1, target: b, damage: 40, weapon: 7, stamp: None });
+    s.command(Command::Hit { player: 1, from: NetId::NONE, target: b, damage: 40, weapon: 7, stamp: None });
     assert!(s.take().is_empty(), "hors de portée");
     let mut off = Scene::new(Settings { player_damage: false, ..Settings::default() });
     off.arrival(1, 0);
@@ -1261,7 +1262,7 @@ fn a_hit_goes_to_the_target_player_only() {
     off.place_at(2, [1.0, 0.0, 0.0]);
     off.tick();
     off.take();
-    off.command(Command::Hit { player: 1, target: b, damage: 40, weapon: 7, stamp: None });
+    off.command(Command::Hit { player: 1, from: NetId::NONE, target: b, damage: 40, weapon: 7, stamp: None });
     assert!(off.take().is_empty(), "sync_playerDamage 0");
 }
 
@@ -1281,11 +1282,11 @@ fn a_hit_on_a_passerby_goes_to_its_owner() {
     s.command(Command::Spawn { player: 1, token: 6, netid: car, kind: KIND_VEHICLE, model: 9, pose: vehicle([4.0, 0.0, 0.0]) });
     s.tick_n(2);
     s.take();
-    s.command(Command::Hit { player: 2, target: npc, damage: 30, weapon: 7, stamp: None });
+    s.command(Command::Hit { player: 2, from: NetId::NONE, target: npc, damage: 30, weapon: 7, stamp: None });
     assert_eq!(s.take(), [(1, EntityMessage::Hit { ped: npc, from: b, damage: 30, weapon: 7 })]);
-    s.command(Command::Hit { player: 1, target: npc, damage: 30, weapon: 7, stamp: None });
+    s.command(Command::Hit { player: 1, from: NetId::NONE, target: npc, damage: 30, weapon: 7, stamp: None });
     assert!(s.take().is_empty(), "le sien : rien");
-    s.command(Command::Hit { player: 2, target: car, damage: 30, weapon: 7, stamp: None });
+    s.command(Command::Hit { player: 2, from: NetId::NONE, target: car, damage: 30, weapon: 7, stamp: None });
     assert!(s.take().is_empty(), "un véhicule : rien");
 }
 
@@ -2053,7 +2054,7 @@ fn an_object_is_seen_by_who_comes_near() {
     s.tick_n(2);
     s.take();
     let id = s.ids.allocate().unwrap();
-    let object = Object { model: 7, instance: 0, position: [10.0, 0.0, 1.0], rotation: [0.0; 3], alpha: 255 };
+    let object = Object { model: 7, instance: 0, owner: 0, position: [10.0, 0.0, 1.0], rotation: [0.0; 3], alpha: 255, on: None };
     s.command(Command::PlaceObject { netid: id, object });
     s.tick_n(HZ as usize);
     let created = |all: &[(u32, EntityMessage)]| -> Vec<(u32, [f32; 3])> {

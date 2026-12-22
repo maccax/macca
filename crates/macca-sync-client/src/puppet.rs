@@ -279,6 +279,8 @@ struct Stats {
 pub struct Puppet {
     model: u32,
     state: State,
+    /// Le vrai personnage, qu'un script d'ici a créé et qu'un autre joueur simule maintenant : il ne quitte pas mon jeu avec elle.
+    adopted: bool,
     driver: Driver,
     stats: Stats,
     /// Suit le sol, sans la hauteur voulue : la foule des essais, sur un terrain qui n'est pas plat.
@@ -422,6 +424,7 @@ impl Puppet {
         Puppet {
             model,
             state: State::Loading,
+            adopted: false,
             driver: Driver::default(),
             stats: Stats::default(),
             on_ground: false,
@@ -508,6 +511,18 @@ impl Puppet {
         }
     }
 
+    /// Un personnage déjà là, que l'autre joueur mène désormais : préparé comme une copie, il garde sa place et sa tenue.
+    pub(super) fn adopt(model: u32, e: Ref) -> Puppet {
+        if game::vehicle_of(e).is_none() {
+            game::clear_tasks(e);
+        }
+        game::prepare(e);
+        melee::unfriend(e);
+        game::hush(e);
+        tracing::info!(target: "macca_bridge", "marionnette : un personnage de ce jeu suit maintenant les poses d'un autre joueur");
+        Puppet { state: State::Ready(e), adopted: true, ..Puppet::new(model) }
+    }
+
     /// Sur une échelle ou en parachute.
     pub fn aloft(&self) -> bool {
         self.air.aloft()
@@ -528,8 +543,8 @@ impl Puppet {
         self.aim_target = target;
     }
 
-    /// Les points qu'elle a perdus par mes coups depuis le passage d'avant (prête seulement).
-    pub fn hurt(&mut self, me: Option<Ref>, now_ms: u64) -> Option<u16> {
+    /// Les points qu'elle a perdus depuis le passage d'avant par mes coups, ou par ceux de mes personnages de script (prête seulement).
+    pub fn hurt(&mut self, me: Option<Ref>, fighters: &[super::hurt::Fighter], now_ms: u64) -> Option<super::hurt::Blow> {
         let State::Ready(e) = self.state else { return None };
         if self.death_state.is_some() || !self.orders {
             return None;
@@ -540,16 +555,16 @@ impl Puppet {
             return None;
         }
         // Une explosion et ses feux se comptent chez son joueur, où ils sont refaits.
-        let me = me.filter(|_| !game::coords(e).is_some_and(super::blasts::near) && !game::on_fire(e));
+        let blast = game::coords(e).is_some_and(super::blasts::near) || game::on_fire(e);
+        let (me, fighters) = if blast { (None, &[][..]) } else { (me, fighters) };
         // Un coup plus fort que sa santé l'a tuée chez moi : le coup part à son propriétaire, elle attend sa pose.
         if health <= 0 {
             tracing::info!(target: "macca_bridge", "marionnette : morte chez moi");
             self.death_state = Some(Death::Local(now_ms));
             let damage = self.hurt.full().map(|f| f.clamp(1, i32::from(u16::MAX)) as u16);
-            let mine = me.is_some_and(|m| game::damaged_by(e, m));
-            return damage.filter(|_| mine);
+            return damage.zip(super::hurt::striker(e, me, fighters)).map(|(damage, by)| super::hurt::Blow { damage, by });
         }
-        self.hurt.update(e, me, health)
+        self.hurt.update(e, me, fighters, health)
     }
 
     /// Morte par sa pose : elle meurt et reste à terre. Morte chez moi seulement : à terre DEATH_WAIT_MS, puis renaît.
@@ -795,6 +810,11 @@ impl Puppet {
         // Son corps fait déjà la chute de son joueur, à sa place dans le monde : elle reste sur son rail. Tombée pour de vrai,
         // elle dérivait de 0,2 à 1,1 m.
         let copied = self.body.as_ref().is_some_and(Body::shown);
+        // Le corps recopié d'un passant arrive un instant après l'annonce de sa chute : il la joue mieux qu'elle.
+        if copied && self.fall.as_ref().is_some_and(|f| !f.started) {
+            game::set_can_fall(e, false);
+            self.fall = None;
+        }
         if self.fall.is_none() {
             if !down || copied {
                 if down {
@@ -1943,6 +1963,9 @@ impl Puppet {
 
     /// Son joueur est parti : elle est ôtée du jeu à son tour.
     pub fn leave(&mut self) {
+        if self.adopted && self.hand_over().is_some() {
+            return;
+        }
         if let State::Ready(e) = self.state {
             super::take_away(e, false);
             self.state = State::Failed;
@@ -1990,6 +2013,7 @@ impl Puppet {
             State::Loading | State::Failed => {}
         }
         self.state = State::Loading;
+        self.adopted = false;
         self.driver = Driver::default();
         self.look.reset();
         self.hurt.reset();

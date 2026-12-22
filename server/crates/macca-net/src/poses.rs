@@ -5,8 +5,8 @@
 use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 
-use macca_link::table::{REMOTE_SLOTS, LOCAL_SLOTS, POPULATION_FIRST, POPULATION_SLOTS, PoseTable};
-use macca_sync::{VERSION_BODY, read_bodies, write_bodies, BATCH_HEADER_SIZE, BATCH_MAX, NO_SLOT, CompactPed, Entry, EntityMessage, NetId, Pose, write_batch, read_any_batch};
+use macca_link::table::{REMOTE_SLOTS, LOCAL_SLOTS, POPULATION_FIRST, PoseTable};
+use macca_sync::{KIND_OBJECT, VERSION_BODY, read_bodies, write_bodies, BATCH_HEADER_SIZE, BATCH_MAX, NO_SLOT, CompactPed, Entry, EntityMessage, NetId, Pose, write_batch, read_any_batch};
 
 /// Ce que `macca-net` sait d'une case distante.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -133,6 +133,8 @@ impl Poses {
                 }
                 return None;
             }
+            // Un objet n'envoie pas de poses : aucune case, sinon ils prendraient celles des joueurs.
+            EntityMessage::Create { kind: KIND_OBJECT, .. } => payload.clone(),
             EntityMessage::Create { netid, epoch, kind, model, owner, instance, pose, .. } => {
                 let slot = self.create(netid, epoch, &pose);
                 EntityMessage::Create { netid, epoch, kind, model, owner, instance, slot, pose }.to_bytes().into()
@@ -184,6 +186,13 @@ impl Poses {
             }
             EntityMessage::Seat { .. }
             | EntityMessage::PedModel { .. }
+            | EntityMessage::SpawnScripted { .. }
+            | EntityMessage::SpawnRefused { .. }
+            | EntityMessage::Control { .. }
+            | EntityMessage::Scripted { .. }
+            | EntityMessage::Owner { .. }
+            | EntityMessage::ObjectAt { .. }
+            | EntityMessage::ObjectOn { .. }
             | EntityMessage::Drive { .. }
             | EntityMessage::DriveNew { .. }
             | EntityMessage::DrivingNew { .. }
@@ -465,7 +474,7 @@ impl Poses {
         (Some(c) != self.sent[k]).then_some((pose, c))
     }
 
-    /// Les cases locales changées depuis le dernier envoi. Les miennes d'abord, dans leur propre lot ; puis la population partagée, en
+    /// Les cases locales changées depuis le dernier envoi. Les miennes d'abord, dans leur propre lot ; puis la population partagée et les entités de scripts, en
     /// autant de lots qu'il faut, tant qu'il reste MINE_RESERVE au budget pour mon personnage et son corps : les cases qui
     /// n'ont pas pu partir passent les premières au battement d'après. `send` rend faux si un lot est refusé : il repart de même.
     pub(crate) fn tick(&mut self, limits: impl Fn() -> (usize, usize), mut send: impl FnMut(&[u8]) -> bool) {
@@ -481,7 +490,8 @@ impl Poses {
             return;
         }
         let first = self.next_population;
-        let mut waiting = (0..POPULATION_SLOTS).map(|i| POPULATION_FIRST + (first + i) % POPULATION_SLOTS).peekable();
+        const SHARED: usize = LOCAL_SLOTS - POPULATION_FIRST;
+        let mut waiting = (0..SHARED).map(|i| POPULATION_FIRST + (first + i) % SHARED).peekable();
         while waiting.peek().is_some() {
             let mut limit = None;
             let mut size = BATCH_HEADER_SIZE;
@@ -617,6 +627,22 @@ mod tests {
 
     fn sequences(t: &PoseTable, slot: u16) -> Vec<u32> {
         t.read(PoseTable::remote(slot).unwrap()).unwrap().poses.iter().flatten().map(|p| p.header().sequence).collect()
+    }
+
+    /// Des objets par centaines, vus puis partis : un joueur qui arrive ensuite a toujours sa case.
+    #[test]
+    fn objects_take_no_slot() {
+        let heap = HeapTable::new();
+        let mut p = Poses::new(heap.table());
+        for index in 1..=2 * REMOTE_SLOTS as u32 {
+            let netid = NetId { index, generation: 1 };
+            let pose = Pose::Vehicle(macca_sync::VehiclePose::default());
+            let m = EntityMessage::Create { netid, epoch: 1, kind: KIND_OBJECT, model: 7, owner: 0, instance: 0, slot: NO_SLOT, pose };
+            assert_eq!(slot_of(&p.message(&m.to_bytes().into()).unwrap()), NO_SLOT);
+            p.message(&EntityMessage::Remove { netid }.to_bytes().into());
+        }
+        assert_ne!(slot_of(&p.message(&create(NetId { index: 5000, generation: 1 }, 1)).unwrap()), NO_SLOT);
+        assert_eq!(p.counters.slots_exhausted, 0);
     }
 
     /// Une case retirée attend que le jeu la rende, puis ne resert qu'après les autres.
