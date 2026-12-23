@@ -1,5 +1,7 @@
 slot	model	color	state	kits
 beard	beardbandholz_mr1_000_straight_l05_n		44e21c90	bb92260c a67ab357 e2732b43 df87a570 cdbe01dd 9a7b9b59
+bodyShapeMuscle			44e21c90	53f4f9b8 900f9e51 75d96b01 d1812c67 f63c6e35 b452eb93 a1264612 b94a92df b49b8869 c9e0b64b dbae3055
+bodyShapeWeight			44e21c90	810ae21c 1bd112a7 271caca6 16828a7a 87c37056 4f4dfe20 36fad0fe 975690c4 edec524e 2dbd62d3 00cc9f4b 029a864c c8679107 6624cb13 c0177e17 656a50c6 db2f3af2 4f4ea24f 31c1e632 14e8a1e0 5fa94a74
 hair	cs_asher_hairflow_mr1_000_wavy_l08_non_sm_m		44e21c90	262eb537 04cd5553
 hats	cs_kenton_hatbeanie_mr1_001_regular_ws00		44e21c90	0832591b 75787727
 shoes	cs_rafa_shoessneakers_mr1_000_mid_fh		44e21c90	1ce01697

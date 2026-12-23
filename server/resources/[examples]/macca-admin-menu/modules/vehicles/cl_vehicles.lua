@@ -1,9 +1,8 @@
 -- Authors : Macca
 -- Date    : 2026-12-06
--- Desc    : les véhicules : faire apparaître (par famille, avec leurs noms), votre voiture, vos véhicules
+-- Desc    : les véhicules : faire apparaître, par famille et par leurs noms, puis ranger
 
--- Les familles du menu, faites des catégories du catalogue (crates\macca-resources\donnees\vehicules.tsv) : moins
--- de choix, plus parlants. Une catégorie qui n'est dans aucune va dans Divers.
+-- Les familles du menu, faites des catégories du catalogue (GetModelCatalog) : moins de choix, plus parlants. Une catégorie qui n'est dans aucune va dans Divers.
 local FAMILIES = {
     { id = 'cars', label = 'Voitures', categories = { 'voiture' } },
     { id = 'two-wheelers', label = 'Deux-roues', categories = { 'moto', 'scooter', 'vélo', 'quad', 'trottinette électrique' } },
@@ -31,44 +30,12 @@ local function name(m)
     return m.label ~= '' and m.label or m.model
 end
 
--- Les véhicules que ce menu a fait apparaître, pour « Ranger » (lot 2, 6/12/2026).
-local spawned = {}
-
--- Ranger : chaque véhicule apparu est supprimé une fois, puis oublié. Le jeu laisse en place celui où le joueur est
--- assis (essai du 6/12/2026) ; une ancienne référence n'est jamais redonnée au jeu : sa place peut déjà servir à une
--- autre entité (« Ma voiture » vérifie avant que c'est un véhicule, près du joueur).
+-- Chaque véhicule apparu est supprimé une fois, puis oublié. Le jeu garde celui où le joueur est assis.
 local function clear_spawned()
-    if #spawned == 0 then return 'Aucun véhicule à ranger.' end
-    for _, v in ipairs(spawned) do DeleteEntity(v) end
-    spawned = {}
+    if #Spawned == 0 then return 'Aucun véhicule à ranger.' end
+    for _, v in ipairs(Spawned) do DeleteEntity(v) end
+    Spawned = {}
     return 'Véhicules rangés (celui où vous êtes assis reste).'
-end
-
--- « Ma voiture » (0.1.6, 6/12/2026) : le dernier véhicule que ce menu a fait apparaître, encore là et à moins de
--- 150 m. Aucune native prête ne dit encore dans quel véhicule est le joueur : c'est donc celui du menu.
-local function my_car()
-    local me = GetEntityCoords(PlayerPedId())
-    for i = #spawned, 1, -1 do
-        local v = spawned[i]
-        if GetEntityType(v) == 2 then
-            local p = GetEntityCoords(v)
-            local dx, dy, dz = p.x - me.x, p.y - me.y, p.z - me.z
-            if dx * dx + dy * dy + dz * dz < 150.0 * 150.0 then return v end
-        end
-    end
-end
-
-State.indestructible = false
-
--- Plus rien ne l'abîme ni ne la casse (natives sûres ou fortes de la table) ; décoché, le jeu reprend la main.
-local function set_indestructible(v, enabled)
-    SetEntityCanBeDamaged(v, not enabled)
-    SetVehicleCanBeVisiblyDamaged(v, not enabled)
-    SetVehicleCanBreak(v, not enabled)
-    SetVehicleWheelsCanBreak(v, not enabled)
-    SetVehicleEngineCanDegrade(v, not enabled)
-    SetVehicleHasUnbreakableLights(v, enabled)
-    SetVehicleHasStrongAxles(v, enabled)
 end
 
 -- Le véhicule que le joueur conduit, s'il en conduit un (jamais celui d'un autre : on n'y est que passager).
@@ -78,13 +45,11 @@ local function driven(ped)
     return v
 end
 
--- Le véhicule `m`, puis le joueur au volant (lot 2, 6/12/2026) : son modèle chargé d'abord, puis la tâche du jeu qui le
--- crée (`CreateVehicle`, dans ce fil). À pied : à cinq mètres devant le joueur, tourné comme
--- lui. Au volant : il remplace sur place celui qu'il conduit ; créé au-dessus, le joueur
--- y passe, l'ancien est supprimé, puis le nouveau prend sa place et son cap. Les récents ne notent qu'un véhicule venu.
-function Spawn(m)
+-- Le véhicule `m`, puis le joueur au volant. À pied : à cinq mètres devant lui, tourné comme lui. Au volant, ou s'il en remplace un (`instead`) : à la place de
+-- l'ancien ; créé au-dessus, le joueur y passe, l'ancien est supprimé, puis le nouveau prend sa place et son cap.
+function Spawn(m, instead)
     local ped = PlayerPedId()
-    local old = driven(ped)
+    local old = instead or driven(ped)
     local p, heading = GetEntityCoords(old or ped), GetEntityHeading(old or ped)
     RequestModel(m.hash)
     local deadline = GetGameTimer() + 8000
@@ -96,22 +61,22 @@ function Spawn(m)
     end
     local x, y, z = p.x - math.sin(math.rad(heading)) * 5.0, p.y + math.cos(math.rad(heading)) * 5.0, p.z + 0.5
     if old then x, y, z = p.x, p.y, p.z + 6.0 end
-    local v = CreateVehicle(m.hash, x, y, z, heading, false, false)
+    local v = CreateVehicle(m.hash, x, y, z, heading, true, false)
     if v == 0 then
         return Announce(('« %s » n’a pas pu apparaître (voir la console F8).'):format(name(m)), true)
     end
     TaskWarpPedIntoVehicle(ped, v, -1)
     if old then
         DeleteEntity(old)
-        for i = #spawned, 1, -1 do
-            if spawned[i] == old then table.remove(spawned, i) end
+        for i = #Spawned, 1, -1 do
+            if Spawned[i] == old then table.remove(Spawned, i) end
         end
         SetEntityCoordsNoOffset(v, p, false, false, false, 0.0)
         SetEntityHeading(v, heading)
         SetVehicleOnGroundProperly(v)
     end
-    spawned[#spawned + 1] = v
-    if State.indestructible then set_indestructible(v, true) end
+    Spawned[#Spawned + 1] = v
+    if State.indestructible then SetIndestructible(v, true) end
     Recents.add('vehicle', m.hash)
     Announce(('« %s » est là.'):format(name(m)))
 end
@@ -148,61 +113,14 @@ Levels.vehicles = function()
             },
             {
                 label = 'Ma voiture',
-                description = 'La dernière que vous avez fait apparaître : réparer, la rendre indestructible.',
+                description = 'Celle où vous êtes, ou la dernière apparue : la réparer, l’ouvrir, la peindre, la rendre indestructible.',
                 submenu = 'my_car',
             },
-            { label = 'Mes véhicules', description = 'Ceux de votre garage dans le jeu, à faire venir.', locked = 'bientôt' },
             {
                 label = 'Ranger',
                 description = 'Supprimer les véhicules que vous avez fait apparaître (celui où vous êtes assis reste).',
                 action = clear_spawned,
             },
-        },
-    }
-end
-
-Levels.my_car = function()
-    local v = my_car()
-    local none = v == nil
-    local why = 'Faites d’abord apparaître une voiture (Véhicules, Faire apparaître).'
-    return {
-        title = 'Ma voiture',
-        subtitle = 'Véhicules',
-        items = {
-            {
-                label = 'Réparer',
-                description = none and why
-                    or 'Le moteur et la carrosserie remis à neuf. Les bosses visibles restent, pour l’instant.',
-                disabled = none,
-                action = function()
-                    local car = my_car()
-                    if not car then return why end
-                    -- L'état du moteur et de la carrosserie va de 0 à 1 (1 : neuf), pas de 0 à 1 000.
-                    SetVehicleEngineHealth(car, 1.0)
-                    SetVehicleBodyHealth(car, 1.0)
-                    return 'Moteur et carrosserie remis à neuf.'
-                end,
-            },
-            {
-                type = 'checkbox',
-                label = 'Indestructible',
-                description = 'Plus rien ne l’abîme ni ne la casse : vitres, roues, phares, moteur. Vaut aussi pour '
-                    .. 'les prochaines voitures qui apparaissent.',
-                value = State.indestructible,
-                change = function(enabled)
-                    State.indestructible = enabled == true
-                    local car = my_car()
-                    if car then set_indestructible(car, State.indestructible) end
-                    return State.indestructible and 'Indestructible.' or 'Elle peut de nouveau s’abîmer.'
-                end,
-            },
-            { type = 'separator', label = 'Bientôt' },
-            { label = 'Retourner', description = 'La remettre sur ses roues.', locked = 'bientôt' },
-            { label = 'Booster', description = 'Un élan vers l’avant.', locked = 'bientôt' },
-            { label = 'Moteur', description = 'L’allumer ou l’éteindre.', locked = 'bientôt' },
-            { label = 'Phares', description = 'Les allumer, les éteindre.', locked = 'bientôt' },
-            { label = 'Portes', description = 'Les ouvrir, les fermer.', locked = 'bientôt' },
-            { label = 'Peinture', description = 'Changer sa couleur.', locked = 'bientôt' },
         },
     }
 end

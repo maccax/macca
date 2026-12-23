@@ -1,6 +1,7 @@
 <script lang="ts">
   // Les commandes disponibles, en bas à droite : le cabochon de chaque touche et sa légende en enseigne, séparés par un
   // filet ; Échap (fermer) à part, en dernier.
+  import type { Pad } from '../glyphs';
   import Key from './Key.svelte';
 
   interface Control {
@@ -13,14 +14,15 @@
     controls,
     closable = true,
     closeLabel = 'Fermer',
-  }: { controls: Control[]; closable?: boolean; closeLabel?: string } = $props();
+    pad = null,
+  }: { controls: Control[]; closable?: boolean; closeLabel?: string; pad?: Pad } = $props();
 </script>
 
 <div class="commandes" aria-label="Commandes disponibles">
   {#each controls as control, i (i)}
     {#if i > 0}<span class="filet" aria-hidden="true"></span>{/if}
     <span class="paire">
-      <Key label={control.key} />
+      <Key label={control.key} {pad} />
       <span class="legende">{control.action}</span>
     </span>
   {/each}

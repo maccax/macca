@@ -1,11 +1,11 @@
 <script lang="ts">
   // Le cabochon d'une touche : le dessin de la touche du clavier ou du bouton de la souris (pack Kenney), ou un cabochon
   // de texte pour ce qui n'a pas de dessin.
-  import { glyphs } from '../glyphs';
+  import { glyphs, type Pad } from '../glyphs';
 
-  let { label }: { label: string } = $props();
+  let { label, pad = null }: { label: string; pad?: Pad } = $props();
 
-  const shapes = $derived(glyphs(label));
+  const shapes = $derived(glyphs(label, pad));
 </script>
 
 <span class="touches" aria-label={`Touche ${label}`}>

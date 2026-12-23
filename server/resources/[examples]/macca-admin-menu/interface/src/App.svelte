@@ -1,8 +1,12 @@
 <script lang="ts">
+  import { connectedPad, watchPad, type PadButton } from './lib/gamepad';
+  import type { Pad } from './lib/glyphs';
   import { nuiCall, onMessage } from './lib/nui';
   import { menu, type StateDto } from './lib/menu.svelte';
   import Menu from './Menu.svelte';
+  import Sheet, { type Block } from './Sheet.svelte';
 
+  let sheet = $state<Block[]>([]);
   let result = $state('');
   let failed = $state(false);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -14,6 +18,9 @@
         menu.clear();
         result = '';
       } else if (m.action === 'mouse') menu.mouse = m.active === true;
+      // Elle vient d'ouvrir le menu, mais la page ne la voit qu'à son prochain bouton.
+      else if (m.action === 'pad') menu.pad = connectedPad() ?? 'lettres';
+      else if (m.action === 'sheet') sheet = Array.isArray(m.blocks) ? (m.blocks as Block[]) : [];
       else if (m.action === 'result' && typeof m.text === 'string') {
         result = m.text;
         failed = m.failed === true;
@@ -34,6 +41,22 @@
     void nuiCall('search', { active }).catch(() => {});
   });
 
+  // La manette : la croix, A, B, Y. B ferme au premier niveau.
+  function onPad(button: PadButton, pad: Exclude<Pad, null>) {
+    menu.uses(pad);
+    if (menu.searching) menu.closeSearch();
+    if (button === 'up') menu.move(-1);
+    else if (button === 'down') menu.move(1);
+    else if (button === 'left') menu.adjust(-1);
+    else if (button === 'right') menu.adjust(1);
+    else if (button === 'a') menu.confirm();
+    else if (button === 'y') menu.toggleFavorite();
+    else if (!menu.back()) close();
+  }
+
+  const open = $derived(menu.level !== undefined);
+  $effect(() => (open ? watchPad(onPad) : undefined));
+
   // Les touches du menu. Alt bascule la souris au relâchement, s'il a été pressé seul et
   // bref.
   const ALT_MAX_MS = 500;
@@ -42,6 +65,7 @@
   function onKeyDown(event: KeyboardEvent) {
     if (event.code !== 'AltLeft') altSince = 0;
     if (!menu.level) return;
+    menu.uses(null);
     // La recherche (Tab) : les lettres s'y ajoutent ; Retour arrière efface ; Échap ou Tab la ferment. Les flèches
     // et Entrée gardent leur rôle dans ce qui est affiché.
     if (menu.searching) {
@@ -112,3 +136,4 @@
 <svelte:window onkeydown={onKeyDown} onkeyup={onKeyUp} />
 
 <Menu {result} {failed} />
+<Sheet blocks={sheet} />

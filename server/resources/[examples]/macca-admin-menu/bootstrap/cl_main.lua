@@ -4,7 +4,7 @@
 
 -- Les niveaux du menu, par nom : function(argument) -> { title, subtitle, items }. Un item :
 --   type        'button' (par défaut), 'checkbox', 'list', 'slider' ou 'separator'
---   label, description, trailing (texte à droite d'un bouton), locked (libellé d'un item verrouillé), disabled
+--   label, description, trailing (texte à droite d'un bouton), disabled, swatch (une couleur, '#rrggbb')
 --   value       checkbox : booléen ; list : rang à partir de 1 ; slider : la valeur
 --   options     list : { { label = '…' }, … } ; min, max, step : slider
 --   submenu     le niveau qu'ouvre le bouton : 'nom' ou 'nom:argument'
@@ -19,20 +19,18 @@ State = {}
 -- Les lieux mémorisés, gardés par le serveur : une table par case, ou false.
 Places = {}
 
--- Les sections du premier niveau, dans cet ordre ; une section sans niveau est
--- verrouillée « bientôt ».
+-- Les sections du premier niveau, dans cet ordre. Une section sans niveau ne se montre pas.
 local SECTIONS = {
     { id = 'player', label = 'Joueur', description = 'Votre santé, et ce qui peut vous atteindre.' },
     { id = 'ped', label = 'Personnage', description = 'Devenir quelqu’un d’autre, vos vêtements, votre corps.' },
     { id = 'weapons', label = 'Armes', description = 'Une arme au choix, par catégorie ; les munitions.' },
-    { id = 'vehicles', label = 'Véhicules', description = 'Faire apparaître, votre voiture, vos véhicules.' },
+    { id = 'vehicles', label = 'Véhicules', description = 'Faire apparaître, et tout ce qui touche à votre voiture.' },
     { id = 'people', label = 'Personnes', description = 'Faire apparaître des alliés, des ennemis, des gardes du corps.' },
     { id = 'world', label = 'Monde', description = 'L’heure, le temps qu’il fait, la population.' },
     { id = 'police', label = 'Police', description = 'Le niveau de recherche.' },
     { id = 'teleport', label = 'Téléportation', description = 'Se déplacer d’un coup, et retrouver ses lieux.' },
-    { id = 'money', label = 'Argent et histoire', description = 'L’argent, la banque ; passer une étape ou une cinématique.' },
-    { id = 'camera', label = 'Caméra et interface', description = 'Première personne, caméra libre, cacher l’interface.' },
-    { id = 'developer', label = 'Développeur', description = 'La table des natives, les scripts du jeu, la population.' },
+    { id = 'camera', label = 'Caméra et interface', description = 'Caméra libre, cacher l’interface.' },
+    { id = 'developer', label = 'Développeur', description = 'Vos coordonnées, ce que vous regardez, les scripts du jeu.' },
 }
 
 -- Le catalogue des modèles du jeu (GetModelCatalog), lu une fois par genre : 'vehicles', 'peds', 'weapons'.
@@ -42,7 +40,7 @@ function Catalog(kind)
     return catalogs[kind]
 end
 
--- Les favoris et les récents rangés sous les anciens noms (avant le 10/12/2026) : relus une fois, sous les nouveaux.
+-- Les favoris et les récents rangés sous les anciens noms : relus une fois, sous les nouveaux.
 local OLD_KINDS = { vehicule = 'vehicle', arme = 'weapon', personnage = 'ped' }
 local function migrate_old_kvp()
     local old, h = {}, StartFindKvp('favori:')
@@ -115,15 +113,26 @@ end
 Levels.root = function()
     local items = {}
     for _, s in ipairs(SECTIONS) do
-        local available = Levels[s.id] ~= nil
-        items[#items + 1] = {
-            label = s.label,
-            description = s.description,
-            submenu = available and s.id or nil,
-            locked = not available and 'bientôt' or nil,
-        }
+        if Levels[s.id] then items[#items + 1] = { label = s.label, description = s.description, submenu = s.id } end
     end
     return { title = 'Menu admin', subtitle = 'Macca Games', items = items }
+end
+
+-- Ce qu'une case cochée tient en place, par nom : reposé chaque seconde, le jeu donnant parfois un autre personnage au joueur. Sans fonction, plus rien ne tient.
+local kept, keeping = {}, false
+function Keep(name, apply)
+    kept[name] = apply
+    if apply then apply(PlayerPedId()) end
+    if keeping or not next(kept) then return end
+    keeping = true
+    CreateThread(function()
+        while next(kept) do
+            Wait(1000)
+            local ped = PlayerPedId()
+            for _, again in pairs(kept) do again(ped) end
+        end
+        keeping = false
+    end)
 end
 
 local is_open, mouse, searching = false, false, false
@@ -150,8 +159,8 @@ local function send_state()
             label = item.label,
             description = item.description,
             trailing = item.trailing,
-            locked = item.locked,
             disabled = item.disabled == true,
+            swatch = item.swatch,
             submenu = item.submenu ~= nil,
             value = item.value,
             options = item.options,
@@ -177,23 +186,50 @@ local function notify(text, failed)
     end
 end
 
--- Le résultat d'une action qui arrive plus tard (une création, dans un fil) : la même note que celle d'une action.
+-- Le résultat d'une action qui arrive plus tard (une création, dans un fil) : la même note que celle d'une action. Le niveau suit.
 function Announce(text, failed)
     notify(text, failed)
+    if is_open then send_state() end
 end
 
--- Menu ouvert au clavier, le jeu garde ses entrées (0.1.6, 6/12/2026) : on marche, on conduit, on regarde à la souris,
---. Les touches du menu (flèches, Entrée, Retour arrière, Tab, F, Échap, F6, Alt) restent à
--- la page : le moteur ne les donne alors ni au jeu ni aux raccourcis. La recherche (Tab) et la souris (Alt) reprennent
--- tout le clavier : les lettres tapées ne font pas marcher le personnage.
+-- Le niveau visible, relu dans un instant : une portière met une seconde à s'ouvrir, une peinture une image à se poser.
+function Refresh(ms)
+    SetTimeout(ms or 0, function() if is_open then send_state() end end)
+end
+
+-- Menu ouvert, le jeu garde ses entrées : on marche, on conduit, on regarde. Les touches du menu (flèches, Entrée, Retour arrière, Tab, F, Échap, F6, Alt)
+-- restent à la page. La recherche (Tab) et la souris (Alt) reprennent tout le clavier : les lettres tapées ne font pas marcher le personnage.
 local function sync_inputs()
     SetNuiFocusKeepInput(is_open and not mouse and not searching)
 end
 
+-- À la manette, le jeu reçoit aussi les boutons. Ceux du menu ne servent qu'à lui tant qu'il est ouvert : ni téléphone, ni radio, ni changement de personnage.
+local PAD_CONTROLS = {
+    'input_frontend_nav_up', 'input_frontend_nav_down', 'input_frontend_nav_left', 'input_frontend_nav_right',
+    'input_frontend_accept', 'input_frontend_cancel', 'input_frontend_y',
+}
+-- En voiture, trois actions passent quand même : la croix droite (le choix du personnage), la croix gauche tenue (la radio) et Y (descendre).
+local ALSO_CUT = {
+    'input_character_wheel', 'input_show_switch_character', 'input_switch_character', 'input_veh_exit', 'input_enter',
+    'input_veh_next_radio', 'input_veh_prev_radio', 'input_veh_next_radio_track', 'input_veh_prev_radio_track',
+}
+local pad = false
+local function keep_buttons()
+    CreateThread(function()
+        while is_open and pad do
+            for _, control in ipairs(PAD_CONTROLS) do SetInputExclusive(2, control) end
+            for _, control in ipairs(ALSO_CUT) do DisableControlAction(0, control, true) end
+            Wait(0)
+        end
+    end)
+end
+
 local function set_open(enabled)
     is_open = enabled
+    if enabled and pad then keep_buttons() end
     if enabled then
         stack, mouse, searching = { 'root' }, false, false
+        if pad then SendNUIMessage({ action = 'pad' }) end
         send_state()
     else
         stack, current = {}, nil
@@ -204,20 +240,37 @@ local function set_open(enabled)
     sync_inputs()
 end
 
--- Le menu est coupé aux joueurs sans droits : F6 demande l'ouverture au serveur, qui
--- seul juge le droit (Config.right, bootstrap\sv_main.lua) ; le menu ne s'ouvre que sur son oui. Fermer ne demande
+-- F6 demande l'ouverture au serveur, qui seul juge le droit (Config.right, bootstrap\sv_main.lua) ; le menu ne s'ouvre que sur son oui. Fermer ne demande
 -- rien. Une demande sans réponse (le serveur redémarre) n'empêche pas d'en refaire une 5 s plus tard.
 local requested_at = nil
 
-RegisterCommand('adminmenu', function()
+local function toggle()
     if is_open then
         set_open(false)
     elseif not requested_at or GetGameTimer() - requested_at > 5000 then
         requested_at = GetGameTimer()
         TriggerServerEvent('macca-admin-menu:open')
     end
+end
+
+RegisterCommand('adminmenu', function()
+    pad = false
+    toggle()
 end, false)
 RegisterKeyMapping('adminmenu', 'Ouvrir ou fermer le menu admin', 'keyboard', Config.key)
+
+-- À la manette, deux boutons : chacun, seul, sert déjà au jeu, à pied ou en voiture.
+local holding = false
+RegisterCommand('+adminmenu_hold', function() holding = true end, false)
+RegisterCommand('-adminmenu_hold', function() holding = false end, false)
+RegisterCommand('+adminmenu_pad', function()
+    if not holding then return end
+    pad = true
+    toggle()
+end, false)
+RegisterCommand('-adminmenu_pad', function() end, false)
+RegisterKeyMapping('+adminmenu_hold', 'Menu admin à la manette : tenir', 'pad_digitalbutton', Config.pad_hold)
+RegisterKeyMapping('+adminmenu_pad', 'Menu admin à la manette : puis appuyer', 'pad_digitalbutton', Config.pad_open)
 
 RegisterNetEvent('macca-admin-menu:open', function(allowed)
     requested_at = nil
@@ -234,6 +287,17 @@ end)
 
 RegisterNUICallback('close', function(_, cb)
     set_open(false)
+    cb('ok')
+end)
+
+-- La page dit si le dernier geste vient de la manette.
+RegisterNUICallback('pad', function(data, cb)
+    local active = type(data) == 'table' and data.active == true
+    if active and not pad and is_open then
+        pad = true
+        keep_buttons()
+    end
+    pad = active
     cb('ok')
 end)
 
@@ -274,7 +338,7 @@ RegisterNUICallback('gesture', function(data, cb)
         end
         return
     end
-    if not item or item.locked or item.disabled then return end
+    if not item or item.disabled then return end
     if data.action == 'select' and item.submenu then
         stack[#stack + 1] = item.submenu
         send_state()

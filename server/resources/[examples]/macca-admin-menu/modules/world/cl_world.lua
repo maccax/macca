@@ -1,8 +1,8 @@
 -- Authors : Macca
 -- Date    : 2026-12-06
--- Desc    : le monde : l'heure, la météo et la population
+-- Desc    : le monde de tout le serveur : l'heure, la météo et la population
 
--- Les météos du jeu, dans l'ordre de la liste (noms du jeu).
+-- Les météos du jeu.
 local WEATHERS = {
     { name = 'am_sunny', label = 'Soleil' },
     { name = 'am_clear', label = 'Dégagé' },
@@ -18,11 +18,17 @@ for i, m in ipairs(WEATHERS) do
     OPTIONS[i] = { label = m.label }
 end
 
-State.weather = 2
+-- Le temps qu'il fait ; celui qu'on vient de demander, le temps qu'il arrive ; 0 : un autre que ceux de la liste.
+local WEATHER_FADE_MS = 20000
+local asked, asked_at = 0, -WEATHER_FADE_MS
+local function weather_now()
+    if GetGameTimer() - asked_at < WEATHER_FADE_MS then return asked end
+    local now = GetNextWeatherTypeHashName() % 4294967296
+    for i, m in ipairs(WEATHERS) do if GetHashKey(m.name) % 4294967296 == now then return i end end
+    return 0
+end
 
--- La population (0.1.6, 6/12/2026) : les trois réglages du serveur (`setr` de `config_cl.cfg`), que l'hôte pose dans le
--- jeu deux fois par seconde. Le menu les change par le serveur (sv_monde.lua), pour toute la partie, jusqu'au
--- prochain lancement ; un client ne peut pas changer une convar lui-même.
+-- La population : trois réglages du serveur (config_cl.cfg). Le menu les change par lui (sv_world.lua), pour tous, jusqu'à son prochain lancement.
 local POPULATION = {
     { convar = 'population_vehicleDensity', label = 'Circulation', description = 'Les voitures qui roulent autour de vous.' },
     { convar = 'population_parkedVehicleDensity', label = 'Voitures garées', description = 'Les voitures garées le long des rues.' },
@@ -38,7 +44,7 @@ local function percent(convar)
     return math.floor(math.max(0.0, math.min(1.0, v)) * 100 + 0.5)
 end
 
--- Des interrupteurs du jeu qui restent posés (natives sûres ou probables de la table).
+-- Les policiers valent pour tout le serveur ; les trains et les bateaux, pour votre jeu.
 State.police, State.trains, State.boats = true, true, true
 
 Levels.population = function()
@@ -64,18 +70,18 @@ Levels.population = function()
     items[#items + 1] = {
         type = 'checkbox',
         label = 'Policiers',
-        description = 'Des policiers dans les rues.',
+        description = 'Des policiers dans les rues, pour tout le serveur.',
         value = State.police,
         change = function(enabled)
             State.police = enabled == true
-            SetCreateRandomCops(State.police)
+            TriggerServerEvent('macca-admin-menu:world', 'cops', State.police)
             return State.police and 'Des policiers apparaissent.' or 'Plus de nouveaux policiers.'
         end,
     }
     items[#items + 1] = {
         type = 'checkbox',
         label = 'Trains',
-        description = 'Les trains qui circulent.',
+        description = 'Les trains qui circulent, dans votre jeu.',
         value = State.trains,
         change = function(enabled)
             State.trains = enabled == true
@@ -86,7 +92,7 @@ Levels.population = function()
     items[#items + 1] = {
         type = 'checkbox',
         label = 'Bateaux',
-        description = 'Les bateaux sur l’eau.',
+        description = 'Les bateaux sur l’eau, dans votre jeu.',
         value = State.boats,
         change = function(enabled)
             State.boats = enabled == true
@@ -104,29 +110,29 @@ Levels.world = function()
             {
                 type = 'slider',
                 label = 'Heure',
-                description = 'L’heure du monde : ← → pour l’avancer ou la reculer.',
+                description = 'L’heure de tout le serveur : ← → pour l’avancer ou la reculer.',
                 min = 0,
                 max = 23,
                 step = 1,
                 value = GetClockHours(),
                 change = function(value)
                     local h = math.floor(tonumber(value) or 12) % 24
-                    SetClockTime(h, 0, 0, false)
-                    return ('Il est %d h.'):format(h)
+                    TriggerServerEvent('macca-admin-menu:world', 'hour', h)
+                    Refresh(400)
+                    return ('Il est %d h pour tout le monde.'):format(h)
                 end,
             },
             {
                 type = 'list',
                 label = 'Météo',
-                description = 'Le temps change tout de suite : ← → pour choisir.',
+                description = 'Le temps de tout le serveur ; il change en une quinzaine de secondes.',
                 options = OPTIONS,
-                value = State.weather,
+                value = weather_now(),
                 change = function(slot)
                     local m = WEATHERS[tonumber(slot) or 0]
                     if not m then error(('météo inconnue : %s'):format(tostring(slot))) end
-                    -- Le chemin immédiat, comme le menu de référence : la météo change tout de suite et reste.
-                    SetWeatherType(m.name, true, true, false, 0.0, false, true)
-                    State.weather = tonumber(slot)
+                    TriggerServerEvent('macca-admin-menu:world', 'weather', m.name)
+                    asked, asked_at = tonumber(slot), GetGameTimer()
                     return ('Météo : %s.'):format(m.label)
                 end,
             },

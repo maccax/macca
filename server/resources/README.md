@@ -51,6 +51,6 @@ files { 'data/*.json' }   -- what the client may read
 | `macca-example-page` | a web page over the game | `page` |
 | `macca-example-javascript` | the same in JavaScript: an `async` command, `await CreateVehicle`, a timer, an exchange with the server | `car akane`, `follow` (twice) |
 | `macca-example-typescript` | a garage in TypeScript with its page in Svelte; its `README.md` says how to build it | `garage` |
-| `macca-admin-menu` | a complete resource, with rights and an interface | F6 |
+| `macca-admin-menu` | a complete resource: rights, an interface, the keyboard and the gamepad | F6, or RB then D-pad left |
 
 After a change: `restart <name>` in the console (F8). A new resource: `refresh`, then `ensure <name>`.

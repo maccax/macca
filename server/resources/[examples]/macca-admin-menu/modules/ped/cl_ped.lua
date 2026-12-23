@@ -1,9 +1,9 @@
 -- Authors : Macca
 -- Date    : 2026-12-06
--- Desc    : le personnage : devenir n'importe qui (par groupe, avec les noms), personnages jouables, vêtements, corps
+-- Desc    : le personnage : devenir n'importe qui, Jason ou Lucia, et revenir à soi
 
--- Les groupes du catalogue (crates\macca-resources\donnees\personnages.tsv), dans l'ordre du menu. Un personnage
--- dont on ne connaît pas encore le nom s'appelle par son groupe et un numéro (« Civil 0412 »).
+-- Les groupes du catalogue (GetModelCatalog), dans l'ordre du menu. Un personnage dont on ne connaît pas encore le nom s'appelle par son groupe et un
+-- numéro (« Civil 0412 »).
 local GROUPS = {
     { id = 'histoire', label = 'Histoire', one = 'Personnage' },
     { id = 'service', label = 'Service', one = 'Agent' },
@@ -62,7 +62,7 @@ local function chosen(what)
     return t
 end
 
--- Le personnage d'origine du joueur, gardé pour revenir à lui (lot 2, 6/12/2026).
+-- Le personnage d'origine du joueur, gardé pour revenir à lui.
 local origin
 
 -- Où est le personnage `ped` : sa place et son cap, et son véhicule avec son siège s'il est assis.
@@ -134,26 +134,39 @@ local function go_back()
     return 'Vous êtes de retour (l’autre personnage est rangé).'
 end
 
+local HEROES = {
+    { name = 'Jason', model = { model = 'player_story000_01', hash = GetHashKey('player_story000_01') } },
+    { name = 'Lucia', model = { model = 'player_story000_00', hash = GetHashKey('player_story000_00') } },
+}
+
 Levels.ped = function()
-    return {
-        title = 'Personnage',
-        items = {
-            {
-                label = 'Changer de personnage',
-                description = 'Devenir n’importe quel personnage du jeu, directement, sans repasser par vous. Tab pour chercher.',
-                submenu = 'ped_groups',
-            },
-            {
-                label = 'Revenir à vous',
-                description = 'Reprendre votre personnage d’origine ; celui que vous quittez est rangé.',
-                disabled = not origin,
-                action = go_back,
-            },
-            { label = 'Personnages jouables', description = 'Jason, Lucia, et revenir à vous.', locked = 'bientôt' },
-            { label = 'Vêtements', description = 'Vos tenues, pièce par pièce.', locked = 'bientôt' },
-            { label = 'Corps', description = 'La silhouette de votre personnage.', locked = 'bientôt' },
+    local items = {
+        {
+            label = 'Changer de personnage',
+            description = 'Devenir n’importe quel personnage du jeu, directement, sans repasser par vous. Tab pour chercher.',
+            submenu = 'ped_groups',
         },
     }
+    for _, p in ipairs(HEROES) do
+        items[#items + 1] = {
+            label = p.name,
+            description = ('Devenir %s.'):format(p.name),
+            action = function()
+                CreateThread(function() Become(p) end)
+                return ('« %s » arrive…'):format(p.name)
+            end,
+        }
+    end
+    items[#items + 1] = {
+        label = 'Revenir à vous',
+        description = origin and 'Reprendre votre personnage d’origine ; celui que vous quittez est rangé.' or 'Vous êtes déjà vous-même.',
+        disabled = not origin,
+        action = go_back,
+    }
+    items[#items + 1] = { type = 'separator', label = 'Votre apparence' }
+    items[#items + 1] = { label = 'Vêtements', description = 'Vêtements, coiffures, bijoux, maquillage et tatouages, pièce par pièce.', submenu = 'clothes' }
+    items[#items + 1] = { label = 'Silhouette', description = 'Votre corpulence et vos muscles.', submenu = 'body' }
+    return { title = 'Personnage', items = items }
 end
 
 Levels.ped_groups = function()
@@ -192,7 +205,8 @@ Levels.ped_groups = function()
     return { title = 'Changer de personnage', subtitle = 'Personnage', items = items }
 end
 
-Levels.ped_list = function(what)
+-- `choose` : ce que fait Entrée, à la place de devenir ce personnage (cl_people.lua).
+Levels.ped_list = function(what, choose)
     local items = {}
     for _, p in ipairs(chosen(what)) do
         local m = p.model
@@ -204,6 +218,7 @@ Levels.ped_list = function(what)
             description = m.model ~= '' and ('%s · modèle %s'):format(m.category, m.model)
                 or ('%s · nom du modèle encore inconnu'):format(m.category),
             action = function()
+                if choose then return choose(p) end
                 CreateThread(function() Become(p) end)
                 return ('« %s » arrive…'):format(p.name)
             end,

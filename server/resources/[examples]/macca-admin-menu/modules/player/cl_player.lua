@@ -1,25 +1,19 @@
 -- Authors : Macca
--- Date    : 2026-12-06
+-- Date    : 2026-12-23
 -- Desc    : le joueur : soigner, invincible, invisible
 
 State.invincible = false
 State.invisible = false
 
--- Un personnage changé (une mission, un échange) n'a plus l'état d'avant : tant qu'une case est cochée, il est
--- reposé une fois par seconde, et la boucle s'arrête quand plus rien n'est coché.
-local watching = false
-local function watch()
-    if watching then return end
-    watching = true
-    CreateThread(function()
-        while State.invincible or State.invisible do
-            local ped = PlayerPedId()
-            if State.invincible then SetEntityCanBeDamaged(ped, false) end
-            if State.invisible then SetEntityVisible(ped, false) end
-            Wait(1000)
-        end
-        watching = false
-    end)
+-- Debout, la santé pleine, propre et sec. À terre, le jeu le relève d'abord.
+local function heal()
+    local ped = PlayerPedId()
+    if IsEntityDead(ped) then ResurrectPed(ped) end
+    ReviveInjuredPed(ped)
+    SetEntityHealth(ped, GetEntityMaxHealth(ped))
+    ClearPedBloodDamage(ped)
+    ClearPedWetness(ped)
+    return 'Vous êtes en pleine santé.'
 end
 
 Levels.player = function()
@@ -28,11 +22,8 @@ Levels.player = function()
         items = {
             {
                 label = 'Soigner',
-                description = 'Votre santé revient au maximum.',
-                action = function()
-                    ReviveInjuredPed(PlayerPedId())
-                    return 'Santé au maximum.'
-                end,
+                description = 'Votre santé revient au maximum, le sang et l’eau s’en vont. À terre, vous vous relevez.',
+                action = heal,
             },
             {
                 type = 'checkbox',
@@ -42,20 +33,20 @@ Levels.player = function()
                 change = function(enabled)
                     State.invincible = enabled == true
                     SetEntityCanBeDamaged(PlayerPedId(), not State.invincible)
-                    watch()
-                    return State.invincible and 'Invincible : plus rien ne vous blesse.' or 'Vous pouvez de nouveau être blessé.'
+                    Keep('invincible', State.invincible and function(ped) SetEntityCanBeDamaged(ped, false) end or nil)
+                    return State.invincible and 'Plus rien ne vous blesse.' or 'Vous pouvez de nouveau être blessé.'
                 end,
             },
             {
                 type = 'checkbox',
                 label = 'Invisible',
-                description = 'Votre personnage disparaît de la vue.',
+                description = 'Votre personnage disparaît, pour vous et pour les autres joueurs.',
                 value = State.invisible,
                 change = function(enabled)
                     State.invisible = enabled == true
                     SetEntityVisible(PlayerPedId(), not State.invisible)
-                    watch()
-                    return State.invisible and 'Invisible.' or 'De nouveau visible.'
+                    Keep('invisible', State.invisible and function(ped) SetEntityVisible(ped, false) end or nil)
+                    return State.invisible and 'Vous êtes invisible.' or 'On vous voit de nouveau.'
                 end,
             },
         },

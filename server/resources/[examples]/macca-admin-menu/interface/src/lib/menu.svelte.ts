@@ -2,6 +2,7 @@
 // est le miroir de la pile tenue par le Lua. Elle ne garde en propre que la ligne visée et la fenêtre de chaque
 // niveau ; chaque geste (choisir, changer, revenir, la souris) part au Lua, qui renvoie l'état.
 
+import type { Pad } from './glyphs';
 import { nuiCall } from './nui';
 
 export type ItemType = 'button' | 'separator' | 'checkbox' | 'list' | 'slider';
@@ -20,8 +21,8 @@ export interface Item {
   favorite?: boolean;
   /** Des mots en plus pour la recherche (le nom technique d'un modèle). */
   keywords?: string;
-  /** Verrouillé : grisé, cadenas et ce libellé à droite. */
-  locked?: string;
+  /** Une couleur, montrée par une pastille à droite. */
+  swatch?: string;
   /** case : booléen. liste : rang à partir de 1. curseur : la valeur. */
   value?: boolean | number;
   options?: { label: string }[];
@@ -71,9 +72,9 @@ function hoverable(item: Item | undefined): boolean {
   return item !== undefined && item.type !== 'separator';
 }
 
-/** Désactivé ou verrouillé : survolable, mais refuse toute action. */
+/** Désactivé : survolable, mais refuse toute action. */
 export function isBlocked(item: Item): boolean {
-  return item.disabled === true || typeof item.locked === 'string';
+  return item.disabled === true;
 }
 
 function firstHover(n: Level): number {
@@ -85,6 +86,8 @@ function firstHover(n: Level): number {
 class MenuState {
   stack = $state<Level[]>([]);
   mouse = $state(false);
+  /** La manette, si c'est avec elle qu'on a fait le dernier geste. */
+  pad = $state<Pad>(null);
   /** La recherche du niveau visible (Tab) : `null` hors recherche ; le texte tapé sinon. */
   query = $state<string | null>(null);
 
@@ -302,6 +305,13 @@ class MenuState {
     if (this.stack.length <= 1) return false;
     this.#gesture('back');
     return true;
+  }
+
+  /** Le dernier geste vient de cette manette, ou du clavier (`null`). Le Lua coupe alors au jeu les boutons du menu. */
+  uses(pad: Pad): void {
+    if (this.pad === pad) return;
+    this.pad = pad;
+    void nuiCall('pad', { active: pad !== null }).catch(() => {});
   }
 
   toggleMouse(): void {

@@ -75,7 +75,7 @@ fn listed_admin_menu() {
     let pages = b.host.pages();
     let m = messages(&pages);
     assert!(m.iter().any(|x| x.contains(r#""stack":["root"]"#) && x.contains("Menu admin") && x.contains("Téléportation")), "{m:#?}");
-    assert!(m.iter().any(|x| x.contains(r#""locked":"bientôt""#)), "les sections à venir sont verrouillées : {m:#?}");
+    assert!(!m.iter().any(|x| x.contains("bientôt")), "une section sans rien à offrir ne se montre pas : {m:#?}");
     assert!(pages.contains(&PageCall::Focus("macca-admin-menu".into(), true, false)), "{pages:?}");
     // 0.1.6 : menu ouvert au clavier, le jeu garde ses entrées (on se déplace) ; la recherche (Tab) les lui reprend.
     assert!(pages.contains(&PageCall::Keep("macca-admin-menu".into(), true)), "le jeu garde ses entrées : {pages:?}");
@@ -120,16 +120,15 @@ fn listed_admin_menu() {
         callback(id, "gesture", &format!(r#"{{"action":"back","level":"{level}"}}"#));
         b.round();
     }
-    // 0.1.6 : Ma voiture (2e ligne) : réparer et indestructible ; sans voiture apparue, Réparer dit quoi faire.
+    // Ma voiture (2e ligne) : sans voiture, elle dit quoi faire.
     gesture(29, "vehicles", "select", 2);
     b.round();
     let m = b.host.pages();
     let m = messages(&m);
     assert!(
         m.iter().any(|x| x.contains(r#""stack":["root","vehicles","my_car"]"#)
-            && x.contains("Réparer")
-            && x.contains("Indestructible")
-            && x.contains("Faites d’abord apparaître une voiture")),
+            && x.contains("Aucune voiture")
+            && x.contains("Montez dans un véhicule")),
         "{m:#?}"
     );
     for (id, level) in [(60, "my_car"), (28, "vehicles")] {
@@ -295,4 +294,53 @@ fn menu_admin_request_right() {
     assert_eq!(b.client_side::<String>("macca-admin-menu", "return Places[1].name"), "Garage");
     let l = b.lines();
     assert!(!l.iter().any(|x| x.contains("error") || x.contains("refusé")), "{l:#?}");
+}
+
+/// Tous les niveaux, du premier jusqu'au bout de chaque sous-menu : chacun se construit, et chaque ligne a ce que sa forme demande. La voiture et ses
+/// peintures sont d'essai.
+#[test]
+fn every_level_of_the_menu_opens() {
+    let (_copy, data, _menu) = place_menu("ensure macca-admin-menu\n");
+    let mut b = Bench::on(&data, Clock::manual());
+    b.launch();
+    let said = b.client_side::<String>(
+        "macca-admin-menu",
+        r##"
+        local car = PlayerPedId() -- une entité que la couche connaît
+        GetVehiclePedIsUsing = function() return car end
+        GetEntityType = function() return 2 end
+        GetIsDoorValid, IsVehicleModdable = function(_, door) return door < 5 end, function() return true end
+        GetVehicleModsByCategory = function(_, category) return category == 'paint1_type' and { 0x11682522, 0x630AF3E6 } or { 1, 2, 3, 4 } end
+        GetVehicleModColorComponents = function(mod) return mod < 5, mod * 60, 20, 255 - mod * 60 end
+        GetVehicleMod = function(_, category) return category == 'paint1_type' and 0x630AF3E6 or 2 end
+        GetMaxWantedLevel = function() return 5 end
+        local seen, count, wrong, todo = {}, 0, {}, { 'root' }
+        while #todo > 0 do
+            local id = table.remove(todo)
+            if not seen[id] then
+                seen[id], count = true, count + 1
+                local name, argument = id:match('^([^:]+):?(.*)$')
+                local level = Levels[name] and Levels[name](argument ~= '' and argument or nil)
+                local function bad(what) wrong[#wrong + 1] = id .. ' : ' .. what end
+                if not level or not level.title or not level.items or #level.items == 0 then
+                    bad('rien à montrer')
+                else
+                    for i, item in ipairs(level.items) do
+                        local kind, where = item.type or 'button', ('ligne %d (%s)'):format(i, tostring(item.label))
+                        if type(item.label) ~= 'string' then bad(where .. ' sans texte') end
+                        if kind == 'button' and not item.disabled and not item.submenu and not item.action then bad(where .. ' sans effet') end
+                        if (kind == 'checkbox' or kind == 'slider' or kind == 'list') and not item.change then bad(where .. ' sans changement') end
+                        if kind == 'list' and (#(item.options or {}) == 0 or item.value < 0 or item.value > #item.options) then bad(where .. ' hors de sa liste') end
+                        if kind == 'slider' and not (item.min < item.max and item.value >= item.min and item.value <= item.max) then bad(where .. ' hors de ses bornes') end
+                        if item.submenu then todo[#todo + 1] = item.submenu end
+                    end
+                end
+            end
+        end
+        return #wrong > 0 and table.concat(wrong, '\n') or ('%d niveaux'):format(count)
+        "##,
+    );
+    // Avec les listes entières du jeu (le SDK), des centaines de niveaux ; avec les petites listes d'exemple, quelques dizaines.
+    let least = if cfg!(full_models) { 250 } else { 30 };
+    assert!(said.ends_with(" niveaux") && said.trim_end_matches(" niveaux").parse::<u32>().is_ok_and(|n| n > least), "{said}");
 }

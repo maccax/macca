@@ -2,7 +2,7 @@
 -- Date    : 2026-12-06
 -- Desc    : la téléportation : avancer, monter, lieux mémorisés
 
--- Au volant, c'est le véhicule qui part, avec ceux qui sont dedans (15/12/2026) ; à pied ou passager, le joueur seul.
+-- Au volant, c'est le véhicule qui part, avec ceux qui sont dedans ; à pied ou passager, le joueur seul.
 local function place_at(position, heading)
     local ped = PlayerPedId()
     local v = GetVehiclePedIsUsing(ped)

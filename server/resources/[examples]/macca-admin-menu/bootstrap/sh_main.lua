@@ -5,6 +5,9 @@
 Config = {
     -- La touche par défaut du menu (RegisterKeyMapping).
     key = 'F6',
+    -- À la manette : le bouton à tenir, puis celui qui ouvre. Seuls, ils restent au jeu.
+    pad_hold = 'RB',
+    pad_open = 'DPAD_LEFT',
     -- Téléportation : la distance d'« Avancer » et la hauteur de « Monter », en mètres.
     forward = 50.0,
     up = 20.0,

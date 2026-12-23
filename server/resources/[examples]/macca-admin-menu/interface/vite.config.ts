@@ -10,5 +10,7 @@ export default defineConfig({
     outDir: '../web',
     emptyOutDir: true,
     assetsDir: 'assets',
+    // Des noms qui ne changent pas : la page est envoyée au joueur par l'empreinte de ses fichiers, pas par leur nom.
+    rollupOptions: { output: { entryFileNames: 'assets/[name].js', assetFileNames: 'assets/[name][extname]' } },
   },
 });

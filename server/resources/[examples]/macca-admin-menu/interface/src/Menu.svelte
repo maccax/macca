@@ -11,7 +11,8 @@
   const TEN = Array.from({ length: 10 }, (_, k) => k);
 
   function displayValue(item: Item): string {
-    if (item.type === 'list') return item.options?.[((item.value as number) ?? 1) - 1]?.label ?? '';
+    // Rang 0 : aucun de la liste n'est posé.
+    if (item.type === 'list') return item.options?.[((item.value as number) ?? 1) - 1]?.label ?? `0 / ${item.options?.length ?? 0}`;
     return String(item.value ?? item.min ?? 0);
   }
 
@@ -47,6 +48,14 @@
     const deep = menu.stack.length > 1;
     // La recherche : proposée dès que la liste dépasse une fenêtre ; pendant la recherche, Retour arrière efface.
     const long = (menu.level?.items.length ?? 0) > 10;
+    if (menu.pad) {
+      return [
+        { key: 'A', action: checkboxTargeted ? (targeted.value ? 'Décocher' : 'Cocher') : 'Valider' },
+        ...(variable ? [{ key: '◀ ▶', action: 'Changer' }] : []),
+        ...(targeted && targeted.favorite !== undefined ? [{ key: 'Y', action: targeted.favorite ? 'Retirer des favoris' : 'Favori' }] : []),
+        { key: 'B', action: deep ? 'Retour' : 'Fermer' },
+      ];
+    }
     return [
       { key: 'Entrée', action: checkboxTargeted ? (targeted.value ? 'Décocher' : 'Cocher') : 'Valider' },
       ...(variable ? [{ key: '← →', action: 'Changer' }] : []),
@@ -96,7 +105,6 @@
                 class="item"
                 class:vise={targeted}
                 class:desactive={item.disabled}
-                class:verrouille={typeof item.locked === 'string'}
                 role={item.type === 'checkbox' ? 'menuitemcheckbox' : 'menuitem'}
                 tabindex="-1"
                 aria-checked={item.type === 'checkbox' ? item.value === true : undefined}
@@ -112,15 +120,8 @@
                 {/if}
                 <span class="label">{item.label}</span>
 
-                {#if typeof item.locked === 'string'}
-                  <span class="verrou">
-                    <svg class="cadenas" viewBox="0 0 16 16" aria-hidden="true">
-                      <rect x="3.5" y="7" width="9" height="6.5" rx="1.2" />
-                      <path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7" />
-                    </svg>
-                    {#if item.locked}<span class="pastille">{item.locked}</span>{/if}
-                  </span>
-                {:else if item.type === 'button'}
+                {#if item.swatch}<span class="couleur" style:background={item.swatch} aria-hidden="true"></span>{/if}
+                {#if item.type === 'button'}
                   {#if item.trailing}<span class="droite chiffres">{item.trailing}</span>{/if}
                   {#if item.submenu}
                     {#if targeted}<span class="ouvrir">Ouvrir</span>{/if}
@@ -167,7 +168,7 @@
   </div>
 
   <!-- Échap (fermer) est ajouté par la barre elle-même, en dernier. -->
-  <Controls {controls} closeLabel={menu.searching ? 'Fin de la recherche' : 'Fermer'} />
+  <Controls {controls} pad={menu.pad} closable={!menu.pad} closeLabel={menu.searching ? 'Fin de la recherche' : 'Fermer'} />
 {/if}
 
 <style>
@@ -338,14 +339,6 @@
     opacity: 0.35;
   }
 
-  .item.verrouille .label {
-    color: var(--blanc-40);
-  }
-
-  .item.verrouille.vise .label {
-    color: var(--blanc-62);
-  }
-
   .label {
     flex: 1;
     min-width: 0;
@@ -393,35 +386,13 @@
     color: var(--blanc-62);
   }
 
-  .verrou {
-    display: inline-flex;
-    align-items: center;
-    gap: calc(0.5 * var(--u));
+  /* Une couleur : ce que la ligne met sur la voiture. */
+  .couleur {
     flex-shrink: 0;
-    color: var(--blanc-40);
-  }
-
-  .cadenas {
-    display: block;
-    width: calc(1.3 * var(--u));
-    height: calc(1.3 * var(--u));
-    fill: none;
-    stroke: currentColor;
-    stroke-width: 1.5;
-  }
-
-  .pastille {
-    padding: calc(0.15 * var(--u)) calc(0.6 * var(--u));
-    border-radius: 3px;
-    background: var(--blanc-10);
-    color: var(--blanc-78);
-    font-family: var(--enseigne2);
-    font-style: italic;
-    font-weight: 800;
-    font-size: calc(1 * var(--t));
-    line-height: 1.4;
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
+    width: calc(1.9 * var(--u));
+    height: calc(1.9 * var(--u));
+    border-radius: 4px;
+    box-shadow: inset 0 0 0 1px var(--blanc-22);
   }
 
   .droite {
