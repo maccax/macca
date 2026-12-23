@@ -296,6 +296,98 @@ fn menu_admin_request_right() {
     assert!(!l.iter().any(|x| x.contains("error") || x.contains("refusé")), "{l:#?}");
 }
 
+/// Les joueurs et les ressources : les listes viennent du serveur, ce qu'on fait à un joueur se fait dans son jeu, et le serveur seul juge les droits.
+#[test]
+fn players_and_resources_go_through_the_server() {
+    const MENU: &str = "macca-admin-menu";
+    let (_copy, data, _menu) = place_menu("ensure macca-admin-menu\n");
+    let mut b = Bench::on(&data, Clock::manual());
+    b.settings.all_rights = false;
+    b.launch();
+    b.player_second();
+    b.server_command("add_ace player.1 command.adminmenu allow");
+    b.rounds(2);
+    b.lines();
+    b.server_side::<()>(MENU, "GetPlayerPed = function(id) return 100 + id end GetEntityCoords = function(ped) return vector3(ped, 0.0, 5.0) end");
+    let second = |code: &str| -> String {
+        let engine = b.second.as_ref().unwrap().engine();
+        engine.active(MENU).expect("le menu tourne chez le second").lua.load(code).eval().unwrap()
+    };
+    let watch = "moved, still = 'non', 'non'
+        SetEntityCoordsNoOffset = function(_, at) moved = tostring(at.x) end
+        FreezeEntityPosition = function(_, on) still = tostring(on) end
+        return ''";
+    b.client_side::<String>(MENU, watch);
+    second(watch);
+    // Une ligne d'un niveau, par son texte ; son action ou son changement, puis le temps que le serveur réponde.
+    let change = |level: &str, label: &str, value: bool| {
+        b.client_side::<()>(MENU, &format!(
+            "local name, argument = ('{level}'):match('^([^:]+):?(.*)$')
+             for _, item in ipairs(Levels[name](argument).items) do
+                 if item.label == '{label}' then return (item.action or item.change)({value}) and nil end
+             end
+             error('pas de ligne {label}')"
+        ));
+        b.rounds(4);
+        b.advance(800);
+        b.rounds(4);
+    };
+    let act = |level: &str, label: &str| change(level, label, true);
+    let labels = |level: &str| b.client_side::<String>(MENU, &format!(
+        "local name, argument, t = ('{level}'):match('^([^:]+):?(.*)$'), nil, {{}}
+         for _, item in ipairs(Levels[name](('{level}'):match(':(.*)$')).items) do t[#t + 1] = item.label end
+         return table.concat(t, ' | ')"
+    ));
+
+    // La liste, à la première ouverture : elle arrive un instant plus tard.
+    assert_eq!(labels("players"), "La liste arrive");
+    b.rounds(4);
+    assert_eq!(labels("players").split(" | ").count(), 2);
+    assert_eq!(labels("one_player:2"), "Aller à lui | L’amener à moi | Le soigner | L’immobiliser", "sans kick ni ban, aucune sanction");
+    assert_eq!(labels("one_player:1"), "Me soigner");
+
+    act("one_player:2", "L’amener à moi");
+    assert_eq!((second("return moved"), b.client_side::<String>(MENU, "return moved")), ("103".into(), "non".into()));
+    act("one_player:2", "Aller à lui");
+    assert_eq!((second("return moved"), b.client_side::<String>(MENU, "return moved")), ("103".into(), "104".into()));
+    change("one_player:2", "L’immobiliser", true);
+    assert_eq!((second("return still"), b.client_side::<String>(MENU, "return still")), ("true".into(), "non".into()));
+    change("one_player:2", "L’immobiliser", false);
+    assert_eq!(second("return still"), "false");
+
+    // Un joueur sans le droit n'agit sur personne, et ne reçoit aucune liste.
+    second("TriggerServerEvent('macca-admin-menu:players:act', 'freeze', 1, true) TriggerServerEvent('macca-admin-menu:players:request') return ''");
+    b.rounds(4);
+    assert_eq!(b.client_side::<String>(MENU, "return still"), "non");
+    assert_eq!(second("return Levels.players().subtitle"), "0 sur le serveur");
+
+    // Les ressources ne se montrent qu'avec un de leurs droits, et seulement ce qu'il permet.
+    let open = || {
+        b.client_side::<()>(MENU, "TriggerServerEvent('macca-admin-menu:open')");
+        b.rounds(4);
+    };
+    open();
+    assert!(!labels("root").contains("Ressources"));
+    b.server_command("add_ace player.1 command.restart allow");
+    b.server_command("add_ace player.1 command.kick allow");
+    open();
+    assert!(labels("root").contains("Joueurs | Ressources | Développeur"), "{}", labels("root"));
+    labels("resources");
+    b.rounds(4);
+    assert_eq!(labels("resources"), MENU);
+    assert_eq!(labels("resource:macca-admin-menu"), "C’est ce menu");
+
+    // Expulser : la commande du serveur, au nom de celui qui l'a fait.
+    b.host.set_time(10_000);
+    b.client_side::<()>(MENU, "Levels.players()");
+    b.rounds(4);
+    assert!(labels("one_player:2").ends_with("Sanctions | Raison | L’expulser"), "{}", labels("one_player:2"));
+    b.lines();
+    act("one_player:2", "L’expulser");
+    assert_eq!(b.server_side::<i64>(MENU, "return #GetPlayers()"), 1);
+    assert_eq!(labels("players").split(" | ").count(), 1);
+}
+
 /// Tous les niveaux, du premier jusqu'au bout de chaque sous-menu : chacun se construit, et chaque ligne a ce que sa forme demande. La voiture et ses
 /// peintures sont d'essai.
 #[test]
@@ -303,6 +395,8 @@ fn every_level_of_the_menu_opens() {
     let (_copy, data, _menu) = place_menu("ensure macca-admin-menu\n");
     let mut b = Bench::on(&data, Clock::manual());
     b.launch();
+    b.client_side::<()>("macca-admin-menu", "TriggerServerEvent('macca-admin-menu:players:request') TriggerServerEvent('macca-admin-menu:resources:request')");
+    b.rounds(4);
     let said = b.client_side::<String>(
         "macca-admin-menu",
         r##"
@@ -314,7 +408,7 @@ fn every_level_of_the_menu_opens() {
         GetVehicleModColorComponents = function(mod) return mod < 5, mod * 60, 20, 255 - mod * 60 end
         GetVehicleMod = function(_, category) return category == 'paint1_type' and 0x630AF3E6 or 2 end
         GetMaxWantedLevel = function() return 5 end
-        local seen, count, wrong, todo = {}, 0, {}, { 'root' }
+        local seen, count, wrong, todo = {}, 0, {}, { 'root', 'resources' }
         while #todo > 0 do
             local id = table.remove(todo)
             if not seen[id] then

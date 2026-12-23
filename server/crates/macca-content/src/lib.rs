@@ -29,7 +29,7 @@ pub fn rename_old_folder(old: &std::path::Path, new: &std::path::Path) {
         && old.is_dir()
         && let Err(e) = std::fs::rename(old, new)
     {
-        eprintln!("{} non renommé en {} : {e}", old.display(), new.display());
+        eprintln!("{}", macca_locales::say("content_not_renamed", &[&old.display(), &new.display(), &e]));
     }
 }
 

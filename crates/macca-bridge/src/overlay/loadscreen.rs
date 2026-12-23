@@ -6,11 +6,13 @@
 //! et le son du jeu, s'il est coupé au départ, revient alors. La page reçoit :
 //! `{"type":"loadingLog","code":…}` (connecting, downloading, resources, game, home, session, player, world, scripts,
 //! spawn)
-//! et `{"type":"loadingStep","step":"game"|"home"|"world"|"spawn"}`, avec la langue.
+//! `{"type":"loadingStep","step":"game"|"home"|"world"|"spawn"}`, avec la langue,
+//! et cinq fois par seconde `{"type":"loadingProgress","fraction":0.42}`, où en est le départ (`pace.rs`).
 
-use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::time::Instant;
 
 use macca_resources::ResourcePage;
 use macca_resources::loadscreen::Loadscreen;
@@ -55,6 +57,8 @@ fn default_page() -> ResourcePage {
         folder: PathBuf::new(),
         input: "index.html".to_owned(),
         files: DEFAULT_FILES.iter().map(|(p, _)| (*p).to_owned()).collect(),
+        hosts: Vec::new(),
+        media_hosts: None,
         source: Source::Memory(Arc::new(DefaultFiles)),
     }
 }
@@ -89,6 +93,14 @@ const AUTO_NEAR_M: f32 = 30.0;
 const AUTO_STEADY_MS: u128 = 1000;
 const AUTO_CLOSE_MS: u128 = 30_000;
 
+/// Le départ en cours : depuis quand il compte, ce qu'il devrait durer, le téléchargement (reçu, total), et le fichier des durées.
+static SINCE: Mutex<Option<Instant>> = Mutex::new(None);
+static EXPECTED_MS: AtomicU64 = AtomicU64::new(0);
+static DOWNLOAD: Mutex<Option<(u64, u64)>> = Mutex::new(None);
+static TIMES: OnceLock<PathBuf> = OnceLock::new();
+/// Le serveur a fait patienter le joueur : ce départ ne dit rien du PC.
+static WAITED: AtomicBool = AtomicBool::new(false);
+
 fn lock() -> MutexGuard<'static, Option<Shown>> {
     SHOWN.lock().unwrap_or_else(|e| e.into_inner())
 }
@@ -98,13 +110,17 @@ fn say(t: &str) {
     macca_resources::console::add(&format!("[loadscreen] {t}"));
 }
 
+/// Celle du joueur, même si nos textes ne l'ont pas : la page d'un serveur peut l'avoir.
 fn language() -> &'static str {
-    macca_locales::selected_tag().unwrap_or("en")
+    macca_locales::player_language()
 }
 
-/// Au lancement du multijoueur : notre écran, jusqu'à l'arrivée des ressources du serveur.
-pub fn open_default(home_skipped: bool) {
+/// Au lancement du multijoueur : notre écran, jusqu'à l'arrivée des ressources du serveur. `home` : notre dossier, où se garde la durée des départs.
+pub fn open_default(home_skipped: bool, home: &Path) {
     HOME_SKIPPED.store(home_skipped, Ordering::Release);
+    let times = TIMES.get_or_init(|| home.join("start-times.txt"));
+    EXPECTED_MS.store(super::pace::expected(times), Ordering::Release);
+    *SINCE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
     super::pages::open_loadscreen(&default_page());
     say("par défaut ouvert");
     *lock() = Some(Shown {
@@ -150,9 +166,13 @@ pub fn step(step: &macca_link::frames::Step) {
     match step {
         Step::Connection { address } => log_line("connecting", &format!(r#","address":{}"#, json_text(address))),
         Step::Download { received_bytes, total_bytes, .. } if *total_bytes > 0 => {
+            *DOWNLOAD.lock().unwrap_or_else(|e| e.into_inner()) = Some((*received_bytes, *total_bytes));
             log_line("downloading", &format!(r#","received":{received_bytes},"total":{total_bytes}"#));
         }
-        Step::Ready { resources, bytes, .. } => log_line("resources", &format!(r#","count":{resources},"bytes":{bytes}"#)),
+        Step::Ready { resources, bytes, .. } => {
+            *DOWNLOAD.lock().unwrap_or_else(|e| e.into_inner()) = None;
+            log_line("resources", &format!(r#","count":{resources},"bytes":{bytes}"#));
+        }
         _ => {}
     }
 }
@@ -162,6 +182,7 @@ pub fn server_waits(text: Option<&str>) {
     let waited = HELD.swap(text.is_some(), Ordering::AcqRel);
     match text {
         Some(text) => {
+            WAITED.store(true, Ordering::Release);
             if !waited {
                 say("gardé : le serveur fait patienter le joueur");
             }
@@ -206,8 +227,8 @@ pub fn watch_start() {
     }
 }
 
-/// Pendant la préparation des shaders, la barre reste à 0 ; au retour de la fenêtre du jeu, elle remonte jusqu'à l'avancée.
-/// Toutes les 50 ms, jusqu'à la fermeture de l'écran.
+/// Pendant la préparation des shaders, la barre reste à 0 ; elle part au retour de la fenêtre du jeu. Toutes les 50 ms, jusqu'à
+/// la fermeture de l'écran ; son avancée, toutes les 200.
 fn watch_window() {
     let mut was_off = false;
     let mut turn = 0u32;
@@ -225,8 +246,36 @@ fn watch_window() {
             }
             was_off = off;
         }
+        if off {
+            *SINCE.lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+        }
+        if turn.is_multiple_of(4)
+            && let Some(elapsed) = elapsed_ms()
+            && let Some(s) = lock().as_ref()
+        {
+            let download = *DOWNLOAD.lock().unwrap_or_else(|e| e.into_inner());
+            let fraction = if off { 0.0 } else { super::pace::fraction(elapsed, EXPECTED_MS.load(Ordering::Acquire), download) };
+            super::pages::loadscreen_message(&s.resource, &format!(r#"{{"type":"loadingProgress","fraction":{fraction:.3}}}"#));
+        }
         turn = turn.wrapping_add(1);
         std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+/// Depuis combien de temps ce départ compte.
+fn elapsed_ms() -> Option<u64> {
+    SINCE.lock().unwrap_or_else(|e| e.into_inner()).map(|t| t.elapsed().as_millis() as u64)
+}
+
+/// La couche est prête : ce départ sert à prévoir le suivant.
+fn note_pace() {
+    let (Some(ms), Some(times)) = (elapsed_ms(), TIMES.get()) else { return };
+    let expected = EXPECTED_MS.load(Ordering::Acquire);
+    tracing::info!(target: "macca_bridge", "écran de chargement : ce départ a pris {ms} ms, {expected} attendues");
+    if !WAITED.load(Ordering::Acquire)
+        && let Err(e) = super::pace::note(times, ms)
+    {
+        tracing::warn!(target: "macca_bridge", "écran de chargement : {} non écrit ({e})", times.display());
     }
 }
 
@@ -255,6 +304,8 @@ fn watch() {
         return;
     }
     let (session, player) = crate::game::start_media::start_state();
+    // L'écran d'accueil atteint et sauté : la partie se charge, presque jusqu'à l'arrivée.
+    let session = session || HOME_SKIPPED.load(Ordering::Acquire) && host_api::home_screen();
     let ready = crate::multiplayer::layer_ready();
     let mut lines = Vec::new();
     {
@@ -281,6 +332,7 @@ fn watch() {
             match step {
                 "spawn" => {
                     lines.extend(["world", "scripts", "spawn"]);
+                    note_pace();
                     // Plus de ressource d'apparition par défaut : le pont ferme l'écran quand le jeu a fini.
                     AUTO_CLOSE.call_once(|| {
                         *AUTO_SINCE.lock().unwrap_or_else(|e| e.into_inner()) = Some((std::time::Instant::now(), None));
@@ -295,6 +347,7 @@ fn watch() {
         }
     }
     for code in lines {
+        say(&format!("étape {code}"));
         log_line(code, "");
     }
 }

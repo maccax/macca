@@ -425,6 +425,7 @@ macro_rules! contract {
         }
         mod start_media {
             fn start_state() -> (bool, bool);
+            fn in_load_menu() -> bool;
             fn mute_until_released() -> bool;
             fn release_sound() -> u64;
             fn skip_home_screen() -> bool;

@@ -140,13 +140,17 @@ local function connecting(f)
     return function(player_name, ...)
         local id, ticket = source, nil
         local function words(text) return text ~= nil and tostring(text) or nil end
-        return f(player_name, function(reason) report(M.connecting('reason', id, nil, words(reason))) end, {
+        local ok, fault = pcall(f, player_name, function(reason) report(M.connecting('reason', id, nil, words(reason))) end, {
             defer = function() ticket = ticket or report(M.connecting('hold', id)) end,
             update = function(text) report(M.connecting('update', id, nil, words(text))) end,
             done = function(reason) report(M.connecting('done', id, ticket, words(reason))) end,
             presentCard = function() error('deferrals.presentCard: cards are not available, use deferrals.update', 2) end,
             handover = function() end,
         }, ...)
+        if ok then return end
+        -- En faute pendant qu'elle le retient, elle ne le laisserait jamais entrer. Refusé, et pas admis : une liste d'invités en panne n'ouvre pas la porte à tous.
+        if ticket then M.connecting('done', id, ticket, ('the resource %s of this server has an error, its console says which'):format(GetCurrentResourceName())) end
+        error(fault, 0)
     end
 end
 
@@ -1172,7 +1176,7 @@ if not IS_SERVER then
         end
         error(("GetGamePool: '%s' is not available, expected 'CPed' or 'CVehicle'"):format(tostring(name)), 2)
     end
-    -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante }, … } (les personnages principaux sont habillés
+    -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante }, … } (les deux personnages de l'histoire sont habillés
     -- par pièces). SetPedClothes : les pose une à une par une tâche du jeu, sans attendre ; un échec se dit à la console.
     function GetPedClothes(ped)
         return M.ped_clothes(ped or 0, false)
@@ -1208,15 +1212,27 @@ if not IS_SERVER then
     -- appartiennent : l'inventaire refuse qu'elles sortent. Il lâche celle qu'il porte, et elle s'efface. `wanted` : cette arme, sinon toutes, sauf les outils.
     local OWNED, TOOL, BARE = 0x7A78C04D, 0xC4DE1C03, 0x5595784F -- slotid_owned_weapons_0, slotid_tool, weaponspec_unarmed_default
     local function rounds(ped, kind) return kind ~= 0 and GetPedAmmoByType(ped, kind) or 0 end
-    local function take_weapons(ped, wanted)
-        local inventory = InventoryGetInventoryIdFromPed(ped)
-        if inventory == -1 then return end
+    local function places_of(ped)
         local places = {}
         for place = 0, 17 do
             local has, guid = GetPedWeaponGuidAtAttachPoint(ped, place, false)
             if has then places[guid] = place end
         end
-        local queue, leaving = { GetCharacterInventoryItemGuid(inventory) }, {}
+        return places
+    end
+    -- Lâchée, elle emporte son chargeur : les balles lui reviennent.
+    local function let_go(ped, kind, place)
+        local ammo = GetPedAmmoTypeFromWeapon(ped, kind)
+        local had = rounds(ped, ammo)
+        local dropped = MakePedDropWeapon(ped, true, place, false, false)
+        if dropped ~= 0 then DeleteEntity(dropped) end
+        if had > 0 then SetPedAmmoByType(ped, ammo, had) end
+    end
+    local function take_weapons(ped, wanted)
+        local inventory = InventoryGetInventoryIdFromPed(ped)
+        if inventory == -1 then return end
+        local places = places_of(ped)
+        local queue, leaving, late = { GetCharacterInventoryItemGuid(inventory) }, {}, {}
         while #queue > 0 do
             local parent = table.remove(queue)
             local there, record = InventoryGetInventoryItem(inventory, parent)
@@ -1238,14 +1254,27 @@ if not IS_SERVER then
             if not owned then
                 RemoveWeaponFromPedByGuid(ped, guid)
             elseif places[guid] then
-                -- Lâchée, elle emporte son chargeur : les balles lui reviennent.
-                local ammo = GetPedAmmoTypeFromWeapon(ped, kind)
-                local had = rounds(ped, ammo)
-                local dropped = MakePedDropWeapon(ped, true, places[guid], false, false)
-                if dropped ~= 0 then DeleteEntity(dropped) end
-                if had > 0 then SetPedAmmoByType(ped, ammo, had) end
+                let_go(ped, kind, places[guid])
+            elseif HasPedGotWeapon(ped, kind) then
+                late[#late + 1] = weapon
             end
         end
+        if #late == 0 then return end
+        -- Un garde qui vient d'arriver a ses armes dans son inventaire, mais elles ne s'accrochent à lui qu'au bout d'une seconde environ, plus tard sur un PC chargé, et le jeu ne les lâche pas avant.
+        CreateThread(function()
+            local till = GetGameTimer() + 10000
+            while #late > 0 and GetGameTimer() < till and DoesEntityExist(ped) do
+                Wait(50)
+                local now = places_of(ped)
+                for i = #late, 1, -1 do
+                    local place = now[late[i][1]]
+                    if place then
+                        let_go(ped, late[i][2], place)
+                        table.remove(late, i)
+                    end
+                end
+            end
+        end)
     end
     local function weapon_hash(weapon) return (type(weapon) == 'string' and GetHashKey(weapon) or tonumber(weapon) or 0) % 4294967296 end
     function RemoveWeaponFromPed(ped, weapon) take_weapons(ped, weapon_hash(weapon)) end

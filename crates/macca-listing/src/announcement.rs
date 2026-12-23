@@ -169,7 +169,7 @@ pub enum Refusal {
     Directory,
     /// L'heure du serveur est fausse, ou cette annonce a déjà servi.
     Clock,
-    /// Une adresse illisible, d'un réseau privé, ou un port hors de la plage.
+    /// Une adresse illisible, ou d'un réseau privé.
     Address,
     /// Cette clé sert déjà à un autre serveur, qui tourne en ce moment.
     Twin,
@@ -254,8 +254,8 @@ mod tests {
     #[test]
     fn a_declared_address_is_checked() {
         let with = |a: &str| Announcement { address: Some(a.into()), ..Announcement::default() }.public_address().map(|r| r.map(|a| a.to_string()));
-        assert_eq!(with("play.exemple.fr"), Some(Ok("play.exemple.fr:30130".into())));
-        assert_eq!((with(" "), with("exemple.fr:80")), (None, Some(Err(Refusal::Address))));
+        assert_eq!(with("play.exemple.fr"), Some(Ok("play.exemple.fr:30121".into())));
+        assert_eq!((with(" "), with("exemple.fr:0")), (None, Some(Err(Refusal::Address))));
         assert_eq!(Announcement::default().public_address(), None);
     }
 }

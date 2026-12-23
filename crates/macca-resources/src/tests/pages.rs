@@ -24,7 +24,8 @@ fn page_opens_before_scripts_and_receives_their_messages() {
     let pages = b.host.pages();
     assert_eq!(pages.len(), 3, "{pages:?}");
     let PageCall::Open(page) = &pages[0] else { panic!("{pages:?}") };
-    let ResourcePage { resource, input, files, folder, source } = page;
+    let ResourcePage { resource, input, files, folder, source, hosts, media_hosts } = page;
+    assert!(hosts.is_empty() && media_hosts.is_none(), "rien de déclaré");
     assert_eq!(resource, "sp-page");
     assert_eq!(input, "web/index.html", "propre et en minuscules, comme les fichiers déclarés");
     assert!(files.contains(&"web/app.js".to_owned()) && files.contains(&"web/index.html".to_owned()));

@@ -153,7 +153,7 @@ impl Handle {
         let worker = std::thread::Builder::new()
             .name("macca-sync".into())
             .spawn(move || run(world, lane, time, got, (outbox, retire), p, a))
-            .map_err(|e| format!("le fil de la synchronisation ne démarre pas : {e}"))?;
+            .map_err(|e| macca_locales::say("sync_thread", &[&e]))?;
         Ok(Handle {
             local: RefCell::default(),
             max_script_entities,
@@ -187,7 +187,7 @@ impl Handle {
                 return None;
             }
             let Some(netid) = l.ids.allocate() else {
-                tracing::error!("synchro : plus aucun numéro d'entité libre, le joueur {player} n'a pas de personnage");
+                tracing::error!("{}", macca_locales::say("sync_full_player", &[&player]));
                 return None;
             };
             l.peds.insert(player, netid);
@@ -443,7 +443,7 @@ impl Handle {
                     return None;
                 }
                 let Some(netid) = l.ids.allocate() else {
-                    tracing::error!("synchro : plus aucun numéro d'entité libre pour le véhicule du joueur {player}");
+                    tracing::error!("{}", macca_locales::say("sync_full_vehicle", &[&player]));
                     return None;
                 };
                 l.records.insert(netid.index, LocalRecord { netid, kind: KIND_VEHICLE, model, owner: player, instance });
@@ -698,7 +698,7 @@ impl Handle {
             }
             let instance = l.records.get(&ped.index).map_or(0, |f| f.instance);
             let Some(netid) = l.ids.allocate() else {
-                tracing::error!("synchro : plus aucun numéro d'entité libre pour la population du joueur {player}");
+                tracing::error!("{}", macca_locales::say("sync_full_population", &[&player]));
                 return;
             };
             l.records.insert(netid.index, LocalRecord { netid, kind, model, owner: player, instance });

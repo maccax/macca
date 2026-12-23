@@ -49,6 +49,8 @@ pub enum Kind {
     Address = 9,
     /// La liaison elle-même : `macca-net` s'est arrêté, ou la mémoire partagée est abîmée.
     Link = 10,
+    /// Le serveur n'a pas laissé entrer le joueur (une ressource, à l'entrée) : il n'a jamais été dedans.
+    Refused = 11,
 }
 
 impl Kind {
@@ -64,6 +66,7 @@ impl Kind {
             8 => Kind::Lost,
             9 => Kind::Address,
             10 => Kind::Link,
+            11 => Kind::Refused,
             _ => Kind::Other,
         }
     }

@@ -80,12 +80,15 @@ pub(crate) struct Bench {
     pub database: Option<std::rc::Rc<dyn crate::database::Database>>,
     /// La dernière liste d'IP bannies donnée au transport du serveur (`banned_addresses`).
     pub banned_addresses: Arc<Mutex<Option<Vec<(std::net::IpAddr, u64, String)>>>>,
+    /// La porte d'un serveur plein, telle que la couche l'a dite au transport.
+    pub door: Arc<std::sync::atomic::AtomicBool>,
 }
 
 /// Le transport du serveur, qui garde la liste des IP bannies qu'on lui donne.
 struct BanWatch {
     inside: crate::transport::ServerEndpoint,
     seen: Arc<Mutex<Option<Vec<(std::net::IpAddr, u64, String)>>>>,
+    door: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl crate::transport::Transport for BanWatch {
@@ -107,6 +110,10 @@ impl crate::transport::Transport for BanWatch {
 
     fn banned_addresses(&mut self, list: Vec<(std::net::IpAddr, u64, String)>) {
         *self.seen.lock().unwrap() = Some(list);
+    }
+
+    fn door(&mut self, open: bool) {
+        self.door.store(open, std::sync::atomic::Ordering::SeqCst);
     }
 
     fn resume(&mut self) -> Option<(u32, std::time::Duration)> {
@@ -151,6 +158,7 @@ impl Bench {
             http: None,
             database: None,
             banned_addresses: Arc::new(Mutex::new(None)),
+            door: Arc::default(),
         }
     }
 
@@ -259,7 +267,7 @@ impl Bench {
             output: self.output.clone(),
             catalog: catalog.clone(),
             natives: self.table(),
-            transport: Box::new(BanWatch { inside: server_endpoint, seen: self.banned_addresses.clone() }),
+            transport: Box::new(BanWatch { inside: server_endpoint, seen: self.banned_addresses.clone(), door: self.door.clone() }),
             snapshot: self.server_snapshot.clone(),
         });
         if let Some(h) = self.http.clone() {

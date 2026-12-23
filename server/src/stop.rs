@@ -54,7 +54,7 @@ mod unix {
 
     pub fn installer() {
         let Ok(mut signals) = signal_hook::iterator::Signals::new([SIGINT, SIGTERM, SIGHUP]) else {
-            return tracing::warn!("arrêt : Ctrl+C et SIGTERM fermeront le serveur sans l'arrêt propre");
+            return tracing::warn!("{}", macca_locales::say("stop_signals", &[]));
         };
         let _ = std::thread::Builder::new().name("macca-signals".into()).spawn(move || {
             for _ in signals.forever() {

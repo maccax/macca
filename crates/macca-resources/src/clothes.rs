@@ -87,7 +87,7 @@ mod tests {
             assert!(slots.contains(&s), "{s}");
         }
         assert_eq!(slots.iter().collect::<std::collections::HashSet<_>>().len(), slots.len(), "une place en deux morceaux");
-        let bob = all.iter().find(|p| p.model.starts_with("player_story000_00_hairbob_fr1_001")).expect("le carré d'un personnage principal");
+        let bob = all.iter().find(|p| p.model.starts_with("player_story000_00_hairbob_fr1_001")).expect("le carré de player_story000_00");
         assert_eq!((bob.slot, bob.gender(), bob.state, bob.kits.contains(&0xf2d7_5698)), ("hair", "female", 0x44e2_1c90, true));
         assert_eq!((slot_name(joaat(b"hair")), slot_name(0x36f7_8b53), slot_name(0x12)), ("hair".into(), "bags".into(), "00000012".into()));
         let blonde = |slot: &str| all.iter().filter(|p| p.slot == slot && p.color == "blonde").map(|p| p.kits.len()).sum::<usize>();

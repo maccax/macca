@@ -39,22 +39,22 @@ pub enum Refusal {
 impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Refusal::SignatureFake => f.write_str("signature du manifeste fausse : il ne vient pas de ce serveur"),
-            Refusal::ServerOther => f.write_str("manifeste d'un autre serveur que celui attendu"),
-            Refusal::UnknownFormat(what) => write!(f, "{what} d'un format plus récent : mettez Macca à jour"),
-            Refusal::Malformed(what) => write!(f, "octets mal formés : {what}"),
-            Refusal::BigTooMany(what) => write!(f, "trop gros : {what}"),
+            Refusal::SignatureFake => f.write_str(&macca_locales::say("refusal_signature", &[])),
+            Refusal::ServerOther => f.write_str(&macca_locales::say("refusal_other_server", &[])),
+            Refusal::UnknownFormat(what) => f.write_str(&macca_locales::say("refusal_newer", &[&what])),
+            Refusal::Malformed(what) => f.write_str(&macca_locales::say("refusal_malformed", &[&what])),
+            Refusal::BigTooMany(what) => f.write_str(&macca_locales::say("refusal_too_big", &[&what])),
             Refusal::WithoutHash { resource, path } => {
-                write!(f, "{resource}/{path} : entrée sans empreinte, refusée")
+                f.write_str(&macca_locales::say("refusal_no_hash", &[&resource, &path]))
             }
-            Refusal::RefusePath(what) => write!(f, "chemin refusé : {what}"),
-            Refusal::OutsideManifest => f.write_str("objet absent du manifeste"),
-            Refusal::FakeHash => f.write_str("objet altéré : son empreinte n'est pas celle du manifeste"),
-            Refusal::InconsistentObject(what) => write!(f, "objet qui ne correspond pas au manifeste : {what}"),
-            Refusal::MissingKey => f.write_str("clé de l'objet absente du trousseau de la session"),
-            Refusal::Decryption => f.write_str("déchiffrement impossible : objet altéré ou mauvaise clé"),
-            Refusal::Decompression => f.write_str("décompression impossible ou taille fausse"),
-            Refusal::Disk(what) => write!(f, "réserve : {what}"),
+            Refusal::RefusePath(what) => f.write_str(&macca_locales::say("refusal_path", &[&what])),
+            Refusal::OutsideManifest => f.write_str(&macca_locales::say("refusal_outside", &[])),
+            Refusal::FakeHash => f.write_str(&macca_locales::say("refusal_hash", &[])),
+            Refusal::InconsistentObject(what) => f.write_str(&macca_locales::say("refusal_mismatch", &[&what])),
+            Refusal::MissingKey => f.write_str(&macca_locales::say("refusal_no_key", &[])),
+            Refusal::Decryption => f.write_str(&macca_locales::say("refusal_decryption", &[])),
+            Refusal::Decompression => f.write_str(&macca_locales::say("refusal_decompression", &[])),
+            Refusal::Disk(what) => f.write_str(&macca_locales::say("refusal_store", &[&what])),
         }
     }
 }
@@ -90,7 +90,7 @@ impl Writer {
 
     /// Un texte : sa longueur sur deux octets, puis ses octets (UTF-8). Au-delà de 65 535 octets : une erreur.
     pub fn text(&mut self, t: &str) -> Result<(), String> {
-        let n = u16::try_from(t.len()).map_err(|_| format!("texte trop long ({} octets)", t.len()))?;
+        let n = u16::try_from(t.len()).map_err(|_| macca_locales::say("content_text_long", &[&t.len()]))?;
         self.u16(n);
         self.all(t.as_bytes());
         Ok(())
@@ -109,7 +109,7 @@ impl<'a> Reader<'a> {
 
     pub fn take(&mut self, n: usize) -> Result<&'a [u8], Refusal> {
         if self.rest.len() < n {
-            return Err(Refusal::Malformed("fin des octets avant l'heure".to_owned()));
+            return Err(Refusal::Malformed(macca_locales::say("content_cut", &[])));
         }
         let (taken, rest) = self.rest.split_at(n);
         self.rest = rest;
@@ -142,9 +142,9 @@ impl<'a> Reader<'a> {
     pub fn text(&mut self, max: usize) -> Result<&'a str, Refusal> {
         let n = usize::from(self.u16()?);
         if n > max {
-            return Err(Refusal::BigTooMany(format!("texte de {n} octets (au plus {max})")));
+            return Err(Refusal::BigTooMany(macca_locales::say("content_text_over", &[&n, &max])));
         }
-        std::str::from_utf8(self.take(n)?).map_err(|_| Refusal::Malformed("texte qui n'est pas de l'UTF-8".to_owned()))
+        std::str::from_utf8(self.take(n)?).map_err(|_| Refusal::Malformed(macca_locales::say("content_not_utf8", &[])))
     }
 
     pub fn remaining(&self) -> usize {
@@ -156,7 +156,7 @@ impl<'a> Reader<'a> {
         if self.rest.is_empty() {
             Ok(())
         } else {
-            Err(Refusal::Malformed(format!("{} octets en trop", self.rest.len())))
+            Err(Refusal::Malformed(macca_locales::say("content_extra", &[&self.rest.len()])))
         }
     }
 }

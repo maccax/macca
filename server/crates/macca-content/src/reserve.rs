@@ -155,14 +155,14 @@ impl Reserve {
     pub fn receive(&self, m: &CheckedManifest, expected: &Hash, object: &[u8]) -> Result<(), Refusal> {
         let (_, input) = m.input(expected).ok_or(Refusal::OutsideManifest)?;
         if object.len() as u64 != input.object_size {
-            return Err(Refusal::InconsistentObject(format!("{} octets au lieu de {}", object.len(), input.object_size)));
+            return Err(Refusal::InconsistentObject(macca_locales::say("content_other_size", &[&object.len(), &input.object_size])));
         }
         if Hash::of(object) != *expected {
             return Err(Refusal::FakeHash);
         }
         let header = object::header(object)?;
         if header.key != input.key || header.size != input.size {
-            return Err(Refusal::InconsistentObject(format!("{} : clé ou taille", input.path)));
+            return Err(Refusal::InconsistentObject(macca_locales::say("content_key_or_size", &[&input.path])));
         }
         let path = Self::path(&self.storage(&m.server), expected);
         let disk = |e: std::io::Error| Refusal::Disk(format!("{} : {e}", path.display()));
@@ -249,7 +249,7 @@ impl Files for SourceMemory {
         let Some(&(i, j)) = self.index.get(&(resource.to_owned(), path.to_lowercase())) else { return Ok(None) };
         let input = &self.manifest.resources[i].files[j];
         let file = Reserve::path(&self.storage, &input.hash);
-        let object = std::fs::read(&file).map_err(|e| format!("{} : absent de la réserve ({e})", input.path))?;
+        let object = std::fs::read(&file).map_err(|e| macca_locales::say("content_missing", &[&input.path, &e]))?;
         if object.len() as u64 != input.object_size || Hash::of(&object) != input.hash {
             return Err(format!("{} : {}", input.path, Refusal::FakeHash));
         }

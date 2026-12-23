@@ -29,9 +29,8 @@ pub const CONVAR_DEV: &str = "server_devMode";
 /// La version du jeu sur laquelle le serveur joue : le lanceur des joueurs démarre celle-là.
 pub const CONVAR_GAME_VERSION: &str = "server_gameVersion";
 
-/// Le port UDP du serveur par défaut, dans la plage de Macca (30120 à 30139, celle que les joueurs peuvent joindre :
-/// `launcher\src\servers.rs`).
-pub const DEFAULT_PORT: u16 = 30130;
+/// Le port UDP du serveur par défaut : celui que le lanceur suppose quand une adresse n'en dit pas (`macca_listing::DEFAULT_PORT`).
+pub const DEFAULT_PORT: u16 = 30121;
 
 /// La valeur d'une convar (la dernière posée l'emporte), sans tenir compte de la casse du nom.
 pub(crate) fn convar<'a>(convars: &'a [(String, String, bool)], name: &str) -> Option<&'a str> {
@@ -64,6 +63,9 @@ fn network_settings(convars: &[(String, String, bool)]) -> Result<(SocketAddr, N
     let mut r = NetworkSettings { game_version: game_version(convars)?, ..NetworkSettings::default() };
     if let Some(n) = count::<usize>(convars, "network_maxPlayers")? {
         r.max_players = n.max(1);
+    }
+    if let Some(n) = count::<usize>(convars, "network_maxWaiting")? {
+        r.max_waiting = n;
     }
     if let Some(n) = count::<u32>(convars, "network_playerBytesPerSecond")? {
         r.bytes_per_second = n;
@@ -264,6 +266,7 @@ fn open_web(
             protocol: u32::from(macca_network::PROTOCOL),
             game_version: game_version.clone(),
             max_players,
+            waiting: monitor.waiting(),
             resources,
             players,
         }
@@ -403,6 +406,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         kvp: Some(data.join("kvp")),
         // Les bannissements décidés par un admin ou un script (`kick`, `ban`, `unban`, `bans`).
         bans: Some(data.join("bans.json")),
+        max_players: max_players(&convars),
         // Les joueurs n'ont que les droits que permissions.cfg leur donne (en solo, dans le jeu, le joueur a tout).
         all_rights: false,
         version: env!("CARGO_PKG_VERSION"),
@@ -419,6 +423,9 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         }
     };
     tracing::info!("{}", texts::tf("network_listening", &[&endpoint.address(), &endpoint.public_key()]));
+    if convar(&convars, "network_port").is_none() {
+        tracing::warn!("{}", texts::tf("port_default", &[&DEFAULT_PORT]));
+    }
     // « Connexion localhost » : le repère de ce serveur pour le lanceur de ce PC, effacé à l'arrêt propre.
     let marker = markers_folder().and_then(|d| {
         write_marker(&d, endpoint.address(), &endpoint.public_key().to_string(), &server_name(&data, &convars))
@@ -618,17 +625,19 @@ mod tests {
         let c = |v: &[(&str, &str)]| v.iter().map(|(n, x)| ((*n).to_owned(), (*x).to_owned(), false)).collect::<Vec<_>>();
         // Par défaut : ce PC seulement, le premier port de la plage, Cubic.
         let (a, r) = network_settings(&c(&[])).unwrap();
-        assert_eq!(a, "127.0.0.1:30130".parse().unwrap());
+        assert_eq!(a, "127.0.0.1:30121".parse().unwrap());
         assert_eq!(r.congestion, Congestion::Cubic);
         let set = c(&[
             ("network_port", "30131"),
             ("NETWORK_bindaddress", "0.0.0.0"),
             ("network_congestionControl", "BBR"),
             ("network_maxPlayers", "8"),
+            ("network_maxWaiting", "0"),
         ]);
         let (a, r) = network_settings(&set).unwrap();
         assert_eq!(a, "0.0.0.0:30131".parse().unwrap());
-        assert_eq!((r.congestion, r.max_players), (Congestion::Bbr, 8));
+        assert_eq!((r.congestion, r.max_players, r.max_waiting), (Congestion::Bbr, 8, 0));
+        assert_eq!(network_settings(&c(&[])).unwrap().1.max_waiting, 64, "une file marche sans rien régler");
         // Le budget des fichiers de chaque joueur : 8 Mio/s par défaut, réglable.
         assert_eq!(network_settings(&c(&[])).unwrap().1.files_per_second, 8 << 20);
         let (_, r) = network_settings(&c(&[("network_playerFileBytesPerSecond", "1000000")])).unwrap();

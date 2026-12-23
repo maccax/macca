@@ -101,13 +101,13 @@ fn preserve(path: &Path) -> Result<(), String> {
         std::io::copy(&mut original, &mut copy)?;
         copy.sync_all()
     }).map_err(|e| format!("{}: {e}", side.display()))?;
-    tracing::warn!("kvp : original de {} conservé sous {}", path.display(), side.display());
+    tracing::warn!("{}", macca_locales::say("kvp_kept", &[&path.display(), &side.display()]));
     Ok(())
 }
 
 fn read_file(path: &Path) -> Table {
     let invalid = |why: &str| {
-        tracing::warn!("kvp : {} illisible ({why})", path.display());
+        tracing::warn!("{}", macca_locales::say("kvp_unreadable", &[&path.display(), &why]));
         Table { unreadable: true, ..Table::default() }
     };
     let bytes = match std::fs::read(path) {
@@ -198,7 +198,7 @@ fn write_table(folder: &Path, resource: &str, table: &Shared) -> Result<(), Stri
         }
         Err(e) => {
             if t.failure.as_ref() != Some(e) {
-                tracing::warn!("kvp : les valeurs gardées de {resource} ne s'écrivent pas : {e}");
+                tracing::warn!("{}", macca_locales::say("kvp_unwritten", &[&resource, &e]));
             }
             t.failure = Some(e.clone());
         }
@@ -289,7 +289,7 @@ impl Kvp {
             let d = folder.clone();
             match std::thread::Builder::new().name("macca-kvp".into()).spawn(move || write_in_background(d, received_watch)) {
                 Ok(thread) => *writer = Some(Writer { orders, thread }),
-                Err(e) => tracing::warn!("kvp : pas de fil d'écriture ({e}) : écriture sur le fil des scripts"),
+                Err(e) => tracing::warn!("{}", macca_locales::say("kvp_no_thread", &[&e])),
             }
         }
         let order = match writer.as_ref() {
@@ -444,8 +444,8 @@ pub(crate) fn side_folder(root: &Path, server: bool) -> PathBuf {
     let old = root.join("serveur");
     if !folder.exists() && old.is_dir() {
         match std::fs::rename(&old, &folder) {
-            Ok(()) => tracing::info!("kvp : {} renommé en {}", old.display(), folder.display()),
-            Err(e) => tracing::warn!("kvp : {} non renommé ({e})", old.display()),
+            Ok(()) => tracing::info!("{}", macca_locales::say("kvp_renamed", &[&old.display(), &folder.display()])),
+            Err(e) => tracing::warn!("{}", macca_locales::say("kvp_not_renamed", &[&old.display(), &e])),
         }
     }
     folder

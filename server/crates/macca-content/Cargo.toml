@@ -13,6 +13,8 @@ publish = false
 [dependencies]
 # La couche des ressources : le catalogue du serveur, et la source en mémoire du joueur.
 macca-resources = { path = "../../../crates/macca-resources" }
+# Les messages de la console, dans la langue de l'exploitant (locales/*.json).
+macca-locales = { path = "../../../crates/macca-locales" }
 # Les empreintes des fichiers, et la dérivation des clés (la même version que le jeu).
 blake3 = "1.8.7"
 # La compression des fichiers envoyés.

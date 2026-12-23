@@ -277,7 +277,7 @@ mod tests {
     #[test]
     fn each_frame_reads_back_as_written() {
         let steps = [
-            Step::Connection { address: "127.0.0.1:30130".into() },
+            Step::Connection { address: "127.0.0.1:30121".into() },
             Step::Download { received_objects: 3, total_objects: 9, received_bytes: 1000, total_bytes: u64::MAX },
             Step::Ready { resources: 7, files: 28, bytes: 72_000 },
             Step::Refusal { kind: Kind::ContentKey, reason: "server key refused: é".into() },

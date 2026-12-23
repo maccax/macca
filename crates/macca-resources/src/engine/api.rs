@@ -1826,6 +1826,13 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
         })?,
     )?;
     p.set(
+        "GetPlayerLanguage",
+        links.report(lua, |lua, m, _, a| {
+            let language = player_number(&a).and_then(|n| m.player(n)).map(|j| j.language);
+            Ok(vec![string(lua, language.as_deref().unwrap_or(crate::player_language::DEFAULT))?])
+        })?,
+    )?;
+    p.set(
         "GetPlayerPing",
         links.report(lua, |_, m, _, a| {
             let trip = player_number(&a).and_then(|id| {
@@ -1870,13 +1877,13 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
     )?;
     p.set(
         "DropPlayer",
-        links.report(lua, |_, m, _, a| {
+        links.report(lua, |_, m, r, a| {
             let reason = match a.get(1) {
                 None | Some(Value::Nil) => "kicked by the server".to_owned(),
                 Some(_) => text(&a, 1, "reason")?,
             };
             if let Some(n) = player_number(&a) {
-                m.kick(n, &reason);
+                m.kick(n, &reason, Some(&r.name));
             }
             Ok(Vec::new())
         })?,

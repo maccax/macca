@@ -12,6 +12,8 @@ publish = false
 [dependencies]
 # Le format figé des poses et la voie rapide.
 macca-sync = { path = "../../../crates/macca-sync" }
+# Les messages de la console, dans la langue de l'exploitant (locales/*.json).
+macca-locales = { path = "../../../crates/macca-locales" }
 tracing = "0.1.44"
 
 [lints]

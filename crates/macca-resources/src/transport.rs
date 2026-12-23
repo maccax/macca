@@ -11,6 +11,46 @@ use std::time::Duration;
 /// Le numéro qu'un client voit comme source d'un événement venu du serveur.
 pub const SERVER_SOURCE: u32 = 65535;
 
+/// La raison d'un jeu qui se ferme normalement, et celle du serveur qui s'arrête.
+pub const EXITING: &str = "Exiting";
+pub const SHUTTING_DOWN: &str = "the server is shutting down";
+/// Le refus d'un serveur plein, au même mot près par le réseau et par la couche : le lanceur propose alors d'attendre.
+pub const FULL: &str = "the server is full";
+
+pub fn full(slots: usize) -> String {
+    format!("{FULL} ({slots} players)")
+}
+
+/// Le début des raisons d'une session fermée par le serveur.
+const CLOSED_BY_SERVER: [&str; 2] = ["protocol error", "disconnected: "];
+
+/// Pourquoi un joueur est parti : le troisième argument de `playerDropped`, avec les nombres qu'attend un script converti.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Leaving {
+    /// Une ressource l'a renvoyé (`DropPlayer`).
+    Resource = 1,
+    /// Il est parti de lui-même.
+    Left = 2,
+    /// Le serveur l'a renvoyé : la console, un ban, une trame illisible.
+    Server = 3,
+    /// Sa connexion ou son jeu est tombé.
+    Lost = 5,
+    /// Le serveur s'arrête.
+    Stop = 7,
+}
+
+impl Leaving {
+    /// D'après la raison du réseau. Toute autre que les nôtres est une perte : personne ne l'a voulue.
+    pub fn of(reason: &str) -> Self {
+        match reason {
+            EXITING => Self::Left,
+            SHUTTING_DOWN => Self::Stop,
+            r if CLOSED_BY_SERVER.iter().any(|c| r.starts_with(c)) => Self::Server,
+            _ => Self::Lost,
+        }
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Message {
     /// Client → serveur : le joueur se présente.
@@ -118,6 +158,9 @@ pub trait Transport: Send {
     /// Côté serveur : les adresses IP bannies (l'adresse, la fin en secondes UTC, 0 pour toujours, et le message lu
     /// par le joueur), à renvoyer dès la poignée de main. Donnée au départ et à chaque ban ou levée. Par défaut : rien.
     fn banned_addresses(&mut self, _list: Vec<(std::net::IpAddr, u64, String)>) {}
+
+    /// Côté serveur : un serveur plein laisse-t-il encore frapper à la porte ? Oui, tant qu'une ressource y fait patienter. Par défaut : rien.
+    fn door(&mut self, _open: bool) {}
 
     /// Côté serveur, un joueur dont la session a repris, et le temps resté sans nouvelles. Tant que ce retour attend,
     /// aucun message n'est remis : ce qu'il a envoyé pendant la coupure passe après. Par défaut : jamais.
@@ -261,6 +304,16 @@ impl Transport for ServerEndpoint {
 mod tests {
     use super::*;
     use std::sync::atomic::AtomicUsize;
+
+    #[test]
+    fn a_reason_says_why_they_left() {
+        for (reason, why) in [
+            (EXITING, 2), (SHUTTING_DOWN, 7), ("protocol error: frame refused (x)", 3), ("disconnected: the server could not read a file", 3),
+            ("connection timed out", 5), ("the game closed", 5), ("the link with the game broke", 5), ("connection closed", 5), ("", 5),
+        ] {
+            assert_eq!(Leaving::of(reason) as i64, why, "{reason}");
+        }
+    }
 
     #[test]
     fn two_clients_and_server() {

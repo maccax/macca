@@ -70,7 +70,7 @@ impl Kind {
             0 => Ok(Kind::Manifest),
             1 => Ok(Kind::Code),
             2 => Ok(Kind::File),
-            _ => Err(Refusal::UnknownFormat("genre de fichier")),
+            _ => Err(Refusal::UnknownFormat(macca_locales::text("macca.server.content_kind_file"))),
         }
     }
 }
@@ -155,12 +155,12 @@ impl ContentManifest {
         e.all(&[FORMAT, 0, 0, 0]);
         e.all(&self.server);
         e.u64(self.number);
-        e.u32(u32::try_from(self.resources.len()).map_err(|_| "trop de ressources".to_owned())?);
+        e.u32(u32::try_from(self.resources.len()).map_err(|_| macca_locales::say("content_many_resources", &[]))?);
         for r in &self.resources {
             e.text(&r.name)?;
             e.u32(r.version);
             e.all(&[0, 0, 0, 0]);
-            e.u32(u32::try_from(r.files.len()).map_err(|_| "trop de fichiers".to_owned())?);
+            e.u32(u32::try_from(r.files.len()).map_err(|_| macca_locales::say("content_many_files", &[]))?);
             for f in &r.files {
                 e.text(&f.path)?;
                 e.u8(f.kind.byte());
@@ -181,7 +181,7 @@ impl ContentManifest {
     /// chaque entrée et les limites. Rien d'autre ne se lit avant.
     pub fn verify(bytes: &[u8], server: &[u8; 32], limits: &Limits) -> Result<CheckedManifest, Refusal> {
         if bytes.len() < 4 + 4 + 32 + 8 + 4 + 64 {
-            return Err(Refusal::Malformed(format!("manifeste de {} octets", bytes.len())));
+            return Err(Refusal::Malformed(macca_locales::say("content_manifest_size", &[&bytes.len()])));
         }
         let (body, signature) = bytes.split_at(bytes.len() - 64);
         let key = VerifyingKey::from_bytes(server).map_err(|_| Refusal::SignatureFake)?;
@@ -193,11 +193,11 @@ impl ContentManifest {
 
         let mut l = Reader::new(body);
         if l.array::<4>()? != MAGIC {
-            return Err(Refusal::Malformed("ce n'est pas un manifeste du contenu".to_owned()));
+            return Err(Refusal::Malformed(macca_locales::say("content_not_manifest", &[])));
         }
         let header = l.array::<4>()?;
         if header[0] != FORMAT || header[1..] != [0, 0, 0] {
-            return Err(Refusal::UnknownFormat("manifeste du contenu"));
+            return Err(Refusal::UnknownFormat(macca_locales::text("macca.server.content_kind_manifest")));
         }
         if &l.array::<32>()? != server {
             return Err(Refusal::ServerOther);
@@ -205,28 +205,28 @@ impl ContentManifest {
         let number = l.u64()?;
         let n = l.u32()? as usize;
         if n > limits.resources {
-            return Err(Refusal::BigTooMany(format!("{n} ressources (au plus {})", limits.resources)));
+            return Err(Refusal::BigTooMany(macca_locales::say("content_resources_over", &[&n, &limits.resources])));
         }
         let (mut resources, mut names, mut total) = (Vec::with_capacity(n), HashSet::new(), 0u64);
         for _ in 0..n {
             let name = l.text(MAX_NAME)?.to_owned();
             if !valid_name(&name) {
-                return Err(Refusal::RefusePath(format!("nom de ressource « {} »", name.escape_debug())));
+                return Err(Refusal::RefusePath(macca_locales::say("content_resource_name", &[&name.escape_debug()])));
             }
             if !names.insert(name.to_lowercase()) {
-                return Err(Refusal::Malformed(format!("ressource {name} en double")));
+                return Err(Refusal::Malformed(macca_locales::say("content_resource_twice", &[&name])));
             }
             let version = l.u32()?;
             let origin = l.array::<4>()?;
             if origin[0] != 0 {
-                return Err(Refusal::UnknownFormat("paquet protégé"));
+                return Err(Refusal::UnknownFormat(macca_locales::text("macca.server.content_kind_package")));
             }
             if origin[1..] != [0, 0, 0] {
-                return Err(Refusal::UnknownFormat("ressource du manifeste"));
+                return Err(Refusal::UnknownFormat(macca_locales::text("macca.server.content_kind_resource")));
             }
             let m = l.u32()? as usize;
             if m > limits.files {
-                return Err(Refusal::BigTooMany(format!("{name} : {m} fichiers (au plus {})", limits.files)));
+                return Err(Refusal::BigTooMany(macca_locales::say("content_files_over", &[&name, &m, &limits.files])));
             }
             let (mut files, mut paths, mut sum) = (Vec::with_capacity(m), HashSet::new(), 0u64);
             for _ in 0..m {
@@ -248,10 +248,10 @@ impl ContentManifest {
                     return Err(Refusal::Malformed(format!("{name}/{path} : genre {kind:?}")));
                 }
                 if size > limits.file || object_size > limits.file.saturating_add(OVERHEAD) {
-                    return Err(Refusal::BigTooMany(format!("{name}/{path} : {size} octets (au plus {})", limits.file)));
+                    return Err(Refusal::BigTooMany(macca_locales::say("content_file_over", &[&name, &path, &size, &limits.file])));
                 }
                 if object_size < OVERHEAD {
-                    return Err(Refusal::Malformed(format!("{name}/{path} : objet de {object_size} octets")));
+                    return Err(Refusal::Malformed(macca_locales::say("content_file_object", &[&name, &path, &object_size])));
                 }
                 sum = sum.saturating_add(size.max(object_size));
                 files.push(Input { path, kind, hash, object_size, size, key });
@@ -260,11 +260,11 @@ impl ContentManifest {
                 return Err(Refusal::Malformed(format!("{name} : manifest.lua absent")));
             }
             if sum > limits.resource {
-                return Err(Refusal::BigTooMany(format!("{name} : {sum} octets (au plus {})", limits.resource)));
+                return Err(Refusal::BigTooMany(macca_locales::say("content_resource_over", &[&name, &sum, &limits.resource])));
             }
             total = total.saturating_add(sum);
             if total > limits.server {
-                return Err(Refusal::BigTooMany(format!("le serveur : plus de {} octets", limits.server)));
+                return Err(Refusal::BigTooMany(macca_locales::say("content_server_over", &[&limits.server])));
             }
             resources.push(SentResource { name, version, files });
         }

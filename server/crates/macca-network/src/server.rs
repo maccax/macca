@@ -116,6 +116,8 @@ struct Shared {
     next: AtomicU32,
     /// Les sessions des joueurs admis, jusqu'à leur départ : une session qui attend son joueur garde sa place.
     admitted: AtomicUsize,
+    /// Une ressource fait patienter à l'entrée : un serveur plein laisse encore frapper ([`Transport::door`]).
+    door: AtomicBool,
     stop: AtomicBool,
     /// Les fils du réseau, pour y lancer une tâche depuis le fil des scripts.
     threads: tokio::runtime::Handle,
@@ -285,6 +287,12 @@ impl Shared {
         }
     }
 
+    /// Combien de sessions au plus : les places, et la salle d'attente si une ressource y fait patienter.
+    fn limit(&self) -> usize {
+        let waiting = if self.door.load(Relaxed) { self.settings.max_waiting } else { 0 };
+        self.settings.max_players.saturating_add(waiting)
+    }
+
     /// Le délai de reprise, tel que l'accueil le donne au joueur (en millisecondes).
     fn ms_resume_delay(&self) -> u32 {
         u32::try_from(self.settings.resume_delay.as_millis()).unwrap_or(u32::MAX)
@@ -420,7 +428,7 @@ impl Player {
             // servirait plus (une réponse à une sonde partie avant, par exemple).
             Err(QueueRefusal::Closed) => Ok(()),
             Err(QueueRefusal::Full) => {
-                tracing::warn!("réseau : le joueur {} ne suit pas (file sortante pleine) : renvoyé", self.id);
+                tracing::warn!("{}", macca_locales::say("player_behind", &[&self.id]));
                 let reason = "outgoing queue full: the player is not keeping up";
                 self.close(shared, Closing::Slow, reason, format!("disconnected: {reason}"));
                 Err(format!("player {}: {reason}, disconnected", self.id))
@@ -466,13 +474,15 @@ impl Player {
                 *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = Some(macca.clone());
                 identifiers.push(macca);
             }
-            Some(Verdict::Absent) => tracing::info!("réseau : le joueur {id} entre sans identifiant Macca"),
+            Some(Verdict::Absent) => tracing::info!("{}", macca_locales::say("player_no_identity", &[&id])),
             Some(Verdict::Invalid(why)) => {
-                tracing::info!("réseau : le joueur {id} entre sans identifiant Macca (preuve refusée : {why})");
+                tracing::info!("{}", macca_locales::say("player_identity_refused", &[&id, &why]));
             }
-            None => tracing::warn!("réseau : export de clé refusé (joueur {id}) : sans identifiant Macca"),
+            None => tracing::warn!("{}", macca_locales::say("player_key_export", &[&id])),
         }
         identifiers.push(format!("ip:{}", address.ip().to_canonical()));
+        // Sa langue passe à la couche, qui la range à part.
+        identifiers.extend(macca_resources::player_language::declared(declared));
         identifiers
     }
 
@@ -576,6 +586,7 @@ impl ServerEndpoint {
             wake: OnceLock::new(),
             next: AtomicU32::new(1),
             admitted: AtomicUsize::new(0),
+            door: AtomicBool::new(false),
             stop: AtomicBool::new(false),
             threads: runtime.handle().clone(),
             content,
@@ -587,7 +598,7 @@ impl ServerEndpoint {
         });
         runtime.spawn(accept(point.clone(), shared.clone()));
         let diffusion = Diffusion::launch(shared.clone())?;
-        tracing::info!("réseau : à l'écoute sur {address} (QUIC), clé du serveur {}", shared.key);
+        tracing::info!("{}", macca_locales::say("network_open", &[&address, &shared.key]));
         Ok(ServerEndpoint { shared, point, runtime: Some(runtime), diffusion: Some(diffusion) })
     }
 
@@ -619,7 +630,7 @@ impl ServerEndpoint {
         }
         let Some(runtime) = self.runtime.take() else { return };
         self.shared.stop.store(true, Relaxed);
-        let reason = "the server is shutting down";
+        let reason = macca_resources::transport::SHUTTING_DOWN;
         let players: Vec<Arc<Player>> = self.shared.players().values().cloned().collect();
         for j in players {
             j.close(&self.shared, Closing::Stop, reason, reason.to_owned());
@@ -635,7 +646,7 @@ impl ServerEndpoint {
         if let Some(c) = &self.shared.content {
             c.stop();
         }
-        tracing::info!("réseau : fermé");
+        tracing::info!("{}", macca_locales::say("network_closed", &[]));
     }
 }
 
@@ -658,6 +669,11 @@ impl ServerMonitor {
 
     pub fn address(&self) -> SocketAddr {
         self.0.address
+    }
+
+    /// Ceux qui attendent une place, toutes prises.
+    pub fn waiting(&self) -> usize {
+        self.0.admitted.load(Relaxed).saturating_sub(self.0.settings.max_players)
     }
 
     /// Refuse les nouveaux joueurs avec ce message (`None` : ils reviennent). Ceux qui jouent et leurs reprises restent ; la sonde répond.
@@ -701,6 +717,10 @@ impl Transport for ServerEndpoint {
         let mut banned = self.shared.banned.lock().unwrap_or_else(|e| e.into_inner());
         banned.clear();
         banned.extend(list.into_iter().map(|(ip, expires, message)| (ip, (expires, message))));
+    }
+
+    fn door(&mut self, open: bool) {
+        self.shared.door.store(open, Relaxed);
     }
 
     fn send_entities(&mut self, messages: Vec<(u32, Arc<[u8]>)>) -> Vec<(u32, String)> {
@@ -1034,10 +1054,7 @@ async fn accept(point: quinn::Endpoint, shared: Arc<Shared>) {
             }
             Attempt::Ignore(quiet) => {
                 if let Some(quiet) = quiet {
-                    tracing::warn!(
-                        "réseau : trop de tentatives de connexion de {} : ignorées pour l'instant ({quiet} tues depuis la dernière ligne ; network_attemptsBurst, network_attemptsPerMinute)",
-                        address.ip()
-                    );
+                    tracing::warn!("{}", macca_locales::say("network_attempts", &[&address.ip(), &quiet]));
                 }
                 arrival.ignore();
                 continue;
@@ -1076,12 +1093,12 @@ async fn connection(arrival: quinn::Incoming, shared: Arc<Shared>) {
     let admission = match handshake {
         Ok(Ok(admitted)) => admitted,
         Ok(Err(e)) => {
-            tracing::info!("réseau : connexion de {address} refusée : {e}");
+            tracing::info!("{}", macca_locales::say("network_refused", &[&address, &e]));
             return;
         }
         Err(_) => {
             // (La connexion en cours est lâchée avec la poignée de main : QUIC la ferme.)
-            tracing::info!("réseau : connexion de {address} trop lente à se présenter : fermée");
+            tracing::info!("{}", macca_locales::say("network_slow", &[&address]));
             return;
         }
     };
@@ -1090,9 +1107,9 @@ async fn connection(arrival: quinn::Incoming, shared: Arc<Shared>) {
         Admission::New { player, connection, control, scripts, files } => {
             let id = player.id;
             if files.is_some() {
-                tracing::info!("réseau : le joueur {id} est connecté depuis {address} ; il prend ses ressources au serveur");
+                tracing::info!("{}", macca_locales::say("player_loading", &[&id, &address]));
             } else {
-                tracing::info!("réseau : le joueur {id} est connecté depuis {address}");
+                tracing::info!("{}", macca_locales::say("player_connected", &[&id, &address]));
             }
             start_link(&player, &shared, connection, control, scripts, files, Start::First);
         }
@@ -1152,11 +1169,7 @@ async fn watch(player: Arc<Player>, shared: Arc<Shared>, number: u64, connection
     let delay = shared.settings.resume_delay;
     if !delay.is_zero() && stream::resumable(&error) && !player.gone() && !shared.stop.load(Relaxed) {
         *player.wait() = Some(Instant::now());
-        tracing::info!(
-            "réseau : le joueur {} a perdu sa connexion ({reason}) : sa session l'attend {:.0} s",
-            player.id,
-            delay.as_secs_f64()
-        );
+        tracing::info!("{}", macca_locales::say("player_cut", &[&player.id, &reason, &format_args!("{:.0}", delay.as_secs_f64())]));
         tokio::spawn(expire(player, shared, number, reason));
         return;
     }
@@ -1168,7 +1181,7 @@ fn finish(player: &Player, shared: &Shared, reason: String) {
     player.leave(shared, reason.clone());
     player.output.finish(End { closing: Closing::End, reason: reason.clone(), clear: false });
     player.place.notify_one();
-    tracing::info!("réseau : le joueur {} est déconnecté ({reason})", player.id);
+    tracing::info!("{}", macca_locales::say("player_gone", &[&player.id, &reason]));
 }
 
 /// La fin de l'attente d'une session : si son joueur n'est pas revenu (sa connexion `number` est toujours la dernière),
@@ -1179,11 +1192,7 @@ async fn expire(player: Arc<Player>, shared: Arc<Shared>, number: u64, reason: S
     if player.link().number != number || player.gone() {
         return;
     }
-    tracing::info!(
-        "réseau : le joueur {} n'est pas revenu en {:.0} s",
-        player.id,
-        shared.settings.resume_delay.as_secs_f64()
-    );
+    tracing::info!("{}", macca_locales::say("player_not_back", &[&player.id, &format_args!("{:.0}", shared.settings.resume_delay.as_secs_f64())]));
     finish(&player, &shared, reason);
 }
 
@@ -1202,14 +1211,14 @@ async fn resume(
     let _resume_lock = player.resume.lock().await;
     // (De nouveau sous le verrou : une autre reprise a pu passer entre-temps et changer le jeton.)
     if player.gone() || !player.just_token(&request.token) || !player.sequence.can_resume(request.received_count) {
-        tracing::info!("réseau : la reprise du joueur {id} est refusée (sa session a changé ou fini entre-temps)");
+        tracing::info!("{}", macca_locales::say("resume_too_late", &[&id]));
         connection.close(VarInt::from_u32(Closing::Resume.code()), REFUSED_RESUME.as_bytes());
         return;
     }
     let token = match Token::draw() {
         Ok(j) => j,
         Err(e) => {
-            tracing::warn!("réseau : la reprise du joueur {id} est impossible ({e})");
+            tracing::warn!("{}", macca_locales::say("resume_failed", &[&id, &e]));
             connection.close(VarInt::from_u32(Closing::Resume.code()), REFUSED_RESUME.as_bytes());
             return;
         }
@@ -1261,12 +1270,7 @@ async fn resume(
     // (Si la réponse ne part pas, la connexion est déjà tombée : sa veille remet la session en attente.)
     let _ = send_control.write_all(&wrap_frame).await;
     macca_resources::source::erase(&mut wrap_frame);
-    tracing::info!(
-        "réseau : le joueur {id} a repris sa session depuis {} ({} ; {} message(s) à lui renvoyer)",
-        connection.remote_address(),
-        expected.map_or_else(|| "sans coupure vue ici".to_owned(), |d| format!("après {:.1} s", d.as_secs_f64())),
-        resend.len()
-    );
+    tracing::info!("{}", macca_locales::say("resumed", &[&id, &connection.remote_address(), &expected.map_or_else(|| macca_locales::say("resumed_no_cut", &[]), |d| macca_locales::say("resumed_after", &[&format_args!("{:.1}", d.as_secs_f64())])), &resend.len()]));
     let start = Start::Resume { resend, ready: request.content };
     start_link(&player, &shared, connection, (send_control, reception_control), scripts, files, start);
 }
@@ -1312,17 +1316,20 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
     if options & stream::PROBE_OPTION == 0
         && let Some(message) = shared.banned_message(connection.remote_address().ip())
     {
-        tracing::info!("réseau : {} est bannie : renvoyée dès la poignée de main", connection.remote_address().ip());
+        tracing::info!("{}", macca_locales::say("network_banned", &[&connection.remote_address().ip()]));
         return Err(refuse(Closing::Kick, message));
     }
     // Une sonde reçoit sa réponse et s'en va, sans place ni numéro.
     if options & stream::PROBE_OPTION != 0 {
-        let players = u32::try_from(shared.admitted.load(Relaxed)).unwrap_or(u32::MAX);
-        let slots = u32::try_from(r.max_players).unwrap_or(u32::MAX);
+        let count = |n: usize| u32::try_from(n).unwrap_or(u32::MAX);
+        let admitted = shared.admitted.load(Relaxed);
+        let (players, slots) = (admitted.min(r.max_players), r.max_players);
+        let (waiting, room) = (admitted - players, shared.limit().saturating_sub(admitted.max(slots)));
         let mut send = send;
-        send.write_all(&stream::probe_response(players, slots)).await.map_err(|e| e.to_string())?;
-        // Un lanceur d'avant s'en va après la première trame : l'écriture de la seconde peut échouer sans dommage.
+        send.write_all(&stream::probe_response(count(players), count(slots))).await.map_err(|e| e.to_string())?;
+        // Un lanceur d'avant s'en va après la première trame : l'écriture de la suite peut échouer sans dommage.
         let _ = send.write_all(&stream::probe_game(&r.game_version)).await;
+        let _ = send.write_all(&stream::probe_waiting(count(waiting), count(room))).await;
         let _ = send.write_all(&stream::probe_succession(&r.succession)).await;
         let _ = send.finish();
         let _ = tokio::time::timeout(Duration::from_secs(1), send.stopped()).await;
@@ -1354,11 +1361,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
             Some(_) => None,
         };
         if let Some(why) = why {
-            tracing::info!(
-                "réseau : reprise refusée pour le joueur {} depuis {} ({why})",
-                request.player,
-                connection.remote_address()
-            );
+            tracing::info!("{}", macca_locales::say("resume_refused", &[&request.player, &connection.remote_address(), &why]));
             return Err(refuse(Closing::Resume, REFUSED_RESUME.to_owned()));
         }
         let Some(player) = player else { return Err(refuse(Closing::Resume, REFUSED_RESUME.to_owned())) };
@@ -1367,12 +1370,12 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
     }
     let closed = shared.closed.lock().unwrap_or_else(|e| e.into_inner()).clone();
     if let Some(message) = closed {
-        tracing::info!("réseau : {} refusé, ce serveur ne prend plus de joueurs ({message})", connection.remote_address());
+        tracing::info!("{}", macca_locales::say("network_retired", &[&connection.remote_address(), &message]));
         return Err(refuse(Closing::Kick, message));
     }
     let mut place = Place { admitted: &shared.admitted, kept: false };
-    if shared.admitted.fetch_add(1, Relaxed) >= r.max_players {
-        return Err(refuse(Closing::Full, format!("the server is full ({} players)", r.max_players)));
+    if shared.admitted.fetch_add(1, Relaxed) >= shared.limit() {
+        return Err(refuse(Closing::Full, macca_resources::transport::full(r.max_players)));
     }
     let admitted = async {
         let id = shared.number().ok_or_else(|| refuse(Closing::Full, "no player number left".to_owned()))?;
@@ -1596,7 +1599,7 @@ async fn restore_and_mark(
         }
         Err(reason) => {
             if connection.close_reason().is_none() {
-                tracing::warn!("réseau : le contenu n'a pas pu être remis au joueur {} ({reason})", player.id);
+                tracing::warn!("{}", macca_locales::say("content_not_given", &[&player.id, &reason]));
                 connection.close(VarInt::from_u32(Closing::Stop.code()), stream::short_reason(&reason));
             }
             false
@@ -1702,7 +1705,7 @@ async fn serve_files(player: Arc<Player>, shared: Arc<Shared>, (mut send, mut re
                 // L'objet est abîmé dans le cache : il est refait ; le joueur le redemandera.
                 player.counters.refuses_objects.fetch_add(1, Relaxed);
                 let id = player.id;
-                tracing::warn!("réseau : un fichier demandé par le joueur {id} ne peut pas être envoyé ({e}) : refait");
+                tracing::warn!("{}", macca_locales::say("file_made_again", &[&id, &e]));
                 if let Some(c) = shared.content.clone() {
                     let _ = tokio::task::spawn_blocking(move || c.repair(&hash)).await;
                 }
@@ -1719,7 +1722,7 @@ async fn serve_files(player: Arc<Player>, shared: Arc<Shared>, (mut send, mut re
             Err(Outage::Disk(e)) => {
                 // L'objet est parti à moitié : le flux ne se relit plus, la connexion se ferme.
                 let id = player.id;
-                tracing::warn!("réseau : un fichier n'a pas pu être lu jusqu'au bout pour le joueur {id} ({e})");
+                tracing::warn!("{}", macca_locales::say("file_cut", &[&id, &e]));
                 let reason = "the server could not read a resource file: try again";
                 player.close(&shared, Closing::Stop, reason, format!("disconnected: {reason}"));
                 return;
@@ -1786,7 +1789,7 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
             // Le joueur a fini son flux : sa connexion se ferme ensuite.
             Err(StreamReadError::End | StreamReadError::Cut(..)) => return,
             Err(StreamReadError::Protocol(e)) => {
-                tracing::warn!("réseau : le joueur {} ne respecte pas le protocole ({e}) : renvoyé", player.id);
+                tracing::warn!("{}", macca_locales::say("player_protocol", &[&player.id, &e]));
                 player.close(&shared, Closing::Protocol, &format!("protocol error: {e}"), format!("protocol error: {e}"));
                 return;
             }
@@ -1806,7 +1809,7 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
                 Err(e) => Err(format!("protocol error: {e}")),
             };
             if let Err(reason) = ack {
-                tracing::warn!("réseau : trame du réseau refusée du joueur {} ({reason}) : renvoyé", player.id);
+                tracing::warn!("{}", macca_locales::say("player_network_frame", &[&player.id, &reason]));
                 player.close(&shared, Closing::Protocol, &reason, reason.clone());
                 return;
             }
@@ -1815,7 +1818,7 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
         let message = match frame::decode(&buffer, &limits, Direction::ToServer) {
             Ok(m) => m,
             Err(refusal) => {
-                tracing::warn!("réseau : trame refusée du joueur {} ({refusal}) : renvoyé", player.id);
+                tracing::warn!("{}", macca_locales::say("player_frame", &[&player.id, &refusal]));
                 let reason = format!("protocol error: frame refused ({refusal})");
                 player.close(&shared, Closing::Protocol, &reason, reason.clone());
                 return;
@@ -1827,7 +1830,7 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
             Message::Arrival { name, identifiers: declared } => {
                 // Le lanceur démarre déjà la version du serveur : ce refus rattrape un jeu démarré autrement.
                 if let Some(reason) = macca_resources::game_version::refusal(&shared.settings.game_version, &declared) {
-                    tracing::info!("réseau : joueur {} renvoyé : {reason}", player.id);
+                    tracing::info!("{}", macca_locales::say("player_sent_away", &[&player.id, &reason]));
                     player.close(&shared, Closing::Version, &reason, reason.clone());
                     return;
                 }

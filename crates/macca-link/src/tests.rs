@@ -51,7 +51,7 @@ impl Game {
         let at_each: AtEachStep = Box::new(move |e: &Step| for_thread.lock().unwrap().push(e.clone()));
         let launch = Launch {
             program: None,
-            address: "127.0.0.1:30130".into(),
+            address: "127.0.0.1:30121".into(),
             key: "00".repeat(32),
             game: None,
             reserve: PathBuf::new(),
@@ -180,7 +180,7 @@ fn see(t: &mut LinkTransport, n: usize) -> Vec<Seen> {
 fn game_receives_files_catalog_and_messages_in_order() {
     let game = Game::launch(settings());
     let mut net = FakeNet::open(&game);
-    net.l.tell(&Step::Connection { address: "127.0.0.1:30130".into() }).unwrap();
+    net.l.tell(&Step::Connection { address: "127.0.0.1:30121".into() }).unwrap();
     let big = net.content(1);
     let list = [("essai", "fxmanifest.lua"), ("essai", "cl.lua"), ("essai", "donnees/gros.bin"), ("essai", "vide.txt")];
     net.catalog(1, &list);

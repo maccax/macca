@@ -22,6 +22,8 @@ pub struct State {
 /// Ce que tient la manette, et ce que la page en sait.
 struct Pad {
     pressed: u32,
+    /// Appuyés depuis la dernière image, même déjà relâchés : une pression brève pendant une image longue compte.
+    tapped: u32,
     /// Appuyés quand la page a pris le focus : ils l'ont peut-être ouverte, et ne comptent qu'une fois relâchés.
     before: u32,
     page: Option<String>,
@@ -32,13 +34,14 @@ struct Pad {
     searched: Option<Instant>,
 }
 
-static PAD: Mutex<Pad> = Mutex::new(Pad { pressed: 0, before: 0, page: None, told: State { buttons: 0, axes: [0; 4], triggers: [0; 2] }, place: 0, there: false, searched: None });
+static PAD: Mutex<Pad> = Mutex::new(Pad { pressed: 0, tapped: 0, before: 0, page: None, told: State { buttons: 0, axes: [0; 4], triggers: [0; 2] }, place: 0, there: false, searched: None });
 
 /// Un bouton de ce rang, appuyé ou relâché.
 pub fn button(rank: u32, down: bool) {
     if rank < 32 {
         let mut pad = super::pages::lock(&PAD);
         pad.pressed = if down { pad.pressed | 1 << rank } else { pad.pressed & !(1 << rank) };
+        pad.tapped |= u32::from(down) << rank;
     }
 }
 
@@ -60,10 +63,10 @@ impl Pad {
             if let Some(old) = self.page.take().filter(|_| self.told != State::default()) {
                 news.push((old, State::default()));
             }
-            (self.page, self.before, self.told) = (page.map(str::to_owned), self.pressed, State::default());
+            (self.page, self.before, self.tapped, self.told) = (page.map(str::to_owned), self.pressed, 0, State::default());
         }
         self.before &= self.pressed;
-        let now = State { buttons: self.pressed & !self.before, axes, triggers };
+        let now = State { buttons: (self.pressed | std::mem::take(&mut self.tapped)) & !self.before, axes, triggers };
         if let Some(page) = self.page.as_ref().filter(|_| now != self.told) {
             news.push((page.clone(), now));
             self.told = now;
@@ -114,13 +117,16 @@ mod tests {
 
     #[test]
     fn a_page_learns_what_changes_while_it_has_the_focus() {
-        let mut pad = Pad { pressed: 0b100, before: 0, page: None, told: State::default(), place: 0, there: false, searched: None };
+        let mut pad = Pad { pressed: 0b100, tapped: 0b101, before: 0, page: None, told: State::default(), place: 0, there: false, searched: None };
         let still = ([0; 4], [0; 2]);
         let only = |buttons| State { buttons, ..State::default() };
-        assert_eq!(pad.step(Some("garage"), still.0, still.1), [], "le bouton qui l'a ouverte ne compte pas");
+        assert_eq!(pad.step(Some("garage"), still.0, still.1), [], "le bouton qui l'a ouverte ne compte pas, même déjà relâché");
         pad.pressed = 0b110;
         assert_eq!(pad.step(Some("garage"), still.0, still.1), [("garage".to_owned(), only(0b010))]);
         assert_eq!(pad.step(Some("garage"), still.0, still.1), [], "rien de neuf");
+        pad.tapped = 0b1000;
+        assert_eq!(pad.step(Some("garage"), still.0, still.1), [("garage".to_owned(), only(0b1010))], "appuyé et relâché entre deux images : vu une image");
+        assert_eq!(pad.step(Some("garage"), still.0, still.1), [("garage".to_owned(), only(0b010))]);
         pad.pressed = 0b010;
         assert_eq!(pad.step(Some("garage"), still.0, still.1), []);
         pad.pressed = 0b110;

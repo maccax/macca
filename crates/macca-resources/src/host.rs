@@ -43,6 +43,9 @@ pub struct ResourcePage {
     pub input: String,
     /// Les fichiers que la page peut charger (`files { }`, l'entrée comprise), relatifs au dossier, séparés par `/`.
     pub files: Vec<String>,
+    /// Les sites dont elle lit les données (`ui_hosts`), et ceux de ses images et de ses sons (`ui_media_hosts` ; `None` : tous).
+    pub hosts: Vec<String>,
+    pub media_hosts: Option<Vec<String>>,
     /// D'où se lisent ses fichiers.
     pub source: crate::source::Source,
 }
@@ -62,7 +65,9 @@ impl ResourcePage {
         if !files.contains(&input) {
             files.push(input.clone());
         }
-        Ok(Some(ResourcePage { resource: manifest.name.clone(), folder: manifest.folder.clone(), input, files, source: source.clone() }))
+        let hosts = manifest.sites("ui_host").map(|s| s.0).unwrap_or_default();
+        let media_hosts = manifest.sites("ui_media_host").map(|s| s.0);
+        Ok(Some(ResourcePage { resource: manifest.name.clone(), folder: manifest.folder.clone(), input, files, hosts, media_hosts, source: source.clone() }))
     }
 
     /// Un fichier de la page, en clair, en mémoire : seulement l'un de ceux qu'elle peut charger, sans la casse. Ce qui

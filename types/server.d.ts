@@ -397,6 +397,12 @@ declare function GetPlayerIdentifierByType(serverId: number | string, idType: st
  */
 declare function GetPlayerIdentifiers(serverId: number | string): string[];
 /**
+ * Gives the language a player chose in the launcher.
+ * @param serverId ID of the player on the server. Server-side lookups also accept a decimal string.
+ * @returns A short code: "en", "fr", "pt", "zh-Hans"... "en" when the player says nothing or is not there.
+ */
+declare function GetPlayerLanguage(serverId: number | string): string;
+/**
  * Reads the local player name on the client or a connected player name on the server.
  * @param player On the client, a player index, from GetActivePlayers(). On the server, their number, as a number or text.
  * @returns Name string, or nil if the player is unknown.

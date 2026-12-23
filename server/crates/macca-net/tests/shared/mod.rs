@@ -251,6 +251,7 @@ impl FakeGame {
             settings.kvp = None;
             settings.server = false;
             settings.player_name = Some("Essai".to_owned());
+            settings.language = Some("pt".to_owned());
             let c = Layer::assembler_client(
                 settings,
                 host,

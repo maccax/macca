@@ -5,7 +5,7 @@ use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use macca_resources::transport::{Target, Message, Origin, Transport};
+use macca_resources::transport::{Leaving, Target, Message, Origin, Transport};
 use crate::stream;
 use crate::identity::{PublicKey, Identity, Checker};
 use crate::{ClientEndpoint, ServerEndpoint, Closing, Settings};
@@ -526,7 +526,7 @@ fn wrong_other_player_or_stale_token_is_refused() {
     let start = Instant::now();
     loop {
         if let Some((Origin::Player(j), Message::Departure { reason })) = s.receive() {
-            assert_eq!((j, reason.as_str()), (b.player, "connection timed out"));
+            assert_eq!((j, reason.as_str(), Leaving::of(&reason)), (b.player, "connection timed out", Leaving::Lost));
             break;
         }
         assert!(start.elapsed() < Duration::from_secs(10), "pas de départ de B");
@@ -676,11 +676,12 @@ fn a_proof_gives_the_verified_identifier() {
     let key = PlayerKey::from_seed(&[3; 32]);
     let mut c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
     let proof = c.identity_proof(&key).expect("l'export de clé de TLS");
-    let declared = vec!["license:declared".to_owned(), proof];
+    let declared = vec!["license:declared".to_owned(), "language:de".to_owned(), proof];
     c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: declared }).unwrap();
     match wait(&mut s, Duration::from_secs(5)) {
         Some((Origin::Player(j), Message::Arrival { identifiers, .. })) => {
-            assert_eq!(identifiers, [key.identifier(), "ip:127.0.0.1".to_owned()]);
+            // Rien de ce qu'il déclare ne passe, sauf sa langue.
+            assert_eq!(identifiers, [key.identifier(), "ip:127.0.0.1".to_owned(), "language:de".to_owned()]);
             let m = s.monitor().measures().into_iter().find(|m| m.player == j).unwrap();
             assert_eq!(m.identity, Some(key.identifier()));
         }
@@ -933,7 +934,7 @@ fn altered_object_from_server(bad: bool) {
     let e = ClientEndpoint::connect_with_reserve(to, identity().public_key().pinned(), Settings::default(), reserve)
         .err()
         .unwrap();
-    assert!(e.contains("a file from the server was refused") && e.contains("altéré"), "{e}");
+    assert!(e.contains("a file from the server was refused") && e.contains("altered object"), "{e}");
     // Rien n'a été gardé dans la réserve.
     fn files(d: &std::path::Path) -> usize {
         std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| if e.path().is_dir() { files(&e.path()) } else { 1 }).sum()

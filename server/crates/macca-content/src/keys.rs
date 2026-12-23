@@ -80,7 +80,7 @@ pub struct Keyring {
 
 impl fmt::Debug for Keyring {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Trousseau({} clés)", self.keys.len())
+        write!(f, "Keyring({} keys)", self.keys.len())
     }
 }
 
@@ -114,14 +114,14 @@ impl Keyring {
     pub fn decode(bytes: &[u8]) -> Result<Keyring, Refusal> {
         let mut l = Reader::new(bytes);
         if l.array::<4>()? != KEYRING_MAGIC {
-            return Err(Refusal::Malformed("ce n'est pas un trousseau".to_owned()));
+            return Err(Refusal::Malformed(macca_locales::say("content_not_keys", &[])));
         }
         if l.u8()? != KEYRING_FORMAT {
-            return Err(Refusal::UnknownFormat("trousseau"));
+            return Err(Refusal::UnknownFormat(macca_locales::text("macca.server.content_kind_keyring")));
         }
         let n = l.u32()? as usize;
         if n > MAX_KEYRING || n.saturating_mul(32) != l.remaining() {
-            return Err(Refusal::Malformed(format!("trousseau de {n} clés sur {} octets", l.remaining())));
+            return Err(Refusal::Malformed(macca_locales::say("content_keys_size", &[&n, &l.remaining()])));
         }
         let mut t = Keyring::default();
         for _ in 0..n {
@@ -164,7 +164,7 @@ mod tests {
         assert!(Keyring::decode(&bytes[..bytes.len() - 1]).is_err());
         let mut other = bytes.to_vec();
         other[4] = 9;
-        assert_eq!(Keyring::decode(&other).unwrap_err(), Refusal::UnknownFormat("trousseau"));
-        assert_eq!(format!("{read:?}"), "Trousseau(2 clés)");
+        assert_eq!(Keyring::decode(&other).unwrap_err(), Refusal::UnknownFormat("keyring"));
+        assert_eq!(format!("{read:?}"), "Keyring(2 keys)");
     }
 }

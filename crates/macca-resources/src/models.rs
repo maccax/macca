@@ -132,8 +132,8 @@ mod tests {
         assert!(p.len() >= if cfg!(full_models) { 2700 } else { 1 }, "{} personnages", p.len());
         assert!(p.iter().all(|m| !m.category.is_empty()));
         // Le nom affiché vient des textes du jeu, le nom technique d'un relevé : l'un peut manquer sans l'autre.
-        let main = p.iter().find(|m| m.name == "player_story000_00").expect("player_story000_00");
-        assert!(!main.label.is_empty());
+        let played = p.iter().find(|m| m.name == "player_story000_00").expect("player_story000_00");
+        assert!(!played.label.is_empty() && played.label != played.name, "son nom affiché : {:?}", played.label);
         assert!(!cfg!(full_models) || p.iter().any(|m| m.label == "Mandy"), "Mandy, connue par son nom affiché");
         // Les armes : l'empreinte de leur définition `weaponspec_…`, avec leur nom français et leur catégorie.
         let a = list(Kind::Weapons);

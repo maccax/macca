@@ -25,6 +25,8 @@ path = "src/bin/macca-test-relay.rs"
 macca-resources = { path = "../../../crates/macca-resources" }
 # Macca Games (10/12/2026) : le trait de la voie rapide et la taille des lots de poses ; sans dépendance.
 macca-sync = { path = "../../../crates/macca-sync" }
+# Les messages de la console, dans la langue de l'exploitant (locales/*.json).
+macca-locales = { path = "../../../crates/macca-locales" }
 # QUIC en Rust pur, sur tokio, chiffré par rustls avec le fournisseur ring (aws-lc demanderait cmake et NASM).
 quinn = { version = "0.11", default-features = false, features = ["runtime-tokio", "rustls-ring"] }
 # Le certificat auto-signé du serveur.

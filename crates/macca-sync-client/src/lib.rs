@@ -64,8 +64,8 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Mutex, OnceLock};
 use std::time::Instant;
 
-/// Un modèle de joueur, avec sa course et son sprint (le civil `ag_beuz_m_00` n'a pas d'animation au-delà de 2,6 m/s : il
-/// prenait du retard et se téléportait).
+/// Un modèle de joueur, avec sa course et son sprint (le civil `ag_beuz_m_00` n'a pas d'animation au-delà de 2,6 m/s : il prenait
+/// du retard et se téléportait).
 const TEST_MODEL: &str = "player_story000_01";
 /// La pause en fin de boucle, avant de repartir du début.
 const LOOP_PAUSE_MS: u64 = 1000;

@@ -26,7 +26,7 @@ mod tests {
             "help_2", "help_3", "help_4", "help_5", "help_6", "help_7", "help_8", "help_9", "no_resources",
             "resource_line", "console_failed", "dev_active", "dev_new", "dev_restarted", "dev_not_started",
             "dev_cfg", "dev_failed", "snapshot_code", "watchdog_error", "watchdog_gave_up",
-            "watchdog_restart", "invalid_convar", "key_failed", "network_failed", "network_listening",
+            "watchdog_restart", "invalid_convar", "key_failed", "network_failed", "network_listening", "port_default",
             "status_title", "status_line", "no_players", "help_10", "status_content", "marker_failed",
             "recovery_file", "recovery_created", "recovery_exposed", "recovery_failed", "succession_unread", "succession_other", "replace_intro",
             "replace_shape", "replace_typo", "replace_exists", "replace_other", "replace_done", "replace_new_recovery",
@@ -40,5 +40,43 @@ mod tests {
         for key in keys {
             assert!(i18n::lookup(&format!("macca.server.{key}")).is_some(), "macca.server.{key}");
         }
+    }
+
+    /// La console du serveur parle la langue de l'exploitant : chaque message vient de `locales/`, aucun n'est écrit en français dans le code.
+    #[test]
+    fn every_message_of_the_console_is_translated() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let folders = ["src", "crates/macca-content/src", "crates/macca-database/src", "crates/macca-network/src", "crates/macca-world/src", "../crates/macca-resources/src"];
+        // Le joueur d'essai, les programmes d'essai, et ce que le jeu écrit dans ses propres journaux.
+        let ours = ["robot.rs", "client.rs", "reception.rs", "layer.rs", "tests.rs"];
+        let mut all: Vec<_> = folders.iter().map(|f| root.join(f)).collect();
+        let mut said = 0;
+        while let Some(path) = all.pop() {
+            if path.is_dir() {
+                let skipped = path.ends_with("tests") || path.ends_with("bin") || path.ends_with("benches");
+                all.extend(std::fs::read_dir(path).unwrap().filter(|_| !skipped).map(|e| e.unwrap().path()));
+                continue;
+            }
+            let name = path.file_name().unwrap().to_string_lossy().into_owned();
+            if !name.ends_with(".rs") || ours.contains(&name.as_str()) {
+                continue;
+            }
+            let text = std::fs::read_to_string(&path).unwrap();
+            let code = text.split("\nmod tests").next().unwrap();
+            for start in ["macca_locales::say(\"", "macca_locales::text(\"macca.server."] {
+                for rest in code.split(start).skip(1) {
+                    let key = rest.split('"').next().unwrap();
+                    assert!(i18n::lookup(&format!("macca.server.{key}")).is_some(), "{name} : macca.server.{key} n'existe pas");
+                    said += 1;
+                }
+            }
+            for level in ["info!(", "warn!(", "error!("] {
+                for rest in code.split(level).skip(1) {
+                    let words = rest.trim_start().strip_prefix('"').and_then(|r| r.split('"').next()).unwrap_or_default();
+                    assert!(words.is_ascii() || words.trim_matches(|c: char| !c.is_alphanumeric()).is_ascii(), "{name} : « {words} » est à mettre dans locales/");
+                }
+            }
+        }
+        assert!(said > 100, "{said} messages trouvés");
     }
 }

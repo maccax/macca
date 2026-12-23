@@ -72,6 +72,20 @@ impl Manifest {
         self.metadata("description", 0).unwrap_or("")
     }
 
+    /// Les sites que ses pages peuvent lire (`ui_hosts`, `ui_media_hosts`), propres et sans doublon, et ce qui n'en est pas un. `None` : rien de déclaré.
+    pub fn sites(&self, singular: &str) -> Option<(Vec<String>, Vec<String>)> {
+        let written = self.list(singular);
+        let (mut good, mut wrong) = (Vec::new(), Vec::new());
+        for w in &written {
+            match site(w) {
+                Some(s) if good.contains(&s) => {}
+                Some(s) => good.push(s),
+                None => wrong.push(w.clone()),
+            }
+        }
+        (!written.is_empty()).then_some((good, wrong))
+    }
+
     /// Les valeurs d'une liste, déclarée au singulier ou au pluriel. Une liste perd son `s` quand elle est rangée :
     /// `dependencies { }` se retrouve sous `dependencie`, lu aussi.
     fn list(&self, singular: &str) -> Vec<String> {
@@ -85,6 +99,33 @@ impl Manifest {
             .map(|(_, v)| v.clone())
             .collect()
     }
+}
+
+/// Un site du manifeste, dans sa forme propre : `*`, `api.example.com`, `*.example.com` ou `example.com:8443`. Une adresse entière (`https://api.example.com/v1`) vaut pour son site ;
+/// `None` : pas un site, sans chiffrement, ou ce PC.
+pub fn site(written: &str) -> Option<String> {
+    let text = written.trim().to_ascii_lowercase();
+    let rest = match text.split_once("://") {
+        Some(("https" | "wss", rest)) => rest,
+        Some(_) => return None,
+        None => &text,
+    };
+    let own = rest.split(['/', '?', '#']).next()?;
+    if own == "*" {
+        return Some("*".to_owned());
+    }
+    let (host, port) = own.rsplit_once(':').map_or((own, None), |(h, p)| (h, Some(p)));
+    if port.is_some_and(|p| p.parse::<u16>().map_or(true, |p| p == 0)) {
+        return None;
+    }
+    let name = host.strip_prefix("*.").unwrap_or(host);
+    let labels: Vec<&str> = name.split('.').collect();
+    let good = |l: &&str| !l.is_empty() && l.len() < 64 && l.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-' || b == b'_');
+    // Un nom sans point est celui d'un PC du réseau.
+    if labels.len() < 2 || !labels.iter().all(good) || matches!(labels.last(), Some(&("local" | "localhost"))) {
+        return None;
+    }
+    Some(own.strip_suffix(":443").unwrap_or(own).to_owned())
 }
 
 /// Ramène un chemin relatif donné par un script à une forme propre (séparé par `/`, sans `.` ni segment vide) ;
@@ -421,6 +462,11 @@ pub(crate) fn interpreter_in(
         m.data_scripts = develop(tree, found, all, &m.list("data_script"), &mut notes);
     }
     let files = develop(tree, found, all, &m.list("file"), &mut notes);
+    for list in ["ui_host", "ui_media_host"] {
+        for w in m.sites(list).map(|(_, wrong)| wrong).unwrap_or_default() {
+            notes.push(format!("{list}s '{w}': expected a site of the internet over https, such as 'api.example.com' or '*.example.com'"));
+        }
+    }
     let prefix = format!("{}/", m.name);
     m.client_files = files
         .iter()
@@ -480,6 +526,17 @@ pub(crate) mod tests {
         assert_eq!(m.metadata("absent", 0), None);
     }
 
+    /// Un manifeste ne dit pas pour quel jeu il est ; celui qui vient d'ailleurs et le dit se lit pareil, sans remarque.
+    #[test]
+    fn the_game_is_not_asked() {
+        let d = tempfile::tempdir().unwrap();
+        let t = found(d.path(), "sp-a");
+        for code in ["name 'sp-a'\n", "game 'another'\nname 'sp-a'\n", "games { 'one', 'two' }\nname 'sp-a'\n"] {
+            let m = interpreter_in(&Disk, &t, &[], code, true, MANIFEST_FILES[0]).unwrap();
+            assert!(m.notes.is_empty(), "{code} : {:?}", m.notes);
+        }
+    }
+
     #[test]
     fn wildcards_and_others_resources() {
         let d = tempfile::tempdir().unwrap();
@@ -535,6 +592,27 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn sites_of_a_page() {
+        for (written, own) in [
+            ("api.example.com", "api.example.com"), (" API.Example.com ", "api.example.com"), ("https://api.example.com/v1?a=1", "api.example.com"), ("wss://live.example.com:8443/", "live.example.com:8443"),
+            ("*.example.com", "*.example.com"), ("example.com:443", "example.com"), ("*", "*"),
+        ] {
+            assert_eq!(site(written).as_deref(), Some(own), "{written}");
+        }
+        for wrong in ["", "localhost", "http://api.example.com", "nas", "nas.local", "a.localhost", "exa mple.com", "*.*.com", "api.*.com", "example.com:0", "example.com:https", "a..com", "example.com'; x"] {
+            assert_eq!(site(wrong), None, "{wrong}");
+        }
+        let d = tempfile::tempdir().unwrap();
+        let t = found(d.path(), "sp-a");
+        let read = |code: &str| interpreter(&t, &[], code).unwrap();
+        let m = read("ui_hosts { 'api.example.com', 'https://api.example.com/v2', 'nas' }\nui_host 'b.example.com'\nui_media_hosts { 'img.example.com' }");
+        assert_eq!(m.sites("ui_host").unwrap(), (vec!["api.example.com".to_owned(), "b.example.com".to_owned()], vec!["nas".to_owned()]));
+        assert_eq!(m.sites("ui_media_host").unwrap().0, ["img.example.com"]);
+        assert!(m.notes.len() == 1 && m.notes[0].starts_with("ui_hosts 'nas'"), "{:?}", m.notes);
+        assert_eq!(read("").sites("ui_media_host"), None);
+    }
+
+    #[test]
     fn conventions_in_notes_and_sandbox() {
         let d = tempfile::tempdir().unwrap();
         let t = found(d.path(), "sp-b");
@@ -546,7 +624,7 @@ pub(crate) mod tests {
         )
         .unwrap();
         assert_eq!(m.dependencies, ["sp-a", "core_x"]);
-        // Name, exports et dependencies ; fx_version n'est demandé qu'à fxmanifest.lua, `game` à personne.
+        // Name, exports et dependencies ; fx_version n'est demandé qu'à fxmanifest.lua.
         assert_eq!(m.notes.len(), 3, "{:?}", m.notes);
         let old = interpreter_in(&Disk, &t, &[], "fx_version 'bodacious'\n", true, MANIFEST_FILES[1]).unwrap();
         assert_eq!((old.file.as_str(), old.notes.len()), ("fxmanifest.lua", 1), "{:?}", old.notes);

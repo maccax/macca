@@ -314,6 +314,7 @@ name = "macca-resources"
 version = "0.0.1"
 dependencies = [
  "macca-compat",
+ "macca-locales",
  "mlua",
  "rquickjs-sys",
  "tempfile",

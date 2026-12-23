@@ -6,7 +6,7 @@ use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use macca_content::ServerKey;
-use macca_listing::{Announcement, FORMAT, PORT_RANGE, Purpose, Refusal, Reply, State, seal};
+use macca_listing::{Announcement, FORMAT, Purpose, Refusal, Reply, State, seal};
 
 use crate::launch::convar;
 use crate::texts;
@@ -144,7 +144,7 @@ impl Directory {
             Refusal::Clock => texts::tf("directory_clock", &[who, &r.time.abs_diff(unix())]),
             Refusal::Address => {
                 let shown = self.said.address.clone().unwrap_or_else(|| self.said.port.to_string());
-                texts::tf("directory_address", &[who, &shown, PORT_RANGE.start(), PORT_RANGE.end()])
+                texts::tf("directory_address", &[who, &shown])
             }
             Refusal::Twin => texts::tf("directory_twin", &[who]),
             Refusal::Often => texts::tf("directory_often", &[who]),
@@ -225,7 +225,7 @@ mod tests {
     }
 
     fn read(list: &[(&str, &str)]) -> Result<Option<Directory>, String> {
-        Directory::read(&convars(list), Announcement { name: "Sunset".into(), port: 30130, slots: 64, ..Announcement::default() })
+        Directory::read(&convars(list), Announcement { name: "Sunset".into(), port: 30121, slots: 64, ..Announcement::default() })
     }
 
     #[test]
@@ -236,7 +236,7 @@ mod tests {
         assert_eq!((d.url.as_str(), d.said.directory.as_str()), ("https://Annuaire.exemple.fr", "annuaire.exemple.fr"));
         assert_eq!((d.said.listed, d.said.locale.as_str(), d.said.tags.join("+")), (true, "fr-FR", "voix+débutants".to_owned()));
         assert!(read(&[url]).unwrap().is_some_and(|d| !d.said.listed), "rien n'est listé sans le demander");
-        for wrong in [("server_directory", "http://exemple.fr"), ("server_directory", "exemple.fr"), ("server_directory", "https://a.fr/x"), ("server_locale", "français"), ("server_gameType", "tetris"), ("server_publicAddress", "exemple.fr:22")] {
+        for wrong in [("server_directory", "http://exemple.fr"), ("server_directory", "exemple.fr"), ("server_directory", "https://a.fr/x"), ("server_locale", "français"), ("server_gameType", "tetris"), ("server_publicAddress", "exemple.fr:0")] {
             assert!(read(&[url, wrong]).is_err_and(|e| e.contains(wrong.0)), "{wrong:?}");
         }
         assert_eq!(host("http://127.0.0.1:30180").as_deref(), Some("127.0.0.1:30180"));

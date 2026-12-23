@@ -22,7 +22,7 @@ fn active_wait(convars: &[(String, String, bool)]) -> Duration {
     match value.trim().parse::<u64>() {
         Ok(ms) if ms <= 20 => Duration::from_millis(ms),
         _ => {
-            tracing::warn!("{ACTIVE_WAIT_CONVAR} : « {value} » n'est pas un nombre de 0 à 20, laissé à 5");
+            tracing::warn!("{}", macca_locales::say("metronome_wait", &[&ACTIVE_WAIT_CONVAR, &value]));
             DEFAULT_ACTIVE_WAIT
         }
     }
@@ -36,7 +36,7 @@ pub fn attach(server: &Server, inputs: Sender<Input>, convars: &[(String, String
     {
         match windows::Metronome::launch(inputs, active_wait) {
             Some(m) => server.wake_at_time(move |time, tick| m.request(time, tick)),
-            None => tracing::info!("métronome : pas de minuterie fine, le serveur garde l'attente de sa file"),
+            None => tracing::info!("{}", macca_locales::say("metronome_none", &[])),
         }
     }
     #[cfg(not(windows))]
@@ -230,7 +230,7 @@ mod windows {
                 if SetWaitableTimer(timer.0, &deadline, 0, std::ptr::null_mut(), std::ptr::null_mut(), 0) == 0 {
                     // (Ne devrait pas arriver : la minuterie est à nous.) Le fil des scripts garde l'attente de sa
                     // file ; le métronome ne fait plus rien.
-                    tracing::warn!("métronome : la minuterie refuse l'heure, arrêté");
+                    tracing::warn!("{}", macca_locales::say("metronome_stopped", &[]));
                     return;
                 }
                 WaitForMultipleObjects(2, objects.as_ptr(), 0, WITHOUT_END);

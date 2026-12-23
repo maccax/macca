@@ -62,8 +62,10 @@ pub struct Settings {
     pub bytes_queue: usize,
     /// Les tailles des trames.
     pub limits: Limits,
-    /// Le plus de joueurs à la fois (serveur).
+    /// Les places pour jouer (serveur).
     pub max_players: usize,
+    /// Serveur plein : combien peuvent attendre en plus, tant qu'une ressource les fait patienter à l'entrée (`network_maxWaiting`).
+    pub max_waiting: usize,
     /// Sans nouvelles de l'autre côté pendant ce temps, la connexion est perdue (un départ pour le serveur).
     pub inactivity_delay: Duration,
     /// Un signe de vie au moins aussi souvent, pour qu'un joueur silencieux ne soit pas pris pour un joueur perdu.
@@ -125,6 +127,7 @@ impl Default for Settings {
             bytes_queue: 2 << 20,
             limits: Limits::DEFAULT,
             max_players: 64,
+            max_waiting: 64,
             // 6 s sans nouvelles et un signe de vie par seconde : une connexion morte se voit vite et la reprise la
             // remplace, sans attendre les renvois espacés de QUIC.
             inactivity_delay: Duration::from_secs(6),

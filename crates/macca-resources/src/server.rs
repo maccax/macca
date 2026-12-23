@@ -105,7 +105,7 @@ impl Server {
         }
         for name in plan {
             if m.settings.off(&name) {
-                tracing::info!("lua : {name} laissée éteinte par les réglages");
+                tracing::info!("{}", macca_locales::say("scripts_off", &[&name]));
                 continue;
             }
             if let Err(e) = m.start_one(&name) {
@@ -175,6 +175,7 @@ impl Server {
     }
 
     pub fn stop(&self) {
+        self.engine.say_all_left();
         self.engine.all_stop();
     }
 

@@ -6507,9 +6507,9 @@ declare function GetVehicleModKit(vehicle: Vehicle): number;
  */
 declare function GetVehicleModKitCodes(itemKey: Hash): any;
 /**
- * Returns the number of seats defined by a vehicle model.
+ * Gives the number of seats of a vehicle model.
  * @param modelId Model name, or its hash (GetHashKey).
- * @returns The number of seats defined by a vehicle model.
+ * @returns The number of seats, the driver included; 0 for a model that is not loaded, or not a vehicle.
  */
 declare function GetVehicleModelNumberOfSeats(modelId: Hash): number;
 /**
@@ -9841,12 +9841,12 @@ declare function ItemDatabaseLocalizationGetNumValues(itemHash: Hash, labelType:
  */
 declare function ItemDatabaseLocalizationGetType(itemHash: Hash, labelIndex: number, reserved?: number): number;
 /**
- * Looks up one localization value key within a label type.
+ * Gives one text of an item of the game: its name, its maker, its description.
  * @param itemHash Item definition key. Use the registered name or its 32-bit hash.
  * @param labelType Label type key returned for the item by ItemDatabaseLocalizationGetType. It selects the list to read.
  * @param valueIndex Zero-based index below the value count for this item and label type. Observed literals include 0.
  * @param reserved Compatibility argument. Pass 0, the value used for this lookup.
- * @returns A localization value key, or zero for a missing type or invalid index.
+ * @returns The label of the text, for GetLabelText; 0 when the item has no text of this kind.
  */
 declare function ItemDatabaseLocalizationGetValue(itemHash: Hash, labelType: Hash, valueIndex: number, reserved?: number): number;
 /**
@@ -11096,9 +11096,8 @@ declare function ReportEntityIncidentWithOptions(entity: Entity, incidentKey: nu
  */
 declare function ReportPoliceSpottedPlayer(playerPed: Ped, reportType: number): void;
 /**
- * Requests additional collision data at the specified location.
- * @param position World-space location as x, y and z in world distance units.
- * @returns No direct return value.
+ * The same request as RequestCollisionAtCoord, under another name.
+ * @param position The place in the world.
  */
 declare function RequestAdditionalCollisionAtCoord(position: Place): void;
 /**
@@ -11144,9 +11143,8 @@ declare function RequestCarriableConfig(configHash: Hash, entity: Entity): void;
  */
 declare function RequestClipSet(clipHash: Hash): void;
 /**
- * Requests collision data around the specified world position.
- * @param position World-space location as x, y and z in world distance units.
- * @returns No direct return value.
+ * Asks for the ground (its collisions) at a place of the world.
+ * @param position The place in the world.
  */
 declare function RequestCollisionAtCoord(position: Place): void;
 /**
@@ -12818,9 +12816,9 @@ declare function SetImmediateLawResponseBlocked(lawBlock: boolean): void;
  */
 declare function SetIncidentResponseValue(incidentId: number, value: number, override: boolean): void;
 /**
- * Requests exclusive input handling for one action.
- * @param controlGroup Input group index. Groups 0 and 1 have distinct routes. Group 2 uses the fallback route. Observed literals include 0.
- * @param controlHash Input action name or its 32-bit hash, for example input_look_lr for the horizontal look axis. Observed literals include 0xA987235F (input_look_lr), 0xD2047988 (input_look_ud), 0xE5840C9C.
+ * Keeps a button for one control during this frame: the other actions of the game on the same button are off.
+ * @param controlGroup The control group: 2 for the menus, 0 for the player.
+ * @param controlHash The control, by its name, for example input_frontend_accept.
  */
 declare function SetInputExclusive(controlGroup: number, controlHash: Hash): void;
 /**

@@ -8,6 +8,8 @@ license-file.workspace = true
 publish.workspace = true
 
 [dependencies]
+# Les messages de la console du serveur, dans la langue de l'exploitant (locales/*.json).
+macca-locales = { path = "../macca-locales" }
 tracing.workspace = true
 mlua.workspace = true
 rquickjs-sys.workspace = true

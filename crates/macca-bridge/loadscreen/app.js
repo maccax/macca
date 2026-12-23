@@ -1,6 +1,7 @@
 "use strict";
 // L'écran de chargement par défaut de Macca : le titre animé, une phrase en plusieurs langues, la barre de
-// chargement, d'après les messages du jeu ({ type: "loadingLog", code, … }, avec la langue).
+// chargement, d'après les messages du jeu ({ type: "loadingLog", code, … }, avec la langue) ; son avancée, de 0 à 1,
+// vient du pont ({ type: "loadingProgress", fraction }).
 
 // La phrase sous le titre, dans chaque langue, tour à tour.
 const TAGLINES = {
@@ -15,7 +16,7 @@ const TAGLINES = {
   th: "เมืองของคุณรอคุณอยู่",
 };
 
-// Ce qui se charge, et où en est la barre au début de chaque étape (en %).
+// Ce qui se charge.
 const STEPS = {
   fr: {
     connecting: (m) => `Connexion à ${m.address}`,
@@ -44,12 +45,14 @@ const STEPS = {
     spawn: () => "Joining the server",
   },
 };
-const PROGRESS = { game: 2, connecting: 4, downloading: 6, resources: 30, home: 34, session: 40, player: 62, world: 76, scripts: 88, waiting: 94, spawn: 94 };
 const ORDER = ["game", "connecting", "downloading", "resources", "home", "session", "player", "world", "scripts", "waiting", "spawn"];
 
-let language = (navigator.language || "en").slice(0, 2) === "fr" ? "fr" : "en";
+// La langue du joueur, celle de son lanceur : la phrase commence par elle ; les étapes s'écrivent en anglais si elles ne l'ont pas.
+let player = (navigator.language || "en").slice(0, 2);
+let language = STEPS[player] ? player : "en";
 let current = null;
 let stepSince = performance.now();
+let goal = 0;
 let shown = 0;
 
 function size(bytes) {
@@ -63,7 +66,7 @@ let order = Object.keys(TAGLINES);
 let next = 0;
 
 function taglineOrder() {
-  const first = TAGLINES[language] ? language : "en";
+  const first = TAGLINES[player] ? player : "en";
   order = [first, ...Object.keys(TAGLINES).filter((l) => l !== first)];
 }
 
@@ -87,36 +90,30 @@ setInterval(nextTagline, 3600);
 const stepText = document.getElementById("step");
 const percentText = document.getElementById("percent");
 const fill = document.getElementById("fill");
+const footer = document.querySelector("footer");
 
-// La cible de la barre : le début de l'étape, puis vers la suivante sans jamais l'atteindre.
-function target(now) {
-  if (!current) return 0;
-  const base = PROGRESS[current.code] ?? 0;
-  if (current.code === "downloading" && current.total > 0) {
-    return base + (PROGRESS.resources - base) * Math.min(1, current.received / current.total);
-  }
-  const later = ORDER.slice(ORDER.indexOf(current.code) + 1).map((c) => PROGRESS[c]).find((p) => p > base) ?? 99;
-  const t = (now - stepSince) / 1000;
-  return base + (later - base) * 0.85 * (1 - Math.exp(-t / 10));
-}
+// Les ressources arrivent pendant que le jeu démarre encore : dites trois secondes, puis le jeu reprend la ligne.
+const RECEIVED_MS = 3000;
 
 function showStep() {
   const texts = STEPS[language] || STEPS.en;
-  const text = current && texts[current.code];
-  stepText.textContent = text ? text(current) : "";
+  const received = current !== null && current.code === "resources" && performance.now() - stepSince > RECEIVED_MS;
+  const text = current ? texts[received ? "game" : current.code](current) : "";
+  if (stepText.textContent !== text) stepText.textContent = text;
 }
 
-// Pendant la préparation des shaders, la fenêtre du jeu attend hors de l'écran : la barre reste à 0, puis remonte
-// de 0 à l'avancée quand elle s'ouvre.
-const REFILL_MS = 2500;
-let waiting = false;
-let refillFrom = 0;
+// Le serveur fait patienter : rien n'avance, la barre ne le prétend pas. Le temps passé remplace le pourcentage.
+function tickWait(now) {
+  const s = Math.floor((now - stepSince) / 1000);
+  percentText.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+}
 
 function tickProgress(now) {
-  const goal = target(now);
-  if (waiting) shown = 0;
-  else if (now < refillFrom + REFILL_MS) shown = Math.max(shown, (goal * (now - refillFrom)) / REFILL_MS);
-  else if (goal > shown) shown += (goal - shown) * 0.06;
+  const held = current !== null && current.code === "waiting";
+  footer.classList.toggle("held", held);
+  if (held) return tickWait(now);
+  showStep();
+  if (goal > shown) shown += (goal - shown) * 0.06;
   const p = Math.min(99, Math.floor(shown));
   fill.style.width = `${shown.toFixed(2)}%`;
   percentText.textContent = language === "fr" ? `${p} %` : `${p}%`;
@@ -125,24 +122,20 @@ function tickProgress(now) {
 window.addEventListener("message", (e) => {
   const m = e.data;
   if (!m) return;
-  if ((m.language === "fr" || m.language === "en") && m.language !== language) {
-    language = m.language;
+  if (typeof m.language === "string" && m.language !== player) {
+    player = m.language;
+    language = STEPS[player] ? player : "en";
     document.documentElement.lang = language;
     taglineOrder();
   }
-  // La fenêtre du jeu s'ouvre après la préparation des shaders : la barre repart de 0 jusqu'à l'avancée.
-  if (m.type === "gameWindowHidden") {
-    waiting = true;
-    shown = 0;
+  // À zéro tant que la fenêtre du jeu attend la préparation des shaders : la barre y revient d'un coup.
+  if (m.type === "loadingProgress" && Number.isFinite(m.fraction)) {
+    goal = m.fraction * 100;
+    if (goal === 0) shown = 0;
   }
-  if (m.type === "gameWindowShown") {
-    waiting = false;
-    shown = 0;
-    refillFrom = performance.now();
-  }
-  if (m.type === "loadingLog" && typeof m.code === "string" && m.code in PROGRESS) {
-    // Une étape ne fait jamais reculer la barre ; le téléchargement se met à jour sur place.
-    if (!current || m.code === current.code || PROGRESS[m.code] >= (PROGRESS[current.code] ?? 0)) {
+  if (m.type === "loadingLog" && ORDER.includes(m.code)) {
+    // Le texte ne revient jamais à une étape passée ; le téléchargement se met à jour sur place.
+    if (!current || ORDER.indexOf(m.code) >= ORDER.indexOf(current.code)) {
       if (!current || m.code !== current.code) stepSince = performance.now();
       current = m;
     }

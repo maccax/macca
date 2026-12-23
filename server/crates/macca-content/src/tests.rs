@@ -231,7 +231,7 @@ fn complete_round_trip() {
         ]
     );
     for kept in ["sv_racine.lua", "dt_racine.lua"] {
-        assert!(prep.report.notes.iter().any(|r| r.contains(kept) && r.contains("script serveur")), "{kept} : {:?}", prep.report.notes);
+        assert!(prep.report.notes.iter().any(|r| r.contains(kept) && r.contains("is a server script")), "{kept} : {:?}", prep.report.notes);
     }
     assert_eq!(prep.object(&Hash::of(b"n'importe quoi")), None, "rien hors du manifeste ne se sert");
 
@@ -332,10 +332,10 @@ fn script_other_resource_is_joint_office() {
     assert_eq!(paths, ["sp-lib/fxmanifest.lua", "sp-lib/outil.lua", "sp-a/fxmanifest.lua", "sp-a/cl.lua", "sp-d/fxmanifest.lua"]);
     let notes = prep.report.notes.join("\n");
     for expected in [
-        "« @sp-lib/outil.lua » joint d'office aux fichiers de sp-lib",
-        "« @sp-lib/sv.lua » est un script serveur : jamais envoyé",
-        "« @sp-lib/secret.lua » est un script serveur : jamais envoyé",
-        "« @sp-c/x.lua » n'arrive pas aux joueurs : sp-c doit tourner",
+        "'@sp-lib/outil.lua' added to the files of sp-lib",
+        "'@sp-lib/sv.lua' is a server script: never sent",
+        "'@sp-lib/secret.lua' is a server script: never sent",
+        "'@sp-c/x.lua' does not reach the players: sp-c must be running",
     ] {
         assert!(notes.contains(expected), "« {expected} » attendue :\n{notes}");
     }
@@ -504,7 +504,7 @@ fn this_is_refuse() {
     std::fs::write(&target, damaged).unwrap();
     use macca_resources::source::Files;
     let error = source.read("sp-a", "Shared/Config.lua").unwrap_err();
-    assert!(error.contains("altéré"), "{error}");
+    assert!(error.contains("altered object"), "{error}");
     assert!(source.read("sp-a", "data/prix.json").unwrap().is_some());
     assert!(source.read("sp-a", "server/sv_main.lua").unwrap().is_none());
 }

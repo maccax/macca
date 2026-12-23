@@ -46,7 +46,7 @@ impl AlertLog {
         };
         let text = text();
         if killed > 0 {
-            tracing::warn!("{text} ({killed} autres depuis la dernière ligne)");
+            tracing::warn!("{}", macca_locales::say("alert_more", &[&text, &killed]));
         } else {
             tracing::warn!("{text}");
         }

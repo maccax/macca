@@ -447,7 +447,7 @@ impl ClientEndpoint {
 
 impl Drop for ClientEndpoint {
     fn drop(&mut self) {
-        self.close("Exiting");
+        self.close(macca_resources::transport::EXITING);
     }
 }
 
@@ -1099,9 +1099,9 @@ fn test_or_refusal(connection: &quinn::Connection, e: &str) -> Failure {
 }
 
 /// Ce qu'une sonde a appris d'un serveur qui répond.
-#[derive(Clone, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Probing {
-    /// Les joueurs dont la session est ouverte.
+    /// Les places prises.
     pub players: u32,
     /// Les places du serveur.
     pub slots: u32,
@@ -1109,6 +1109,8 @@ pub struct Probing {
     pub game_version: Option<String>,
     /// Les actes de sa clé, à vérifier ; vide : un serveur d'avant.
     pub succession: Vec<String>,
+    /// Ceux qui attendent une place, et combien peuvent encore les rejoindre ; `None` : un serveur d'avant Macca 0.5.8.
+    pub waiting: Option<(u32, u32)>,
 }
 
 /// Pourquoi une sonde n'a pas eu de réponse.
@@ -1174,13 +1176,14 @@ fn probe_as(address: SocketAddr, checker: &Arc<Checker>, delay: Duration) -> Res
             }
             let (players, slots) = stream::read_response_probe(&buffer)?;
             // Le reste vient dans d'autres trames, jusqu'à la fin du flux ; un genre inconnu ne dit rien.
-            let mut answer = Probing { players, slots, game_version: None, succession: Vec::new() };
+            let mut answer = Probing { players, slots, ..Probing::default() };
             for _ in 0..stream::PROBE_FRAMES {
                 if stream::read(&mut reception, &mut buffer, stream::MAX_PROBE).await.is_err() {
                     break;
                 }
                 answer.game_version = answer.game_version.or_else(|| stream::read_probe_game(&buffer));
                 answer.succession.extend(stream::read_probe_deed(&buffer));
+                answer.waiting = answer.waiting.or_else(|| stream::read_probe_waiting(&buffer));
             }
             connection.close(VarInt::from_u32(Closing::End.code()), b"probe");
             Ok(answer)

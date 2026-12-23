@@ -52,7 +52,7 @@ use crate::settings::Settings;
 use crate::resmon::{ResmonLine, Measure};
 use crate::scriptings::{Catalog, split, startup_plan};
 use crate::output::Output;
-use crate::transport::{Target, Message, Origin, SERVER_SOURCE, Transport};
+use crate::transport::{Leaving, Target, Message, Origin, SERVER_SOURCE, Transport};
 use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -284,6 +284,8 @@ pub(crate) struct Player {
     incarnation: u64,
     pub name: String,
     pub identifiers: Vec<String>,
+    /// La langue de son lanceur ([`crate::player_language`]).
+    pub language: String,
     /// Ce qu'il lui reste à envoyer tout de suite : événements, octets ; et l'heure du dernier calcul.
     tokens: f64,
     bytes: f64,
@@ -366,6 +368,8 @@ pub(crate) struct Engine {
     global_state: RefCell<BTreeMap<String, Global>>,
     bags: bags::Bags,
     arrivals: connecting::Arrivals,
+    /// L'arme de la partie de départ est encore à retirer ([`Settings::bare_hands`]).
+    pub(crate) bare_hands: Cell<bool>,
     requests: requests::Requests,
     demands: database::Demands,
     created: entities::Created,
@@ -516,9 +520,10 @@ impl Engine {
         });
         let kvp = crate::kvp::Kvp::new(n.settings.kvp.as_ref().map(|d| crate::kvp::side_folder(d, n.side == Side::Server)));
         let keys = n.settings.keys.clone().filter(|_| n.side == Side::Client);
+        let bare_hands = Cell::new(n.settings.bare_hands && n.side == Side::Client);
         let (bans, note) = crate::bans::Bans::open(if n.side == Side::Server { n.settings.bans.clone() } else { None });
         if let Some(note) = note {
-            tracing::warn!("bannissements : {note}");
+            tracing::warn!("{}", macca_locales::say("bans_note", &[&note]));
         }
         Rc::new(Engine {
             kvp,
@@ -558,6 +563,7 @@ impl Engine {
             global_state: RefCell::new(BTreeMap::new()),
             bags: bags::Bags::default(),
             arrivals: connecting::Arrivals::default(),
+            bare_hands,
             requests: requests::Requests::default(),
             demands: database::Demands::default(),
             created: entities::Created::default(),
@@ -1549,7 +1555,7 @@ impl Engine {
     /// Le joueur choisit une autre touche ; `None` : celle du créateur revient. Gardé pour ce serveur.
     pub(crate) fn rebind(&self, command: &str, device: u8, code: Option<u16>) {
         if let Err(e) = self.key_choices.borrow_mut().set(command, device, code) {
-            tracing::warn!("lua : touches : le choix du joueur ne s'écrit pas : {e}");
+            tracing::warn!("{}", macca_locales::say("scripts_key_unsaved", &[&e]));
         }
         for s in self.shortcuts.borrow_mut().iter_mut().filter(|s| s.command == command && s.device() == device) {
             s.code = code.unwrap_or(s.default);
@@ -1702,7 +1708,9 @@ impl Engine {
     /// `IsPlayerAceAllowed` : si le joueur a `object`. Un joueur absent : non ; en solo : oui. `command.<name>` d'une
     /// commande d'une ressource dit si le joueur peut la lancer (une commande ouverte : oui, sauf refus).
     pub(crate) fn allowed_player(&self, player: u32, object: Option<&str>) -> bool {
-        let Some(principals) = self.principals(player) else { return false };
+        // Celui qui attend à l'entrée a déjà ses droits : une liste d'invités, une priorité dans une file.
+        let waiting = || self.connecting(player).map(|j| Rights::player_principals(player, &j.identifiers));
+        let Some(principals) = self.principals(player).or_else(waiting) else { return false };
         if self.settings.all_rights {
             return true;
         }
@@ -1778,8 +1786,8 @@ impl Engine {
                 };
                 let reason = rest(2);
                 let reason = if reason.is_empty() { "kicked by an admin".to_owned() } else { reason };
-                if self.kick(player, &reason) {
-                    tracing::info!("admin : {author} expulse le joueur {player} ({reason})");
+                if self.kick(player, &reason, None) {
+                    tracing::info!("{}", macca_locales::say("admin_kick", &[&author, &player, &reason]));
                     self.answer(source, &format!("player {player} kicked: {reason}"));
                 } else {
                     self.answer(source, &format!("kick: player {player} is not connected"));
@@ -1830,19 +1838,15 @@ impl Engine {
                     let text = format!("ban #{} kept in memory only, the list was not written: {e}", ban.number);
                     self.answer(source, &text);
                 }
-                tracing::info!("admin : {author} bannit : {}", ban.line());
+                tracing::info!("{}", macca_locales::say("admin_ban", &[&author, &ban.line()]));
                 self.answer(source, &format!("banned: {}", ban.line()));
                 self.push_banned_addresses();
-                // Les joueurs connectés que ce ban vise partent aussitôt, avec la raison.
-                let targeted: Vec<u32> = self
-                    .players
-                    .borrow()
-                    .iter()
-                    .filter(|(_, j)| ban.identifiers.iter().any(|i| j.identifiers.contains(i)))
-                    .map(|(n, _)| *n)
-                    .collect();
+                // Ceux que ce ban vise partent aussitôt, avec la raison ; ceux qui attendent à l'entrée aussi.
+                let hit = |j: &Player| ban.identifiers.iter().any(|i| j.identifiers.contains(i));
+                let mut targeted: Vec<u32> = self.players.borrow().iter().filter(|(_, j)| hit(j)).map(|(n, _)| *n).collect();
+                targeted.extend(self.arrivals.those(hit));
                 for player in targeted {
-                    self.kick(player, &ban.message());
+                    self.kick(player, &ban.message(), None);
                 }
             }
             "unban" => {
@@ -1855,7 +1859,7 @@ impl Engine {
                     self.answer(source, &format!("unban: no ban matches '{target}'"));
                 }
                 for ban in &lifted {
-                    tracing::info!("admin : {author} lève le ban #{} ({})", ban.number, ban.identifiers.join(", "));
+                    tracing::info!("{}", macca_locales::say("admin_unban", &[&author, &ban.number, &ban.identifiers.join(", ")]));
                     self.answer(source, &format!("ban #{} lifted ({})", ban.number, ban.identifiers.join(", ")));
                 }
                 if let Err(e) = written {
@@ -1932,7 +1936,7 @@ impl Engine {
 
     fn unknown_command(&self, text: &str) {
         let first = text.split_whitespace().next().unwrap_or("");
-        self.output.alert(&format!("unknown command: {first} (type 'aide' for the command list)"));
+        self.output.alert(&format!("unknown command: {first} (type 'help' for the command list)"));
     }
 
     /// Relit le dossier des ressources.
@@ -2047,12 +2051,21 @@ impl Engine {
             return Err(format!("{name}: startup canceled by a resource (onResourceStarting)"));
         }
         for r in &manifest.notes {
-            tracing::info!("lua : {name} : {} : {r}", manifest.file);
+            tracing::info!("{}", macca_locales::say("scripts_note", &[&name, &manifest.file, &r]));
         }
         let res = api::open(self, &manifest).map_err(|e| format!("{name}: could not create Lua state: {e}"))?;
         self.active_resources.borrow_mut().push(res.clone());
         self.per_name.borrow_mut().insert(res.name.clone(), res.clone());
         self.change();
+        // Le joueur arrive les mains vides : l'arme de la partie de départ s'en va, une fois, avant les scripts de la première ressource. Le serveur lui donne ce qu'il veut.
+        if self.bare_hands.replace(false) {
+            self.enter(&res);
+            let emptied = res.lua.load("RemoveAllPedWeapons(PlayerPedId())").set_name("=start").exec();
+            self.exit();
+            if let Err(e) = emptied {
+                self.output.alert(&format!("{} error: {}", res.label, error_message(&e)));
+            }
+        }
         // La page web avant les scripts : leurs premiers SendNUIMessage l'attendent.
         if !self.server()
             && let Some(host) = &self.host
@@ -2074,8 +2087,9 @@ impl Engine {
             return Err(format!("{name} stopped during startup"));
         }
         res.state.set(State::Running);
+        self.arrivals.forget_door();
         self.sweep_references();
-        tracing::info!("lua : {} {} démarrée", res.label, manifest.version());
+        tracing::info!("{}", macca_locales::say("scripts_started", &[&res.label, &manifest.version()]));
         let side = if self.server() { "onServerResourceStart" } else { "onClientResourceStart" };
         self.trigger("onResourceStart", &[name.into()], Source::Locale);
         self.trigger(side, &[name.into()], Source::Locale);
@@ -2273,7 +2287,7 @@ impl Engine {
                 self.deliver(&res, &thread.what, sequence, Err(format!("resource {name} has stopped")));
             }
         }
-        tracing::info!("lua : {} arrêtée", res.label);
+        tracing::info!("{}", macca_locales::say("scripts_stopped", &[&res.label]));
         self.graveyard.borrow_mut().push(res);
         self.work.set(true);
         if self.server() {
@@ -2421,7 +2435,7 @@ impl Engine {
         match message {
             Message::Welcome { id } => {
                 self.server_id.set(id);
-                tracing::info!("lua : admis par le serveur, joueur {id}");
+                tracing::info!("{}", macca_locales::say("scripts_admitted", &[&id]));
                 if let Some(host) = &self.host {
                     host.server_waits(None);
                 }
@@ -2500,6 +2514,7 @@ impl Engine {
         let name = self.local_player.as_ref().map_or_else(|| "Player".to_owned(), |j| j.name.clone());
         let mut identifiers = vec!["license:solo".to_owned()];
         identifiers.extend(self.settings.game_version.as_deref().map(crate::game_version::declaration));
+        identifiers.extend(self.settings.language.as_deref().map(crate::player_language::declaration));
         self.send(Target::Server, Message::Arrival { name, identifiers });
     }
 
@@ -2513,7 +2528,7 @@ impl Engine {
                 if let Some(m) = response { self.send(Target::Player(player),m); }
             }
             Message::Arrival { name, identifiers } => self.arrival(player, name, identifiers),
-            Message::Departure { reason } => self.departure(player, &reason),
+            Message::Departure { reason } => self.departure(player, &reason, "", Leaving::of(&reason)),
             Message::Event { name, payload } => {
                 let admitted = self.admit(player, name.len() + payload.len());
                 match admitted {
@@ -2603,15 +2618,16 @@ impl Engine {
         }
     }
 
-    fn arrival(self: &Rc<Self>, player: u32, name: String, identifiers: Vec<String>) {
+    fn arrival(self: &Rc<Self>, player: u32, name: String, mut identifiers: Vec<String>) {
         let name: String = name.chars().filter(|c| !c.is_control()).take(64).collect();
         let r = &self.settings;
         if self.players.borrow().contains_key(&player) || self.connecting(player).is_some() { return; }
+        let language = crate::player_language::take(&mut identifiers);
         // Un joueur banni n'entre pas : il lit la raison, sans que rien ne se déclenche chez les ressources.
         if self.server() {
             let refused = self.bans.borrow().find(&identifiers, crate::bans::now()).map(|b| (b.number, b.message()));
             if let Some((number, message)) = refused {
-                tracing::info!("lua : le joueur {player} ({name}) est refusé : banni (ban #{number})");
+                tracing::info!("{}", macca_locales::say("scripts_banned", &[&player, &name, &number]));
                 self.send(Target::Player(player), Message::Kick { reason: message });
                 return;
             }
@@ -2621,6 +2637,7 @@ impl Engine {
             incarnation,
             name: if name.is_empty() { format!("Player {player}") } else { name },
             identifiers: identifiers.into_iter().take(16).collect(),
+            language,
             tokens: r.events_burst,
             bytes: r.bytes_burst,
             time: self.clock.micros(),
@@ -2635,8 +2652,8 @@ impl Engine {
     fn welcome(self: &Rc<Self>, player: u32, record: Player) {
         let incarnation = record.incarnation;
         // Son identifiant Macca vérifié dans la ligne d'arrivée.
-        let macca = record.identifiers.iter().find(|i| i.starts_with("macca:")).map_or("sans identifiant Macca", |i| i.as_str());
-        tracing::info!("lua : le joueur {player} arrive ({} ; {macca})", record.name);
+        let macca = record.identifiers.iter().find(|i| i.starts_with("macca:")).map_or(macca_locales::text("macca.server.scripts_no_identity"), |i| i.as_str());
+        tracing::info!("{}", macca_locales::say("scripts_arrives", &[&player, &record.name, &macca]));
         let name = record.name.clone();
         self.players.borrow_mut().insert(player, record);
         self.numbers.replace(None);
@@ -2674,14 +2691,15 @@ impl Engine {
         self.trigger("playerJoining", &[player.to_string().into()], Source::Player(player));
     }
 
-    fn departure(self: &Rc<Self>, player: u32, reason: &str) {
+    /// `by` : la ressource qui l'a renvoyé, vide sinon.
+    fn departure(self: &Rc<Self>, player: u32, reason: &str, by: &str, why: Leaving) {
         if self.gave_up(player, reason) {
             return;
         }
         if !self.players.borrow().contains_key(&player) {
             return;
         }
-        self.trigger("playerDropped", &[reason.into()], Source::Player(player));
+        self.say_left(player, reason, by, why);
         self.numbers.replace(None);
         if let Some(j) = self.players.borrow_mut().remove(&player) {
             self.groups.borrow_mut().leave(crate::world::Player(player,j.incarnation));
@@ -2693,11 +2711,23 @@ impl Engine {
         if let Some(s) = self.sync() {
             s.departure(player);
         }
-        tracing::info!("lua : le joueur {player} est parti ({reason})");
+        tracing::info!("{}", macca_locales::say("scripts_left", &[&player, &reason]));
     }
 
-    /// Renvoie un joueur (`DropPlayer`).
-    pub(crate) fn kick(self: &Rc<Self>, player: u32, reason: &str) -> bool {
+    fn say_left(self: &Rc<Self>, player: u32, reason: &str, by: &str, why: Leaving) {
+        self.trigger("playerDropped", &[reason.into(), by.into(), (why as i64).into()], Source::Player(player));
+    }
+
+    /// Le serveur s'arrête : chaque joueur est dit parti, tant que les ressources peuvent encore garder ce qui est à lui.
+    pub(crate) fn say_all_left(self: &Rc<Self>) {
+        let players: Vec<u32> = self.players.borrow().keys().copied().collect();
+        for player in players {
+            self.say_left(player, crate::transport::SHUTTING_DOWN, "", Leaving::Stop);
+        }
+    }
+
+    /// Renvoie un joueur ; `by` : la ressource qui le fait (`DropPlayer`), `None` : le serveur.
+    pub(crate) fn kick(self: &Rc<Self>, player: u32, reason: &str, by: Option<&str>) -> bool {
         if self.turn_away(player, reason) {
             return true;
         }
@@ -2705,7 +2735,7 @@ impl Engine {
             return false;
         }
         self.send(Target::Player(player), Message::Kick { reason: reason.to_owned() });
-        self.departure(player, reason);
+        self.departure(player, reason, by.unwrap_or_default(), if by.is_some() { Leaving::Resource } else { Leaving::Server });
         true
     }
 

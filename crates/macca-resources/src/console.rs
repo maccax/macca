@@ -146,7 +146,7 @@ mod window {
         static ONCE: Once = Once::new();
         ONCE.call_once(|| {
             if let Err(e) = std::thread::Builder::new().name("macca-console-f8".into()).spawn(thread) {
-                tracing::warn!("lua : console F8 : fil non lancé : {e}");
+                tracing::warn!("{}", macca_locales::say("scripts_console_thread", &[&e]));
             }
         });
         VISIBLE.store(visible, Relaxed);

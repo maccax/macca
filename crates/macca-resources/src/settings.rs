@@ -38,6 +38,8 @@ pub struct Settings {
     pub player_name: Option<String>,
     /// La version du jeu chargé, dite au serveur ([`crate::game_version`]) ; `None` : rien n'est dit.
     pub game_version: Option<String>,
+    /// La langue du joueur, dite au serveur ([`crate::player_language`]) ; `None` : rien n'est dit.
+    pub language: Option<String>,
     /// Les appels imbriqués d'une ressource à l'autre (événement dans un événement, export dans un export) : au-delà,
     /// une erreur plutôt qu'un débordement de pile.
     pub max_depth: u32,
@@ -46,6 +48,10 @@ pub struct Settings {
     pub kvp: Option<PathBuf>,
     /// Côté client, le fichier des touches que le joueur a choisies pour ce serveur (`keys.rs`) ; `None` : pas gardées (les essais).
     pub keys: Option<PathBuf>,
+    /// Côté client, le joueur arrive les mains vides : l'arme de sa partie de départ s'en va avant la première ressource. Faux pour les essais.
+    pub bare_hands: bool,
+    /// Côté serveur, les places pour jouer (`network_maxPlayers`) : ceux qui attendent à l'entrée n'en prennent pas.
+    pub max_players: usize,
     /// Côté serveur, le fichier des bannissements (`bans.rs`) ; `None` : en mémoire seulement (les essais).
     pub bans: Option<PathBuf>,
     /// Chaque joueur a tous les droits, comme la console : vrai par défaut, pour les essais sans réseau. Le programme
@@ -78,9 +84,12 @@ impl Default for Settings {
             natives_exploration: false,
             player_name: None,
             game_version: None,
+            language: None,
             max_depth: 24,
             kvp: None,
             keys: None,
+            bare_hands: false,
+            max_players: usize::MAX,
             bans: None,
             all_rights: true,
         }

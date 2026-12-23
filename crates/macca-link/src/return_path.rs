@@ -49,7 +49,7 @@ pub fn is_build_refusal(kind: Kind, reason: &str) -> bool {
 pub fn sequence_of(kind: Kind) -> Sequence {
     match kind {
         Kind::Stop | Kind::Lost | Kind::Link => Sequence::Reconnect,
-        Kind::Kicked => Sequence::Kick,
+        Kind::Kicked | Kind::Refused => Sequence::Kick,
         Kind::Other | Kind::ContentKey | Kind::Version | Kind::Unreachable | Kind::Full | Kind::Content | Kind::Address => {
             Sequence::Error
         }
@@ -70,6 +70,7 @@ pub fn name_kind(kind: Kind) -> &'static str {
         Kind::Lost => "lost",
         Kind::Address => "address",
         Kind::Link => "link",
+        Kind::Refused => "refused",
     }
 }
 
@@ -79,7 +80,7 @@ pub struct Return {
     /// Le numéro du processus du jeu : le lanceur le compare à celui qu'il a lancé.
     pub pid: u32,
     pub sequence: Sequence,
-    /// Le nom du genre dans le fichier ([`name_kind`], ou `left`).
+    /// Le nom du genre dans le fichier ([`name_kind`], `left` ou `start`).
     pub kind: &'static str,
     /// La raison donnée (celle du serveur, en anglais, comme les autres messages de la couche).
     pub reason: String,
@@ -105,14 +106,16 @@ impl Return {
 
     /// Le joueur quitte le serveur de lui-même.
     pub fn left(address: &str, key: &str) -> Return {
-        Return {
-            pid: std::process::id(),
-            sequence: Sequence::Left,
-            kind: "left",
-            reason: String::new(),
-            address: address.to_owned(),
-            key: key.to_owned(),
-        }
+        Return::from_game(Sequence::Left, "left", "", address, key)
+    }
+
+    /// Le jeu n'a pas su lire sa partie de départ : il se relance.
+    pub fn start(address: &str, key: &str) -> Return {
+        Return::from_game(Sequence::Reconnect, "start", "the game could not read its starting save", address, key)
+    }
+
+    fn from_game(sequence: Sequence, kind: &'static str, reason: &str, address: &str, key: &str) -> Return {
+        Return { pid: std::process::id(), sequence, kind, reason: reason.to_owned(), address: address.to_owned(), key: key.to_owned() }
     }
 
     /// Son texte, en JSON (écrit sans bibliothèque : des nombres et des textes échappés).
@@ -173,6 +176,9 @@ mod tests {
         assert_eq!(sequence_of(Kind::Lost), Sequence::Reconnect);
         assert_eq!(sequence_of(Kind::Link), Sequence::Reconnect);
         assert_eq!(sequence_of(Kind::Kicked), Sequence::Kick);
+        // Un lanceur d'avant y lit une expulsion : le même chemin, un autre titre.
+        assert_eq!((sequence_of(Kind::Refused), name_kind(Kind::Refused)), (Sequence::Kick, "refused"));
+        assert!((0..=11).all(|n| Kind::from(n) as u8 == n));
         for g in [Kind::Other, Kind::ContentKey, Kind::Version, Kind::Unreachable, Kind::Full, Kind::Content, Kind::Address] {
             assert_eq!(sequence_of(g), Sequence::Error, "{g:?}");
         }
@@ -182,13 +188,13 @@ mod tests {
     #[test]
     fn return_text() {
         let key = "ab".repeat(32);
-        let mut r = Return::new(Kind::Kicked, "tricheur \"vu\"\n\\ é\u{1}", "127.0.0.1:30130", &key);
+        let mut r = Return::new(Kind::Kicked, "tricheur \"vu\"\n\\ é\u{1}", "127.0.0.1:30121", &key);
         r.pid = 1234;
         assert_eq!(
             r.text(),
             format!(
                 "{{\n  \"format\": 2,\n  \"pid\": 1234,\n  \"next\": \"kicked\",\n  \"kind\": \"kicked\",\n  \
-                 \"reason\": \"tricheur \\\"vu\\\"\\n\\\\ é\\u0001\",\n  \"server\": \"127.0.0.1:30130\",\n  \"key\": \
+                 \"reason\": \"tricheur \\\"vu\\\"\\n\\\\ é\\u0001\",\n  \"server\": \"127.0.0.1:30121\",\n  \"key\": \
                  \"{key}\"\n}}\n"
             )
         );
@@ -210,15 +216,15 @@ mod tests {
         let d = std::env::temp_dir().join(format!("macca-link-retour-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         let path = d.join("lanceur").join("retour-du-jeu.json");
-        let r = Return::new(Kind::Stop, "the server is shutting down", "127.0.0.1:30130", &"cd".repeat(32));
+        let r = Return::new(Kind::Stop, "the server is shutting down", "127.0.0.1:30121", &"cd".repeat(32));
         write(&path, &r).unwrap();
         assert_eq!(std::fs::read_to_string(&path).unwrap(), r.text());
         assert!(!d.join("lanceur").join("retour-du-jeu.json.tmp").exists());
         // Un second retour remplace le premier.
-        let r2 = Return::new(Kind::Kicked, "dehors", "127.0.0.1:30130", &"cd".repeat(32));
+        let r2 = Return::new(Kind::Kicked, "dehors", "127.0.0.1:30121", &"cd".repeat(32));
         write(&path, &r2).unwrap();
         assert!(std::fs::read_to_string(&path).unwrap().contains("\"next\": \"kicked\""));
-        let left = Return::left("127.0.0.1:30130", &"cd".repeat(32));
+        let left = Return::left("127.0.0.1:30121", &"cd".repeat(32));
         write(&path, &left).unwrap();
         let text = std::fs::read_to_string(&path).unwrap();
         assert!(text.contains("\"next\": \"left\"") && text.contains("\"kind\": \"left\"") && text.contains("\"reason\": \"\""));

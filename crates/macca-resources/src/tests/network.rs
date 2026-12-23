@@ -242,6 +242,26 @@ fn server_seen_players() {
     assert!(b.lines().is_empty());
 }
 
+/// `playerDropped` : la raison, la ressource qui a renvoyé le joueur (vide sinon), et pourquoi, avec les nombres d'un script converti.
+#[test]
+fn a_departure_says_who_and_why() {
+    let left = |leave: fn(&mut Bench)| {
+        let mut b = Bench::new();
+        b.simple("sp-a", "", "AddEventHandler('playerDropped', function(reason, by, why) print(reason, by, why) end)
+            RegisterCommand('dehors', function(_, args) DropPlayer(args[1], 'au revoir') end)");
+        b.launch();
+        b.lines();
+        leave(&mut b);
+        b.rounds(2);
+        b.lines().into_iter().find(|l| l.starts_with("[sp-a/server]")).unwrap_or_default()
+    };
+    assert_eq!(left(|b| b.server_command("dehors 1")), "[sp-a/server] au revoir\tsp-a\t1");
+    assert_eq!(left(|b| b.server_command("kick 1 dehors")), "[sp-a/server] dehors\t\t3");
+    assert_eq!(left(|b| b.server_command("ban license:solo 1h")).split('\t').next_back(), Some("3"));
+    assert_eq!(left(|b| b.client = None), "[sp-a/server] connection closed\t\t5");
+    assert_eq!(left(|b| b.server.as_ref().unwrap().stop()), "[sp-a/server] the server is shutting down\t\t7");
+}
+
 #[test]
 fn unknown_client_command_goes_to_server() {
     let mut b = Bench::new();

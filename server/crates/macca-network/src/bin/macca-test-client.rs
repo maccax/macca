@@ -2,13 +2,15 @@
 //! serveur. `--cache` : ses ressources viennent du serveur et se gardent chiffrées ; `--resources` : un dossier local.
 //!
 //! ```text
-//! macca-test-client --server 127.0.0.1:30130 --key <clé publique du serveur, 64 chiffres hexadécimaux>
+//! macca-test-client --server 127.0.0.1:30121 --key <clé publique du serveur, 64 chiffres hexadécimaux>
 //!                    [--name Essai] [--cache <dossier> | --resources <dossier>] [--duration <secondes>]
-//!                    [--command "<ligne>"]…
+//!                    [--command "<ligne>"]… [--identity <dossier>] [--language <code>]
 //! ```
 //!
-//! `--command` : une ligne de console, une seconde après l'arrivée. Sortie : 0 fin de la durée, 3 renvoyé par le
-//! serveur, 4 connexion perdue, 2 connexion impossible ou arguments faux.
+//! `--command` : une ligne de console, une seconde après l'arrivée. `--identity` : le dossier de sa clé, créée si elle manque ; sans lui,
+//! le serveur ne connaît que son adresse. `--language` : celle qu'il dit au serveur. Une ligne à son clavier : il part, avec elle pour
+//! raison (`the game closed` : un jeu qui plante) ; vide, comme un jeu qu'on ferme. Sortie : 0 la fin, 3 renvoyé par le serveur,
+//! 4 connexion perdue, 2 connexion impossible ou arguments faux.
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
@@ -18,6 +20,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use macca_content::{Limits, Reserve};
+use macca_network::player_identity::{self, PlayerKey};
 use macca_network::{ClientEndpoint, PublicKey, Closing, Settings};
 use macca_resources::client::{self, Client, Order, Snapshot};
 use macca_resources::clock::Clock;
@@ -26,6 +29,7 @@ use macca_resources::natives::TableNatives;
 use macca_resources::scriptings::Catalog;
 use macca_resources::source::ROOT_MEMORY;
 use macca_resources::output::{Level, Output, without_colors};
+use macca_resources::transport::{EXITING, Message, Origin, Target, Transport};
 
 struct Arguments {
     server: SocketAddr,
@@ -35,6 +39,38 @@ struct Arguments {
     resources: Resources,
     duration: Option<Duration>,
     commands: Vec<String>,
+    key_folder: Option<PathBuf>,
+    language: Option<String>,
+}
+
+/// La connexion du joueur, avec ce que `macca-net` y ajoute : la preuve de son identité à l'arrivée, et la raison de son départ.
+struct Passenger {
+    endpoint: ClientEndpoint,
+    identity: Option<PlayerKey>,
+    leave: Arc<Mutex<String>>,
+}
+
+impl Transport for Passenger {
+    fn send(&mut self, target: Target, mut message: Message) -> Result<(), String> {
+        if let (Message::Arrival { identifiers, .. }, Some(key)) = (&mut message, &self.identity) {
+            identifiers.extend(self.endpoint.identity_proof(key));
+        }
+        self.endpoint.send(target, message)
+    }
+
+    fn receive(&mut self) -> Option<(Origin, Message)> {
+        self.endpoint.receive()
+    }
+
+    fn catalog(&mut self) -> Option<Arc<Catalog>> {
+        self.endpoint.catalog()
+    }
+}
+
+impl Drop for Passenger {
+    fn drop(&mut self) {
+        self.endpoint.close(&self.leave.lock().unwrap_or_else(|e| e.into_inner()));
+    }
 }
 
 enum Resources {
@@ -46,7 +82,7 @@ fn parse_arguments() -> Result<Arguments, String> {
     let mut raw = std::env::args().skip(1);
     let (mut server, mut key, mut name, mut resources, mut duration, mut commands) =
         (None, None, "Essai".to_owned(), None, None, Vec::new());
-    let mut reserve = None;
+    let (mut reserve, mut key_folder, mut language) = (None, None, None);
     while let Some(a) = raw.next() {
         let mut value = || raw.next().ok_or_else(|| format!("{a} : une valeur est attendue"));
         match a.as_str() {
@@ -60,6 +96,8 @@ fn parse_arguments() -> Result<Arguments, String> {
                 duration = Some(Duration::from_secs_f64(s.max(0.0)));
             }
             "--command" => commands.push(value()?),
+            "--identity" => key_folder = Some(PathBuf::from(value()?)),
+            "--language" => language = Some(value()?),
             other => return Err(format!("argument inconnu : {other}")),
         }
     }
@@ -79,6 +117,8 @@ fn parse_arguments() -> Result<Arguments, String> {
         resources,
         duration,
         commands,
+        key_folder,
+        language,
     })
 }
 
@@ -125,10 +165,30 @@ fn main() -> ExitCode {
         );
     }
 
+    let identity = match a.key_folder.as_deref().map(player_identity::store::load_or_create).transpose() {
+        Ok(k) => k,
+        Err(e) => {
+            println!("[{:8.3} s] identité illisible : {e}", start.elapsed().as_secs_f64());
+            return ExitCode::from(2);
+        }
+    };
+    if let Some(key) = &identity {
+        println!("[{:8.3} s] identité {}", start.elapsed().as_secs_f64(), key.identifier());
+    }
+
     settings.natives = None;
     settings.kvp = None;
     settings.server = false;
+    settings.language = a.language.clone();
     settings.player_name = Some(a.name.clone());
+    let leave = Arc::new(Mutex::new(EXITING.to_owned()));
+    let (goes, asked) = channel();
+    std::thread::spawn(move || {
+        let mut line = String::new();
+        if std::io::stdin().read_line(&mut line).is_ok_and(|n| n > 0) {
+            let _ = goes.send(line.trim().to_owned());
+        }
+    });
     let host = Arc::new(FakeHost::new());
     // Le faux hôte ne note pas les natives appelées : la mémoire reste la même pendant un long essai.
     host.silence();
@@ -139,8 +199,8 @@ fn main() -> ExitCode {
         output,
         catalog,
         natives: Arc::new(TableNatives::builtin()),
-        host,
-        transport: Some(Box::new(endpoint)),
+        host: host.clone(),
+        transport: Some(Box::new(Passenger { endpoint, identity, leave: leave.clone() })),
         orders,
         snapshot: Arc::new(Mutex::new(Snapshot::default())),
         alone: None,
@@ -152,10 +212,22 @@ fn main() -> ExitCode {
     let mut view_end: Option<Instant> = None;
     let code = loop {
         client.tick();
+        for said in std::mem::take(&mut *host.waits.lock().unwrap_or_else(|e| e.into_inner())) {
+            match said {
+                Some(text) => println!("[{:8.3} s] le serveur le fait attendre : {text}", start.elapsed().as_secs_f64()),
+                None => println!("[{:8.3} s] admis", start.elapsed().as_secs_f64()),
+            }
+        }
         if let Some(c) = commands.take_if(|_| start.elapsed() >= Duration::from_secs(1)) {
             for line in c {
                 let _ = send_orders.send(Order::Command(line));
             }
+        }
+        if let Ok(reason) = asked.try_recv() {
+            if !reason.is_empty() {
+                *leave.lock().unwrap_or_else(|e| e.into_inner()) = reason;
+            }
+            break 0;
         }
         if let Some(duration) = a.duration
             && start.elapsed() >= duration

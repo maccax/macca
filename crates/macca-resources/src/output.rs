@@ -24,8 +24,8 @@ impl Output {
     pub fn journal() -> Output {
         Output::new(|level, text| {
             match level {
-                Level::Line => tracing::info!("lua : {text}"),
-                Level::Alert => tracing::warn!("lua : {text}"),
+                Level::Line => tracing::info!("{}", macca_locales::say("scripts_line", &[&text])),
+                Level::Alert => tracing::warn!("{}", macca_locales::say("scripts_line", &[&text])),
             }
             crate::console::add(text);
         })

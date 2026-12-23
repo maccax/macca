@@ -60,6 +60,8 @@ const PROBE_RESPONSE: u8 = 3;
 const PROBE_GAME: u8 = 4;
 /// Un acte de sa clé, signé par sa clé de secours ; une trame par acte.
 const PROBE_DEED: u8 = 5;
+/// La salle d'attente d'un serveur plein (depuis Macca 0.5.8).
+const PROBE_WAITING: u8 = 6;
 /// La plus grande trame d'une sonde après la première.
 pub(crate) const MAX_PROBE: usize = 1 + (1 << 10);
 /// Les trames d'une sonde après la première : la version du jeu, huit actes, et de la place pour la suite.
@@ -405,6 +407,19 @@ pub(crate) fn read_response_probe(body: &[u8]) -> Result<(u32, u32), String> {
     }
 }
 
+/// Ceux qui attendent une place, et combien peuvent encore les rejoindre (0 : plein pour de bon).
+pub(crate) fn probe_waiting(waiting: u32, room: u32) -> Vec<u8> {
+    let mut body = vec![PROBE_WAITING];
+    body.extend_from_slice(&waiting.to_le_bytes());
+    body.extend_from_slice(&room.to_le_bytes());
+    frame_bytes(&body)
+}
+
+pub(crate) fn read_probe_waiting(body: &[u8]) -> Option<(u32, u32)> {
+    let [PROBE_WAITING, w0, w1, w2, w3, r0, r1, r2, r3] = body else { return None };
+    Some((u32::from_le_bytes([*w0, *w1, *w2, *w3]), u32::from_le_bytes([*r0, *r1, *r2, *r3])))
+}
+
 /// La version du jeu, dans sa trame à elle : un programme d'avant lit la première et s'en va, un serveur d'avant n'envoie pas la seconde.
 pub(crate) fn probe_game(version: &str) -> Vec<u8> {
     let mut body = vec![PROBE_GAME];
@@ -507,6 +522,9 @@ mod tests {
         assert!(read_resume_accepted(&t[5..]).is_err() && read_resume_accepted(&welcome(1, &Token::from_bytes(&[0; 32]), 1)[4..]).is_err());
         let s = probe_response(3, 64);
         assert_eq!(read_response_probe(&s[4..]), Ok((3, 64)));
+        let w = probe_waiting(6, 58);
+        assert_eq!(read_probe_waiting(&w[4..]), Some((6, 58)));
+        assert_eq!((read_probe_waiting(&s[4..]), read_probe_game(&w[4..]), read_probe_deed(&w[4..])), (None, None, None));
         assert!(read_response_probe(&s[5..]).is_err());
         let g = probe_game(macca_resources::game_version::FIRST);
         assert!(g.len() - 4 <= MAX_HANDLE && macca_resources::game_version::MAX < MAX_HANDLE);

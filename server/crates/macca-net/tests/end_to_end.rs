@@ -214,6 +214,23 @@ fn server_stop_is_told_to_game() {
     game.lines.wait("kicked by the server");
 }
 
+/// Refusé à l'entrée par une ressource, dans sa langue : le lanceur l'apprend comme un refus, pas comme une expulsion.
+#[test]
+fn a_player_refused_at_the_door_is_told_so() {
+    let d = tempfile::tempdir().unwrap();
+    let (data, reserve, back) = (d.path().join("data"), d.path().join("reserve"), d.path().join("return.json"));
+    folder(&data);
+    let refuses = b"AddEventHandler('playerConnecting', function(_, refuse) refuse('guests only, ' .. GetPlayerLanguage(source)) CancelEvent() end)\n";
+    write(&data, "resources/[essais]/essai-contenu/sv.lua", refuses);
+    let s = TestServer::launch(&data, "");
+    let game = FakeGame::launch_with(&s.address.to_string(), &s.key.to_string(), &reserve, Some(back.clone()));
+    let e = game.wait_step("la coupure", |e| matches!(e, Step::Cut { .. }));
+    assert!(matches!(&e, Step::Cut { kind: Kind::Refused, reason } if reason == "guests only, pt"), "{e:?}");
+    let said = std::fs::read_to_string(&back).unwrap();
+    assert!(said.contains(r#""next": "kicked""#) && said.contains(r#""kind": "refused""#), "{said}");
+    assert!(!s.lines.all().iter().any(|l| l.contains("ping de")), "il n'a rien joué");
+}
+
 #[test]
 fn macca_net_killed_is_seen_and_told_by_game() {
     let d = tempfile::tempdir().unwrap();

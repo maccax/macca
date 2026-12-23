@@ -85,7 +85,7 @@ mod tests {
 
     #[test]
     fn a_server_travels_light() {
-        let s = Listed { code: Code::parse("k7m2xq"), key: "ab".repeat(32), addresses: vec!["51.77.10.4:30130".into()], name: "Sunset".into(), slots: 64, ..Listed::default() };
+        let s = Listed { code: Code::parse("k7m2xq"), key: "ab".repeat(32), addresses: vec!["51.77.10.4:30121".into()], name: "Sunset".into(), slots: 64, ..Listed::default() };
         let text = serde_json::to_string(&s).unwrap();
         assert!(!text.contains("description") && !text.contains("boosts") && text.contains("downloadBytes"), "{text}");
         assert_eq!(serde_json::from_str::<Listed>(&text).unwrap(), s);

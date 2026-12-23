@@ -188,7 +188,7 @@ fn work(i: &Internal) {
                 let r = &p.report;
                 if r.notes != told_notes {
                     for note in &r.notes {
-                        tracing::warn!("contenu : {note}");
+                        tracing::warn!("{}", macca_locales::say("content_note", &[&note]));
                     }
                     told_notes = r.notes.clone();
                 }
@@ -200,23 +200,13 @@ fn work(i: &Internal) {
                         (Some(before), true)
                     }
                     _ => {
-                        tracing::info!(
-                            "contenu : {} ressource(s), {} fichier(s), {} octets en objets ({} relu(s), {} objet(s) \
-                             fait(s)), préparé en {ms:.1} ms ; manifeste {} ({} octets)",
-                            r.resources,
-                            r.files,
-                            r.objects_bytes,
-                            r.read_files,
-                            r.facts_objects,
-                            p.content.number,
-                            p.manifest.len()
-                        );
+                        tracing::info!("{}", macca_locales::say("content_ready", &[&r.resources, &r.files, &r.objects_bytes, &r.read_files, &r.facts_objects, &format_args!("{ms:.1}"), &p.content.number, &p.manifest.len()]));
                         (Some(Arc::new(p)), true)
                     }
                 }
             }
             Err(e) => {
-                tracing::error!("contenu : préparation impossible : {e}");
+                tracing::error!("{}", macca_locales::say("content_failed", &[&e]));
                 (previous, false)
             }
         };
@@ -226,7 +216,7 @@ fn work(i: &Internal) {
         {
             let removed = i.shipping.cleanup(p);
             if removed > 0 {
-                tracing::info!("contenu : {removed} objet(s) que plus rien ne cite retiré(s) du cache");
+                tracing::info!("{}", macca_locales::say("content_swept", &[&removed]));
             }
         }
         done = generation;

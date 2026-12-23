@@ -122,6 +122,36 @@ fn says_server_full() {
     assert!(e.contains("the server is full (1 players)"), "{e}");
 }
 
+/// Un serveur plein. Sans file, il refuse aussitôt ; quand une ressource fait patienter, `max_waiting` de plus peuvent frapper, pas un de trop.
+#[test]
+fn a_full_server_lets_its_queue_knock() {
+    let mut s = listen(Settings { max_players: 1, max_waiting: 2, ..Settings::default() });
+    let (address, key) = (s.address(), s.public_key());
+    let come = || ClientEndpoint::connect(address, key.pinned(), Settings::default());
+    let counts = || {
+        let p = macca_network::probe(address, key.pinned(), Duration::from_secs(5)).unwrap();
+        (p.players, p.slots, p.waiting)
+    };
+    assert_eq!(counts(), (0, 1, Some((0, 0))));
+    let _inside = come().unwrap();
+    assert_eq!(counts(), (1, 1, Some((0, 0))), "plein, sans file");
+    s.door(true);
+    assert_eq!(counts(), (1, 1, Some((0, 2))));
+    let (_first, second) = (come().unwrap(), come().unwrap());
+    assert_eq!(counts(), (1, 1, Some((2, 0))));
+    let e = come().err().unwrap();
+    assert!(e.contains("the server is full (1 players)"), "{e}");
+    // L'un d'eux renonce ; puis la file s'arrête.
+    drop(second);
+    let start = Instant::now();
+    while counts() != (1, 1, Some((1, 1))) {
+        assert!(start.elapsed() < Duration::from_secs(5), "{:?}", counts());
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    s.door(false);
+    assert_eq!(counts(), (1, 1, Some((1, 0))));
+}
+
 /// Le serveur diffuse à deux joueurs ; l'un ne lit plus : il est renvoyé, et l'autre reçoit tout, dans l'ordre, sans
 /// retard ajouté.
 #[test]

@@ -5,30 +5,17 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use crate::texts;
+
 pub const FILE: &str = "secrets.cfg";
 
-const TEMPLATE: &str = "\
-# Les secrets du serveur Macca : lus par le programme seul, jamais par les ressources, jamais dans le journal.
-# Ne jamais faire « exec secrets.cfg » dans un autre cfg : le serveur refuserait de démarrer.
-# Forme : set nom \"valeur\"
-#
-# La base de données des ressources (Database), MariaDB, MySQL ou PostgreSQL (postgresql://…, port 5432) ; la commande « database » de la console l'essaie :
-# set database_url \"mysql://compte:motdepasse@127.0.0.1:3306/base\"
-# Sur une autre machine, ajouter ?ssl=true à la fin. Sqlite, lui, n'a besoin de rien.
-";
-
 /// Un dossier de serveur finit souvent dans un dépôt git, parfois public : ce qui est secret n'y part pas.
-const IGNORED: &str = "\
-# Jamais dans un depot git : les cles du serveur, sa cle de secours, ses mots de passe.
-/keys/
-/RECOVERY-KEY*.txt
-/secrets.cfg
-";
+const IGNORED: &str = "/keys/\n/RECOVERY-KEY*.txt\n/secrets.cfg\n";
 
 /// Écrit `data\.gitignore` s'il n'y en a pas ; celui de l'exploitant reste tel quel. Vrai s'il vient d'être écrit.
 pub fn keep_out_of_git(folder: &Path) -> bool {
     let path = folder.join(".gitignore");
-    !path.exists() && std::fs::write(path, IGNORED).is_ok()
+    !path.exists() && std::fs::write(path, format!("# {}\n{IGNORED}", texts::t("gitignore_why"))).is_ok()
 }
 
 #[derive(Default)]
@@ -41,7 +28,7 @@ impl Secrets {
     pub fn read(folder: &Path) -> Result<(Secrets, bool), String> {
         let path = folder.join(FILE);
         if !path.exists() {
-            std::fs::write(&path, TEMPLATE).map_err(|e| format!("{} : {e}", path.display()))?;
+            std::fs::write(&path, texts::t("secrets_file")).map_err(|e| format!("{} : {e}", path.display()))?;
             return Ok((Secrets::default(), true));
         }
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{} : {e}", path.display()))?;

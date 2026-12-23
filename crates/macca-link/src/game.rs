@@ -208,19 +208,28 @@ impl Link {
     /// Le joueur quitte le serveur de lui-même (F8 `disconnect`) : la suite `left` pour le lanceur, à la place de
     /// toute autre. Faux si une suite était déjà écrite ou ne peut pas l'être.
     pub fn leave(&self) -> bool {
+        self.tell_launcher(crate::return_path::Return::left)
+    }
+
+    /// Le jeu n'a pas su lire sa partie de départ : le lanceur le relancera, une fois fermé. Faux comme pour [`Link::leave`].
+    pub fn restart(&self) -> bool {
+        self.tell_launcher(crate::return_path::Return::start)
+    }
+
+    fn tell_launcher(&self, what: fn(&str, &str) -> crate::return_path::Return) -> bool {
         let p = &self.shared;
         let Some((path, address, key)) = &p.return_path else { return false };
         if p.return_written.swap(true, AcqRel) {
             return false;
         }
-        let r = crate::return_path::Return::left(address, key);
+        let r = what(address, key);
         match crate::return_path::write(path, &r) {
             Ok(()) => {
-                tracing::info!("liaison : départ du joueur laissé au lanceur dans {}", path.display());
+                tracing::info!("liaison : « {} » laissé au lanceur dans {}", r.kind, path.display());
                 true
             }
             Err(e) => {
-                tracing::warn!("liaison : le départ n'a pas pu être écrit dans {} ({e})", path.display());
+                tracing::warn!("liaison : « {} » n'a pas pu être écrit dans {} ({e})", r.kind, path.display());
                 false
             }
         }
@@ -234,7 +243,7 @@ impl Link {
     /// Arrête la liaison : dit au revoir à `macca-net` (si la couche ne l'a pas déjà fait), attend qu'il parte, au
     /// plus `delay`, puis l'arrête. Ce qui ne part pas à temps part avec le travail, à la fermeture du jeu.
     pub fn stop(&self, delay: Duration) {
-        send_end(&self.shared, "Exiting");
+        send_end(&self.shared, macca_resources::transport::EXITING);
         self.shared.stop.store(true, Release);
         self.shared.game_evt.signal();
         let thread = lock(&self.thread).take();
@@ -308,7 +317,7 @@ fn launch_net(program: &std::path::Path, l: &Launch, name: &str) -> Result<(Chil
 #[test]
 fn the_departure_flag_waits_for_the_last_writer() {
     let launch = Launch {
-        program: None, address: "127.0.0.1:30130".into(), key: "00".repeat(32), game: None,
+        program: None, address: "127.0.0.1:30121".into(), key: "00".repeat(32), game: None,
         reserve: PathBuf::new(), settings: Settings::default(), return_path: None,
     };
     let game = Link::launch(launch, Box::new(|_, _| {}), None).unwrap();
@@ -574,7 +583,7 @@ impl Transport for LinkTransport {
 impl Drop for LinkTransport {
     /// La couche s'arrête : le joueur quitte le serveur.
     fn drop(&mut self) {
-        send_end(&self.shared, "Exiting");
+        send_end(&self.shared, macca_resources::transport::EXITING);
     }
 }
 

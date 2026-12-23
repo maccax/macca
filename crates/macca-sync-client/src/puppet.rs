@@ -2198,7 +2198,7 @@ mod tests {
         assert_eq!(act(&mut p, None, || unreachable!(), false, 2150), SeatAction::Sit(v, -1));
     }
 
-    /// La partie du 17/12 : le jeu du passager tire la copie du conducteur hors du volant. Elle n'y est jamais remise tant que
+    /// Vu en partie : le jeu du passager tire la copie du conducteur hors du volant. Elle n'y est jamais remise tant que
     /// le joueur local tient ce volant ou que la prise dure ; remise dès que la garde a rendu le joueur à sa place.
     #[test]
     fn occupant_the_local_player_is_never_dislodged_by_a_driver_copy() {

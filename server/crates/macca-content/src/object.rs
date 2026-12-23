@@ -71,19 +71,19 @@ pub(crate) fn seal(plain: &[u8], key: &ContentKey, level: i32) -> Result<Vec<u8>
 /// Lit et vérifie l'en-tête d'un objet (sans clé) : son format, son genre, sa compression, sa longueur.
 pub(crate) fn header(object: &[u8]) -> Result<Header, Refusal> {
     if (object.len() as u64) < OVERHEAD {
-        return Err(Refusal::Malformed(format!("objet de {} octets", object.len())));
+        return Err(Refusal::Malformed(macca_locales::say("content_object_size", &[&object.len()])));
     }
     if object[..4] != MAGIC {
-        return Err(Refusal::Malformed("ce n'est pas un objet".to_owned()));
+        return Err(Refusal::Malformed(macca_locales::say("content_not_object", &[])));
     }
     if object[4] != FORMAT {
-        return Err(Refusal::UnknownFormat("objet"));
+        return Err(Refusal::UnknownFormat(macca_locales::text("macca.server.content_kind_object")));
     }
     if object[5] != KIND_SERVER {
-        return Err(Refusal::UnknownFormat("objet d'un paquet protégé"));
+        return Err(Refusal::UnknownFormat(macca_locales::text("macca.server.content_kind_protected")));
     }
     if !matches!(object[6], NO_COMPRESSION | ZSTD) || object[7] != 0 {
-        return Err(Refusal::UnknownFormat("compression de l'objet"));
+        return Err(Refusal::UnknownFormat(macca_locales::text("macca.server.content_kind_compression")));
     }
     let mut key = [0u8; 16];
     key.copy_from_slice(&object[8..24]);
@@ -110,7 +110,7 @@ pub(crate) fn key_of(path: &std::path::Path) -> Option<KeyId> {
 pub(crate) fn open(object: &[u8], keyring: &Keyring, max_size: u64) -> Result<Plain, Refusal> {
     let e = header(object)?;
     if e.size > max_size {
-        return Err(Refusal::BigTooMany(format!("objet de {} octets en clair (au plus {max_size})", e.size)));
+        return Err(Refusal::BigTooMany(macca_locales::say("content_object_over", &[&e.size, &max_size])));
     }
     let key = keyring.key(&e.key).ok_or(Refusal::MissingKey)?;
     let (header_bytes, rest) = object.split_at(HEADER);
@@ -191,7 +191,7 @@ mod tests {
         assert!(matches!(open(&object[..60], &t, 1 << 20), Err(Refusal::Malformed(_))));
         let mut packet = object.clone();
         packet[5] = 1;
-        assert_eq!(header(&packet).unwrap_err(), Refusal::UnknownFormat("objet d'un paquet protégé"));
+        assert_eq!(header(&packet).unwrap_err(), Refusal::UnknownFormat("object of a protected package"));
     }
 
     #[test]

@@ -245,23 +245,27 @@ fn resource_gives_weapon() {
     assert!(!lines.iter().any(|l| l.contains("weaponspec_melee_bat_default") || l.contains("GiveWeaponToPed: model")), "{lines:?}");
 }
 
-/// Une arme donnée se reprend dans l'inventaire du personnage, par son numéro. Celle qui lui appartient n'en sort pas : il la lâche, et elle s'efface.
-/// Donnée habillée, la nouvelle prend la place de la sienne ; donnée nue, non.
-#[test]
-fn a_weapon_is_taken_back_from_the_inventory() {
-    let native = |name: &str| crate::natives::TableNatives::builtin().find(name).unwrap().id;
-    let yes = |first: u64| {
-        let mut r = [0; crate::host::RETURN_SLOTS];
-        r[0] = first;
-        r
-    };
-    let (pistol, bare) = (crate::hash::joaat(b"weaponspec_pistol_polymer_default"), crate::hash::joaat(b"weaponspec_unarmed_default"));
-    // L'inventaire d'essai : le personnage, qui contient le pistolet.
+fn native(name: &str) -> u32 {
+    crate::natives::TableNatives::builtin().find(name).unwrap().id
+}
+
+fn yes(first: u64) -> [u64; crate::host::RETURN_SLOTS] {
+    let mut r = [0; crate::host::RETURN_SLOTS];
+    r[0] = first;
+    r
+}
+
+fn pistol() -> u32 {
+    crate::hash::joaat(b"weaponspec_pistol_polymer_default")
+}
+
+/// L'inventaire d'essai : le personnage, qui contient le pistolet.
+fn armed() -> (Bench, [u8; 64]) {
     let mut item = [0u8; 64];
     item[..16].copy_from_slice(&[7; 16]);
-    item[16..20].copy_from_slice(&pistol.to_le_bytes());
+    item[16..20].copy_from_slice(&pistol().to_le_bytes());
     item[56..60].copy_from_slice(&1u32.to_le_bytes());
-    let mut b = Bench::new();
+    let b = Bench::new();
     b.host.returns(native("InventoryGetInventoryIdFromPed"), yes(5));
     b.host.writes(native("GetCharacterInventoryItemGuid"), 1, &[3; 16]);
     b.host.returns(native("InventoryGetInventoryItem"), yes(1));
@@ -270,6 +274,48 @@ fn a_weapon_is_taken_back_from_the_inventory() {
     b.host.writes(native("InventoryGetInventoryItemChild"), 3, &item);
     b.host.returns(native("IsWeaponValid"), yes(1));
     b.host.returns(native("HasPedGotWeapon"), yes(1));
+    (b, item)
+}
+
+/// Le joueur arrive les mains vides : l'arme de sa partie de départ s'en va une seule fois, avant le premier script, et toutes les ressources démarrent (le 23/12/2026, la première ne démarrait plus).
+#[test]
+fn the_player_arrives_empty_handed() {
+    let (place, dropped, script) = (native("GetPedWeaponGuidAtAttachPoint"), native("MakePedDropWeapon"), native("SetEntityHealth"));
+    for worn in [true, false] {
+        let (mut b, mut item) = armed();
+        b.settings.bare_hands = true;
+        item[36..40].copy_from_slice(&crate::hash::joaat(b"slotid_owned_weapons_0").to_le_bytes());
+        b.host.writes(native("InventoryGetInventoryItemChild"), 3, &item);
+        b.host.returns(native("DoesEntityExist"), yes(1));
+        b.host.returns(dropped, [9, 9, 0, 0]);
+        b.host.writes(place, 2, &item[..16]);
+        b.host.returns(place, yes(u64::from(worn)));
+        for name in ["sp-a", "sp-b"] {
+            b.simple(name, "SetEntityHealth(PlayerPedId(), 50) print('prête')", "");
+        }
+        b.launch_client_alone();
+        let mut calls = b.host.calls();
+        // Elle ne s'accroche à lui qu'un peu après : il la lâche dès qu'elle y est.
+        b.host.returns(place, yes(1));
+        for _ in 0..4 {
+            b.advance(60);
+        }
+        calls.extend(b.host.calls());
+        let at = |id: u32| calls.iter().position(|c| c.id == id);
+        assert_eq!(calls.iter().filter(|c| c.id == dropped).count(), 1, "portée {worn} : {:?}", b.lines());
+        assert_eq!(at(dropped) < at(script), worn, "portée {worn} : {calls:?}");
+        let lines = b.lines();
+        assert_eq!(lines.iter().filter(|l| l.ends_with("prête")).count(), 2, "portée {worn} : {lines:?}");
+        assert!(!lines.iter().any(|l| l.contains("rror")), "portée {worn} : {lines:?}");
+    }
+}
+
+/// Une arme donnée se reprend dans l'inventaire du personnage, par son numéro. Celle qui lui appartient n'en sort pas : il la lâche, et elle s'efface.
+/// Donnée habillée, la nouvelle prend la place de la sienne ; donnée nue, non.
+#[test]
+fn a_weapon_is_taken_back_from_the_inventory() {
+    let (pistol, bare) = (pistol(), crate::hash::joaat(b"weaponspec_unarmed_default"));
+    let (mut b, mut item) = armed();
     let code = r#"
         CreateThread(function()
             local p, pistol = PlayerPedId(), 'weaponspec_pistol_polymer_default'
@@ -317,6 +363,17 @@ fn a_weapon_is_taken_back_from_the_inventory() {
         // Le chargeur parti avec elle lui revient : autant de balles qu'avant.
         assert!(calls.iter().filter(|c| c.id == reload).all(|c| c.arguments[2..4] == [77, 40]), "{calls:?}");
     }
+    // Reprise avant d'être sur lui (un garde qui vient d'arriver) : il la lâche dès qu'elle y est, une seule fois.
+    b.host.returns(native("DoesEntityExist"), yes(1));
+    b.host.returns(native("GetPedWeaponGuidAtAttachPoint"), yes(0));
+    b.command("step 1");
+    b.rounds(4);
+    b.host.calls();
+    b.host.returns(native("GetPedWeaponGuidAtAttachPoint"), yes(1));
+    for _ in 0..4 {
+        b.advance(60);
+    }
+    assert_eq!(b.host.calls().iter().filter(|c| c.id == dropped).count(), 1, "{:?}", b.lines());
     // Les mains nues sont une arme pour le jeu : elles restent, même demandées.
     item[16..20].copy_from_slice(&bare.to_le_bytes());
     b.host.writes(native("InventoryGetInventoryItemChild"), 3, &item);

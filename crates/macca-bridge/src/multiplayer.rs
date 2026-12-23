@@ -137,6 +137,8 @@ fn layer_settings(home: &Path, address: &str, key: &str) -> Settings {
     if let Some(used) = s.game_version.as_deref().and_then(macca_resources::models::choose) {
         tracing::warn!(target: "macca_bridge", "modèles : pas de liste pour cette version du jeu, celle de la {used} sert");
     }
+    s.bare_hands = true;
+    s.language = Some(macca_locales::player_language().to_owned());
     s.player_name = variable("MACCA_LUA_PLAYER").or_else(|| variable("MACCA_LUA_JOUEUR"));
     s
 }
@@ -208,6 +210,7 @@ pub fn start() {
     // Avant que les scripts du jeu tournent : une ressource pourra en couper (`SetGameScriptEnabled`).
     let _ = crate::game::programs::install();
     let home_skipped = on("MACCA_START_SKIP_HOME") && crate::game::start_media::skip_home_screen();
+    macca_locales::initialize(None);
     let settings = layer_settings(&home, &address, &key);
     let _ = SERVER_FOLDER.set(home.join("servers").join(&key));
     let exploration = settings.natives_exploration;
@@ -237,10 +240,9 @@ pub fn start() {
         m.content = Some((catalog, transport));
         be_born(&mut m);
     });
-    macca_locales::initialize(None);
     // L'écran de chargement, dès le lancement : le nôtre, puis celui du serveur s'il en a un.
     if loadscreen {
-        crate::overlay::loadscreen::open_default(home_skipped);
+        crate::overlay::loadscreen::open_default(home_skipped, &home);
     }
     let at_each_step: AtEachStep = Box::new(on_step);
     match Link::launch(launch, on_ready, Some(at_each_step)) {
@@ -263,6 +265,47 @@ pub fn start() {
     crate::layer::install_ticks(layer_ready);
     // Après le tick de la couche, à chaque image.
     crate::script::every_turn(end_of_frame);
+    watch_start();
+}
+
+/// Le départ, jusqu'à ce que le personnage du joueur existe. De temps en temps, le jeu ne sait pas lire sa partie : il ouvre son menu « Charger une partie », sous notre écran de chargement, et
+/// attend sans fin un choix que personne ne peut faire. Il se ferme alors, et le lanceur le relance.
+fn watch_start() {
+    let _ = std::thread::Builder::new().name("macca start".into()).spawn(|| {
+        let mut waiting = 0;
+        while waiting < 4 {
+            std::thread::sleep(Duration::from_millis(500));
+            if crate::game::start_media::start_state().1 {
+                return;
+            }
+            waiting = if crate::game::start_media::in_load_menu() { waiting + 1 } else { 0 };
+        }
+        let again = RETURN_FILE.get().is_some_and(|p| may_restart(p, now())) && LINK.get().is_some_and(Link::restart);
+        tracing::warn!(target: "macca_bridge", "départ : le jeu n'a pas su lire sa partie et attend dans son menu « Charger une partie » ; relancé : {again}");
+        if again {
+            crate::host_api::quit_game();
+        } else {
+            warn_player(macca_locales::text("macca.multiplayer.start_failed").to_owned());
+        }
+    });
+}
+
+/// L'heure, en secondes.
+fn now() -> u64 {
+    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+}
+
+/// Trois relances en dix minutes au plus : au-delà, recommencer ne sert à rien. Leurs heures sont gardées à côté du fichier de retour, que le lanceur retire avant chaque partie.
+fn may_restart(return_file: &Path, now: u64) -> bool {
+    let mut name = return_file.as_os_str().to_owned();
+    name.push(".restarts");
+    let path = PathBuf::from(name);
+    let mut times: Vec<u64> = std::fs::read_to_string(&path).unwrap_or_default().lines().filter_map(|l| l.parse().ok()).filter(|t| now.saturating_sub(*t) < 600).collect();
+    if times.len() >= 3 {
+        return false;
+    }
+    times.push(now);
+    write_then_rename(&path, &times.iter().map(|t| format!("{t}\n")).collect::<String>()).is_ok()
 }
 
 /// Les ressources du serveur peuvent démarrer : le monde est là.
@@ -325,7 +368,7 @@ fn tell_launcher(suffix: &str, what: &str) {
 }
 
 /// Écrit d'abord à côté, puis renomme : le lanceur ne lit jamais un fichier à moitié écrit.
-fn write_then_rename(path: &Path, text: &str) -> std::io::Result<()> {
+pub(crate) fn write_then_rename(path: &Path, text: &str) -> std::io::Result<()> {
     let mut name = path.as_os_str().to_owned();
     name.push(".tmp");
     let temporary = PathBuf::from(name);
@@ -423,6 +466,7 @@ fn refusal_text(kind: Kind, reason: &str) -> &'static str {
         Kind::Unreachable => "macca.multiplayer.refusal.unreachable",
         Kind::Full => "macca.multiplayer.refusal.full",
         Kind::Kicked => "macca.multiplayer.refusal.kicked",
+        Kind::Refused => "macca.multiplayer.refusal.refused",
         Kind::Content => "macca.multiplayer.refusal.content",
         Kind::Stop => "macca.multiplayer.refusal.stop",
         Kind::Lost => "macca.multiplayer.refusal.lost",
@@ -439,3 +483,15 @@ fn warn_player(text: String) {
         .spawn(move || crate::notice::show(macca_locales::text("macca.multiplayer.title"), &text));
 }
 
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn three_restarts_in_ten_minutes_at_most() {
+        let file = std::env::temp_dir().join(format!("macca-restarts-{}.json", std::process::id()));
+        let asked = [1000, 1060, 1120, 1180, 1590, 1661].map(|t| may_restart(&file, t));
+        assert_eq!(asked, [true, true, true, false, false, true]);
+        let _ = std::fs::remove_file(file.with_extension("json.restarts"));
+    }
+}

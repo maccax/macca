@@ -98,7 +98,7 @@ pub fn server_key(path: &Path) -> Result<ServerKey, String> {
                 let bytes = Zeroizing::new(std::fs::read(path).map_err(|e| format!("{} : {e}", or()))?);
                 Ok(ServerKey { signature: read_pem(&bytes).map_err(|e| format!("{} : {e}", or()))?, created: false })
             }
-            Err(e) => Err(format!("{} : création impossible ({e})", or())),
+            Err(e) => Err(macca_locales::say("identity_create", &[&or(), &e])),
         },
         Err(e) => Err(format!("{} : {e}", or())),
     }
@@ -139,7 +139,7 @@ pub(crate) fn write_private(path: &Path, content: &[u8]) -> std::io::Result<()> 
         drop(file);
         // (Le fichier vient d'être créé par nous, vide : on le retire.)
         let _ = std::fs::remove_file(path);
-        return Err(std::io::Error::other(format!("le fichier n'a pas pu être réservé à l'utilisateur ({e})")));
+        return Err(std::io::Error::other(macca_locales::say("identity_private", &[&e])));
     }
     let written = file.write_all(content).and_then(|()| file.sync_all());
     if let Err(e) = written {
@@ -153,23 +153,23 @@ pub(crate) fn write_private(path: &Path, content: &[u8]) -> std::io::Result<()> 
 
 /// Lit une clé privée ed25519 en PKCS #8 PEM. Le message d'erreur ne montre jamais le contenu.
 fn read_pem(bytes: &[u8]) -> Result<SigningKey, String> {
-    const EXPECTED: &str = "une clé privée ed25519 en PKCS #8 PEM est attendue";
-    let text = std::str::from_utf8(bytes).map_err(|_| format!("ce n'est pas du texte ({EXPECTED})"))?;
-    let start = text.find(START).ok_or_else(|| format!("en-tête absent ({EXPECTED})"))?;
+    let wrong = |what: String| macca_locales::say("identity_expected", &[&what]);
+    let text = std::str::from_utf8(bytes).map_err(|_| wrong(macca_locales::say("identity_not_text", &[])))?;
+    let start = text.find(START).ok_or_else(|| wrong(macca_locales::say("identity_no_header", &[])))?;
     let body = &text[start + START.len()..];
-    let end = body.find(END).ok_or_else(|| format!("fin absente ({EXPECTED})"))?;
+    let end = body.find(END).ok_or_else(|| wrong(macca_locales::say("identity_no_end", &[])))?;
     let b64: Zeroizing<String> = Zeroizing::new(body[..end].chars().filter(|c| !c.is_whitespace()).collect());
-    let der = Zeroizing::new(from_base_64(&b64).ok_or_else(|| format!("base 64 illisible ({EXPECTED})"))?);
+    let der = Zeroizing::new(from_base_64(&b64).ok_or_else(|| wrong(macca_locales::say("identity_base64", &[])))?);
     let seed: Zeroizing<[u8; 32]> = Zeroizing::new(der.get(16..48).and_then(|g| g.try_into().ok()).unwrap_or([0; 32]));
     let public = match der.len() {
         48 if der[..16] == PKCS8_V1 => None,
         83 if der[..16] == PKCS8_V2 && der[48..51] == PKCS_8_V_PUBLIC_2 => Some(&der[51..83]),
         85 if der[..16] == PKCS_8_V_2_EXPLICIT && der[48..53] == PKCS_8_V_2_PUBLIC_EXPLICIT => Some(&der[53..85]),
-        _ => return Err(format!("format inconnu ({EXPECTED})")),
+        _ => return Err(wrong(macca_locales::say("identity_unknown", &[]))),
     };
     let key = SigningKey::from_bytes(&seed);
     if public.is_some_and(|p| key.verifying_key().to_bytes()[..] != *p) {
-        return Err("la clé publique du fichier ne correspond pas à sa clé privée".to_owned());
+        return Err(macca_locales::say("identity_pair", &[]));
     }
     Ok(key)
 }

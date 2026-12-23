@@ -212,51 +212,38 @@ impl Settings {
     pub fn check(&self) -> Result<(), String> {
         let positive = |x: f32| x.is_finite() && x > 0.0;
         if !(30..=120).contains(&self.hz) {
-            return Err(format!("le battement de la synchronisation doit aller de 30 à 120 par seconde (reçu {})", self.hz));
+            return Err(macca_locales::say("sync_beat", &[&self.hz]));
         }
         if !positive(self.max_ped_speed) || !positive(self.max_vehicle_speed) {
-            return Err(format!(
-                "les plafonds de vitesse ({} m/s à pied, {} m/s en véhicule) doivent être positifs",
-                self.max_ped_speed, self.max_vehicle_speed
-            ));
+            return Err(macca_locales::say("sync_speeds", &[&self.max_ped_speed, &self.max_vehicle_speed]));
         }
         if !positive(self.enter_m) || !positive(self.exit_m) || self.exit_m < self.enter_m {
-            return Err(format!(
-                "la zone d'entrée ({} m) et celle de sortie ({} m) doivent être positives, la sortie au moins aussi grande",
-                self.enter_m, self.exit_m
-            ));
+            return Err(macca_locales::say("sync_zones", &[&self.enter_m, &self.exit_m]));
         }
         if self.enter_m > 2_000.0 || self.exit_m > 2_000.0 {
-            return Err(format!("les zones vont jusqu'à 2 000 m (reçu {} et {})", self.enter_m, self.exit_m));
+            return Err(macca_locales::say("sync_zones_over", &[&self.enter_m, &self.exit_m]));
         }
         if self.max_peds + self.max_vehicles > MAX_VISIBLE {
-            return Err(format!(
-                "{} personnages et {} véhicules visibles : {MAX_VISIBLE} au plus ensemble (les cases de la liaison du jeu)",
-                self.max_peds, self.max_vehicles
-            ));
+            return Err(macca_locales::say("sync_visible", &[&self.max_peds, &self.max_vehicles, &MAX_VISIBLE]));
         }
         if !positive(self.near_m) || self.mid_m < self.near_m || !positive(self.cell_m) {
-            return Err("les seuils du relais et le côté des cases doivent être positifs".to_owned());
+            return Err(macca_locales::say("sync_thresholds", &[]));
         }
         if !(0.0..=200.0).contains(&self.body_m) {
-            return Err(format!("la pose du corps va jusqu'à 200 m (reçu {})", self.body_m));
+            return Err(macca_locales::say("sync_body", &[&self.body_m]));
         }
         if self.mid_step == 0 || self.far_step == 0 || self.zone_step == 0 {
-            return Err("les pas du relais et des zones vont de 1 battement à plus".to_owned());
+            return Err(macca_locales::say("sync_steps", &[]));
         }
         let a = &self.areas;
         if !positive(a.join_m) || !positive(a.leave_m) || a.leave_m < a.join_m || a.leave_m > 2_000.0 {
-            return Err(format!(
-                "les zones de la population ({} m pour y entrer, {} m pour en sortir) doivent être positives, la sortie au moins aussi \
-                 grande et au plus 2 000 m",
-                a.join_m, a.leave_m
-            ));
+            return Err(macca_locales::say("sync_population_zones", &[&a.join_m, &a.leave_m]));
         }
         if self.max_script_entities > macca_sync::SCRIPT_SLOTS {
-            return Err(format!("un joueur crée {} entités de scripts au plus (reçu {})", macca_sync::SCRIPT_SLOTS, self.max_script_entities));
+            return Err(macca_locales::say("sync_script_entities", &[&macca_sync::SCRIPT_SLOTS, &self.max_script_entities]));
         }
         if a.dwell_us > 600_000_000 {
-            return Err(format!("l'attente entre deux changements de zone va jusqu'à 600 000 ms (reçu {} ms)", a.dwell_us / 1000));
+            return Err(macca_locales::say("sync_dwell", &[&(a.dwell_us / 1000)]));
         }
         Ok(())
     }

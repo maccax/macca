@@ -215,7 +215,7 @@ impl Look {
         for kit in remove {
             game::remove_outfit_kit(e, kit);
         }
-        // Une pièce faite pour un autre corps que les personnages de l'histoire, sinon écartée par le jeu.
+        // Une pièce faite pour un autre corps que les deux de l'histoire, sinon écartée par le jeu.
         clothes::allow(&put.iter().map(|&(kit, variant)| [kit, variant]).collect::<Vec<_>>());
         // Mises dans l'ordre voulu : la file se vide par la fin.
         self.queue = put.into_iter().rev().collect();

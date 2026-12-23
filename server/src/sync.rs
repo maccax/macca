@@ -76,7 +76,7 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> 
     }
     if let Some(v) = convar(convars, CONVAR_SPEED_CHECK) {
         r.speed_check = SpeedCheck::read(v)
-            .ok_or_else(|| format!("{CONVAR_SPEED_CHECK} : « observe » ou « correct » attendu, reçu « {v} »"))?;
+            .ok_or_else(|| macca_locales::say("sync_speed_check", &[&CONVAR_SPEED_CHECK, &v]))?;
     }
     if let Some(m) = count::<f32>(convars, CONVAR_PED_SPEED)? {
         r.max_ped_speed = m;
@@ -131,7 +131,7 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> 
     }
     if let Some(v) = convar(convars, CONVAR_POPULATION) {
         r.population = PopulationMode::read(v)
-            .ok_or_else(|| format!("{CONVAR_POPULATION} : « shared » ou « local » attendu, reçu « {v} »"))?;
+            .ok_or_else(|| macca_locales::say("sync_population", &[&CONVAR_POPULATION, &v]))?;
     }
     if let Some(m) = count::<f32>(convars, CONVAR_AREA_JOIN)? {
         r.areas.join_m = m;
@@ -144,12 +144,12 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Settings, String> 
     }
     if let Some(v) = convar(convars, CONVAR_LOCKDOWN) {
         r.lockdown = Lockdown::read(v)
-            .ok_or_else(|| format!("{CONVAR_LOCKDOWN} : « inactive », « relaxed » ou « strict » attendu, reçu « {v} »"))?;
+            .ok_or_else(|| macca_locales::say("sync_lockdown", &[&CONVAR_LOCKDOWN, &v]))?;
     }
     if let Some(n) = count::<usize>(convars, CONVAR_SCRIPT_ENTITIES)? {
         r.max_script_entities = n;
     }
-    r.check().map_err(|e| format!("Réglages de la synchronisation invalides : {e}. Arrêt."))?;
+    r.check().map_err(|e| macca_locales::say("sync_settings", &[&e]))?;
     Ok(r)
 }
 
@@ -408,16 +408,9 @@ pub fn attach(server: &Server, mut r: Settings, lane: Option<Arc<dyn FastLane>>,
     // Le battement de la synchronisation est celui de la grille commune (`scripting_serverTickRate`).
     r.hz = shared_link.hz();
     if r.hz != 60 {
-        tracing::warn!(
-            "synchronisation des entités : la grille commune bat {} fois par seconde ; le format des poses suppose 60",
-            r.hz
-        );
+        tracing::warn!("{}", macca_locales::say("sync_grid", &[&r.hz]));
     }
-    let summary = format!(
-        "{} battements par seconde, zones de {} m à l'entrée et {} m à la sortie, {} personnages et {} véhicules \
-         visibles au plus par joueur",
-        r.hz, r.enter_m, r.exit_m, r.max_peds, r.max_vehicles
-    );
+    let summary = macca_locales::say("sync_summary", &[&r.hz, &r.enter_m, &r.exit_m, &r.max_peds, &r.max_vehicles]);
     let time: ClockSource = Arc::new(move || {
         let (us, tick, start_us) = shared_link.read();
         TickTime { tick, start_us, us }
@@ -426,19 +419,17 @@ pub fn attach(server: &Server, mut r: Settings, lane: Option<Arc<dyn FastLane>>,
         Some(lane) => {
             match Handle::launch(r, lane, time.clone()) {
                 Ok(p) => {
-                    tracing::info!("synchronisation des entités : en marche ({summary})");
+                    tracing::info!("{}", macca_locales::say("sync_running", &[&summary]));
                     p
                 }
                 Err(e) => {
-                    tracing::error!("synchronisation des entités : {e} ; elle dort");
+                    tracing::error!("{}", macca_locales::say("sync_asleep", &[&e]));
                     Handle::asleep()
                 }
             }
         }
         None => {
-            tracing::info!(
-                "synchronisation des entités : aucune voie rapide, elle dort : aucune pose relayée"
-            );
+            tracing::info!("{}", macca_locales::say("sync_no_fast_path", &[]));
             Handle::asleep()
         }
     };

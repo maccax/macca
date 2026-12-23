@@ -7,6 +7,7 @@ pub mod gamepad;
 pub mod key_page;
 pub mod loadscreen;
 pub mod pages;
+mod pace;
 mod picture;
 
 use crate::host_api::{self, Input};

@@ -1,11 +1,9 @@
 //! L'adresse d'un serveur : ce que le joueur tape, ce que l'exploitant déclare, ce que la liste donne.
 use std::fmt;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
-use std::ops::RangeInclusive;
 
-pub const DEFAULT_PORT: u16 = 30130;
-/// Les seuls ports distants que `macca-net` peut joindre.
-pub const PORT_RANGE: RangeInclusive<u16> = 30120..=30139;
+/// Le port d'un serveur qui n'en dit pas. Tout autre convient : c'est à l'exploitant, ou à son hébergeur, de choisir.
+pub const DEFAULT_PORT: u16 = 30121;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ParseError {
@@ -13,7 +11,6 @@ pub enum ParseError {
     BadAddress,
     NoServerAddress(String),
     BadPort,
-    PortOutOfRange(u16),
     BadLink,
 }
 
@@ -52,7 +49,7 @@ impl fmt::Display for Address {
 }
 
 impl Address {
-    /// `hôte`, `hôte:port`, `[ipv6]`, `[ipv6]:port` ou une IPv6 seule ; sans port, 30130.
+    /// `hôte`, `hôte:port`, `[ipv6]`, `[ipv6]:port` ou une IPv6 seule ; sans port, 30121.
     pub fn parse(text: &str) -> Result<Address, ParseError> {
         let text = text.trim();
         if text.is_empty() {
@@ -94,8 +91,8 @@ impl Address {
         if unusable {
             return Err(ParseError::NoServerAddress(address.to_string()));
         }
-        if !address.is_local() && !PORT_RANGE.contains(&port) {
-            return Err(ParseError::PortOutOfRange(port));
+        if port == 0 {
+            return Err(ParseError::BadPort);
         }
         Ok(address)
     }
@@ -195,13 +192,14 @@ mod tests {
     #[test]
     fn addresses() {
         let a = |t: &str| Address::parse(t).map(|a| a.to_string());
-        assert_eq!(a("exemple.fr"), Ok("exemple.fr:30130".into()));
+        assert_eq!(a("exemple.fr"), Ok("exemple.fr:30121".into()));
         assert_eq!(a("Exemple.FR.:30131"), Ok("exemple.fr:30131".into()));
-        assert_eq!(a("[2001:db8::1]:30130"), Ok("[2001:db8::1]:30130".into()));
-        assert_eq!(a("exemple.fr:80"), Err(ParseError::PortOutOfRange(80)));
+        assert_eq!(a("[2001:db8::1]:30121"), Ok("[2001:db8::1]:30121".into()));
+        assert_eq!((a("exemple.fr:80"), a("51.77.10.4:65535")), (Ok("exemple.fr:80".into()), Ok("51.77.10.4:65535".into())), "le port de son choix");
+        assert_eq!((a("exemple.fr:0"), a("exemple.fr:65536"), a("exemple.fr:")), (Err(ParseError::BadPort), Err(ParseError::BadPort), Err(ParseError::BadPort)));
         assert_eq!(a("127.0.0.1:8080"), Ok("127.0.0.1:8080".into()));
-        assert!(matches!(a("0.0.0.0:30130"), Err(ParseError::NoServerAddress(_))));
-        assert_eq!(Address::new(Host::ip("::ffff:51.77.10.4".parse().unwrap()), 30130).unwrap().to_string(), "51.77.10.4:30130");
+        assert!(matches!(a("0.0.0.0:30121"), Err(ParseError::NoServerAddress(_))));
+        assert_eq!(Address::new(Host::ip("::ffff:51.77.10.4".parse().unwrap()), 30121).unwrap().to_string(), "51.77.10.4:30121");
     }
 
     /// Un nom sans port suit son enregistrement SRV ; une adresse, un port donné ou ce PC n'en demandent pas.
@@ -210,10 +208,10 @@ mod tests {
         let srv = |_: &str| Some(("Machine2.Exemple.fr.".to_owned(), 30133));
         let way = |t: &str| Address::parse(t).unwrap().way(srv).map(|a| a.to_string());
         assert_eq!(way("exemple.fr"), Ok("machine2.exemple.fr:30133".into()));
-        for text in ["exemple.fr:30131", "51.77.10.4:30130", "localhost:30130"] {
+        for text in ["exemple.fr:30131", "51.77.10.4:30121", "localhost:30121"] {
             assert_eq!(way(text), Ok(text.into()));
         }
-        assert_eq!(Address::parse("exemple.fr").unwrap().way(|_| Some(("exemple.fr".into(), 80))), Err(ParseError::PortOutOfRange(80)));
+        assert_eq!(Address::parse("exemple.fr").unwrap().way(|_| Some(("exemple.fr".into(), 0))), Err(ParseError::BadPort));
     }
 
     #[test]

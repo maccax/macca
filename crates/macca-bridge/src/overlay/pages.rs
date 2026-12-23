@@ -193,19 +193,24 @@ fn page_lines(page: &ResourcePage, width: u32, height: u32, loadscreen: bool) ->
 }
 
 fn open_line(page: &ResourcePage, width: u32, height: u32, memory: bool, loadscreen: bool) -> String {
-    line(vec![
+    let list = |all: &[String]| ScriptValue::List(all.iter().map(|t| text(t)).collect());
+    let mut fields = vec![
         ("command", text("open")),
         ("resource", text(&page.resource)),
         ("folder", text(if memory { String::new() } else { page.folder.to_string_lossy().into_owned() }.as_str())),
         ("entry", text(&page.input)),
-        ("files", ScriptValue::List(page.files.iter().map(|f| text(f)).collect())),
+        ("files", list(&page.files)),
+        ("hosts", list(&page.hosts)),
         ("width", int(i64::from(width))),
         ("height", int(i64::from(height))),
         ("painted", int(i64::from(painted()))),
         ("memory", ScriptValue::Boolean(memory)),
         ("loadscreen", ScriptValue::Boolean(loadscreen)),
         ("dev", text(&if loadscreen { String::new() } else { built_by(&page.resource).unwrap_or_default() })),
-    ])
+    ];
+    // Absent : ses images et ses sons viennent de tous les sites.
+    fields.extend(page.media_hosts.as_deref().map(|m| ("media_hosts", list(m))));
+    line(fields)
 }
 
 /// L'adresse de l'outil qui sert la page de cette ressource, si `nuidev` en a donné une.
@@ -355,11 +360,13 @@ pub fn close_loadscreen(resource: &str) {
     }
 }
 
-/// Un message pour l'écran de chargement.
+/// Un message pour l'écran de chargement. Il part aussitôt, avec ceux d'avant : pendant le chargement, la couche ne fait pas d'image, et rien ne partirait avant l'arrivée (de la 0.5.3 à la 0.5.7, la barre
+/// restait à 33 %).
 pub fn loadscreen_message(resource: &str, json: &str) {
-    if ORDERS.get().is_some() {
-        lock(&MESSAGES).push((resource.to_owned(), json.to_owned(), true));
-    }
+    let Some(orders) = ORDERS.get() else { return };
+    let mut all = std::mem::take(&mut *lock(&MESSAGES));
+    all.push((resource.to_owned(), json.to_owned(), true));
+    let _ = orders.send(Send_::Messages(all));
 }
 
 pub fn close(resource: &str) {
@@ -757,6 +764,12 @@ fn read(from: ChildStdout) {
                 focus(TYPING, false, false);
                 macca_resources::typed(id, v.field("text").and_then(ScriptValue::as_text).map(str::to_owned));
             }
+            "blocked" => {
+                let (resource, site) = (field("resource"), field("site"));
+                let said = macca_locales::text(&format!("macca.page.{}", field("why"))).replace("{0}", &site).replace("{1}", &resource);
+                tracing::info!(target: "macca_bridge", "page de {resource} : {said}");
+                macca_resources::console::add(&format!("[{resource}] {said}"));
+            }
             "log" => say(&field("text")),
             "cursor" => {
                 let shape = match field("shape").as_str() {
@@ -903,6 +916,18 @@ mod tests {
             });
             println!("{} octets : {before:.1} µs avant, {after:.1} µs maintenant", json.len());
         }
+    }
+
+    /// Une page attend la fin de l'image ; l'écran de chargement, non : il n'y a pas encore d'image.
+    #[test]
+    fn the_loading_screen_does_not_wait_for_a_frame() {
+        let (to, from) = channel::<Send_>();
+        assert!(ORDERS.set(to).is_ok(), "un autre essai a déjà lancé les pages");
+        message("a", "1");
+        assert!(from.try_recv().is_err());
+        loadscreen_message("macca-loading", "2");
+        let Ok(Send_::Messages(sent)) = from.try_recv() else { panic!("rien n'est parti") };
+        assert_eq!(sent, [("a".to_owned(), "1".to_owned(), false), ("macca-loading".to_owned(), "2".to_owned(), true)]);
     }
 
     #[test]

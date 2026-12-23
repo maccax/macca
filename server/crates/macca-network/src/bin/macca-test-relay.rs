@@ -17,7 +17,7 @@ const RATE_EVERY: Duration = Duration::from_secs(5);
 fn parse_arguments() -> Result<(SocketAddr, SocketAddr, Profile), String> {
     let mut way = Profile::PERFECT;
     let (mut listen, mut server): (SocketAddr, SocketAddr) =
-        (([127, 0, 0, 1], 30131).into(), ([127, 0, 0, 1], 30130).into());
+        (([127, 0, 0, 1], 30131).into(), ([127, 0, 0, 1], 30121).into());
     let mut raw = std::env::args().skip(1);
     while let Some(name) = raw.next() {
         let value = raw.next().ok_or_else(|| format!("{name} : une valeur est attendue"))?;
@@ -48,7 +48,7 @@ fn main() -> ExitCode {
         Ok(a) => a,
         Err(e) => {
             eprintln!("macca-test-relay : {e}");
-            eprintln!("usage : macca-test-relay [--listen 127.0.0.1:30131] [--server 127.0.0.1:30130] [--round-trip 228] [--jitter 20] [--losses 1]");
+            eprintln!("usage : macca-test-relay [--listen 127.0.0.1:30131] [--server 127.0.0.1:30121] [--round-trip 228] [--jitter 20] [--losses 1]");
             return ExitCode::from(2);
         }
     };

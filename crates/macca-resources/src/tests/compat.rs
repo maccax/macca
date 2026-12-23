@@ -46,11 +46,11 @@ fn a_script_draws_with_the_dll_and_the_picture_empties_when_it_stops() {
 #[test]
 fn the_player_answers_a_script() {
     let b = bench(true);
-    b.client_side::<()>("ecran", "DisplayOnscreenKeyboard(1, 'Votre nom', '', 'Casey', '', '', '', 20)");
+    b.client_side::<()>("ecran", "DisplayOnscreenKeyboard(1, 'Votre nom', '', 'Marie', '', '', '', 20)");
     assert_eq!(b.client_side::<f64>("ecran", "return UpdateOnscreenKeyboard()"), 0.0);
     let engine = b.client.as_ref().unwrap().engine();
-    engine.typed(0, Some("Robin"));
-    assert_eq!(b.client_side::<(f64, String)>("ecran", "return UpdateOnscreenKeyboard(), GetOnscreenKeyboardResult()"), (1.0, "Robin".into()));
+    engine.typed(0, Some("Louis"));
+    assert_eq!(b.client_side::<(f64, String)>("ecran", "return UpdateOnscreenKeyboard(), GetOnscreenKeyboardResult()"), (1.0, "Louis".into()));
 }
 
 #[test]

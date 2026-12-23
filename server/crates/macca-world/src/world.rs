@@ -1563,7 +1563,7 @@ impl World {
                     _ => EntityMessage::Seat { ped, vehicle, seat: -3 },
                 };
                 if reads >= READS_RIDE {
-                    tracing::info!("synchro : le joueur {player} demande la place {seat} de {vehicle:?}, qu'un autre tient : ignorée");
+                    tracing::info!("{}", macca_locales::say("sync_seat_taken", &[&player, &seat, &format_args!("{vehicle:?}")]));
                 }
                 out.push((player, back));
             }
@@ -2401,7 +2401,7 @@ impl World {
             }
             Err(e) => {
                 self.counters.unreadable_batches += 1;
-                self.alert_log.note(h.us, player, Reason::Batch, || format!("synchro : le joueur {player} envoie un lot de poses illisible ({e})"));
+                self.alert_log.note(h.us, player, Reason::Batch, || macca_locales::say("sync_bad_poses", &[&player, &e]));
             }
         }
     }
@@ -2422,30 +2422,27 @@ impl World {
                     // Encore en route quand elle est passée à un autre : elle était à lui.
                     PoseError::Owner if alive(&self.records, e.netid).is_some_and(|f| e.epoch < f.epoch) => false,
                     PoseError::Owner => j.note(h.us, player, Reason::Owner, || {
-                        format!("synchro : le joueur {player} publie la pose de l'entité {index}:{generation}, qu'il ne simule pas (écartée)")
+                        macca_locales::say("sync_not_theirs", &[&player, &index, &generation])
                     }),
                     PoseError::Future => j.note(h.us, player, Reason::Future, || {
-                        format!("synchro : le joueur {player} date une pose de {gap_ms} ms dans le futur (écartée ; tolérance {future} ms)")
+                        macca_locales::say("sync_future", &[&player, &gap_ms, &future])
                     }),
                     PoseError::Stale if -gap_us <= self.r.age_max_us as i64 && pose.kind() == KIND_VEHICLE => j.note(h.us, player, Reason::Stale, || {
-                        format!("synchro : capture du véhicule {index}:{generation} déjà atteinte sous ce mandat, pose ignorée")
+                        macca_locales::say("sync_captured", &[&index, &generation])
                     }),
                     PoseError::Stale if -gap_us <= self.r.age_max_us as i64 => j.note(h.us, player, Reason::Stale, || {
-                        format!("synchro : pose du joueur {player} écartée, date incompatible avec un changement de vie")
+                        macca_locales::say("sync_life", &[&player])
                     }),
                     PoseError::Stale => j.note(h.us, player, Reason::Stale, || {
-                        format!("synchro : le joueur {player} envoie une pose vieille de {} ms (écartée ; {age} ms au plus)", -gap_ms)
+                        macca_locales::say("sync_old", &[&player, &(-gap_ms), &age])
                     }),
                     PoseError::OutOfWorld | PoseError::ImpossibleSpeed => j.note(h.us, player, Reason::Impossible, || {
                         let p = pose.position();
-                        let why = if refused == PoseError::OutOfWorld { "hors du monde" } else { "vitesse impossible" };
-                        format!(
-                            "synchro : le joueur {player}, entité {index}, envoie une pose impossible ({why}, à [{:.0}, {:.0}, {:.0}]) : écartée, la dernière gardée",
-                            p[0], p[1], p[2]
-                        )
+                        let why = if refused == PoseError::OutOfWorld { macca_locales::text("macca.server.sync_out_of_world") } else { macca_locales::text("macca.server.sync_speed") };
+                        macca_locales::say("sync_impossible", &[&player, &index, &why, &format_args!("{:.0}", p[0]), &format_args!("{:.0}", p[1]), &format_args!("{:.0}", p[2])])
                     }),
                     PoseError::TooFast => j.note(h.us, player, Reason::Speed, || {
-                        format!("synchro : le joueur {player}, entité {index}, trop rapide ou un saut : écartée (sync_speedCheck correct), la dernière gardée")
+                        macca_locales::say("sync_corrected", &[&player, &index])
                     }),
                     _ => false,
                 };
@@ -2599,13 +2596,13 @@ impl World {
             Some(Alert::Speed { m_s, cap }) => {
                 self.counters.speed_alerts += 1;
                 self.alert_log.note(h.us, player, Reason::Speed, || {
-                    format!("synchro : le joueur {player}, entité {i}, à {m_s:.0} m/s (plafond {cap:.0} ; pose acceptée)")
+                    macca_locales::say("sync_fast", &[&player, &i, &format_args!("{m_s:.0}"), &format_args!("{cap:.0}")])
                 });
             }
             Some(Alert::Teleport { meters, seconds }) => {
                 self.counters.teleport_alerts += 1;
                 self.alert_log.note(h.us, player, Reason::Teleport, || {
-                    format!("synchro : le joueur {player}, entité {i}, un saut de {meters:.0} m en {seconds:.2} s (pose acceptée)")
+                    macca_locales::say("sync_jump", &[&player, &i, &format_args!("{meters:.0}"), &format_args!("{seconds:.2}")])
                 });
             }
             None => {}
@@ -2777,7 +2774,7 @@ impl World {
             }
             Err(e) => {
                 self.counters.unreadable_batches += 1;
-                self.alert_log.note(h.us, player, Reason::Batch, || format!("synchro : le joueur {player} envoie un lot de corps illisible ({e})"));
+                self.alert_log.note(h.us, player, Reason::Batch, || macca_locales::say("sync_bad_bodies", &[&player, &e]));
             }
         }
     }

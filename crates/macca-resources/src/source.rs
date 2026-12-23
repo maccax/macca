@@ -70,7 +70,7 @@ impl Drop for Plain {
 
 impl fmt::Debug for Plain {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "Clair({} octets)", self.0.len())
+        write!(f, "Plain({} bytes)", self.0.len())
     }
 }
 
@@ -263,7 +263,7 @@ mod tests {
         // Ce que Clair efface : son vecteur, longueur et réserve (vu ici à travers `erase`, la même fonction).
         let c = Plain::new(b"code".to_vec());
         assert_eq!(&*c, b"code");
-        assert_eq!(format!("{c:?}"), "Clair(4 octets)");
+        assert_eq!(format!("{c:?}"), "Plain(4 bytes)");
     }
 
     #[test]

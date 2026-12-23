@@ -1017,6 +1017,7 @@ dependencies = [
  "chacha20poly1305",
  "ed25519-dalek",
  "getrandom 0.4.3",
+ "macca-locales",
  "macca-resources",
  "mlua",
  "tempfile",
@@ -1097,6 +1098,7 @@ dependencies = [
  "ed25519-dalek",
  "getrandom 0.4.3",
  "macca-content",
+ "macca-locales",
  "macca-resources",
  "macca-sync",
  "quinn",
@@ -1115,6 +1117,7 @@ dependencies = [
 name = "macca-resources"
 version = "0.0.1"
 dependencies = [
+ "macca-locales",
  "mlua",
  "rquickjs-sys",
  "tracing",
@@ -1123,7 +1126,7 @@ dependencies = [
 
 [[package]]
 name = "macca-server"
-version = "0.5.7"
+version = "0.5.8"
 dependencies = [
  "chrono",
  "getrandom 0.4.3",
@@ -1162,6 +1165,7 @@ dependencies = [
 name = "macca-world"
 version = "0.1.0"
 dependencies = [
+ "macca-locales",
  "macca-sync",
  "tracing",
 ]

@@ -56,7 +56,7 @@ pub(crate) fn state_new(libraries: StdLib, bytes: Option<u64>) -> mlua::Result<L
     if unsafe { place(block_for(bytes) as i32) }.is_none() {
         static TOLD: AtomicBool = AtomicBool::new(false);
         if !TOLD.swap(true, Ordering::Relaxed) {
-            tracing::warn!("lua : le réglage des blocs du code natif n'a pas la forme attendue, laissé à sa valeur");
+            tracing::warn!("{}", macca_locales::say("scripts_native_blocks", &[]));
         }
     }
     Lua::new_with(libraries, LuaOptions::new())

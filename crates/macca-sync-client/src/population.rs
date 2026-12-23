@@ -89,7 +89,7 @@ pub(super) struct Traits {
     pub origin: Option<u32>,
     pub mission: bool,
     pub human: bool,
-    /// Le modèle d'un personnage joué (un personnage de l'histoire, le mien), ou le compagnon de l'histoire.
+    /// Le modèle d'un personnage joué (les deux de l'histoire, le mien), ou le compagnon de l'histoire.
     pub played: bool,
     /// Une copie que j'ai reprise : elle est à nous, donc « de mission », mais de la population.
     pub inherited: bool,

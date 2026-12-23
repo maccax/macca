@@ -1,10 +1,12 @@
 //! The language of the texts shown to people (`locales/*.json`). English unless another language is asked for, by the
-//! program, by `MACCA_MENU_LANGUAGE`, or by the system.
+//! program, by the launcher of the player, by `MACCA_MENU_LANGUAGE`, or by the system.
 use std::fmt::Display;
 use std::sync::OnceLock;
 
 /// The environment variable that chooses the language (`en`, `fr`…); `auto` follows the system.
 pub const LANGUAGE: &str = "MACCA_MENU_LANGUAGE";
+/// The language chosen in the launcher, which gives it to the game (`docs/contracts/launch.md`); it comes before [`LANGUAGE`].
+pub const PLAYER_LANGUAGE: &str = "MACCA_LANGUAGE";
 
 struct Language {
     tag: &'static str,
@@ -34,7 +36,22 @@ fn matching(wanted: &str) -> Option<&'static Language> {
 
 /// Chooses the language once, at startup; later calls change nothing.
 pub fn initialize(explicit: Option<&str>) {
-    CHOSEN.get_or_init(|| choose(explicit, std::env::var(LANGUAGE).ok().as_deref(), system_language().as_deref()));
+    CHOSEN.get_or_init(|| {
+        let variable = std::env::var(LANGUAGE).ok();
+        choose(explicit, given().or(variable.as_deref()), system_language().as_deref())
+    });
+}
+
+/// The code the launcher gives, if it reads as one.
+fn given() -> Option<&'static str> {
+    static GIVEN: OnceLock<Option<String>> = OnceLock::new();
+    GIVEN.get_or_init(|| std::env::var(PLAYER_LANGUAGE).ok().as_deref().and_then(code).map(str::to_owned)).as_deref()
+}
+
+/// `fr`, `zh-Hans`: letters, digits and dashes, a few of them.
+fn code(tag: &str) -> Option<&str> {
+    let tag = tag.trim();
+    ((2..=16).contains(&tag.len()) && tag.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')).then_some(tag)
 }
 
 fn choose(explicit: Option<&str>, variable: Option<&str>, system: Option<&str>) -> &'static Language {
@@ -74,6 +91,11 @@ pub fn selected_tag() -> Option<&'static str> {
     CHOSEN.get().map(|l| l.tag)
 }
 
+/// The language of the player, even one our texts do not have (`de`); without a launcher, the one of our texts.
+pub fn player_language() -> &'static str {
+    given().or_else(selected_tag).unwrap_or("en")
+}
+
 /// The text of a key, in the chosen language, else in English.
 pub fn lookup(key: &str) -> Option<&'static str> {
     CHOSEN.get().and_then(|l| (l.text)(key)).or_else(|| (LANGUAGES[0].text)(key))
@@ -87,6 +109,11 @@ pub fn text(key: &str) -> &str {
 /// The text of a key with its values: `{0}` is the first one. Braces that name no value stay as written.
 pub fn format(key: &str, values: &[&dyn Display]) -> String {
     fill(text(key), values)
+}
+
+/// A text of the server's console, `macca.server.<key>`, with its values.
+pub fn say(key: &str, values: &[&dyn Display]) -> String {
+    format(&format!("macca.server.{key}"), values)
 }
 
 fn fill(text: &str, values: &[&dyn Display]) -> String {
@@ -127,6 +154,12 @@ mod tests {
         assert_eq!(choose(Some("fr"), Some("en"), None).tag, "fr");
         assert_eq!(choose(Some(" "), Some("fr_CA.UTF-8"), Some("en-US")).tag, "fr");
         assert_eq!(choose(None, Some("auto"), Some("fr-BE")).tag, "fr");
+    }
+
+    #[test]
+    fn a_code_of_the_launcher_is_short_and_plain() {
+        assert_eq!((code(" fr "), code("zh-Hans"), code("pt-BR")), (Some("fr"), Some("zh-Hans"), Some("pt-BR")));
+        assert_eq!((code("f"), code("fr_FR"), code("a language that is too long"), code("")), (None, None, None, None));
     }
 
     #[test]

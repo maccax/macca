@@ -18,6 +18,8 @@ pub struct Public {
     pub protocol: u32,
     pub game_version: String,
     pub max_players: usize,
+    /// Ceux qui attendent une place à l'entrée.
+    pub waiting: usize,
     pub resources: Vec<String>,
     pub players: Vec<PublicPlayer>,
 }
@@ -237,6 +239,7 @@ fn make_pages(p: &Public, settings: WebSettings) -> Pages {
         .collect();
     let dynamic = json!({
         "clients": p.players.len(),
+        "waiting": p.waiting,
         "sv_maxclients": p.max_players.to_string(),
         "hostname": p.name,
     });
@@ -288,6 +291,7 @@ mod tests {
             protocol: 3,
             game_version: "dev".into(),
             max_players: 64,
+            waiting: 6,
             resources: vec!["base".to_owned(), "chat".to_owned()],
             players: vec![PublicPlayer {
                 id: 1,
@@ -312,7 +316,7 @@ mod tests {
         let info = value(&pages.info);
         assert_eq!((info["name"].as_str(), info["maxPlayers"].as_u64()), (Some("Serveur \"essai\""), Some(64)));
         assert_eq!(info["resources"], serde_json::json!(["base", "chat"]));
-        assert_eq!(value(&pages.dynamic)["clients"], 1);
+        assert_eq!((&value(&pages.dynamic)["clients"], &value(&pages.dynamic)["waiting"]), (&1.into(), &6.into()));
     }
 
     #[test]

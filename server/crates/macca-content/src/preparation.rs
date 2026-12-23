@@ -83,7 +83,7 @@ impl Preparation {
         let (path, size) = self.objects.get(hash)?;
         Some(match std::fs::read(path) {
             Ok(o) if o.len() as u64 == *size && Hash::of(&o) == *hash => Ok(o),
-            Ok(_) => Err(format!("{} : objet abîmé dans le cache (à préparer de nouveau)", path.display())),
+            Ok(_) => Err(macca_locales::say("content_cache_damaged", &[&path.display()])),
             Err(e) => Err(format!("{} : {e}", path.display())),
         })
     }
@@ -115,7 +115,7 @@ impl Preparation {
                 h.update(&buffer[..n]);
             }
             if read != *size || Hash(*h.finalize().as_bytes()) != *hash {
-                return Err(format!("{} : objet abîmé dans le cache (à préparer de nouveau)", path.display()));
+                return Err(macca_locales::say("content_cache_damaged", &[&path.display()]));
             }
             f.rewind().map_err(error)?;
             Ok(f)
@@ -241,7 +241,7 @@ struct List {
 impl List {
     fn take(&mut self, path: String, complete: PathBuf, kind: Kind, notes: &mut Vec<String>) {
         if !valid_path(&path) {
-            notes.push(format!("{} : « {path} » n'est pas envoyé (chemin refusé)", self.name));
+            notes.push(macca_locales::say("content_path_refused", &[&self.name, &path]));
         } else if self.seen.insert(path.to_lowercase()) {
             self.files.push(ToSend { path, complete, kind });
         }
@@ -265,7 +265,7 @@ fn to_send(m: &Manifest, notes: &mut Vec<String>) -> Vec<ToSend> {
     for s in &m.files {
         let Some(c) = own(s) else { continue };
         if server.contains(&c.to_lowercase()) && !list.seen.contains(&c.to_lowercase()) {
-            notes.push(format!("{} : « {c} » est un script serveur : jamais envoyé aux joueurs, même pris par files {{ }}", m.name));
+            notes.push(macca_locales::say("content_server_script", &[&m.name, &c]));
             continue;
         }
         list.take(c, s.path.clone(), Kind::File, notes);
@@ -373,11 +373,11 @@ impl Shipping {
         let mut given: HashMap<String, HashSet<String>> = HashMap::new();
         for name in names {
             let Some(m) = catalog.manifest(name) else {
-                report.notes.push(format!("{name} : pas dans le catalogue, rien n'est envoyé"));
+                report.notes.push(macca_locales::say("content_unknown", &[&name]));
                 continue;
             };
             if !valid_name(name) || lists.iter().any(|(n, _)| n.eq_ignore_ascii_case(name)) {
-                report.notes.push(format!("{name} : nom refusé ou en double, rien n'est envoyé"));
+                report.notes.push(macca_locales::say("content_name_refused", &[&name]));
                 continue;
             }
             let list = to_send(m, &mut report.notes);
@@ -402,21 +402,15 @@ impl Shipping {
                 }
                 let server = everywhere_server.contains(&s.path.to_string_lossy().replace('\\', "/").to_lowercase());
                 match given.get_mut(other) {
-                    None => report.notes.push(format!(
-                        "{name} : « @{other}/{path} » n'arrive pas aux joueurs : {other} doit tourner"
-                    )),
-                    Some(_) if server => report.notes.push(format!(
-                        "{name} : « @{other}/{path} » est un script serveur : jamais envoyé aux joueurs"
-                    )),
+                    None => report.notes.push(macca_locales::say("content_other_stopped", &[&name, &other, &path])),
+                    Some(_) if server => report.notes.push(macca_locales::say("content_other_server_script", &[&name, &other, &path])),
                     Some(_) if !valid_path(path) => {
-                        let note = format!("{name} : « @{other}/{path} » n'est pas envoyé (chemin refusé)");
+                        let note = macca_locales::say("content_other_path_refused", &[&name, &other, &path]);
                         report.notes.push(note);
                     }
                     Some(d) => {
                         d.insert(path.to_lowercase());
-                        report.notes.push(format!(
-                            "{name} : « @{other}/{path} » joint d'office aux fichiers de {other} envoyés aux joueurs"
-                        ));
+                        report.notes.push(macca_locales::say("content_other_added", &[&name, &other, &path]));
                         let (path, complete) = (path.to_owned(), s.path.clone());
                         joints.push((other.to_owned(), ToSend { path, complete, kind: Kind::Code }));
                     }
@@ -442,13 +436,13 @@ impl Shipping {
             for f in list {
                 let meta = match std::fs::metadata(&f.complete) {
                     Ok(m) if m.len() > self.limits.file => {
-                        report.notes.push(format!("{name}/{} : {} octets, trop gros pour être envoyé", f.path, m.len()));
+                        report.notes.push(macca_locales::say("content_too_big", &[&name, &f.path, &m.len()]));
                         change = true;
                         continue;
                     }
                     Ok(m) => m,
                     Err(e) => {
-                        report.notes.push(format!("{name}/{} : illisible ({e}), pas envoyé", f.path));
+                        report.notes.push(macca_locales::say("content_unreadable", &[&name, &f.path, &e]));
                         change = true;
                         continue;
                     }
@@ -550,16 +544,13 @@ impl Shipping {
             // Ce que la réserve d'un joueur refuserait (ses limites par défaut) se dit ici, au serveur.
             let sum: u64 = inputs.iter().map(|e| e.size.max(e.object_size)).sum();
             if sum > self.limits.resource {
-                report.notes.push(format!(
-                    "{name} : {sum} octets, au-delà de ce qu'un joueur accepte pour une ressource ({})",
-                    self.limits.resource
-                ));
+                report.notes.push(macca_locales::say("content_resource_limit", &[&name, &sum, &self.limits.resource]));
             }
             resources.push(SentResource { name, version, files: inputs });
         }
         report.resources = resources.len();
         if report.objects_bytes.max(report.sent_bytes) > self.limits.server {
-            report.notes.push(format!("au-delà de ce qu'un joueur accepte pour un serveur ({} octets)", self.limits.server));
+            report.notes.push(macca_locales::say("content_server_limit", &[&self.limits.server]));
         }
         index.write(&index_path)?;
 
@@ -605,7 +596,7 @@ impl Shipping {
         to_seal: &[usize],
     ) -> HashMap<usize, Result<(Hash, u64), String>> {
         let seal = |j: usize| -> Result<(Hash, u64), String> {
-            let Sort::Seal { sent, key_version, .. } = &files[j].1 else { return Err("rien à sceller".to_owned()) };
+            let Sort::Seal { sent, key_version, .. } = &files[j].1 else { return Err(macca_locales::say("content_nothing_to_seal", &[])) };
             let key = self.root.key(name, key_version.unwrap_or(version));
             let o = object::seal(sent, &key, self.settings.level)?;
             let hash = Hash::of(&o);
