@@ -3,12 +3,12 @@ name: GetPedGrappleState
 kind: native
 category: PED
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # GetPedGrappleState
 
-Reads the ped's grapple state.
+Tells whether a ped is in a hold, on either side.
 
 ```lua
 GetPedGrappleState(ped: Ped): integer
@@ -20,11 +20,11 @@ GetPedGrappleState(ped: Ped): integer
 
 ## Returns
 
-Ped's grapple state.
+Above 0 while the ped grabs or is grabbed; 0 or less otherwise.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026 with TaskGrapple. It can be 0 for one frame between two moves: wait half a second at 0 before you say the hold is over.
 
 ## Example
 
@@ -32,4 +32,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 print(GetPedGrappleState(PlayerPedId()))
 ```
 
-See also: DoesEntityExist, IsEntityAPed
+See also: TaskGrapple, GetPedGrappler, GetPedIsBeingGrappled

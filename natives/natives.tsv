@@ -2860,7 +2860,7 @@ TaskGotoEntityOffsetXy	14279	ped:entity, targetEntity:entity, durationMs:int, ta
 TaskGotoEntityOffsetXyAiming	16012	ped:entity, target:entity, shoot:bool, duration:int, targetRadius:float, offsetX:float, offsetY:float, moveBlendRatio:float, flags:uint	void	strong	open
 TaskGoToEntityWhileAimingAtCoord	13208	ped:entity, targetEntity:entity, aimPosition:vector3, moveBlendRatio:float, stopDistance:float, mode:int, aimFlags:uint, optionA:int	void	strong	open
 TaskGoToEntityWhileAimingAtEntity	16013	ped:entity, target:entity, aimAt:entity, moveBlendRatio:float, stopDistance:float, mode:int, aimFlags:uint, aimOption:int	void	verified	open
-TaskGrapple	13553	grappleData:in(72)	int	strong	experimental
+TaskGrapple	13553	grappleData:in(72)	int	strong	open
 TaskGuardAssignedDefensiveArea	13209	ped:entity, position:vector3, radius:float, guardTuning:float, durationMs:int=-1	void	strong	open
 TaskGuardCurrentPosition	13210	ped:entity, radius:float=0, guardTuning:float=3, optionA:bool=true	void	strong	open
 TaskGuardDefensiveArea	13211	ped:entity, volumeId:int, position:vector3, heading:float, patrolProximity:float=10, durationMs:int=-1	void	verified	open

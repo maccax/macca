@@ -2,26 +2,53 @@
 name: TaskGrapple
 kind: native
 category: TASK
-status: experimental
-confidence: strong
+status: stable
+confidence: verified
 ---
 
 # TaskGrapple
 
-Submits a grappling task and returns the constant 1.
+A ped grabs another one, with the game's own hold. Grabbed, the player gets free by hammering X, on the keyboard as on the gamepad.
 
 ```lua
-TaskGrapple(grappleData: bytes[72]): integer
+TaskGrapple(grappleData: table): integer
 ```
 
 ## Parameters
 
-- `grappleData` (bytes[72]): Participants and grappling settings.
+- `grappleData` (table): Who grabs whom. Its fields are below.
+
+### The fields of `grappleData`
+
+| Field | Type | Without it | Meaning |
+|---|---|---|---|
+| `ped` | entity | required | The ped who grabs. |
+| `target` | entity | required | The ped to grab. It can be the player. |
 
 ## Returns
 
-The integer 1, including when no task was installed.
+The integer 1, even when nothing starts: read GetPedGrappleState instead.
 
 ## Notes
 
-Client only.
+Client only. Seen in game on 23/12/2026 with ag_beuz_m_00 and ag_beuz_f_00: the hold starts 0.2 to 4 seconds after the order, depending on where they stand. It lasts until the player gets free (about eight presses of X in two seconds) or until ClearPedTasksImmediately; it takes health away unless SetEntityProofs is set to 16. Between two peds it fails about one time in five: read GetPedGrappleState after three seconds and give the order again. Two ordinary passers-by throw punches instead. The state can drop to 0 for one frame between two moves.
+
+## Example
+
+```lua
+-- A zombie grabs the player, without the game's damage.
+local me = PlayerPedId()
+SetEntityProofs(me, 16, false)
+TaskGrapple({ ped = zombie, target = me })
+local start = GetGameTimer()
+while GetPedGrappleState(me) <= 0 and GetGameTimer() - start < 5000 do Wait(0) end
+-- Over when the state has stayed at 0 for half a second.
+start = GetGameTimer()
+while GetGameTimer() - start < 500 do
+    if GetPedGrappleState(me) > 0 then start = GetGameTimer() end
+    Wait(0)
+end
+SetEntityProofs(me, 0, false)
+```
+
+See also: GetPedGrappleState, GetPedGrappler, SetEntityProofs, ClearPedTasksImmediately

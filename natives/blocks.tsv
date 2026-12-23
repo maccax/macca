@@ -72,3 +72,7 @@ TaskGoStraightToCoord	movementData	heading	32	angle	40000		Where to look once th
 SetPedToRagdollWithRequest	request	kind	0	hash	0x1D381118		The kind of fall; without it, the ordinary one.	Le genre de chute ; sans lui, l’ordinaire.
 SetPedToRagdollWithRequest	request	min	4	int	1000		The shortest time on the ground, in milliseconds.	Le temps le plus court à terre, en millisecondes.
 SetPedToRagdollWithRequest	request	max	8	int	1000		The longest.	Le plus long.
+TaskGrapple	grappleData	ped	0	entity	!		The ped who grabs.	Le personnage qui empoigne.
+TaskGrapple	grappleData	target	16	entity	!		The ped to grab. It can be the player.	Le personnage à empoigner. Ce peut être le joueur.
+TaskGrapple	grappleData	-	32	byte	1			
+TaskGrapple	grappleData	-	34	byte	1			

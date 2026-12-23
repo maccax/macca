@@ -5225,9 +5225,9 @@ declare function GetPedFallDamageScale(ped: Ped): number;
  */
 declare function GetPedFromIndexedItem(item: number): Entity;
 /**
- * Reads the ped's grapple state.
+ * Tells whether a ped is in a hold, on either side.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @returns Ped's grapple state.
+ * @returns Above 0 while the ped grabs or is grabbed; 0 or less otherwise.
  */
 declare function GetPedGrappleState(ped: Ped): number;
 /**
@@ -16078,6 +16078,12 @@ declare function TaskGotoEntityOffsetXy(ped: Ped, targetEntity: Entity, duration
  * @param flags Movement flags. Start with zero.
  */
 declare function TaskGotoEntityOffsetXyAiming(ped: Ped, target: Entity, shoot: boolean, duration: number, targetRadius: number, offsetX: number, offsetY: number, moveBlendRatio: number, flags: number): void;
+/**
+ * A ped grabs another one, with the game's own hold. Grabbed, the player gets free by hammering X, on the keyboard as on the gamepad.
+ * @param grappleData Who grabs whom. Its fields are below.
+ * @returns The integer 1, even when nothing starts: read GetPedGrappleState instead.
+ */
+declare function TaskGrapple(grappleData: { /** The ped who grabs. */ ped: Entity; /** The ped to grab. It can be the player. */ target: Entity; }): number;
 /**
  * Assigns the ped to guard a designated defensive area.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
