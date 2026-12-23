@@ -22,11 +22,11 @@ RemoveWeaponFromPedByGuid(ped: Ped, guid: bytes[16], reasonHash: Hash = 0xE4DF46
 
 ## Returns
 
-Inventory transaction result. Its numeric codes are unconfirmed.
+The number of the transaction, for GetInventoryTransactionState on the next frames.
 
 ## Notes
 
-Client only. Seen in game on 20/12/2026.
+Client only. Seen in game on 23/12/2026. It takes a weapon a script gave. The game refuses it (state 6) for a weapon that belongs to the ped, such as the pistol of the start or the gun of a guard: RemoveWeaponFromPed does both.
 
 ## Example
 
@@ -35,4 +35,4 @@ local found, guid = GetPedWeaponGuidAtAttachPoint(PlayerPedId(), 0, false)
 if found then RemoveWeaponFromPedByGuid(PlayerPedId(), guid) end
 ```
 
-See also: GetPedWeaponGuidAtAttachPoint, SetCurrentPedWeaponByGuid, GetAmmoInPedWeaponFromGuid
+See also: RemoveWeaponFromPed, GetPedWeaponGuidAtAttachPoint, GetInventoryTransactionState

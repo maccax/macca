@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. It does nothing, without an error, when both groups are groups of the game, such as REL_GANG_KOLT_AND_ASSOCIATES and PLAYER: at least one of the two has to be yours (seen in game on 23/12/2026).
 
 ## Example
 

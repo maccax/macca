@@ -102,7 +102,15 @@ file (which is not in a thread) and a function called by the Lua library (`table
 tries to escape it. It costs nothing until it acts.
 
 **The budget.** A resource that takes more than 2 ms in one client tick (10 ms on the server) is reported on the
-console, at most once every 5 seconds.
+console, at most once every 5 seconds, with what took the most: a thread and the line where it stopped (its `Wait`),
+an event, a command, a file being loaded.
+
+```
+[my-garage] took 6.40 ms in one tick (budget: 2.00 ms), 5.90 of them in a thread that stopped at client.lua:48
+```
+
+Everything between the previous `Wait` of this thread and line 48 took 5.90 ms: cut that work with a `Wait(0)`, or do
+it less often.
 
 **Memory.** The memory of one Lua state is capped at 512 MB: beyond that, a "not enough memory" error in the
 resource, not a crash.
@@ -754,16 +762,17 @@ result.
 CreateThread(function()
     local me = PlayerPedId()
     local p, heading = GetEntityCoords(me), GetEntityHeading(me) -- in degrees
-    local e = CreatePed(4, GetHashKey('ag_beuz_m_00'), p.x + 1.5, p.y, p.z, heading, false, false)
+    local e = CreatePed(4, GetHashKey('a_m_x_aa_activewear_casual_mixed_mid_00'), p.x + 1.5, p.y, p.z, heading, false, false)
     if e ~= 0 and ChangePlayerPed(PlayerId(), e, false, false) then
         print('you are someone else')
     end
 end)
 ```
 
-- `GiveWeaponToPed(ped, weapon, ammo, hidden, equip)`: gives the weapon (the hash of its `weaponspec_...` definition,
+- `GiveWeaponToPed(ped, weapon, ammo, hidden, equip, components)`: gives the weapon (the hash of its `weaponspec_...` definition,
   as `GetModelCatalog('weapons')` gives it, or that name); returns at once, the game gives it within a few frames, and
-  gifts follow one another; a failure is shown on the console. Ammo, hiding and equipping have no effect yet.
+  gifts follow one another; a failure is shown on the console. `ammo` adds rounds, `equip` puts it in hand, `components` dresses
+  it (see "Weapons and their pieces"). Hiding has no effect.
 
 - `DeleteEntity(entity)`: removes a vehicle, a ped or an object, whoever created it, within a frame or two; never your own ped.
 
@@ -888,6 +897,30 @@ The other players see you with the same limit.
 
 Keep what a player chose as `{ kit, state }` (in a KVP or on the server) and give it back when the player comes in: it survives a
 death, not a departure. A piece only fits the body it was made for.
+
+### Weapons and their pieces (client)
+
+A weapon of the game is made of pieces: barrel, magazine, sight, grip, stock, finish. Give them with the weapon, and it keeps them.
+
+```lua
+-- client: the pistol of a gang of the game, with 60 rounds, in hand
+local pieces = GetWeaponPresetComponents('weaponpreset_pistol_polymer_ambient_cashcity_01')
+GiveWeaponToPed(PlayerPedId(), 'weaponspec_pistol_polymer_default', 60, false, true, pieces)
+```
+
+- **The presets**: the game has 181 weapons dressed for its characters, its gangs, its missions and its shops, in
+  [weapon-presets.md](../reference/weapon-presets.md). `GetWeaponPresetComponents` gives the pieces of one; a list written by hand works too.
+- **To change the look of a weapon the ped has**, give it again with other pieces: the new one takes its place, and the rounds stay.
+- **On the weapon in hand**, for a preview at a workbench: `RemoveWeaponComponentsFromWeaponObject` takes the old pieces off, then, on the same
+  frame, `GiveWeaponComponentsToWeaponObject(GetCurrentPedWeaponEntityIndex(ped, 0), pieces)` puts the new ones. Put away and drawn again, the
+  weapon has the pieces it was given with.
+- **A preset with one piece** is a whole look, which the game unfolds: the weapon then lists other pieces than the one asked for.
+- `GetWeaponObjectComponentHashes` lists what the weapon in hand has now.
+- `GetWeaponObjectFromPed` is not a way to read it: the ped drops the weapon.
+- The other players see the pieces, and the change.
+- **What a ped can carry**: one one-handed weapon and two long ones. Another one-handed weapon takes the place of the first, without an error.
+- **To take a weapon back**: `RemoveWeaponFromPed(ped, weapon)`, or `RemoveAllPedWeapons(ped)`. They also take the weapons the game itself gave the
+  ped, such as the pistol of the start or the gun of a guard: `RemoveWeaponFromPedByGuid` cannot, those belong to them.
 
 ### Death, and coming back (client)
 

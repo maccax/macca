@@ -8,7 +8,7 @@ confidence: strong
 
 # SetPedDropsInventoryWeapon
 
-Queues the matching inventory weapon for a drop.
+Makes a ped drop a weapon by its name: it stays on the ground, to be picked up.
 
 ```lua
 SetPedDropsInventoryWeapon(ped: Ped, weaponHash: Hash): void
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026. To make it disappear instead: RemoveWeaponFromPed.
 
 ## Example
 

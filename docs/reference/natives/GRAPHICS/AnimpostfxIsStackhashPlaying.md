@@ -24,7 +24,7 @@ True if the specified post-processing stack is playing.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 22/12/2026: false for the name of an effect that is playing. It wants the number of a stack, not the name given to AnimpostfxPlayTag.
 
 ## Example
 

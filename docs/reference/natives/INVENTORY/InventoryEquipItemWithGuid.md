@@ -27,4 +27,4 @@ Inventory transaction result code. The full set of codes is unresolved.
 
 ## Notes
 
-Client only.
+Client only. Tried in game on 23/12/2026: 0 when the item is already in this state. The state it changes is not what makes a weapon carried: the weapon at the belt stays there.

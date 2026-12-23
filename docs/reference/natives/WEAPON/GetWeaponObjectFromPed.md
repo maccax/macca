@@ -3,12 +3,12 @@ name: GetWeaponObjectFromPed
 kind: native
 category: WEAPON
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # GetWeaponObjectFromPed
 
-Obtains a world weapon object from the character's primary weapon slot.
+Takes the weapon out of the hand of a ped and gives it as an object: the ped drops it, as in the previous game.
 
 ```lua
 GetWeaponObjectFromPed(ped: Ped): Entity
@@ -16,20 +16,20 @@ GetWeaponObjectFromPed(ped: Ped): Entity
 
 ## Parameters
 
-- `ped` (Ped): Character whose equipment or state is being inspected or changed.
+- `ped` (Ped): Ped who holds a weapon.
 
 ## Returns
 
-Weapon object handle, or 0 if no object can be produced.
+The weapon, now an object of the world, or 0.
 
 ## Notes
 
-Client only. Obtaining the object can change its world state. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026. To read the weapon in hand without dropping it: GetCurrentPedWeaponEntityIndex(ped, 0).
 
 ## Example
 
 ```lua
-print(GetWeaponObjectFromPed(PlayerPedId()))
+local dropped = GetWeaponObjectFromPed(PlayerPedId())
 ```
 
-See also: GetCurrentPedWeaponEntityIndex
+See also: GetCurrentPedWeaponEntityIndex, HasPedGotWeapon

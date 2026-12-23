@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026: right after AnimpostfxPlayTag, on the same frame, it does nothing; call it on a later frame. AnimpostfxStopAll also stops the effects the game started by itself.
 
 ## Example
 

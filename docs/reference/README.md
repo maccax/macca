@@ -12,6 +12,7 @@
 | [types.md](types.md) | the types used in signatures |
 | [controls.md](controls.md) | the names of the controls, for `IsControlPressed` and the like |
 | [screen-filters.md](screen-filters.md) | the filters of the whole picture (night vision, security camera, drunk...), for `SetTimecycleModifier` |
+| [weapon-presets.md](weapon-presets.md) | the weapons as the characters of the game carry them: their pieces, for `GiveWeaponToPed` |
 
 `status: stable` can be called today; `experimental` cannot yet. `confidence` says how sure we are of the page:
 `verified`, `strong`, `probable` or `guess`.

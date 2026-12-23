@@ -8,7 +8,7 @@ confidence: verified
 
 # MakePedDropWeapon
 
-Drops the weapon from the selected attachment point and retrieves its world object.
+Makes a ped drop the weapon of one place of their body, in hand or put away.
 
 ```lua
 MakePedDropWeapon(ped: Ped, dropOption: boolean = true, attachPoint: integer = 0, updatePrimary: boolean = false, processObject: boolean = false): Entity
@@ -16,24 +16,26 @@ MakePedDropWeapon(ped: Ped, dropOption: boolean = true, attachPoint: integer = 0
 
 ## Parameters
 
-- `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `dropOption` (boolean): Sets an option on creation of the dropped object. true is the observed setting. Its effect on the object is unconfirmed.
-- `attachPoint` (integer): Attachment index, 0 through 17. An empty slot has no weapon. Slot 0 is the primary slot.
+- `ped` (Ped): Ped who carries the weapon.
+- `dropOption` (boolean): Keep true: with false, the ped keeps an empty place where the weapon was.
+- `attachPoint` (integer): Where the weapon is, 0 through 17: 0 in hand, 2 at the belt, 9 on the back.
 - `updatePrimary` (boolean): Requests an additional equipment update after a successful drop from slot 0. false is observed.
 - `processObject` (boolean): Applies additional processing to the created world object. false is observed. The visible difference is unconfirmed.
 
 ## Returns
 
-Dropped weapon object handle, or 0 when no object was created.
+The weapon, now an object on the ground, or 0 when this place is empty.
 
 ## Notes
 
-Client only. An observed profile uses true, 0, false, false after the character. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026. It works on the weapons that belong to the ped too. DeleteEntity on the object makes it disappear at once.
 
 ## Example
 
 ```lua
-print(MakePedDropWeapon(PlayerPedId()))
+-- Takes the pistol at the belt, without leaving it on the ground.
+local dropped = MakePedDropWeapon(PlayerPedId(), true, 2)
+if dropped ~= 0 then DeleteEntity(dropped) end
 ```
 
-See also: SetAllowAnyWeaponDrop, SetPedDropsInventoryWeapon, SetPedDropsWeaponsWhenDead
+See also: RemoveWeaponFromPed, GetPedWeaponGuidAtAttachPoint, SetPedDropsInventoryWeapon, SetPedDropsWeaponsWhenDead

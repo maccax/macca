@@ -8,7 +8,7 @@ confidence: strong
 
 # AnimpostfxStopAll
 
-Stops all animated post-processing effects.
+Stops every screen effect that plays, those of the game too.
 
 ```lua
 AnimpostfxStopAll(): void
@@ -20,7 +20,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026: called on the frames that follow, it puts out the tint the game lays over the picture when the player kills someone.
 
 ## Example
 

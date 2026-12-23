@@ -3,12 +3,12 @@ name: GetCharacterInventoryItemGuid
 kind: native
 category: INVENTORY
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # GetCharacterInventoryItemGuid
 
-Gets the inventory item ID associated with the character.
+Gives the place of a character in an inventory: what they own is under it.
 
 ```lua
 GetCharacterInventoryItemGuid(inventoryId: integer): bytes[16]
@@ -24,13 +24,14 @@ GetCharacterInventoryItemGuid(inventoryId: integer): bytes[16]
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026. The inventory of the player holds both characters of the story, and this one is the character being played.
 
 ## Example
 
 ```lua
-local guidOut = GetCharacterInventoryItemGuid(0)
-print(guidOut)
+local inventory = InventoryGetInventoryIdFromPed(PlayerPedId())
+local found, record = InventoryGetInventoryItem(inventory, GetCharacterInventoryItemGuid(inventory))
+if found then print(string.unpack('<I4', record, 57) .. ' things right under the character') end
 ```
 
-See also: InventoryGetInventoryItem, InventoryGetChildrenInSlotCount
+See also: GetInventoryRootItemGuid, InventoryGetInventoryItem, InventoryGetInventoryItemChild
