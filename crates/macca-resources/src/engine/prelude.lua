@@ -1228,11 +1228,11 @@ if not IS_SERVER then
         if dropped ~= 0 then DeleteEntity(dropped) end
         if had > 0 then SetPedAmmoByType(ped, ammo, had) end
     end
-    local function take_weapons(ped, wanted)
-        local inventory = InventoryGetInventoryIdFromPed(ped)
-        if inventory == -1 then return end
-        local places = places_of(ped)
-        local queue, leaving, late = { GetCharacterInventoryItemGuid(inventory) }, {}, {}
+    -- Les armes de son inventaire : { numéro, empreinte, remise par le jeu }.
+    local function carried(ped, wanted)
+        local inventory, leaving = InventoryGetInventoryIdFromPed(ped), {}
+        if inventory == -1 then return leaving end
+        local queue = { GetCharacterInventoryItemGuid(inventory) }
         while #queue > 0 do
             local parent = table.remove(queue)
             local there, record = InventoryGetInventoryItem(inventory, parent)
@@ -1249,9 +1249,14 @@ if not IS_SERVER then
                 end
             end
         end
-        for _, weapon in ipairs(leaving) do
-            local guid, kind, owned = weapon[1], weapon[2], weapon[3]
-            if not owned then
+        return leaving
+    end
+    local function take_weapons(ped, wanted)
+        local places, late, owned = places_of(ped), {}, 0
+        for _, weapon in ipairs(carried(ped, wanted)) do
+            local guid, kind = weapon[1], weapon[2]
+            owned = owned + (weapon[3] and 1 or 0)
+            if not weapon[3] then
                 RemoveWeaponFromPedByGuid(ped, guid)
             elseif places[guid] then
                 let_go(ped, kind, places[guid])
@@ -1259,12 +1264,23 @@ if not IS_SERVER then
                 late[#late + 1] = weapon
             end
         end
-        if #late == 0 then return end
+        -- Un garde sur six reçoit les armes de son modèle quelques images après sa naissance (7 sur 40, 23/12/2026) : rien du jeu sur lui encore, on y regarde pendant une seconde et demie. Celles que le
+        -- script lui donne entre-temps ne sont pas au jeu : elles restent.
+        local births = owned == 0 and ped ~= PlayerPedId() and GetGameTimer() + 1500 or 0
+        if #late == 0 and births == 0 then return end
         -- Un garde qui vient d'arriver a ses armes dans son inventaire, mais elles ne s'accrochent à lui qu'au bout d'une seconde environ, plus tard sur un PC chargé, et le jeu ne les lâche pas avant.
         CreateThread(function()
-            local till = GetGameTimer() + 10000
-            while #late > 0 and GetGameTimer() < till and DoesEntityExist(ped) do
+            local till, look, known = GetGameTimer() + 10000, 0, {}
+            while (#late > 0 or GetGameTimer() < births) and GetGameTimer() < till and DoesEntityExist(ped) do
                 Wait(50)
+                look = look + 1
+                if GetGameTimer() < births and look % 2 == 0 then
+                    for _, weapon in ipairs(carried(ped, wanted)) do
+                        if weapon[3] and not known[weapon[1]] then
+                            known[weapon[1]], late[#late + 1] = true, weapon
+                        end
+                    end
+                end
                 local now = places_of(ped)
                 for i = #late, 1, -1 do
                     local place = now[late[i][1]]
