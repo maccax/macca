@@ -8,10 +8,10 @@ By default the server only listens to your own PC. Once you have been through [t
 
 ```
 set network_bindAddress 0.0.0.0
-set network_port 30130
+set network_port 30121
 ```
 
-Then let players in: an inbound firewall rule for that **UDP** port and, behind a home router, a UDP port forward to this machine. Macca only joins servers on ports 30120 to 30139.
+Then let players in: an inbound firewall rule for that **UDP** port and, behind a home router, a UDP port forward to this machine. Any port works: if your host gives you another one, put it in `network_port`.
 
 The same port over TCP only serves `/info.json`, `/players.json` and `/dynamic.json`, for status bots and websites. Players do not need it.
 
@@ -19,7 +19,7 @@ The same port over TCP only serves `/info.json`, `/players.json` and `/dynamic.j
 
 | You have | Players type |
 |---|---|
-| An IP address, port 30130 | `51.77.10.4` |
+| An IP address, port 30121 | `51.77.10.4` |
 | Another port | `51.77.10.4:30131` |
 | A domain name | `play.example.com` |
 
@@ -43,6 +43,9 @@ anything starts. This is why [your server's keys](keys.md) are worth a backup.
 ## When it is full
 
 The launcher says so before starting the game, and offers to wait: the player gets in as soon as a slot frees up. There is nothing to set up. Slots are `network_maxPlayers`.
+
+With a queue, such as [`macca-example-queue`](<../../server/resources/[examples]/macca-example-queue/modules/queue/sv_queue.lua>), the launcher offers to join it instead:
+the game starts, and the player reads their place on the loading screen. `network_maxWaiting` says how many may wait, 64 by default.
 
 ## Changing machine
 
