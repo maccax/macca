@@ -38,7 +38,7 @@ fn matching(wanted: &str) -> Option<&'static Language> {
 pub fn initialize(explicit: Option<&str>) {
     CHOSEN.get_or_init(|| {
         let variable = std::env::var(LANGUAGE).ok();
-        choose(explicit, given().or(variable.as_deref()), system_language().as_deref())
+        choose(explicit, given().or(variable.as_deref()), &system_languages())
     });
 }
 
@@ -54,31 +54,37 @@ fn code(tag: &str) -> Option<&str> {
     ((2..=16).contains(&tag.len()) && tag.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')).then_some(tag)
 }
 
-fn choose(explicit: Option<&str>, variable: Option<&str>, system: Option<&str>) -> &'static Language {
+/// Of the system, the first language our texts have; of a request, that one or English.
+fn choose(explicit: Option<&str>, variable: Option<&str>, system: &[String]) -> &'static Language {
     let asked = [explicit, variable].into_iter().flatten().map(str::trim).find(|w| !w.is_empty());
-    let wanted = match asked {
-        Some(w) if !w.eq_ignore_ascii_case("auto") => Some(w),
-        _ => system,
+    let found = match asked {
+        Some(w) if !w.eq_ignore_ascii_case("auto") => matching(w),
+        _ => system.iter().find_map(|w| matching(w)),
     };
-    wanted.and_then(matching).unwrap_or(&LANGUAGES[0])
+    found.unwrap_or(&LANGUAGES[0])
 }
 
+/// The languages Windows shows itself in, the preferred one first. Not the one of its dates and numbers: people read Windows in
+/// one language and live in the country of another.
 #[cfg(windows)]
-fn system_language() -> Option<String> {
+fn system_languages() -> Vec<String> {
     #[link(name = "kernel32")]
     unsafe extern "system" {
-        fn GetUserDefaultLocaleName(name: *mut u16, length: i32) -> i32;
+        fn GetUserPreferredUILanguages(flags: u32, count: *mut u32, names: *mut u16, length: *mut u32) -> i32;
     }
-    let mut name = [0u16; 85]; // LOCALE_NAME_MAX_LENGTH
-    // SAFETY: the buffer holds the length given.
-    let written = unsafe { GetUserDefaultLocaleName(name.as_mut_ptr(), name.len() as i32) };
-    // The length written counts the final zero.
-    (written > 1).then(|| String::from_utf16_lossy(&name[..written as usize - 1]))
+    const BY_NAME: u32 = 8; // MUI_LANGUAGE_NAME
+    let (mut count, mut names, mut length) = (0u32, [0u16; 512], 512u32);
+    // SAFETY: the length given is the one of the buffer. When it is too short, the call fails and writes nothing.
+    if unsafe { GetUserPreferredUILanguages(BY_NAME, &mut count, names.as_mut_ptr(), &mut length) } == 0 {
+        return Vec::new();
+    }
+    // Names one after the other, each closed by a zero.
+    names[..length as usize].split(|&c| c == 0).filter(|n| !n.is_empty()).map(String::from_utf16_lossy).collect()
 }
 
 #[cfg(not(windows))]
-fn system_language() -> Option<String> {
-    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty()))
+fn system_languages() -> Vec<String> {
+    ["LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|v| std::env::var(v).ok().filter(|s| !s.is_empty())).into_iter().collect()
 }
 
 /// The languages there are: tag and name.
@@ -142,18 +148,30 @@ fn fill(text: &str, values: &[&dyn Display]) -> String {
 mod tests {
     use super::*;
 
+    fn system(tags: &[&str]) -> Vec<String> {
+        tags.iter().map(|t| (*t).to_owned()).collect()
+    }
+
     #[test]
     fn english_by_default() {
-        assert_eq!(choose(None, None, None).tag, "en");
-        assert_eq!(choose(None, None, Some("ja-JP")).tag, "en");
-        assert_eq!(choose(Some("xx"), None, Some("fr-FR")).tag, "en");
+        assert_eq!(choose(None, None, &[]).tag, "en");
+        assert_eq!(choose(None, None, &system(&["ja-JP"])).tag, "en");
+        assert_eq!(choose(Some("xx"), None, &system(&["fr-FR"])).tag, "en");
     }
 
     #[test]
     fn the_program_then_the_variable_then_the_system() {
-        assert_eq!(choose(Some("fr"), Some("en"), None).tag, "fr");
-        assert_eq!(choose(Some(" "), Some("fr_CA.UTF-8"), Some("en-US")).tag, "fr");
-        assert_eq!(choose(None, Some("auto"), Some("fr-BE")).tag, "fr");
+        assert_eq!(choose(Some("fr"), Some("en"), &[]).tag, "fr");
+        assert_eq!(choose(Some(" "), Some("fr_CA.UTF-8"), &system(&["en-US"])).tag, "fr");
+        assert_eq!(choose(None, Some("auto"), &system(&["fr-BE"])).tag, "fr");
+        // Windows in Japanese, then in French: the French we have, before English.
+        assert_eq!(choose(None, None, &system(&["ja-JP", "fr-FR", "en-US"])).tag, "fr");
+    }
+
+    #[test]
+    fn windows_says_its_languages() {
+        let all = system_languages();
+        assert!(!cfg!(windows) || !all.is_empty() && all.iter().all(|t| code(t).is_some()), "{all:?}");
     }
 
     #[test]
