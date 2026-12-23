@@ -17,7 +17,7 @@ SetPedDesiredLocoMotionType(ped: Ped, motionHash: Hash): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `motionHash` (Hash): Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth" or "combat". One the model does not have never loads.
+- `motionHash` (Hash): Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth", "combat" or "downed" (wounded on the ground). One the model does not have never loads.
 
 ## Returns
 

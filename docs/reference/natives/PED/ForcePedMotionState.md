@@ -27,7 +27,7 @@ true, even when the game has no such state: the value proves nothing.
 
 ## Notes
 
-Client only. Seen in game on 23/12/2026 on the player: lying down with the game's own movements, the stick then makes them crawl, at 0.43 metres per second. Other names tried (Crawl, Downed, Incapacitated) return true and change nothing.
+Client only. Seen in game on 23/12/2026 on the player: lying down with the game's own movements, the stick then makes them crawl, at 0.43 metres per second. Other names tried (Crawl, Downed, Incapacitated) return true and change nothing. For a wounded pose, up on one elbow, set the "downed" way of moving first (RequestMotionTypeAsset, then SetPedDesiredLocoMotionType): the ped crawls with the stick and reloads on the ground. Aiming brings them back up to a crouch. To keep the player down, disable input_duck, input_jump and input_sprint (DisableControlAction).
 
 ## Example
 
@@ -36,4 +36,4 @@ Client only. Seen in game on 23/12/2026 on the player: lying down with the game'
 ForcePedMotionState(PlayerPedId(), 'MotionState_Prone_Idle', 0, false)
 ```
 
-See also: DoesEntityExist, IsEntityAPed
+See also: SetPedDesiredLocoMotionType, RequestMotionTypeAsset, DisableControlAction

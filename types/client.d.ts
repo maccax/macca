@@ -7059,7 +7059,7 @@ declare function HasModelLoaded(modelId: Hash): boolean;
 declare function HasModelLoadedByKey(key: number): boolean;
 /**
  * Checks whether a movement asset is loaded for the ped.
- * @param motionHash Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth" or "combat". One the model does not have never loads.
+ * @param motionHash Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth", "combat" or "downed" (wounded on the ground). One the model does not have never loads.
  * @param ped Handle of the target ped.
  * @returns true if a movement asset is loaded for the ped, otherwise false.
  */
@@ -11192,7 +11192,7 @@ declare function RequestModel(modelId: Hash): void;
 declare function RequestModelByKey(key: number): void;
 /**
  * Loads a way of moving for a ped, before SetPedDesiredLocoMotionType.
- * @param motionHash Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth" or "combat". One the model does not have never loads.
+ * @param motionHash Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth", "combat" or "downed" (wounded on the ground). One the model does not have never loads.
  * @param ped Handle of the target ped.
  */
 declare function RequestMotionTypeAsset(motionHash: Hash, ped: Ped): void;
@@ -13530,7 +13530,7 @@ declare function SetPedDesiredHeading(ped: Ped, heading: number): void;
 /**
  * Gives a ped another way of walking and running. It stays until ClearPedDesiredLocoMotionType.
  * @param ped Handle of the target ped.
- * @param motionHash Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth" or "combat". One the model does not have never loads.
+ * @param motionHash Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth", "combat" or "downed" (wounded on the ground). One the model does not have never loads.
  */
 declare function SetPedDesiredLocoMotionType(ped: Ped, motionHash: Hash): void;
 /**
