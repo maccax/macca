@@ -3780,9 +3780,9 @@ declare function GetDecalCountInRange(decalType: Hash, position: Place, radius: 
  */
 declare function GetDefaultItemSlotInfo(itemHash: Hash, parentItemHash: Hash, reserved?: number): number;
 /**
- * Looks up the definition used when this character is unarmed.
+ * Gives the bare hands of a ped, a weapon like the others for the game.
  * @param ped Character whose equipment or state is being inspected or changed.
- * @returns Default unarmed weapon hash, or 0 if the lookup fails.
+ * @returns The hash of weaponspec_unarmed_default, 0x5595784F, or 0 while the ped is knocked out.
  */
 declare function GetDefaultUnarmedWeaponHash(ped: Ped): number;
 /**
@@ -6454,9 +6454,9 @@ declare function GetVehicleMod(vehicle: Vehicle, category: Hash): number;
 /**
  * Lists the categories of parts that a vehicle can receive: bumpers, rims, paints, tints...
  * @param vehicle The vehicle, whose parts can be changed (IsVehicleModdable).
- * @returns categories (table) - The keys of the categories, sorted by nothing in particular.
+ * @returns categories (Hash[]) - The keys of the categories, sorted by nothing in particular.
  */
-declare function GetVehicleModCategories(vehicle: Vehicle): any;
+declare function GetVehicleModCategories(vehicle: Vehicle): number[];
 /**
  * Returns the category of a part, the one GetVehicleMod takes.
  * @param mod The part: its name, for example rim_street_003, or its key, as GetVehicleMod returns it.
@@ -6521,10 +6521,10 @@ declare function GetVehicleModelRoadOrWaterMask(modelId: Hash): number;
 /**
  * Lists the parts of a category that fit a vehicle.
  * @param vehicle The vehicle, whose parts can be changed (IsVehicleModdable).
- * @param category The key of the category.
- * @returns mods (table) - The keys of the parts.
+ * @param category The category, by its name, for example paint1_colour or rims, or by its key.
+ * @returns mods (Hash[]) - The keys of the parts. Empty when the vehicle has none in this category.
  */
-declare function GetVehicleModsByCategory(vehicle: Vehicle, category: number): any;
+declare function GetVehicleModsByCategory(vehicle: Vehicle, category: Hash): number[];
 /**
  * Returns the entity on the selected mount or an empty handle.
  * @param carrier Carrier vehicle equipped for this link.

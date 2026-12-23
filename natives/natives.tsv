@@ -1132,7 +1132,7 @@ GetVehicleModItem	15187	mod:uint	int	verified	open
 GetVehicleModItemPairs	14024	modHash:hash, pairs:out(int64)	bool	strong	experimental
 GetVehicleModKit	14570	vehicle:entity	hash	strong	open
 GetVehicleModKitCodes	13621	itemKey:hash, output:inout(int64)	void	strong	open
-GetVehicleModsByCategory	15234	vehicle:entity, category:uint, mods:inout(int64)	void	verified	open
+GetVehicleModsByCategory	15234	vehicle:entity, category:hash, mods:inout(int64)	void	verified	open
 GetVehicleMountOccupant	15621	carrier:entity, mountIndex:int	entity	strong	open
 GetVehicleMudLevel	15622	vehicle:entity	float	verified	open
 GetVehicleNodeClass	14859	nodeId:int, nodeClass:out(uint)	bool	strong	open
