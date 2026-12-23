@@ -415,6 +415,34 @@ fn resource_dresses_ped() {
     assert!(!lines.iter().any(|l| l.contains("SetPedOutfit: no ped")), "{lines:?}");
 }
 
+/// Une tenue par son nom : redemandée tant que le personnage ne la porte pas, trois secondes au plus ; la dernière demandée l'emporte.
+#[test]
+fn an_outfit_is_asked_until_it_is_worn() {
+    let code = |ask: &str| format!("CreateThread(function() local p = CreatePed(4, GetHashKey('player_story000_00'), 1.0, 2.0, 3.0, 90.0, false, false) {ask} end)");
+    let run = |ask: &str, worn: &[u8], frames: usize| {
+        let mut b = Bench::new();
+        b.host.returns(native("DoesEntityExist"), yes(1));
+        b.host.returns(native("GetEquippedOutfitForPed"), yes(u64::from(crate::hash::joaat(worn))));
+        b.simple("sp-a", &code(ask), "");
+        b.launch_client_alone();
+        for frame in 0..frames {
+            b.host.set_time(frame as u64 * 50);
+            b.round();
+        }
+        let asked = b.host.outfits.lock().unwrap().clone();
+        (asked, b.lines())
+    };
+    let second = crate::hash::joaat(b"outfit_02");
+    let (asked, lines) = run("SetPedOutfit(p, 'outfit_02')", b"outfit_02", 40);
+    assert_eq!(asked, [second], "{lines:?}");
+    let (asked, lines) = run("SetPedOutfit(p, 'outfit_02')", b"outfit_09", 120);
+    assert_eq!(asked, [second; 12], "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("SetPedOutfit: this ped has no such outfit")), "{lines:?}");
+    let (asked, lines) = run("SetPedOutfit(p, 'outfit_01') SetPedOutfit(p, 'outfit_02')", b"outfit_02", 40);
+    assert_eq!(asked, [crate::hash::joaat(b"outfit_01"), second], "la première ne revient pas : {lines:?}");
+    assert!(!lines.iter().any(|l| l.contains("SetPedOutfit")), "{lines:?}");
+}
+
 /// Les personnages et les véhicules présents ; ce que le jeu ne donne pas se dit.
 #[test]
 fn resource_reads_the_pools_of_the_game() {

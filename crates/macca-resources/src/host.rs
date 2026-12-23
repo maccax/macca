@@ -590,6 +590,8 @@ pub struct FakeHost {
     pub deleted: Mutex<Vec<i64>>,
     /// Les armes demandées, avec leurs pièces.
     pub components: Mutex<Vec<(u32, Vec<u32>)>>,
+    /// Les tenues demandées (`outfit_task`).
+    pub outfits: Mutex<Vec<u32>>,
     /// Les listes de texte reçues.
     pub screen: Mutex<Vec<String>>,
     /// Les formes reçues, tick par tick.
@@ -1103,10 +1105,11 @@ impl Host for FakeHost {
     }
 
     /// Toute entité simulée s'habille.
-    fn outfit_task(&self, ped: [u64; 2], _outfit: u32) -> Result<u64, String> {
+    fn outfit_task(&self, ped: [u64; 2], outfit: u32) -> Result<u64, String> {
         if ped[0] == 0 {
             return Err("no ped".to_owned());
         }
+        self.outfits.lock().unwrap_or_else(|e| e.into_inner()).push(outfit);
         let mut tasks = self.tasks.lock().unwrap_or_else(|e| e.into_inner());
         let id = tasks.len() as u64 + 1;
         tasks.insert(id, 0);

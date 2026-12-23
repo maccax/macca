@@ -1149,20 +1149,38 @@ if not IS_SERVER then
         end
         return true
     end
-    -- SetPedOutfit : met une tenue au personnage (son code, celui que rend GetEquippedOutfitForPed ; sans code, celle
+    -- Un nom, ou son empreinte, sans signe.
+    local function as_hash(name) return (type(name) == 'string' and GetHashKey(name) or tonumber(name) or 0) % 4294967296 end
+    -- SetPedOutfit : met une tenue au personnage (son nom, ou le code que rend GetEquippedOutfitForPed ; sans elle, celle
     -- qu'il porte déjà, à mettre vraiment : un personnage créé par CreatePed reste invisible sans elle). Par une tâche du
     -- jeu, sur quelques images : la fonction rend la main tout de suite, un échec se dit à la console.
+    -- Juste après CreatePed, le jeu perd parfois la première demande (6 fois sur 32, 23/12/2026) : redemandée jusqu'à ce qu'il la porte.
+    local dressing = {}
     function SetPedOutfit(ped, outfit)
+        ped = ped or 0
+        local wanted, turn = outfit and as_hash(outfit), {}
+        local function worn() return not wanted or (GetEquippedOutfitForPed(ped) or 0) % 4294967296 == wanted end
+        dressing[ped] = turn
         CreateThread(function()
-            local request, reason = M.ped_outfit(ped or 0, outfit)
-            while request do
-                local finished, why = M.task_done(request)
-                if finished then
-                    reason, request = why, nil
-                else
-                    Wait(0)
+            local reason
+            for try = 1, 12 do
+                local request
+                request, reason = M.ped_outfit(ped, wanted)
+                while request do
+                    local finished, why = M.task_done(request)
+                    if finished then
+                        reason, request = why, nil
+                    else
+                        Wait(0)
+                    end
                 end
+                local limit = GetGameTimer() + 250
+                while not reason and not worn() and GetGameTimer() < limit do Wait(0) end
+                -- Une autre tenue demandée depuis, ou plus personne : celle-ci ne compte plus.
+                if reason or worn() or dressing[ped] ~= turn or not DoesEntityExist(ped) then break end
+                if try == 12 then reason = 'this ped has no such outfit' end
             end
+            if dressing[ped] == turn then dressing[ped] = nil end
             if reason then print(('SetPedOutfit: %s'):format(tostring(reason))) end
         end)
     end
@@ -1292,8 +1310,7 @@ if not IS_SERVER then
             end
         end)
     end
-    local function weapon_hash(weapon) return (type(weapon) == 'string' and GetHashKey(weapon) or tonumber(weapon) or 0) % 4294967296 end
-    function RemoveWeaponFromPed(ped, weapon) take_weapons(ped, weapon_hash(weapon)) end
+    function RemoveWeaponFromPed(ped, weapon) take_weapons(ped, as_hash(weapon)) end
     function RemoveAllPedWeapons(ped) take_weapons(ped) end
     -- GiveWeaponToPed (le personnage, l'arme, les munitions en plus, l'avoir en main ; la cacher est sans effet),
     -- et en sixième les pièces qu'elle porte et garde. Le don passe par une tâche du jeu, sur quelques images : la fonction rend
