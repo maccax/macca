@@ -311,7 +311,9 @@ console.
   (`identifier.ip:127.0.0.1`) and, with a current client, their verified Macca identifier (`identifier.macca:...`).
   Give rights to the Macca
   identifier rather than to the address, which can change or be shared.
-- A server command (`start`, `ensure`, `stop`, `restart`, `refresh`, `set`, `setr`, `sets`, the four rights
+- `exec permissions.cfg`, typed in the server console, reads the file again while the server runs: new lines are given, and what
+  the file no longer gives is taken back at once.
+- A server command (`start`, `ensure`, `stop`, `restart`, `refresh`, `set`, `setr`, `sets`, `exec`, the four rights
   commands, `kick`, `ban`, `unban` and `bans`) or a restricted resource command needs `command.<name>`; an open command passes unless denied
   (`add_ace identifier.ip:... command.me deny` closes it to that player).
 - The server console has every right, and so does `ExecuteCommand` in a server script. `ExecuteCommand` in a client

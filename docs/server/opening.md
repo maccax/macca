@@ -24,6 +24,8 @@ add_ace group.admin command allow
 
 `add_ace group.mod command.kick allow` gives one command only. A refusal (`deny`) always wins.
 
+Then type `exec permissions.cfg` in the server's console. It counts at once, for the players already there too, and nothing restarts. To take a right back, remove its line and type it again.
+
 ## What is already on
 
 You do not have to set any of this:
@@ -32,7 +34,12 @@ You do not have to set any of this:
 - `/players.json` shows names and pings, not addresses nor identifiers, unless you ask for them (`web_showAddresses`, `web_showIdentifiers`);
 - impossible positions sent by a player are dropped.
 
-Nothing here bans or kicks anybody by itself. You decide, with `kick`, `ban`, `bans` and `unban`.
+Nothing here bans or kicks anybody by itself. You decide, with `kick`, `ban`, `bans` and `unban`. If somebody attacks your server one day, or before they do: [attacks.md](attacks.md).
+
+## If our services are down
+
+Your server does not need us to run. It starts, loads its resources and lets players in even when our downloads and our list of versions do not answer. It asks again later by itself, and players already on
+your server notice nothing.
 
 ## Keep a copy
 

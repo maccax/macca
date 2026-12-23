@@ -80,7 +80,7 @@ add_principal identifier.ip:127.0.0.1 group.admin
 add_ace group.admin command allow
 ```
 
-Start the server again. Whoever plays on the same PC as the server now has every command in the F8 console (try `restart hello`), and the admin menu with F6 if you installed it.
+Type `exec permissions.cfg` in the server's console: it reads the file again, without a restart. Whoever plays on the same PC as the server now has every command in the F8 console (try `restart hello`), and the admin menu with F6 if you installed it.
 
 Put the `#` back before you open the server: behind a tunnel, every player seems to play on that PC. For yourself on another PC, and for anyone else, use the Macca identifier: [opening.md](opening.md).
 
