@@ -93,7 +93,8 @@ fn send_to_program(what: Send_) {
 }
 
 /// La cadence où les pages se peignent : relevée sur le jeu, un peu au-dessus. Une page peinte deux fois entre deux images du jeu
-/// coûte sans se voir. Une page qui a le clavier ou la souris garde la plus haute : à 30, la surbrillance d'un menu traînait.
+/// coûte sans se voir : environ 4 ms par image du jeu pour un cœur pris. Le minimum était à 30, presque deux dessins par image
+/// pour un jeu à 17. Une page qui a le clavier ou la souris garde la plus haute : à 30, la surbrillance d'un menu traînait.
 /// L'écran de chargement aussi : le jeu avance alors par à-coups.
 struct Rate {
     since: Instant,
@@ -101,7 +102,7 @@ struct Rate {
     given: u32,
 }
 
-const RATES: std::ops::RangeInclusive<u32> = 30..=60;
+const RATES: std::ops::RangeInclusive<u32> = 10..=60;
 static RATE: Mutex<Option<Rate>> = Mutex::new(None);
 
 /// La cadence des pages pour un jeu à `game` images par seconde : elle monte tout de suite, et ne baisse que de cinq au moins.
@@ -845,7 +846,7 @@ mod tests {
         assert_eq!(page_rate(31.0, 60), 35);
         assert_eq!(page_rate(33.0, 35), 37, "elle monte tout de suite");
         assert_eq!(page_rate(30.0, 37), 37, "une petite baisse ne la change pas");
-        assert_eq!((page_rate(20.0, 37), page_rate(90.0, 35)), (30, 60));
+        assert_eq!((page_rate(17.0, 37), page_rate(3.0, 37), page_rate(90.0, 35)), (19, 10, 60));
     }
 
     #[test]

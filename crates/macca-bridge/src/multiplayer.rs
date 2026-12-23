@@ -67,6 +67,34 @@ pub(crate) fn dll_folder() -> Option<PathBuf> {
     (n > 0 && n < buffer.len()).then(|| PathBuf::from(String::from_utf16_lossy(&buffer[..n])))?.parent().map(Path::to_path_buf)
 }
 
+/// Où vont les fichiers des serveurs : le dossier choisi par le joueur dans Macca, s'il s'ouvre et se laisse écrire ; sinon la place habituelle.
+fn files_folder(home: &Path, chosen: Option<PathBuf>) -> PathBuf {
+    // L'ancienne réserve est renommée une fois.
+    let (old, usual) = (home.join("objets"), home.join("objects"));
+    if !usual.exists() && old.is_dir() {
+        let _ = std::fs::rename(&old, &usual);
+    }
+    let Some(chosen) = chosen else { return usual };
+    match opens(&chosen) {
+        Ok(()) => chosen,
+        Err(e) => {
+            tracing::warn!(target: "macca_bridge", "multijoueur : {} ne s'ouvre pas ({e}) : les fichiers du serveur vont à la place habituelle", chosen.display());
+            usual
+        }
+    }
+}
+
+/// Ce dossier est là ou se crée, et se laisse écrire : un disque débranché se voit ici, pas au milieu d'un téléchargement.
+fn opens(folder: &Path) -> std::io::Result<()> {
+    if !folder.is_absolute() {
+        return Err(std::io::Error::other("un chemin complet est attendu"));
+    }
+    std::fs::create_dir_all(folder)?;
+    let probe = folder.join(format!(".macca-{}", std::process::id()));
+    std::fs::write(&probe, b"")?;
+    std::fs::remove_file(&probe)
+}
+
 /// Le kvp de ce serveur. L'ancien `serveurs\<clé>` est renommé une fois en `servers\<clé>`.
 fn kvp_folder(home: &Path, key: &str) -> PathBuf {
     let new = home.join("servers").join(key);
@@ -219,14 +247,7 @@ pub fn start() {
         address: address.clone(),
         key,
         game: settings.game_version.clone(),
-        reserve: {
-            // L'ancienne réserve (objets) est renommée une fois.
-            let (old, new) = (home.join("objets"), home.join("objects"));
-            if !new.exists() && old.is_dir() {
-                let _ = std::fs::rename(&old, &new);
-            }
-            new
-        },
+        reserve: files_folder(&home, variable("MACCA_FILES_DIR").map(PathBuf::from)),
         settings: macca_link::Settings::default(),
         return_path: variable("MACCA_RETURN_FILE").map(PathBuf::from),
     };
@@ -494,5 +515,20 @@ mod tests {
         let asked = [1000, 1060, 1120, 1180, 1590, 1661].map(|t| may_restart(&file, t));
         assert_eq!(asked, [true, true, true, false, false, true]);
         let _ = std::fs::remove_file(file.with_extension("json.restarts"));
+    }
+
+    /// Le dossier choisi par le joueur, s'il s'ouvre ; un disque débranché ou un chemin incomplet ne l'empêche pas d'entrer.
+    #[test]
+    fn the_files_go_where_the_player_wants() {
+        let home = std::env::temp_dir().join(format!("macca-files-{}", std::process::id()));
+        let (usual, chosen) = (home.join("objects"), home.join("ailleurs").join("Macca").join("objects"));
+        assert_eq!(files_folder(&home, None), usual);
+        assert_eq!(files_folder(&home, Some(chosen.clone())), chosen);
+        assert!(chosen.read_dir().unwrap().next().is_none(), "rien n'y reste");
+        std::fs::write(home.join("fichier"), b"").unwrap();
+        for wrong in [home.join("fichier").join("Macca"), PathBuf::from("Macca")] {
+            assert_eq!(files_folder(&home, Some(wrong)), usual);
+        }
+        std::fs::remove_dir_all(&home).unwrap();
     }
 }

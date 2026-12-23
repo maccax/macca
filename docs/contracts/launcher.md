@@ -66,6 +66,7 @@ A sheet can only start the program next to it. With `bridge = "self"`, the game 
 | `MACCA_MODE` | `story` or `multiplayer` |
 | `MACCA_BRIDGE` | in multiplayer: the full path of `macca-bridge.dll`, to load |
 | `MACCA_DATA_DIR` | in multiplayer, if the sheet has a `data_dir`: the folder of data to use for this session |
+| `MACCA_FILES_DIR` | in multiplayer, optional: the folder the player chose for the files of the servers, a full path. The bridge uses the usual place (`%LOCALAPPDATA%\macca\objects`) when this one does not open or cannot be written, such as an unplugged drive, and the player joins all the same |
 | `MACCA_POPULATION` | in multiplayer: `off`, the server decides about passers-by and traffic |
 | `MACCA_LANGUAGE` | in multiplayer: the language the player chose in Macca (`fr`, `zh-Hans`). The bridge writes its texts in it, or in English, and tells it to the server |
 
