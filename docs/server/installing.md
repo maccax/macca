@@ -90,5 +90,5 @@ Put the `#` back before you open the server: behind a tunnel, every player seems
 
 ## Update
 
-- **Windows**: `quit`, then run the new installer and keep the same data folder. It only changes the program.
+- **Windows**: `quit`, then run the new installer and keep the same data folder. It only changes the program, and your Desktop shortcut starts the new version from then on.
 - **Linux**: `quit`, then the same commands with the new version, without `useradd`. `data/` is never in the archive.
