@@ -330,7 +330,7 @@ unsafe extern "C" fn fault(ctx: *mut q::JSContext, _this: q::JSValue, argc: c_in
 }
 
 /// QuickJS demande s'il doit couper le script en cours.
-unsafe extern "C" fn interrupt(_: *mut q::JSRuntime, js: *mut c_void) -> c_int {
+unsafe extern "C" fn interrupt(_: *mut q::JSContext, js: *mut c_void) -> c_int {
     // SAFETY : l'état donné à `JS_SetInterruptHandler`, en vie autant que son JavaScript.
     let js = unsafe { &*js.cast::<Js>() };
     // (L'horloge de la garde, dans les essais : le temps du script avance d'un pas à chaque demande.)
@@ -729,10 +729,12 @@ impl Js {
     unsafe fn exception(&self) -> String {
         unsafe {
             let e = q::JS_GetException(self.ctx);
-            let cut = q::JS_IsUncatchableError(e);
-            let mut why = self.describe_error(e);
+            let last = q::JS_IsUncatchableError(e);
+            // Sans la place d'écrire une erreur, le moteur lève `null`.
+            let mut why = if q::JS_IsNull(e) { "null was thrown, by the script or because its memory is full".to_owned() } else { self.describe_error(e) };
             q::JS_FreeValue(self.ctx, e);
-            if cut {
+            // Aucune erreur du moteur lui-même ne se rattrape, la mémoire pleine comprise (QuickJS-ng 0.18) : la garde a ses mots à elle.
+            if last && why.contains("InternalError: interrupted") {
                 let place = why.split_once(": ").map_or("", |p| p.0);
                 why = format!("{place}: script interrupted: did not yield within {} ms (a loop without await?)", self.guard / 1000);
                 *self.outage.borrow_mut() = Some((why.clone(), 0));

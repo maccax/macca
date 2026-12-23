@@ -1,7 +1,7 @@
-# The bindings of rquickjs 0.12.2 to QuickJS-ng, and its sources (0.15.1) with our changes: see README.md.
+# The bindings of rquickjs 0.15.0 to QuickJS-ng, and its sources (0.18.0, plus the fixes of 15 November 2026) with our changes: see README.md.
 [package]
 name = "rquickjs-sys"
-version = "0.12.2"
+version = "0.15.0"
 description = "QuickJS bindings for rquickjs (QuickJS-ng, with one fix by Macca)"
 authors = ["Mees Delzenne <mees.delzenne@gmail.com>"]
 license = "MIT"

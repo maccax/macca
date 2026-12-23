@@ -105,5 +105,6 @@ browser, where Svelte, React or Vue work as usual ([Web interface](lua-api.md#11
 - An error is written on the console with its file, its line and the calls that led to it. It does not stop the other files, nor the other resources.
 - The same limits as Lua: a script that never gives the hand back is cut after 5 seconds; a loop of promises that waits for nothing stops the JavaScript of its resource; 512 MB per resource.
 - The text of your scripts is not kept in the memory of the game: `toString()` of a function gives `[native code]`.
+- A resource can hold 512 MB. The code that goes beyond it stops there with `out of memory`, and no `catch` holds that error; the rest of the resource goes on.
 - The engine is QuickJS-ng (ES2025), without machine code: a heavy computation at every frame is faster in Lua. Calling the game costs about the same in both.
 - `Macca.InvokeNative` with result markers, and `string.pack` blocks, stay for Lua: in JavaScript, give an object of settings or an `Uint8Array`.

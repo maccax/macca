@@ -329,14 +329,17 @@ fn endless_scripts_are_cut() {
     assert!(l.iter().any(|l| l == "[sp-a] je tourne encore") && !l.iter().any(|l| l.contains("plus rien ici")), "{l:#?}");
 }
 
+/// Un script qui dépasse sa mémoire s'arrête là, sans pouvoir le rattraper ; ce qu'il tenait est rendu, et le reste de la ressource continue.
 #[test]
 fn memory_has_a_limit_and_is_counted() {
     let mut b = Bench::new();
     b.settings.memory_max = 32 << 20;
-    js(&mut b, "sp-a", "const all = [];\ntry { while (true) all.push(new Array(1000).fill(1)); } catch (e) { all.length = 0; console.log('plein', String(e)); }\nconsole.log('je tourne encore');", "");
+    let full = "(() => { const all = [];\nwhile (true) all.push(new Array(1000).fill(1)); })();";
+    b.resource("sp-a", "client_scripts { 'full.js', 'rest.js' }", &[("full.js", full), ("rest.js", "console.log('je tourne encore', new Array(1000).fill(1).length);")]);
     b.launch_client_alone();
     let l = b.lines();
-    assert!(l[0].contains("plein") && l[0].contains("out of memory") && l[1].ends_with("je tourne encore"), "{l:#?}");
+    assert!(l[0].contains("error in sp-a/full.js") && (l[0].contains("out of memory") || l[0].contains("memory is full")), "{l:#?}");
+    assert!(!l[0].contains("did not yield") && l[1].ends_with("je tourne encore 1000"), "{l:#?}");
     let engine = b.client.as_ref().unwrap().engine();
     let line = engine.snapshot().into_iter().find(|r| r.resource == "sp-a").unwrap();
     assert!(line.memory > 100 << 10 && line.memory < 32 << 20, "{} octets", line.memory);

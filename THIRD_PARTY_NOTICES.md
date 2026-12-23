@@ -11,8 +11,8 @@ Macca uses the work of other authors. Each one keeps its own license.
 | IBM Plex Mono, Copyright 2017 IBM Corp. with Reserved Font Name "Plex" | interfaces of the example resources | SIL Open Font License 1.1 |
 | input-prompts 2.0 (keyboard, mouse and gamepad glyphs) | `macca-admin-menu` | CC0 1.0 |
 | Svelte | built into the pages of `macca-admin-menu` and `macca-example-typescript` | MIT |
-| QuickJS-ng 0.15.1 (https://github.com/quickjs-ng/quickjs), changed by Macca | `third-party/rquickjs-sys/quickjs` | MIT |
-| rquickjs-sys 0.12.2 (https://github.com/DelSkayn/rquickjs), changed by Macca | `third-party/rquickjs-sys` | MIT |
+| QuickJS-ng 0.18.0 (https://github.com/quickjs-ng/quickjs), changed by Macca | `third-party/rquickjs-sys/quickjs` | MIT |
+| rquickjs-sys 0.15.0 (https://github.com/DelSkayn/rquickjs), changed by Macca | `third-party/rquickjs-sys` | MIT |
 
 ### SIL Open Font License 1.1
 
@@ -541,7 +541,7 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [serde](https://crates.io/crates/serde) | 1.0.229 | MIT OR Apache-2.0 |
 | [serde_core](https://crates.io/crates/serde_core) | 1.0.229 | MIT OR Apache-2.0 |
 | [serde_derive](https://crates.io/crates/serde_derive) | 1.0.229 | MIT OR Apache-2.0 |
-| [serde_json](https://crates.io/crates/serde_json) | 1.0.154 | MIT OR Apache-2.0 |
+| [serde_json](https://crates.io/crates/serde_json) | 1.0.157 | MIT OR Apache-2.0 |
 | [sha1](https://crates.io/crates/sha1) | 0.10.7 | MIT OR Apache-2.0 |
 | [sha2](https://crates.io/crates/sha2) | 0.10.9 | MIT OR Apache-2.0 |
 | [sha2](https://crates.io/crates/sha2) | 0.11.3 | MIT OR Apache-2.0 |
