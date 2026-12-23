@@ -458,7 +458,7 @@ DeleteEntity(car)
 
 ```lua
 -- server
-local guard = CreatePed(0, 'ex_dtchdt_m_02', vector3(-2037.0, -5680.0, 3.0), 180.0)
+local guard = CreatePed(0, 's_m_x_di_privatesecurity_00', vector3(-2037.0, -5680.0, 3.0), 180.0)
 SetPedRelationshipGroupHash(guard, 'my_guards')
 CreateThread(function()
     while DoesEntityExist(guard) do
@@ -796,7 +796,7 @@ answer of the server, a few frames more, and the network ID is good as soon as i
 -- client: one enemy, seen by all
 CreateThread(function()
     local at = GetEntityCoords(PlayerPedId()) + vector3(0.0, 10.0, 0.0)
-    local enemy = CreatePed(4, 'ag_beuz_m_00', at, 180.0, true, true)
+    local enemy = CreatePed(4, 'a_m_x_aa_activewear_casual_mixed_mid_00', at, 180.0, true, true)
     if enemy ~= 0 then TriggerServerEvent('waves:born', NetworkGetNetworkIdFromEntity(enemy)) end
 end)
 
