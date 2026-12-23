@@ -1316,7 +1316,7 @@ one browser: a root page, and one full-screen frame per resource, in start order
   game: the volume sliders of the game's options do not change them, so give your players a setting for them.
 - **What an animated page costs**: a still page costs nothing. When something moves, Chromium paints the area around everything that changed, on
   the processor, then only what is different from the image before is copied.
-  - A page without the focus is painted at the pace of the game (30 to 60 images per second); a page with the focus, and the loading screen, at 60.
+  - A page without the focus is painted at the pace of the game (10 to 60 images per second); a page with the focus, and the loading screen, at 60.
   - `Macca.exe` takes the rows between the first and the last one that changed: keep what moves at the same moment on the same band of the screen.
     A launcher that reads the tiles of the image ([version 9](../contracts/bridge-host.md#version-9)) takes small tiles of 256 x 16 pixels, wherever
     they are.
