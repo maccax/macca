@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. The weapons the game itself gave the ped go too. Bare hands and tools (the flashlight) stay: a tool goes with RemoveWeaponFromPed. A guard or a police officer gets their weapons a few frames after CreatePed: wait for them first.
+Client only. The weapons the game itself gave the ped go too. Bare hands and tools (the flashlight) stay: a tool goes with RemoveWeaponFromPed. Right after CreatePed too: the weapons of a guard hang on them about a second later, and each one goes then.
 
 ## Example
 

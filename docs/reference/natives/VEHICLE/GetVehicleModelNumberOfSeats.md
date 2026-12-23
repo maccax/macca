@@ -8,7 +8,7 @@ confidence: verified
 
 # GetVehicleModelNumberOfSeats
 
-Returns the number of seats defined by a vehicle model.
+Gives the number of seats of a vehicle model.
 
 ```lua
 GetVehicleModelNumberOfSeats(modelId: Model): integer
@@ -20,14 +20,20 @@ GetVehicleModelNumberOfSeats(modelId: Model): integer
 
 ## Returns
 
-The number of seats defined by a vehicle model.
+The number of seats, the driver included; 0 for a model that is not loaded, or not a vehicle.
 
 ## Notes
 
-Client only. An unresolved model or a model outside the vehicle class gives 0. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Load the model first: asked for the 327 vehicles at the start of the game on 23/12/2026, it gave 0 for the 207 that were not in memory. It can count more places than the seats people sit in: 7 for a sedan like the sultan. So do not deduce from it that a seat exists.
 
 ## Example
 
 ```lua
-print(GetVehicleModelNumberOfSeats(0))
+local model = GetHashKey('sultan')
+RequestModel(model)
+while not HasModelLoaded(model) do Wait(0) end
+print(GetVehicleModelNumberOfSeats(model))
+SetModelAsNoLongerNeeded(model)
 ```
+
+See also: RequestModel, HasModelLoaded, IsModelAVehicle

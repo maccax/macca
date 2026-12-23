@@ -14,7 +14,7 @@ What you need to know to work on the network. The exact values and messages are 
 - A name can lead to a machine and a port: an SRV record, `_macca._udp.play.example.com`. The server can move, the name stays.
 - Too many attempts from one address: the address first proves that it receives (QUIC retry), then it is ignored. Packets
   forged with the address of someone else do not close the door to them. An IPv6 address counts by its /64 block.
-- Ports: **30120 to 30139**.
+- Port: **30121** when the address says none; otherwise the one of the server, whatever it is.
 - Both sides give their protocol number when they connect. The server refuses a number it does not speak, and says which
   side is too old.
 - A player's identity is checked by the server when they arrive.
@@ -24,7 +24,8 @@ What you need to know to work on the network. The exact values and messages are 
 The server chooses the version of the game it plays on (`server_gameVersion`). Today there is only one, `dev`.
 
 - Before a session, the launcher asks the server (`macca-net --probe`): the server answers, then says its version in a second
-  frame. An older program reads the first frame only; an older server does not send the second.
+  frame. An older program reads the first frame only; an older server does not send the second. Since 0.5.8, a third one says how many players wait
+  for a place, and how many more may.
 - The player's program says its own version when it arrives. With another one, the connection is closed with the reason
   `game version mismatch`, before anything is downloaded.
 - A program older than 0.3.16 says nothing: it counts as the first version. The protocol number did not change.

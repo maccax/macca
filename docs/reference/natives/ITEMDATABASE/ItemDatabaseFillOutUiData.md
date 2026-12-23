@@ -26,7 +26,7 @@ ItemDatabaseFillOutUiData(itemHash: Hash, reserved: integer = 0): (boolean, byte
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026: the first four bytes are the label of the name, for GetLabelText. The other texts: ItemDatabaseLocalizationGetValue.
 
 ## Example
 

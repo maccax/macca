@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. It also takes the weapons the game itself gave the ped: the pistol of the start, the gun of a guard. Those belong to them, and RemoveWeaponFromPedByGuid cannot take them. Unknown weapons and weapons they do not have: nothing happens.
+Client only. It also takes the weapons the game itself gave the ped: the gun of a guard. Those belong to them, and RemoveWeaponFromPedByGuid cannot take them. Unknown weapons and weapons they do not have: nothing happens.
 
 ## Example
 

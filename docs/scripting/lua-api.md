@@ -21,7 +21,7 @@ Lua run in a sandbox, where each word is a declaration.
 
 | Key | What it does |
 |---|---|
-| `name`, `author`, `version`, `description` | metadata. Write `name` equal to the folder name; anything else is noted in the log without blocking. `lua54` is not needed: everything runs on Luau, and a manifest that keeps it works the same |
+| `name`, `author`, `version`, `description` | metadata. Write `name` equal to the folder name; anything else is noted in the log without blocking. Neither the game (`game`) nor `lua54` is needed: a manifest from elsewhere that keeps them works the same |
 | `shared_scripts`, `shared_script` | loaded on both sides, before the others |
 | `client_scripts`, `client_script` | loaded on the client |
 | `server_scripts`, `server_script` | loaded on the server |
@@ -242,7 +242,7 @@ refuse with a reason, or make the player wait and write on their loading screen.
 AddEventHandler('playerConnecting', function(playerName, setKickReason, deferrals)
     local player = source
     deferrals.defer()
-    while #GetPlayers() >= 64 do
+    while #GetPlayers() >= GetConvarInt('network_maxPlayers', 64) do
         if not GetPlayerName(player) then return end -- they left
         deferrals.update('The server is full. Please wait for a place.')
         Wait(2000)
@@ -251,8 +251,13 @@ AddEventHandler('playerConnecting', function(playerName, setKickReason, deferral
 end)
 ```
 
-Players who wait take a place of `network_maxPlayers`, which refuses the next ones before any script: for a queue, set it
-above the limit of your script (80 here, for 64 players and 16 waiting).
+Players who wait take no slot. A full server (`network_maxPlayers`) still lets `network_maxWaiting` more players knock, as long as a resource makes
+them wait: a queue has nothing else to set. Nobody gets in without a slot: a player let through too early reads that the server is full. When the
+resource restarts, those who were waiting knock again, in the order they connected; the example below also gives them their place in line back.
+
+A complete queue to copy: [`macca-example-queue`](<../../server/resources/[examples]/macca-example-queue/modules/queue/sv_queue.lua>), in order of
+arrival, with priorities by right (`IsPlayerAceAllowed` already answers here), a place kept for a minute after a lost connection, and a text in the
+language of each player ([`GetPlayerLanguage`](../reference/functions/GetPlayerLanguage.md)).
 
 After a `DropPlayer`, the player does not come back before the game is launched again.
 
@@ -633,7 +638,8 @@ thread. See [the page](../reference/functions/PerformHttpRequest.md) for its lim
 | `GetPlayerEndpoint(player)` | server | their IP address, without the port |
 | `GetPlayerPing(player)` | server | Current QUIC round-trip estimate in milliseconds, rounded up to at least 1. Returns 0 for unknown players, local sessions and sessions waiting to resume. Reading it sends no probe. |
 | `DoesPlayerExist(player)` | server | |
-| `IsPlayerAceAllowed(player, right)` | server | whether the rights list allows `right` to the player, with no deny; `command.<name>` of an open command: yes, unless denied. An absent player: `false` |
+| `GetPlayerLanguage(player)` | server | the language they chose in the launcher: `en`, `fr`, `zh-Hans`... |
+| `IsPlayerAceAllowed(player, right)` | server | whether the rights list allows `right` to the player, with no deny; `command.<name>` of an open command: yes, unless denied. It answers from `playerConnecting` on; an absent player: `false` |
 | `IsPrincipalAceAllowed(principal, right)` | server | whether the rights list allows `right` to this principal (and those it inherits from), with no deny |
 | `DropPlayer(player, reason)` | server | kicks the player: `playerDropped`, and their client stops its resources |
 | `PlayerId()` | client | the player's local number (0) |
@@ -918,9 +924,10 @@ GiveWeaponToPed(PlayerPedId(), 'weaponspec_pistol_polymer_default', 60, false, t
 - `GetWeaponObjectComponentHashes` lists what the weapon in hand has now.
 - `GetWeaponObjectFromPed` is not a way to read it: the ped drops the weapon.
 - The other players see the pieces, and the change.
+- **A player arrives with bare hands**: your resources give what your mode needs.
 - **What a ped can carry**: one one-handed weapon and two long ones. Another one-handed weapon takes the place of the first, without an error.
 - **To take a weapon back**: `RemoveWeaponFromPed(ped, weapon)`, or `RemoveAllPedWeapons(ped)`. They also take the weapons the game itself gave the
-  ped, such as the pistol of the start or the gun of a guard: `RemoveWeaponFromPedByGuid` cannot, those belong to them.
+  ped, such as the gun of a guard: `RemoveWeaponFromPedByGuid` cannot, those belong to them.
 
 ### Death, and coming back (client)
 
@@ -1269,7 +1276,7 @@ one browser: a root page, and one full-screen frame per resource, in start order
 
 | Where | What exists |
 |---|---|
-| manifest | `ui_page 'web/index.html'` (in the resource folder, added to the served files automatically); the page only loads the files of `files { }` |
+| manifest | `ui_page 'web/index.html'` (in the resource folder, added to the served files automatically); of the resource, the page only loads the files of `files { }`; `ui_hosts { }`: the sites it may read ([below](#reading-the-internet)) |
 | Lua | `SendNUIMessage(table)`, `SendNuiMessage(json)`; `RegisterNUICallback(name, function(data, cb) ... end)` |
 | page | `window.addEventListener('message', e => ...)` receives `e.data`; `fetch(\`https://${GetParentResourceName()}/${name}\`, { method: 'POST', body: JSON.stringify(data) })`; its files at `https://macca-nui-<resource>/...` (or `nui://<resource>/...`) |
 
@@ -1313,15 +1320,51 @@ one browser: a root page, and one full-screen frame per resource, in start order
     they are.
   - What stays expensive is a veil, a blur or a canvas over the whole screen: animate `transform` and `opacity` on small blocks, and hide
     (`display: none`) what is not shown.
+- **Draw when your script says something, not all the time**: a `requestAnimationFrame` loop that never stops takes the processor from the game,
+  even when nothing moves. Ask for one frame when a message arrives, draw, then let the page sleep:
+
+  ```js
+  let latest, asked = false;
+  addEventListener('message', (event) => {
+      latest = event.data;
+      if (asked) return;
+      asked = true;
+      requestAnimationFrame(() => { asked = false; draw(latest); });
+  });
+  ```
+
 - **Not yet**:
-  - a remote `ui_page` (`https://...`) is refused, and a page has no network at all: nothing outside its files (no web
-    fonts, no images from a CDN), no WebSocket, no WebRTC. What it needs from outside goes through the server of your
-    resource;
+  - a remote `ui_page` (`https://...`) is refused: put the site in an `<iframe>` of your page; no WebRTC;
   - the Chromium sandbox;
   - the image goes through the CPU; only what changed is copied, and nothing when the page is fully transparent.
 - Several messages in the same frame leave together: no need to group them yourself.
 - Example: the `macca-example-page` resource (the `page` command). The page's files come from the server and are
   served from the game's memory.
+
+### Reading the Internet
+
+A page can show what comes from the Internet:
+
+| What | From where | To declare |
+|---|---|---|
+| images, sounds, videos, fonts and their style sheets | every site | nothing |
+| data (`fetch`, WebSocket), scripts, frames (`<iframe>`) | the sites of your manifest | `ui_hosts` |
+
+```lua
+ui_page 'web/index.html'
+files { 'web/**/*' }
+ui_hosts { 'api.example.com', '*.example.org', 'live.example.com:8443' }
+```
+
+- `'*.example.org'` is `example.org` and everything below it. `'*'` opens every site: keep it for a page that cannot know them in advance.
+- **A site you forgot** is written in the F8 console, with the line to add to the manifest: `ui_host 'api.example.com'`.
+- Your page reads the answer of a declared site even when that site did not plan for it (no CORS header to ask for, no proxy to rent).
+- `https://` and `wss://` only.
+- To keep the images and sounds to a few sites too: `ui_media_hosts { 'cdn.example.com' }`.
+- **Never this PC nor its local network**, even with `'*'`: a page cannot look at the player's router, printer or programs.
+- **What the page asks, the player's PC asks**: the site sees the player's IP address, and everything in a page can be read by the player. A key to
+  a paid or private service stays on your server: [PerformHttpRequest](../reference/functions/PerformHttpRequest.md) there, and an event to the client.
+- Cookies are forgotten at the end of the game, and nothing is kept on the disk.
 
 ### While you build a page
 
@@ -1353,9 +1396,13 @@ resources received, the game, the session, the character, the world, the server'
   once the player is placed). If the loading screen's resource declares `loadscreen_manual_shutdown 'yes'`, Macca
   leaves it open and only [ShutdownLoadingScreenNui](../reference/functions/ShutdownLoadingScreenNui.md) closes it.
 - The page receives the steps of the start, `{ type: 'loadingStep', step, language }`, and the lines of what is
-  loading, `{ type: 'loadingLog', code, ... }`; the code `waiting` brings the `text` of `deferrals.update`, and the screen
+  loading, `{ type: 'loadingLog', code, language, ... }`; `language` is the one the player chose in the launcher (`de`,
+  `zh-Hans`...), so fall back to one you have; the code `waiting` brings the `text` of `deferrals.update`, and the screen
   stays open until the server lets the player in. A client script can send it more with
   [SendLoadingScreenMessage](../reference/functions/SendLoadingScreenMessage.md).
+- For a bar, use `{ type: 'loadingProgress', fraction }`, sent five times a second: how far the start is, from 0 to 1. Macca works it out from the
+  last starts of that computer, and holds it back while files are still downloading. The steps say what is loading, not how much is left: one of
+  them lasts almost the whole time.
 
 ## 12. What the layer guarantees
 

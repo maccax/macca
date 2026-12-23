@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Keeps the ground loaded around this entity, so it does not fall through it far from the player.
+Client only. Asks the game to keep the ground loaded around this entity. It does not bring the ground to a faraway place: measured on 23/12/2026 with a frozen object 430 to 700 metres from the player, HasCollisionLoadedAroundPosition still returned false after 5 seconds. To prepare a place, use RequestCollisionAtCoord; to hold an entity until its ground is there, FreezeEntityPosition.
 
 ## Example
 
@@ -34,4 +34,4 @@ local ped = PlayerPedId()
 SetEntityLoadCollisionFlag(ped, true)
 ```
 
-See also: FreezeEntityPosition, SetEntityInvincible, SetEntityShouldFreezeWaitingOnCollision
+See also: FreezeEntityPosition, SetEntityInvincible, SetEntityShouldFreezeWaitingOnCollision, RequestCollisionAtCoord

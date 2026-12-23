@@ -25,7 +25,7 @@ true when an add_ace of the server allows it to this player or to one of their g
 
 ## Notes
 
-Server only. In the .cfg: add_ace group.admin garage.admin allow, then add_principal identifier.macca:... group.admin. false for a player who is not connected.
+Server only. In the .cfg: add_ace group.admin garage.admin allow, then add_principal identifier.macca:... group.admin. false for a player who is not connected. It answers from playerConnecting on: a guest list or a queue can use it.
 
 ## Example
 

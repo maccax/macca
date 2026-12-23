@@ -8,7 +8,7 @@ confidence: verified
 
 # ItemDatabaseLocalizationGetValue
 
-Looks up one localization value key within a label type.
+Gives one text of an item of the game: its name, its maker, its description.
 
 ```lua
 ItemDatabaseLocalizationGetValue(itemHash: Hash, labelType: Hash, valueIndex: integer, reserved: integer = 0): Hash
@@ -23,16 +23,19 @@ ItemDatabaseLocalizationGetValue(itemHash: Hash, labelType: Hash, valueIndex: in
 
 ## Returns
 
-A localization value key, or zero for a missing type or invalid index.
+The label of the text, for GetLabelText; 0 when the item has no text of this kind.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026 on the 109 weapons. The kinds of text of a weapon: 0x73186832 the name, 0x00DCA6E6 the full name ("KZ-59 Assault Rifle"), 0x52024954 the class, 0x6226C767 the exact kind, 0x5AE7CC58 the maker, 0x15E1EF00 the calibre, 0xB1359FD7 how it fires, 0x6BB4C3BC the description. All have a name; about half have the others.
 
 ## Example
 
 ```lua
-print(ItemDatabaseLocalizationGetValue(itemHash, labelType, 0))
+local weapon = GetHashKey('weaponspec_autorifle_assault_default')
+local name = ItemDatabaseLocalizationGetValue(weapon, 0x00DCA6E6, 0)
+local maker = ItemDatabaseLocalizationGetValue(weapon, 0x5AE7CC58, 0)
+print(GetLabelText(name), GetLabelText(maker)) -- in the language of the player
 ```
 
-See also: ItemDatabaseLocalizationGetNumValues, ItemDatabaseLocalizationGetNumLabelTypes, ItemDatabaseLocalizationGetType
+See also: GetLabelText, ItemDatabaseLocalizationGetType, ItemDatabaseLocalizationGetNumLabelTypes, ItemDatabaseLocalizationGetNumValues

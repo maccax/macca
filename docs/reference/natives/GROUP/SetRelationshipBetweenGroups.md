@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. It does nothing, without an error, when both groups are groups of the game, such as REL_GANG_KOLT_AND_ASSOCIATES and PLAYER: at least one of the two has to be yours (seen in game on 23/12/2026).
+Client only. It does nothing, without an error, between two groups of the game, such as REL_GANG_KOLT_AND_ASSOCIATES and PLAYER, nor with a name the game does not know (seen in game on 23/12/2026). To make peds fight, put them in a group that already hates the other (SetPedRelationshipGroupHash), or give the order: TaskCombatPed.
 
 ## Example
 

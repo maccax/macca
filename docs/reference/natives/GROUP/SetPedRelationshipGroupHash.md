@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client and server. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
+Client and server. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. The group has to be one the game knows: with an invented name nothing happens, without an error, and the ped keeps its own (seen in game on 23/12/2026). rel_player_enemy attacks the player, rel_player_ally is on their side, rel_player_like leaves them alone.
 
 ## Example
 

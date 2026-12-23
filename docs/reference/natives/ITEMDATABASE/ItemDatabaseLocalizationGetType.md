@@ -26,7 +26,7 @@ The label type key at the requested index, or zero when unavailable.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026. The kinds of text of a weapon are listed in ItemDatabaseLocalizationGetValue.
 
 ## Example
 
