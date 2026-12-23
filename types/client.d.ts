@@ -295,6 +295,12 @@ declare function AddPropToMinimap(propId: number | string, worldX: number, world
  */
 declare function AddRadioStationTimeOffset(stationKey: number, timeOffset: number): boolean;
 /**
+ * Creates a relationship group of your own. Peds of a group that hates another attack it by themselves.
+ * @param groupHash The name of your group, e.g. "zombies", or its hash.
+ * @returns result (boolean) - true when the group exists, created now or already there. ; groupOut (Hash) - The hash of the group, the same as GetHashKey(name).
+ */
+declare function AddRelationshipGroup(groupHash: Hash): [boolean, number];
+/**
  * Creates a scenario blocking area from a volume and a flag mask.
  * @param volumeId Handle of an existing spatial volume.
  * @param flags Blocking-area mask. Only the low ten bits are retained (0-1023). Observed values include 68, 71.
@@ -3029,12 +3035,12 @@ declare function ForcePedAiAndAnimationUpdate(ped: Ped, updateOptionA?: boolean,
  */
 declare function ForcePedDeath(ped: Ped, killerPed: Ped, weaponHash?: Hash): void;
 /**
- * Requests a change to the ped's motion state.
- * @param ped Ped being examined or modified. Use a live ped handle.
- * @param motionHash Identifier of the movement state or asset named by this operation.
- * @param motionMode Movement transition mode selector.
- * @param motionOption Additional motion switch. The effect of each state is unresolved.
- * @returns Whether the requested change was accepted.
+ * Puts a ped in a movement state of the game: lying down, crawling, crouched.
+ * @param ped Ped to act on. Use a live ped handle.
+ * @param motionHash The state to take, by its name: MotionState_Prone_Idle lies down, MotionState_Prone_Walk crawls, MotionState_Crouch_Idle crouches.
+ * @param motionMode Movement transition mode selector. 0 works.
+ * @param motionOption Additional motion switch. false works
+ * @returns true, even when the game has no such state: the value proves nothing.
  */
 declare function ForcePedMotionState(ped: Ped, motionHash: Hash, motionMode: number, motionOption: boolean): boolean;
 /**
@@ -10937,8 +10943,8 @@ declare function RemovePickup(pickup: Entity): void;
  */
 declare function RemovePropFromMinimap(propId: number | string): void;
 /**
- * Requests removal of an eligible relationship group managed by the current context. Ineligible groups are ignored.
- * @param groupHash Identifier of a relationship group.
+ * Removes a relationship group created with AddRelationshipGroup. The game's own groups stay.
+ * @param groupHash The name or the hash of a group you created.
  */
 declare function RemoveRelationshipGroup(groupHash: Hash): void;
 /**

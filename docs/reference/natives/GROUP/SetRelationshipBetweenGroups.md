@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. It does nothing, without an error, between two groups of the game, such as REL_GANG_KOLT_AND_ASSOCIATES and PLAYER, nor with a name the game does not know (seen in game on 23/12/2026). To make peds fight, put them in a group that already hates the other (SetPedRelationshipGroupHash), or give the order: TaskCombatPed.
+Client only. It does nothing, without an error, between two groups of the game, such as REL_GANG_KOLT_AND_ASSOCIATES and PLAYER, nor with a name the game does not know (seen in game on 23/12/2026). With a group of yours (AddRelationshipGroup), it works both ways: toward another of yours, and toward a group of the game.
 
 ## Example
 
@@ -36,4 +36,4 @@ local function setHostile(sourceGroup, targetGroup)
 end
 ```
 
-See also: GetPedRelationshipGroupDefaultHash, SetPedRelationshipGroupHash
+See also: AddRelationshipGroup, SetPedRelationshipGroupHash, GetRelationshipBetweenPeds

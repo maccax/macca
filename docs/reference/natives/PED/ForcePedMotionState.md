@@ -8,7 +8,7 @@ confidence: strong
 
 # ForcePedMotionState
 
-Requests a change to the ped's motion state.
+Puts a ped in a movement state of the game: lying down, crawling, crouched.
 
 ```lua
 ForcePedMotionState(ped: Ped, motionHash: Hash, motionMode: integer, motionOption: boolean): boolean
@@ -16,23 +16,24 @@ ForcePedMotionState(ped: Ped, motionHash: Hash, motionMode: integer, motionOptio
 
 ## Parameters
 
-- `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `motionHash` (Hash): Identifier of the movement state or asset named by this operation.
-- `motionMode` (integer): Movement transition mode selector.
-- `motionOption` (boolean): Additional motion switch. The effect of each state is unresolved.
+- `ped` (Ped): Ped to act on. Use a live ped handle.
+- `motionHash` (Hash): The state to take, by its name: MotionState_Prone_Idle lies down, MotionState_Prone_Walk crawls, MotionState_Crouch_Idle crouches.
+- `motionMode` (integer): Movement transition mode selector. 0 works.
+- `motionOption` (boolean): Additional motion switch. false works; what it changes is not known.
 
 ## Returns
 
-Whether the requested change was accepted.
+true, even when the game has no such state: the value proves nothing.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026 on the player: lying down with the game's own movements, the stick then makes them crawl, at 0.43 metres per second. Other names tried (Crawl, Downed, Incapacitated) return true and change nothing.
 
 ## Example
 
 ```lua
-print(ForcePedMotionState(PlayerPedId(), motionHash, 0, true))
+-- The player lies down; the stick makes them crawl.
+ForcePedMotionState(PlayerPedId(), 'MotionState_Prone_Idle', 0, false)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

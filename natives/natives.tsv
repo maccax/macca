@@ -53,7 +53,7 @@ AddPlayerActionSortedPair	16049	actionId:int, commandValue:int, otherValue:int	v
 AddPropSetForVehicle	10028	vehicle:entity, propSetKey:hash	void	strong	open
 AddPropToMinimap	10029	propId:int64, worldX:float, worldY:float, rotationAngle:int, mapLayer:int	void	verified	open
 AddRadioStationTimeOffset	13853	stationKey:int, timeOffset:float	bool	strong	open
-AddRelationshipGroupByHash	15826	groupHash:hash, groupOut:out(int)	bool	strong	experimental
+AddRelationshipGroup	15826	groupHash:hash, groupOut:out(hash)	bool	verified	open
 AddScenarioBlockingVolume	10030	volumeId:int, _reserved:int=0, flags:int	int	verified	open
 AddScriptEventType	10031	group:int, eventType:hash	void	verified	open
 AddScriptRecordFlags	15554	recordId:uint, mask:uint	void	strong	experimental
