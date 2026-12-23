@@ -117,6 +117,22 @@ pub fn put(v: Ref, given: &VehicleWear, wanted: &VehicleWear) {
     }
 }
 
+/// Une portière restée loin de ce qu'on lui a demandé (sur 200) ; un battement ne compte pas.
+fn door_missed(had: u8, want: u8) -> bool {
+    want != DOOR_GONE && had.abs_diff(want) > DOOR_OPEN_AT
+}
+
+/// Redemande à la copie les portières que le jeu n'a pas bougées ; combien.
+pub fn doors_again(v: Ref, wanted: &VehicleWear) -> usize {
+    let missed = |i: u32, want: u8| !game::door_broken(v, i) && game::door_angle(v, i).is_some_and(|a| door_missed((a.clamp(0.0, 1.0) * 200.0) as u8, want));
+    let mut again = 0;
+    for (i, &want) in wanted.doors.iter().enumerate().filter(|(i, want)| missed(*i as u32, **want)) {
+        game::set_door(v, i as u32, f32::from(want.min(200)) / 200.0);
+        again += 1;
+    }
+    again
+}
+
 /// L'état voulu, avec les vitres que ce modèle n'a pas (`born`, lu à sa naissance) : dites ou non par l'autre, elles ne sont pas réparées.
 pub fn for_model(wanted: &VehicleWear, born: Option<&VehicleWear>) -> VehicleWear {
     VehicleWear { windows: wanted.windows | born.map_or(0, |b| b.windows), ..*wanted }
@@ -147,6 +163,13 @@ mod tests {
         assert_eq!(door_move(3, 0), None);
         assert_eq!(door_move(DOOR_GONE, 200), None, "arrachée ici");
         assert_eq!(door_move(0, DOOR_GONE), None, "jamais arrachée par un autre");
+    }
+
+    #[test]
+    fn a_door_that_did_not_move_is_asked_again() {
+        assert!(door_missed(0, 199) && door_missed(200, 0));
+        assert!(!door_missed(180, 200) && !door_missed(20, 0), "elle bat, ou finit de bouger");
+        assert!(!door_missed(0, DOOR_GONE), "une portière arrachée se retire, elle ne s'ouvre pas");
     }
 
     #[test]

@@ -562,6 +562,8 @@ pub struct RemoteVehicle {
     wear: Option<VehicleWear>,
     worn: Option<VehicleWear>,
     wear_ms: u64,
+    /// Les relectures des portières qui restent à faire ([`RemoteVehicle::look_at_doors`]).
+    door_looks: u8,
     /// Son opacité chez son conducteur, et celle déjà remise.
     opacity: u8,
     shown: u8,
@@ -574,6 +576,9 @@ pub struct RemoteVehicle {
 const LOOK_WAIT_MS: u64 = 1500;
 const DRESS_MS: u64 = 500;
 const WEAR_MS: u64 = 200;
+/// Une portière posée se relit, et se redemande si elle n'a pas bougé : le jeu très chargé oublie parfois l'ordre.
+const DOOR_LOOKS: u8 = 5;
+const DOOR_LOOK_MS: u64 = 700;
 const ASLEEP_MAX_MS: u64 = 10_000;
 
 /// Un modèle que le jeu inscrit en cours de partie est trouvé à la relecture du registre : redemandé pendant 20 s.
@@ -640,6 +645,7 @@ impl RemoteVehicle {
             wear: None,
             worn: None,
             wear_ms: 0,
+            door_looks: 0,
             opacity: u8::MAX,
             shown: u8::MAX,
             doors_mine: false,
@@ -705,6 +711,7 @@ impl RemoteVehicle {
     /// L'état reçu, remis à la copie ; réparée, elle est recréée, neuve, une fois pour un même état. La mienne, reprise par un autre
     /// (`adopted`), reste là : ce qui ne se répare pas sur place y reste.
     fn wear_out(&mut self, v: Ref, now_ms: u64) {
+        self.look_at_doors(v, now_ms);
         let Some(wear) = self.wear.map(|w| vehicle_wear::for_model(&w, self.born.as_ref())).filter(|w| self.worn != Some(*w) && now_ms >= self.wear_ms + WEAR_MS) else { return };
         self.wear_ms = now_ms;
         let given = *self.worn.get_or_insert_with(|| vehicle_wear::read(v));
@@ -719,7 +726,20 @@ impl RemoteVehicle {
         if self.adopted.is_some() || self.remade == self.wear {
             vehicle_wear::put(v, &given, &wear);
         }
+        if given.doors != wear.doors {
+            self.door_looks = DOOR_LOOKS;
+        }
         self.worn = Some(wear);
+    }
+
+    fn look_at_doors(&mut self, v: Ref, now_ms: u64) {
+        let Some(worn) = self.worn.filter(|_| self.door_looks > 0 && !self.doors_mine && now_ms >= self.wear_ms + DOOR_LOOK_MS) else { return };
+        self.door_looks -= 1;
+        self.wear_ms = now_ms;
+        let again = vehicle_wear::doors_again(v, &worn);
+        if again > 0 {
+            tracing::info!(target: "macca_bridge", "véhicules : {:?} : {again} portière(s) n'ont pas bougé, redemandée(s)", self.netid);
+        }
     }
 
     /// L'apparence reçue, remise à la copie ; née sans elle (d'une autre couleur), elle est recréée une fois.
