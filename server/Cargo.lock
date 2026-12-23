@@ -1126,7 +1126,7 @@ dependencies = [
 
 [[package]]
 name = "macca-server"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "chrono",
  "getrandom 0.4.3",
