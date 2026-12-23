@@ -10,6 +10,8 @@ confidence: verified
 
 Checks whether the specified streaming model is loaded.
 
+> In a script, `HasModelLoaded(...)` is [the function of Macca](../../functions/HasModelLoaded.md). This page is the native of the game that has the same name.
+
 ```lua
 HasModelLoaded(modelId: Model): boolean
 ```

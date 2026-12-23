@@ -11,7 +11,7 @@ confidence: strong
 Configures crime suppression for the player in the current frame.
 
 ```lua
-SuppressCrimeThisFrame(playerPed: Ped, crimeKey: Hash, maxCount: integer, minCount: integer, suppressionOption: integer): void
+SuppressCrimeThisFrame(playerPed: Ped, crimeKey: Hash, maxCount: integer, minCount: integer, suppressionOption: integer = 0): void
 ```
 
 ## Parameters

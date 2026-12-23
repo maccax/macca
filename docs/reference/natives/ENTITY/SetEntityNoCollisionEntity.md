@@ -11,7 +11,7 @@ confidence: strong
 Disables collisions between a specific pair of entities.
 
 ```lua
-SetEntityNoCollisionEntity(entity: Entity, otherEntity: Entity, pairOption: boolean): void
+SetEntityNoCollisionEntity(entity: Entity, otherEntity: Entity, pairOption: boolean = false): void
 ```
 
 ## Parameters

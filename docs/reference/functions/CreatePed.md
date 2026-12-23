@@ -43,7 +43,7 @@ CreateThread(function()
     print(CreatePed(0, entry.hash, p.x + 3, p.y, p.z, 0))
 end)
 -- server: a guard who walks his round, seen by every player
-local guard = CreatePed(0, "ex_dtchdt_m_02", vector3(-2037.0, -5680.0, 3.0), 180.0)
+local guard = CreatePed(0, "s_m_x_di_privatesecurity_00", vector3(-2037.0, -5680.0, 3.0), 180.0)
 CreateThread(function()
     while DoesEntityExist(guard) do
         TaskWanderInArea(guard, vector3(-2037.0, -5680.0, 3.0), 15.0, 3.0, 6.0, false) -- false while nobody is near

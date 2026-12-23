@@ -11,7 +11,7 @@ confidence: strong
 Knocks the ped out: it falls and lies there, alive, and the player's keys no longer move it.
 
 ```lua
-TaskKnockedOut(ped: Ped, durationMs: integer, optionA: boolean): void
+TaskKnockedOut(ped: Ped, durationMs: integer, optionA: boolean = false): void
 ```
 
 ## Parameters

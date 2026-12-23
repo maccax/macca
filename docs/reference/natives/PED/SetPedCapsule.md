@@ -11,7 +11,7 @@ confidence: strong
 Changes the ped's collision capsule.
 
 ```lua
-SetPedCapsule(ped: Ped, capsuleSize: number, capsuleOption: boolean): void
+SetPedCapsule(ped: Ped, capsuleSize: number, capsuleOption: boolean = false): void
 ```
 
 ## Parameters

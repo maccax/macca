@@ -11,7 +11,7 @@ confidence: strong
 Moves the ped to a destination while aiming at hostile entities near a second point.
 
 ```lua
-TaskGoToCoordAndAimAtHatedEntitiesNearCoord(ped: Ped, destination: vector3, aimPosition: vector3, moveBlendRatio: number, radius: number, mode: integer, aimFlags: uint32, optionA: integer): void
+TaskGoToCoordAndAimAtHatedEntitiesNearCoord(ped: Ped, destination: vector3, aimPosition: vector3, moveBlendRatio: number, radius: number, mode: integer, aimFlags: uint32, optionA: integer = 0): void
 ```
 
 ## Parameters

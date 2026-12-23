@@ -11,7 +11,7 @@ confidence: verified
 Assigns a spherical defensive area to the ped.
 
 ```lua
-SetPedSphereDefensiveArea(ped: Ped, position: vector3, radius: number, areaOptionA: boolean, areaOptionB: boolean, areaOptionC: boolean): void
+SetPedSphereDefensiveArea(ped: Ped, position: vector3, radius: number, areaOptionA: boolean = false, areaOptionB: boolean = false, areaOptionC: boolean = false): void
 ```
 
 ## Parameters

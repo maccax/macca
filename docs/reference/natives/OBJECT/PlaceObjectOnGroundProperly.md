@@ -11,7 +11,7 @@ confidence: strong
 Attempts to place an object on the ground.
 
 ```lua
-PlaceObjectOnGroundProperly(object: Object, groundOption: boolean, secondGroundOption: boolean): boolean
+PlaceObjectOnGroundProperly(object: Object, groundOption: boolean = false, secondGroundOption: boolean = false): boolean
 ```
 
 ## Parameters

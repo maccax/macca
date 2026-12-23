@@ -11,7 +11,7 @@ confidence: strong
 Tells the ped to follow an entity at a relative offset.
 
 ```lua
-TaskFollowToOffsetOfEntity(ped: Ped, targetEntity: Entity, offset: vector3, moveBlendRatio: number, timeoutMs: integer, stopDistance: number, modeSwitch: boolean, followOption: boolean): void
+TaskFollowToOffsetOfEntity(ped: Ped, targetEntity: Entity, offset: vector3, moveBlendRatio: number, timeoutMs: integer, stopDistance: number, modeSwitch: boolean, followOption: boolean = false): void
 ```
 
 ## Parameters

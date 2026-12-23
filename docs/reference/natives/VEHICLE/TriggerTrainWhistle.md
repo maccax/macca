@@ -11,7 +11,7 @@ confidence: strong
 Requests a train whistle signal.
 
 ```lua
-TriggerTrainWhistle(vehicle: Vehicle, whistleId: integer, optionA: boolean, optionB: boolean): void
+TriggerTrainWhistle(vehicle: Vehicle, whistleId: integer, optionA: boolean = false, optionB: boolean = false): void
 ```
 
 ## Parameters

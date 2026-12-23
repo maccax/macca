@@ -11,7 +11,7 @@ confidence: strong
 Returns a handle for a capsule collision test.
 
 ```lua
-StartShapeTestCapsule(startPoint: vector3, endPoint: vector3, radius: number, traceFlags: integer, ignoreEntity: Entity, optionFlags: integer): integer
+StartShapeTestCapsule(startPoint: vector3, endPoint: vector3, radius: number, traceFlags: integer, ignoreEntity: Entity, optionFlags: integer = 0): integer
 ```
 
 ## Parameters

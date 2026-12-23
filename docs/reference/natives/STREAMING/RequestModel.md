@@ -10,6 +10,8 @@ confidence: verified
 
 Requests a model for asynchronous streaming. Poll its loading state before using it.
 
+> In a script, `RequestModel(...)` is [the function of Macca](../../functions/RequestModel.md). This page is the native of the game that has the same name.
+
 ```lua
 RequestModel(modelId: Model): void
 ```

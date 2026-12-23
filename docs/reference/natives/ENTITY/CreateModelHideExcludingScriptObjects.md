@@ -11,7 +11,7 @@ confidence: strong
 Hides nearby instances of the model while keeping programmatically created objects visible.
 
 ```lua
-CreateModelHideExcludingScriptObjects(position: vector3, radius: number, modelId: Model, hideOption: boolean): void
+CreateModelHideExcludingScriptObjects(position: vector3, radius: number, modelId: Model, hideOption: boolean = false): void
 ```
 
 ## Parameters

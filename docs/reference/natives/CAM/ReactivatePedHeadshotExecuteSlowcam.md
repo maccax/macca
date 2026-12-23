@@ -11,7 +11,7 @@ confidence: probable
 Reactivates the slow camera associated with a ped headshot sequence.
 
 ```lua
-ReactivatePedHeadshotExecuteSlowcam(ped: Ped, optionA: boolean, optionB: boolean): void
+ReactivatePedHeadshotExecuteSlowcam(ped: Ped, optionA: boolean = false, optionB: boolean = false): void
 ```
 
 ## Parameters

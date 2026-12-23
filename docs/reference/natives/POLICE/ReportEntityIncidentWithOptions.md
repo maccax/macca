@@ -11,7 +11,7 @@ confidence: strong
 Builds an incident record linking an entity, a ped, a key and several reporting options.
 
 ```lua
-ReportEntityIncidentWithOptions(entity: Entity, incidentKey: integer, relatedPed: Entity, category: integer, optionA: boolean, optionB: boolean, weight: number, optionC: boolean): void
+ReportEntityIncidentWithOptions(entity: Entity, incidentKey: integer, relatedPed: Entity, category: integer, optionA: boolean, optionB: boolean, weight: number, optionC: boolean = false): void
 ```
 
 ## Parameters

@@ -10,6 +10,8 @@ confidence: strong
 
 Tests whether the model represents a ped.
 
+> In a script, `IsModelAPed(...)` is [the function of Macca](../../functions/IsModelAPed.md). This page is the native of the game that has the same name.
+
 ```lua
 IsModelAPed(modelId: Model): boolean
 ```

@@ -11,7 +11,7 @@ confidence: strong
 Returns a position associated with the defensive area.
 
 ```lua
-GetPedDefensiveAreaPosition(ped: Ped, areaOption: boolean): vector3
+GetPedDefensiveAreaPosition(ped: Ped, areaOption: boolean = false): vector3
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: strong
 If close is true, closes the door with closeOption and ignores latchFlag. Otherwise, sets the latch with latchFlag and ignores closeOption. Broken doors are skipped.
 
 ```lua
-SetVehicleDoorLatched(vehicle: Vehicle, doorIndex: integer, close: boolean, latchFlag: boolean, closeOption: boolean): void
+SetVehicleDoorLatched(vehicle: Vehicle, doorIndex: integer, close: boolean, latchFlag: boolean, closeOption: boolean = false): void
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: strong
 Changes the object's targeting focus settings.
 
 ```lua
-SetObjectTargettableFocus(object: Object, targetable: boolean, focusOption: boolean): void
+SetObjectTargettableFocus(object: Object, targetable: boolean, focusOption: boolean = false): void
 ```
 
 ## Parameters

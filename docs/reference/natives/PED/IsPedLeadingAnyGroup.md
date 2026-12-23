@@ -11,7 +11,7 @@ confidence: strong
 Checks whether the ped leads a group.
 
 ```lua
-IsPedLeadingAnyGroup(ped: Ped, groupOption: boolean): boolean
+IsPedLeadingAnyGroup(ped: Ped, groupOption: boolean = false): boolean
 ```
 
 ## Parameters

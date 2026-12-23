@@ -11,7 +11,7 @@ confidence: strong
 Checks whether a defensive area is active for the ped.
 
 ```lua
-IsPedDefensiveAreaActive(ped: Ped, areaOption: boolean): boolean
+IsPedDefensiveAreaActive(ped: Ped, areaOption: boolean = false): boolean
 ```
 
 ## Parameters

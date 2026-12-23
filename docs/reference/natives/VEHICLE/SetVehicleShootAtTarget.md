@@ -11,7 +11,7 @@ confidence: strong
 Directs shooting from a vehicle towards a target.
 
 ```lua
-SetVehicleShootAtTarget(ped: Ped, targetEntity: Entity, aimPosition: vector3, modeSwitch: boolean, firingOption: boolean): void
+SetVehicleShootAtTarget(ped: Ped, targetEntity: Entity, aimPosition: vector3, modeSwitch: boolean, firingOption: boolean = false): void
 ```
 
 ## Parameters

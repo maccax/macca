@@ -11,7 +11,7 @@ confidence: verified
 Tells all occupants to leave the vehicle.
 
 ```lua
-TaskEveryoneLeaveVehicle(vehicle: Vehicle, exitOption: boolean): void
+TaskEveryoneLeaveVehicle(vehicle: Vehicle, exitOption: boolean = false): void
 ```
 
 ## Parameters

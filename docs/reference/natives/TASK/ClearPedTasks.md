@@ -11,7 +11,7 @@ confidence: strong
 Cancels the ped's current tasks.
 
 ```lua
-ClearPedTasks(ped: Ped, clearOption: boolean): void
+ClearPedTasks(ped: Ped, clearOption: boolean = false): void
 ```
 
 ## Parameters

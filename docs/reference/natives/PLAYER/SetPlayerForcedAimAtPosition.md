@@ -11,7 +11,7 @@ confidence: strong
 Forces the local player to aim at a fixed world position.
 
 ```lua
-SetPlayerForcedAimAtPosition(player: uint32, aimPoint: vector3, aimOptionA: boolean, aimOptionB: boolean): void
+SetPlayerForcedAimAtPosition(player: uint32, aimPoint: vector3, aimOptionA: boolean = false, aimOptionB: boolean = false): void
 ```
 
 ## Parameters

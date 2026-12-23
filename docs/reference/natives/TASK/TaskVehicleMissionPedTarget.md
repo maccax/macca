@@ -11,7 +11,7 @@ confidence: strong
 Assigns a driving mission targeting a ped.
 
 ```lua
-TaskVehicleMissionPedTarget(ped: Ped, vehicle: Vehicle, targetPed: Ped, missionType: integer, speed: number, drivingStyle: uint32, radius: number, approachDistance: number, optionA: boolean): void
+TaskVehicleMissionPedTarget(ped: Ped, vehicle: Vehicle, targetPed: Ped, missionType: integer, speed: number, drivingStyle: uint32, radius: number, approachDistance: number, optionA: boolean = false): void
 ```
 
 ## Parameters

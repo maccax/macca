@@ -10,6 +10,8 @@ confidence: verified
 
 Looks up the ped controlled by the supplied player index.
 
+> In a script, `GetPlayerPed(...)` is [the function of Macca](../../functions/GetPlayerPed.md). This page is the native of the game that has the same name.
+
 ```lua
 GetPlayerPed(player: integer): Ped
 ```

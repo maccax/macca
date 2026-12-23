@@ -11,7 +11,7 @@ confidence: strong
 Registers hostile targets within a sphere for the ped.
 
 ```lua
-RegisterHatedTargetsInArea(ped: Ped, position: vector3, radius: number, targetOption: boolean): void
+RegisterHatedTargetsInArea(ped: Ped, position: vector3, radius: number, targetOption: boolean = false): void
 ```
 
 ## Parameters

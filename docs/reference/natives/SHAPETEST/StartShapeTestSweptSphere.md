@@ -11,7 +11,7 @@ confidence: strong
 Returns a handle for a sphere swept between the supplied points.
 
 ```lua
-StartShapeTestSweptSphere(startPoint: vector3, endPoint: vector3, radius: number, traceFlags: integer, ignoreEntity: Entity, optionFlags: integer): integer
+StartShapeTestSweptSphere(startPoint: vector3, endPoint: vector3, radius: number, traceFlags: integer, ignoreEntity: Entity, optionFlags: integer = 0): integer
 ```
 
 ## Parameters

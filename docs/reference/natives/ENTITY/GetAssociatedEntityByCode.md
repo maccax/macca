@@ -11,7 +11,7 @@ confidence: strong
 Looks up an associated entity by code. Code 2 is used to select a vehicle.
 
 ```lua
-GetAssociatedEntityByCode(entity: Entity, lookupCode: uint32, option: boolean): Entity
+GetAssociatedEntityByCode(entity: Entity, lookupCode: uint32, option: boolean = false): Entity
 ```
 
 ## Parameters

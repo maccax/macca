@@ -11,7 +11,7 @@ confidence: strong
 Sets a direction for the ped's defensive area.
 
 ```lua
-SetPedDefensiveAreaDirection(ped: Ped, direction: vector3, areaOption: boolean): void
+SetPedDefensiveAreaDirection(ped: Ped, direction: vector3, areaOption: boolean = false): void
 ```
 
 ## Parameters

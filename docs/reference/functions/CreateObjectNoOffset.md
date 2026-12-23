@@ -11,7 +11,7 @@ confidence: verified
 Creates an object.
 
 ```lua
-CreateObjectNoOffset(model: Hash, x: number, y: number, z: number): Object
+CreateObjectNoOffset(model: Hash, x: number, y: number, z: number, isNetwork: boolean = false): Object
 ```
 
 ## Parameters
@@ -20,6 +20,7 @@ CreateObjectNoOffset(model: Hash, x: number, y: number, z: number): Object
 - `x` (number): X world coordinate. A vector3 can replace x, y and z.
 - `y` (number): Y world coordinate.
 - `z` (number): Z world coordinate of its pivot.
+- `isNetwork` (boolean): On the client. true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only.
 
 ## Returns
 
@@ -27,7 +28,7 @@ The object, or 0 on failure (the reason in the F8 console).
 
 ## Notes
 
-Client only, in a thread (CreateThread): it loads the model (5 s at most) and waits for the object. The network and mission flags of the previous game are read and do nothing: the object only exists for this player. The pivot goes where you say; PlaceObjectOnGroundProperly puts it on the ground. The two functions do the same.
+Client and server. It is CreateObject under another name, kept for converted scripts: the pivot always goes where you say. See CreateObject.
 
 ## Example
 

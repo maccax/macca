@@ -10,6 +10,8 @@ confidence: verified
 
 Checks the player slot for activity. Only slot 0 is active in single-player.
 
+> In a script, `NetworkIsPlayerActive(...)` is [the function of Macca](../../functions/NetworkIsPlayerActive.md). This page is the native of the game that has the same name.
+
 ```lua
 NetworkIsPlayerActive(playerIndex: uint32): boolean
 ```

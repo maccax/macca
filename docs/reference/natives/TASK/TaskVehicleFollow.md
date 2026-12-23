@@ -11,7 +11,7 @@ confidence: strong
 Tells the driver to follow an entity in the vehicle.
 
 ```lua
-TaskVehicleFollow(ped: Ped, vehicle: Vehicle, targetEntity: Entity, speed: number, drivingStyle: uint32, followDistance: integer, followOption: boolean): void
+TaskVehicleFollow(ped: Ped, vehicle: Vehicle, targetEntity: Entity, speed: number, drivingStyle: uint32, followDistance: integer, followOption: boolean = false): void
 ```
 
 ## Parameters

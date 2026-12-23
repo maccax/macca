@@ -11,7 +11,7 @@ confidence: strong
 Assigns an unalerted behaviour to an animal ped.
 
 ```lua
-TaskAnimalUnalerted(ped: Ped, durationMs: integer = -1, behaviourId: integer, optionA: boolean, optionB: boolean = false): void
+TaskAnimalUnalerted(ped: Ped, durationMs: integer = -1, behaviourId: integer, optionA: boolean = false, optionB: boolean = false): void
 ```
 
 ## Parameters

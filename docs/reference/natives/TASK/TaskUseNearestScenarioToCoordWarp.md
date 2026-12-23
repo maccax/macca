@@ -11,7 +11,7 @@ confidence: strong
 Moves the ped directly into a scenario near the specified position.
 
 ```lua
-TaskUseNearestScenarioToCoordWarp(ped: Ped, position: vector3, radius: number, durationMs: integer, optionA: boolean, optionB: boolean, optionC: boolean, optionD: boolean): void
+TaskUseNearestScenarioToCoordWarp(ped: Ped, position: vector3, radius: number, durationMs: integer, optionA: boolean = false, optionB: boolean = false, optionC: boolean = false, optionD: boolean = false): void
 ```
 
 ## Parameters

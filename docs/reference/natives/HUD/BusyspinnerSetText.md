@@ -10,6 +10,8 @@ confidence: guess
 
 Changes the text shown by the busy indicator.
 
+> In a script, `BusyspinnerSetText(...)` is [the function of Macca](../../functions/BusyspinnerSetText.md). This page is the native of the game that has the same name.
+
 ```lua
 BusyspinnerSetText(textDescriptor: TextDescriptor*): void
 ```

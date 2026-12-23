@@ -11,7 +11,7 @@ confidence: verified
 Checks whether the target matches any selected tracking category for the ped. An empty mask returns false.
 
 ```lua
-DoesPedMatchAnyTrackerCategory(ped: Ped, targetPed: Ped, trackerMask: int64, trackerOption: boolean): boolean
+DoesPedMatchAnyTrackerCategory(ped: Ped, targetPed: Ped, trackerMask: int64, trackerOption: boolean = false): boolean
 ```
 
 ## Parameters

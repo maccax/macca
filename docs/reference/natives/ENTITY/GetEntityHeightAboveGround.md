@@ -11,7 +11,7 @@ confidence: strong
 Returns the vertical distance between the entity and the reference surface, in world units.
 
 ```lua
-GetEntityHeightAboveGround(entity: Entity, heightOption: boolean): number
+GetEntityHeightAboveGround(entity: Entity, heightOption: boolean = false): number
 ```
 
 ## Parameters

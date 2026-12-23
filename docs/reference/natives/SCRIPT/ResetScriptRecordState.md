@@ -11,7 +11,7 @@ confidence: strong
 Updates a record and may reset its state depending on the option.
 
 ```lua
-ResetScriptRecordState(recordId: integer, option: boolean): void
+ResetScriptRecordState(recordId: integer, option: boolean = false): void
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: probable
 Brakes a vehicle until it stops.
 
 ```lua
-BringVehicleToHalt(vehicle: Vehicle, distance: number, duration: integer, controlVertical: boolean, haltOption: boolean): void
+BringVehicleToHalt(vehicle: Vehicle, distance: number, duration: integer, controlVertical: boolean, haltOption: boolean = false): void
 ```
 
 ## Parameters

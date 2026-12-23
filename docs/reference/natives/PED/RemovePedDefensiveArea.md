@@ -11,7 +11,7 @@ confidence: strong
 Removes the defensive area assigned to the ped.
 
 ```lua
-RemovePedDefensiveArea(ped: Ped, areaOption: boolean): void
+RemovePedDefensiveArea(ped: Ped, areaOption: boolean = false): void
 ```
 
 ## Parameters

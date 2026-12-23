@@ -24,7 +24,7 @@ The ped of that player, or 0 when they are not in your world.
 
 ## Notes
 
-Client only.
+Client and server. On the client: -1 is this player. On the server: the number of the player's character, from playerJoining on; 0 for a player who is not there.
 
 ## Example
 

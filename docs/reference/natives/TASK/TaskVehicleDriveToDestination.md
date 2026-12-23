@@ -11,7 +11,7 @@ confidence: verified
 Directs the driver to a destination in the supplied vehicle.
 
 ```lua
-TaskVehicleDriveToDestination(ped: Ped, vehicle: Vehicle, destination: vector3, speed: number, drivingStyle: uint32, mode: integer, stopDistance: number, approachDistance: number, optionA: boolean, optionB: boolean): void
+TaskVehicleDriveToDestination(ped: Ped, vehicle: Vehicle, destination: vector3, speed: number, drivingStyle: uint32, mode: integer, stopDistance: number, approachDistance: number, optionA: boolean = false, optionB: boolean = false): void
 ```
 
 ## Parameters

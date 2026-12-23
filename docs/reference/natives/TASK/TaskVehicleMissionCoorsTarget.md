@@ -11,7 +11,7 @@ confidence: verified
 Assigns a vehicle mission with a coordinate target.
 
 ```lua
-TaskVehicleMissionCoorsTarget(ped: Ped, vehicle: Vehicle, destination: vector3, missionType: integer, speed: number, drivingStyle: uint32, radius: number, approachDistance: number, optionA: boolean): void
+TaskVehicleMissionCoorsTarget(ped: Ped, vehicle: Vehicle, destination: vector3, missionType: integer, speed: number, drivingStyle: uint32, radius: number, approachDistance: number, optionA: boolean = false): void
 ```
 
 ## Parameters

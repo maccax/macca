@@ -11,7 +11,7 @@ confidence: strong
 Moves an entity to a world position (SET_ENTITY_COORDS of the game, four options and a number).
 
 ```lua
-SetEntityCoords(entity: Entity, position: vector3, moveOptionA: boolean, moveOptionB: boolean, moveOptionC: boolean, moveOptionD: boolean, placementValue: number): void
+SetEntityCoords(entity: Entity, position: vector3, moveOptionA: boolean = false, moveOptionB: boolean = false, moveOptionC: boolean = false, moveOptionD: boolean = false, placementValue: number = 0.0): void
 ```
 
 ## Parameters

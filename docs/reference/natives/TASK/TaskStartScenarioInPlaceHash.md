@@ -11,7 +11,7 @@ confidence: verified
 Starts a scenario at the ped's current position.
 
 ```lua
-TaskStartScenarioInPlaceHash(ped: Ped, scenarioHash: Hash, durationMs: integer, playIntro: boolean, scenarioFlags: uint32, blend: number, optionA: boolean): void
+TaskStartScenarioInPlaceHash(ped: Ped, scenarioHash: Hash, durationMs: integer, playIntro: boolean, scenarioFlags: uint32, blend: number, optionA: boolean = false): void
 ```
 
 ## Parameters

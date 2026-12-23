@@ -10,6 +10,8 @@ confidence: verified
 
 Tests network registration. Every entity returns false in single-player.
 
+> In a script, `NetworkGetEntityIsNetworked(...)` is [the function of Macca](../../functions/NetworkGetEntityIsNetworked.md). This page is the native of the game that has the same name.
+
 ```lua
 NetworkGetEntityIsNetworked(entity: Entity): boolean
 ```

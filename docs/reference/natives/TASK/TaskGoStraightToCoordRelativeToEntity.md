@@ -11,7 +11,7 @@ confidence: strong
 Moves the ped straight to an offset from an entity. Only the low bit of the last integer is used.
 
 ```lua
-TaskGoStraightToCoordRelativeToEntity(ped: Ped, targetEntity: Entity, offset: vector3, speed: number, timeoutMs: integer, optionBit: integer): void
+TaskGoStraightToCoordRelativeToEntity(ped: Ped, targetEntity: Entity, offset: vector3, speed: number, timeoutMs: integer, optionBit: integer = 0): void
 ```
 
 ## Parameters

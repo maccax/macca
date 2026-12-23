@@ -11,7 +11,7 @@ confidence: verified
 Moves an entity to the supplied world position.
 
 ```lua
-SetEntityCoordsNoOffset(entity: Entity, position: vector3, optionA: boolean, optionB: boolean, optionC: boolean, optionD: number): void
+SetEntityCoordsNoOffset(entity: Entity, position: vector3, optionA: boolean = false, optionB: boolean = false, optionC: boolean = false, optionD: number = 0.0): void
 ```
 
 ## Parameters

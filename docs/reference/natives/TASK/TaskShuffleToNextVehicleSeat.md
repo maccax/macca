@@ -11,7 +11,7 @@ confidence: strong
 Tells the ped to move to the next seat inside the vehicle.
 
 ```lua
-TaskShuffleToNextVehicleSeat(ped: Ped, vehicle: Vehicle, seatOption: integer): void
+TaskShuffleToNextVehicleSeat(ped: Ped, vehicle: Vehicle, seatOption: integer = 0): void
 ```
 
 ## Parameters

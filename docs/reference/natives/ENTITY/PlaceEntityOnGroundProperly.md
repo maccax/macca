@@ -11,7 +11,7 @@ confidence: probable
 Attempts to place the entity on the ground beneath it.
 
 ```lua
-PlaceEntityOnGroundProperly(entity: Entity, groundOption: boolean): boolean
+PlaceEntityOnGroundProperly(entity: Entity, groundOption: boolean = false): boolean
 ```
 
 ## Parameters

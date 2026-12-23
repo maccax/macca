@@ -11,7 +11,7 @@ confidence: probable
 Applies a glass-breaking effect to the entity.
 
 ```lua
-BreakEntityGlass(entity: Entity, impactPoint: vector3, impactScale: number, impactDirection: vector3, mode: integer, effectOption: boolean): void
+BreakEntityGlass(entity: Entity, impactPoint: vector3, impactScale: number, impactDirection: vector3, mode: integer, effectOption: boolean = false): void
 ```
 
 ## Parameters

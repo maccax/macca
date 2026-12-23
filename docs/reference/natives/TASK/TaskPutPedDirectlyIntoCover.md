@@ -11,7 +11,7 @@ confidence: strong
 Requests cover at the given position. The coverId argument identifies a cover point. Use zero to omit it.
 
 ```lua
-TaskPutPedDirectlyIntoCover(ped: Ped, coverPosition: vector3, timeoutMs: integer, optionA: boolean, coverId: integer, coverOption: boolean): void
+TaskPutPedDirectlyIntoCover(ped: Ped, coverPosition: vector3, timeoutMs: integer, optionA: boolean, coverId: integer, coverOption: boolean = false): void
 ```
 
 ## Parameters

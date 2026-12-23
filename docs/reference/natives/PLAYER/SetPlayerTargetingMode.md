@@ -11,7 +11,7 @@ confidence: strong
 Selects a player targeting mode.
 
 ```lua
-SetPlayerTargetingMode(targetMode: integer, targetOption: boolean): void
+SetPlayerTargetingMode(targetMode: integer, targetOption: boolean = false): void
 ```
 
 ## Parameters

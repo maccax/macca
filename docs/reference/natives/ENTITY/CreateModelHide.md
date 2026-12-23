@@ -11,7 +11,7 @@ confidence: strong
 Hides matching model instances in a region.
 
 ```lua
-CreateModelHide(position: vector3, radius: number, modelId: Model, hideOption: boolean, extraHideOption: boolean): void
+CreateModelHide(position: vector3, radius: number, modelId: Model, hideOption: boolean = false, extraHideOption: boolean = false): void
 ```
 
 ## Parameters

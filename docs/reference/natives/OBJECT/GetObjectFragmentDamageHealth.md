@@ -11,7 +11,7 @@ confidence: strong
 Returns the fragment damage-health reading for the object.
 
 ```lua
-GetObjectFragmentDamageHealth(object: Object, healthOptionA: boolean, healthOptionB: boolean): number
+GetObjectFragmentDamageHealth(object: Object, healthOptionA: boolean = false, healthOptionB: boolean = false): number
 ```
 
 ## Parameters

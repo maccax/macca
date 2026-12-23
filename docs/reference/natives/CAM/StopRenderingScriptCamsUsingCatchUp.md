@@ -11,7 +11,7 @@ confidence: strong
 Leaves a scripted camera: the camera of the game starts from its place and catches up.
 
 ```lua
-StopRenderingScriptCamsUsingCatchUp(catchUpOption: boolean, catchUpValue: number, blendMode: integer, finalOption: boolean): void
+StopRenderingScriptCamsUsingCatchUp(catchUpOption: boolean, catchUpValue: number, blendMode: integer, finalOption: boolean = false): void
 ```
 
 ## Parameters

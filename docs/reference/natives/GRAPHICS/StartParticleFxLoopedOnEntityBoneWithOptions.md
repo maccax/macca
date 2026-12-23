@@ -11,7 +11,7 @@ confidence: verified
 Starts a particle effect anchored to an entity bone. The returned handle can be used to adjust the running effect.
 
 ```lua
-StartParticleFxLoopedOnEntityBoneWithOptions(effectKey: Hash, entity: Entity, boneIndex: integer, offset: vector3, rotation: vector3, scale: number, axisX: boolean, axisY: boolean, axisZ: boolean, option: integer): integer
+StartParticleFxLoopedOnEntityBoneWithOptions(effectKey: Hash, entity: Entity, boneIndex: integer, offset: vector3, rotation: vector3, scale: number, axisX: boolean, axisY: boolean, axisZ: boolean, option: integer = 0): integer
 ```
 
 ## Parameters

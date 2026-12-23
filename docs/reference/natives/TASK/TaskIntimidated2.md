@@ -11,7 +11,7 @@ confidence: strong
 Requests an intimidation response involving another ped.
 
 ```lua
-TaskIntimidated2(ped: Ped, targetPed: Ped, mode: integer, optionA: boolean, optionB: boolean, optionC: boolean, optionD: boolean, optionE: boolean): boolean
+TaskIntimidated2(ped: Ped, targetPed: Ped, mode: integer, optionA: boolean = false, optionB: boolean = false, optionC: boolean = false, optionD: boolean = false, optionE: boolean = false): boolean
 ```
 
 ## Parameters

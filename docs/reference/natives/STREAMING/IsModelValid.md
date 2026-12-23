@@ -10,6 +10,8 @@ confidence: verified
 
 Tests whether a model identifier resolves to a model definition.
 
+> In a script, `IsModelValid(...)` is [the function of Macca](../../functions/IsModelValid.md). This page is the native of the game that has the same name.
+
 ```lua
 IsModelValid(modelId: Model): boolean
 ```

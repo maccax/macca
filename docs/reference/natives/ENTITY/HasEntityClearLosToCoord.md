@@ -11,7 +11,7 @@ confidence: strong
 Tests whether there is a clear line of sight from the entity to the world point.
 
 ```lua
-HasEntityClearLosToCoord(source: Entity, position: vector3, losOptionA: boolean, losOptionB: boolean): boolean
+HasEntityClearLosToCoord(source: Entity, position: vector3, losOptionA: boolean = false, losOptionB: boolean = false): boolean
 ```
 
 ## Parameters

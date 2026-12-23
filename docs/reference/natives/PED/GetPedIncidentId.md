@@ -11,7 +11,7 @@ confidence: strong
 Returns the incident ID associated with the ped for the selected key and variant.
 
 ```lua
-GetPedIncidentId(ped: Ped, entryCode: uint32, option: boolean): integer
+GetPedIncidentId(ped: Ped, entryCode: uint32, option: boolean = false): integer
 ```
 
 ## Parameters

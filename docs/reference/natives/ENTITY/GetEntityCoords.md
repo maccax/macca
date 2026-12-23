@@ -25,7 +25,7 @@ World coordinates in x, y, z order. An unresolved reference gives a zero vector.
 
 ## Notes
 
-Client only.
+Client and server. On the server: its last accepted position, from the game of the player who simulates it; a zero vector for an entity the server does not know. It takes the entity only.
 
 ## Example
 

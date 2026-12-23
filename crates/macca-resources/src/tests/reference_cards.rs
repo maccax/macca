@@ -34,6 +34,24 @@ fn every_function_of_the_layer_has_its_card() {
     assert!(missing.is_empty(), "fonctions sans page : {missing:?}");
 }
 
+/// Une fonction que le serveur a ne se dit pas « Client only » : sept fiches le disaient (24/12/2026), et les types du serveur, tirés d'elles, ignoraient `GetEntityCoords`.
+#[test]
+fn a_function_of_the_server_says_so_on_its_card() {
+    let api = include_str!("../engine/api.rs");
+    let from = &api[api.find("fn server_public(").unwrap()..];
+    let server = &from[..from.find("\n}\n").unwrap()];
+    let one = server.split("p.set(").skip(1).filter_map(|s| s.trim_start().strip_prefix('"')?.split('"').next());
+    let several = server.split(" in [").skip(1).filter_map(|s| s.split(']').next()).flat_map(|l| l.split('"').skip(1).step_by(2));
+    let names: std::collections::BTreeSet<&str> = one.chain(several).chain(listed(include_str!("../engine/remote.rs"), "const NATIVES")).collect();
+    assert!(names.len() > 100, "{} fonctions seulement : l'essai ne lit plus la couche", names.len());
+    let reference = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/reference");
+    let families = std::fs::read_dir(reference.join("natives")).unwrap().flatten().map(|d| d.path());
+    let folders: Vec<std::path::PathBuf> = families.chain([reference.join("functions")]).collect();
+    let cards = |n: &str| folders.iter().filter_map(|d| std::fs::read_to_string(d.join(format!("{n}.md"))).ok()).collect::<String>();
+    let wrong: Vec<&str> = names.into_iter().filter(|n| !["\nClient and server", "\nServer only"].iter().any(|side| cards(n).contains(side))).collect();
+    assert!(wrong.is_empty(), "leur fiche ne dit pas que le serveur les a : {wrong:?}");
+}
+
 /// Chaque fonction ouverte est dans les types TypeScript (`types/`).
 #[test]
 fn every_open_function_has_its_type() {
@@ -50,6 +68,48 @@ fn every_open_function_has_its_type() {
     assert!(open.len() > 2000, "{} pages lues seulement", open.len());
     let missing: Vec<&String> = open.iter().filter(|n| !typed.contains(n.as_str()) && !OTHERWISE.contains(&n.as_str())).collect();
     assert!(missing.is_empty(), "sans type TypeScript : {missing:?}");
+}
+
+/// Chaque exemple des fiches et des guides se compile, et n'appelle que des fonctions qui existent : deux fiches appelaient `GetVehiclePedIsIn` (24/12/2026).
+#[test]
+fn every_example_compiles_and_calls_what_exists() {
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let (mut folders, mut pages) = (vec![docs.join("reference"), docs.join("scripting")], Vec::new());
+    while let Some(folder) = folders.pop() {
+        for path in std::fs::read_dir(folder).unwrap().flatten().map(|e| e.path()) {
+            if path.is_dir() {
+                folders.push(path);
+            } else if path.extension().is_some_and(|e| e == "md") {
+                let name = path.file_stem().unwrap().to_string_lossy().trim_end_matches("-2").to_owned();
+                pages.push((name, std::fs::read_to_string(&path).unwrap().replace("\r\n", "\n")));
+            }
+        }
+    }
+    // Une fiche commence par « --- » et dit son statut ; `Player` se lit sur la page des états.
+    let open = |t: &str| t.starts_with("---") && !t.contains("\nstatus: experimental");
+    let known: std::collections::HashSet<&str> = pages.iter().filter(|(_, t)| open(t)).map(|(n, _)| n.as_str()).chain(["Player"]).collect();
+    let (lua, mut read, mut wrong) = (mlua::Lua::new(), 0, Vec::new());
+    for (name, text) in &pages {
+        // Sa signature n'est pas du code : les exemples d'une fiche viennent après le premier titre.
+        let from = if text.starts_with("---") { text.find("\n## ").unwrap_or(0) } else { 0 };
+        for code in text[from..].split("```lua\n").skip(1).filter_map(|b| b.split("```").next()) {
+            read += 1;
+            if let Err(e) = lua.load(code).into_function() {
+                wrong.push(format!("{name} : {e}"));
+            }
+            for (at, _) in code.match_indices('(') {
+                let before = &code[..at];
+                let start = before.rfind(|c: char| !c.is_ascii_alphanumeric() && c != '_').map_or(0, |i| i + 1);
+                let called = &before[start..];
+                let member = before[..start].ends_with(['.', ':', '\'']);
+                if called.starts_with(|c: char| c.is_ascii_uppercase()) && !member && called != name && !known.contains(called) && !code.contains(&format!("function {called}(")) {
+                    wrong.push(format!("{name} appelle {called}, qui n'existe pas ou n'est pas ouverte"));
+                }
+            }
+        }
+    }
+    assert!(read > 3000, "{read} exemples seulement : l'essai ne lit plus les pages");
+    assert!(wrong.is_empty(), "{wrong:#?}");
 }
 
 #[test]
@@ -85,6 +145,10 @@ fn every_command_has_its_card() {
     let seats = include_str!("../../../../server/resources/[macca]/macca-seats/modules/seats/cl_seats.lua");
     assert!(seats.contains("local command = 'seat' .. number") && seats.contains("for number = 1, 9 do"));
     all.extend(["seat1", "seat2", "seat3", "seat4", "seat5", "seat6", "seat7", "seat8", "seat9"]);
+    // Celles que la console du serveur comprend d'elle-même : `status` n'avait pas de fiche avant la 0.6.0.
+    let console = include_str!("../../../../server/src/console.rs");
+    all.extend(console.lines().filter(|l| l.contains("\" => Action::")).filter_map(|l| l.split('"').nth(1)));
+    assert!(all.contains(&"status"), "l'essai ne lit plus la console du serveur");
     let missing: Vec<&str> = all.into_iter().filter(|c| !page("commands", c)).collect();
     assert!(missing.is_empty(), "commandes sans page : {missing:?}");
 }

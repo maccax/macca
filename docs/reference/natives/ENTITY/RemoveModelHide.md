@@ -11,7 +11,7 @@ confidence: strong
 Removes a matching model hide from the specified area.
 
 ```lua
-RemoveModelHide(position: vector3, radius: number, modelId: Model, removeOption: boolean): void
+RemoveModelHide(position: vector3, radius: number, modelId: Model, removeOption: boolean = false): void
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: verified
 Changes the weather to the selected weather type.
 
 ```lua
-SetWeatherType(weatherType: Hash, optionA: boolean = true, optionB: boolean = true, transition: boolean, duration: number, optionE: boolean, optionF: boolean): void
+SetWeatherType(weatherType: Hash, optionA: boolean = true, optionB: boolean = true, transition: boolean, duration: number, optionE: boolean = false, optionF: boolean = false): void
 ```
 
 ## Parameters

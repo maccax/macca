@@ -11,7 +11,7 @@ confidence: strong
 Reads the code at the start of an award entry. Returns zero if the record or index is missing.
 
 ```lua
-GetAwardEntryCodeAtIndex(awardKey: Hash, index: integer, option: integer): integer
+GetAwardEntryCodeAtIndex(awardKey: Hash, index: integer, option: integer = 0): integer
 ```
 
 ## Parameters

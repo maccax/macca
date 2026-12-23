@@ -11,7 +11,7 @@ confidence: strong
 Removes a model substitution from the specified area.
 
 ```lua
-RemoveModelSwap(position: vector3, radius: number, originalModel: int64, replacementModel: int64, removeOption: boolean): void
+RemoveModelSwap(position: vector3, radius: number, originalModel: int64, replacementModel: int64, removeOption: boolean = false): void
 ```
 
 ## Parameters

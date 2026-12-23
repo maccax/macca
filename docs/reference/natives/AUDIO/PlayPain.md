@@ -11,7 +11,7 @@ confidence: strong
 Plays a pain sound for a ped. The reason selector accepts codes 0 through 13.
 
 ```lua
-PlayPain(ped: Ped, reason: integer, intensity: number, painOption: boolean): void
+PlayPain(ped: Ped, reason: integer, intensity: number, painOption: boolean = false): void
 ```
 
 ## Parameters

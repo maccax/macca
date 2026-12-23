@@ -11,7 +11,7 @@ confidence: verified
 Creates a volume blip at the requested position and returns its ID.
 
 ```lua
-BlipAddForVolumeAtCoords(styleHash: Hash, volumeId: integer, position: vector3, firstOption: boolean, secondOption: boolean): integer
+BlipAddForVolumeAtCoords(styleHash: Hash, volumeId: integer, position: vector3, firstOption: boolean = false, secondOption: boolean = false): integer
 ```
 
 ## Parameters

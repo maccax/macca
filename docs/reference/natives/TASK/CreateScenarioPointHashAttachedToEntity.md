@@ -11,7 +11,7 @@ confidence: strong
 Creates a scenario point attached to an entity.
 
 ```lua
-CreateScenarioPointHashAttachedToEntity(parentEntity: Entity, requestedPoint: ScenarioPoint, scenarioHash: Hash, offset: vector3, heading: number, range: number, optionA: boolean): ScenarioPoint
+CreateScenarioPointHashAttachedToEntity(parentEntity: Entity, requestedPoint: ScenarioPoint, scenarioHash: Hash, offset: vector3, heading: number, range: number, optionA: boolean = false): ScenarioPoint
 ```
 
 ## Parameters

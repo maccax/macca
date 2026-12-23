@@ -11,7 +11,7 @@ confidence: strong
 Resumes playback. An index of -1 keeps the current point. Other indices are clamped to the available points, starting at zero.
 
 ```lua
-WaypointPlaybackResume(ped: Ped, optionA: boolean, waypointIndex: integer, optionC: integer): void
+WaypointPlaybackResume(ped: Ped, optionA: boolean, waypointIndex: integer, optionC: integer = 0): void
 ```
 
 ## Parameters

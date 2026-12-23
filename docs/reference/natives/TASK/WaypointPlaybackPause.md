@@ -11,7 +11,7 @@ confidence: strong
 Pauses waypoint playback on the ped.
 
 ```lua
-WaypointPlaybackPause(ped: Ped, optionA: boolean, optionB: boolean, optionC: boolean): void
+WaypointPlaybackPause(ped: Ped, optionA: boolean = false, optionB: boolean = false, optionC: boolean = false): void
 ```
 
 ## Parameters

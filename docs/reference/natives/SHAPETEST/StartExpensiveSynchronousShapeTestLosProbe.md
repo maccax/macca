@@ -11,7 +11,7 @@ confidence: verified
 Casts a ray between two points and has its result at once: GetShapeTestResult answers in the same frame.
 
 ```lua
-StartExpensiveSynchronousShapeTestLosProbe(startPoint: vector3, endPoint: vector3, traceFlags: integer, ignoreEntity: Entity, optionFlags: integer): integer
+StartExpensiveSynchronousShapeTestLosProbe(startPoint: vector3, endPoint: vector3, traceFlags: integer, ignoreEntity: Entity, optionFlags: integer = 0): integer
 ```
 
 ## Parameters

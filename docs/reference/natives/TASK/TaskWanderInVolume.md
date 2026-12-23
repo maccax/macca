@@ -11,7 +11,7 @@ confidence: strong
 Lets the ped wander within a specified volume.
 
 ```lua
-TaskWanderInVolume(ped: Ped, volumeId: integer, wanderTuning: number, pauseTuning: number, optionA: boolean): void
+TaskWanderInVolume(ped: Ped, volumeId: integer, wanderTuning: number, pauseTuning: number, optionA: boolean = false): void
 ```
 
 ## Parameters

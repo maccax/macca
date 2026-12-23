@@ -11,7 +11,7 @@ confidence: verified
 Interrupts the ped's current tasks immediately.
 
 ```lua
-ClearPedTasksImmediately(ped: Ped, clearOption: boolean, immediateOption: boolean = true): void
+ClearPedTasksImmediately(ped: Ped, clearOption: boolean = false, immediateOption: boolean = true): void
 ```
 
 ## Parameters

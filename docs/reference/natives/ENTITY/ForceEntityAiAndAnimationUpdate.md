@@ -11,7 +11,7 @@ confidence: strong
 Requests an immediate AI and animation update for the entity.
 
 ```lua
-ForceEntityAiAndAnimationUpdate(entity: Entity, updateOption: boolean): void
+ForceEntityAiAndAnimationUpdate(entity: Entity, updateOption: boolean = false): void
 ```
 
 ## Parameters

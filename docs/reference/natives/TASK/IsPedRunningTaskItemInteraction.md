@@ -11,7 +11,7 @@ confidence: strong
 Checks whether the ped is performing an item interaction.
 
 ```lua
-IsPedRunningTaskItemInteraction(ped: Ped, taskOption: boolean): boolean
+IsPedRunningTaskItemInteraction(ped: Ped, taskOption: boolean = false): boolean
 ```
 
 ## Parameters

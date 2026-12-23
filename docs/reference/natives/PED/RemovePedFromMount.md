@@ -11,7 +11,7 @@ confidence: strong
 Requests removal of a ped from its mount.
 
 ```lua
-RemovePedFromMount(ped: Ped, mountOptionA: boolean, mountOptionB: boolean): void
+RemovePedFromMount(ped: Ped, mountOptionA: boolean = false, mountOptionB: boolean = false): void
 ```
 
 ## Parameters

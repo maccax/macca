@@ -11,7 +11,7 @@ confidence: strong
 Assigns a mission with a target to the driver. Mission type 4 is ignored. Enabling the last option sets the flag with value 512 in the driving style.
 
 ```lua
-TaskVehicleMission(ped: Ped, vehicle: Vehicle, targetEntity: Entity, missionType: integer, speed: number, drivingStyle: uint32, radius: number, approachDistance: number, optionA: boolean): void
+TaskVehicleMission(ped: Ped, vehicle: Vehicle, targetEntity: Entity, missionType: integer, speed: number, drivingStyle: uint32, radius: number, approachDistance: number, optionA: boolean = false): void
 ```
 
 ## Parameters

@@ -24,7 +24,7 @@ true if the reference still identifies an entity in the world, otherwise false.
 
 ## Notes
 
-Client only.
+Client and server. On the server: true when the server knows the entity: a player, what players share, what a script created.
 
 ## Example
 

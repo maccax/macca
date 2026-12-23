@@ -11,7 +11,7 @@ confidence: strong
 Requests removal of a worn prop from the ped.
 
 ```lua
-KnockOffPedProp(ped: Ped, propOptionA: boolean, propOptionB: boolean, propOptionC: boolean = false): void
+KnockOffPedProp(ped: Ped, propOptionA: boolean = false, propOptionB: boolean = false, propOptionC: boolean = false): void
 ```
 
 ## Parameters

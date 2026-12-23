@@ -11,7 +11,7 @@ confidence: strong
 Puts a ped in a movement state of the game: lying down, crawling, crouched.
 
 ```lua
-ForcePedMotionState(ped: Ped, motionHash: Hash, motionMode: integer, motionOption: boolean): boolean
+ForcePedMotionState(ped: Ped, motionHash: Hash, motionMode: integer, motionOption: boolean = false): boolean
 ```
 
 ## Parameters

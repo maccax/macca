@@ -11,7 +11,7 @@ confidence: strong
 Returns a handle for the line-of-sight shape test between the two points.
 
 ```lua
-StartShapeTestLosProbe(startPoint: vector3, endPoint: vector3, traceFlags: integer, ignoreEntity: Entity, optionFlags: integer): integer
+StartShapeTestLosProbe(startPoint: vector3, endPoint: vector3, traceFlags: integer, ignoreEntity: Entity, optionFlags: integer = 0): integer
 ```
 
 ## Parameters

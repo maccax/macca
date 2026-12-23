@@ -64,14 +64,14 @@ declare function ClearPedSecondaryTask(ped: Ped): void;
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param clearOption Enables an additional cancellation path. The subset of behaviours affected is unconfirmed. Accepts true or false.
  */
-declare function ClearPedTasks(ped: Ped, clearOption: boolean): void;
+declare function ClearPedTasks(ped: Ped, clearOption?: boolean): void;
 /**
  * Interrupts the ped's current tasks immediately.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param clearOption Enables an additional cancellation path. The subset of behaviours affected is unconfirmed. Accepts true or false.
  * @param immediateOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  */
-declare function ClearPedTasksImmediately(ped: Ped, clearOption: boolean, immediateOption?: boolean): void;
+declare function ClearPedTasksImmediately(ped: Ped, clearOption?: boolean, immediateOption?: boolean): void;
 /**
  * Clears the local character's wanted level.
  * @param playerPed Ped controlled by the player. Obtain it with PlayerPedId().
@@ -88,6 +88,17 @@ declare function ClearPlayerWantedLevel(playerPed: Ped): void;
  */
 declare function CreateObject(model: Hash, at: Place, isNetwork?: boolean): Promise<Prop>;
 declare function CreateObject(model: Hash, x: number, y: number, z: number, isNetwork?: boolean): Promise<Prop>;
+/**
+ * Creates an object.
+ * @param model An object model of the game, its name or hash.
+ * @param x X world coordinate. A vector3 can replace x, y and z.
+ * @param y Y world coordinate.
+ * @param z Z world coordinate of its pivot.
+ * @param isNetwork On the client. true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only.
+ * @returns The object, or 0 on failure (the reason in the F8 console).
+ */
+declare function CreateObjectNoOffset(model: Hash, at: Place, isNetwork?: boolean): Promise<Prop>;
+declare function CreateObjectNoOffset(model: Hash, x: number, y: number, z: number, isNetwork?: boolean): Promise<Prop>;
 /**
  * Creates a catalogue character and waits for its entity handle.
  * @param pedType Compatibility slot. The model determines the character's type. Use 0.
@@ -147,6 +158,12 @@ declare function DeleteResourceKvpNoSync(key: string): void;
  * @param vehicleRef 16-byte vehicle reference. Deletion clears it.
  */
 declare function DeleteVehicle(vehicleRef: Vehicle): void;
+/**
+ * Checks whether the reference still identifies an entity in the world.
+ * @param entity World entity to inspect or modify.
+ * @returns true if the reference still identifies an entity in the world, otherwise false.
+ */
+declare function DoesEntityExist(entity: Entity): boolean;
 /**
  * Checks whether a server ID belongs to a known player.
  * @param serverId ID of the player on the server. Server-side lookups also accept a decimal string.
@@ -250,11 +267,24 @@ declare function GetCurrentResourceName(): string;
  */
 declare function GetEntityAttachedTo(child: Entity): Entity;
 /**
+ * Reads an entity's world position, optionally resolving an associated object.
+ * @param entity World entity to inspect or modify.
+ * @param useEntity true reads the requested entity, false can select an associated object. Default is true.
+ * @returns World coordinates in x, y, z order. An unresolved reference gives a zero vector.
+ */
+declare function GetEntityCoords(entity: Entity, useEntity?: boolean): Vector3;
+/**
  * Finds the entity of a state.
  * @param stateName The name of a state: 'player:3', 'entity:16777223' or 'global'.
  * @returns The entity, or 0 when it is not in your world.
  */
 declare function GetEntityFromStateBagName(stateName: string): Entity;
+/**
+ * Returns the entity's heading in degrees, normalized to one turn.
+ * @param entity World entity to inspect or modify.
+ * @returns The entity's heading in degrees, normalized to one turn.
+ */
+declare function GetEntityHeading(entity: Entity): number;
 /**
  * Returns the entity's full 64-bit model identifier.
  * @param entity World entity to inspect or modify.
@@ -273,6 +303,13 @@ declare function GetEntityOrphanMode(entity: Entity): number;
  * @returns 7: created by a script. 5: the traffic and the passers-by. 0: a player, or no entity.
  */
 declare function GetEntityPopulationType(entity: Entity): number;
+/**
+ * Returns the entity's Euler angles in degrees, in the requested order.
+ * @param entity World entity to inspect or modify.
+ * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index remains unconfirmed. Default is 2.
+ * @returns The entity's Euler angles in degrees, in the requested order.
+ */
+declare function GetEntityRotation(entity: Entity, rotationOrder?: number): Vector3;
 /**
  * Gives the resource whose script created an entity for every player.
  * @param entity A ped, a vehicle or an object.
@@ -408,6 +445,12 @@ declare function GetPlayerLanguage(serverId: number | string): string;
  * @returns Name string, or nil if the player is unknown.
  */
 declare function GetPlayerName(player: number | string): string | null;
+/**
+ * Looks up the local character by player index.
+ * @param player A player index, from GetActivePlayers(). -1 is you.
+ * @returns The ped of that player, or 0 when they are not in your world.
+ */
+declare function GetPlayerPed(player: number): Ped;
 /**
  * Gives the latency of a player.
  * @param playerId ID of the player on the server.
@@ -678,7 +721,7 @@ declare function SetCurrentPedWeapon(ped: Ped, weaponHash: Hash, equipNow?: bool
  * @param alpha Opacity, from 0 (invisible) to 255 (opaque).
  * @param alphaOption Pass false. With true, a vehicle disappears whatever the opacity.
  */
-declare function SetEntityAlpha(entity: Entity, alpha: number, alphaOption: boolean): void;
+declare function SetEntityAlpha(entity: Entity, alpha: number, alphaOption?: boolean): void;
 /**
  * Enables or disables damage to the entity.
  * @param entity World entity to inspect or modify.
@@ -703,7 +746,7 @@ declare function SetEntityCollision(entity: Entity, collisionEnabled: boolean, k
  * @param moveOptionD Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
  * @param placementValue Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
  */
-declare function SetEntityCoords(entity: Entity, position: Place, moveOptionA: boolean, moveOptionB: boolean, moveOptionC: boolean, moveOptionD: boolean, placementValue: number): void;
+declare function SetEntityCoords(entity: Entity, position: Place, moveOptionA?: boolean, moveOptionB?: boolean, moveOptionC?: boolean, moveOptionD?: boolean, placementValue?: number): void;
 /**
  * Moves an entity to the supplied world position.
  * @param entity Use an existing vehicle, ped or object.
@@ -713,7 +756,7 @@ declare function SetEntityCoords(entity: Entity, position: Place, moveOptionA: b
  * @param optionC true probably makes the orientation of a character match its heading again after the move.
  * @param optionD Leave 0.0: it only counts for a vehicle, with no known effect.
  */
-declare function SetEntityCoordsNoOffset(entity: Entity, position: Place, optionA: boolean, optionB: boolean, optionC: boolean, optionD: number): void;
+declare function SetEntityCoordsNoOffset(entity: Entity, position: Place, optionA?: boolean, optionB?: boolean, optionC?: boolean, optionD?: number): void;
 /**
  * Sets the entity's heading in degrees.
  * @param entity World entity to inspect or modify.
@@ -728,7 +771,7 @@ declare function SetEntityHeading(entity: Entity, heading: number): void;
  * @param optionA true respects the protection of a character: when it has one, zero is refused and the loss does not count as damage.
  * @param optionB true counts the loss as damage, false sets the health directly. To kill a ped, false: see the notes.
  */
-declare function SetEntityHealth(entity: Entity, health: number, sourceEntity: Entity, optionA: boolean, optionB: boolean): void;
+declare function SetEntityHealth(entity: Entity, health: number, sourceEntity?: Entity, optionA?: boolean, optionB?: boolean): void;
 /**
  * Enables or clears invincibility for the entity.
  * @param entity Current handle of the world entity to inspect or change.
@@ -1027,7 +1070,7 @@ declare function TaskEnterVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number,
  * @param modeSwitch Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  * @param followOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  */
-declare function TaskFollowToOffsetOfEntity(ped: Ped, targetEntity: Entity, offset: Place, moveBlendRatio: number, timeoutMs: number, stopDistance: number, modeSwitch: boolean, followOption: boolean): void;
+declare function TaskFollowToOffsetOfEntity(ped: Ped, targetEntity: Entity, offset: Place, moveBlendRatio: number, timeoutMs: number, stopDistance: number, modeSwitch: boolean, followOption?: boolean): void;
 /**
  * Directs the ped to reach a destination using available means of travel.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
@@ -1055,7 +1098,7 @@ declare function TaskGoToEntity(ped: Ped, targetEntity: Entity, durationMs: numb
  * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
  * @param optionA Selector for this operation. The mapping from codes to behaviours is unconfirmed.
  */
-declare function TaskHandsUp(ped: Ped, durationMs: number, targetPed: Ped, mode: number, optionA: number): void;
+declare function TaskHandsUp(ped: Ped, durationMs: number, targetPed: Ped, mode: number, optionA?: number): void;
 /**
  * Tells the ped to leave its current vehicle.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
@@ -1104,7 +1147,7 @@ declare function TaskVehicleDriveToCoord(ped: Ped, vehicle: Vehicle, destination
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Common observed values include 1065091, 1065095, 1071239, 1048707, 1065093, 1196179, 1064967, 38.
  * @param driveOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  */
-declare function TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: number, driveOption: boolean): void;
+declare function TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: number, driveOption?: boolean): void;
 /**
  * Directs the ped to wander within an area.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
@@ -1114,7 +1157,7 @@ declare function TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: numbe
  * @param pauseTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
  * @param wanderOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  */
-declare function TaskWanderInArea(ped: Ped, position: Place, radius: number, wanderTuning: number, pauseTuning: number, wanderOption: boolean): void;
+declare function TaskWanderInArea(ped: Ped, position: Place, radius: number, wanderTuning: number, pauseTuning: number, wanderOption?: boolean): void;
 /**
  * Lets the ped wander using its standard wander task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.

@@ -11,7 +11,7 @@ confidence: strong
 Builds managed text for the name associated with the entity.
 
 ```lua
-GetCharacterNameText(entity: Entity, option: boolean): int64
+GetCharacterNameText(entity: Entity, option: boolean = false): int64
 ```
 
 ## Parameters

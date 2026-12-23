@@ -11,7 +11,7 @@ confidence: verified
 Marks an unlock entry as new or clears that mark if the initial check succeeds.
 
 ```lua
-UnlockSetNew(unlockHash: Hash, isNew: boolean, reserved: integer): void
+UnlockSetNew(unlockHash: Hash, isNew: boolean, reserved: integer = 0): void
 ```
 
 ## Parameters

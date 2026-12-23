@@ -11,7 +11,7 @@ confidence: strong
 Requests cover. Supply at most one source ped or vehicle. With both references set to zero, pass a world position for the source. The cover position comes next.
 
 ```lua
-TaskPutPedDirectlyIntoCoverFromCoords(ped: Ped, sourcePed: Ped, sourceVehicle: Vehicle, sourcePosition: vector3, coverPosition: vector3, timeoutMs: integer, modeSwitch: boolean, coverId: integer, optionA: boolean): void
+TaskPutPedDirectlyIntoCoverFromCoords(ped: Ped, sourcePed: Ped, sourceVehicle: Vehicle, sourcePosition: vector3, coverPosition: vector3, timeoutMs: integer, modeSwitch: boolean, coverId: integer, optionA: boolean = false): void
 ```
 
 ## Parameters

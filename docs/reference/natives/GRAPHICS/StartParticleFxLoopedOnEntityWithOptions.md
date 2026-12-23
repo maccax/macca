@@ -11,7 +11,7 @@ confidence: verified
 Starts an entity-attached particle effect with a local offset, rotation and scale.
 
 ```lua
-StartParticleFxLoopedOnEntityWithOptions(effectKey: Hash, entity: Entity, offset: vector3, rotation: vector3, scale: number, axisX: boolean, axisY: boolean, axisZ: boolean, option: integer): integer
+StartParticleFxLoopedOnEntityWithOptions(effectKey: Hash, entity: Entity, offset: vector3, rotation: vector3, scale: number, axisX: boolean, axisY: boolean, axisZ: boolean, option: integer = 0): integer
 ```
 
 ## Parameters

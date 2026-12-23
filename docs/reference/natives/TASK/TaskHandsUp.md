@@ -11,7 +11,7 @@ confidence: strong
 Asks the ped to raise their hands. At creation, values over 20,000 ms and -1 become 20,000 ms. Other nonpositive values are rejected.
 
 ```lua
-TaskHandsUp(ped: Ped, durationMs: integer, targetPed: Ped, mode: integer, optionA: integer): void
+TaskHandsUp(ped: Ped, durationMs: integer, targetPed: Ped, mode: integer, optionA: integer = 0): void
 ```
 
 ## Parameters

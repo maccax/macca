@@ -11,7 +11,7 @@ confidence: verified
 Attaches the ped's spherical defensive area to an entity.
 
 ```lua
-SetPedDefensiveSphereAttachedToEntity(ped: Ped, entity: Entity, offset: vector3, radius: number, areaOptionA: boolean = false, areaOptionB: boolean): void
+SetPedDefensiveSphereAttachedToEntity(ped: Ped, entity: Entity, offset: vector3, radius: number, areaOptionA: boolean = false, areaOptionB: boolean = false): void
 ```
 
 ## Parameters

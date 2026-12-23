@@ -11,7 +11,7 @@ confidence: verified
 Directs the ped to wander within an area.
 
 ```lua
-TaskWanderInArea(ped: Ped, position: vector3, radius: number, wanderTuning: number, pauseTuning: number, wanderOption: boolean): void
+TaskWanderInArea(ped: Ped, position: vector3, radius: number, wanderTuning: number, pauseTuning: number, wanderOption: boolean = false): void
 ```
 
 ## Parameters

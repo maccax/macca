@@ -11,7 +11,7 @@ confidence: strong
 Directs the ped to use a scenario near a position.
 
 ```lua
-TaskUseNearestScenarioToCoord(ped: Ped, position: vector3, radius: number, durationMs: integer, optionA: boolean, optionB: boolean, optionC: boolean = false, optionD: boolean = false): void
+TaskUseNearestScenarioToCoord(ped: Ped, position: vector3, radius: number, durationMs: integer, optionA: boolean = false, optionB: boolean = false, optionC: boolean = false, optionD: boolean = false): void
 ```
 
 ## Parameters

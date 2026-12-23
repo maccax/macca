@@ -11,7 +11,7 @@ confidence: strong
 Creates a scenario point of the requested type at a world position.
 
 ```lua
-CreateScenarioPointHash(requestedPoint: ScenarioPoint, scenarioHash: Hash, position: vector3, heading: number, range: number, optionA: boolean): ScenarioPoint
+CreateScenarioPointHash(requestedPoint: ScenarioPoint, scenarioHash: Hash, position: vector3, heading: number, range: number, optionA: boolean = false): ScenarioPoint
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: verified
 Sets an entity's health in hit points.
 
 ```lua
-SetEntityHealth(entity: Entity, health: integer, sourceEntity: Entity, optionA: boolean, optionB: boolean): void
+SetEntityHealth(entity: Entity, health: integer, sourceEntity: Entity = 0, optionA: boolean = false, optionB: boolean = false): void
 ```
 
 ## Parameters

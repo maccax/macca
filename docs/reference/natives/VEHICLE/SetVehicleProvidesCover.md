@@ -11,7 +11,7 @@ confidence: strong
 Controls use of the vehicle as cover.
 
 ```lua
-SetVehicleProvidesCover(vehicle: Vehicle, enabled: boolean, coverOption: boolean): void
+SetVehicleProvidesCover(vehicle: Vehicle, enabled: boolean, coverOption: boolean = false): void
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: strong
 Searches for the closest matching ped and writes its reference.
 
 ```lua
-GetClosestPed(position: vector3, radius: number, searchOptionA: boolean, searchOptionB: boolean, searchOptionC: boolean, searchOptionD: boolean, searchOptionE: boolean, searchOptionF: boolean): (boolean, Ped)
+GetClosestPed(position: vector3, radius: number, searchOptionA: boolean = false, searchOptionB: boolean = false, searchOptionC: boolean = false, searchOptionD: boolean = false, searchOptionE: boolean = false, searchOptionF: boolean = false): (boolean, Ped)
 ```
 
 ## Parameters

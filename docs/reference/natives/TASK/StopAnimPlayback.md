@@ -11,7 +11,7 @@ confidence: strong
 Stops animation playback on the ped.
 
 ```lua
-StopAnimPlayback(ped: Ped, stopOption: boolean): void
+StopAnimPlayback(ped: Ped, stopOption: boolean = false): void
 ```
 
 ## Parameters

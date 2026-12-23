@@ -24,6 +24,6 @@ No return value.
 
 ## Notes
 
-Client only.
+Client and server. On the server: the same as DeleteEntity.
 
 See also: SetObjectTintIndex

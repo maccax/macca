@@ -11,7 +11,7 @@ confidence: verified
 Overrides the ped's speed during waypoint playback.
 
 ```lua
-WaypointPlaybackOverrideSpeed(ped: Ped, speed: number, optionA: boolean, blend: number, optionB: boolean): void
+WaypointPlaybackOverrideSpeed(ped: Ped, speed: number, optionA: boolean, blend: number, optionB: boolean = false): void
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: verified
 Aligns an entity parallel to the line between two points.
 
 ```lua
-SetEntityRotationParallelToLine(entity: Entity, startPoint: vector3, endPoint: vector3, alignmentOption: boolean): void
+SetEntityRotationParallelToLine(entity: Entity, startPoint: vector3, endPoint: vector3, alignmentOption: boolean = false): void
 ```
 
 ## Parameters

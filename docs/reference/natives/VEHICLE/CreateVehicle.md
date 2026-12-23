@@ -10,6 +10,8 @@ confidence: verified
 
 Queues vehicle creation from a packed request.
 
+> In a script, `CreateVehicle(...)` is [the function of Macca](../../functions/CreateVehicle.md). This page is the native of the game that has the same name.
+
 ```lua
 CreateVehicle(requestData: bytes[96], context: int64, taskToken: uint32): int64
 ```

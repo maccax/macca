@@ -11,7 +11,7 @@ confidence: strong
 Requests a controlled stop with a duration in milliseconds.
 
 ```lua
-BringVehicleToHaltInMilliseconds(vehicle: Vehicle, distance: number, durationMs: integer, controlVertical: boolean, haltOption: boolean): void
+BringVehicleToHaltInMilliseconds(vehicle: Vehicle, distance: number, durationMs: integer, controlVertical: boolean, haltOption: boolean = false): void
 ```
 
 ## Parameters

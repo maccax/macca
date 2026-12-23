@@ -11,7 +11,7 @@ confidence: strong
 Forces the idle camera off, including one already running. Lift it with ReleaseIdleCamForce(true).
 
 ```lua
-ForceIdleCamOff(optionA: boolean, optionB: boolean): void
+ForceIdleCamOff(optionA: boolean = false, optionB: boolean = false): void
 ```
 
 ## Parameters

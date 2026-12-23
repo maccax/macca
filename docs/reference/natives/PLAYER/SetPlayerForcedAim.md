@@ -11,7 +11,7 @@ confidence: strong
 Controls forced player aim at an entity.
 
 ```lua
-SetPlayerForcedAim(player: uint32, enabled: boolean, entity: Entity, aimMode: integer, aimOptionA: boolean, aimOptionB: boolean): void
+SetPlayerForcedAim(player: uint32, enabled: boolean, entity: Entity, aimMode: integer, aimOptionA: boolean = false, aimOptionB: boolean = false): void
 ```
 
 ## Parameters

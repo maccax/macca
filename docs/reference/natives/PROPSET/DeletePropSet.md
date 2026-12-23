@@ -11,7 +11,7 @@ confidence: strong
 Removes the supplied prop set.
 
 ```lua
-DeletePropSet(propSet: Entity, deleteOption: boolean): void
+DeletePropSet(propSet: Entity, deleteOption: boolean = false): void
 ```
 
 ## Parameters

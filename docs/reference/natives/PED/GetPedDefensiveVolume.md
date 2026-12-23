@@ -11,7 +11,7 @@ confidence: strong
 Reads the identifier of a defensive volume assigned to the ped.
 
 ```lua
-GetPedDefensiveVolume(ped: Ped, areaOption: boolean): integer
+GetPedDefensiveVolume(ped: Ped, areaOption: boolean = false): integer
 ```
 
 ## Parameters

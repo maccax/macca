@@ -10,6 +10,8 @@ confidence: verified
 
 Releases the calling script's claim on a streaming model. Other users can keep it resident.
 
+> In a script, `SetModelAsNoLongerNeeded(...)` is [the function of Macca](../../functions/SetModelAsNoLongerNeeded.md). This page is the native of the game that has the same name.
+
 ```lua
 SetModelAsNoLongerNeeded(modelId: Model): void
 ```

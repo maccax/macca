@@ -11,7 +11,7 @@ confidence: probable
 Enables or disables vehicle generators within a volume.
 
 ```lua
-SetAllVehicleGeneratorsDisabledForVolume(volume: integer, enabled: boolean, option: boolean): void
+SetAllVehicleGeneratorsDisabledForVolume(volume: integer, enabled: boolean, option: boolean = false): void
 ```
 
 ## Parameters

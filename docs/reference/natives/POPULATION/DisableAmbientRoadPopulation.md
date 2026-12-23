@@ -11,7 +11,7 @@ confidence: strong
 Requests suspension of ambient road traffic for the caller.
 
 ```lua
-DisableAmbientRoadPopulation(immediate: boolean, secondRoadOption: boolean): void
+DisableAmbientRoadPopulation(immediate: boolean, secondRoadOption: boolean = false): void
 ```
 
 ## Parameters

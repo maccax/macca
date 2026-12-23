@@ -11,7 +11,7 @@ confidence: strong
 Requests a temporary maneuver with two additional options. Accepts a positive duration or -1.
 
 ```lua
-TaskVehicleTempActionWithOptions(ped: Ped, taskVehicle: Vehicle, tempAction: integer, tempDuration: integer, taskOptionA: boolean, taskOptionB: boolean): void
+TaskVehicleTempActionWithOptions(ped: Ped, taskVehicle: Vehicle, tempAction: integer, tempDuration: integer, taskOptionA: boolean = false, taskOptionB: boolean = false): void
 ```
 
 ## Parameters

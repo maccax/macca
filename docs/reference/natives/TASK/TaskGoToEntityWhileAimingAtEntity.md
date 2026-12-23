@@ -11,7 +11,7 @@ confidence: verified
 Approaches one entity while aiming at another.
 
 ```lua
-TaskGoToEntityWhileAimingAtEntity(ped: Ped, target: Entity, aimAt: Entity, moveBlendRatio: number, stopDistance: number, mode: integer, aimFlags: uint32, aimOption: integer): void
+TaskGoToEntityWhileAimingAtEntity(ped: Ped, target: Entity, aimAt: Entity, moveBlendRatio: number, stopDistance: number, mode: integer, aimFlags: uint32, aimOption: integer = 0): void
 ```
 
 ## Parameters

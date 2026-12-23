@@ -11,7 +11,7 @@ confidence: strong
 Substitutes one model for another within a region.
 
 ```lua
-CreateModelSwap(position: vector3, radius: number, originalModel: int64, replacementModel: int64, swapOption: boolean): void
+CreateModelSwap(position: vector3, radius: number, originalModel: int64, replacementModel: int64, swapOption: boolean = false): void
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: strong
 Sets the entity's opacity.
 
 ```lua
-SetEntityAlpha(entity: Entity, alpha: integer, alphaOption: boolean): void
+SetEntityAlpha(entity: Entity, alpha: integer, alphaOption: boolean = false): void
 ```
 
 ## Parameters

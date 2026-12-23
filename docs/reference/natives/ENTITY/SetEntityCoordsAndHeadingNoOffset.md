@@ -11,7 +11,7 @@ confidence: strong
 Sets world position and heading without the usual placement offset.
 
 ```lua
-SetEntityCoordsAndHeadingNoOffset(entity: Entity, position: vector3, heading: number, moveOptionA: boolean, moveOptionB: boolean = true, placementValue: number = -1): void
+SetEntityCoordsAndHeadingNoOffset(entity: Entity, position: vector3, heading: number, moveOptionA: boolean = false, moveOptionB: boolean = true, placementValue: number = -1): void
 ```
 
 ## Parameters

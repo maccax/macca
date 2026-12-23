@@ -11,7 +11,7 @@ confidence: strong
 Checks whether the ped belongs to a group.
 
 ```lua
-IsPedInGroup(ped: Ped, groupOption: boolean): boolean
+IsPedInGroup(ped: Ped, groupOption: boolean = false): boolean
 ```
 
 ## Parameters

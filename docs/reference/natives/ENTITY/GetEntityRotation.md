@@ -25,7 +25,7 @@ The entity's Euler angles in degrees, in the requested order.
 
 ## Notes
 
-Client only. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
+Client and server. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. On the server: the rotation of an object of the server; of the others it knows the heading only, x and y are 0.
 
 ## Example
 

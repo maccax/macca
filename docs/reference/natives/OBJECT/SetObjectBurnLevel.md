@@ -11,7 +11,7 @@ confidence: strong
 Changes the burn state of the object's drawable.
 
 ```lua
-SetObjectBurnLevel(object: Object, burnLevel: number, burnOption: boolean): void
+SetObjectBurnLevel(object: Object, burnLevel: number, burnOption: boolean = false): void
 ```
 
 ## Parameters

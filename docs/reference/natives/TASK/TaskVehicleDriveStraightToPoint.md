@@ -11,7 +11,7 @@ confidence: verified
 Directs the driver to drive straight towards a point.
 
 ```lua
-TaskVehicleDriveStraightToPoint(ped: Ped, vehicle: Vehicle, destination: vector3, speed: number, stopDistance: number, drivingStyle: uint32, optionA: boolean): void
+TaskVehicleDriveStraightToPoint(ped: Ped, vehicle: Vehicle, destination: vector3, speed: number, stopDistance: number, drivingStyle: uint32, optionA: boolean = false): void
 ```
 
 ## Parameters

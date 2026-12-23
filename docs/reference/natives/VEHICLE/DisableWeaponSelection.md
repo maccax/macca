@@ -11,7 +11,7 @@ confidence: strong
 Disables weapon selection for the ped with additional restrictions.
 
 ```lua
-DisableWeaponSelection(ped: Ped, selectionOption: boolean, options: uint32): void
+DisableWeaponSelection(ped: Ped, selectionOption: boolean = false, options: uint32 = 0): void
 ```
 
 ## Parameters

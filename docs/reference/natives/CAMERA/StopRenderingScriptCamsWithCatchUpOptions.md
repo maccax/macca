@@ -11,7 +11,7 @@ confidence: verified
 Requests a camera transition back to gameplay with catch-up. The last two options are passed separately and also control a shared switch.
 
 ```lua
-StopRenderingScriptCamsWithCatchUpOptions(enabled: boolean, amount: number, blendMode: integer, flags: integer, option: integer): void
+StopRenderingScriptCamsWithCatchUpOptions(enabled: boolean, amount: number, blendMode: integer, flags: integer, option: integer = 0): void
 ```
 
 ## Parameters

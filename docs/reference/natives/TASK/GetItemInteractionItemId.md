@@ -11,7 +11,7 @@ confidence: strong
 Returns the item identifier for the ped's interaction.
 
 ```lua
-GetItemInteractionItemId(ped: Ped, taskOption: boolean): uint32
+GetItemInteractionItemId(ped: Ped, taskOption: boolean = false): uint32
 ```
 
 ## Parameters

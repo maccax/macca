@@ -11,7 +11,7 @@ confidence: strong
 Creates a blip for a volume with two options. Returns zero if the volume is missing.
 
 ```lua
-BlipAddForVolumeWithOptions(styleHash: Hash, volumeId: integer, firstOption: boolean, secondOption: boolean): integer
+BlipAddForVolumeWithOptions(styleHash: Hash, volumeId: integer, firstOption: boolean = false, secondOption: boolean = false): integer
 ```
 
 ## Parameters

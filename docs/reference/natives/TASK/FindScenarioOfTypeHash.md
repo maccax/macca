@@ -11,7 +11,7 @@ confidence: strong
 Finds a nearby scenario point of the requested type.
 
 ```lua
-FindScenarioOfTypeHash(position: vector3, scenarioHash: Hash, radius: number, searchOption: boolean, optionA: boolean): Entity
+FindScenarioOfTypeHash(position: vector3, scenarioHash: Hash, radius: number, searchOption: boolean = false, optionA: boolean = false): Entity
 ```
 
 ## Parameters

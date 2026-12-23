@@ -11,7 +11,7 @@ confidence: strong
 Directs the ped to use a particular scenario point.
 
 ```lua
-TaskUseScenarioPoint(ped: Ped, scenarioPoint: Entity, scenarioMode: integer, durationMs: integer, optionA: boolean, optionB: boolean, optionC: integer, optionD: boolean, blend: number, optionE: boolean, optionF: boolean): void
+TaskUseScenarioPoint(ped: Ped, scenarioPoint: Entity, scenarioMode: integer, durationMs: integer, optionA: boolean, optionB: boolean, optionC: integer, optionD: boolean, blend: number, optionE: boolean = false, optionF: boolean = false): void
 ```
 
 ## Parameters

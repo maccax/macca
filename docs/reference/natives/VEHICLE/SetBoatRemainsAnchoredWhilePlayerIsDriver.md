@@ -11,7 +11,7 @@ confidence: strong
 Controls whether a boat remains anchored while the player is driving.
 
 ```lua
-SetBoatRemainsAnchoredWhilePlayerIsDriver(vehicle: Vehicle, anchored: boolean, anchorOption: boolean): void
+SetBoatRemainsAnchoredWhilePlayerIsDriver(vehicle: Vehicle, anchored: boolean, anchorOption: boolean = false): void
 ```
 
 ## Parameters

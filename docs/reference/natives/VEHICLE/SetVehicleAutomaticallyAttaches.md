@@ -11,7 +11,7 @@ confidence: strong
 Changes automatic vehicle attachment behaviour.
 
 ```lua
-SetVehicleAutomaticallyAttaches(vehicle: Vehicle, enabled: boolean, attachOption: boolean): void
+SetVehicleAutomaticallyAttaches(vehicle: Vehicle, enabled: boolean, attachOption: boolean = false): void
 ```
 
 ## Parameters

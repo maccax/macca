@@ -11,7 +11,7 @@ confidence: strong
 Returns a handle for an oriented box collision test.
 
 ```lua
-StartShapeTestBox(position: vector3, dimensions: vector3, rotation: vector3, rotationOrder: integer, traceFlags: integer, ignoreEntity: Entity, optionFlags: integer): integer
+StartShapeTestBox(position: vector3, dimensions: vector3, rotation: vector3, rotationOrder: integer, traceFlags: integer, ignoreEntity: Entity, optionFlags: integer = 0): integer
 ```
 
 ## Parameters

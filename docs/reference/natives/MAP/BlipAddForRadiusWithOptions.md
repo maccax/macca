@@ -11,7 +11,7 @@ confidence: strong
 Creates a circular blip with the selected style and returns its ID.
 
 ```lua
-BlipAddForRadiusWithOptions(styleHash: Hash, position: vector3, radius: number, option: boolean): integer
+BlipAddForRadiusWithOptions(styleHash: Hash, position: vector3, radius: number, option: boolean = false): integer
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: strong
 Assigns a defensive volume to the ped.
 
 ```lua
-SetPedDefensiveAreaVolume(ped: Ped, volumeId: integer, areaOptionA: boolean, areaOptionB: boolean, areaOptionC: boolean): void
+SetPedDefensiveAreaVolume(ped: Ped, volumeId: integer, areaOptionA: boolean = false, areaOptionB: boolean = false, areaOptionC: boolean = false): void
 ```
 
 ## Parameters

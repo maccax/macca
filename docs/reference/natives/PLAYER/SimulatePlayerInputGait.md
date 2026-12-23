@@ -11,7 +11,7 @@ confidence: verified
 Simulates movement input at a specified speed and heading.
 
 ```lua
-SimulatePlayerInputGait(player: uint32, speed: number, durationMs: integer, heading: number, gaitOptionA: boolean, gaitOptionB: boolean = false): void
+SimulatePlayerInputGait(player: uint32, speed: number, durationMs: integer, heading: number, gaitOptionA: boolean = false, gaitOptionB: boolean = false): void
 ```
 
 ## Parameters

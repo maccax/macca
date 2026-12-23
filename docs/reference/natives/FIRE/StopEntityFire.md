@@ -11,7 +11,7 @@ confidence: strong
 Requests that the fire attached to a world entity be extinguished.
 
 ```lua
-StopEntityFire(entity: Entity, extinguishOption: boolean, otherEntityOption: boolean): void
+StopEntityFire(entity: Entity, extinguishOption: boolean = false, otherEntityOption: boolean = false): void
 ```
 
 ## Parameters

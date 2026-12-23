@@ -11,7 +11,7 @@ confidence: strong
 Adds matching members of a prop set to an item set.
 
 ```lua
-GetEntitiesFromPropSet(propSet: Entity, itemSet: integer, modelId: Model, filterOptionA: boolean, filterOptionB: boolean): integer
+GetEntitiesFromPropSet(propSet: Entity, itemSet: integer, modelId: Model, filterOptionA: boolean = false, filterOptionB: boolean = false): integer
 ```
 
 ## Parameters

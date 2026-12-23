@@ -10,6 +10,8 @@ confidence: strong
 
 Checks whether a model identifier describes a vehicle.
 
+> In a script, `IsModelAVehicle(...)` is [the function of Macca](../../functions/IsModelAVehicle.md). This page is the native of the game that has the same name.
+
 ```lua
 IsModelAVehicle(modelId: Model): boolean
 ```

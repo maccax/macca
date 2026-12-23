@@ -11,7 +11,7 @@ confidence: strong
 Requests fire at an entity while aiming. Duration is in milliseconds. Use -1 for no deadline. The fourth argument identifies a firing pattern.
 
 ```lua
-TaskForceFireAtEntityWhileAiming(ped: Ped, targetEntity: Entity, durationMs: integer, firingPattern: Hash, optionA: boolean): void
+TaskForceFireAtEntityWhileAiming(ped: Ped, targetEntity: Entity, durationMs: integer, firingPattern: Hash, optionA: boolean = false): void
 ```
 
 ## Parameters

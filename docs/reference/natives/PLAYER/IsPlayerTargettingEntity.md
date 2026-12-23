@@ -11,7 +11,7 @@ confidence: strong
 Checks whether the player is targeting the specified entity.
 
 ```lua
-IsPlayerTargettingEntity(player: uint32, entity: Entity, targetOption: boolean): boolean
+IsPlayerTargettingEntity(player: uint32, entity: Entity, targetOption: boolean = false): boolean
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: verified
 Tests whether there is a clear line of sight from source to target under the selected filters.
 
 ```lua
-HasEntityClearLosToEntity(source: Entity, target: Entity, losOptionA: boolean, losOptionB: boolean): boolean
+HasEntityClearLosToEntity(source: Entity, target: Entity, losOptionA: boolean = false, losOptionB: boolean = false): boolean
 ```
 
 ## Parameters

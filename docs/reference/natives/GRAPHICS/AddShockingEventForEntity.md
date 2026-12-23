@@ -11,7 +11,7 @@ confidence: strong
 Creates a shocking event tied to an entity and returns its ID or zero on failure.
 
 ```lua
-AddShockingEventForEntity(eventType: integer, entity: Entity, duration: number, effectA: number, effectB: number, effectC: number, effectD: number, effectE: number, effectF: number, offset: vector3, effectG: number, eventValue: number, eventFlag: boolean, optionA: integer, optionB: integer): integer
+AddShockingEventForEntity(eventType: integer, entity: Entity, duration: number, effectA: number, effectB: number, effectC: number, effectD: number, effectE: number, effectF: number, offset: vector3, effectG: number, eventValue: number, eventFlag: boolean, optionA: integer = 0, optionB: integer = 0): integer
 ```
 
 ## Parameters

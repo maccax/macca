@@ -11,7 +11,7 @@ confidence: probable
 Enables or disables vehicle generators for a named region.
 
 ```lua
-SetVehicleGeneratorsActiveForRegion(regionHash: Hash, enabled: boolean, option: boolean): void
+SetVehicleGeneratorsActiveForRegion(regionHash: Hash, enabled: boolean, option: boolean = false): void
 ```
 
 ## Parameters

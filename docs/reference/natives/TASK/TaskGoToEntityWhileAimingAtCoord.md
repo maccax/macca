@@ -11,7 +11,7 @@ confidence: strong
 Moves the ped towards an entity while aiming at a point.
 
 ```lua
-TaskGoToEntityWhileAimingAtCoord(ped: Ped, targetEntity: Entity, aimPosition: vector3, moveBlendRatio: number, stopDistance: number, mode: integer, aimFlags: uint32, optionA: integer): void
+TaskGoToEntityWhileAimingAtCoord(ped: Ped, targetEntity: Entity, aimPosition: vector3, moveBlendRatio: number, stopDistance: number, mode: integer, aimFlags: uint32, optionA: integer = 0): void
 ```
 
 ## Parameters

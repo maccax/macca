@@ -10,6 +10,8 @@ confidence: strong
 
 Checks whether the model is registered in the game's streaming data.
 
+> In a script, `IsModelInCdimage(...)` is [the function of Macca](../../functions/IsModelInCdimage.md). This page is the native of the game that has the same name.
+
 ```lua
 IsModelInCdimage(modelId: Model): boolean
 ```

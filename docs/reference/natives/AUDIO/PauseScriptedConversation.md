@@ -11,7 +11,7 @@ confidence: verified
 Pauses the specified scripted conversation using four playback switches.
 
 ```lua
-PauseScriptedConversation(conversation: Hash, pauseOption1: boolean, pauseOption2: boolean, pauseOption3: boolean, pauseOption4: boolean): void
+PauseScriptedConversation(conversation: Hash, pauseOption1: boolean = false, pauseOption2: boolean = false, pauseOption3: boolean = false, pauseOption4: boolean = false): void
 ```
 
 ## Parameters

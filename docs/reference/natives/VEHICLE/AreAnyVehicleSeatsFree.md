@@ -11,7 +11,7 @@ confidence: strong
 Checks whether the vehicle has any available seats.
 
 ```lua
-AreAnyVehicleSeatsFree(vehicle: Vehicle, seatOption: boolean): boolean
+AreAnyVehicleSeatsFree(vehicle: Vehicle, seatOption: boolean = false): boolean
 ```
 
 ## Parameters

@@ -11,7 +11,7 @@ confidence: strong
 Assigns the driver a free-roaming driving task.
 
 ```lua
-TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: uint32, driveOption: boolean): void
+TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: uint32, driveOption: boolean = false): void
 ```
 
 ## Parameters

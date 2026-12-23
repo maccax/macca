@@ -11,7 +11,7 @@ confidence: probable
 Starts a player teleport to the destination and heading.
 
 ```lua
-StartPlayerTeleport(player: uint32, position: vector3, heading: number, teleportOptionA: boolean, teleportOptionB: boolean, teleportOptionC: boolean, teleportOptionD: boolean, teleportOptionE: boolean): void
+StartPlayerTeleport(player: uint32, position: vector3, heading: number, teleportOptionA: boolean = false, teleportOptionB: boolean = false, teleportOptionC: boolean = false, teleportOptionD: boolean = false, teleportOptionE: boolean = false): void
 ```
 
 ## Parameters
