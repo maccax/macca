@@ -19,8 +19,8 @@ The same port over TCP only serves `/info.json`, `/players.json` and `/dynamic.j
 
 | You have | Players type |
 |---|---|
-| An IP address, port 30121 | `51.77.10.4` |
-| Another port | `51.77.10.4:30131` |
+| An IP address, port 30121 | `203.0.113.10` |
+| Another port | `203.0.113.10:30131` |
 | A domain name | `play.example.com` |
 
 A domain name is worth it: the day you change machines, you change one line in your DNS and nobody has anything to do.
