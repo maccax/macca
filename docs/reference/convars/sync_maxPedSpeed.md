@@ -12,7 +12,7 @@ The speed cap of a character, for sync_speedCheck.
 
 ## Values
 
-m/s
+m/s, more than 0
 
 ## Example
 

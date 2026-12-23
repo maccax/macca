@@ -490,6 +490,23 @@ mod tests {
         assert!(settings(&c(&[("population_areaLeaveMeters", "50")])).is_err(), "la sortie avant l'entrée");
     }
 
+    /// Le maximum qu'une page de réglage annonce est celui du code : juste lui passe, un de plus arrête le lancement.
+    #[test]
+    fn the_pages_tell_the_real_limits() {
+        for (name, most) in [
+            ("sync_bodyMeters", 200),
+            ("sync_zoneExitMeters", 2_000),
+            ("population_areaLeaveMeters", 2_000),
+            ("population_areaDwellMs", 600_000),
+            ("sync_maxScriptEntities", 64),
+        ] {
+            let page = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../docs/reference/convars/{name}.md"));
+            assert!(std::fs::read_to_string(page).unwrap().contains(&most.to_string()), "{name} : sa page ne dit pas {most}");
+            assert!(settings(&c(&[(name, &most.to_string())])).is_ok(), "{name} {most}");
+            assert!(settings(&c(&[(name, &(most + 1).to_string())])).is_err(), "{name} : au-delà de {most}");
+        }
+    }
+
     #[test]
     fn a_hit_and_an_explosion_are_shown_to_the_scripts_with_their_fields() {
         let bridge = Bridge(Handle::asleep(), None);

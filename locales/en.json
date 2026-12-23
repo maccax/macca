@@ -229,7 +229,7 @@
     "macca.server.status_title": "Connected players: {0}",
     "macca.server.status_line": "  {0}: {1}, round trip {2} ms",
     "macca.server.no_players": "No player is connected.",
-    "macca.server.help_10": "status (joueurs): the connected players, their address and round trip",
+    "macca.server.help_10": "status (players): the connected players, their address, round trip and identifier",
     "macca.server.help_11": "kick <player> [reason] | ban <player|identifier> <duration: 30m, 12h, 7d, 2w, perm> [reason] | unban <#number|identifier> | bans: kick, ban, lift a ban, list the bans",
     "macca.server.help_12": "database: tries the database and says why it does not answer",
     "macca.server.database_up": "database: {0} answers ({1}, {2} ms)",

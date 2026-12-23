@@ -45,7 +45,7 @@ pub fn understand(line: &str) -> Action {
         "help" => Action::Help,
         "resmon" => Action::Resmon,
         "resources" | "list" => Action::List,
-        "status" | "joueurs" => Action::Status,
+        "status" | "players" | "joueurs" => Action::Status,
         "database" => Action::Database,
         _ => Action::Server(line.to_owned()),
     }

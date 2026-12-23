@@ -232,7 +232,7 @@
     "macca.server.status_title": "Joueurs connectés : {0}",
     "macca.server.status_line": "  {0} : {1}, aller-retour {2} ms",
     "macca.server.no_players": "Aucun joueur connecté.",
-    "macca.server.help_10": "status (joueurs) : les joueurs connectés, leur adresse et leur aller-retour",
+    "macca.server.help_10": "status (joueurs) : les joueurs connectés, leur adresse, leur aller-retour et leur identifiant",
     "macca.server.help_11": "kick <joueur> [raison] | ban <joueur|identifiant> <durée : 30m, 12h, 7d, 2w, perm> [raison] | unban <#numéro|identifiant> | bans : expulser, bannir, lever un ban, la liste des bans",
     "macca.server.help_12": "database : essaie la base de données et dit pourquoi elle ne répond pas",
     "macca.server.database_up": "base de données : {0} répond ({1}, {2} ms)",

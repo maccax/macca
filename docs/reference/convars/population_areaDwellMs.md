@@ -12,7 +12,7 @@ After a change of area, a player keeps it at least this long (unless they go far
 
 ## Values
 
-milliseconds
+milliseconds, 600000 at most
 
 ## Example
 

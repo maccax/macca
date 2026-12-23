@@ -1,7 +1,7 @@
 ---
 name: police
 kind: command
-where: server console (macca-world)
+where: server console, F8 (macca-world)
 permission: command.police
 ---
 

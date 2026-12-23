@@ -7,7 +7,7 @@ cancellable: no
 
 # serverEntityCreated
 
-A resource of the server has created an entity (CreateVehicle, CreateObject). Told at the next tick, once its creator holds its number.
+A resource of the server has created an entity (CreateVehicle, CreatePed, CreateObject). Told at the next tick, once its creator holds its number.
 
 ```lua
 AddEventHandler('serverEntityCreated', function(entity) end)

@@ -7,7 +7,7 @@ cancellable: yes
 
 # entityCreating
 
-The script of a player is about to show a new ped or vehicle to everyone. No one sees it yet. Call CancelEvent() to refuse it: it is removed from that player's game too. The entity functions of the server already work on it: NetworkGetFirstEntityOwner, GetEntityScript, GetEntityModel, GetEntityCoords, SetEntityOrphanMode.
+The script of a player is about to show a new ped, vehicle or object to everyone. No one sees it yet. Call CancelEvent() to refuse it: it is removed from that player's game too. The entity functions of the server already work on it: NetworkGetFirstEntityOwner, GetEntityScript, GetEntityModel, GetEntityCoords, SetEntityOrphanMode.
 
 ```lua
 AddEventHandler('entityCreating', function(entity) end)

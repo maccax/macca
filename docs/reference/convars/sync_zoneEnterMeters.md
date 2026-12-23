@@ -12,7 +12,7 @@ The distance at which an entity enters a player's zone.
 
 ## Values
 
-meters
+meters, more than 0, 2000 at most
 
 ## Example
 

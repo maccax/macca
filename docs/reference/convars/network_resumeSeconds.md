@@ -12,7 +12,7 @@ How long a player's session waits for their connection to come back (place, stat
 
 ## Values
 
-seconds, 0 to never wait
+seconds, 3600 at most; 0 to never wait
 
 ## Example
 

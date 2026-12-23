@@ -12,7 +12,7 @@ Up to this distance, nearby players' gestures are copied in detail (28 main bone
 
 ## Values
 
-meters, 0 for never
+meters, 200 at most; 0 for never
 
 ## Example
 

@@ -1,7 +1,7 @@
 ---
 name: remove_ace
 kind: command
-where: server console, cfg
+where: server console, F8, cfg
 permission: command.remove_ace
 ---
 

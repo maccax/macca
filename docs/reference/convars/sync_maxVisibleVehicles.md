@@ -12,7 +12,7 @@ The most vehicles each player sees, nearest first.
 
 ## Values
 
-a number
+a number (512 with characters at most)
 
 ## Example
 

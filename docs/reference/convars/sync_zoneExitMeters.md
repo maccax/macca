@@ -12,7 +12,7 @@ The distance at which it leaves the zone: larger than the entry, so an entity on
 
 ## Values
 
-meters, more than sync_zoneEnterMeters
+meters, at least sync_zoneEnterMeters, 2000 at most
 
 ## Example
 

@@ -12,7 +12,7 @@ A player farther than this from their provider provides their own area, and keep
 
 ## Values
 
-meters, at least population_areaJoinMeters
+meters, at least population_areaJoinMeters, 2000 at most
 
 ## Example
 

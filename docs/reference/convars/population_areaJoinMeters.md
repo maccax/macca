@@ -12,7 +12,7 @@ With population_mode shared: a player this close to a provider gets the populati
 
 ## Values
 
-meters
+meters, more than 0
 
 ## Example
 
