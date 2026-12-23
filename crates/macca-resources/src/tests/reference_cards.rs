@@ -37,7 +37,8 @@ fn every_function_of_the_layer_has_its_card() {
 /// Une fonction que le serveur a ne se dit pas « Client only » : sept fiches le disaient (24/12/2026), et les types du serveur, tirés d'elles, ignoraient `GetEntityCoords`.
 #[test]
 fn a_function_of_the_server_says_so_on_its_card() {
-    let api = include_str!("../engine/api.rs");
+    // Git écrit les fins de ligne à la façon de chaque PC.
+    let api = include_str!("../engine/api.rs").replace("\r\n", "\n");
     let from = &api[api.find("fn server_public(").unwrap()..];
     let server = &from[..from.find("\n}\n").unwrap()];
     let one = server.split("p.set(").skip(1).filter_map(|s| s.trim_start().strip_prefix('"')?.split('"').next());
