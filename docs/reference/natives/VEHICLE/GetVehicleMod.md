@@ -25,7 +25,7 @@ Key of the part, 0 when there is none in this category, -1 when the vehicle does
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026 in a workshop. Unlike the previous game, the category and the part are hashes, not indexes.
+Client only. Seen in game on 18/12/2026 in a workshop. Unlike the previous game, the category and the part are hashes, not indexes. The names of the categories are in [vehicle-parts.md](../../vehicle-parts.md).
 
 ## Example
 

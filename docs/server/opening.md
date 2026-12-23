@@ -6,7 +6,7 @@ A server on your own PC trusts everybody. Go through this list before you set `n
 |---|---|---|
 | The recovery key is off the machine, `data/keys` is backed up | After a theft, it is the only way to keep your players | [keys.md](keys.md) |
 | Admins are named by their Macca identifier | An IP address is shared by a whole household, and it changes | `permissions.cfg` |
-| `macca-admin-menu` is stopped, or replaced by your own | Our example menu has no rights system: every player can use it | `server.cfg` |
+| `command.adminmenu` is given to your team only | It opens our admin menu (F6): the server asks for it each time, and nobody has it by default | `permissions.cfg` |
 | Passwords are in `secrets.cfg`, and nowhere else | `setr` sends a value to every player, and any resource can read a convar | `data` |
 | You trust every resource you installed | A server script can do everything the console can | `resources` |
 | `server_devMode` is `0` | It restarts resources by itself when a file changes | `config_sv.cfg` |

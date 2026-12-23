@@ -1283,10 +1283,26 @@ one browser: a root page, and one full-screen frame per resource, in start order
 - [SetNuiFocus](../reference/functions/SetNuiFocus.md) gives the keyboard, the mouse or both to the page, the last one that
   asked first; [SetNuiFocusKeepInput](../reference/functions/SetNuiFocusKeepInput.md) lets the game keep its controls meanwhile.
 - While a page has the focus, `navigator.getGamepads()[0]` gives it the gamepad, as in a browser (`mapping: 'standard'`: buttons, triggers,
-  sticks), and `gamepadconnected` is fired the first time. A button held when the page takes the focus counts once released. The game receives
-  the gamepad too: turn its controls off while your page is open
+  sticks), and `gamepadconnected` is fired the first time. It is `null` until the player touches the gamepad: that first button counts. A button
+  held when the page takes the focus counts once released. The game receives the gamepad too: turn its controls off while your page is open
   ([DisableAllControlActions](../reference/natives/PAD/DisableAllControlActions.md)). `Macca.exe` reads the gamepads that Windows gives through
   XInput; with a launcher at [version 9 of the contract](../contracts/bridge-host.md#version-9), every gamepad the game knows.
+- **A menu that lets the player walk** shares the gamepad with the game, where the D-pad also takes out the phone, opens the radio or changes
+  character. While it is open, at every frame, keep its buttons with [SetInputExclusive](../reference/natives/PAD/SetInputExclusive.md): the other
+  actions of the game on the same button are off for that frame. In a vehicle, three of them still pass (the character wheel, the radio, getting
+  out), so turn them off too:
+
+  ```lua
+  -- client, in the loop of the open menu
+  for _, control in ipairs({ 'input_frontend_nav_up', 'input_frontend_nav_down', 'input_frontend_nav_left', 'input_frontend_nav_right',
+      'input_frontend_accept', 'input_frontend_cancel', 'input_frontend_y' }) do SetInputExclusive(2, control) end
+  for _, control in ipairs({ 'input_show_switch_character', 'input_character_wheel', 'input_veh_next_radio', 'input_veh_prev_radio', 'input_veh_exit' }) do
+      DisableControlAction(0, control, true)
+  end
+  ```
+
+- **No single button is free to open a menu**, on foot and at the wheel. Use two: `macca-admin-menu` opens with RB held, then D-pad left (two
+  `RegisterKeyMapping`, so the player can change each).
 - A page plays its own sounds (`<audio>`, Web Audio) without waiting for a click. They come from another program than the
   game: the volume sliders of the game's options do not change them, so give your players a setting for them.
 - **What an animated page costs**: a still page costs nothing. When something moves, Chromium paints the area around everything that changed, on

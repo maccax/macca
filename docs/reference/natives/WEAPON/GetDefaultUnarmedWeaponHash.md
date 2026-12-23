@@ -8,7 +8,7 @@ confidence: verified
 
 # GetDefaultUnarmedWeaponHash
 
-Looks up the definition used when this character is unarmed.
+Gives the bare hands of a ped, a weapon like the others for the game.
 
 ```lua
 GetDefaultUnarmedWeaponHash(ped: Ped): Hash
@@ -20,16 +20,18 @@ GetDefaultUnarmedWeaponHash(ped: Ped): Hash
 
 ## Returns
 
-Default unarmed weapon hash, or 0 if the lookup fails.
+The hash of weaponspec_unarmed_default, 0x5595784F, or 0 while the ped is knocked out.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 23/12/2026. Its name works everywhere, also on a ped who is knocked out: SetCurrentPedWeapon(ped, 'weaponspec_unarmed_default', true).
 
 ## Example
 
 ```lua
-print(GetDefaultUnarmedWeaponHash(PlayerPedId()))
+-- Puts the weapon away.
+local me = PlayerPedId()
+SetCurrentPedWeapon(me, GetDefaultUnarmedWeaponHash(me), true)
 ```
 
 See also: GetPedCurrentHeldWeapon, IsWeaponValid
