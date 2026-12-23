@@ -3,15 +3,15 @@
 @font-face { font-family: "IBM Plex Mono"; src: url("./fonts/IBMPlexMono-Regular.ttf"); }
 
 :root {
-  --fond: 23 26 31;
-  --texte: 242 244 248;
-  --rose: 247 86 145;
-  --enseigne: "Barlow Semi Condensed", sans-serif;
-  --machine: "IBM Plex Mono", monospace;
+  --back: 23 26 31;
+  --text: 242 244 248;
+  --pink: 247 86 145;
+  --title: "Barlow Semi Condensed", sans-serif;
+  --mono: "IBM Plex Mono", monospace;
 }
 
-/* La page a la taille de l'image du jeu, jusqu'à 3840 x 2160 : tout se mesure en rem, 16 px sur un écran de 1080 lignes, 32 sur un de 2160. */
+/* The page has the size of the picture of the game, up to 3840 x 2160: everything is measured in rem, 16 px on a screen of 1080 lines, 32 on one of 2160. */
 html { font-size: calc(100vh / 67.5); }
 
-/* Elle est posée sur le jeu : son fond reste transparent. */
-body { margin: 0; background: transparent; color: rgb(var(--texte)); font: 1rem "Poppins", sans-serif; }
+/* It lies on the game: its background stays transparent. */
+body { margin: 0; background: transparent; color: rgb(var(--text)); font: 1rem "Poppins", sans-serif; }

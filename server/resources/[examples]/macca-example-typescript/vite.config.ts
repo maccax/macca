@@ -2,7 +2,7 @@ import { build, context, type BuildOptions } from 'esbuild';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig, type Plugin } from 'vite';
 
-/** Les scripts du jeu et du serveur : un fichier par côté, à la racine de la ressource. */
+/** The scripts of the game and of the server: one file per side, at the root of the resource. */
 function scripts(): Plugin {
   const sides = ['client', 'server'].map((side): BuildOptions => ({
     entryPoints: [`src/${side}/main.ts`],
@@ -14,7 +14,7 @@ function scripts(): Plugin {
   }));
   return {
     name: 'macca-scripts',
-    // « npm run dev » : refaits à chaque changement ; « restart macca-example-typescript » au serveur les charge.
+    // "npm run dev": built again at every change; "restart macca-example-typescript" on the server loads them.
     async configureServer() {
       for (const side of sides) await (await context({ ...side, logLevel: 'info' })).watch();
     },
@@ -31,7 +31,7 @@ export default defineConfig({
   build: {
     outDir: '../../web',
     emptyOutDir: true,
-    // Des noms qui ne changent pas : le jeu reçoit toujours les fichiers du serveur, sans cache de navigateur à tromper.
+    // Names that do not change: the game always gets the files of the server, with no browser cache to fool.
     rollupOptions: { output: { entryFileNames: 'assets/page.js', assetFileNames: 'assets/[name][extname]' } },
   },
 });

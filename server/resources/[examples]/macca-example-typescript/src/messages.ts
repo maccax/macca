@@ -1,16 +1,16 @@
-// Ce que se disent la page et le script du jeu : écrit une fois, vérifié des deux côtés.
+// What the page and the script of the game tell each other: written once, checked on both sides.
 
 export interface Car {
   model: string;
   name: string;
-  /** Combien de fois elle est sortie depuis le démarrage du serveur. */
+  /** How many times it was taken since the server started. */
   taken: number;
 }
 
-/** Ce que le script envoie à la page. */
+/** What the script sends to the page. */
 export type ToPage = { action: 'open'; cars: Car[] } | { action: 'cars'; cars: Car[] } | { action: 'close' };
 
-/** Ce que la page demande au script : la question, puis la réponse. */
+/** What the page asks the script: the question, then the answer. */
 export interface Ask {
   ready: [question: null, answer: Car[] | null];
   take: [question: { model: string }, answer: null];

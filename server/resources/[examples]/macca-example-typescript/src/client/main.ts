@@ -1,6 +1,6 @@
 // Authors : Macca
 // Date    : 2026-12-23
-// Desc    : exemple en TypeScript, côté client : « garage » ouvre la page, la voiture choisie sort à côté du joueur
+// Desc    : example in TypeScript, on the client: "garage" opens the page, the chosen car comes out next to the player
 
 import type { Ask, Car, ToPage } from '../messages';
 
@@ -10,7 +10,7 @@ let shown = false;
 
 const tell = (message: ToPage) => SendNUIMessage(message);
 
-/** Répond à une demande de la page : `messages.ts` dit ce qu'elle envoie et ce qu'elle attend. */
+/** Answers a question of the page: `messages.ts` says what it sends and what it expects. */
 function answer<K extends keyof Ask>(name: K, f: (question: Ask[K][0]) => Ask[K][1] | Promise<Ask[K][1]>) {
   RegisterNUICallback(name, async (question, cb) => cb(await f(question)));
 }
@@ -23,7 +23,7 @@ function show(open: boolean) {
 
 RegisterCommand('garage', () => show(!shown));
 
-// La page le demande en se chargeant : rechargée pendant qu'on l'écrit, elle retrouve ce qu'elle montrait.
+// The page asks for it when it loads: loaded again while you write it, it finds back what it was showing.
 answer('ready', () => (shown ? cars : null));
 
 answer('close', () => {
@@ -31,7 +31,7 @@ answer('close', () => {
   return null;
 });
 
-// La page a sa réponse tout de suite, sous 2 s au plus : la voiture, elle, met plusieurs images à arriver.
+// The page gets its answer at once, within 2 s at most: the car itself takes several frames to come.
 answer('take', ({ model }) => {
   show(false);
   takeOut(model);

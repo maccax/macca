@@ -1,7 +1,7 @@
 name 'macca-example-typescript'
 author 'Macca'
 version '1.0.0'
-description 'Exemple : un garage en TypeScript, avec sa page en Svelte. Les sources sont dans src, le README dit comment les construire'
+description 'Example: a garage in TypeScript, with its page in Svelte. The sources are in src, the README says how to build them'
 
 ui_page 'web/index.html'
 files { 'web/**/*' }

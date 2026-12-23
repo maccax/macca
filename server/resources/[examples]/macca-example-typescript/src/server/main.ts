@@ -1,6 +1,6 @@
 // Authors : Macca
 // Date    : 2026-12-23
-// Desc    : exemple en TypeScript, côté serveur : tient la liste du garage et compte les sorties
+// Desc    : example in TypeScript, on the server: keeps the list of the garage and counts how many times each car was taken
 
 import type { Car } from '../messages';
 
@@ -14,7 +14,7 @@ const cars: Car[] = [
 
 onNet(`${resource}:ready`, () => emitNet(`${resource}:cars`, source, cars));
 
-// Le serveur ne croit pas le client : seule une voiture du garage compte.
+// The server does not trust the client: only a car of the garage counts.
 onNet(`${resource}:taken`, (model: unknown) => {
   const car = cars.find((c) => c.model === model);
   if (!car) return;

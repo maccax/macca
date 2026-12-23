@@ -3,7 +3,7 @@
   import type { Car } from '../messages';
   import { ask, listen } from './script';
 
-  // `null` : le garage est fermé, rien ne se dessine.
+  // `null`: the garage is closed, nothing is drawn.
   let cars = $state<Car[] | null>(null);
   let chosen = $state(0);
 
@@ -34,12 +34,12 @@
         <li>
           <button class:chosen={i === chosen} onmouseenter={() => (chosen = i)} onclick={() => take(car)}>
             {car.name}
-            <small>{car.taken ? `sortie ${car.taken} fois` : 'jamais sortie'}</small>
+            <small>{car.taken ? `taken: ${car.taken}` : 'never taken'}</small>
           </button>
         </li>
       {/each}
     </ul>
-    <p>Entrée : la sortir. Échap : fermer.</p>
+    <p>Enter: take it out. Esc: close.</p>
   </section>
 {/if}
 
@@ -51,15 +51,15 @@
     width: 21rem;
     padding: 1.25rem;
     border-radius: 0.6rem;
-    background: rgb(var(--fond) / 0.92);
+    background: rgb(var(--back) / 0.92);
   }
 
   h1 {
     margin: 0 0.25rem 0.75rem;
-    font: italic 800 1.65rem var(--enseigne);
+    font: italic 800 1.65rem var(--title);
     letter-spacing: 0.04em;
     text-transform: uppercase;
-    color: rgb(var(--rose));
+    color: rgb(var(--pink));
   }
 
   ul {
@@ -77,26 +77,26 @@
     padding: 0.6rem 0.85rem;
     border: 0;
     border-radius: 0.4rem;
-    background: rgb(var(--texte) / 0.06);
+    background: rgb(var(--text) / 0.06);
     color: inherit;
     font: inherit;
     cursor: pointer;
   }
 
   small {
-    font: 0.8rem var(--machine);
+    font: 0.8rem var(--mono);
     opacity: 0.8;
   }
 
-  /* Tout texte posé sur du rose est noir. */
+  /* Any text on pink is black. */
   .chosen {
-    background: rgb(var(--rose));
+    background: rgb(var(--pink));
     color: #000;
   }
 
   p {
     margin: 0.85rem 0.25rem 0;
-    font: 0.8rem var(--machine);
+    font: 0.8rem var(--mono);
     opacity: 0.75;
   }
 </style>
