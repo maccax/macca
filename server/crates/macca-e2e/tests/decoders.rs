@@ -129,8 +129,9 @@ fn manifest_at_test() {
         b"fx_version 'cerulean'\nclient_scripts { 'cl/*.lua', '@autre/x.lua' }\nfiles { 'html/**' }\nmon 'x' { a = 1 }\n"
             .to_vec(),
     ];
-    // Un état Lua par entrée : moins de tours, et une marge pour l'état lui-même.
-    let r = Setting { margin: 8 << 20, ..setting(0x6d61_6e69, 1500) };
+    // Un état Lua par entrée : moins de tours, et une marge pour l'état lui-même. Un manifeste cherche ses fichiers sur le disque : plus de temps aussi.
+    let base = setting(0x6d61_6e69, 1500);
+    let r = Setting { margin: 8 << 20, max_duration: base.max_duration * 10, ..base };
     let b = test(&r, &corpus, |o| interpreter(&found, &[], &String::from_utf8_lossy(o)).is_ok());
     tell("manifeste", &b);
     b.verify("manifeste::interpreter");
