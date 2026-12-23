@@ -1,32 +1,32 @@
 {
-  "version": 33,
+  "version": 34,
   "url": "https://github.com/maccax/macca-releases/releases/download",
   "release": "files-2",
   "files": [
     {
       "path": "bin/macca-events.dll",
       "size": 274432,
-      "sha256": "6bc470022a96aeea9dc98c7052ea77d829ddccd77e2f10881aa5d7cc2d19d07e"
+      "sha256": "9722ad8a4d15bcd620eff49320ca529fad379355fed5918cfa1c19993a28b08e"
     },
     {
       "path": "bin/macca-game.dll",
-      "size": 3444736,
-      "sha256": "756def63ba6ab775c790a8c955a85a818626d29803eaf3ce5559bd310d0de91d"
+      "size": 3451904,
+      "sha256": "4e77fc8998a11c6caeee369a85e5df0354fb96890de70214fba6510008207c73"
     },
     {
       "path": "bin/macca-scripts.dll",
       "size": 244224,
-      "sha256": "83f0310c355394047419b78eb6879b7e1fbedcaaf54f741556e0ed7a4acae8f3"
+      "sha256": "b33d487d40bf12202b48ee0cda2100b3167991775be99a16faa8abe366771c63"
     },
     {
       "path": "data/clothes.tsv",
-      "size": 439280,
-      "sha256": "5c963beaabe006190007bcc75cc99603ab90d372fd4a2bd0df49420090632e39"
+      "size": 438028,
+      "sha256": "5d5d1e072b4b3e7aae3ee8bf36d306d6824a33bc3b02c4a554a755167d8e9c48"
     },
     {
       "path": "data/peds.tsv",
-      "size": 111684,
-      "sha256": "ee1e20da44f35ccb4d5ca8b826add0892c300a016c768e094abd3e91172c1b6f"
+      "size": 111789,
+      "sha256": "f71df42d2e0701b8b6b5380d0d971bb596eb3016048767d44adb7067665121c9"
     },
     {
       "path": "data/vehicles.tsv",
