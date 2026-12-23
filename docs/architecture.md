@@ -37,6 +37,7 @@ The main parts of Macca and the reasons behind our choices. This page is enough 
 | `macca-network` | the QUIC network, for the server and for the player |
 | `macca-content` | sends the files of resources to players, signed and encrypted |
 | `macca-world` | the shared world: who sees whom, and how often |
+| `macca-database` | what `Database` and `Sqlite` ask: MariaDB, MySQL, PostgreSQL, and one file per resource |
 | `macca-net` | the player's network program |
 | `macca-bench` | measures how the server holds with many simulated players, in memory |
 | `macca-e2e` | tests the whole chain, and broken data on purpose |
@@ -61,6 +62,8 @@ choosing:
 
 In return, each resource uses a little more memory. A script can neither read the files of the PC nor start a program, and an
 endless loop is stopped instead of freezing the game.
+
+A resource can also be written in [JavaScript or TypeScript](scripting/javascript.md): QuickJS-ng runs it, next to Luau, with the same functions.
 
 ### QUIC, for the network
 

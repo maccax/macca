@@ -73,7 +73,8 @@ An error in a resource stops neither the other resources nor the game: it is wri
 with the file and the line. A file with an error does not prevent the next files from loading.
 
 When a resource stops, Macca removes what it left in the game: its blips, prompts, scripted cameras, volumes, ground marks (`AddDecal`) and
-looped particle effects, after `onResourceStop`. The vehicles, peds and objects it created stay: delete them yourself in `onResourceStop`.
+looped particle effects, after `onResourceStop`. What it created for everyone leaves
+with it too. A vehicle, a ped or an object created for this player only stays: delete it yourself in `onResourceStop`.
 
 ## 2. Threads
 
@@ -224,8 +225,9 @@ server ticks.
 
 The events the layer sends to resources (a resource starting or stopping, a player joining or leaving) are in the
 reference, one page each, with their side, arguments and an example: [events/](../reference/events/).
-A handler can cancel two of them with `CancelEvent()`: `onResourceStarting` (the resource does not start) and
-`playerConnecting` (the player does not come in).
+A handler can cancel five of them with `CancelEvent()`: `onResourceStarting` (the resource does not start), `playerConnecting` (the player does
+not come in), `entityCreating` (what the script of a player shows to everyone is removed), `weaponDamageEvent` (the hit never arrives) and
+`explosionEvent` (the others never see it).
 
 The **events of the game** (damage, boarding a vehicle, camera fades...) reach client resources in two ways: a handler
 named after the event, which is the cheaper one, or `gameEventTriggered(name, data)` for all of them. Nothing is read
@@ -305,8 +307,8 @@ console.
 - An object inherits from its parent: `command.restart` from `command`, then from the root, the empty object
   (`""`). Object names are case-insensitive; principal names are not.
 - A principal inherits from its parents, step by step (a loop does no harm); `builtin.everyone` belongs to all.
-- **A deny wins over everything**: `add_ace group.admin command allow` then `add_ace group.admin command.quit deny`
-  give every command but `quit`.
+- **A deny wins over everything**: `add_ace group.admin command allow` then `add_ace group.admin command.ban deny`
+  give every command but `ban`.
 - A player carries `player.<number>` and `identifier.<identifier>` for each of their identifiers: their address
   (`identifier.ip:127.0.0.1`) and, with a current client, their verified Macca identifier (`identifier.macca:...`).
   Give rights to the Macca
@@ -427,9 +429,9 @@ end)
 
 ### What the server knows of an entity
 
-On the server, `GetAllVehicles()` and `GetAllPeds()` list what the players share, and these answer like on the client:
-`GetEntityCoords`, `GetEntityHeading`, `GetEntityModel`, `GetEntityType`, `GetVehiclePedIsUsing`, `GetPedInVehicleSeat`,
-`DoesEntityExist`. `NetworkGetEntityOwner` gives the player who simulates it. All of it comes from the games of the
+On the server, `GetAllVehicles()` and `GetAllPeds()` list what the players share and what the scripts created, `GetAllObjects()` the objects of the
+scripts, and these answer like on the client: `GetEntityCoords`, `GetEntityHeading`, `GetEntityRotation`, `GetEntityModel`, `GetEntityType`,
+`GetVehiclePedIsUsing`, `GetPedInVehicleSeat`, `DoesEntityExist`. `NetworkGetEntityOwner` gives the player who simulates it. All of it comes from the games of the
 players: good to check a position, not to prove one.
 
 ### Vehicles of the server
@@ -467,7 +469,7 @@ end)
 ```
 
 - **The nearest player who sees it simulates it.** When they leave, the next one takes over; with nobody near, it keeps its place and waits.
-- **Its orders** come from the server, with the functions of the list above: they return `false` while nobody simulates it, so give them again. Or from the client
+- **Its orders** come from the server, with [the functions of this list](#natives-called-by-the-server): they return `false` while nobody simulates it, so give them again. Or from the client
   scripts of the resource, on the player where `NetworkHasControlOfEntity(ped)` is true: `GetEntityScript(ped)` tells them it is yours.
 - It stays when players leave, until `DeleteEntity` or until the resource that created it stops. A game simulates at most 64 of them: the others stand still.
 
@@ -635,7 +637,7 @@ thread. See [the page](../reference/functions/PerformHttpRequest.md) for its lim
 |---|---|---|
 | `GetPlayers()` | server | the players' numbers, **as strings** |
 | `GetNumPlayerIndices()`, `GetPlayerFromIndex(i)` | server | the older way |
-| `GetPlayerName(player)` | both | their name (on the client: the local player only) |
+| `GetPlayerName(player)` | both | their name (on the client, by the index that `GetActivePlayers()` gives) |
 | `GetNumPlayerIdentifiers`, `GetPlayerIdentifier(player, i)`, `GetPlayerIdentifiers(player)`, `GetPlayerIdentifierByType(player, kind)` | server | who they are: `macca:<id>` first, proved by the key of their PC and the same on every server, then their address, `ip:<address>`. Keep the first one to know a player again: two players of one home share the same address |
 | `GetPlayerEndpoint(player)` | server | their IP address, without the port |
 | `GetPlayerPing(player)` | server | Current QUIC round-trip estimate in milliseconds, rounded up to at least 1. Returns 0 for unknown players, local sessions and sessions waiting to resume. Reading it sends no probe. |
@@ -663,7 +665,10 @@ A player number can be written as a number or a string (`GetPlayerName('1')`).
 | `GetEntityCoords(entity)` | server | its last accepted position (`vector3`), from the synchronization |
 | `GetEntityHeading(entity)` | server | its last accepted heading, in degrees |
 | `NetworkGetEntityOwner(entity)` | server | the player who simulates it; `-1` for none |
-| `GetAllVehicles()`, `GetAllPeds()` | server | the numbers of the vehicles and characters the players share |
+| `GetEntityRotation(entity)` | server | the rotation of an object of the server; of the others, the heading only |
+| `GetAllVehicles()`, `GetAllPeds()`, `GetAllObjects()` | server | the numbers of the vehicles and characters the players share, and of what the scripts created |
+| `GetEntityScript(entity)`, `NetworkGetFirstEntityOwner(entity)` | server | the resource that created it, `nil` for the population; the player whose script created it |
+| `GetEntityAttachedTo(entity)` | server | what carries this object, `0` for nothing |
 | `GetEntityModel(entity)`, `GetEntityType(entity)` | server | its model, its kind |
 | `GetVehiclePedIsUsing(ped)`, `GetPedInVehicleSeat(vehicle, seat)` | server | the vehicle of a character, the character in a seat |
 
@@ -763,15 +768,15 @@ result.
   `CreateVehicle`, from the catalog.
 - `SetPlayerModel(player, model)`: the player becomes a new ped of this model, at the same place or in the same seat; the old ped
   is removed. Returns true if done. `PlayerPedId()` changes: read it again.
-- `ChangePlayerPed(player, ped, b, c)`: the player takes control of this ped, at once. Returns true if done; the
-  first and the last two arguments have no effect. The ped left behind stays in the world.
+- `ChangePlayerPed(player, ped)`: the player takes control of this ped, at once. Returns true if done. The ped left behind stays in the
+  world.
 
 ```lua
 CreateThread(function()
     local me = PlayerPedId()
     local p, heading = GetEntityCoords(me), GetEntityHeading(me) -- in degrees
     local e = CreatePed(4, GetHashKey('a_m_x_aa_activewear_casual_mixed_mid_00'), p.x + 1.5, p.y, p.z, heading, false, false)
-    if e ~= 0 and ChangePlayerPed(PlayerId(), e, false, false) then
+    if e ~= 0 and ChangePlayerPed(PlayerId(), e) then
         print('you are someone else')
     end
 end)
@@ -781,11 +786,6 @@ end)
   as `GetModelCatalog('weapons')` gives it, or that name); returns at once, the game gives it within a few frames, and
   gifts follow one another; a failure is shown on the console. `ammo` adds rounds, `equip` puts it in hand, `components` dresses
   it (see "Weapons and their pieces"). Hiding has no effect.
-
-- `DeleteEntity(entity)`: removes a vehicle, a ped or an object, whoever created it, within a frame or two; never your own ped.
-
-The density natives (`SetPedDensityMultiplierThisFrame`, `SetVehicleDensityMultiplierThisFrame`, `SetRandomVehicleDensityMultiplierThisFrame`,
-`SetParkedVehicleDensityMultiplierThisFrame`) are to be called every frame (`Wait(0)`).
 
 ### Entities for every player (client)
 
@@ -1071,19 +1071,19 @@ What Luau changes:
 
 ## 10. Game natives
 
-Only the natives that have been checked can be called. Their names follow the community base of names; a native it does
-not name has a name chosen by Macca. Their arguments are not always what you would expect from earlier games.
+Only the natives that have been checked can be called. A native that the previous game also had keeps its name; the others have a name that says what
+they do. Their arguments are not always the ones you know: read the page.
 
 - Each native is a **global function named after it**: `PlayerPedId()`, `GetEntityCoords(ped)`,
   `SetVehicleDensityMultiplierThisFrame(0.1)`. The function is built on first use.
-- **Client only**: all client Lua runs in the game's tick, on its thread. On the server, calling a native is a Lua
-  error that says so.
+- **They run on the client**, in the game's tick. The server also has those that make sense there: to [read an entity](#what-the-server-knows-of-an-entity)
+  and to [act on it](#natives-called-by-the-server). Any other native called on the server is a Lua error that says so.
 - A native that is not available does not exist: calling it gives Lua's ordinary error ("attempt to call a nil value
   (global 'Name')").
 - For now a native or a function of this API may be **renamed** from one version to the next, without a detour: the release notes say it.
 - An integer of 64 bits can also be given as text (`'0xE527E53C6FD1A159'`): a number only keeps 53 bits exactly.
 
-What scripts give and receive:
+What scripts give and receive. Every type, one by one: [types.md](../reference/types.md).
 
 | Kind | From Lua | To Lua |
 |---|---|---|
@@ -1095,7 +1095,8 @@ What scripts give and receive:
 | entity | an entity number | an entity number |
 | vector | a `vector3`, **or three numbers in a row** | a `vector3` |
 | string | a string | a string |
-| block of N bytes | a string of at most N bytes (`string.pack`) | none |
+| list | a list of names or hashes | a list |
+| settings | a table ([below](#settings-given-in-a-table)), or a string of at most N bytes (`string.pack`) | a string of N bytes |
 
 - An **entity** is an opaque integer: it can be compared and used as a table key; `0` means "no entity". It is only
   valid on this PC and for this session.
@@ -1189,6 +1190,8 @@ The game shows your texts with its own look: [`UiFeedPostTicker`](../reference/f
 [`UilogSetCachedObjective`](../reference/functions/UilogSetCachedObjective.md) (the objective),
 [`UiPromptSetLiteralText`](../reference/functions/UiPromptSetLiteralText.md) (a prompt),
 [`BusyspinnerSetText`](../reference/functions/BusyspinnerSetText.md) and [`SetBlipName`](../reference/functions/SetBlipName.md).
+[`UiFeedPostCinematicTicker`](../reference/functions/UiFeedPostCinematicTicker.md) shows a short line during a scene, and
+[`UiFeedRemoveMessage`](../reference/functions/UiFeedRemoveMessage.md) takes a message back before its time.
 
 Inside a text:
 
