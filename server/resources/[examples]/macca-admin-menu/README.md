@@ -23,6 +23,8 @@ You keep walking, driving and looking around while it is open. The player change
 
 | Section | |
 |---|---|
+| Players | go to one, bring them, heal, freeze, kick, ban with a reason and a duration |
+| Resources | those of the server: start, stop, restart, read the folder again |
 | Player | heal, get up; invincible; invisible |
 | Character | become any character of the game, Jason or Lucia, and come back; clothes, haircuts, jewels, make-up, tattoos; body shape |
 | Weapons | any weapon; the same ones, dressed as in the game; endless rounds, no reloading; give them all back |
@@ -47,7 +49,8 @@ that is its own.
 | `add_ace group.mod command.adminmenu allow` | this group has the menu, without the other commands |
 | `add_principal identifier.macca:<identifier> group.admin` | this player is in the group |
 
-A player without the right reads why in the F8 console, and the log of the server keeps it.
+A player without the right is told so in the game, and the log of the server keeps it. Each line of Players and Resources also asks for its own right
+(`command.kick`, `command.ban`, `command.restart`...): it does not show without it, and the log keeps who used it.
 
 ## Settings
 

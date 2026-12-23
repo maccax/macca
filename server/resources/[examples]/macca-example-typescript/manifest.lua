@@ -1,4 +1,3 @@
-
 name 'macca-example-typescript'
 author 'Macca'
 version '1.0.0'

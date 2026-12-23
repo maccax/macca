@@ -1,4 +1,3 @@
-
 name 'macca-spawn'
 author 'Macca'
 version '1.0.0'

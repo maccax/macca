@@ -2,8 +2,8 @@
 -- Date    : 2026-12-23
 -- Desc    : les personnes : des gardes du corps, des alliés, des ennemis, à votre place et avec l'arme de votre choix
 
--- Ceux que ce menu a fait venir.
-local people = {}
+-- Ceux que ce menu a fait venir, et parmi eux vos gardes.
+local people, guards = {}, {}
 -- Qui viendra, et avec quoi.
 State.person = nil
 State.person_weapon = 2
@@ -16,7 +16,8 @@ local WEAPONS = {
     { label = 'Fusil d’assaut', weapon = 'weaponspec_autorifle_carbine_default' },
     { label = 'Batte', weapon = 'weaponspec_melee_bat_default' },
 }
-local ALLIES, ENEMIES = 'rel_player_ally', 'rel_macca_enemy'
+-- Deux groupes du jeu : vos alliés, et ceux qui vous en veulent. Un nom inventé ne ferait rien.
+local ALLIES, ENEMIES = 'rel_player_ally', 'rel_player_enemy'
 
 local function forget_the_gone()
     for i = #people, 1, -1 do if not DoesEntityExist(people[i]) then table.remove(people, i) end end
@@ -29,25 +30,39 @@ local ROLES = {
     enemy = { offset = vector3(0.0, 15.0, 0.0), model = 'a_m_x_aa_criminalcity_casual_mixed_mid_00', done = 'Il vous attaque.' },
 }
 
--- Vos alliés et vos ennemis se détestent : ils se battent entre eux sans qu'on le leur demande.
-local function take_sides(me)
-    SetRelationshipBetweenGroups(5, ENEMIES, GetPedRelationshipGroupHash(me))
-    SetRelationshipBetweenGroups(5, ENEMIES, ALLIES)
-    SetRelationshipBetweenGroups(5, ALLIES, ENEMIES)
+-- Qui s'en prend à vous, ou à votre garde : le plus proche de lui.
+local function attacker(guard, me)
+    local found, near
+    for _, ped in ipairs(GetGamePool('CPed')) do
+        if ped ~= me and ped ~= guard and GetEntityHealth(ped) > 0 and (IsPedInCombat(ped, me) or IsPedInCombat(ped, guard)) then
+            local distance = #(GetEntityCoords(ped) - GetEntityCoords(guard))
+            if not near or distance < near then found, near = ped, distance end
+        end
+    end
+    return found
 end
 
--- Un garde arrive avec ses armes, mais elles ne s'accrochent à lui qu'au bout d'une seconde environ, et le jeu ne les lâche pas avant.
-local function disarm(ped)
-    local bare, start, armed = GetHashKey('weaponspec_unarmed_default'), GetGameTimer(), false
-    repeat
-        Wait(50)
-        local best = GetBestPedWeapon(ped, false)
-        local has = best ~= 0 and best ~= bare
-        if has then RemoveAllPedWeapons(ped) end
-        -- Rien au bout d'une demi-seconde : il est venu les mains vides.
-        if not has and (armed or GetGameTimer() - start > 500) then return end
-        armed = armed or has
-    until GetGameTimer() - start > 3000
+-- De lui-même, un garde ne réagit qu'aux coups de feu, et pas toujours : l'ordre lui est donné. Le fil s'arrête avec le dernier garde.
+local watching = false
+local function watch_over()
+    if watching then return end
+    watching = true
+    CreateThread(function()
+        while #guards > 0 do
+            local me = PlayerPedId()
+            for i = #guards, 1, -1 do
+                local guard = guards[i]
+                if not DoesEntityExist(guard) or GetEntityHealth(guard) <= 0 then
+                    table.remove(guards, i)
+                elseif not IsPedInCombat(guard, 0) then
+                    local foe = attacker(guard, me)
+                    if foe then TaskCombatPed(guard, foe) end
+                end
+            end
+            Wait(400)
+        end
+        watching = false
+    end)
 end
 
 local function bring(role)
@@ -59,9 +74,11 @@ local function bring(role)
     people[#people + 1] = ped
     local choice = WEAPONS[State.person_weapon]
     -- Il n'aura que l'arme que vous avez choisie.
-    disarm(ped)
+    RemoveAllPedWeapons(ped)
     if choice.weapon then GiveWeaponToPed(ped, choice.weapon, 500, false, true) end
-    take_sides(me)
+    -- Ils vont au bout : aucune raison de fuir, et ils avancent en combattant.
+    SetPedFleeAttributes(ped, 2047, false)
+    SetPedCombatMovement(ped, 2)
     if role == 'enemy' then
         SetPedRelationshipGroupHash(ped, ENEMIES)
         TaskCombatPed(ped, me)
@@ -73,6 +90,8 @@ local function bring(role)
             SetPedAsGroupLeader(me, group, false)
             SetPedAsGroupMember(ped, group)
             SetPedCanTeleportToGroupLeader(ped, group, true)
+            guards[#guards + 1] = ped
+            watch_over()
         end
     end
     Announce(ROLES[role].done)

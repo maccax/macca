@@ -1,4 +1,3 @@
-
 name 'macca-example-javascript'
 author 'Macca'
 version '1.0.0'

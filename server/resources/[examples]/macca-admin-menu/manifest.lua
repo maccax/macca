@@ -1,7 +1,7 @@
 name 'macca-admin-menu'
 author 'Macca'
-version '0.5.0'
-description "Le menu admin de Macca : joueur, personnage, armes, véhicules, personnes, monde, police, téléportation, caméra ; au clavier ou à la manette"
+version '0.5.8'
+description "Le menu admin de Macca : joueur, personnage, armes, véhicules, personnes, monde, police, téléportation, caméra, joueurs, ressources ; au clavier ou à la manette"
 
 -- La page construite depuis interface/ (npm run build) : web/ est ce que Chromium sert.
 ui_page 'web/index.html'

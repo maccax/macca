@@ -3,7 +3,7 @@
 -- Desc    : la téléportation : avancer, monter, lieux mémorisés
 
 -- Au volant, c'est le véhicule qui part, avec ceux qui sont dedans ; à pied ou passager, le joueur seul.
-local function place_at(position, heading)
+function TeleportTo(position, heading)
     local ped = PlayerPedId()
     local v = GetVehiclePedIsUsing(ped)
     local moved = (v ~= 0 and GetEntityType(v) == 2 and GetPedInVehicleSeat(v, -1) == ped) and v or ped
@@ -21,7 +21,7 @@ Levels.teleport = function()
                 local p = GetEntityCoords(ped)
                 -- Le cap 0 regarde le nord (+y) et tourne vers l'ouest : devant soi, c'est (-sin, cos).
                 local heading = math.rad(GetEntityHeading(ped))
-                place_at(vector3(p.x - math.sin(heading) * Config.forward, p.y + math.cos(heading) * Config.forward, p.z))
+                TeleportTo(vector3(p.x - math.sin(heading) * Config.forward, p.y + math.cos(heading) * Config.forward, p.z))
                 return ('Vous avancez de %d m.'):format(Config.forward)
             end,
         },
@@ -30,7 +30,7 @@ Levels.teleport = function()
             description = 'À la verticale.',
             action = function()
                 local p = GetEntityCoords(PlayerPedId())
-                place_at(vector3(p.x, p.y, p.z + Config.up))
+                TeleportTo(vector3(p.x, p.y, p.z + Config.up))
                 return ('Vous montez de %d m.'):format(Config.up)
             end,
         },
@@ -60,7 +60,7 @@ Levels.place = function(argument)
                 description = place and 'Vous y êtes placé, tourné comme au moment de le mémoriser.' or 'La case est vide.',
                 disabled = not place,
                 action = function()
-                    place_at(vector3(place.x, place.y, place.z), place.heading)
+                    TeleportTo(vector3(place.x, place.y, place.z), place.heading)
                     return ('Vous êtes au %s.'):format(place.name)
                 end,
             },

@@ -7,6 +7,16 @@ function IsAllowed(player)
     return player ~= nil and player ~= '' and IsPlayerAceAllowed(player, Config.right) == true
 end
 
+-- Les commandes du serveur que ce joueur peut lancer, parmi `names`. Le menu ne montre que celles-là ; le serveur juge encore quand il les reçoit.
+function CommandRights(player, names)
+    local rights, any = {}, false
+    for _, name in ipairs(names) do
+        rights[name] = IsPlayerAceAllowed(player, 'command.' .. name) == true
+        any = any or rights[name]
+    end
+    return rights, any
+end
+
 -- F6 : le joueur demande à ouvrir le menu ; le serveur répond oui ou non, à chaque fois (un droit retiré en cours de
 -- partie vaut dès l'ouverture suivante).
 RegisterNetEvent('macca-admin-menu:open', function()
@@ -16,5 +26,6 @@ RegisterNetEvent('macca-admin-menu:open', function()
         print(('le joueur %s (%s) demande le menu admin : refusé, sans le droit %s'):format(
             player, GetPlayerName(player) or '?', Config.right))
     end
-    TriggerClientEvent('macca-admin-menu:open', player, allowed)
+    local _, resources = CommandRights(player, { 'start', 'stop', 'restart' })
+    TriggerClientEvent('macca-admin-menu:open', player, allowed, { resources = resources })
 end)

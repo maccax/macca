@@ -19,7 +19,8 @@ State = {}
 -- Les lieux mémorisés, gardés par le serveur : une table par case, ou false.
 Places = {}
 
--- Les sections du premier niveau, dans cet ordre. Une section sans niveau ne se montre pas.
+-- Les sections du premier niveau, dans cet ordre. Une section sans niveau ne se montre pas, ni celle dont le serveur ne donne pas le droit (`right`).
+local rights = {}
 local SECTIONS = {
     { id = 'player', label = 'Joueur', description = 'Votre santé, et ce qui peut vous atteindre.' },
     { id = 'ped', label = 'Personnage', description = 'Devenir quelqu’un d’autre, vos vêtements, votre corps.' },
@@ -30,6 +31,8 @@ local SECTIONS = {
     { id = 'police', label = 'Police', description = 'Le niveau de recherche.' },
     { id = 'teleport', label = 'Téléportation', description = 'Se déplacer d’un coup, et retrouver ses lieux.' },
     { id = 'camera', label = 'Caméra et interface', description = 'Caméra libre, cacher l’interface.' },
+    { id = 'players', label = 'Joueurs', description = 'Ceux du serveur : les rejoindre, les aider, les expulser.' },
+    { id = 'resources', label = 'Ressources', description = 'Celles du serveur : les démarrer, les arrêter, les redémarrer.', right = 'resources' },
     { id = 'developer', label = 'Développeur', description = 'Vos coordonnées, ce que vous regardez, les scripts du jeu.' },
 }
 
@@ -113,7 +116,7 @@ end
 Levels.root = function()
     local items = {}
     for _, s in ipairs(SECTIONS) do
-        if Levels[s.id] then items[#items + 1] = { label = s.label, description = s.description, submenu = s.id } end
+        if Levels[s.id] and (not s.right or rights[s.right]) then items[#items + 1] = { label = s.label, description = s.description, submenu = s.id } end
     end
     return { title = 'Menu admin', subtitle = 'Macca Games', items = items }
 end
@@ -272,10 +275,11 @@ RegisterCommand('-adminmenu_pad', function() end, false)
 RegisterKeyMapping('+adminmenu_hold', 'Menu admin à la manette : tenir', 'pad_digitalbutton', Config.pad_hold)
 RegisterKeyMapping('+adminmenu_pad', 'Menu admin à la manette : puis appuyer', 'pad_digitalbutton', Config.pad_open)
 
-RegisterNetEvent('macca-admin-menu:open', function(allowed)
-    requested_at = nil
+RegisterNetEvent('macca-admin-menu:open', function(allowed, given)
+    requested_at, rights = nil, given or {}
     if allowed ~= true then
         print(('menu admin : refusé par le serveur (droit %s)'):format(Config.right))
+        UiFeedPostToast('Menu admin', ('Réservé à ceux qui ont le droit %s : l’administrateur du serveur le donne.'):format(Config.right), 6)
         return
     end
     if not is_open then

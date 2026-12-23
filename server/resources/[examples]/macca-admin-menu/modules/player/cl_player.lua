@@ -6,7 +6,7 @@ State.invincible = false
 State.invisible = false
 
 -- Debout, la santé pleine, propre et sec. À terre, le jeu le relève d'abord.
-local function heal()
+function Heal()
     local ped = PlayerPedId()
     if IsEntityDead(ped) then ResurrectPed(ped) end
     ReviveInjuredPed(ped)
@@ -23,7 +23,7 @@ Levels.player = function()
             {
                 label = 'Soigner',
                 description = 'Votre santé revient au maximum, le sang et l’eau s’en vont. À terre, vous vous relevez.',
-                action = heal,
+                action = Heal,
             },
             {
                 type = 'checkbox',
