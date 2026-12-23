@@ -1,7 +1,7 @@
 name 'macca-spawn'
 author 'Macca'
 version '1.0.0'
-description "L'apparition du joueur : un point du serveur, le sol chargé, le personnage voulu, puis playerSpawned"
+description "Spawns the player: a point of the server, the ground loaded, the chosen character, then playerSpawned"
 
 shared_scripts {
     'bootstrap/sh_main.lua',

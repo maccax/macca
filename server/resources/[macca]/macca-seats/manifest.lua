@@ -1,7 +1,7 @@
 name 'macca-seats'
 author 'Macca'
 version '1.0.0'
-description "Changer de place dans un véhicule par les touches des chiffres : 1 le volant, 2 à côté, 3 et plus derrière"
+description "Changes seat in a vehicle with the number keys: 1 the wheel, 2 the seat next to it, 3 and up the back seats"
 
 shared_scripts {
     'bootstrap/sh_main.lua',

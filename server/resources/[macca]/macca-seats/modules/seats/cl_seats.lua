@@ -1,12 +1,12 @@
 -- Authors : Macca
 -- Date    : 2026-12-17
--- Desc    : changer de place dans le véhicule où l'on est assis : seat1 … seat9, sur les touches 1 à 9 par défaut. Le pont
---           dit la nouvelle place au serveur et aux autres joueurs, quelle que soit sa cause ; le serveur a le dernier mot.
+-- Desc    : changes seat in the vehicle the player sits in: seat1 ... seat9, on the keys 1 to 9 by default. The bridge tells the
+--           new seat to the server and to the other players, whatever caused it; the server has the last word.
 
--- Quitter le volant d'un véhicule qui roule plus vite que ça (m/s) le laisserait sans conducteur.
+-- Leaving the wheel of a vehicle that goes faster than this (m/s) would leave it without a driver.
 local DRIVER_LEAVES_UNDER = 2.0
 
--- Le dernier changement (GetGameTimer), pour n'en faire qu'un toutes les Config.EveryMs.
+-- The last change (GetGameTimer): only one in Config.EveryMs.
 local lastMs = nil
 
 local function text(key)
@@ -18,7 +18,7 @@ local function say(key, ...)
     print(text(key):format(...))
 end
 
--- La place du personnage dans le véhicule (−1 : le volant), ou nil.
+-- The seat of the ped in the vehicle (-1: the wheel), or nil.
 local function seatOf(ped, vehicle, last)
     for seat = -1, last do
         if GetPedInVehicleSeat(vehicle, seat) == ped then return seat end
@@ -26,14 +26,14 @@ local function seatOf(ped, vehicle, last)
     return nil
 end
 
--- La place `number` (1 : le volant, 2 : à côté, 3 et plus : derrière), si elle existe et qu'elle est libre.
+-- Seat `number` (1: the wheel, 2: next to it, 3 and up: the back), when it exists and is free.
 local function moveTo(number)
     local now = GetGameTimer()
     if lastMs and now - lastMs < Config.EveryMs then return end
     lastMs = now
     local ped = PlayerPedId()
     local vehicle = GetVehiclePedIsUsing(ped)
-    -- À pied, les touches des chiffres servent à autre chose : rien à dire.
+    -- On foot, the number keys are for something else: nothing to say.
     if vehicle == 0 or not IsPedSittingInAnyVehicle(ped) then return end
     local seat = number - 2
     local last = GetVehicleMaxNumberOfPassengers(vehicle) - 1

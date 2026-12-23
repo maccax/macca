@@ -1,37 +1,37 @@
 -- Authors : Macca
 -- Date    : 2026-12-11
--- Desc    : réglages du monde commun (lus des deux côtés) ; les convars de config_sv.cfg les remplacent au démarrage
+-- Desc    : settings of the shared world (read on both sides); the convars of config_sv.cfg replace them at the start
 
 Config = {}
 
--- L'heure du jeu au démarrage du serveur (convar world_hour : 12 ou 12:30).
+-- The time of the game when the server starts (convar world_hour: 12 or 12:30).
 Config.Hour = '12'
 
--- Une minute du jeu en millisecondes réelles (convar world_minuteMs) : 2000 comme le jeu seul, 0 arrête l'heure.
+-- A minute of the game in real milliseconds (convar world_minuteMs): 2000 as in the game, 0 stops the clock.
 Config.MinuteMs = 2000
 
--- La météo au démarrage (convar world_weather), un nom du jeu.
+-- The weather at the start (convar world_weather), a name of the game.
 Config.Weather = 'AM_Sunny'
 
--- Les météos connues, pour l'aide de la commande « weather » (d'autres noms du jeu marchent aussi).
+-- The known weathers, for the help of the "weather" command (other names of the game work too).
 Config.Weathers = { 'AM_Sunny', 'AM_OVERCAST_LIGHT', 'AM_Fog', 'AM_Shower', 'AM_Rain', 'AM_Thunder_Storm' }
 
--- Le plus d'étoiles de recherche (convar world_maxWantedLevel) : 0, la police ne poursuit jamais personne ; -1, comme le jeu seul.
+-- The most wanted stars (convar world_maxWantedLevel): 0, the police never chase anyone; -1, as in the game.
 Config.MaxWantedLevel = 0
 
--- La radio de la police et le message « Crime signalé » (convar world_policeReports), et les renforts envoyés au joueur
--- (convar world_policeDispatch) : 1 comme le jeu, 0 coupés ; -1 suivent le plafond (coupés quand il vaut 0).
+-- The police radio and the "crime reported" message (convar world_policeReports), and the backup sent to the player
+-- (convar world_policeDispatch): 1 as in the game, 0 off; -1 follow the most stars (off when it is 0).
 Config.PoliceReports = -1
 Config.PoliceDispatch = -1
 
--- Les policiers dans les rues (convar world_randomCops) : 1 comme le jeu, 0 aucun.
+-- Police officers in the streets (convar world_randomCops): 1 as in the game, 0 none.
 Config.RandomCops = 1
 
--- Sans police du tout (convar world_police 0) : plafond 0, ni radio, ni renforts, ni policiers dans les rues.
+-- No police at all (convar world_police 0): no stars, no radio, no backup, no officer in the streets.
 Config.Police = 1
 
--- Le monde redit à tous les joueurs au plus tard tous les tant de millisecondes.
+-- The world is told again to every player at least once in that many milliseconds.
 Config.ResendMs = 30000
 
--- Une nouvelle météo arrive en fondu sur tant de secondes.
+-- A new weather fades in over that many seconds.
 Config.WeatherFadeSeconds = 15.0

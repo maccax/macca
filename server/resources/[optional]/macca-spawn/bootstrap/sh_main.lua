@@ -1,28 +1,28 @@
 -- Authors : Macca
 -- Date    : 2026-12-15
--- Desc    : réglages de l'apparition (lus des deux côtés)
+-- Desc    : settings of the spawn (read on both sides)
 
 Config = {}
 
--- Apparaître tout seul à l'arrivée : la convar spawn_auto (posée par setr : 1 oui ; 0 non, par défaut), lue chez le
--- joueur ; une ressource peut aussi le couper par l'export setAutoSpawn et faire apparaître elle-même (spawnPlayer).
+-- Spawning on arrival: the convar spawn_auto (set with setr: 1 yes; 0 no, the default), read on the side of the player; a resource
+-- can also turn it off with the export setAutoSpawn, and spawn the player itself (spawnPlayer).
 
--- Les points d'apparition : un est tiré au hasard. x, y, z en mètres, heading en degrés.
--- Pas le point de réapparition du jeu (-2149.09, -5233.32) : le jeu y reprend le joueur et l'emmène à la prison
--- (essais 412 et 415, 16/12/2026).
+-- The spawn points: one is drawn. x, y, z in metres, heading in degrees.
+-- Not the point where the game itself brings a player back (-2149.09, -5233.32): the game takes the player over there and leads them
+-- to the prison.
 Config.SpawnPoints = {
-    { x = -2149.97, y = -5650.77, z = 5.84, heading = 0.0 },  -- la rue principale
+    { x = -2149.97, y = -5650.77, z = 5.84, heading = 0.0 },  -- the main street
 }
 
--- Le personnage : nil garde celui du jeu ; sinon un modèle (« player_story000_01 » Jason, « player_story000_00 » Lucia).
+-- The character: nil keeps the one of the game; otherwise a model ("player_story000_01" Jason, "player_story000_00" Lucia).
 Config.Model = nil
 
--- L'attente du sol sous le point, au plus, en millisecondes.
+-- How long to wait for the ground under the point, at most, in milliseconds.
 Config.GroundWaitMs = 5000
 
--- La veille après l'apparition, en millisecondes : le joueur ramené ailleurs par le jeu est renvoyé au point.
+-- How long to watch after the spawn, in milliseconds: a player the game moves elsewhere is sent back to the point.
 Config.WatchMs = 15000
 
--- La caméra attendue près du joueur, au plus, en millisecondes : apparu trop tôt après la connexion, la caméra du jeu
--- restait là où la partie l'avait laissée tant que personne ne touchait à la souris (banc du 18/12/2026).
+-- How long to wait for the camera near the player, at most, in milliseconds: when the spawn came too soon after the connection, the
+-- camera of the game stayed where the save had left it until somebody touched the mouse.
 Config.CameraWaitMs = 30000

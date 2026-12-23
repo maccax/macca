@@ -1,15 +1,15 @@
 -- Authors : Macca
 -- Date    : 2026-12-11
--- Desc    : l'heure, la météo et la police communes, gardées par le serveur et redites aux joueurs ; la densité de la population
---           (population_*Density, que le pont de chaque joueur pose) ; des commandes et des exports pour les changer
+-- Desc    : the shared time, weather and police, kept by the server and told to the players; the density of the population
+--           (population_*Density, set by the bridge of each player); commands and exports to change them
 
 local DAY_MS = 24 * 60 * 60 * 1000
 
--- L'heure du jeu (ms depuis minuit) au moment `anchor` (GetGameTimer du serveur).
+-- The time of the game (ms since midnight) at the moment `anchor` (GetGameTimer of the server).
 local world = { anchor = 0, dayMs = 0, minuteMs = 2000, weather = 'AM_Sunny', wanted = 0,
     reports = -1, dispatch = -1, cops = 1, police = 1 }
 
--- « 12 » ou « 12:30 » en ms depuis minuit ; nil si illisible.
+-- "12" or "12:30" in ms since midnight; nil when it cannot be read.
 local function parseHour(text)
     local h, m = tostring(text):match('^%s*(%d+)%s*:?%s*(%d*)%s*$')
     h, m = tonumber(h), tonumber(m) or 0
@@ -22,14 +22,14 @@ local function nowMs()
     return math.floor(world.dayMs + (GetGameTimer() - world.anchor) * 60000 / world.minuteMs) % DAY_MS
 end
 
--- Un réglage de la police : 1 comme le jeu, 0 coupé ; -1 suit le plafond.
+-- A setting of the police: 1 as in the game, 0 off; -1 follows the most stars.
 local function follows(n)
     if n == 1 then return true end
     if n == 0 then return false end
     return world.wanted ~= 0
 end
 
--- La police telle que les joueurs l'appliquent : « sans police » (world_police 0) l'emporte sur le reste.
+-- The police as the players apply it: "no police" (world_police 0) wins over the rest.
 local function police()
     local on = world.police ~= 0
     return {
@@ -58,9 +58,9 @@ local function clampPercent(n)
     return n
 end
 
--- La densité de la population, en pour cent : une seule famille de réglages, population_*Density (de 0 à 1), redite à chaque joueur ;
--- son pont la pose par le moteur et coupe ce qui vaut 0. Les garées ne changent que si on les donne : elles font partie du décor, et
--- couper la circulation les faisait disparaître à l'approche du joueur.
+-- The density of the population, in percent: one family of settings, population_*Density (from 0 to 1), told to each player, whose
+-- bridge sets it and turns off what is at 0. Parked vehicles only change when they are given: they are part of the scenery, and
+-- cutting the traffic made them vanish as the player came near.
 local function setDensity(peds, vehicles, parked)
     peds, vehicles = clampPercent(peds), clampPercent(vehicles or peds)
     SetConvarReplicated('population_pedDensity', ('%.2f'):format(peds / 100))
@@ -72,7 +72,7 @@ local function setDensity(peds, vehicles, parked)
     return peds, vehicles, parked
 end
 
--- Le plus d'étoiles : de 0 (jamais de police) à 6 ; -1, comme le jeu seul.
+-- The most stars: from 0 (never any police) to 6; -1, as in the game.
 local function clampWanted(n)
     n = math.floor(tonumber(n) or 0)
     if n < -1 then return -1 end
@@ -80,7 +80,7 @@ local function clampWanted(n)
     return n
 end
 
--- true ou 1 : comme le jeu ; false ou 0 : coupé ; nil ou -1 : suit le plafond.
+-- true or 1: as in the game; false or 0: off; nil or -1: follows the most stars.
 local function switch(v)
     if v == true then return 1 end
     if v == false then return 0 end
@@ -90,7 +90,7 @@ local function switch(v)
     return -1
 end
 
--- exports['macca-world']:SetTime(heure, minute)
+-- exports['macca-world']:SetTime(hour, minute)
 exports('SetTime', function(hour, minute)
     local dayMs = parseHour(('%s:%s'):format(hour, minute or 0))
     if not dayMs then return false end
@@ -99,13 +99,13 @@ exports('SetTime', function(hour, minute)
     return true
 end)
 
--- exports['macca-world']:GetTime() : heure, minute, seconde du jeu.
+-- exports['macca-world']:GetTime(): hour, minute, second of the game.
 exports('GetTime', function()
     local ms = nowMs()
     return ms // 3600000, (ms // 60000) % 60, (ms // 1000) % 60
 end)
 
--- exports['macca-world']:SetTimeScale(ms) : une minute du jeu en ms réelles, 0 arrête l'heure.
+-- exports['macca-world']:SetTimeScale(ms): a minute of the game in real ms, 0 stops the clock.
 exports('SetTimeScale', function(minuteMs)
     setDay(nowMs())
     world.minuteMs = math.max(0, math.floor(tonumber(minuteMs) or 2000))
@@ -124,43 +124,43 @@ exports('GetWeather', function()
     return world.weather
 end)
 
--- exports['macca-world']:SetDensity(passants, véhicules, garées) : en pour cent, 100 celle du jeu (population_*Density) ; sans la troisième,
--- les voitures garées restent comme elles sont.
+-- exports['macca-world']:SetDensity(peds, vehicles, parked): in percent, 100 as in the game (population_*Density); without the third one,
+-- the parked cars stay as they are.
 exports('SetDensity', function(peds, vehicles, parked)
     setDensity(peds, vehicles, parked)
 end)
 
--- exports['macca-world']:SetMaxWantedLevel(étoiles) : 0, la police ne poursuit personne ; -1, comme le jeu seul.
+-- exports['macca-world']:SetMaxWantedLevel(stars): 0, the police chase nobody; -1, as in the game.
 exports('SetMaxWantedLevel', function(stars)
     world.wanted = clampWanted(stars)
     send(-1)
 end)
 
--- exports['macca-world']:SetPolice(false) : sans police du tout ; true : les autres réglages reprennent.
+-- exports['macca-world']:SetPolice(false): no police at all; true: the other settings count again.
 exports('SetPolice', function(on)
     world.police = (on == false or tonumber(on) == 0) and 0 or 1
     send(-1)
 end)
 
--- exports['macca-world']:SetPoliceReports(false) : ni radio de la police ni « Crime signalé » ; nil, comme le plafond.
+-- exports['macca-world']:SetPoliceReports(false): no police radio and no "crime reported"; nil, as the most stars.
 exports('SetPoliceReports', function(on)
     world.reports = switch(on)
     send(-1)
 end)
 
--- exports['macca-world']:SetPoliceDispatch(false) : aucun renfort envoyé aux joueurs ; nil, comme le plafond.
+-- exports['macca-world']:SetPoliceDispatch(false): no backup sent to the players; nil, as the most stars.
 exports('SetPoliceDispatch', function(on)
     world.dispatch = switch(on)
     send(-1)
 end)
 
--- exports['macca-world']:SetRandomCops(false) : aucun policier dans les rues.
+-- exports['macca-world']:SetRandomCops(false): no officer in the streets.
 exports('SetRandomCops', function(on)
     world.cops = (on == false or tonumber(on) == 0) and 0 or 1
     send(-1)
 end)
 
--- exports['macca-world']:GetPolice() : ce que les joueurs appliquent (plafond, radio, renforts, policiers des rues).
+-- exports['macca-world']:GetPolice(): what the players apply (most stars, radio, backup, officers in the streets).
 exports('GetPolice', function()
     return police()
 end)
@@ -168,68 +168,68 @@ end)
 RegisterCommand('time', function(_, args)
     local dayMs = parseHour(args[1] or '')
     if not dayMs then
-        print('time <heure> ou time <heure:minute>')
+        print('time <hour> or time <hour:minute>')
         return
     end
     setDay(dayMs)
     send(-1)
-    print(('heure du jeu : %s'):format(args[1]))
+    print(('time of the game: %s'):format(args[1]))
 end, true)
 
 RegisterCommand('timescale', function(_, args)
     local minuteMs = tonumber(args[1])
     if not minuteMs or minuteMs < 0 then
-        print('timescale <ms réelles par minute du jeu> (2000 comme le jeu, 0 arrête l\'heure)')
+        print('timescale <real ms for a minute of the game> (2000 as in the game, 0 stops the clock)')
         return
     end
     setDay(nowMs())
     world.minuteMs = math.floor(minuteMs)
     send(-1)
-    print(('une minute du jeu : %d ms'):format(world.minuteMs))
+    print(('a minute of the game: %d ms'):format(world.minuteMs))
 end, true)
 
 RegisterCommand('weather', function(_, args)
     if not args[1] then
-        print(('weather <nom> (%s…)'):format(table.concat(Config.Weathers, ', ')))
+        print(('weather <name> (%s...)'):format(table.concat(Config.Weathers, ', ')))
         return
     end
     world.weather = args[1]
     send(-1)
-    print(('météo : %s'):format(world.weather))
+    print(('weather: %s'):format(world.weather))
 end, true)
 
 RegisterCommand('population', function(_, args)
     if not args[1] then
-        print('population <passants en %> [véhicules en %] [garées en %] (100 : la population du jeu, 0 : aucune)')
+        print('population <people in %> [vehicles in %] [parked in %] (100: the population of the game, 0: none)')
         return
     end
     local peds, vehicles, parked = setDensity(args[1], args[2], args[3])
-    print(('densité : passants %d %%, véhicules %d %%, garées %s (population_*Density)'):format(peds, vehicles,
-        parked and parked .. ' %' or 'inchangées'))
+    print(('density: people %d %%, vehicles %d %%, parked %s (population_*Density)'):format(peds, vehicles,
+        parked and parked .. ' %' or 'unchanged'))
 end, true)
 
 RegisterCommand('wanted', function(_, args)
     if not tonumber(args[1]) then
-        print('wanted <étoiles au plus> (0 : la police ne poursuit personne, -1 : comme le jeu seul)')
+        print('wanted <most stars> (0: the police chase nobody, -1: as in the game)')
         return
     end
     world.wanted = clampWanted(args[1])
     send(-1)
-    print(('niveau de recherche au plus : %d'):format(world.wanted))
+    print(('most wanted stars: %d'):format(world.wanted))
 end, true)
 
 RegisterCommand('police', function(_, args)
     if args[1] ~= '0' and args[1] ~= '1' then
-        print('police <0|1> (0 : sans police du tout ; 1 : selon world_maxWantedLevel, world_policeReports, world_policeDispatch, world_randomCops)')
+        print('police <0|1> (0: no police at all; 1: as world_maxWantedLevel, world_policeReports, world_policeDispatch and world_randomCops say)')
         return
     end
     world.police = tonumber(args[1])
     send(-1)
     local p = police()
-    print(('police : plafond %d, radio %s, renforts %s, policiers des rues %s'):format(p.wanted, tostring(p.reports), tostring(p.dispatch), tostring(p.cops)))
+    print(('police: most stars %d, radio %s, backup %s, officers in the streets %s'):format(p.wanted, tostring(p.reports), tostring(p.dispatch), tostring(p.cops)))
 end, true)
 
--- Un joueur qui arrive, ou dont la ressource redémarre, reçoit le monde tout de suite.
+-- A player who arrives, or whose resource restarts, gets the world at once.
 AddEventHandler('playerJoining', function()
     send(source)
 end)
@@ -241,10 +241,10 @@ end)
 CreateThread(function()
     world.minuteMs = Config.MinuteMs
     world.weather = Config.Weather
-    -- Un vieux réglage (world_pedDensity, world_vehicleDensity) : redit une fois en population_*Density.
+    -- An older setting (world_pedDensity, world_vehicleDensity): told once as population_*Density.
     if Config.PedDensity or Config.VehicleDensity then
         local peds, vehicles = setDensity(Config.PedDensity or 100, Config.VehicleDensity or Config.PedDensity or 100)
-        print(('world_pedDensity, world_vehicleDensity : redits en population_*Density (passants %d %%, véhicules %d %%)'):format(peds, vehicles))
+        print(('world_pedDensity, world_vehicleDensity: told as population_*Density (people %d %%, vehicles %d %%)'):format(peds, vehicles))
     end
     world.wanted = clampWanted(Config.MaxWantedLevel)
     world.reports, world.dispatch = switch(Config.PoliceReports), switch(Config.PoliceDispatch)
@@ -252,12 +252,12 @@ CreateThread(function()
     world.police = Config.Police == 0 and 0 or 1
     local dayMs = parseHour(Config.Hour)
     if not dayMs then
-        print(('world_hour illisible (« %s ») : midi'):format(Config.Hour))
+        print(('world_hour cannot be read ("%s"): noon'):format(Config.Hour))
         dayMs = 12 * 3600000
     end
     setDay(dayMs)
     local p = police()
-    print(('monde commun : %s, une minute du jeu en %d ms, %s, recherche %d au plus, radio %s, renforts %s, policiers des rues %s'):format(
+    print(('shared world: %s, a minute of the game in %d ms, %s, %d stars at most, radio %s, backup %s, officers in the streets %s'):format(
         Config.Hour, world.minuteMs, world.weather, p.wanted, tostring(p.reports), tostring(p.dispatch), tostring(p.cops)))
     while true do
         Wait(Config.ResendMs)

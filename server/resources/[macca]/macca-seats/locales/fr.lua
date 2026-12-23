@@ -1,6 +1,6 @@
 -- Authors : Macca
 -- Date    : 2026-12-17
--- Desc    : les textes en français
+-- Desc    : the French texts
 
 Locales['fr'] = {
     key_driver = 'Place 1 : le volant',

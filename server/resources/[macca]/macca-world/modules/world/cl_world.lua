@@ -1,16 +1,16 @@
 -- Authors : Macca
 -- Date    : 2026-12-11
--- Desc    : le monde commun chez le joueur : l'horloge du jeu suit celle du serveur (arrêtée entre deux mises à
---           l'heure), la météo du serveur remplace le cycle du jeu, la police a son plafond, sa radio, ses renforts et ses
---           policiers des rues ; la densité de la population est posée par le pont (population_*Density)
+-- Desc    : the shared world on the side of the player: the clock of the game follows the one of the server (stopped between two
+--           settings), the weather of the server replaces the cycle of the game, the police has its most stars, its radio, its backup
+--           and its officers in the streets; the density of the population is set by the bridge (population_*Density)
 
 local DAY_MS = 24 * 60 * 60 * 1000
 
--- Le monde reçu, l'heure locale de sa réception (anchor), la météo déjà posée.
+-- The world received, the local time it came at (anchor), the weather already set.
 local world = nil
 local applied = nil
 
--- Le plafond d'étoiles du jeu, avant le nôtre.
+-- The most stars of the game, before ours.
 local gameWanted = nil
 
 local function nowMs()
@@ -23,7 +23,7 @@ local function applyClock()
     PauseClock(true)
     SetClockTime(ms // 3600000, (ms // 60000) % 60, (ms // 1000) % 60, false)
     if applied ~= world.weather then
-        -- La première fois d'un coup ; ensuite en fondu.
+        -- At once the first time; then it fades.
         local fade = applied ~= nil
         SetWeatherType(GetHashKey(world.weather), true, true, fade, fade and Config.WeatherFadeSeconds or 0.0, false, false)
         SetWeatherTypeFrozen(true)
@@ -31,7 +31,7 @@ local function applyClock()
     end
 end
 
--- Une mission du jeu peut remettre son plafond : le nôtre est revérifié à chaque seconde.
+-- A mission of the game can put its own back: ours is checked every second.
 local function applyWanted()
     gameWanted = gameWanted or GetMaxWantedLevel()
     local wanted = world.wanted < 0 and gameWanted or world.wanted
@@ -42,11 +42,11 @@ local function applyWanted()
     end
 end
 
--- La radio de la police et « Crime signalé », les renforts, les policiers des rues : false les coupe ; true les rend au jeu
--- (une fois, s'ils étaient coupés) ; nil (un serveur d'avant) ne touche à rien.
+-- The police radio and "crime reported", the backup, the officers in the streets: false turns them off; true gives them back to
+-- the game (once, when they were off); nil (an older server) changes nothing.
 local cut = { dispatch = false, cops = false }
 
--- Un client d'avant 0.0.8 n'a pas ces natives : la police s'en tient alors au plafond, le reste du monde continue.
+-- A client older than 0.0.8 does not have these natives: the police then only has its most stars, and the rest of the world goes on.
 local cancelReports, enableDispatch, randomCops = CancelAllPoliceReports, EnableDispatchLaw2, SetCreateRandomCops
 local function call(native, ...)
     if native then native(...) end
@@ -73,7 +73,7 @@ end
 RegisterNetEvent('macca-world:client:state', function(state)
     if not world then
         local ms = state.dayMs
-        print(('monde commun reçu : %02d:%02d, %s'):format(ms // 3600000, (ms // 60000) % 60, state.weather))
+        print(('shared world received: %02d:%02d, %s'):format(ms // 3600000, (ms // 60000) % 60, state.weather))
     end
     world = {
         anchor = GetGameTimer(),
@@ -102,8 +102,8 @@ CreateThread(function()
     end
 end)
 
--- Sans police : revérifié à chaque image, une étoile ne s'affiche pas même un instant ; un signalement en attente est annulé
--- avant que la radio ne le dise.
+-- Without police: checked at every frame, so a star does not show even for a moment; a report that waits is cancelled before the
+-- radio says it.
 CreateThread(function()
     while true do
         if world and (world.wanted == 0 or world.reports == false) then
@@ -116,7 +116,7 @@ CreateThread(function()
     end
 end)
 
--- La ressource arrêtée : le jeu reprend son heure, sa météo et sa police.
+-- The resource stops: the game takes back its time, its weather and its police.
 AddEventHandler('onClientResourceStop', function(resource)
     if resource ~= GetCurrentResourceName() then return end
     PauseClock(false)

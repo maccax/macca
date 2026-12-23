@@ -1,18 +1,18 @@
 -- Authors : Macca
 -- Date    : 2026-12-17
--- Desc    : réglages du changement de place (lus des deux côtés)
+-- Desc    : settings of the seats (read on both sides)
 
 Config = {}
 
--- La langue des textes (locales/<langue>.lua) : 'fr' ou 'en'.
-Config.Locale = 'fr'
+-- The language of the texts (locales/<language>.lua): 'en' or 'fr'.
+Config.Locale = 'en'
 
--- Les touches, de la place 1 (le volant) à la place 9 : seat1 … seat9, chacune sur sa touche des chiffres par défaut.
--- Une touche à nil n'est pas posée (la commande reste, à la console F8).
+-- The keys, from seat 1 (the wheel) to seat 9: seat1 ... seat9, each one on its number key by default.
+-- A key set to nil is not bound (the command stays, in the F8 console).
 Config.Keys = { '1', '2', '3', '4', '5', '6', '7', '8', '9' }
 
--- Un changement de place au plus tous les tant de millisecondes (une touche tenue ne le refait pas).
+-- One change of seat at most in that many milliseconds (holding a key does not repeat it).
 Config.EveryMs = 500
 
--- Les textes, par langue (locales/*.lua les remplissent).
+-- The texts, by language (filled by locales/*.lua).
 Locales = {}

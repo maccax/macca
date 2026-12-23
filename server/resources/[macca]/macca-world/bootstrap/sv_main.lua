@@ -1,9 +1,9 @@
 -- Authors : Macca
 -- Date    : 2026-12-11
--- Desc    : démarrage du monde commun, côté serveur : les convars remplacent les réglages
+-- Desc    : start of the shared world, on the server: the convars replace the settings
 
--- Un réglage d'avant, absent des modèles : nil s'il n'est pas posé, ou à 100 (« comme le jeu » : il ne changeait rien, et
--- écraserait population_*Density).
+-- An older setting, no longer in the template files: nil when it is not set, or at 100 ("as in the game": it changed nothing, and
+-- would replace population_*Density).
 local function legacy(name)
     local value = tonumber(GetConvar(name, ''))
     if not value or value >= 100 then return nil end
