@@ -249,8 +249,9 @@ fn write_measure(title: &str, written: u64, seen: &Seen, duration: f64, a: (&Mea
     let per_second = |n: u64| n as f64 / duration;
     let (a0, a1) = a;
     let (b0, b1) = b;
+    // Une connexion neuve, après une coupure, repart avec des compteurs à zéro.
     let fast_lane = |m0: &FastLaneStats, m1: &FastLaneStats| {
-        (m1.bytes_received - m0.bytes_received, m1.bytes_sent - m0.bytes_sent)
+        (m1.bytes_received.saturating_sub(m0.bytes_received), m1.bytes_sent.saturating_sub(m0.bytes_sent))
     };
     let (of_a, _) = fast_lane(&a0.fast_lane, &a1.fast_lane);
     let (_, to_b) = fast_lane(&b0.fast_lane, &b1.fast_lane);
@@ -271,9 +272,9 @@ fn write_measure(title: &str, written: u64, seen: &Seen, duration: f64, a: (&Mea
         "{title} : A → serveur {:.0} o/s de poses ({:.0} o/s UDP en tout, QUIC compris) ; serveur → B {:.0} o/s de poses \
          ({:.0} o/s UDP en tout) ; voie rapide du serveur : de A {:?}, vers B {:?}",
         per_second(of_a),
-        per_second(a1.received_udp - a0.received_udp),
+        per_second(a1.received_udp.saturating_sub(a0.received_udp)),
         per_second(to_b),
-        per_second(b1.sent_udp - b0.sent_udp),
+        per_second(b1.sent_udp.saturating_sub(b0.sent_udp)),
         a1.fast_lane,
         b1.fast_lane,
     );
