@@ -7,6 +7,7 @@ mod bags;
 mod entities;
 mod fast;
 mod fixes;
+mod format;
 mod js;
 mod lent;
 mod markers;
@@ -121,6 +122,25 @@ impl fmt::Display for What {
     }
 }
 
+/// La ligne où un fil s'est arrêté (`Wait`) ; `None` : il a fini, ou ce n'est pas du Lua.
+fn stopped_at(co: &mlua::Thread) -> Option<String> {
+    let co = co.state();
+    for level in 0..8 {
+        // SAFETY : un fil de cet état Lua, qui ne tourne pas ; les textes de `d` vivent autant que ses fonctions, sur sa pile.
+        unsafe {
+            let mut d: mlua::ffi::lua_Debug = std::mem::zeroed();
+            if mlua::ffi::lua_getinfo(co, level, c"sl".as_ptr(), &raw mut d) == 0 {
+                return None;
+            }
+            // `Wait` est à nous (`prelude.lua`) : la ligne du script est au-dessus.
+            if d.currentline > 0 && !d.short_src.is_null() && std::ffi::CStr::from_ptr(d.short_src) != c"prelude" {
+                return Some(format!("{}:{}", std::ffi::CStr::from_ptr(d.short_src).to_string_lossy(), d.currentline));
+            }
+        }
+    }
+    None
+}
+
 /// Qui attend le résultat d'un fil : le fil d'une autre ressource, garé sous ce jeton.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Sequence {
@@ -193,6 +213,8 @@ pub(crate) struct Resource {
     outage: Rc<RefCell<Option<(String, u32)>>>,
     /// Le temps passé dans ce tick, en microsecondes.
     micros_tick: Cell<u64>,
+    /// Son passage le plus long de ce tick, et ce que c'était : pour l'alerte de budget.
+    longest: RefCell<Option<(u64, String)>>,
     measure: RefCell<Measure>,
     /// La dernière alerte de budget (son heure) et les dépassements tus depuis.
     budget_alert: Cell<(u64, u32)>,
@@ -361,6 +383,8 @@ pub(crate) struct Engine {
     /// Les références lâchées par le ramasse-miettes d'un état Lua, à décompter au ménage.
     to_free: RefCell<Vec<u64>>,
     stack: RefCell<Vec<Frame>>,
+    /// Le temps du dernier passage fini, sans celui des ressources qu'il a appelées, en microsecondes.
+    own: Cell<u64>,
     /// La garde : le fil qui arme la coupure du script en cours quand son échéance est passée (`None` : sans garde).
     watch: Option<Arc<watch::Watch>>,
     /// Une case par événement en cours de remise : `CancelEvent` coche la dernière.
@@ -546,6 +570,7 @@ impl Engine {
             references: RefCell::new(Registry::default()),
             to_free: RefCell::new(Vec::new()),
             stack: RefCell::new(Vec::new()),
+            own: Cell::new(0),
             cancellations: RefCell::new(Vec::new()),
             cancelled_last: Cell::new(false),
             wake_next: Cell::new(u64::MAX),
@@ -794,7 +819,8 @@ impl Engine {
         if let Some(c) = stack.pop() {
             let total = t.saturating_sub(c.start);
             c.resource.deadline.set(c.previous_deadline);
-            c.resource.micros_tick.set(c.resource.micros_tick.get() + total.saturating_sub(c.children));
+            self.own.set(total.saturating_sub(c.children));
+            c.resource.micros_tick.set(c.resource.micros_tick.get() + self.own.get());
             if let Some(parent) = stack.last_mut() {
                 parent.children += total;
                 // Le temps passé chez une autre ressource ne compte pas pour la garde de celle qui l'a appelée.
@@ -808,6 +834,14 @@ impl Engine {
             }
         }
         t
+    }
+
+    /// Le passage qui vient de finir, s'il compte dans le budget et s'il est le plus long de ce tick ; `what` ne se dit qu'alors.
+    fn note_long(&self, res: &Resource, what: impl FnOnce() -> String) {
+        let own = self.own.get();
+        if self.budget != 0 && own > self.budget / 4 && res.longest.borrow().as_ref().is_none_or(|l| own > l.0) {
+            res.longest.replace(Some((own, what())));
+        }
     }
 
     /// La ressource qui a appelé celle qui tourne (`GetInvokingResource`).
@@ -887,6 +921,10 @@ impl Engine {
         self.enter(res);
         let result = thread.co.resume::<MultiValue>(arguments);
         let t = self.exit();
+        self.note_long(res, || match stopped_at(&thread.co) {
+            Some(place) => format!("{} that stopped at {place}", thread.what),
+            None => thread.what.to_string(),
+        });
         if let Some((message, _)) = res.outage.borrow_mut().take() {
             // La garde a retiré la main au script : le fil est jeté, il ne reprendra pas.
             return Issue::Error { message, sequence: thread.sequence };
@@ -2099,6 +2137,7 @@ impl Engine {
         drop(read);
         let result = function.and_then(|f| f.call::<()>(()));
         self.exit();
+        self.note_long(res, || format!("loading {name}"));
         let outage = res.outage.borrow_mut().take();
         match (result, outage) {
             (Err(e), _) => {
@@ -2123,6 +2162,7 @@ impl Engine {
         };
         let done = js.and_then(|js| js.load(name, code));
         self.exit();
+        self.note_long(res, || format!("loading {name}"));
         let outage = res.outage.borrow_mut().take();
         if let Some(why) = outage.map(|o| o.0).or(done.err()) {
             self.output.alert(&format!("{} error in {name}: {why}", res.label));
@@ -2797,6 +2837,7 @@ impl Engine {
             if micros == 0 {
                 continue;
             }
+            let longest = res.longest.take();
             res.measure.borrow_mut().note(tick, micros);
             if let Some(s) = res.tracked.get() {
                 self.pilot.observer(s, tick, res.lua.used_memory());
@@ -2811,8 +2852,9 @@ impl Engine {
                         0 => String::new(),
                         n => format!(" ({n} more overruns since the last warning)"),
                     };
+                    let most = longest.map(|(own, what)| format!(", {:.2} of them in {what}", own as f64 / 1000.0)).unwrap_or_default();
                     self.output.alert(&format!(
-                        "{} took {:.2} ms in one tick (budget: {:.2} ms){also}",
+                        "{} took {:.2} ms in one tick (budget: {:.2} ms){most}{also}",
                         res.label,
                         micros as f64 / 1000.0,
                         self.budget as f64 / 1000.0

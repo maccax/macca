@@ -312,6 +312,10 @@ impl Host for GameHost {
         models::joaat_of(id)
     }
 
+    fn entity_model_hash(&self, entity: [u64; 2], id: u64) -> Option<u32> {
+        models::joaat_on(entity, id)
+    }
+
     fn valid_model(&self, joaat: u32) -> bool {
         models::resolve(joaat).is_ok()
     }
@@ -369,8 +373,8 @@ impl Host for GameHost {
         player::change(target).map_err(str::to_owned)
     }
 
-    fn weapon_task(&self, ped: [u64; 2], weapon: u32) -> Result<u64, String> {
-        Ok(tasks::weapon(ped, weapon))
+    fn weapon_task(&self, ped: [u64; 2], weapon: u32, components: &[u32]) -> Result<u64, String> {
+        Ok(if components.is_empty() { tasks::weapon(ped, weapon) } else { tasks::weapon_like(ped, macca_sync::WeaponBuild::new(weapon, components)) })
     }
 
     fn piece_task(&self, ped: [u64; 2], kit: u32, variant: u32) -> Result<u64, String> {

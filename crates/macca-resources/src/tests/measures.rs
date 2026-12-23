@@ -50,7 +50,7 @@ fn time_is_counted_per_resource_and_budget_watched() {
     b.round();
     let l = b.lines();
     assert_eq!(l.len(), 1, "{l:?}");
-    assert!(l[0].contains("[sp-lente] took 3.30 ms in one tick (budget: 2.00 ms)"), "{}", l[0]);
+    assert!(l[0].ends_with("[sp-lente] took 3.30 ms in one tick (budget: 2.00 ms), 3.00 of them in command 'pic'"), "{}", l[0]);
     for _ in 0..3 {
         b.command("pic");
         b.round();
@@ -64,6 +64,27 @@ fn time_is_counted_per_resource_and_budget_watched() {
     let array = crate::resmon::array(&engine.snapshot());
     assert_eq!(array.len(), 5);
     assert!(array[0].starts_with("resource") && array[4].starts_with("sp-lib"), "{array:#?}");
+}
+
+/// L'alerte dit où est passé le temps : le fil et la ligne où il s'est arrêté, l'événement, ou le fichier qui se charge.
+#[test]
+fn the_budget_warning_names_the_culprit() {
+    let mut b = Bench::new();
+    let clock = b.clock.clone();
+    b.host.at_each_call(move |_| clock.advance(Duration::from_micros(300)));
+    b.simple("sp-fil", "CreateThread(function()\n  Wait(0)\n  for _ = 1, 10 do GetClockHours() end\n  Wait(100000)\nend)", "");
+    b.simple("sp-ecoute", "AddEventHandler('signal', function() for _ = 1, 10 do GetClockHours() end end)\nCreateThread(function() Wait(0) Wait(0) TriggerEvent('signal') end)", "");
+    b.simple("sp-charge", "for _ = 1, 10 do GetClockHours() end", "");
+    b.launch_client_alone();
+    b.rounds(6);
+    let all = b.text();
+    for said in [
+        "[sp-fil] took 3.00 ms in one tick (budget: 2.00 ms), 3.00 of them in a thread that stopped at sp-fil/cl.lua:4",
+        "[sp-ecoute] took 3.00 ms in one tick (budget: 2.00 ms), 3.00 of them in a handler for 'signal'",
+        "[sp-charge] took 3.00 ms in one tick (budget: 2.00 ms), 3.00 of them in loading sp-charge/cl.lua",
+    ] {
+        assert!(all.contains(said), "{said}\n{all}");
+    }
 }
 
 /// Tourne les ticks du client jusqu'à ce que `finished` soit vrai (cinq secondes au plus).

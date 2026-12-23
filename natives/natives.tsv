@@ -779,7 +779,7 @@ GetInventoryRootItemGuid	13421	inventoryId:uint, itemGuid:out(bytes(16))	void	ve
 GetInventoryTransactionDetail	13422	inventoryId:uint, transactionId:uint, entryIndex:int, firstOutput:out(uint), secondOutput:out(uint), thirdOutput:out(uint)	bool	verified	open
 GetInventoryTransactionEntry	13423	inventoryId:uint, transactionId:uint, entryIndex:int, entryOut:out(bytes(72))	bool	verified	open
 GetInventoryTransactionInfo	13424	inventoryId:uint, transactionId:uint, headerOut:out(bytes(16))	bool	verified	open
-GetInventoryTransactionState	10401	inventoryId:uint, transactionId:uint	int	strong	experimental
+GetInventoryTransactionState	10401	inventoryId:uint, transactionId:uint	int	strong	open
 GetIsAnimal	10402	entity:entity	bool	strong	open
 GetIsBird	10403	entity:entity	bool	strong	open
 GetIsCarriableEntity	10404	entity:entity	bool	strong	open
@@ -1174,11 +1174,12 @@ GetWaterHeight	13458	position:vector3, height:out(float)	bool	strong	open
 GetWaterHeightNoWaves	13459	position:vector3, height:out(float)	bool	strong	open
 GetWaypointCoords	10595	-	vector3	strong	open
 GetWaypointDistanceAlongRoute	10596	recordingId:int, pointIndex:int	float	strong	open
-GetWeaponObjectComponentHashes	15725	weaponObject:entity, keys:inout(int64)	bool	verified	experimental
+GetWeaponObjectComponentHashes	15725	weaponObject:entity, keys:inout(int64)	bool	verified	open
 GetWeaponObjectFromPed	10597	ped:entity	entity	strong	open
 GetWeaponObjectItemGuid	16160	weaponObject:entity, guidOut:out(bytes(16))	bool	verified	experimental
 GetWeaponObjectItemId	15796	object:entity	uint	strong	open
 GetWeaponObjectModeId	10598	weaponObject:entity	uint	probable	open
+GetWeaponPresetComponents	15235	preset:hash, components:inout(int64)	void	verified	open
 GetWeapontypeGroup	10599	weaponHash:hash	hash	verified	open
 GetWeatherBlendAndTemperaturesAtTime	14645	sampleTime:float, firstWeatherKey:out(hash), secondWeatherKey:out(hash), blend:out(float), firstTemperature:out(float), secondTemperature:out(float), useDisplayUnits:bool	void	verified	open
 GetWeatherBlendValue	15459	weatherType:hash, alternate:bool	float	strong	open
@@ -1195,6 +1196,7 @@ GetYearFromTimestamp	10604	timestamp:int	int	verified	open
 GiveLoadout	10605	ped:entity, loadoutHash:hash, loadoutType:hash, _context:int64=0, taskToken:uint	int64	strong	experimental
 GiveWeapon	10606	ped:entity, weaponData:bytes(48), _context:int64=0, taskToken:uint	int64	verified	vm
 GiveWeaponCollectionToPed	10607	ped:entity, collectionHash:hash, loadoutHash:hash	void	strong	open
+GiveWeaponComponentsToWeaponObject	16229	weaponObject:entity, components:list(hash)	bool	verified	open
 HasAnimDictLoaded	10608	dictHash:hash	bool	strong	open
 HasAnimEventFired	10609	entity:entity, animEvent:hash	bool	strong	open
 HasAnimSetLoadedByHash	15797	animSet:hash	bool	strong	experimental
@@ -1242,7 +1244,7 @@ HasStreamedTxdLoaded	10637	txdHash:int64	bool	strong	open
 HasTrainLoaded	10638	vehicle:entity	bool	strong	open
 HasVehicleAssetLoaded	10639	modelId:model	bool	strong	open
 HasVehicleLinkedEntity	15628	vehicle:entity	bool	verified	open
-HasWeaponObjectComponent	15798	weaponObject:entity, component:hash	bool	strong	experimental
+HasWeaponGotWeaponComponent	15798	weaponObject:entity, component:hash	bool	strong	open
 HasWorldEventActiveEntries	15799	event:bytes(16)	bool	strong	experimental
 HaveAllScriptRecordCountersReachedTarget	15925	recordId:uint	bool	strong	open
 HidePedWeapons	10640	ped:entity, _reserved:int=0, visibilityMode:bool	void	verified	open
@@ -1965,7 +1967,8 @@ RemoveVehicleStuckCheck	15652	vehicle:entity	void	strong	open
 RemoveVehicleWindow	12640	vehicle:entity, windowIndex:int	void	strong	open
 RemoveVolumeEntryByCode	14225	volumeId:uint, entryHash:hash	void	strong	open
 RemoveWaypointRecording	12641	recordingId:int	void	strong	experimental
-RemoveWeaponComponentFromWeaponObject	15746	weaponObject:entity, componentHash:hash	bool	verified	experimental
+RemoveWeaponComponentFromWeaponObject	15746	weaponObject:entity, componentHash:hash	bool	verified	open
+RemoveWeaponComponentsFromWeaponObject	16230	weaponObject:entity, components:list(hash)	bool	verified	open
 RemoveWeaponFromPedByGuid	13515	ped:entity, guid:in(16), reasonHash:hash=0xE4DF46D5	int	verified	open
 RemoveWorldEventGroupCode	15417	groupId:int, code:int	bool	verified	open
 RenderScriptCams	12642	render:bool, ease:bool=false, durationMs:int=3000, easePosition:bool=true, option:bool=false, _mode:int=0	void	verified	open
@@ -4242,7 +4245,6 @@ Unnamed_15227	15227	recordKey:uint	void	strong	experimental
 Unnamed_15228	15228	entity:entity, selector:int, option:bool	bool	strong	experimental
 Unnamed_15229	15229	firstKey:int, secondKey:int	bool	strong	experimental
 Unnamed_15232	15232	ped:entity, target:entity, key:int	void	strong	experimental
-Unnamed_15235	15235	recordKey:uint, result:inout(int64)	void	strong	experimental
 Unnamed_15237	15237	vehicle:entity	entity	probable	experimental
 Unnamed_15238	15238	ped:entity, selector:int, option:bool	int	strong	experimental
 Unnamed_15240	15240	value:int	void	strong	experimental

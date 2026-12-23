@@ -433,6 +433,11 @@ pub trait Host: Send + Sync {
         None
     }
 
+    /// La même, lue sur l'entité qui porte ce modèle : juste dès qu'elle est là.
+    fn entity_model_hash(&self, _entity: [u64; 2], _id: u64) -> Option<u32> {
+        None
+    }
+
     fn valid_model(&self, _joaat: u32) -> bool {
         false
     }
@@ -475,9 +480,9 @@ pub trait Host: Send + Sync {
         Err("switching player peds is unavailable here".to_owned())
     }
 
-    /// `GiveWeaponToPed` : la demande du don d'une arme (l'empreinte de sa définition) à ce personnage ; son numéro, à
-    /// suivre par [`Host::task_state`].
-    fn weapon_task(&self, _ped: [u64; 2], _weapon: u32) -> Result<u64, String> {
+    /// `GiveWeaponToPed` : la demande du don d'une arme (l'empreinte de sa définition) à ce personnage, montée avec ces pièces, celles d'origine
+    /// sans liste ; son numéro, à suivre par [`Host::task_state`].
+    fn weapon_task(&self, _ped: [u64; 2], _weapon: u32, _components: &[u32]) -> Result<u64, String> {
         Err("giving weapons to peds is unavailable here".to_owned())
     }
 
@@ -561,6 +566,8 @@ pub struct FakeHost {
     refusal: Mutex<HashMap<u32, String>>,
     /// Les entités qui ne sont plus là ; les autres joueurs présents.
     gone: Mutex<Vec<[u64; 2]>>,
+    /// Le modèle porté par une entité : son identité, son empreinte.
+    pub carried: Mutex<HashMap<[u64; 2], (u64, u32)>>,
     /// Combien d'entités le jeu peut encore donner ; 0 : sans limite.
     room: std::sync::atomic::AtomicU32,
     /// Les commandes se lisent même coupées ; les appels faits ainsi.
@@ -576,6 +583,8 @@ pub struct FakeHost {
     pub waits: Mutex<Vec<Option<String>>>,
     /// Les entités qu'un script du serveur fait supprimer ici.
     pub deleted: Mutex<Vec<i64>>,
+    /// Les armes demandées, avec leurs pièces.
+    pub components: Mutex<Vec<(u32, Vec<u32>)>>,
     /// Les listes de texte reçues.
     pub screen: Mutex<Vec<String>>,
     /// Les formes reçues, tick par tick.
@@ -1026,6 +1035,10 @@ impl Host for FakeHost {
         (self.model_id(id as u32) == Some(id)).then_some(id as u32)
     }
 
+    fn entity_model_hash(&self, entity: [u64; 2], id: u64) -> Option<u32> {
+        self.carried.lock().unwrap_or_else(|e| e.into_inner()).get(&entity).filter(|(there, _)| *there == id).map(|&(_, hash)| hash)
+    }
+
     fn valid_model(&self, joaat: u32) -> bool {
         use crate::models::{Kind, list};
         [Kind::Vehicles, Kind::Peds].into_iter().any(|g| list(g).iter().any(|m| m.hash == joaat))
@@ -1078,8 +1091,9 @@ impl Host for FakeHost {
         if target[0] == 0 { Err("no ped".to_owned()) } else { Ok(()) }
     }
 
-    /// Une arme du catalogue se donne.
-    fn weapon_task(&self, _ped: [u64; 2], weapon: u32) -> Result<u64, String> {
+    /// Une arme du catalogue se donne ; ses pièces se retiennent.
+    fn weapon_task(&self, _ped: [u64; 2], weapon: u32, components: &[u32]) -> Result<u64, String> {
+        self.components.lock().unwrap_or_else(|e| e.into_inner()).push((weapon, components.to_vec()));
         self.catalog_task(crate::models::Kind::Weapons, weapon)
     }
 

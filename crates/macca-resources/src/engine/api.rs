@@ -178,6 +178,7 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         | StdLib::VECTOR;
     // Les blocs du code natif à la taille du plus gros de ses scripts (`luau.rs`).
     let lua = super::luau::state_new(libraries, script_biggest(engine, manifest)).map_err(lua_error)?;
+    super::format::install(&lua).map_err(lua_error)?;
     if engine.settings.memory_max != 0 {
         lua.set_memory_limit(engine.settings.memory_max).map_err(lua_error)?;
     }
@@ -200,6 +201,7 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         deadline: Rc::new(Cell::new(u64::MAX)),
         outage: Rc::new(RefCell::new(None)),
         micros_tick: Cell::new(0),
+        longest: RefCell::default(),
         measure: RefCell::new(Measure::default()),
         budget_alert: Cell::new((0, 0)),
         old_names_told: RefCell::default(),
@@ -1138,14 +1140,17 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     // être au catalogue (l'empreinte de sa définition `weaponspec_…`, ou ce nom).
     m.set(
         "give_weapon",
-        links.direct(lua, |_, m, _, (number, weapon): (i64, Value)| {
+        links.direct(lua, |_, m, _, (number, weapon, components): (i64, Value, Value)| {
             let Some(ped) = m.entities.borrow_mut().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
             let Some(h) = model_hash(&weapon) else { return Ok((None, Some("invalid weapon".to_owned()))) };
+            let Some(components) = (if components.is_nil() { Some(Vec::new()) } else { crate::natives::hashes(&components) }) else {
+                return Ok((None, Some("the components are a list of names or hashes".to_owned())));
+            };
             if !crate::models::list(crate::models::Kind::Weapons).iter().any(|e| e.hash == h) {
                 return Ok((None, Some("this weapon is not in the catalog".to_owned())));
             }
             let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
-            Ok(match host.weapon_task(ped, h) {
+            Ok(match host.weapon_task(ped, h, &components) {
                 Ok(id) => (Some(id as i64), None),
                 Err(e) => (None, Some(e)),
             })

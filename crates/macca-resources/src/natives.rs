@@ -148,6 +148,8 @@ pub enum Kind {
     /// L'adresse d'un objet de tant d'octets, tenu par la couche le temps de l'appel (le `&variable` des scripts du jeu) :
     /// le script donne ses octets (string.pack), le reste à zéro.
     Address(u16),
+    /// Une liste de noms ou d'empreintes que le jeu lit : le script donne une table, la couche en fait une liste du jeu, tenue le temps de l'appel.
+    List,
 }
 
 impl Kind {
@@ -166,6 +168,7 @@ impl Kind {
             "int&" | "entier&" => Kind::IntegerRef,
             "vector3" | "vecteur" => Kind::Vector,
             "string" | "texte" => Kind::Text,
+            "list(hash)" | "liste(empreinte)" => Kind::List,
             other => {
                 if let Some(n) = other.strip_prefix("address(").or_else(|| other.strip_prefix("adresse(")) {
                     let n: u16 = n.strip_suffix(')')?.parse().ok()?;
@@ -209,7 +212,7 @@ impl Passing {
             if let Some(inner) = text.strip_prefix(start) {
                 let inner = inner.strip_suffix(')')?;
                 let kind = if inner.starts_with(|c: char| c.is_ascii_digit()) { Kind::read(&format!("bytes({inner})"))? } else { Kind::read(inner)? };
-                let simple = !matches!(kind, Kind::Nothing | Kind::Text | Kind::EntityRef | Kind::IntegerRef | Kind::Address(_));
+                let simple = !matches!(kind, Kind::Nothing | Kind::Text | Kind::EntityRef | Kind::IntegerRef | Kind::Address(_) | Kind::List);
                 return simple.then_some((kind, passing));
             }
         }
@@ -356,7 +359,7 @@ impl Native {
             return Err(format!("{most} argument slots, maximum {ARGUMENTS_SLOTS}"));
         }
         let return_kind = Kind::read(c[3])
-            .filter(|g| !matches!(g, Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef))
+            .filter(|g| !matches!(g, Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef | Kind::List))
             .ok_or_else(|| format!("return type '{}': unknown type", c[3]))?;
         // Le niveau de sûreté : `open` s'appelle, `vm` demande une VM de scripts active, `experimental`
         // seulement par `Citizen.InvokeNative` avec le réglage ; tout autre mot refuse la ligne.
@@ -725,6 +728,20 @@ fn wide(v: &Value) -> Option<u64> {
     u64::from_str_radix(digits, 16).ok()
 }
 
+/// Une empreinte, donnée par un nom ou par elle-même.
+fn hash_32(v: &Value) -> Option<u32> {
+    match v {
+        Value::String(s) => Some(crate::hash::joaat(&s.as_bytes())),
+        other => integer(other).map(|n| n as u32),
+    }
+}
+
+/// Une liste de noms ou d'empreintes donnée par un script ; `None` : ce n'en est pas une.
+pub(crate) fn hashes(v: &Value) -> Option<Vec<u32>> {
+    let Value::Table(t) = v else { return None };
+    t.sequence_values::<Value>().take(LIST_MAX).map(|one| hash_32(&one.ok()?)).collect()
+}
+
 /// Un modèle rendu au script : son empreinte, 0 sans modèle, son code de 64 bits en texte quand rien ne le nomme.
 pub(crate) fn model_value(lua: &Lua, code: u64, known: Option<u32>) -> Result<Value, String> {
     match (code, known.or_else(|| crate::models::hash_of(code))) {
@@ -827,6 +844,20 @@ pub(crate) fn object_address(bytes: &[u8], n: u16, objects: &mut Vec<Vec<u128>>)
     objects.last().map_or(0, |w| w.as_ptr() as u64 + 8)
 }
 
+/// Ce qu'une liste donnée par un script garde au plus.
+const LIST_MAX: usize = 1024;
+
+/// Une liste du jeu, faite par la couche : le compte à +8, la place à +0xC, la taille d'un élément à +0x10, les éléments à +0x28.
+fn list_address(values: &[u32], objects: &mut Vec<Vec<u128>>) -> u64 {
+    let count = values.len() as u32;
+    let mut bytes = vec![0u8; 0x28];
+    for (at, n) in [(8, count), (12, count), (16, 4)] {
+        bytes[at..at + 4].copy_from_slice(&n.to_le_bytes());
+    }
+    bytes.extend(values.iter().flat_map(|v| v.to_le_bytes()));
+    object_address(&bytes, bytes.len() as u16, objects)
+}
+
 fn text_address(s: &mlua::LuaString, guards: &mut Vec<Vec<u8>>) -> u64 {
     let mut t = s.as_bytes().to_vec();
     t.push(0);
@@ -834,18 +865,24 @@ fn text_address(s: &mlua::LuaString, guards: &mut Vec<Vec<u8>>) -> u64 {
     guards.last().map_or(0, |t| t.as_ptr() as u64)
 }
 
-/// Lit le retour d'un bloc selon son genre.
-fn read_return(lua: &Lua, kind: Kind, block: &NativeBlock, a: &Call) -> Result<MultiValue, String> {
-    match kind {
-        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef => Ok(MultiValue::new()),
-        kind => Ok(MultiValue::from_vec(vec![read_value(lua, kind, [block.returns[0], block.returns[1]], a)?])),
-    }
+/// Lit le retour d'un bloc selon son genre. `asked` : l'entité questionnée, sur qui se lit le nom de son modèle.
+fn read_return(lua: &Lua, kind: Kind, block: &NativeBlock, a: &Call, asked: Option<[u64; 2]>) -> Result<MultiValue, String> {
+    let returned = [block.returns[0], block.returns[1]];
+    let value = match kind {
+        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef | Kind::List => return Ok(MultiValue::new()),
+        Kind::Model => match asked.and_then(|e| a.host.entity_model_hash(e, returned[0])) {
+            Some(hash) => model_value(lua, returned[0], Some(hash))?,
+            None => read_value(lua, kind, returned, a)?,
+        },
+        kind => read_value(lua, kind, returned, a)?,
+    };
+    Ok(MultiValue::from_vec(vec![value]))
 }
 
 /// Une valeur du jeu, dans deux cases, rendue au script.
 fn read_value(lua: &Lua, kind: Kind, r: [u64; 2], a: &Call) -> Result<Value, String> {
     Ok(match kind {
-        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef => Value::Nil,
+        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef | Kind::List => Value::Nil,
         Kind::Integer | Kind::Hash => Value::Integer(i64::from(r[0] as u32 as i32)),
         Kind::Natural => Value::Integer(i64::from(r[0] as u32)),
         // Au-delà de 2^53 un nombre de Luau s'arrondit : en texte, comme il se donne.
@@ -918,7 +955,7 @@ fn read_block_list(lua: &Lua, memory: &[u128], at: usize, size: u16, host: &dyn 
 
 fn return_slots(kind: Kind) -> u32 {
     match kind {
-        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef => 0,
+        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef | Kind::List => 0,
         g => g.slots() as u32,
     }
 }
@@ -959,6 +996,7 @@ impl Native {
         }
         block.argument_slots = slot as u32;
         block.return_slots = return_slots(self.return_kind);
+        let asked = self.arguments.first().is_some_and(|a| a.kind == Kind::Entity).then(|| [block.arguments[0], block.arguments[1]]);
         // Refusée par sa garde, la native n'est pas appelée : elle rend zéro, comme pour une entité qu'elle ne trouve pas.
         if self.guards.contains(&Guard::Room) && a.host.entity_room() < FOUND {
             return Err(format!("{}: the game has no room left for found entities in this frame: wait for the next one, Wait(0), between two searches", self.name));
@@ -973,7 +1011,7 @@ impl Native {
             }
             called.map_err(|e| format!("{}: {e}", self.name))?;
         }
-        let mut result = read_return(lua, self.return_kind, &block, a)?;
+        let mut result = read_return(lua, self.return_kind, &block, a, asked)?;
         if self.return_angle != Angle::No {
             result = result.into_iter().map(|v| self.return_angle.value(v)).collect();
         }
@@ -1165,14 +1203,10 @@ impl Native {
                             other => u64::from(integer(other).ok_or_else(|| expected("a boolean", other))? != 0),
                         }
                     }
-                    Kind::Hash => {
-                        block.arguments[slot] = match &v {
-                            Value::String(s) => u64::from(crate::hash::joaat(&s.as_bytes())),
-                            other => {
-                                let n = integer(other).ok_or_else(|| expected("a name or a hash", other))?;
-                                u64::from(n as u32)
-                            }
-                        }
+                    Kind::Hash => block.arguments[slot] = u64::from(hash_32(&v).ok_or_else(|| expected("a name or a hash", &v))?),
+                    Kind::List => {
+                        let values = hashes(&v).ok_or_else(|| format!("{}: argument {} ({}): expected a list of names or hashes", self.name, rank + 1, arg.name))?;
+                        block.arguments[slot] = list_address(&values, objects);
                     }
                     Kind::Entity | Kind::EntityRef => {
                         let number = integer(&v).ok_or_else(|| expected("an entity", &v))?;
@@ -1366,7 +1400,7 @@ pub(crate) fn invoke(
     block.argument_slots = slot as u32;
     block.return_slots = return_slots(return_kind);
     a.host.call_native(id, &mut block).map_err(|e| format!("native {id}: {e}"))?;
-    let result = read_return(lua, return_kind, &block, a);
+    let result = read_return(lua, return_kind, &block, a, None);
     drop(guards);
     result
 }
@@ -1512,6 +1546,23 @@ mod tests {
     }
 
     #[test]
+    fn a_list_given_by_a_script_has_the_shape_the_game_reads() {
+        assert_eq!((Kind::read("list(hash)"), Kind::read("liste(empreinte)"), Kind::read("list(int)")), (Some(Kind::List), Some(Kind::List), None));
+        assert_eq!((Kind::List.slots(), return_slots(Kind::List), Passing::read("in(list(hash))")), (1, 0, None));
+        assert!(Native::read("X\t1\t-\tlist(hash)").is_err());
+        let mut objects = Vec::new();
+        let at = list_address(&[7, 9, u32::MAX], &mut objects);
+        assert_eq!(objects[0].as_ptr() as u64 + 8, at);
+        let bytes: Vec<u8> = objects[0].iter().flat_map(|w| w.to_le_bytes()).skip(8).collect();
+        let word = |at: usize| u32::from_le_bytes(bytes[at..at + 4].try_into().unwrap());
+        assert_eq!([word(0), word(4), word(8), word(0xC), word(0x10)], [0, 0, 3, 3, 4]);
+        assert_eq!([word(0x28), word(0x2C), word(0x30)], [7, 9, u32::MAX]);
+        // La plus longue tient dans l'objet que tient la couche.
+        list_address(&[1; LIST_MAX], &mut objects);
+        assert!(objects[1].len() * 16 >= 0x28 + 4 * LIST_MAX);
+    }
+
+    #[test]
     fn reads_line() {
         let n = Native::read(
             "SetEntityCoords\t0x12d\tentite:entite, position:vecteur, a:bool, _:entier64, d:reel=1.5\t\
@@ -1633,7 +1684,7 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 2463);
+        assert_eq!(t.count(), 2470);
         // Le plancher de l'exploration suit les ouvertures.
         assert!(t.exploration.len() >= 1550, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.

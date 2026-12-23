@@ -447,6 +447,22 @@ fn a_model_goes_by_its_name_or_its_hash() {
     assert_eq!(given, [id, id, id, 0xe527_e53c_6fd1_a159, u64::from(crate::hash::joaat(b"pas_un_modele"))]);
 }
 
+/// Le modèle d'une entité est nommé par ce qu'elle porte, même quand le registre des modèles ne le connaît pas encore ; sans nom, son identité reste un texte.
+#[test]
+fn the_model_of_an_entity_is_read_on_the_entity() {
+    let mut b = bench();
+    let id = 0xe527_e53c_6fd1_a159;
+    b.host.returns(10358, [id, 0, 0, 0]);
+    b.simple("sp-a", "", "");
+    b.launch_client_alone();
+    let read = "tostring(GetEntityModel(PlayerPedId())) .. ' ' .. type(GetEntityModel(PlayerPedId()))";
+    assert_eq!(b.client_side::<String>("sp-a", read), "0xe527e53c6fd1a159 string");
+    b.host.carried.lock().unwrap().insert(PED, (id, crate::hash::joaat(b"prop_bench")));
+    assert!(b.client_side::<bool>("sp-a", "GetEntityModel(PlayerPedId()) == GetHashKey('prop_bench')"));
+    b.host.carried.lock().unwrap().insert(PED, (1, 2));
+    assert_eq!(b.client_side::<String>("sp-a", read), "0xe527e53c6fd1a159 string", "un autre modèle ne compte pas");
+}
+
 /// Une native gardée n'atteint pas le jeu avec une entité disparue : elle ne fait rien, sans erreur.
 #[test]
 fn a_guarded_native_never_reaches_the_game_with_a_missing_entity() {

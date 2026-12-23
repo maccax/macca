@@ -720,7 +720,7 @@ declare function SetEntityHeading(entity: Entity, heading: number): void;
  * @param health The health points wanted, never negative (ignored otherwise). Depending on the character, its maximum limits the request or rises with it.
  * @param sourceEntity Source used only for a decrease handled as damage. Zero leaves the source empty.
  * @param optionA true respects the protection of a character: when it has one, zero is refused and the loss does not count as damage.
- * @param optionB True lets a decrease count as damage. False requests a direct health change.
+ * @param optionB true counts the loss as damage, false sets the health directly. To kill a ped, false: see the notes.
  */
 declare function SetEntityHealth(entity: Entity, health: number, sourceEntity: Entity, optionA: boolean, optionB: boolean): void;
 /**

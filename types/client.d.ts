@@ -489,7 +489,7 @@ declare function AnimpostfxSetStrength(stackHash: Hash, strength: number): void;
  */
 declare function AnimpostfxSetWorldPosition(stackHash: Hash, position: Place, scale?: number, optionA?: boolean, optionB?: boolean, optionC?: boolean, optionD?: boolean): void;
 /**
- * Stops all animated post-processing effects.
+ * Stops every screen effect that plays, those of the game too.
  */
 declare function AnimpostfxStopAll(): void;
 /**
@@ -3300,7 +3300,7 @@ declare function GetCarrierAsPed(entity: Entity): Ped;
  */
 declare function GetCgOffset(entity: Entity): Vector3;
 /**
- * Gets the inventory item ID associated with the character.
+ * Gives the place of a character in an inventory: what they own is under it.
  * @param inventoryId ID of the inventory to use.
  * @returns guidOut (bytes[16]) - Instance ID as four 32-bit words.
  */
@@ -4537,6 +4537,13 @@ declare function GetInventoryTransactionEntry(inventoryId: number, transactionId
  * @returns success (boolean) - True if the transaction summary is available. ; headerOut (bytes[16]) - Summary with both table sizes.
  */
 declare function GetInventoryTransactionInfo(inventoryId: number, transactionId: number): [boolean, string];
+/**
+ * Tells what became of a change asked to an inventory.
+ * @param inventoryId The inventory, from InventoryGetInventoryIdFromPed.
+ * @param transactionId The number a function like RemoveWeaponFromPedByGuid gave.
+ * @returns 1 waiting, 5 done, 6 refused, 0 unknown or forgotten.
+ */
+declare function GetInventoryTransactionState(inventoryId: number, transactionId: number): number;
 /**
  * Looks up the resource responsible for the current cross-resource call.
  * @returns Calling resource name or nil outside that context.
@@ -6757,9 +6764,15 @@ declare function GetWaypointCoords(): Vector3;
  */
 declare function GetWaypointDistanceAlongRoute(recordingId: number, pointIndex: number): number;
 /**
- * Obtains a world weapon object from the character's primary weapon slot.
- * @param ped Character whose equipment or state is being inspected or changed.
- * @returns Weapon object handle, or 0 if no object can be produced.
+ * Lists the pieces the held weapon has now.
+ * @param weaponObject The weapon held: GetCurrentPedWeaponEntityIndex(ped, 0).
+ * @returns found (boolean) - false without a weapon. ; components (Hash[]) - The hashes of its pieces.
+ */
+declare function GetWeaponObjectComponentHashes(weaponObject: Entity): [boolean, number[]];
+/**
+ * Takes the weapon out of the hand of a ped and gives it as an object: the ped drops it, as in the previous game.
+ * @param ped Ped who holds a weapon.
+ * @returns The weapon, now an object of the world, or 0.
  */
 declare function GetWeaponObjectFromPed(ped: Ped): Entity;
 /**
@@ -6774,6 +6787,12 @@ declare function GetWeaponObjectItemId(object: Entity): number;
  * @returns A value of type uint32.
  */
 declare function GetWeaponObjectModeId(weaponObject: Entity): number;
+/**
+ * Lists the pieces of a weapon preset of the game: the weapon as a character, a gang or a mission carries it.
+ * @param preset Name or hash of a preset, for example weaponpreset_autorifle_carbine_character_raul_02.
+ * @returns components (Hash[]) - The hashes of its pieces. Empty when the preset is unknown or has none.
+ */
+declare function GetWeaponPresetComponents(preset: Hash): number[];
 /**
  * Looks up the group assigned to a weapon definition.
  * @param weaponHash Weapon definition name or hash, for example weaponspec_autorifle_special_default.
@@ -6854,11 +6873,22 @@ declare function GetYearFromTimestamp(timestamp: number): number;
  */
 declare function GiveWeaponCollectionToPed(ped: Ped, collectionHash: Hash, loadoutHash: Hash): void;
 /**
- * Queues one catalogue weapon for the ped and returns immediately. Grants are processed in submission order.
- * @param ped Ped to act on or inspect. Use a current world ped handle.
- * @param weaponHash Weapon definition name or 32-bit hash from the weapons catalogue.
+ * Puts pieces on the weapon a ped holds, at once: barrel, magazine, sight, grip, finish...
+ * @param weaponObject The weapon held: GetCurrentPedWeaponEntityIndex(ped, 0).
+ * @param components Names or hashes of pieces, 40 at most. The game leaves out the unknown ones and those that do not fit this weapon.
+ * @returns true when the game took the request, false without a weapon or with an empty list.
  */
-declare function GiveWeaponToPed(ped: Ped, weaponHash: Hash): void;
+declare function GiveWeaponComponentsToWeaponObject(weaponObject: Entity, components: Hash[]): boolean;
+/**
+ * Gives a weapon of the catalogue to a ped, within a few frames. Gifts follow one another.
+ * @param ped Ped to give the weapon to.
+ * @param weaponHash Name or hash of the weapon, from GetModelCatalog("weapons"), for example weaponspec_pistol_polymer_default.
+ * @param ammo Rounds added to those the ped has of this kind. Without a number: those the game gives with the weapon.
+ * @param isHidden No effect yet.
+ * @param equipNow true puts it in hand.
+ * @param components Names or hashes of the pieces the weapon comes with and keeps, 40 at most. Each takes the place of the original one of the same slot. Without a list: the original pieces.
+ */
+declare function GiveWeaponToPed(ped: Ped, weaponHash: Hash, ammo?: number, isHidden?: boolean, equipNow?: boolean, components?: Hash[]): void;
 /**
  * Tests whether the animation dictionary has finished streaming.
  * @param dictHash Name key of an animation dictionary.
@@ -7173,6 +7203,13 @@ declare function HasVehicleAssetLoaded(modelId: Hash): boolean;
  * @returns Checks whether the vehicle has a link to another entity.
  */
 declare function HasVehicleLinkedEntity(vehicle: Vehicle): boolean;
+/**
+ * Tells whether the held weapon has a piece.
+ * @param weaponObject The weapon held: GetCurrentPedWeaponEntityIndex(ped, 0).
+ * @param component Name or hash of the piece.
+ * @returns true when the weapon has this piece.
+ */
+declare function HasWeaponGotWeaponComponent(weaponObject: Entity, component: Hash): boolean;
 /**
  * Checks whether the record defines at least one counter and all counters have reached their targets.
  * @param recordId Record ID.
@@ -9890,13 +9927,13 @@ declare function Log10(positiveValue: number): number;
  */
 declare function MakeObjectNotCarriable(entity: Entity): void;
 /**
- * Drops the weapon from the selected attachment point and retrieves its world object.
- * @param ped Character whose equipment or state is being inspected or changed.
- * @param dropOption Sets an option on creation of the dropped object. true is the observed setting. Its effect on the object is unconfirmed.
- * @param attachPoint Attachment index, 0 through 17. An empty slot has no weapon. Slot 0 is the primary slot.
+ * Makes a ped drop the weapon of one place of their body, in hand or put away.
+ * @param ped Ped who carries the weapon.
+ * @param dropOption Keep true: with false, the ped keeps an empty place where the weapon was.
+ * @param attachPoint Where the weapon is, 0 through 17: 0 in hand, 2 at the belt, 9 on the back.
  * @param updatePrimary Requests an additional equipment update after a successful drop from slot 0. false is observed.
  * @param processObject Applies additional processing to the created world object. false is observed. The visible difference is unconfirmed.
- * @returns Dropped weapon object handle, or 0 when no object was created.
+ * @returns The weapon, now an object on the ground, or 0 when this place is empty.
  */
 declare function MakePedDropWeapon(ped: Ped, dropOption?: boolean, attachPoint?: number, updatePrimary?: boolean, processObject?: boolean): Entity;
 /**
@@ -10611,6 +10648,11 @@ declare function ReleaseWorldState(owner: Hash, zone: Hash, enabled: boolean): v
  */
 declare function RemoveAllPedAmmo(ped: Ped): void;
 /**
+ * Takes all the weapons of a ped, in hand or put away. Nothing is left on the ground, and the rounds stay.
+ * @param ped Ped to disarm.
+ */
+declare function RemoveAllPedWeapons(ped: Ped): void;
+/**
  * Removes shocking events eligible under the ownership option.
  * @param restrictOwner True also checks the entry's ownership before removal.
  */
@@ -10987,11 +11029,31 @@ declare function RemoveVehicleWindow(vehicle: Vehicle, windowIndex: number): voi
  */
 declare function RemoveVolumeEntryByCode(volumeId: number, entryHash: Hash): void;
 /**
+ * Takes one piece off the weapon a ped holds.
+ * @param weaponObject The weapon held: GetCurrentPedWeaponEntityIndex(ped, 0).
+ * @param componentHash Name or hash of the piece.
+ * @returns true when the game took the request.
+ */
+declare function RemoveWeaponComponentFromWeaponObject(weaponObject: Entity, componentHash: Hash): boolean;
+/**
+ * Takes several pieces off the weapon a ped holds, at once.
+ * @param weaponObject The weapon held: GetCurrentPedWeaponEntityIndex(ped, 0).
+ * @param components Names or hashes of the pieces to take off, 40 at most.
+ * @returns true when the game took the request, false without a weapon or with an empty list.
+ */
+declare function RemoveWeaponComponentsFromWeaponObject(weaponObject: Entity, components: Hash[]): boolean;
+/**
+ * Takes a weapon from a ped, in hand or put away. Nothing is left on the ground, and the rounds stay.
+ * @param ped Ped to take the weapon from.
+ * @param weaponHash Name or hash of the weapon, for example weaponspec_pistol_polymer_default.
+ */
+declare function RemoveWeaponFromPed(ped: Ped, weaponHash: Hash): void;
+/**
  * Removes a specific weapon instance from a character's inventory.
  * @param ped Character whose equipment or state is being inspected or changed.
  * @param guid Identifier of one weapon instance in this character's inventory. Pass the four words obtained for that instance.
  * @param reasonHash Reason recorded for the inventory removal. 0xE4DF46D5 is an observed removal reason.
- * @returns Inventory transaction result. Its numeric codes are unconfirmed.
+ * @returns The number of the transaction, for GetInventoryTransactionState on the next frames.
  */
 declare function RemoveWeaponFromPedByGuid(ped: Ped, guid: Uint8Array | string, reasonHash?: Hash): number;
 /**
@@ -12368,7 +12430,7 @@ declare function SetEntityHeading(entity: Entity, heading: number): void;
  * @param health The health points wanted, never negative (ignored otherwise). Depending on the character, its maximum limits the request or rises with it.
  * @param sourceEntity Source used only for a decrease handled as damage. Zero leaves the source empty.
  * @param optionA true respects the protection of a character: when it has one, zero is refused and the loss does not count as damage.
- * @param optionB True lets a decrease count as damage. False requests a direct health change.
+ * @param optionB true counts the loss as damage, false sets the health directly. To kill a ped, false: see the notes.
  */
 declare function SetEntityHealth(entity: Entity, health: number, sourceEntity: Entity, optionA: boolean, optionB: boolean): void;
 /**
@@ -13480,7 +13542,7 @@ declare function SetPedDesiredMoveBlendRatio(ped: Ped, moveBlendRatio: number): 
  */
 declare function SetPedDesiresGroup(ped: Ped, enabled: boolean): void;
 /**
- * Queues the matching inventory weapon for a drop.
+ * Makes a ped drop a weapon by its name: it stays on the ground, to be picked up.
  * @param ped Character whose equipment or state is being inspected or changed.
  * @param weaponHash Weapon definition name or hash, for example weaponspec_autorifle_special_default.
  */

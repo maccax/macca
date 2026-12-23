@@ -224,17 +224,116 @@ fn resource_gives_weapon() {
             local p = CreatePed(4, GetHashKey('player_story000_00'), 1.0, 2.0, 3.0, 90.0, false, false)
             print('rendu', GiveWeaponToPed(p, GetHashKey('weaponspec_melee_bat_default'), 1, false, true))
             GiveWeaponToPed(p, 'pas_une_arme', 1, false, false)
+            GiveWeaponToPed(p, 'weaponspec_melee_bat_default', 1, false, true, { 'une_piece', 7 })
+            GiveWeaponToPed(p, 'weaponspec_melee_bat_default', 1, false, true, 'une_piece')
         end)
     "#;
     b.simple("sp-a", code, "");
     b.launch_client_alone();
-    for _ in 0..6 {
+    for _ in 0..10 {
         b.round();
     }
     let lines = b.lines();
+    let bat = crate::hash::joaat(b"weaponspec_melee_bat_default");
+    assert_eq!(*b.host.components.lock().unwrap(), [(bat, vec![]), (bat, vec![crate::hash::joaat(b"une_piece"), 7])]);
+    assert!(lines.iter().any(|l| l.contains("GiveWeaponToPed: the components are a list of names or hashes")), "{lines:?}");
+    // Demandée en main, elle y va une fois donnée ; refusée, non.
+    let drawn = crate::natives::TableNatives::builtin().find("SetCurrentPedWeapon").unwrap().id;
+    assert_eq!(b.host.calls().iter().filter(|c| c.id == drawn).count(), 2, "les deux battes données");
     assert!(lines.iter().any(|l| l == "[sp-a] rendu"), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("GiveWeaponToPed: this weapon is not in the catalog")), "{lines:?}");
     assert!(!lines.iter().any(|l| l.contains("weaponspec_melee_bat_default") || l.contains("GiveWeaponToPed: model")), "{lines:?}");
+}
+
+/// Une arme donnée se reprend dans l'inventaire du personnage, par son numéro. Celle qui lui appartient n'en sort pas : il la lâche, et elle s'efface.
+/// Donnée habillée, la nouvelle prend la place de la sienne ; donnée nue, non.
+#[test]
+fn a_weapon_is_taken_back_from_the_inventory() {
+    let native = |name: &str| crate::natives::TableNatives::builtin().find(name).unwrap().id;
+    let yes = |first: u64| {
+        let mut r = [0; crate::host::RETURN_SLOTS];
+        r[0] = first;
+        r
+    };
+    let (pistol, bare) = (crate::hash::joaat(b"weaponspec_pistol_polymer_default"), crate::hash::joaat(b"weaponspec_unarmed_default"));
+    // L'inventaire d'essai : le personnage, qui contient le pistolet.
+    let mut item = [0u8; 64];
+    item[..16].copy_from_slice(&[7; 16]);
+    item[16..20].copy_from_slice(&pistol.to_le_bytes());
+    item[56..60].copy_from_slice(&1u32.to_le_bytes());
+    let mut b = Bench::new();
+    b.host.returns(native("InventoryGetInventoryIdFromPed"), yes(5));
+    b.host.writes(native("GetCharacterInventoryItemGuid"), 1, &[3; 16]);
+    b.host.returns(native("InventoryGetInventoryItem"), yes(1));
+    b.host.writes(native("InventoryGetInventoryItem"), 2, &item);
+    b.host.returns(native("InventoryGetInventoryItemChild"), yes(1));
+    b.host.writes(native("InventoryGetInventoryItemChild"), 3, &item);
+    b.host.returns(native("IsWeaponValid"), yes(1));
+    b.host.returns(native("HasPedGotWeapon"), yes(1));
+    let code = r#"
+        CreateThread(function()
+            local p, pistol = PlayerPedId(), 'weaponspec_pistol_polymer_default'
+            for name, step in pairs({
+                a_une = function() RemoveWeaponFromPed(p, pistol) end,
+                b_empreinte = function() RemoveWeaponFromPed(p, GetHashKey(pistol)) end,
+                c_une_autre = function() RemoveWeaponFromPed(p, 'weaponspec_melee_bat_default') end,
+                d_toutes = function() RemoveAllPedWeapons(p) end,
+                e_nue = function() GiveWeaponToPed(p, pistol) Wait(200) end,
+                f_habillee = function() GiveWeaponToPed(p, pistol, 0, false, false, { 'une_piece' }) Wait(200) end,
+            }) do Steps[#Steps + 1] = { name, step } end
+            table.sort(Steps, function(a, b) return a[1] < b[1] end)
+        end)
+        Steps = {}
+        RegisterCommand('step', function(_, args) Steps[tonumber(args[1])][2]() end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    let removed = native("RemoveWeaponFromPedByGuid");
+    for (step, times) in [(1, 1), (2, 1), (3, 0), (4, 1), (5, 0), (6, 1)] {
+        b.host.calls();
+        b.command(&format!("step {step}"));
+        b.rounds(12);
+        assert_eq!(b.host.calls().iter().filter(|c| c.id == removed).count(), times, "geste {step} : {:?}", b.lines());
+    }
+    // Celle qui lui appartient : jamais reprise ; lâchée puis effacée si elle est sur lui.
+    let (dropped, erased) = (native("MakePedDropWeapon"), native("DeleteEntity"));
+    let (ammo, reload) = (native("GetPedAmmoTypeFromWeapon"), native("SetPedAmmoByType"));
+    b.host.returns(dropped, [9, 9, 0, 0]);
+    b.host.returns(ammo, yes(77));
+    b.host.returns(native("GetPedAmmoByType"), yes(40));
+    item[36..40].copy_from_slice(&crate::hash::joaat(b"slotid_owned_weapons_0").to_le_bytes());
+    b.host.writes(native("InventoryGetInventoryItemChild"), 3, &item);
+    for (worn, times) in [(false, 0), (true, 1)] {
+        if worn {
+            b.host.returns(native("GetPedWeaponGuidAtAttachPoint"), yes(1));
+            b.host.writes(native("GetPedWeaponGuidAtAttachPoint"), 2, &item[..16]);
+        }
+        b.host.calls();
+        b.command("step 1");
+        b.rounds(2);
+        let calls = b.host.calls();
+        let count = |id: u32| calls.iter().filter(|c| c.id == id).count();
+        assert_eq!((count(removed), count(dropped), count(erased), count(reload)), (0, times, times, times), "portée {worn} : {:?}", b.lines());
+        // Le chargeur parti avec elle lui revient : autant de balles qu'avant.
+        assert!(calls.iter().filter(|c| c.id == reload).all(|c| c.arguments[2..4] == [77, 40]), "{calls:?}");
+    }
+    // Les mains nues sont une arme pour le jeu : elles restent, même demandées.
+    item[16..20].copy_from_slice(&bare.to_le_bytes());
+    b.host.writes(native("InventoryGetInventoryItemChild"), 3, &item);
+    b.host.calls();
+    b.command("step 4");
+    b.rounds(2);
+    assert!(b.host.calls().iter().all(|c| c.id != removed && c.id != dropped), "{:?}", b.lines());
+    item[16..20].copy_from_slice(&pistol.to_le_bytes());
+    // Un outil (la lampe de poche) reste quand on reprend tout ; demandé par son nom, il s'en va.
+    item[36..40].copy_from_slice(&crate::hash::joaat(b"slotid_tool").to_le_bytes());
+    b.host.writes(native("InventoryGetInventoryItemChild"), 3, &item);
+    for (step, times) in [(4, 0), (1, 1)] {
+        b.host.calls();
+        b.command(&format!("step {step}"));
+        b.rounds(2);
+        assert_eq!(b.host.calls().iter().filter(|c| c.id == removed).count(), times, "outil, geste {step} : {:?}", b.lines());
+    }
 }
 
 /// La tenue rend la main tout de suite ; un personnage inconnu se dit à la console.

@@ -1204,18 +1204,74 @@ if not IS_SERVER then
             end
         end)
     end
-    -- GiveWeaponToPed (le personnage, l'arme ; les munitions, cacher l'arme
-    -- et l'équiper tout de suite sont sans effet pour l'instant). Le don passe par une tâche du jeu, sur quelques
-    -- images : la fonction rend la main tout de suite, les dons se font un à un, un échec se dit à la console.
+    -- Une arme donnée n'est à personne : elle se reprend. Celles que le jeu a remises à un personnage (le pistolet du départ, l'arme d'un garde) lui
+    -- appartiennent : l'inventaire refuse qu'elles sortent. Il lâche celle qu'il porte, et elle s'efface. `wanted` : cette arme, sinon toutes, sauf les outils.
+    local OWNED, TOOL, BARE = 0x7A78C04D, 0xC4DE1C03, 0x5595784F -- slotid_owned_weapons_0, slotid_tool, weaponspec_unarmed_default
+    local function rounds(ped, kind) return kind ~= 0 and GetPedAmmoByType(ped, kind) or 0 end
+    local function take_weapons(ped, wanted)
+        local inventory = InventoryGetInventoryIdFromPed(ped)
+        if inventory == -1 then return end
+        local places = {}
+        for place = 0, 17 do
+            local has, guid = GetPedWeaponGuidAtAttachPoint(ped, place, false)
+            if has then places[guid] = place end
+        end
+        local queue, leaving = { GetCharacterInventoryItemGuid(inventory) }, {}
+        while #queue > 0 do
+            local parent = table.remove(queue)
+            local there, record = InventoryGetInventoryItem(inventory, parent)
+            -- La fiche d'un objet : son numéro (16 octets), son empreinte, son contenant (16), sa case, et à 56 combien il en contient.
+            for child = 0, (there and string.unpack('<I4', record, 57) or 0) - 1 do
+                local good, item = InventoryGetInventoryItemChild(inventory, parent, child)
+                if good then
+                    local guid, kind, slot = item:sub(1, 16), string.unpack('<I4', item, 17), string.unpack('<I4', item, 37)
+                    if not IsWeaponValid(kind) then
+                        if string.unpack('<I4', item, 57) > 0 then queue[#queue + 1] = guid end
+                    elseif kind ~= BARE and (kind == wanted or not wanted and slot ~= TOOL) then
+                        leaving[#leaving + 1] = { guid, kind, slot == OWNED }
+                    end
+                end
+            end
+        end
+        for _, weapon in ipairs(leaving) do
+            local guid, kind, owned = weapon[1], weapon[2], weapon[3]
+            if not owned then
+                RemoveWeaponFromPedByGuid(ped, guid)
+            elseif places[guid] then
+                -- Lâchée, elle emporte son chargeur : les balles lui reviennent.
+                local ammo = GetPedAmmoTypeFromWeapon(ped, kind)
+                local had = rounds(ped, ammo)
+                local dropped = MakePedDropWeapon(ped, true, places[guid], false, false)
+                if dropped ~= 0 then DeleteEntity(dropped) end
+                if had > 0 then SetPedAmmoByType(ped, ammo, had) end
+            end
+        end
+    end
+    local function weapon_hash(weapon) return (type(weapon) == 'string' and GetHashKey(weapon) or tonumber(weapon) or 0) % 4294967296 end
+    function RemoveWeaponFromPed(ped, weapon) take_weapons(ped, weapon_hash(weapon)) end
+    function RemoveAllPedWeapons(ped) take_weapons(ped) end
+    -- GiveWeaponToPed (le personnage, l'arme, les munitions en plus, l'avoir en main ; la cacher est sans effet),
+    -- et en sixième les pièces qu'elle porte et garde. Le don passe par une tâche du jeu, sur quelques images : la fonction rend
+    -- la main tout de suite, les dons se font un à un, un échec se dit à la console.
     local gives, giving = {}, false
-    function GiveWeaponToPed(ped, weapon)
-        gives[#gives + 1] = { ped = ped or 0, weapon = weapon }
+    -- Les munitions du don s'ajoutent à celles que le personnage avait de ce genre ; pour en baisser le compte, le jeu veut une raison.
+    local function load_weapon(ped, weapon, want)
+        local kind = GetPedAmmoTypeFromWeapon(ped, weapon)
+        if kind == 0 then return end
+        if want < rounds(ped, kind) then SetPedAmmoByType(ped, kind, want, 'USED') else SetPedAmmoByType(ped, kind, want) end
+    end
+    function GiveWeaponToPed(ped, weapon, ammo, _, equip, components)
+        gives[#gives + 1] = { ped = ped or 0, weapon = weapon, ammo = tonumber(ammo), equip = equip == true, components = components }
         if giving then return end
         giving = true
         CreateThread(function()
             while #gives > 0 do
                 local d = table.remove(gives, 1)
-                local request, reason = M.give_weapon(d.ped, d.weapon)
+                -- Une arme qu'il a déjà garderait ses pièces : elle laisse la place à celle-ci.
+                if d.components and HasPedGotWeapon(d.ped, d.weapon) then RemoveWeaponFromPed(d.ped, d.weapon) end
+                local request, reason = M.give_weapon(d.ped, d.weapon, d.components)
+                -- La demande est prise : le personnage et l'arme existent, et le jeu ne l'a pas encore faite.
+                local had = request and d.ammo and rounds(d.ped, GetAmmoRecommendedTypeForWeapon(d.weapon)) or 0
                 while request do
                     local finished, why = M.task_done(request)
                     if finished then
@@ -1224,7 +1280,12 @@ if not IS_SERVER then
                         Wait(0)
                     end
                 end
-                if reason then print(('GiveWeaponToPed: %s'):format(tostring(reason))) end
+                if reason then
+                    print(('GiveWeaponToPed: %s'):format(tostring(reason)))
+                else
+                    if d.ammo then load_weapon(d.ped, d.weapon, had + math.max(0, math.floor(d.ammo))) end
+                    if d.equip then SetCurrentPedWeapon(d.ped, d.weapon, true) end
+                end
             end
             giving = false
         end)
