@@ -11,7 +11,7 @@ body:
     id: area
     attributes:
       label: Area
-      options: [Server, Network, Lua layer, Bridge, Players and vehicles, Admin menu, Web pages, Launcher, Documentation, I do not know]
+      options: [Server, Server installer, Network, "Scripts (Lua, JavaScript, TypeScript)", Web pages, Players and vehicles, Bridge, Launcher, Admin menu, Documentation, I do not know]
     validations: { required: true }
   - type: textarea
     id: steps
@@ -45,7 +45,7 @@ body:
     id: version
     attributes:
       label: Version or commit
-      placeholder: server 0.0.5, or a1b2c3d
+      placeholder: 0.6.0, or a1b2c3d
     validations: { required: true }
   - type: textarea
     id: report
