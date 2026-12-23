@@ -1110,6 +1110,7 @@ GetVehicleDimensions	15724	vehicle:entity, minimum:out(vector3), maximum:out(vec
 GetVehicleDoorAngleRatio	10571	vehicle:entity, doorIndex:int	float	verified	open
 GetVehicleDoorLockStatus	10572	vehicle:entity	int	verified	open
 GetVehicleEngineHealth	10573	vehicle:entity	float	probable	open
+GetVehicleEngineRpm	15362	vehicle:entity	float	verified	open
 GetVehicleEstimatedMaxSpeed	10574	vehicle:entity	float	strong	open
 GetVehicleExteriorDirtLevel	15618	vehicle:entity	float	verified	open
 GetVehicleFromIndexedItem	10575	item:int	entity	strong	open
@@ -2901,7 +2902,7 @@ TaskSeekClearLosToEntity	13237	ped:entity, targetEntity:entity, distance:float, 
 TaskSetBlockingOfNonTemporaryEvents	13238	ped:entity, enabled:bool	void	strong	open
 TaskSetSphereDefensiveArea	13239	ped:entity, position:vector3, radius:float	void	strong	open
 TaskShockingEventReact	13240	ped:entity, eventId:int	void	strong	open
-TaskShootWithWeapon	13557	ped:entity, shootingData:in(104)	void	probable	experimental
+TaskShootWithWeapon	13557	ped:entity, shootingData:in(104)	void	verified	open
 TaskShuffleToNextVehicleSeat	13241	ped:entity, vehicle:entity, seatOption:int	void	strong	open
 TaskSkyDive	13242	ped:entity	void	strong	open
 TaskStandStill	13243	ped:entity, durationMs:int	void	verified	open
@@ -4334,7 +4335,6 @@ Unnamed_15357	15357	ped:entity, entryCode:uint	void	strong	experimental
 Unnamed_15359	15359	enabled:bool	void	strong	experimental
 Unnamed_15360	15360	conversationId:int	bool	strong	experimental
 Unnamed_15361	15361	-	void	strong	experimental
-Unnamed_15362	15362	vehicle:entity	float	strong	experimental
 Unnamed_15364	15364	actionId:int, textObject:int64	void	strong	experimental
 Unnamed_15365	15365	ped:entity	void	strong	experimental
 Unnamed_15366	15366	recordRef:bytes(16)	int	strong	experimental

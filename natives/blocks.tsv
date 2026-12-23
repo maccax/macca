@@ -76,3 +76,10 @@ TaskGrapple	grappleData	ped	0	entity	!		The ped who grabs.	Le personnage qui emp
 TaskGrapple	grappleData	target	16	entity	!		The ped to grab. It can be the player.	Le personnage à empoigner. Ce peut être le joueur.
 TaskGrapple	grappleData	-	32	byte	1			
 TaskGrapple	grappleData	-	34	byte	1			
+TaskShootWithWeapon	shootingData	mode	0	uint	1		1 shoots, 0 only aims.	1 tire, 0 vise seulement.
+TaskShootWithWeapon	shootingData	target	4	entity			Who or what to shoot at. This one or coords.	Sur qui ou sur quoi tirer. Celui-ci, ou coords.
+TaskShootWithWeapon	shootingData	coords	48	vector			A point to shoot at, instead of target.	Un point où tirer, à la place de target.
+TaskShootWithWeapon	shootingData	duration	64	int	-1		Stops after that many milliseconds; -1: when you say so (ClearPedTasks).	S’arrête après ce nombre de millisecondes ; -1 : quand vous le dites (ClearPedTasks).
+TaskShootWithWeapon	shootingData	firingPattern	68	hash	0		The rhythm, e.g. FIRING_PATTERN_FULL_AUTO; 0: the weapon’s own.	La cadence, par exemple FIRING_PATTERN_FULL_AUTO ; 0 : celle de l’arme.
+TaskShootWithWeapon	shootingData	-	80	float	1			
+TaskShootWithWeapon	shootingData	-	92	uint	1			

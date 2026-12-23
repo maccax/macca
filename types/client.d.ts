@@ -6402,6 +6402,12 @@ declare function GetVehicleDoorLockStatus(vehicle: Vehicle): number;
  */
 declare function GetVehicleEngineHealth(vehicle: Vehicle): number;
 /**
+ * Reads how fast a vehicle's engine turns.
+ * @param vehicle Vehicle to read.
+ * @returns The engine speed, in revolutions per minute; 0 with the engine off.
+ */
+declare function GetVehicleEngineRpm(vehicle: Vehicle): number;
+/**
  * Returns the estimated maximum speed of the vehicle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @returns The estimated maximum speed of the vehicle.
@@ -13748,7 +13754,7 @@ declare function SetPedOffTransportSeat(ped: Ped, detachMode: number): void;
 /**
  * Puts an outfit on a ped. A ped made by CreatePed stays invisible until it wears one: call SetPedOutfit(ped) right after.
  * @param ped The ped to dress.
- * @param outfit Optional outfit code, as GetEquippedOutfitForPed returns it. Without it, the outfit the ped already has is put on for real.
+ * @param outfit Optional: the name of an outfit of this ped's model, e.g. "outfit_02", or the code GetEquippedOutfitForPed returns. Without it, the outfit the ped already has is put on for real.
  */
 declare function SetPedOutfit(ped: Ped, outfit?: Hash): void;
 /**
@@ -16305,6 +16311,12 @@ declare function TaskSetSphereDefensiveArea(ped: Ped, position: Place, radius: n
  * @param eventId Instance identifier returned when the shocking event is created.
  */
 declare function TaskShockingEventReact(ped: Ped, eventId: number): void;
+/**
+ * Makes a ped shoot, or only aim, at someone or at a point, at once and without moving.
+ * @param ped Who shoots. They need a weapon in hand.
+ * @param shootingData At what, and how. Its fields are below.
+ */
+declare function TaskShootWithWeapon(ped: Ped, shootingData: { /** 1 shoots, 0 only aims. */ mode?: number; /** Who or what to shoot at. This one or coords. */ target?: Entity; /** A point to shoot at, instead of target. */ coords?: Place; /** Stops after that many milliseconds; -1: when you say so (ClearPedTasks). */ duration?: number; /** The rhythm, e.g. FIRING_PATTERN_FULL_AUTO; 0: the weapon's own. */ firingPattern?: Hash; }): void;
 /**
  * Tells the ped to move to the next seat inside the vehicle.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
