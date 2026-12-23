@@ -13,7 +13,7 @@ use crate::clock::Clock;
 use crate::engine::{Side, Engine};
 use crate::natives::TableNatives;
 use crate::settings::Settings;
-use crate::scriptings::{Catalog, Configuration, startup_plan};
+use crate::scriptings::{Catalog, Configuration};
 use crate::output::Output;
 use crate::transport::Transport;
 
@@ -83,35 +83,7 @@ impl Server {
     /// Applique la configuration : la liste de droits, les convars, puis les ressources dans l'ordre, chacune après ses
     /// dépendances. Celles que les réglages éteignent (`Settings::off`) sont laissées.
     pub fn apply(&self, configuration: &Configuration) {
-        let m = &self.engine;
-        for r in &configuration.notes {
-            m.output.alert(r);
-        }
-        // Les droits avant les ressources : un script qui les lit à son démarrage les trouve.
-        for directive in configuration.rights() {
-            let done = m.rights.borrow_mut().apply(directive);
-            if let Err(e) = done {
-                m.rare_alert("droits:plein", || e);
-            }
-        }
-        for (name, value, replicated) in configuration.convars() {
-            // La cadence suit sa convar dans `place_convar`.
-            m.place_convar(&name, &value, replicated);
-        }
-        let wanted: Vec<String> = configuration.to_start().into_iter().filter(|n| !m.settings.off(n)).collect();
-        let (plan, notes) = startup_plan(&m.catalog(), &wanted);
-        for r in &notes {
-            m.output.alert(r);
-        }
-        for name in plan {
-            if m.settings.off(&name) {
-                tracing::info!("{}", macca_locales::say("scripts_off", &[&name]));
-                continue;
-            }
-            if let Err(e) = m.start_one(&name) {
-                m.output.alert(&e);
-            }
-        }
+        self.engine.apply(configuration);
     }
 
     /// Traite les messages arrivés par le transport. Rend leur nombre.

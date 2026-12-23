@@ -2,8 +2,12 @@
 //! hérite de ses parents jusqu'à la racine `""`, un principal des siens, `builtin.everyone` est toujours compris, et un
 //! seul `deny` l'emporte sur tout. Un joueur ne change jamais un principal qu'il porte.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::fmt;
+use std::path::PathBuf;
+
+/// Ce que chaque fichier de réglages donne, sous son chemin.
+pub type Given = BTreeMap<PathBuf, Vec<Directive>>;
 
 /// Le principal que tout le monde porte.
 pub const WORLD_ALL: &str = "builtin.everyone";
@@ -66,6 +70,15 @@ impl Directive {
             Directive::Ace { remove: true, .. } => "remove_ace",
             Directive::Principal { remove: false, .. } => "add_principal",
             Directive::Principal { remove: true, .. } => "remove_principal",
+        }
+    }
+
+    /// La ligne qui la défait ; `None` : elle retire déjà.
+    fn undone(&self) -> Option<Directive> {
+        match self.clone() {
+            Directive::Ace { principal, object, allowed, remove: false } => Some(Directive::Ace { principal, object, allowed, remove: true }),
+            Directive::Principal { child, parent, remove: false } => Some(Directive::Principal { child, parent, remove: true }),
+            _ => None,
         }
     }
 
@@ -184,6 +197,20 @@ impl Rights {
                 Ok(())
             }
         }
+    }
+
+    /// Des fichiers relus : une ligne qu'un fichier ne donne plus est reprise, sauf si un autre la donne encore. `known` : ce que chacun donnait, mis à jour.
+    /// Rend le nombre de lignes reprises.
+    pub fn take_back(&mut self, known: &mut Given, read: &Given) -> usize {
+        let mut before = Vec::new();
+        for (file, lines) in read {
+            before.extend(known.insert(file.clone(), lines.clone()).unwrap_or_default());
+        }
+        let mut taken = 0;
+        for undone in before.iter().filter(|d| !known.values().flatten().any(|k| k == *d)).filter_map(Directive::undone) {
+            taken += usize::from(self.apply(&undone).is_ok());
+        }
+        taken
     }
 
     fn add_ace(&mut self, principal: &str, object: &str, allowed: bool) -> Result<(), String> {
@@ -434,6 +461,31 @@ mod tests {
         // Retirer ce qui n'existe pas ne fait rien.
         d.apply(&Directive::read(&words("remove_principal a b")).unwrap().unwrap()).unwrap();
         assert_eq!(d.size(), (0, 0));
+    }
+
+    /// Un fichier relu reprend les lignes qu'il ne donne plus, sauf si un autre fichier les donne encore.
+    #[test]
+    fn a_file_read_again_takes_back_its_lost_lines() {
+        let lines = |text: &str| -> Vec<Directive> { text.lines().map(|l| Directive::read(&words(l)).unwrap().unwrap()).collect() };
+        let (main, other) = (PathBuf::from("permissions.cfg"), PathBuf::from("staff.cfg"));
+        let (mut rights, mut known) = (Rights::default(), Given::new());
+        let mut read = |rights: &mut Rights, files: &[(&PathBuf, &str)]| -> usize {
+            let given: Given = files.iter().map(|(f, text)| ((*f).clone(), lines(text))).collect();
+            let taken = rights.take_back(&mut known, &given);
+            given.values().flatten().for_each(|d| rights.apply(d).unwrap());
+            taken
+        };
+        let both = "add_principal player.1 group.admin\nadd_ace group.admin command allow\nadd_ace group.mod command.kick allow";
+        assert_eq!(read(&mut rights, &[(&main, both), (&other, "add_ace group.mod command.kick allow")]), 0);
+        assert!(rights.allowed(&p(&["player.1"]), "command.restart") && rights.allowed(&p(&["group.mod"]), "command.kick"));
+        // Deux lignes en moins : le lien part ; l'autre fichier donne encore `command.kick`.
+        assert_eq!(read(&mut rights, &[(&main, "add_ace group.admin command allow")]), 1);
+        assert!(!rights.allowed(&p(&["player.1"]), "command.restart") && rights.allowed(&p(&["group.mod"]), "command.kick"));
+        // Vidé : plus rien ne vient de lui. Une ligne qui retirait ne se défait pas.
+        assert_eq!(read(&mut rights, &[(&main, "remove_ace group.mod command.kick allow")]), 1);
+        assert_eq!(rights.size(), (0, 0));
+        assert_eq!(read(&mut rights, &[(&main, "")]), 0);
+        assert_eq!(rights.size(), (0, 0));
     }
 
     #[test]

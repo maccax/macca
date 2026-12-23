@@ -50,7 +50,7 @@ use crate::sync::{EntitySync, PROPOSALS};
 use crate::natives::{Entities, TableNatives};
 use crate::settings::Settings;
 use crate::resmon::{ResmonLine, Measure};
-use crate::scriptings::{Catalog, split, startup_plan};
+use crate::scriptings::{Catalog, Configuration, Order, split, startup_plan};
 use crate::output::Output;
 use crate::transport::{Leaving, Target, Message, Origin, SERVER_SOURCE, Transport};
 use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
@@ -70,9 +70,22 @@ const ENGINE_COMMANDS: [&str; 8] = ["start", "ensure", "stop", "restart", "refre
 /// Celles de la liste de droits, qui n'existent que côté serveur.
 const RIGHTS_COMMANDS: [&str; 4] = ["add_ace", "remove_ace", "add_principal", "remove_principal"];
 
+/// Celles des fichiers du serveur.
+const FILE_COMMANDS: [&str; 1] = ["exec"];
+
 /// Celles des expulsions et des bannissements (`bans.rs`), côté serveur ; une ressource peut les remplacer par les
 /// siennes (une commande de ressource passe avant celles du moteur).
 const BAN_COMMANDS: [&str; 4] = ["kick", "ban", "unban", "bans"];
+
+/// Ce que des fichiers de réglages ont changé.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Applied {
+    rights: usize,
+    /// Les droits que ces fichiers ne donnent plus, repris.
+    taken: usize,
+    convars: usize,
+    started: usize,
+}
 
 /// D'où vient un événement.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -426,6 +439,8 @@ pub(crate) struct Engine {
     startups: RefCell<Vec<String>>,
     /// Côté serveur, la liste de droits (`rights.rs`), remplie par les cfg et la console.
     pub(crate) rights: RefCell<Rights>,
+    /// Les droits que chaque cfg a donnés à sa dernière lecture.
+    given: RefCell<crate::rights::Given>,
     /// Côté serveur, les bannissements décidés par un admin ou un script (`bans.rs`), jamais automatiques.
     pub(crate) bans: RefCell<crate::bans::Bans>,
     /// Monte à chaque changement de ce que le relevé nomme (ressource, commande) : le relevé se republie aussitôt.
@@ -594,6 +609,7 @@ impl Engine {
             on_catalog: RefCell::new(None),
             startups: RefCell::new(Vec::new()),
             rights: RefCell::new(Rights::default()),
+            given: RefCell::new(crate::rights::Given::new()),
             bans: RefCell::new(bans),
             generation: Cell::new(0),
             interrupted_reception: Cell::new(false),
@@ -1642,7 +1658,7 @@ impl Engine {
             return false;
         }
         let from_engine = ENGINE_COMMANDS.contains(&name.as_str())
-            || (self.server() && (RIGHTS_COMMANDS.contains(&name.as_str()) || BAN_COMMANDS.contains(&name.as_str())));
+            || (self.server() && [&RIGHTS_COMMANDS[..], &BAN_COMMANDS, &FILE_COMMANDS].iter().any(|c| c.contains(&name.as_str())));
         if !from_engine {
             return false;
         }
@@ -1671,6 +1687,8 @@ impl Engine {
             },
             ("add_ace" | "remove_ace" | "add_principal" | "remove_principal", _) => self.change_rights(&words, source),
             ("kick" | "ban" | "unban" | "bans", _) => self.ban_command(&name, &words, source),
+            ("exec", Some(file)) => self.read_again(file, source),
+            ("exec", None) => self.answer(source, "exec: expected a .cfg file"),
             _ => return false,
         }
         true
@@ -1910,6 +1928,21 @@ impl Engine {
         }
     }
 
+    /// `exec <fichier.cfg>` : il est relu pendant que le serveur tourne.
+    fn read_again(self: &Rc<Self>, file: &str, source: u32) {
+        let line = match Configuration::of(file, &self.catalog()) {
+            Ok(configuration) => {
+                let done = self.apply(&configuration);
+                macca_locales::say("scripts_exec", &[&file, &done.rights, &done.taken, &done.convars, &done.started])
+            }
+            Err(e) => return self.answer(source, &e),
+        };
+        tracing::info!("{line}");
+        if !self.all_rights(source) {
+            self.tell_at_player(source, &line);
+        }
+    }
+
     /// Une commande qu'un joueur a envoyée et que personne ne connaît. En solo : comme à la console. En multijoueur :
     /// dite au joueur, et au journal du serveur une fois de temps en temps par joueur (le nom vient de lui).
     fn player_unknown_command(&self, player: u32, text: &str) {
@@ -2008,6 +2041,53 @@ impl Engine {
 
     // -----------------------------------------------------------------------------------------------------------
     // Démarrer, arrêter.
+
+    /// Applique des fichiers de réglages, au départ du serveur ou relus à sa console : la liste de droits, les convars, puis les ressources dans l'ordre, chacune
+    /// après ses dépendances. Ce qui tourne déjà n'est pas redémarré ; celles que les réglages éteignent (`Settings::off`) sont laissées.
+    pub(crate) fn apply(self: &Rc<Self>, configuration: &Configuration) -> Applied {
+        for note in &configuration.notes {
+            self.output.alert(note);
+        }
+        // Les droits avant les ressources : un script qui les lit à son démarrage les trouve.
+        let taken = self.rights.borrow_mut().take_back(&mut self.given.borrow_mut(), &configuration.given);
+        let mut done = Applied { taken, ..Applied::default() };
+        for directive in configuration.rights() {
+            let applied = self.rights.borrow_mut().apply(directive);
+            match applied {
+                Ok(()) => done.rights += 1,
+                Err(e) => self.rare_alert("droits:plein", || e),
+            }
+        }
+        for (name, value, replicated) in configuration.convars() {
+            // La cadence suit sa convar dans `place_convar`.
+            self.place_convar(&name, &value, replicated);
+            done.convars += 1;
+        }
+        let wanted: Vec<String> = configuration.to_start().into_iter().filter(|n| !self.settings.off(n)).collect();
+        for order in &configuration.orders {
+            if let Order::Stop(name) = order
+                && !wanted.contains(name)
+                && self.active(name).is_some()
+            {
+                self.stop(name);
+            }
+        }
+        let (plan, notes) = startup_plan(&self.catalog(), &wanted);
+        for note in &notes {
+            self.output.alert(note);
+        }
+        for name in plan.into_iter().filter(|n| self.active(n).is_none()) {
+            if self.settings.off(&name) {
+                tracing::info!("{}", macca_locales::say("scripts_off", &[&name]));
+                continue;
+            }
+            match self.start_one(&name) {
+                Ok(()) => done.started += 1,
+                Err(e) => self.output.alert(&e),
+            }
+        }
+        done
+    }
 
     /// Démarre une ressource et, avant elle, ses dépendances qui ne tournent pas.
     pub(crate) fn start(self: &Rc<Self>, name: &str) -> Result<(), String> {

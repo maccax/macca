@@ -171,6 +171,45 @@ fn list_change_at_console_never_for_self() {
     assert!(refused(&tape(&b, "add_ace group.mod command allow"), "add_ace"));
 }
 
+/// `exec permissions.cfg` pendant que le serveur tourne : ce que le fichier ne donne plus est repris, ce que la console a donné reste, rien ne redémarre.
+#[test]
+fn permissions_read_again_while_running() {
+    let mut b = multi("add_principal player.1 group.admin\nadd_ace group.admin command allow\n");
+    let has = |b: &Bench, object: &str| b.server_side::<bool>("sp-cible", &format!("return IsPlayerAceAllowed(1, '{object}')"));
+    b.server_command("add_ace player.1 par.la.console allow");
+    b.write("permissions.cfg", "add_ace player.1 command.exec allow\nset une_convar neuve\n");
+    assert!(has(&b, "command.restart"));
+    b.server_command("exec permissions.cfg");
+    assert!(!has(&b, "command.restart") && has(&b, "command.exec") && has(&b, "par.la.console"));
+    assert_eq!(b.server_side::<String>("sp-cible", "return GetConvar('une_convar', '')"), "neuve");
+    // Rien n'a redémarré.
+    assert!(b.lines().is_empty());
+    // Le joueur qui a `command.exec` lit la réponse à sa console ; sans lui, refusé.
+    b.write("permissions.cfg", "add_ace group.mod command.kick allow\n");
+    let answer = tape(&b, "exec permissions.cfg");
+    assert!(answer.len() == 1 && answer[0].starts_with("server: permissions.cfg "), "{answer:?}");
+    assert!(refused(&tape(&b, "exec permissions.cfg"), "exec"));
+    // Un fichier qui ne se lit pas ne reprend rien, et le dit.
+    b.write("permissions.cfg", "add_ace player.1 command.stop allow\n");
+    b.server_command("exec permissions.cfg");
+    std::fs::remove_file(b.root().join("permissions.cfg")).unwrap();
+    b.server_command("exec permissions.cfg");
+    assert!(has(&b, "command.stop"));
+    assert!(b.text().contains("cannot read permissions.cfg"));
+    b.server_command("exec");
+    assert!(b.text().contains("exec: expected a .cfg file"));
+    // Ses ressources : celle qui manque démarre, celle qui tourne reste ; `stop` arrête.
+    b.simple("sp-autre", "X = 1", "print('autre')");
+    b.write("resources2.cfg", "ensure sp-cible\nensure sp-autre\n");
+    b.server_command("refresh");
+    b.lines();
+    b.server_command("exec resources2.cfg");
+    assert_eq!(b.lines(), ["[sp-autre/server] autre"]);
+    b.write("resources2.cfg", "stop sp-autre\n");
+    b.server_command("exec resources2.cfg");
+    assert!(b.runs_side_server("sp-cible") && !b.runs_side_server("sp-autre"));
+}
+
 #[test]
 fn refusal_written_at_journal_without_flood() {
     let b = multi("");

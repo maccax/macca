@@ -78,14 +78,13 @@ fn every_command_has_its_card() {
     let engine = include_str!("../engine/mod.rs");
     let layer = include_str!("../layer.rs");
     let world = include_str!("../../../../server/resources/[macca]/macca-world/modules/world/sv_world.lua");
-    let mut all: Vec<&str> = ["ENGINE_COMMANDS", "RIGHTS_COMMANDS", "BAN_COMMANDS"].iter().flat_map(|c| listed(engine, c)).collect();
+    let mut all: Vec<&str> = ["ENGINE_COMMANDS", "RIGHTS_COMMANDS", "BAN_COMMANDS", "FILE_COMMANDS"].iter().flat_map(|c| listed(engine, c)).collect();
     all.extend(listed(layer, "const COMMANDS"));
     all.extend(world.split("RegisterCommand('").skip(1).filter_map(|s| s.split('\'').next()));
     // macca-seats fait les siennes en boucle : seat1 … seat9, une par touche des chiffres.
     let seats = include_str!("../../../../server/resources/[macca]/macca-seats/modules/seats/cl_seats.lua");
     assert!(seats.contains("local command = 'seat' .. number") && seats.contains("for number = 1, 9 do"));
     all.extend(["seat1", "seat2", "seat3", "seat4", "seat5", "seat6", "seat7", "seat8", "seat9"]);
-    all.push("exec");
     let missing: Vec<&str> = all.into_iter().filter(|c| !page("commands", c)).collect();
     assert!(missing.is_empty(), "commandes sans page : {missing:?}");
 }

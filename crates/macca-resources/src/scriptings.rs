@@ -239,6 +239,8 @@ struct Read {
 pub struct Configuration {
     pub orders: Vec<Order>,
     pub notes: Vec<String>,
+    /// Les droits, fichier par fichier : un fichier relu (`exec` à la console) reprend ceux qu'il ne donne plus.
+    pub given: crate::rights::Given,
 }
 
 impl Configuration {
@@ -247,13 +249,22 @@ impl Configuration {
     pub fn read(catalog: &Catalog) -> Configuration {
         let mut c = Configuration::default();
         match INPUTS.iter().find(|n| catalog.scriptings.join(n).is_file()) {
-            Some(input) => c.read_file(input, catalog, &mut Read::default()),
+            Some(input) => {
+                c.read_file(input, catalog, &mut Read::default());
+            }
             None => c.notes.push(format!(
                 "neither server.cfg nor resources.cfg found in {}: no resources",
                 catalog.scriptings.display()
             )),
         }
         c
+    }
+
+    /// Un fichier relu pendant que le serveur tourne (`exec` à sa console), avec ses propres `exec`.
+    pub fn of(target: &str, catalog: &Catalog) -> Result<Configuration, String> {
+        allowed_exec(target)?;
+        let mut c = Configuration::default();
+        if c.read_file(target, catalog, &mut Read::default()) { Ok(c) } else { Err(c.notes.join("; ")) }
     }
 
     /// Un texte de configuration seul, comme s'il était `server.cfg` (ses `exec` lisent dans le dossier du catalogue).
@@ -264,14 +275,14 @@ impl Configuration {
     }
 
     /// Lit un fichier du dossier des ressources ; `read` : les fichiers en cours de lecture (contre les boucles) et
-    /// le nombre de fichiers lus.
-    fn read_file(&mut self, name: &str, catalog: &Catalog, read: &mut Read) {
+    /// le nombre de fichiers lus. Faux s'il ne se lit pas : la raison est notée.
+    fn read_file(&mut self, name: &str, catalog: &Catalog, read: &mut Read) -> bool {
         let path = catalog.scriptings.join(name);
         if let Ok(m) = std::fs::metadata(&path)
             && m.len() > CFG_MAX
         {
             self.notes.push(format!("{name} is too large ({} bytes, maximum {} MiB): skipped", m.len(), CFG_MAX >> 20));
-            return;
+            return false;
         }
         read.read += 1;
         match std::fs::read_to_string(&path) {
@@ -279,13 +290,19 @@ impl Configuration {
                 read.stack.push(path.canonicalize().unwrap_or(path));
                 self.interpreter_in(&text, name, catalog, read);
                 read.stack.pop();
+                true
             }
-            Err(e) => self.notes.push(format!("cannot read {name} in {} ({e})", catalog.scriptings.display())),
+            Err(e) => {
+                self.notes.push(format!("cannot read {name} in {} ({e})", catalog.scriptings.display()));
+                false
+            }
         }
     }
 
     fn interpreter_in(&mut self, text: &str, file: &str, catalog: &Catalog, read: &mut Read) {
         let c = self;
+        let path = read.stack.last().cloned().unwrap_or_else(|| PathBuf::from(file));
+        c.given.entry(path.clone()).or_default();
         // Le Bloc-notes peut enregistrer avec une marque UTF-8 : la première ligne compte aussi.
         for (n, line) in text.trim_start_matches('\u{feff}').lines().enumerate() {
             let words = split(line, true);
@@ -293,6 +310,7 @@ impl Configuration {
             let here = format!("{file} line {}", n + 1);
             match crate::rights::Directive::read(&words) {
                 Some(Ok(directive)) => {
+                    c.given.entry(path.clone()).or_default().push(directive.clone());
                     c.orders.push(Order::Right(directive));
                     continue;
                 }
@@ -453,7 +471,8 @@ pub fn startup_plan(catalog: &Catalog, wanted: &[String]) -> (Vec<String>, Vec<S
     (plan, notes)
 }
 
-/// Un `exec` ne lit qu'un fichier `.cfg` du dossier des ressources : ni chemin absolu, ni lecteur, ni `.` ou `..`.
+/// Un `exec` ne lit qu'un fichier `.cfg` du dossier des ressources : ni chemin absolu, ni lecteur, ni `.` ou `..`, ni les secrets du serveur, qu'un script
+/// lirait alors par `GetConvar`.
 fn allowed_exec(target: &str) -> Result<(), String> {
     use std::path::Component;
     let p = Path::new(target);
@@ -465,6 +484,9 @@ fn allowed_exec(target: &str) -> Result<(), String> {
     }
     if !target.to_ascii_lowercase().ends_with(".cfg") {
         return Err(format!("'exec {target}': expected a .cfg file"));
+    }
+    if p.file_name().is_some_and(|n| n.eq_ignore_ascii_case("secrets.cfg")) {
+        return Err(format!("'exec {target}': the server reads its secrets by itself, scripts must never see them"));
     }
     Ok(())
 }
@@ -665,5 +687,24 @@ mod tests {
         assert!(cfg.notes[1].starts_with("permissions.cfg line 6: add_principal: a principal cannot"), "{:?}", cfg.notes);
         // Ni convar, ni ressource.
         assert!(cfg.convars().is_empty() && cfg.to_start().is_empty());
+    }
+
+    /// Un fichier relu seul, avec les siens ; les secrets du serveur ne se lisent jamais ainsi.
+    #[test]
+    fn one_file_read_alone() {
+        let d = tempfile::tempdir().unwrap();
+        let r = d.path();
+        write(r, "permissions.cfg", "add_ace group.admin command allow\nexec cfg/staff.cfg\nset un 1\n");
+        write(r, "cfg/staff.cfg", "add_ace group.mod command.kick allow\nexec ../secrets.cfg\nexec secrets.cfg\n");
+        write(r, "secrets.cfg", "set database_url \"mysql://moi:secret@localhost\"\n");
+        let catalog = Catalog::read(r);
+        let c = Configuration::of("permissions.cfg", &catalog).unwrap();
+        assert_eq!(c.convars(), [("un".to_owned(), "1".to_owned(), false)]);
+        let given: Vec<usize> = c.given.values().map(Vec::len).collect();
+        assert_eq!((c.rights().count(), given), (2, vec![1, 1]));
+        assert_eq!(c.notes.len(), 2, "{:?}", c.notes);
+        for wrong in ["absent.cfg", "secrets.cfg", "SECRETS.cfg", "cfg/../permissions.cfg", "permissions.txt", "C:/permissions.cfg"] {
+            assert!(Configuration::of(wrong, &catalog).is_err(), "{wrong}");
+        }
     }
 }
