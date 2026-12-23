@@ -44,6 +44,15 @@ How it all fits together, and why we chose Rust, Luau and QUIC: [docs/architectu
 
 ## Getting started
 
+**You want to write a resource for a server.** There is nothing to build:
+
+1. [Install a server](docs/server/installing.md) on your PC, join it, and write your first resource. The page takes you from nothing to there.
+2. Read [what a resource can do](docs/scripting/lua-api.md), or [the same in JavaScript or TypeScript](docs/scripting/javascript.md), and copy from the
+   [examples](server/resources/README.md#the-examples).
+3. Look for a function in [the reference](docs/reference/README.md). One is missing, or its page is wrong? [Tell us](https://github.com/maccax/macca/issues).
+
+**You want to work on Macca itself:**
+
 1. Prepare your PC and build: [docs/build.md](docs/build.md).
 2. Read the [community guidelines](GUIDELINES.md) and the [license](LICENSE.md).
 3. Pick an issue, or open one to talk about your idea.
