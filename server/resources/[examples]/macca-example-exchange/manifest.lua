@@ -1,7 +1,7 @@
 name 'macca-example-exchange'
 author 'Macca'
 version '1.0.0'
-description 'Exemple : un échange entre le client et le serveur par événements réseau, lancé par une commande'
+description 'Example: the client and the server talk through network events, started by a command'
 
 shared_scripts {
     'bootstrap/sh_main.lua',

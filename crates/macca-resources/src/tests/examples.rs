@@ -45,11 +45,11 @@ fn repo_examples() {
     let l = b.lines();
     assert!(!l.iter().any(|x| x.contains("error") || x.contains("rejected")), "{l:#?}");
     for expected in [
-        "[macca-example-exchange/server] Essai arrive (joueur 1)",
-        "[macca-example-loop] prête : « frames » compte les images, « density 0.1 » règle la population, \
-         « density off » la rend",
-        "[macca-example-exchange] prête : « say <texte> » envoie le texte au serveur, qui le rend à tous les joueurs",
-        "[macca-example-exports] prête : « count [n] » fait avancer le compteur de macca-example-counter",
+        "[macca-example-exchange/server] Essai joins (player 1)",
+        "[macca-example-loop] ready: \"frames\" counts the frames, \"density 0.1\" sets the population, \
+         \"density off\" gives it back",
+        "[macca-example-exchange] ready: \"say <text>\" sends the text to the server, which gives it to every player",
+        "[macca-example-exports] ready: \"count [n]\" moves the counter of macca-example-counter forward",
         "[macca-admin-menu] prêt : F6 ouvre le menu admin",
     ] {
         assert!(l.iter().any(|x| x == expected), "il manque « {expected} » dans {l:#?}");
@@ -85,9 +85,9 @@ fn repo_examples() {
     assert_eq!(
         b.lines(),
         [
-            "[macca-example-exports] compteur : 1",
-            "[macca-example-exports] le compteur a atteint 10 (il vaut 10)",
-            "[macca-example-exports] compteur : 10",
+            "[macca-example-exports] counter: 1",
+            "[macca-example-exports] the counter reached 10 (it is at 10)",
+            "[macca-example-exports] counter: 10",
         ]
     );
 
@@ -97,15 +97,15 @@ fn repo_examples() {
     let l = b.lines();
     assert_eq!(l.len(), 1, "{l:?}");
     assert!(l[0].starts_with("[macca-example-exchange] ["), "{}", l[0]);
-    assert!(l[0].ends_with("] Essai : bonjour tout le monde"), "{}", l[0]);
+    assert!(l[0].ends_with("] Essai: bonjour tout le monde"), "{}", l[0]);
     b.command(&format!("say {}", "x".repeat(200)));
     b.rounds(3);
-    assert_eq!(b.lines(), ["[macca-example-exchange/server] message refusé du joueur 1"]);
+    assert_eq!(b.lines(), ["[macca-example-exchange/server] message of player 1 refused"]);
 
     // Une native « this frame » redite à chaque image, puis rendue.
     b.command("density 0.2");
     b.rounds(3);
-    assert_eq!(b.lines(), ["[macca-example-loop] densité des véhicules et des personnages tenue à 0.20"]);
+    assert_eq!(b.lines(), ["[macca-example-loop] density of vehicles and characters held at 0.20"]);
     // Trois tours, deux natives par image : le fil créé par la commande part au tick du même tour. Les autres ressources appellent aussi les leurs
     // (macca-world redit le plafond d'étoiles à chaque image).
     let table = crate::natives::TableNatives::builtin();
@@ -125,7 +125,7 @@ fn repo_examples() {
     b.advance(300);
     b.command("follow");
     b.round();
-    assert_eq!(b.lines(), ["[macca-example-javascript] 0 m parcourus"]);
+    assert_eq!(b.lines(), ["[macca-example-javascript] 0 m travelled"]);
 
     // Une boucle par image : cinq secondes de l'heure du jeu, une image par tour.
     b.command("frames");
@@ -134,15 +134,15 @@ fn repo_examples() {
         b.round();
     }
     let l = b.lines();
-    assert_eq!(l[0], "[macca-example-loop] je compte les images pendant 5 s…");
-    assert_eq!(l[1], "[macca-example-loop] 5 images en 5.0 s : 1.0 images par seconde");
+    assert_eq!(l[0], "[macca-example-loop] counting the frames for 5 s...");
+    assert_eq!(l[1], "[macca-example-loop] 5 frames in 5.0 s: 1.0 frames per second");
 
     // Redémarrer une ressource dont une autre se sert : le compteur repart de zéro, l'autre s'en remet.
     b.command("restart macca-example-counter");
     b.rounds(3);
     b.command("count 3");
     b.round();
-    assert_eq!(b.lines(), ["[macca-example-exports] compteur : 3"]);
+    assert_eq!(b.lines(), ["[macca-example-exports] counter: 3"]);
 }
 
 /// L'exemple en TypeScript, tel qu'il est construit : la page demande son état, la commande l'ouvre avec la liste venue du serveur, puis la ferme.

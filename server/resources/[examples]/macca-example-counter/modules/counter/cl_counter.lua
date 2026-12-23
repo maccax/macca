@@ -1,17 +1,17 @@
 -- Authors : Macca
 -- Date    : 2026-12-05
--- Desc    : un compteur que les autres ressources lisent et font avancer par des exports
+-- Desc    : a counter that other resources read and move forward through exports
 
 local total = 0
--- Les fonctions à rappeler quand un seuil est atteint : { threshold = n, callback = f }.
+-- The functions to call when a threshold is reached: { threshold = n, callback = f }.
 local waiting = {}
 
--- exports['macca-example-counter']:add(n) : ajoute n (Config.Step sans argument), rend le total.
+-- exports['macca-example-counter']:add(n) adds n (Config.Step without an argument) and returns the total.
 exports('add', function(n)
     total = total + (tonumber(n) or Config.Step)
     for i = #waiting, 1, -1 do
         if total >= waiting[i].threshold then
-            -- La fonction vient d'une autre ressource : l'appel repart chez elle, le total y arrive par copie.
+            -- The function belongs to another resource: the call goes back there, and the total arrives as a copy.
             waiting[i].callback(total)
             table.remove(waiting, i)
         end
@@ -19,12 +19,12 @@ exports('add', function(n)
     return total
 end)
 
--- exports['macca-example-counter']:read() : le total, et la ressource qui le demande.
+-- exports['macca-example-counter']:read() returns the total, and the resource that asks for it.
 exports('read', function()
     return total, GetInvokingResource()
 end)
 
--- exports['macca-example-counter']:whenReached(threshold, callback) : callback(total) dès que le total atteint le seuil.
+-- exports['macca-example-counter']:whenReached(threshold, callback) calls callback(total) as soon as the total reaches the threshold.
 exports('whenReached', function(threshold, callback)
     waiting[#waiting + 1] = { threshold = threshold, callback = callback }
 end)

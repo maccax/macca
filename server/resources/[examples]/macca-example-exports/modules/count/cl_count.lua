@@ -1,27 +1,27 @@
 -- Authors : Macca
 -- Date    : 2026-12-05
--- Desc    : appeler les exports d'une autre ressource, lui donner une fonction à rappeler
+-- Desc    : calling the exports of another resource, and giving it a function to call back
 
 local COUNTER = 'macca-example-counter'
 local notified = false
 
 RegisterCommand('count', function(_, args)
-    -- Pas de dépendance dans le manifeste (convention de Macca) : on regarde si l'autre ressource tourne.
+    -- No dependency in the manifest: we look whether the other resource is running.
     if GetResourceState(COUNTER) ~= 'started' then
-        print(COUNTER .. ' ne tourne pas : start ' .. COUNTER)
+        print(COUNTER .. ' is not running: start ' .. COUNTER)
         return
     end
     if not notified then
         notified = true
         exports[COUNTER]:whenReached(10, function(total)
-            print(('le compteur a atteint 10 (il vaut %d)'):format(total))
+            print(('the counter reached 10 (it is at %d)'):format(total))
         end)
     end
     local total = exports[COUNTER]:add(tonumber(args[1]))
-    print(('compteur : %d'):format(total))
+    print(('counter: %d'):format(total))
 end, false)
 
--- Le compteur redémarre à zéro : notre demande de rappel est partie avec lui.
+-- The counter starts again from zero: our function left with it.
 AddEventHandler('onClientResourceStop', function(resource)
     if resource == COUNTER then notified = false end
 end)

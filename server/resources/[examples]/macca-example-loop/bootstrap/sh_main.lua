@@ -1,11 +1,11 @@
 -- Authors : Macca
 -- Date    : 2026-12-05
--- Desc    : configuration de l'exemple des boucles
+-- Desc    : settings of the loops example
 
 Config = {}
 
--- Combien de temps la commande « frames » compte les images, en millisecondes.
+-- How long the command 'frames' counts the frames, in milliseconds.
 Config.MeasureDuration = 5000
 
--- Le facteur que la commande « density » pose quand on ne lui en donne pas (1.0 : la population du jeu).
+-- The factor the command 'density' sets when it is given none (1.0: the population of the game).
 Config.Density = 0.1

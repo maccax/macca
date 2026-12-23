@@ -1,7 +1,7 @@
 name 'macca-example-loop'
 author 'Macca'
 version '1.0.0'
-description 'Exemple : des boucles par image (compter les images, tenir une native « this frame »)'
+description 'Example: loops that run every frame (counting the frames, holding a native "this frame")'
 
 shared_scripts {
     'bootstrap/sh_main.lua',

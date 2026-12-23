@@ -1,7 +1,7 @@
 name 'macca-example-queue'
 author 'Macca'
 version '1.0.0'
-description "Exemple : la file d'attente d'un serveur plein, dans l'ordre d'arrivée, avec des priorités et une place gardée après une coupure"
+description "Example: the queue of a full server, in order of arrival, with priorities and a slot kept after a lost connection"
 
 server_scripts {
     'bootstrap/sv_main.lua',

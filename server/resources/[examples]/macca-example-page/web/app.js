@@ -4,7 +4,7 @@ const card = document.getElementById("card");
 const input = document.getElementById("input");
 const resource = GetParentResourceName();
 
-// Un rappel du Lua (RegisterNUICallback) : sa réponse en JSON, ou en texte.
+// Calls the Lua (RegisterNUICallback): its answer comes in JSON, or as text.
 function call(name, data) {
   return fetch(`https://${resource}/${name}`, {
     method: "POST",
@@ -13,7 +13,7 @@ function call(name, data) {
   });
 }
 
-// Ce que le Lua envoie par SendNUIMessage.
+// What the Lua sends with SendNUIMessage.
 window.addEventListener("message", (e) => {
   const m = e.data || {};
   if (m.action === "show") {
@@ -21,14 +21,14 @@ window.addEventListener("message", (e) => {
     document.getElementById("count").textContent = m.count;
     card.classList.remove("hidden");
     input.focus();
-    // La page répond au Lua, qui lui renvoie l'heure du jeu.
-    call("hello", { text: "page montrée", n: m.count })
+    // The page answers the Lua, which sends back the time of the game.
+    call("hello", { text: "page shown", n: m.count })
       .then((r) => r.json())
       .then((r) => {
-        document.getElementById("reply").textContent = r.received ? `reçue, heure du jeu ${r.time} ms` : "?";
+        document.getElementById("reply").textContent = r.received ? `received, time of the game ${r.time} ms` : "?";
       })
       .catch((err) => {
-        document.getElementById("reply").textContent = `échec : ${err}`;
+        document.getElementById("reply").textContent = `failed: ${err}`;
       });
   } else if (m.action === "hide") {
     card.classList.add("hidden");
@@ -36,20 +36,20 @@ window.addEventListener("message", (e) => {
   }
 });
 
-// Entrée : le texte part au Lua.
+// Enter: the text goes to the Lua.
 document.getElementById("form").addEventListener("submit", (e) => {
   e.preventDefault();
   if (input.value.trim()) call("say", { text: input.value });
   input.value = "";
 });
 
-// Le bouton et la touche Échap rendent la main au jeu.
+// The button and the Escape key give the controls back to the game.
 document.getElementById("close").addEventListener("click", () => call("close"));
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape") call("close");
 });
 
-// Une ligne qui change chaque seconde : la page se redessine en continu.
+// A line that changes every second: the page only draws again when something changes.
 setInterval(() => {
-  document.getElementById("clock").textContent = new Date().toLocaleTimeString("fr-FR");
+  document.getElementById("clock").textContent = new Date().toLocaleTimeString();
 }, 1000);

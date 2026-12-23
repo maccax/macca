@@ -1,7 +1,7 @@
 name 'macca-example-page'
 author 'Macca'
 version '1.0.0'
-description "Exemple : une page web posée dans l'image du jeu (NUI), SendNUIMessage et RegisterNUICallback"
+description "Example: a web page over the game (NUI), with SendNUIMessage and RegisterNUICallback"
 
 ui_page 'web/index.html'
 

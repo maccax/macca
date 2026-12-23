@@ -1,25 +1,25 @@
 -- Authors : Macca
 -- Date    : 2026-12-23
--- Desc    : la file d'attente d'un serveur plein
+-- Desc    : the queue of a full server
 
--- La file avance chaque seconde, tant que quelqu'un attend.
+-- The line moves every second, as long as somebody waits.
 local EVERY_MS = 1000
--- Un texte se redit au moins chaque minute : après cinq sans nouvelles, le serveur renverrait le joueur.
+-- A text is said again at least every minute: after five without news, the server would send the player away.
 local AGAIN_MS = 60000
--- Les places du serveur (server.cfg). Ceux qui attendent n'en prennent pas : network_maxWaiting dit combien peuvent attendre en plus.
+-- The slots of the server (config_sv.cfg). Those who wait take none: network_maxWaiting says how many more may wait.
 local SLOTS = GetConvarInt('network_maxPlayers', 64)
 
--- Ce que la file a gardé en redémarrant (plus bas) : personne n'y perd son rang.
+-- What the queue kept while it restarted (see below): nobody loses their place in line.
 local before = json.decode(GetResourceKvpString('line') or '{}')
 DeleteResourceKvp('line')
 
--- Ceux qui attendent, dans l'ordre où ils entreront ; `number` est leur ticket.
+-- Those who wait, in the order they will get in; `number` is their ticket.
 local line = {}
 local lastNumber = before.lastNumber or 0
 local moving = false
--- Ceux qu'on a laissés entrer et qui ne sont pas encore joueurs : une autre ressource peut les retenir. [joueur] = true
+-- Those we let in who are not players yet: another resource may still hold them. [player] = true
 local entering = {}
--- Après une coupure : les places de jeu gardées, [identité] = jusqu'à quand (os.time) ; et les tickets, [identité] = { number, till }.
+-- After a lost connection: the slots we keep, [identity] = until when (os.time); and the tickets, [identity] = { number, till }.
 local seats, tickets = before.seats or {}, before.tickets or {}
 
 local function text(language, key, ...)
@@ -27,7 +27,7 @@ local function text(language, key, ...)
     return words:format(...)
 end
 
--- Pour la console : la langue du serveur (server_locale).
+-- For the console: the language of the server (server_locale).
 local function say(key, ...)
     print(text(GetConvar('server_locale', 'en'):sub(1, 2), key, ...))
 end
@@ -39,7 +39,7 @@ local function priorityOf(player)
     return 0
 end
 
--- Les places prises : les joueurs, ceux qui entrent, et celles qu'on garde.
+-- The slots taken: the players, those who are getting in, and the ones we keep.
 local function placesTaken()
     local taken = GetNumPlayerIndices()
     for player in pairs(entering) do
@@ -55,7 +55,7 @@ local function letIn(entry)
     entry.deferrals.done()
 end
 
--- Sa place, dès qu'elle change, dans sa langue.
+-- Their place in line, as soon as it changes, in their language.
 local function tell(entry, rank, now)
     local words = rank == 1 and text(entry.language, 'next') or text(entry.language, 'position', rank, #line)
     if words == entry.said and now - entry.saidAt < AGAIN_MS then return end
@@ -73,14 +73,14 @@ local function forget()
     end
 end
 
--- Son ticket l'attend, s'il a une identité.
+-- Their ticket waits for them, if they have an identity.
 local function keepTicket(entry)
     if entry.identity then tickets[entry.identity] = { number = entry.number, till = os.time() + Config.KeepSeconds } end
 end
 
 local function turn()
     forget()
-    -- Partis pendant qu'ils attendaient.
+    -- Gone while they were waiting.
     for i = #line, 1, -1 do
         local entry = line[i]
         if not GetPlayerName(entry.player) then
@@ -95,7 +95,7 @@ local function turn()
             entry.number = math.min(entry.number, ticket.number)
             tickets[entry.identity] = nil
         end
-        -- Sa place de jeu l'attendait : il la reprend, même quand le serveur est plein.
+        -- Their slot was waiting for them: they take it back, even when the server is full.
         if entry.identity and seats[entry.identity] then letIn(table.remove(line, i)) end
     end
     table.sort(line, function(a, b)
@@ -111,7 +111,7 @@ local function move()
         moving = false
         return
     end
-    -- Le tour suivant d'abord : une erreur dans celui-ci ne fige pas la file.
+    -- The next turn first: an error in this one does not freeze the line.
     SetTimeout(EVERY_MS, move)
     turn()
 end
@@ -130,7 +130,7 @@ AddEventHandler('playerConnecting', function(name, _, deferrals)
         since = GetGameTimer(),
         deferrals = deferrals,
     }
-    -- Une place libre et personne devant lui : il entre tout de suite.
+    -- A free slot and nobody ahead: they get in at once.
     turn()
     if #line > 0 and not moving then
         moving = true
@@ -143,19 +143,19 @@ AddEventHandler('playerJoining', function()
 end)
 
 AddEventHandler('playerDropped', function(_, _, why)
-    -- 5 : sa connexion ou son jeu est tombé. Les autres sont partis pour de bon.
+    -- 5: their connection or their game went down. The others left for good.
     local identity = why == 5 and GetPlayerIdentifierByType(source, 'macca')
     if identity then seats[identity] = os.time() + Config.KeepSeconds end
 end)
 
--- La file redémarre : ceux qui attendent frappent de nouveau à la porte, et retrouvent leur rang.
+-- The queue restarts: those who wait knock at the door again, and find their place in line.
 AddEventHandler('onResourceStop', function(name)
     if name ~= GetCurrentResourceName() then return end
     for _, entry in ipairs(line) do keepTicket(entry) end
     SetResourceKvp('line', json.encode({ lastNumber = lastNumber, seats = seats, tickets = tickets }))
 end)
 
--- « queue » à la console : qui attend, et depuis quand.
+-- 'queue' in the console: who waits, and since when.
 RegisterCommand('queue', function()
     say('summary', placesTaken(), SLOTS, #line)
     for rank, entry in ipairs(line) do

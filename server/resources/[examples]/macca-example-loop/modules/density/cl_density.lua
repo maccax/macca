@@ -1,17 +1,17 @@
 -- Authors : Macca
 -- Date    : 2026-12-05
--- Desc    : tenir une native « this frame » : la densité de la population, à redire à chaque image
+-- Desc    : holding a native "this frame": the density of the population, said again at every frame
 
--- nil : on ne touche à rien, aucun fil ne tourne.
+-- nil: we touch nothing, and no thread runs.
 local factor = nil
--- Chaque fil garde son tour : un fil d'un tour passé s'arrête de lui-même.
+-- Each thread keeps its round: a thread of a past round stops by itself.
 local round = 0
 
 local function hold()
     round = round + 1
     local my_round = round
     CreateThread(function()
-        -- Le jeu remet ces facteurs à 1 à chaque image : il faut les redire à chaque image, d'où Wait(0).
+        -- The game puts these factors back to 1 at every frame: they must be said again at every frame, hence Wait(0).
         while factor and my_round == round do
             SetVehicleDensityMultiplierThisFrame(factor)
             SetPedDensityMultiplierThisFrame(factor)
@@ -23,15 +23,15 @@ end
 RegisterCommand('density', function(_, args)
     if args[1] == 'off' then
         factor = nil
-        print('densité rendue au jeu')
+        print('density given back to the game')
         return
     end
     local wanted = tonumber(args[1]) or Config.Density
     if wanted < 0.0 or wanted > 1.0 then
-        print('density <facteur entre 0 et 1> ou density off')
+        print('density <factor between 0 and 1>, or density off')
         return
     end
     if not factor then hold() end
     factor = wanted
-    print(('densité des véhicules et des personnages tenue à %.2f'):format(factor))
+    print(('density of vehicles and characters held at %.2f'):format(factor))
 end, false)

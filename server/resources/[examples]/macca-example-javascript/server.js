@@ -1,13 +1,13 @@
 // Authors : Macca
 // Date    : 2026-12-23
-// Desc    : exemple en JavaScript, côté serveur : compte les voitures sorties, et le dit à celui qui vient d'en sortir une
+// Desc    : an example in JavaScript, on the server: counts the cars, and tells the player who just brought one
 
 let count = 0;
 
 onNet('macca-example-javascript:car', (model) => {
-  // Le serveur ne croit pas le client : un modèle est un texte court.
+  // The server does not trust the client: a model is a short text.
   if (typeof model !== 'string' || model.length > 64) return;
   count++;
-  console.log(`${GetPlayerName(source)} sort ${model}`);
+  console.log(`${GetPlayerName(source)} brings ${model}`);
   emitNet('macca-example-javascript:count', source, count);
 });

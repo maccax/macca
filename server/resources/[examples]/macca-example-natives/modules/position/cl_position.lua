@@ -1,15 +1,15 @@
 -- Authors : Macca
 -- Date    : 2026-12-06
--- Desc    : lire l'état du joueur par les natives du jeu
+-- Desc    : reading the state of the player through the natives of the game
 
--- Une native s'appelle par son nom. GetEntityCoords rend un vector3 (champs x, y, z).
--- Les natives ouvertes aux scripts sont dans natives\table.tsv ; une native fermée est refusée avec un message.
+-- A native is called by its name. GetEntityCoords returns a vector3 (its fields: x, y, z).
+-- Those open to scripts have their page in docs/reference/natives. A closed one is refused, with a message.
 RegisterCommand('position', function()
     local ped = PlayerPedId()
     local coords = GetEntityCoords(ped)
     local heading = GetEntityHeading(ped)
     local health, max_health = GetEntityHealth(ped), GetEntityMaxHealth(ped)
     local hours, minutes = GetClockHours(), GetClockMinutes()
-    print(('position %.1f, %.1f, %.1f ; cap %.0f° ; santé %d sur %d ; heure du jeu %02d:%02d')
+    print(('position %.1f, %.1f, %.1f; heading %.0f°; health %d of %d; time of the game %02d:%02d')
         :format(coords.x, coords.y, coords.z, heading, health, max_health, hours, minutes))
 end, false)

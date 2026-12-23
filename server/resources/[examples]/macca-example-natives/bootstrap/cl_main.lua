@@ -1,8 +1,8 @@
 -- Authors : Macca
 -- Date    : 2026-12-06
--- Desc    : démarrage de l'exemple des natives
+-- Desc    : start of the natives example
 
 AddEventHandler('onClientResourceStart', function(resource)
     if resource ~= GetCurrentResourceName() then return end
-    print('prête : « position » lit ta position, ton cap, ta santé et l\'heure du jeu par des natives')
+    print('ready: "position" reads your position, your heading, your health and the time of the game through natives')
 end)

@@ -1,7 +1,7 @@
 name 'macca-example-natives'
 author 'Macca'
 version '1.0.0'
-description 'Exemple : appeler les natives du jeu depuis Lua (position, cap, santé, heure du jeu)'
+description 'Example: calling the natives of the game from Lua (position, heading, health, time of the game)'
 
 client_scripts {
     'bootstrap/cl_main.lua',
