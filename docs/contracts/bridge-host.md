@@ -34,8 +34,14 @@ The fields of version 1, then:
 With a host of version 1, the bridge runs without console or pages.
 
 **A picture**: a 64-byte header, then premultiplied BGRA pixels. Header: 0 `MNUI`, 4 version, 8 width, 12 height, 16 picture
-number (u64, odd while it is written), 24 row pitch, 28 empty, 32 and 36 the rows that changed (first, end), 40 "to stretch" (version 5). Once `image` has
+number (u64, odd while it is written), 24 row pitch, 28 empty, 32 and 36 the rows that changed (first, end), 40 "to stretch" (version 5), 44 where
+the table of tiles starts, from the start of the picture (0: none), 48 and 52 the width and the height of a tile, in pixels (256 and 16). Once `image` has
 returned, the host no longer reads the old memory.
+
+The table comes after the pixels. For each tile, row by row, a u64: the number of the picture that changed it last, plus one if it shows
+something. The host takes the tiles that changed since the picture it holds, even if it missed some in between, and only draws those that show
+something. The rows that changed are only good for a host that holds the picture just before; else it takes the whole picture. A host that does not read
+the table works as before.
 
 **An input** (`#[repr(C)]`): `kind` (1 key down, 2 key up, 3 character, 4 mouse moved, 5 button down, 6 button up, 7 wheel), `code`,
 `native`, `x`, `y`, `dx`, `dy` (120 per notch), `flags` (1 Shift, 2 Ctrl, 4 Alt, 8 system, 16 repeated).
@@ -48,7 +54,7 @@ The fields of version 2, then:
 |---|---|
 | `population(peds, traffic, parked)` | the server's densities, from 0 to 1.5: people and scenarios, traffic, parked vehicles. They multiply what the game's density readers return, after the "ThisFrame" natives and the scripts, until the process ends. Before the first call: the starting density (`MACCA_POPULATION`, 1 in multiplayer). |
 
-**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (8). The host reads it
+**The version**: the bridge exports `macca_bridge_host_versions() -> u32`, the highest version it reads (9). The host reads it
 before `macca_bridge_start` and gives at most that one; without this function (an older bridge), it gives version 2.
 
 ## Version 4
@@ -97,5 +103,15 @@ For every version: a key held when the bridge gives the keyboard back stays with
 then does not open the pause menu behind it.
 
 With an older host, the game also receives the buttons during the typing. The layer turns its controls off, except the pause menu.
+
+## Version 9
+
+The fields of version 7, then:
+
+| Field | What the host lends |
+|---|---|
+| `pad_axes(out)` | writes six `f32`: the sticks of the gamepad (left then right, x then y, from -1 to 1, up is positive) and its triggers (from 0 to 1), as last read, whatever the gamepad; zero everywhere while the host shows its own menu |
+
+The bridge uses it for the pages (`navigator.getGamepads()`). With an older host, it reads the gamepad of Windows (XInput).
 
 How a launcher is added to Macca, and what it receives: [launcher](launcher.md).

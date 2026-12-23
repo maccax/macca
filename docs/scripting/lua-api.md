@@ -1249,18 +1249,27 @@ one browser: a root page, and one full-screen frame per resource, in start order
 - What the page writes to its console (`console.log`, errors) is written to the F8 console, with the resource.
 - [SetNuiFocus](../reference/functions/SetNuiFocus.md) gives the keyboard, the mouse or both to the page, the last one that
   asked first; [SetNuiFocusKeepInput](../reference/functions/SetNuiFocusKeepInput.md) lets the game keep its controls meanwhile.
+- While a page has the focus, `navigator.getGamepads()[0]` gives it the gamepad, as in a browser (`mapping: 'standard'`: buttons, triggers,
+  sticks), and `gamepadconnected` is fired the first time. A button held when the page takes the focus counts once released. The game receives
+  the gamepad too: turn its controls off while your page is open
+  ([DisableAllControlActions](../reference/natives/PAD/DisableAllControlActions.md)). `Macca.exe` reads the gamepads that Windows gives through
+  XInput; with a launcher at [version 9 of the contract](../contracts/bridge-host.md#version-9), every gamepad the game knows.
 - A page plays its own sounds (`<audio>`, Web Audio) without waiting for a click. They come from another program than the
   game: the volume sliders of the game's options do not change them, so give your players a setting for them.
-- **What an animated page costs**: a still page is not painted again. In 2560 x 1440 at 60 images per second, a small block animated with
-  `transform` or `opacity` takes about a quarter of a processor core; a veil or a canvas over the whole screen takes a whole one, and sends the
-  whole image to the game each time. The rows between the first and the last changed one are sent: keep what moves at the same moment on the same
-  band of the screen, and hide (`display: none`) what is not shown.
+- **What an animated page costs**: a still page costs nothing. When something moves, Chromium paints the area around everything that changed, on
+  the processor, then only what is different from the image before is copied.
+  - A page without the focus is painted at the pace of the game (30 to 60 images per second); a page with the focus, and the loading screen, at 60.
+  - `Macca.exe` takes the rows between the first and the last one that changed: keep what moves at the same moment on the same band of the screen.
+    A launcher that reads the tiles of the image ([version 9](../contracts/bridge-host.md#version-9)) takes small tiles of 256 x 16 pixels, wherever
+    they are.
+  - What stays expensive is a veil, a blur or a canvas over the whole screen: animate `transform` and `opacity` on small blocks, and hide
+    (`display: none`) what is not shown.
 - **Not yet**:
   - a remote `ui_page` (`https://...`) is refused, and a page has no network at all: nothing outside its files (no web
     fonts, no images from a CDN), no WebSocket, no WebRTC. What it needs from outside goes through the server of your
     resource;
   - the Chromium sandbox;
-  - the image goes through the CPU; only changed lines are copied, and nothing when the page is fully transparent.
+  - the image goes through the CPU; only what changed is copied, and nothing when the page is fully transparent.
 - Several messages in the same frame leave together: no need to group them yourself.
 - Example: the `macca-example-page` resource (the `page` command). The page's files come from the server and are
   served from the game's memory.
