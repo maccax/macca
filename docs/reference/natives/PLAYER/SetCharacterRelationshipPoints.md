@@ -8,7 +8,7 @@ confidence: strong
 
 # SetCharacterRelationshipPoints
 
-Sets individual points for one of the two main characters without directly changing the shared score. Ignores other keys.
+Sets individual points for Jason or Lucia without directly changing the shared score. Ignores other keys.
 
 ```lua
 SetCharacterRelationshipPoints(partnerHash: Hash, bondPoints: integer): void

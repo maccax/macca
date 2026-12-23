@@ -24,7 +24,7 @@ true while it plays. It can already be true just before the first line.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: the two main characters talked.
+Client only. Seen in game on 18/12/2026: Jason and Lucia talked.
 
 ## Example
 

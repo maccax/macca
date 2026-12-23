@@ -29,7 +29,7 @@ Client only. Seen in game on 18/12/2026: gestures play once their dictionary is 
 ## Example
 
 ```lua
-local dict = 0x6CEC3DA5 -- a dictionary of standing gestures
+local dict = 'gameplay@gestures@amb@jason@standing'
 RequestAnimDict(dict)
 while not HasAnimDictLoaded(dict) do Wait(0) end
 ```

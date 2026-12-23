@@ -16,7 +16,7 @@ SetPerscharOutfit(characterHash: Hash, outfitHash: Hash): void
 
 ## Parameters
 
-- `characterHash` (Hash): Persistent story identity name or hash, such as 0x257E5BAC or 0x2FE5AF54, the two main characters.
+- `characterHash` (Hash): Persistent story identity name or hash, such as "jason" or "lucia".
 - `outfitHash` (Hash): Outfit name or hash supported by the character's model.
 
 ## Returns

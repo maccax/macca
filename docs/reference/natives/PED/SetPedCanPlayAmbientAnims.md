@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: the game's idle poses show on the two main characters.
+Client only. Seen in game on 18/12/2026: the game's idle poses show on Jason and Lucia.
 
 ## Example
 

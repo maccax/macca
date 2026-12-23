@@ -24,7 +24,7 @@ Number of the line being said, from 0; -1 when there is none.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: the two main characters talked.
+Client only. Seen in game on 18/12/2026: Jason and Lucia talked.
 
 ## Example
 

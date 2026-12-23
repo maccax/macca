@@ -24,7 +24,7 @@ StartScriptConversation(conversation: Hash): uint32
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: the two main characters talked. The value only says that the request was taken, not that someone speaks. EVENT_CONVERSATION_STATE_CHANGED follows its progress.
+Client only. Seen in game on 18/12/2026: Jason and Lucia talked. The value only says that the request was taken, not that someone speaks. EVENT_CONVERSATION_STATE_CHANGED follows its progress.
 
 ## Example
 

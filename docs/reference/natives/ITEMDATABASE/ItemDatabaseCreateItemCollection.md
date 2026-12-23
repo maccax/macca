@@ -16,7 +16,7 @@ ItemDatabaseCreateItemCollection(catalogueFilter: bytes[48], filterFlags: bytes[
 
 ## Parameters
 
-- `catalogueFilter` (bytes[48]): Twelve 32-bit words, little-endian. Word 3: an item category, the second word of ItemDatabaseFillOutItemInfo (0xE1452659: T-shirts and tank tops). Word 6: a type (0xC38FD3EF keeps 1 555 items). Word 7: a tag tested by ItemDatabaseDoesItemHaveTag (0xBA83522E and 0x207EC4AF: the two main characters). The other words: leave them at 0.
+- `catalogueFilter` (bytes[48]): Twelve 32-bit words, little-endian. Word 3: an item category, the second word of ItemDatabaseFillOutItemInfo (0xE1452659: T-shirts and tank tops). Word 6: a type (0xC38FD3EF keeps 1 555 items). Word 7: a tag tested by ItemDatabaseDoesItemHaveTag (0xBA83522E: Jason, 0x207EC4AF: Lucia). The other words: leave them at 0.
 - `filterFlags` (bytes[8]): One byte per word 0 to 7: 1 when that word filters, 0 otherwise.
 - `lastFlag` (boolean): The same switch for word 8; false.
 - `filterSelector` (integer): 0. With 8, nothing is found.

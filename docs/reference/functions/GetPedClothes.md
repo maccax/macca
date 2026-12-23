@@ -8,7 +8,7 @@ confidence: strong
 
 # GetPedClothes
 
-Reads the clothing pieces a ped wears. The main characters are dressed by pieces, not by a whole outfit: copy them with SetPedClothes.
+Reads the clothing pieces a ped wears. Jason and Lucia are dressed by pieces, not by a whole outfit: copy them with SetPedClothes.
 
 ```lua
 GetPedClothes(ped: Ped): table

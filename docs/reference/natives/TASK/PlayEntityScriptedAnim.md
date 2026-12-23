@@ -42,13 +42,13 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: the gestures of the two main characters play; with filter = 0x35B1D869 and overlay = true, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. A ped that gets out of a vehicle is not done when GetVehiclePedIsUsing returns 0. Seen in game on 23/12/2026: its tasks cleared and its place changed at that moment, the game cancels its animations on their first frame for about two seconds. Wait until GetIsTaskActive(ped, 2) is false first.
+Client only. Seen in game on 18/12/2026: Jason's and Lucia's gestures play; with filter = 0x35B1D869 and overlay = true, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. A ped that gets out of a vehicle is not done when GetVehiclePedIsUsing returns 0. Seen in game on 23/12/2026: its tasks cleared and its place changed at that moment, the game cancels its animations on their first frame for about two seconds. Wait until GetIsTaskActive(ped, 2) is false first.
 
 ## Example
 
 ```lua
--- A nod of a main character, the upper body only, while he walks.
-local dict = 0x6CEC3DA5 -- a dictionary of standing gestures
+-- Jason's nod, the upper body only, while he walks.
+local dict = 'gameplay@gestures@amb@jason@standing'
 RequestAnimDict(dict)
 while not HasAnimDictLoaded(dict) do Wait(0) end
 PlayEntityScriptedAnim(PlayerPedId(), { dict = dict, clip = 'j_greet_nod_001', filter = 0x35B1D869, overlay = true, blendIn = 0.5, blendOut = 0.6 })

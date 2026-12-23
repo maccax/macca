@@ -865,7 +865,7 @@ end)
 
 ### Clothes, haircuts and beards (client)
 
-The main characters wear pieces, one per slot of the body (`hair`, `beard`, `hats`, `tShirts`, `shoes`...). A new piece takes the place of the one in its slot.
+Jason and Lucia wear pieces, one per slot of the body (`hair`, `beard`, `hats`, `tShirts`, `shoes`...). A new piece takes the place of the one in its slot.
 
 - `GetClothesSlots()`: the names of the slots;
 - `GetClothesCatalog(slot)`: the pieces of the game for one slot, each `{ model, color, gender, state, kits }`, with one kit per colour, pattern or level.
@@ -874,7 +874,7 @@ The main characters wear pieces, one per slot of the body (`hair`, `beard`, `hat
 - `SetPedClothes(ped, pieces)`: puts pieces on a ped, each `{ kit, state }`. It returns at once: the game does it over a few frames.
 
 ```lua
--- Another haircut for a main character
+-- Another haircut for Lucia
 for _, piece in ipairs(GetClothesCatalog('hair')) do
     if piece.model:find('hairbob') and piece.gender == 'female' then
         SetPedClothes(PlayerPedId(), { { piece.kits[1], piece.state } })

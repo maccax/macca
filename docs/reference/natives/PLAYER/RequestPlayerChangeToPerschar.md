@@ -16,7 +16,7 @@ RequestPlayerChangeToPerschar(characterHash: Hash, option1: boolean, option2: bo
 
 ## Parameters
 
-- `characterHash` (Hash): Persistent story identity name or hash, such as 0x257E5BAC or 0x2FE5AF54, the two main characters.
+- `characterHash` (Hash): Persistent story identity name or hash, such as "jason" or "lucia".
 - `option1` (boolean): Additional option. Its gameplay effect remains unknown.
 - `option2` (boolean): Additional option. Its gameplay effect remains unknown.
 - `option3` (boolean): Additional option. Its gameplay effect remains unknown.

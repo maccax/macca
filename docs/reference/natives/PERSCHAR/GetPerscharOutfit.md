@@ -16,7 +16,7 @@ GetPerscharOutfit(characterHash: Hash): Hash
 
 ## Parameters
 
-- `characterHash` (Hash): Persistent story identity name or hash, such as 0x257E5BAC or 0x2FE5AF54, the two main characters.
+- `characterHash` (Hash): Persistent story identity name or hash, such as "jason" or "lucia".
 
 ## Returns
 

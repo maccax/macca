@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Each piece goes through a task of the game over a few frames: the function returns at once, and a failure is printed to the console. A piece fits the body it was made for: a man's haircut does not fit a woman. RemoveOutfitKitFromPed takes a piece off. The other players see the change. Seen in game: clothes, haircuts and beards on the two main characters. A ped keeps 22 added pieces, on top of the ones it was made with: what it already wears is left out, the most visible goes first, and the console names the rest. A piece in the place of an added one costs nothing; RemoveOutfitKitFromPed gives a place back.
+Client only. Each piece goes through a task of the game over a few frames: the function returns at once, and a failure is printed to the console. A piece fits the body it was made for: a man's haircut does not fit a woman. RemoveOutfitKitFromPed takes a piece off. The other players see the change. Seen in game: clothes, haircuts and beards on Jason and Lucia. A ped keeps 22 added pieces, on top of the ones it was made with: what it already wears is left out, the most visible goes first, and the console names the rest. A piece in the place of an added one costs nothing; RemoveOutfitKitFromPed gives a place back.
 
 ## Example
 

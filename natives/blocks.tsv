@@ -21,7 +21,7 @@ PlaySound	playback	entity	12	entity		8=1	Plays it from this entity, and follows 
 PlaySound	playback	position	40	vector		8=2	Plays it from this place.	Le joue depuis cet endroit.
 PlaySound	playback	policy	68	uint	2		As in CreateSound.	Comme dans CreateSound.
 PlayPedAmbientSpeechNative	speech	line	16	line	!		The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name.	La réplique à dire, par son nom ('buddy_ch1_warning_reply') ou son code. Ce code n’est pas celui de GetHashKey : donner le nom.
-PlayPedAmbientSpeechNative	speech	voice	20	hash	!		The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another.	La voix : 0x257E5BAC ou 0x2FE5AF54 pour les deux personnages principaux, ou l’empreinte d’une autre.
+PlayPedAmbientSpeechNative	speech	voice	20	hash	!		The voice: 'Jason', 'Lucia', or the hash of another.	La voix : 'Jason', 'Lucia', ou l’empreinte d’une autre.
 PlayPedAmbientSpeechNative	speech	variant	24	int	-1		Which recording of that line; -1: the game chooses.	Quel enregistrement de cette réplique ; -1 : le jeu choisit.
 PlayPedAmbientSpeechNative	speech	profile	28	hash	0xA7D938A5		How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'.	La façon de la dire : 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (entendue partout, comme une radio) ou, sans lui, 'SPEECH_PARAMS_BEAT'.
 PlayPedAmbientSpeechNative	speech	mode	32	int	0		A setting of the game, 0.	Un réglage du jeu, 0.
@@ -32,7 +32,7 @@ PlayPedAmbientSpeechNative	speech	-	60	uint	2
 PlayPedAmbientSpeechNative	speech	-	64	uint	2			
 PlayPedAmbientSpeechNative	speech	-	68	uint	0x10101			
 PlayAmbientSpeechFromPositionNative	speech	line	16	line	!		The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name.	La réplique à dire, par son nom ('buddy_ch1_warning_reply') ou son code. Ce code n’est pas celui de GetHashKey : donner le nom.
-PlayAmbientSpeechFromPositionNative	speech	voice	20	hash	!		The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another.	La voix : 0x257E5BAC ou 0x2FE5AF54 pour les deux personnages principaux, ou l’empreinte d’une autre.
+PlayAmbientSpeechFromPositionNative	speech	voice	20	hash	!		The voice: 'Jason', 'Lucia', or the hash of another.	La voix : 'Jason', 'Lucia', ou l’empreinte d’une autre.
 PlayAmbientSpeechFromPositionNative	speech	variant	24	int	-1		Which recording of that line; -1: the game chooses.	Quel enregistrement de cette réplique ; -1 : le jeu choisit.
 PlayAmbientSpeechFromPositionNative	speech	profile	28	hash	0xA7D938A5		How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'.	La façon de la dire : 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (entendue partout, comme une radio) ou, sans lui, 'SPEECH_PARAMS_BEAT'.
 PlayAmbientSpeechFromPositionNative	speech	mode	32	int	0		A setting of the game, 0.	Un réglage du jeu, 0.
@@ -43,7 +43,7 @@ PlayAmbientSpeechFromPositionNative	speech	-	60	uint	2
 PlayAmbientSpeechFromPositionNative	speech	-	64	uint	2			
 PlayAmbientSpeechFromPositionNative	speech	-	68	uint	0x10101			
 PlayAmbientSpeechOnEntity	speech	line	16	line	!		The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name.	La réplique à dire, par son nom ('buddy_ch1_warning_reply') ou son code. Ce code n’est pas celui de GetHashKey : donner le nom.
-PlayAmbientSpeechOnEntity	speech	voice	20	hash	!		The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another.	La voix : 0x257E5BAC ou 0x2FE5AF54 pour les deux personnages principaux, ou l’empreinte d’une autre.
+PlayAmbientSpeechOnEntity	speech	voice	20	hash	!		The voice: 'Jason', 'Lucia', or the hash of another.	La voix : 'Jason', 'Lucia', ou l’empreinte d’une autre.
 PlayAmbientSpeechOnEntity	speech	variant	24	int	-1		Which recording of that line; -1: the game chooses.	Quel enregistrement de cette réplique ; -1 : le jeu choisit.
 PlayAmbientSpeechOnEntity	speech	profile	28	hash	0xA7D938A5		How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'.	La façon de la dire : 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (entendue partout, comme une radio) ou, sans lui, 'SPEECH_PARAMS_BEAT'.
 PlayAmbientSpeechOnEntity	speech	mode	32	int	0		A setting of the game, 0.	Un réglage du jeu, 0.
@@ -54,7 +54,7 @@ PlayAmbientSpeechOnEntity	speech	-	60	uint	2
 PlayAmbientSpeechOnEntity	speech	-	64	uint	2			
 PlayAmbientSpeechOnEntity	speech	-	68	uint	0x10101			
 CreateNewScriptedPedAmbientSpeech	speech	line	16	line	!		The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name.	La réplique à dire, par son nom ('buddy_ch1_warning_reply') ou son code. Ce code n’est pas celui de GetHashKey : donner le nom.
-CreateNewScriptedPedAmbientSpeech	speech	voice	20	hash	!		The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another.	La voix : 0x257E5BAC ou 0x2FE5AF54 pour les deux personnages principaux, ou l’empreinte d’une autre.
+CreateNewScriptedPedAmbientSpeech	speech	voice	20	hash	!		The voice: 'Jason', 'Lucia', or the hash of another.	La voix : 'Jason', 'Lucia', ou l’empreinte d’une autre.
 CreateNewScriptedPedAmbientSpeech	speech	variant	24	int	-1		Which recording of that line; -1: the game chooses.	Quel enregistrement de cette réplique ; -1 : le jeu choisit.
 CreateNewScriptedPedAmbientSpeech	speech	profile	28	hash	0xA7D938A5		How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'.	La façon de la dire : 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (entendue partout, comme une radio) ou, sans lui, 'SPEECH_PARAMS_BEAT'.
 CreateNewScriptedPedAmbientSpeech	speech	mode	32	int	0		A setting of the game, 0.	Un réglage du jeu, 0.

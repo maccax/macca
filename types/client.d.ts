@@ -1653,7 +1653,7 @@ declare function CreateNewScriptedConversation(conversation: Hash): boolean;
  * @param speech What to say, and with which voice. Its fields are below. Bytes made with string.pack still work.
  * @returns The number of the speech request, to follow.
  */
-declare function CreateNewScriptedPedAmbientSpeech(ped: Ped, speech: { /** The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name. */ line: string; /** The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another. */ voice: Hash; /** Which recording of that line; -1: the game chooses. */ variant?: number; /** How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'. */ profile?: Hash; /** A setting of the game, 0. */ mode?: number; /** Who it is said to. */ entity?: Entity; }): number;
+declare function CreateNewScriptedPedAmbientSpeech(ped: Ped, speech: { /** The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name. */ line: string; /** The voice: 'Jason', 'Lucia', or the hash of another. */ voice: Hash; /** Which recording of that line; -1: the game chooses. */ variant?: number; /** How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'. */ profile?: Hash; /** A setting of the game, 0. */ mode?: number; /** Who it is said to. */ entity?: Entity; }): number;
 /**
  * Creates an object.
  * @param model An object model of the game, its name or hash.
@@ -1691,7 +1691,7 @@ declare function CreatePed(pedType: number, model: Hash, at: Place, heading?: nu
 declare function CreatePed(pedType: number, model: Hash, x: number, y: number, z: number, heading?: number, isNetwork?: boolean, missionEntity?: boolean): Promise<Ped>;
 /**
  * Obtains a persistent-character record from its definition for the calling script.
- * @param characterHash Identity of a persistent-character definition. GetPerscharInfoHash reads it from a record. Observed values include 0x072B3FF4 (a main character) and 0xECDE033B.
+ * @param characterHash Identity of a persistent-character definition. GetPerscharInfoHash reads it from a record. Observed values include Player_Jason (0x072B3FF4), 0xECDE033B.
  * @returns Persistent-character handle, or 0 if no record is available to this script.
  */
 declare function CreatePersistentCharacter(characterHash: Hash): Perschar;
@@ -3320,7 +3320,7 @@ declare function GetCharacterNameLabelHash(characterKey: number): number;
 declare function GetCharacterNameText(entity: Entity, option: boolean): number | string;
 /**
  * Returns the protagonist's integer statistic, or 0 if unavailable.
- * @param characterHash Persistent story identity name or hash, such as 0x257E5BAC or 0x2FE5AF54, the two main characters.
+ * @param characterHash Persistent story identity name or hash, such as "jason" or "lucia".
  * @param statIndex Protagonist statistic index. 14 selects weight and 29 muscle, both expressed as percentages.
  * @returns The protagonist's integer statistic, or 0 if unavailable.
  */
@@ -5550,7 +5550,7 @@ declare function GetPerscharManagerCountBand(): number;
 declare function GetPerscharModelName(characterHash: Hash): number | string;
 /**
  * Returns the outfit hash stored for the persistent story character.
- * @param characterHash Persistent story identity name or hash, such as 0x257E5BAC or 0x2FE5AF54, the two main characters.
+ * @param characterHash Persistent story identity name or hash, such as "jason" or "lucia".
  * @returns The outfit hash stored for the persistent story character.
  */
 declare function GetPerscharOutfit(characterHash: Hash): number;
@@ -6232,19 +6232,19 @@ declare function GetTargetFrameRate(): number;
 declare function GetTaskCombatReadyToShoot(ped: Ped): boolean;
 /**
  * Reads a protagonist's temper condition. Zero is the ordinary condition and also the fallback for a missing record.
- * @param characterHash Protagonist name or hash. Use 0x257E5BAC or 0x2FE5AF54, the two main characters.
+ * @param characterHash Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
  * @returns Condition code: 0 for ordinary, 1 and 2 for distressed variants, 3 for irredeemable.
  */
 declare function GetTemperCondition(characterHash: Hash): number;
 /**
  * Converts the protagonist's temper score to a level. Known levels include 2, 4, 5 and 7. A missing character record yields 6.
- * @param characterHash Protagonist name or hash. Use 0x257E5BAC or 0x2FE5AF54, the two main characters.
+ * @param characterHash Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
  * @returns Temper level. Known levels are 2 (psycho), 4 (violent), 5 (hardened) and 7 (professional). A missing character yields 6.
  */
 declare function GetTemperLevel(characterHash: Hash): number;
 /**
  * Reads the protagonist's raw temper score, including negative values. Returns zero if the record is missing.
- * @param characterHash Protagonist name or hash. Use 0x257E5BAC or 0x2FE5AF54, the two main characters.
+ * @param characterHash Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
  * @returns Raw temper score, or zero if unavailable.
  */
 declare function GetTemperValue(characterHash: Hash): number;
@@ -9573,7 +9573,7 @@ declare function IsWorldStateChangePending(stateKey: Hash): boolean;
 declare function ItemDatabaseCanEquipItemOnCategory(itemHash: Hash, targetCategory: Hash, slotHash: Hash, reserved?: number): boolean;
 /**
  * Creates a catalogue collection by applying a structured filter.
- * @param catalogueFilter Twelve 32-bit words, little-endian. Word 3: an item category, the second word of ItemDatabaseFillOutItemInfo (0xE1452659: T-shirts and tank tops). Word 6: a type (0xC38FD3EF keeps 1 555 items). Word 7: a tag tested by ItemDatabaseDoesItemHaveTag (0xBA83522E and 0x207EC4AF: the two main characters). The other words: leave them at 0.
+ * @param catalogueFilter Twelve 32-bit words, little-endian. Word 3: an item category, the second word of ItemDatabaseFillOutItemInfo (0xE1452659: T-shirts and tank tops). Word 6: a type (0xC38FD3EF keeps 1 555 items). Word 7: a tag tested by ItemDatabaseDoesItemHaveTag (0xBA83522E: Jason, 0x207EC4AF: Lucia). The other words: leave them at 0.
  * @param filterFlags One byte per word 0 to 7: 1 when that word filters, 0 otherwise.
  * @param lastFlag The same switch for word 8
  * @param filterSelector 0. With 8, nothing is found.
@@ -9811,7 +9811,7 @@ declare function ItemDatabaseIsKeyValid(itemHash: Hash, reserved?: number): bool
  * Tells whether a shop of the game sells an item, for one character and one kind of display.
  * @param itemHash The item, as everywhere in the catalogue.
  * @param sellingMode How the shop sells. 0x154B9850 is the one of the game
- * @param shopList The list of the shop. A shop has one per character: 0xCF8E24BD is the one of a main character at NOLA.
+ * @param shopList The list of the shop. A shop has one per character: 0xCF8E24BD is the one of Jason at NOLA.
  * @param displayType The kind of display, 0 for any. It is also the key of the name the game shows: 0x7E91CB52 for watches, 0x4131C710 for trousers.
  * @param reserved 0.
  * @returns True if the shop sells the item on this kind of display.
@@ -10322,14 +10322,14 @@ declare function PlaceObjectOnGroundProperly(object: Prop, groundOption: boolean
  * @param speech What to say, and with which voice. Its fields are below. Bytes made with string.pack still work.
  * @returns True if the line was taken.
  */
-declare function PlayAmbientSpeechFromPositionNative(position: Place, speech: { /** The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name. */ line: string; /** The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another. */ voice: Hash; /** Which recording of that line; -1: the game chooses. */ variant?: number; /** How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'. */ profile?: Hash; /** A setting of the game, 0. */ mode?: number; /** Who it is said to. */ entity?: Entity; }): boolean;
+declare function PlayAmbientSpeechFromPositionNative(position: Place, speech: { /** The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name. */ line: string; /** The voice: 'Jason', 'Lucia', or the hash of another. */ voice: Hash; /** Which recording of that line; -1: the game chooses. */ variant?: number; /** How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'. */ profile?: Hash; /** A setting of the game, 0. */ mode?: number; /** Who it is said to. */ entity?: Entity; }): boolean;
 /**
  * Says a line of the game from an entity: the radio on a table, a car.
  * @param entity The vehicle, object or character the voice comes from
  * @param speech What to say, and with which voice. Its fields are below. Bytes made with string.pack still work.
  * @returns True if the line was taken.
  */
-declare function PlayAmbientSpeechOnEntity(entity: Entity, speech: { /** The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name. */ line: string; /** The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another. */ voice: Hash; /** Which recording of that line; -1: the game chooses. */ variant?: number; /** How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'. */ profile?: Hash; /** A setting of the game, 0. */ mode?: number; /** Who it is said to. */ entity?: Entity; }): boolean;
+declare function PlayAmbientSpeechOnEntity(entity: Entity, speech: { /** The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name. */ line: string; /** The voice: 'Jason', 'Lucia', or the hash of another. */ voice: Hash; /** Which recording of that line; -1: the game chooses. */ variant?: number; /** How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'. */ profile?: Hash; /** A setting of the game, 0. */ mode?: number; /** Who it is said to. */ entity?: Entity; }): boolean;
 /**
  * Plays an animation clip on an entity, from an animation object. Load the dictionary first.
  * @param entity The ped or entity to animate.
@@ -10358,7 +10358,7 @@ declare function PlayPain(ped: Ped, reason: number, intensity: number, painOptio
  * @param speech What to say, and with which voice. Its fields are below. Bytes made with string.pack still work.
  * @returns True if the line was taken.
  */
-declare function PlayPedAmbientSpeechNative(ped: Ped, speech: { /** The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name. */ line: string; /** The voice: 0x257E5BAC or 0x2FE5AF54 for the two main characters, or the hash of another. */ voice: Hash; /** Which recording of that line; -1: the game chooses. */ variant?: number; /** How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'. */ profile?: Hash; /** A setting of the game, 0. */ mode?: number; /** Who it is said to. */ entity?: Entity; }): boolean;
+declare function PlayPedAmbientSpeechNative(ped: Ped, speech: { /** The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name. */ line: string; /** The voice: 'Jason', 'Lucia', or the hash of another. */ voice: Hash; /** Which recording of that line; -1: the game chooses. */ variant?: number; /** How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'. */ profile?: Hash; /** A setting of the game, 0. */ mode?: number; /** Who it is said to. */ entity?: Entity; }): boolean;
 /**
  * Asks for a created sound to play; it plays once it is prepared.
  * @param soundId Index returned by CreateSound.
@@ -10435,7 +10435,7 @@ declare function PrepareSound(soundId: number): void;
 declare function PreventCollectionOfPortablePickup(pickup: Entity, blocked: boolean, alternateCollection: boolean): void;
 /**
  * Looks up a persistent character by story identity.
- * @param characterHash Persistent story identity name or hash, such as 0x257E5BAC or 0x2FE5AF54, the two main characters.
+ * @param characterHash Persistent story identity name or hash, such as "jason" or "lucia".
  * @returns Persistent record handle, or 0 when unavailable.
  */
 declare function QueryPerscharIndexFromHash(characterHash: Hash): Perschar;
@@ -13891,7 +13891,7 @@ declare function SetPerscharAlternatePosition(perschar: Entity, position: Place)
 declare function SetPerscharCanBeKilled(perscharHash: Hash, enabled: boolean): void;
 /**
  * Changes the outfit saved in a persistent-character record.
- * @param characterHash Persistent story identity name or hash, such as 0x257E5BAC or 0x2FE5AF54, the two main characters.
+ * @param characterHash Persistent story identity name or hash, such as "jason" or "lucia".
  * @param outfitHash Outfit name or hash supported by the character's model.
  */
 declare function SetPerscharOutfit(characterHash: Hash, outfitHash: Hash): void;
@@ -14330,13 +14330,13 @@ declare function SetTaskVehicleChaseBehaviorFlag(ped: Ped, flags: number, enable
 declare function SetTaskVehicleChaseIdealPursuitDistance(ped: Ped, distance: number): void;
 /**
  * Changes the protagonist's temper condition independently of the raw temper score.
- * @param characterHash Protagonist name or hash. Use 0x257E5BAC or 0x2FE5AF54, the two main characters.
+ * @param characterHash Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
  * @param temperCondition Temper condition. Known codes are 0 ordinary, 1 and 2 distressed variants, and 3 irredeemable.
  */
 declare function SetTemperCondition(characterHash: Hash, temperCondition: number): void;
 /**
  * Writes the protagonist's raw temper score. GetTemperLevel reflects the score's band.
- * @param characterHash Protagonist name or hash. Use 0x257E5BAC or 0x2FE5AF54, the two main characters.
+ * @param characterHash Protagonist name or hash. Use "jason" (0x257E5BAC) or "lucia" (0x2FE5AF54).
  * @param temperScore Unitless temper score, including negative values. A complete valid interval is unconfirmed.
  */
 declare function SetTemperValue(characterHash: Hash, temperScore: number): void;

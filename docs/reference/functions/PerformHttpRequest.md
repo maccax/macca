@@ -36,7 +36,7 @@ Server only. status is 0 when there was no answer, and error says why; any other
 ```lua
 PerformHttpRequest('https://example.org/api/hook', function(status, body)
     print(status, body)
-end, 'POST', json.encode({ player = 'Alex' }), { ['Content-Type'] = 'application/json' })
+end, 'POST', json.encode({ player = 'Lucia' }), { ['Content-Type'] = 'application/json' })
 ```
 
 See also: PerformHttpRequestAwait
