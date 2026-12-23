@@ -3,6 +3,7 @@
 
 pub mod canvas;
 pub mod console;
+pub mod gamepad;
 pub mod key_page;
 pub mod loadscreen;
 pub mod pages;
@@ -58,6 +59,9 @@ fn handle(e: Input) -> bool {
     // La manette et la souris, pour les raccourcis des ressources seulement : le jeu les a aussi. Console ouverte ou page qui a le focus,
     // un appui ne part pas ; un relâché, toujours : « -commande » suit « +commande ».
     if e.kind == DEVICE_DOWN || e.kind == DEVICE_UP {
+        if let Some(rank) = e.code.checked_sub(macca_resources::keyboard::PAD.into()) {
+            gamepad::button(rank, e.kind == DEVICE_DOWN);
+        }
         // La saisie d'un texte : les boutons de la manette choisissent ses touches.
         if !console::is_open() && pages::pad(e.code, e.kind == DEVICE_DOWN) {
             return true;

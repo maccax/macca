@@ -353,6 +353,11 @@ pub fn input(kind: u32) {
     }
 }
 
+/// Est-il à l'écran ?
+pub fn shown() -> bool {
+    lock().is_some()
+}
+
 /// `forced` (`ShutdownLoadingScreenNui`) : toujours ; sinon (`ShutdownLoadingScreen`), sauf s'il attend sa ressource.
 pub fn close(forced: bool) {
     let mut shown = lock();

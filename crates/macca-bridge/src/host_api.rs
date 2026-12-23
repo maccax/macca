@@ -2,7 +2,7 @@
 //! que le jeu ne tourne. Le moteur prête son image, son accroche par image et l'arrivée dans le monde ; en version 2,
 //! deux images posées sur la sienne et le clavier et la souris de sa fenêtre ; en version 3, les densités de la population ;
 //! en version 4, la forme de pointeur « aucun » (CURSOR_NONE) ; en version 5, une image MNUI plus petite, qu'il étire ; en version 6,
-//! les boutons de la manette et de la souris.
+//! les boutons de la manette et de la souris ; en version 9, ses sticks et ses gâchettes.
 
 use std::sync::OnceLock;
 use std::sync::atomic::{AtomicPtr, Ordering};
@@ -40,6 +40,8 @@ pub struct BridgeHost {
     pub population: extern "C" fn(f32, f32, f32),
     /// Version 7 : les formes des scripts dans le monde, trois sommets par triangle, jusqu'au prochain appel.
     pub world_shapes: extern "C" fn(*const WorldVertex, usize),
+    /// Version 9 : écrit six nombres, les sticks de la manette (gauche puis droit, x puis y, de -1 à 1, le haut positif) et ses gâchettes (de 0 à 1).
+    pub pad_axes: extern "C" fn(*mut [f32; 6]),
 }
 
 /// Un sommet d'une forme : sa place dans le monde, sa couleur (rouge, vert, bleu, opacité).
@@ -88,7 +90,7 @@ pub const UNDER: u32 = 0;
 pub const OVER: u32 = 1;
 
 /// Les versions du moteur que le pont connaît.
-const VERSIONS: std::ops::RangeInclusive<u32> = 1..=8;
+const VERSIONS: std::ops::RangeInclusive<u32> = 1..=9;
 
 static HOST: AtomicPtr<BridgeHost> = AtomicPtr::new(std::ptr::null_mut());
 static WORLD_READY: OnceLock<Option<extern "C" fn() -> bool>> = OnceLock::new();
@@ -127,6 +129,14 @@ pub fn world_shapes(vertices: &[WorldVertex]) -> bool {
     let Some(h) = host().filter(|h| h.version >= 7) else { return false };
     (h.world_shapes)(vertices.as_ptr(), vertices.len());
     true
+}
+
+/// Les sticks et les gâchettes de la manette, quelle qu'elle soit ; `None` sans moteur de version 9.
+pub fn pad_axes() -> Option<[f32; 6]> {
+    let h = host().filter(|h| h.version >= 9)?;
+    let mut axes = [0.0; 6];
+    (h.pad_axes)(&mut axes);
+    Some(axes)
 }
 
 /// Le monde est-il là, selon le moteur, sinon selon la place du joueur (sur un fil de script) ? Faux sans moteur.

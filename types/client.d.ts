@@ -11976,7 +11976,7 @@ declare function SetControlShake(controlGroup: number, durationMs: number, inten
  * Injects an action value into the next frame of input.
  * @param controlGroup Input group index. Group 0 is used for the cutscene skip action.
  * @param controlHash Action name or hash, for example "input_skip_cutscene".
- * @param controlValue Input strength. 1.0 is used for a full press.
+ * @param controlValue Input strength: 1.0 for a full press, -1.0 to 1.0 for a stick axis.
  * @returns true if the control input was accepted for the next frame, otherwise false.
  */
 declare function SetControlValueNextFrame(controlGroup: number, controlHash: Hash, controlValue: number): boolean;

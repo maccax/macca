@@ -10,7 +10,7 @@ use std::process::{ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Mutex, MutexGuard, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use macca_resources::json::{Options, decode, encode};
 use macca_resources::{ResourcePage, ScriptValue};
@@ -56,7 +56,7 @@ static GONE: AtomicBool = AtomicBool::new(false);
 /// page qui laisse ses entrées au jeu les garde pour elle.
 const MENU_KEYS: [u16; 12] = [0x08, 0x09, 0x0d, 0x12, 0x1b, 0x25, 0x26, 0x27, 0x28, 0x46, 0x75, 0xa4];
 
-fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
@@ -92,9 +92,59 @@ fn send_to_program(what: Send_) {
     let _ = orders.send(what);
 }
 
+/// La cadence où les pages se peignent : relevée sur le jeu, un peu au-dessus. Une page peinte deux fois entre deux images du jeu
+/// coûte sans se voir. Une page qui a le clavier ou la souris garde la plus haute : à 30, la surbrillance d'un menu traînait.
+/// L'écran de chargement aussi : le jeu avance alors par à-coups.
+struct Rate {
+    since: Instant,
+    frames: u32,
+    given: u32,
+}
+
+const RATES: std::ops::RangeInclusive<u32> = 30..=60;
+static RATE: Mutex<Option<Rate>> = Mutex::new(None);
+
+/// La cadence des pages pour un jeu à `game` images par seconde : elle monte tout de suite, et ne baisse que de cinq au moins.
+fn page_rate(game: f32, given: u32) -> u32 {
+    let wanted = ((game * 1.1).ceil() as u32).clamp(*RATES.start(), *RATES.end());
+    if wanted > given || wanted + 5 <= given { wanted } else { given }
+}
+
+/// À chaque image ; la cadence se relit toutes les deux secondes.
+fn follow_rate() {
+    if !RUNNING.load(Ordering::Acquire) {
+        return;
+    }
+    let mut rate = lock(&RATE);
+    let r = rate.get_or_insert_with(|| Rate { since: Instant::now(), frames: 0, given: *RATES.end() });
+    r.frames += 1;
+    let seconds = r.since.elapsed().as_secs_f32();
+    let used = !lock(&FOCUS).is_empty() || super::loadscreen::shown();
+    if seconds < 2.0 && !(used && r.given != *RATES.end()) {
+        return;
+    }
+    let wanted = if used { *RATES.end() } else { page_rate(r.frames as f32 / seconds, r.given) };
+    let changed = std::mem::replace(&mut r.given, wanted) != wanted;
+    (r.since, r.frames) = (Instant::now(), 0);
+    if changed {
+        send(line(vec![("command", text("rate")), ("fps", int(wanted.into()))]));
+    }
+}
+
+/// La manette va à la page qui a le focus (pas à la saisie d'un texte, qui a la sienne : [`pad`]).
+fn follow_gamepad() {
+    let page = lock(&FOCUS).last().map(|(r, _, _)| r.clone()).filter(|r| r != TYPING);
+    for (page, s) in super::gamepad::follow(page.as_deref()) {
+        let state = [i64::from(s.buttons)].into_iter().chain(s.axes.map(i64::from)).chain(s.triggers.map(i64::from)).map(int).collect();
+        send(line(vec![("command", text("gamepad")), ("resource", text(&page)), ("state", ScriptValue::List(state))]));
+    }
+}
+
 /// La fin d'une image : ses messages partent.
 pub fn flush() {
     follow_setting();
+    follow_rate();
+    follow_gamepad();
     let Some(orders) = ORDERS.get() else { return };
     let all = std::mem::take(&mut *lock(&MESSAGES));
     if !all.is_empty() {
@@ -776,6 +826,14 @@ pub fn stop() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_is_painted_at_the_pace_of_the_game() {
+        assert_eq!(page_rate(31.0, 60), 35);
+        assert_eq!(page_rate(33.0, 35), 37, "elle monte tout de suite");
+        assert_eq!(page_rate(30.0, 37), 37, "une petite baisse ne la change pas");
+        assert_eq!((page_rate(20.0, 37), page_rate(90.0, 35)), (30, 60));
+    }
 
     #[test]
     fn a_page_is_painted_at_the_size_of_the_window() {
