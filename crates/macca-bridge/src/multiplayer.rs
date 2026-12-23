@@ -268,14 +268,15 @@ pub fn start() {
     watch_start();
 }
 
-/// Le départ, jusqu'à ce que le personnage du joueur existe. De temps en temps, le jeu ne sait pas lire sa partie : il ouvre son menu « Charger une partie », sous notre écran de chargement, et
-/// attend sans fin un choix que personne ne peut faire. Il se ferme alors, et le lanceur le relance.
+/// Le départ, jusqu'à ce que le monde soit là. De temps en temps, le jeu ne sait pas lire sa partie : il ouvre son menu « Charger
+/// une partie », sous notre écran de chargement, et attend sans fin un choix que personne ne peut faire. Il se ferme alors, et le
+/// lanceur le relance. Le personnage du joueur ne dit rien : dans ce menu, le jeu en a déjà un.
 fn watch_start() {
     let _ = std::thread::Builder::new().name("macca start".into()).spawn(|| {
         let mut waiting = 0;
         while waiting < 4 {
             std::thread::sleep(Duration::from_millis(500));
-            if crate::game::start_media::start_state().1 {
+            if layer_ready() {
                 return;
             }
             waiting = if crate::game::start_media::in_load_menu() { waiting + 1 } else { 0 };
