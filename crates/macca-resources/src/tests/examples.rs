@@ -8,7 +8,7 @@ use crate::client::Order;
 use crate::clock::Clock;
 use crate::host::PageCall;
 
-/// Copie un dossier et ce qu'il contient, comme le poseur du serveur (`server\packet\windows\place.ps1`) : sans les
+/// Copie un dossier et ce qu'il contient, comme l'installateur du serveur : sans les
 /// sources des interfaces ni leurs outils.
 fn copy_tree(from: &Path, to: &Path) {
     std::fs::create_dir_all(to).unwrap();
@@ -24,7 +24,7 @@ fn copy_tree(from: &Path, to: &Path) {
     }
 }
 
-/// Le dossier `data` d'un serveur neuf, comme le pose `place.ps1` : les cfg du modèle à la racine, les ressources du
+/// Le dossier `data` d'un serveur neuf, comme le pose l'installateur : les cfg du modèle à la racine, les ressources du
 /// dépôt dans `resources\`.
 fn repo_data() -> tempfile::TempDir {
     let server = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../server");

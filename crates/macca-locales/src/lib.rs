@@ -5,7 +5,7 @@ use std::sync::OnceLock;
 
 /// The environment variable that chooses the language (`en`, `fr`…); `auto` follows the system.
 pub const LANGUAGE: &str = "MACCA_MENU_LANGUAGE";
-/// The language chosen in the launcher, which gives it to the game (`docs/contracts/launch.md`); it comes before [`LANGUAGE`].
+/// The language chosen in the launcher, which gives it to the game; it comes before [`LANGUAGE`].
 pub const PLAYER_LANGUAGE: &str = "MACCA_LANGUAGE";
 
 struct Language {

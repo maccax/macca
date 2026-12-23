@@ -1,4 +1,4 @@
-//! Les expulsions et les bannissements de bout en bout (`docs/server-work.md`, point 3) : la console, un admin et ses
+//! Les expulsions et les bannissements de bout en bout : la console, un admin et ses
 //! droits, un banni refusé à l'arrivée, le ban levé. La liste elle-même (durées, fichier) a ses essais dans `bans.rs`.
 //! Les joueurs du banc portent l'identifiant `license:solo`.
 

@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 use crate::fast_lane::DATAGRAM_MAX;
 
 /// Garantie aux poses, même quand les scripts ont mis le seau commun en dette (la moitié depuis le 11/12/2026 : 64 voisins
-/// proches, docs/sync-work.md, étape 3.1).
+/// proches).
 const FAST_SHARE: f64 = 0.5;
 
 /// La réserve des scripts dans le seau commun, en secondes de budget.

@@ -1,4 +1,4 @@
-//! Les bannissements du serveur (`docs/server-work.md`, point 3) : décidés par un admin ou un script, jamais
+//! Les bannissements du serveur : décidés par un admin ou un script, jamais
 //! automatiques. Un ban vise des identifiants vérifiés (`macca:…`, `ip:…`), avec une raison, un auteur, une date et une
 //! fin (ou aucune). Gardés dans `bans.json`, réécrit entier (à côté puis renommé) ; un fichier illisible est mis de côté,
 //! jamais écrasé.

@@ -1,4 +1,4 @@
-//! Ce que partagent le serveur, l'annuaire et le lanceur (`docs/contracts/directory.md`) : l'adresse d'un serveur, son code court, son annonce
+//! Ce que partagent le serveur, l'annuaire et le lanceur : l'adresse d'un serveur, son code court, son annonce
 //! signée, la liste signée. Des formats, leurs limites et leurs signatures : ni réseau, ni décision.
 mod address;
 mod announcement;

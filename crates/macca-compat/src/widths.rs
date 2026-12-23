@@ -1,4 +1,4 @@
-//! La largeur des lettres des polices du texte des scripts, en millièmes du corps, de U+0020 à U+00FF. Fait par tools/fonts/widths.py.
+//! La largeur des lettres des polices du texte des scripts, en millièmes du corps, de U+0020 à U+00FF.
 
 /// Barlow-Medium.
 pub const BODY: [u16; 224] = [

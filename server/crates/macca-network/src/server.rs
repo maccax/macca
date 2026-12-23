@@ -1029,7 +1029,7 @@ pub(crate) fn transport(r: &Settings, allowed_stream: u32) -> Result<quinn::Tran
     Ok(t)
 }
 
-/// L'entrée du serveur (point 7 de docs/server-work.md), avant tout travail : beaucoup de poignées de main à la fois
+/// L'entrée du serveur, avant tout travail : beaucoup de poignées de main à la fois
 /// (une avalanche de fausses connexions) ou trop de tentatives sous une même IP, l'adresse prouve d'abord qu'elle reçoit ; si elle le prouve et
 /// insiste, elle est ignorée et notée. Une adresse falsifiée ne ferme donc la porte à personne. Larges par défaut : un joueur honnête ne le voit jamais.
 async fn accept(point: quinn::Endpoint, shared: Arc<Shared>) {

@@ -364,8 +364,8 @@ pub enum PoseError {
 
 const ERROR_COUNT: usize = 13;
 
-/// Les limites du monde, larges : seul l'impossible est écarté (le point 6 de docs/server-work.md ; la carte de
-/// Le monde du jeu tient dans quelques kilomètres autour du centre).
+/// Les limites du monde, larges : seul l'impossible est écarté. Le monde du jeu tient dans
+/// quelques kilomètres autour du centre.
 pub const WORLD_LIMIT_M: f32 = 50_000.0;
 pub const WORLD_FLOOR_M: f32 = -2_000.0;
 pub const WORLD_CEILING_M: f32 = 20_000.0;
@@ -3248,7 +3248,7 @@ impl World {
         let overhead = lane.batch_overhead();
         let credit = lane.credit(player).saturating_sub(overhead);
         let max_batch = batch_max_size(lane, player);
-        // La pose compacte des personnages pour qui la lit (docs/sync-work.md, étape 3.2).
+        // La pose compacte des personnages pour qui la lit.
         let compact = view.reads >= VERSION_COMPACT;
         let ped_size = if compact { COMPACT_PED_SIZE } else { PED_SIZE };
         if credit < BATCH_HEADER_SIZE + ped_size || max_batch < BATCH_HEADER_SIZE + ped_size {

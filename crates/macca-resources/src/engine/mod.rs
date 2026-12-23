@@ -1774,10 +1774,10 @@ impl Engine {
         });
     }
 
-    /// `kick`, `ban`, `unban`, `bans`, déjà permises à `source` (`docs/server-work.md`, point 3). Un ban vise
+    /// `kick`, `ban`, `unban`, `bans`, déjà permises à `source`. Un ban vise
     /// l'identifiant Macca du joueur s'il en a un, sinon son IP (et le dit : une IP peut être partagée). Chaque décision
     /// va au journal du serveur.
-    /// Les IP bannies, au transport du serveur : refusées dès la poignée de main (point 7 de docs/server-work.md).
+    /// Les IP bannies, au transport du serveur : refusées dès la poignée de main.
     pub(crate) fn push_banned_addresses(&self) {
         if !self.server() {
             return;

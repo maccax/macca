@@ -1,4 +1,4 @@
-//! Les tentatives de connexion par adresse IP (point 7 de docs/server-work.md) : un seau par adresse, large par
+//! Les tentatives de connexion par adresse IP : un seau par adresse, large par
 //! défaut (une famille derrière une box ne s'en approche jamais), l'excès ignoré et noté au journal une fois par minute.
 
 use std::collections::HashMap;

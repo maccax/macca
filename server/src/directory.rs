@@ -1,4 +1,4 @@
-//! L'annonce à l'annuaire (`docs/contracts/directory.md`). Si `server_directory` donne une adresse, le serveur s'y annonce, signé par sa clé, et la
+//! L'annonce à l'annuaire. Si `server_directory` donne une adresse, le serveur s'y annonce, signé par sa clé, et la
 //! console dit ce que l'annuaire répond : son code, ou pourquoi personne ne peut le joindre. Un annuaire muet ne change rien au serveur.
 
 use std::sync::Arc;
