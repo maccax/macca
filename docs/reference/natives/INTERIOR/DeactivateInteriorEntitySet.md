@@ -17,7 +17,7 @@ DeactivateInteriorEntitySet(interior: integer, setHash: Hash, updateOption: bool
 ## Parameters
 
 - `interior` (integer): Number of the interior, from GetInteriorAtCoords.
-- `setHash` (Hash): The set, by its name or its hash: [interior-sets.md](../../interior-sets.md) has the 5,127 of them.
+- `setHash` (Hash): The set, by its name or its hash: [interior-sets.md](../../interior-sets.md) has the 5,111 of them.
 - `updateOption` (boolean): Role unknown: leave true.
 
 ## Returns

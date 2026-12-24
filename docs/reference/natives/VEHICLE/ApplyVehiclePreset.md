@@ -25,12 +25,13 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game's code (reverse study of 18/12/2026, one call site), not yet tried in game. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026: a plain van took the paint and the signs of a pest control company, a pick-up its load of tools. The same result as the preparation of CreateVehicle, on a vehicle that is already there.
 
 ## Example
 
 ```lua
-ApplyVehiclePreset(GetVehiclePedIsUsing(PlayerPedId()), presetHash)
+-- client: the vehicle I am in, as the game prepares it
+ApplyVehiclePreset(GetVehiclePedIsUsing(PlayerPedId()), GetHashKey('cypher_gellhornracers_filler_preset'))
 ```
 
 See also: CreateVehicle

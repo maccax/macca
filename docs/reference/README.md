@@ -51,8 +51,9 @@ To improve a page: change it and send a pull request, saying how you checked.
 
 ## Natives to find
 
-`Unnamed_<number>` is a native whose name is unknown. On a server of your own PC, an experimental or unnamed native can be
-tried by its name:
+`Unnamed_<number>` is a native whose name is unknown. An experimental or unnamed native can be tried by its name on a server
+of your own PC, once you have allowed it: set the environment variable `MACCA_LUA_NATIVES_EXPLORATION` to `1`, then start
+Macca. Anywhere else it is refused.
 
 ```lua
 print(Macca.InvokeNative('Unnamed_14000', ped, Macca.ResultAsInteger()))
