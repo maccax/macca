@@ -1793,6 +1793,17 @@ declare function CreateVolumeAggregate(): number;
  */
 declare function CreateVolumeByHash(shapeHash: Hash, center: Place, rotation: Place, scale: Place): number;
 /**
+ * Lays a weapon in the world, built with the pieces you name: a wall of weapons, a shop, a prize.
+ * @param weapon Name or hash of the weapon, from GetModelCatalog("weapons").
+ * @param x X world coordinate. A vector3 can replace x, y and z.
+ * @param y Y world coordinate.
+ * @param z Z world coordinate of its pivot.
+ * @param components Names or hashes of the pieces it is built with, 40 at most.
+ * @returns The object, or 0 on failure (the reason in the F8 console).
+ */
+declare function CreateWeaponObject(weapon: Hash, at: Place, components?: Hash[]): Promise<Prop>;
+declare function CreateWeaponObject(weapon: Hash, x: number, y: number, z: number, components?: Hash[]): Promise<Prop>;
+/**
  * Applies the handcuffed state to the ped.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  */

@@ -1145,6 +1145,11 @@ if not IS_SERVER then
         return creator('CreateObject', network, M.create_object(model, x, y, z))
     end
     CreateObjectNoOffset = CreateObject
+    -- CreateWeaponObject : une arme du catalogue posée dans le monde, montée avec ces pièces. Chez ce joueur seulement.
+    function CreateWeaponObject(weapon, ...)
+        local x, y, z, components = placed(...)
+        return creator('CreateWeaponObject', false, M.create_weapon_object(weapon, x, y, z, components))
+    end
     -- ChangePlayerPed (le joueur, le personnage) : le joueur prend le
     -- contrôle de ce personnage, tout de suite. Rend vrai si c'est fait, sinon faux (la raison à la console).
     function ChangePlayerPed(_player, ped)

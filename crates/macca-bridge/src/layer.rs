@@ -381,6 +381,10 @@ impl Host for GameHost {
         Ok(if components.is_empty() { tasks::weapon(ped, weapon) } else { tasks::weapon_like(ped, macca_sync::WeaponBuild::new(weapon, components)) })
     }
 
+    fn weapon_object_task(&self, weapon: u32, position: [f32; 3], components: &[u32]) -> Result<u64, String> {
+        Ok(tasks::weapon_object(macca_sync::WeaponBuild::new(weapon, components), position))
+    }
+
     fn piece_task(&self, ped: [u64; 2], kit: u32, variant: u32) -> Result<u64, String> {
         if crate::game::body::ped_of(ped).is_some_and(|e| !crate::game::clothes::takes(e, kit)) {
             return Err(format!("{kit:#x} left out: the game keeps {} added pieces on a ped; take one off with RemoveOutfitKitFromPed", crate::game::clothes::LAYERS - 1));

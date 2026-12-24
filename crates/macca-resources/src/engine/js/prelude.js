@@ -29,7 +29,7 @@
   own('Wait', Wait);
   own('Delay', Wait);
   const layer = (where, name) => lua.member(where, name);
-  for (const name of ['CreateVehicle', 'CreatePed', 'CreateObject', 'CreateObjectNoOffset', 'SetPlayerModel', 'PerformHttpRequestAwait']) {
+  for (const name of ['CreateVehicle', 'CreatePed', 'CreateObject', 'CreateObjectNoOffset', 'CreateWeaponObject', 'SetPlayerModel', 'PerformHttpRequestAwait']) {
     if (lua[name]) own(name, waits(lua.place, lua[name]));
   }
   for (const name of ['Database', 'Sqlite']) {

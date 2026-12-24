@@ -304,6 +304,33 @@ fn resource_gives_weapon() {
     assert!(!lines.iter().any(|l| l.contains("weaponspec_melee_bat_default") || l.contains("GiveWeaponToPed: model")), "{lines:?}");
 }
 
+/// Une arme posée dans le monde : la place en vecteur ou en nombres, avec ou sans pièces ; un refus rend 0 et dit pourquoi.
+#[test]
+fn a_weapon_is_laid_in_the_world() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            print('bare', CreateWeaponObject('weaponspec_melee_bat_default', vector3(1.0, 2.0, 3.0)) ~= 0)
+            print('built', CreateWeaponObject('weaponspec_melee_bat_default', 1.0, 2.0, 3.0, { 'one_piece', 7 }) ~= 0)
+            print('unknown', CreateWeaponObject('not_a_weapon', vector3(1.0, 2.0, 3.0)))
+            print('pieces', CreateWeaponObject('weaponspec_melee_bat_default', vector3(1.0, 2.0, 3.0), 'one_piece'))
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..10 {
+        b.round();
+    }
+    let (lines, bat) = (b.lines(), crate::hash::joaat(b"weaponspec_melee_bat_default"));
+    for line in ["bare\ttrue", "built\ttrue", "unknown\t0", "pieces\t0"] {
+        assert!(lines.contains(&format!("[sp-a] {line}")), "{line} : {lines:?}");
+    }
+    assert_eq!(*b.host.components.lock().unwrap(), [(bat, vec![]), (bat, vec![crate::hash::joaat(b"one_piece"), 7])]);
+    for why in ["this weapon is not in the catalog", "the components are a list of names or hashes"] {
+        assert!(lines.iter().any(|l| l.contains(&format!("CreateWeaponObject: {why}"))), "{lines:?}");
+    }
+}
+
 fn native(name: &str) -> u32 {
     crate::natives::TableNatives::builtin().find(name).unwrap().id
 }

@@ -1160,18 +1160,16 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
         "give_weapon",
         links.direct(lua, |_, m, _, (number, weapon, components): (i64, Value, Value)| {
             let Some(ped) = m.entities.borrow_mut().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
-            let Some(h) = model_hash(&weapon) else { return Ok((None, Some("invalid weapon".to_owned()))) };
-            let Some(components) = (if components.is_nil() { Some(Vec::new()) } else { crate::natives::hashes(&components) }) else {
-                return Ok((None, Some("the components are a list of names or hashes".to_owned())));
-            };
-            if !crate::models::list(crate::models::Kind::Weapons).iter().any(|e| e.hash == h) {
-                return Ok((None, Some("this weapon is not in the catalog".to_owned())));
-            }
-            let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
-            Ok(match host.weapon_task(ped, h, &components) {
-                Ok(id) => (Some(id as i64), None),
-                Err(e) => (None, Some(e)),
-            })
+            let asked = weapon_with(&weapon, &components).and_then(|(h, components)| m.host.as_deref().ok_or("no game host available")?.weapon_task(ped, h, &components));
+            Ok(asked.map_or_else(|e| (None, Some(e)), |id| (Some(id as i64), None)))
+        })?,
+    )?;
+    // Une arme posée dans le monde (`CreateWeaponObject` du prélude), de même.
+    m.set(
+        "create_weapon_object",
+        links.direct(lua, |_, m, _, (weapon, x, y, z, components): (Value, f32, f32, f32, Value)| {
+            let asked = weapon_with(&weapon, &components).and_then(|(h, components)| m.host.as_deref().ok_or("no game host available")?.weapon_object_task(h, [x, y, z], &components));
+            Ok(asked.map_or_else(|e| (None, Some(e)), |id| (Some(id as i64), None)))
         })?,
     )?;
     // La tenue d'un personnage par une tâche du jeu (`SetPedOutfit` du prélude) : son code, ou 0 pour celle qu'il porte.
@@ -2385,6 +2383,16 @@ pub(super) fn model_hash(v: &Value) -> Option<u32> {
         Value::Number(x) if x.fract() == 0.0 => Some(*x as i64 as u32),
         _ => None,
     }
+}
+
+/// Une arme du catalogue (son nom ou son empreinte) et ses pièces ; sans liste, aucune.
+fn weapon_with(weapon: &Value, components: &Value) -> Result<(u32, Vec<u32>), String> {
+    let hash = model_hash(weapon).ok_or("invalid weapon")?;
+    let components = if components.is_nil() { Vec::new() } else { crate::natives::hashes(components).ok_or("the components are a list of names or hashes")? };
+    if !crate::models::list(crate::models::Kind::Weapons).iter().any(|e| e.hash == hash) {
+        return Err("this weapon is not in the catalog".to_owned());
+    }
+    Ok((hash, components))
 }
 
 /// Un texte pour l'écran, tel que `macca-nui` le lit : le texte, puis ses nombres (au dix-millième).

@@ -497,6 +497,11 @@ pub trait Host: Send + Sync {
         Err("giving weapons to peds is unavailable here".to_owned())
     }
 
+    /// `CreateWeaponObject` : la demande d'une arme posée dans le monde, montée avec ces pièces ; à suivre de même.
+    fn weapon_object_task(&self, _weapon: u32, _position: [f32; 3], _components: &[u32]) -> Result<u64, String> {
+        Err("weapon creation is unavailable here".to_owned())
+    }
+
     /// `SetPedOutfit` : la demande de mettre une tenue (son code ; 0, celle que le personnage porte déjà) à ce personnage ;
     /// son numéro, à suivre par [`Host::task_state`].
     fn outfit_task(&self, _ped: [u64; 2], _outfit: u32) -> Result<u64, String> {
@@ -1110,6 +1115,11 @@ impl Host for FakeHost {
     fn weapon_task(&self, _ped: [u64; 2], weapon: u32, components: &[u32]) -> Result<u64, String> {
         self.components.lock().unwrap_or_else(|e| e.into_inner()).push((weapon, components.to_vec()));
         self.catalog_task(crate::models::Kind::Weapons, weapon)
+    }
+
+    /// Une arme du catalogue se pose ; ses pièces se retiennent.
+    fn weapon_object_task(&self, weapon: u32, _position: [f32; 3], components: &[u32]) -> Result<u64, String> {
+        self.weapon_task([0; 2], weapon, components)
     }
 
     /// Toute entité simulée s'habille.
