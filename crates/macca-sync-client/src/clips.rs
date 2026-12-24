@@ -232,6 +232,11 @@ impl Clips {
         Self(Some(Box::new(Playback { pending, ..Playback::default() })))
     }
 
+    /// Un geste de tout le corps est demandé, qu'il joue déjà ou non.
+    pub fn wants_body(&self) -> bool {
+        self.0.as_ref().is_some_and(|p| p.channels[0].wanted.is_some())
+    }
+
     /// Seule la tâche qui tient tout le corps empêche de redonner la marche.
     pub fn holds_body(&self) -> bool {
         self.0.as_ref().is_some_and(|p| p.channels[0].playing)

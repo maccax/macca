@@ -354,7 +354,8 @@ pub struct Puppet {
     aimed: Option<([f32; 3], u64)>,
     ambient: bool,
     post: Option<Post>,
-    still_since: Option<u64>,
+    /// Depuis quand il ne bouge plus, et où.
+    still_since: Option<(u64, [f32; 3])>,
     death_state: Option<Death>,
     respawn_ms: Option<u32>,
     /// Son adresse dans le jeu ; elle reçoit des ordres (la garde des parties, `body::takes_orders`).
@@ -663,10 +664,12 @@ impl Puppet {
     /// la place pour occupée : personne n'y renaît. Vrai : rien d'autre à faire. Un passant ; un joueur aussi s'il le dit (`acts::POSTED`), au-delà
     /// de son corps copié (de près, son corps copié fait déjà le geste).
     fn posted(&mut self, e: Ref, wanted: &Pose, copied: bool, now_ms: u64) -> bool {
-        let may = self.ambient || (self.post_told && !copied);
-        let still = may && wanted.gait == Gait::Still && wanted.flags == 0 && driver::ground_speed(wanted.velocity) < 0.1;
-        let Some(p) = self.post.as_mut().filter(|p| still && driver::flat_distance(p.at, wanted.position) < POST_M) else {
-            // Il se lève : elle reprend la marche.
+        let may = (self.ambient || (self.post_told && !copied)) && !self.held_by_a_script();
+        // Sur un ascenseur, il ne marche pas, et il n'est pas posé pour autant.
+        let still = may && wanted.gait == Gait::Still && wanted.flags == 0 && driver::ground_speed(wanted.velocity) < 0.1 && wanted.velocity[2].abs() < 0.1;
+        let here = |at: [f32; 3]| still && (0..3).all(|i| (at[i] - wanted.position[i]).abs() < POST_M);
+        let Some(p) = self.post.as_mut().filter(|p| here(p.at)) else {
+            // Il se lève, ou il est ailleurs : elle reprend la marche.
             if self.post.take().is_some_and(|p| p.held != Some(false)) {
                 game::clear_tasks(e);
                 self.driver.wake();
@@ -675,7 +678,9 @@ impl Puppet {
                 self.still_since = None;
                 return false;
             }
-            if now_ms < *self.still_since.get_or_insert(now_ms) + POST_AFTER_MS {
+            // Déplacé sans marcher (un script, une plateforme), il n'est pas posé : son temps repart de chaque endroit.
+            let (since, _) = *self.still_since.insert(self.still_since.filter(|(_, at)| here(*at)).unwrap_or((now_ms, wanted.position)));
+            if now_ms < since + POST_AFTER_MS {
                 return false;
             }
             self.post = Some(Post { at: wanted.position, check_ms: now_ms + POST_CHECK_MS, tries: 1, held: None });
@@ -703,6 +708,13 @@ impl Puppet {
             }
         }
         p.held != Some(false)
+    }
+
+    /// Figée, ou prise par un geste de script : elle n'a pas de place à chercher. Elle restait sourde jusqu'à six secondes, et la
+    /// copie d'un ennemi né figé sous la rue tombait à −70 m. Déjà assise à sa place, figée ou non, elle y reste.
+    fn held_by_a_script(&self) -> bool {
+        let settled = self.post.as_ref().is_some_and(|p| p.held == Some(true));
+        self.clips.wants_body() || !settled && (self.frozen || self.still)
     }
 
     /// Debout sur un véhicule : attachée à sa copie, à la place où son joueur est sur le sien. Elle ne glisse plus sur une benne, ni ne
@@ -1401,6 +1413,7 @@ impl Puppet {
                     return;
                 }
                 if self.posted(e, wanted, copied, now_ms) {
+                    self.clips.update(e, copied, now_ms);
                     return;
                 }
                 let Some(current) = game::coords(e) else { return };
@@ -2437,6 +2450,42 @@ mod tests {
         assert_eq!(p.body_ms, 0);
         p.respawn(1200);
         assert!(!p.pending_actions().1, "la photographie appartient à l'ancienne vie");
+    }
+
+    #[test]
+    fn a_frozen_copy_or_one_that_acts_does_not_look_for_a_seat() {
+        let e = [5, 9];
+        let at = |z| Pose { time_ms: 0, position: [1.0, 2.0, z], heading: 0.0, velocity: [0.0; 3], gait: Gait::Still, flags: 0, dead: false };
+        let looking = || {
+            let mut p = Puppet::new(1);
+            p.set_ambient(true);
+            assert!(!p.posted(e, &at(3.0), false, 1000), "il vient de s'arrêter");
+            assert!(p.posted(e, &at(3.0), false, 1000 + POST_AFTER_MS), "immobile : elle cherche sa place du décor");
+            p
+        };
+        let mut p = looking();
+        p.set_frozen(true, true);
+        assert!(!p.posted(e, &at(3.0), false, 1800) && p.post.is_none(), "figé : elle le suit tout de suite, sans finir sa recherche");
+        assert!(!p.posted(e, &at(3.0), false, 9000), "et n'en commence pas d'autre");
+        (p.frozen, p.still, p.arrived) = (false, true, false);
+        assert!(!p.posted(e, &at(3.0), false, 9100), "libéré, pas encore arrivée");
+        // Assise pour de bon, la figer ne la lève pas.
+        let mut p = looking();
+        p.post.as_mut().unwrap().held = Some(true);
+        p.set_frozen(true, true);
+        assert!(p.posted(e, &at(3.0), false, 1800));
+        let act = macca_sync::Clip { dict: 1, clip: 2, rate: 1.0, ..macca_sync::Clip::NONE };
+        p.clips.want(act, 1900);
+        assert!(!p.posted(e, &at(3.0), false, 1900), "le geste de tout le corps d'un script la lève");
+        // Il monte à la verticale, déplacé par un script puis porté par un ascenseur : elle le suit, et ne cherche une place qu'une fois arrivé.
+        let mut p = looking();
+        for step in 1..20 {
+            assert!(!p.posted(e, &at(3.0 + step as f32), false, 1800 + step * 100), "{step} m plus haut");
+        }
+        let mut p = looking();
+        let lift = Pose { velocity: [0.0, 0.0, 1.5], ..at(3.1) };
+        assert!((1..30).all(|k| !p.posted(e, &lift, false, 1800 + k * 100)));
+        assert!(!p.posted(e, &at(3.1), false, 5000) && p.posted(e, &at(3.1), false, 5000 + POST_AFTER_MS));
     }
 
     #[test]
