@@ -26,12 +26,13 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. 2 protects from fire: a burning ped keeps its health, and one protected before does not catch fire (measured in game on 24/12/2026).
 
 ## Example
 
 ```lua
-SetEntityProofs(PlayerPedId(), 0, true)
+-- fire does not hurt this ped
+SetEntityProofs(PlayerPedId(), 2, false)
 ```
 
 See also: GetEntityProofs

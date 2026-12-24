@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Does nothing on a parked car nobody uses: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

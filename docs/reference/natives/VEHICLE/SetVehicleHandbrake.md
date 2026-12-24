@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Does nothing on a parked car nobody uses: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

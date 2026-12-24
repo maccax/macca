@@ -28,7 +28,7 @@ No return value.
 
 ## Notes
 
-Client and server. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
+Client and server. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. It looks for its way first: GetNavmeshRouteResult reads 1 for one to three seconds, then 3, and only then does the ped walk (seen in game on 24/12/2026).
 
 ## Example
 

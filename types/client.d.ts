@@ -10422,7 +10422,7 @@ declare function PlayBinkMovie(movie: number): void;
  */
 declare function PlayEntityScriptedAnim(entity: Entity, anim: { /** The dictionary. Load it first (RequestAnimDict). */ dict: Hash; /** The clip in that dictionary. */ clip: Hash; /** Where it starts, from 0.0 to 1.0. */ start?: number; /** Its speed: 2.0 is twice as fast. */ rate?: number; /** How much it counts against the movement under it, from 0.0 to 1.0. */ weight?: number; /** The bones it moves; 0x35B1D869 for the upper body, 0 for all. */ filter?: Hash; /** How long it takes to come in, in seconds. */ blendIn?: number; /** How long it takes to leave, in seconds. */ blendOut?: number; /** Stops after that many milliseconds; -1: at its end. */ duration?: number; /** true: it starts again at its end, until StopEntityAnim. */ loop?: boolean; /** true: it keeps its last image, until StopEntityAnim. */ hold?: boolean; /** true: over what the body does, walking included. With filter for the upper body. */ overlay?: boolean; /** The place around which clips made to be played together were recorded: the same for each. The game puts the entity where its clip says. */ origin?: Place; /** With origin: which way the whole scene faces, in degrees. */ heading?: number; }): void;
 /**
- * Requests a facial animation from the specified dictionary.
+ * Plays an animation of the face, over whatever the body does.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param animationHash Identifier of the facial animation.
  * @param dictionaryHash Identifier of its animation dictionary.

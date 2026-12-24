@@ -3,7 +3,7 @@ name: ClearFacialIdleAnimOverride
 kind: native
 category: PED
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # ClearFacialIdleAnimOverride
@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 24/12/2026, standing, walking and riding a motorbike, on men and women. It does not stop a facial animation that is playing: the mouth went on for more than two seconds. Play a calm face instead (PlayFacialAnim).
 
 ## Example
 

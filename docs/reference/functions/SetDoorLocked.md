@@ -22,7 +22,7 @@ SetDoorLocked(door: Hash, locked: boolean?, alone: boolean = false): void
 
 ## Notes
 
-Client and server. On the server, for every player, those who join later too. On a client, for this player only, in front of what the server says. Each game sets only the doors within 120 metres of its player, and gives the others back. A resource that stops gives its doors back. The state is also readable as GetStateBagValue('doors', '0001776e').
+Client and server. On the server, for every player, those who join later too. On a client, for this player only, in front of what the server says. Each game sets only the doors within 120 metres of its player, and gives the others back. A resource that stops gives its doors back. The state is also readable as GetStateBagValue('doors', '0001776e'). 383 of the 3,570 doors have no known place yet: this function says so instead of locking them.
 
 ## Example
 

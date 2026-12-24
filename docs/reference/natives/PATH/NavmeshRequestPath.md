@@ -27,7 +27,7 @@ ID used to inspect or release the path request.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so. The answer came in about 140 ms, asked in the name of the player for the way of another ped (seen in game on 24/12/2026).
 
 ## Example
 

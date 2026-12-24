@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Client only. The largest finite single-precision value occurs with both integer options zero. Its meaning as a sentinel is unconfirmed. Seen in game on 23/12/2026: the entity burns.
+Client only. The largest finite single-precision value occurs with both integer options zero. Its meaning as a sentinel is unconfirmed. Seen in game on 23/12/2026: the entity burns. A ped on fire dies in less than 0.6 s, whatever its health, even given back ten times a second. With SetEntityProofs(ped, 2, false) set just after, it burns for five seconds without losing health; set before, it does not catch fire (measured in game on 24/12/2026).
 
 ## Example
 

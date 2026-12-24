@@ -32,7 +32,7 @@ No return value.
 
 ## Notes
 
-Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. While the player plays a gesture with the whole body (without overlay), the weapon aims but fires nothing: this native fires in its place (seen in game on 24/12/2026).
 
 ## Example
 
