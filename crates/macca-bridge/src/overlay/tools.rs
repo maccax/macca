@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use macca_link::frames::NetStats;
 use macca_locales::{format as say, text};
+use macca_resources::ScriptValue;
 use macca_resources::traffic::{self, Count, Seen, Way};
 
 use super::canvas::{Canvas, Rgb, Scale, theme};
@@ -23,18 +24,20 @@ pub enum Tool {
     Network,
     /// Ce que les scripts échangent.
     Events,
+    /// Le temps que prend chaque page.
+    Pages,
 }
 
 impl Tool {
-    pub const ALL: [Tool; 4] = [Tool::Resources, Tool::Frames, Tool::Network, Tool::Events];
+    pub const ALL: [Tool; 5] = [Tool::Resources, Tool::Frames, Tool::Network, Tool::Events, Tool::Pages];
 
     /// Sa commande, à la console : `1` l'ouvre, `0` le ferme. Des noms qu'aucune ressource ne prend : la console les garde pour elle.
     pub fn command(self) -> &'static str {
-        ["resmon", "framegraph", "netgraph", "eventmon"][self as usize]
+        ["resmon", "framegraph", "netgraph", "eventmon", "pagemon"][self as usize]
     }
 
     pub fn name(self) -> &'static str {
-        text(["macca.console.tool_resources", "macca.console.tool_frames", "macca.console.tool_network", "macca.console.tool_events"][self as usize])
+        text(["macca.console.tool_resources", "macca.console.tool_frames", "macca.console.tool_network", "macca.console.tool_events", "macca.console.tool_pages"][self as usize])
     }
 
     /// En haut de son panneau : son nom, et la commande qui le ferme.
@@ -71,6 +74,10 @@ pub fn show(t: Tool, on: bool) {
             crate::multiplayer::watch_network(on);
         }
         Tool::Events => traffic::watch(on),
+        Tool::Pages => {
+            no_pages();
+            super::pages::measure(on);
+        }
     }
     if on { SHOWN.fetch_or(1 << t as u8, Relaxed) } else { SHOWN.fetch_and(!(1 << t as u8), Relaxed) };
 }
@@ -196,6 +203,15 @@ fn paint_network(all: &[(Instant, NetStats)], scale: Scale) -> Option<Canvas> {
 
 const EVENTS_SHOWN: usize = 14;
 const NAME_WIDTH: usize = 40;
+
+/// Un nom à sa largeur : trop long, il est coupé.
+fn cut(name: &str, width: usize) -> String {
+    match name.char_indices().nth(width) {
+        Some(_) => name.chars().take(width - 1).chain(['…']).collect(),
+        None => name.to_owned(),
+    }
+}
+
 /// Les chiffres suivent ce temps.
 const EVENTS_OVER: Duration = Duration::from_secs(2);
 
@@ -211,15 +227,58 @@ fn events(before: &Seen, now: &Seen, seconds: f32) -> Vec<String> {
     // À égalité, par nom : une ligne ne change pas de place sans raison.
     lines.sort_unstable_by(|a, b| (b.1.bytes, b.2.bytes, a.0).cmp(&(a.1.bytes, a.2.bytes, b.0)));
     let way = |w: Way| text(["macca.console.way_received", "macca.console.way_sent", "macca.console.way_page"][w as usize]);
-    let cut = |name: &str| match name.char_indices().nth(NAME_WIDTH) {
-        Some(_) => name.chars().take(NAME_WIDTH - 1).chain(['…']).collect(),
-        None => name.to_owned(),
-    };
     let header = format!("{:NAME_WIDTH$}  {:8}  {:>7}  {:>9}  {:>10}", text("macca.console.event"), text("macca.console.way"), text("macca.console.per_second"), text("macca.console.kib_per_second"), text("macca.console.total"));
     let row = |(key, new, all): &(&(Way, String), Count, Count)| {
-        format!("{:NAME_WIDTH$}  {:8}  {:>7.1}  {:>9.1}  {:>10.1}", cut(&key.1), way(key.0), new.times as f32 / seconds, new.bytes as f32 / 1024.0 / seconds, all.bytes as f32 / 1024.0)
+        format!("{:NAME_WIDTH$}  {:8}  {:>7.1}  {:>9.1}  {:>10.1}", cut(&key.1, NAME_WIDTH), way(key.0), new.times as f32 / seconds, new.bytes as f32 / 1024.0 / seconds, all.bytes as f32 / 1024.0)
     };
     std::iter::once(header).chain(lines.iter().take(EVENTS_SHOWN).map(row)).collect()
+}
+
+// --------------------------------------------------------- les pages
+
+/// Le dernier relevé des pages, prêt à montrer.
+static PAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+const PAGES_SHOWN: usize = 14;
+const PAGE_WIDTH: usize = 24;
+
+pub fn no_pages() {
+    lock(&PAGES).clear();
+}
+
+/// Un relevé arrive du programme des pages.
+pub fn pages(v: &ScriptValue) {
+    if let Some(lines) = page_lines(v) {
+        *lock(&PAGES) = lines;
+    }
+}
+
+/// `pages`, une liste par page (nom, millisecondes par seconde, animations, éléments, sa fonction la plus lourde) ; `rest`, le temps de mise en page et de dessin, que personne ne signe ;
+/// `painted`, les images peintes par seconde.
+fn page_lines(v: &ScriptValue) -> Option<Vec<String>> {
+    let number = |name: &str| v.field(name).and_then(ScriptValue::as_float).unwrap_or(0.0);
+    let Some(ScriptValue::List(all)) = v.field("pages") else { return None };
+    let row = |name: &str, ms: f64, animations: String, elements: String, top: &str| {
+        format!("{:PAGE_WIDTH$}  {ms:>6.1}  {animations:>10}  {elements:>8}  {:NAME_WIDTH$}", cut(name, PAGE_WIDTH), cut(top, NAME_WIDTH))
+    };
+    let mut lines = vec![format!(
+        "{:PAGE_WIDTH$}  {:>6}  {:>10}  {:>8}  {:NAME_WIDTH$}",
+        text("macca.console.page"),
+        text("macca.console.ms_per_second"),
+        text("macca.console.animations"),
+        text("macca.console.elements"),
+        text("macca.console.heaviest")
+    )];
+    for p in all.iter().take(PAGES_SHOWN) {
+        let ScriptValue::List(p) = p else { continue };
+        let at = |i: usize| p.get(i);
+        let name = at(0).and_then(ScriptValue::as_text).unwrap_or("");
+        let ms = at(1).and_then(ScriptValue::as_float).unwrap_or(0.0);
+        // La nôtre porte le texte des scripts et la saisie : elle n'a rien à dire du reste.
+        let count = |i: usize| if name.is_empty() { String::new() } else { at(i).and_then(ScriptValue::as_integer).unwrap_or(0).to_string() };
+        lines.push(row(if name.is_empty() { "Macca" } else { name }, ms, count(2), count(3), at(4).and_then(ScriptValue::as_text).unwrap_or("")));
+    }
+    lines.push(row(text("macca.console.pages_drawing"), number("rest"), String::new(), String::new(), &say("macca.console.pages_painted", &[&number("painted")])));
+    Some(lines)
 }
 
 // --------------------------------------------------------- le dessin
@@ -298,9 +357,10 @@ fn paint_graph(tool: Tool, lines: &[String; 2], bars: impl ExactSizeIterator<Ite
 /// Les panneaux ouverts, tels que le fil de la console les tient : repeints quand leurs chiffres changent, deux ou dix fois par seconde.
 #[derive(Default)]
 pub struct Panels {
-    boxes: [Option<Canvas>; 4],
-    read: [Option<Instant>; 4],
+    boxes: [Option<Canvas>; 5],
+    read: [Option<Instant>; 5],
     resources: Vec<String>,
+    pages: Vec<String>,
     /// Les événements des dernières lectures : ce qui s'est passé entre la plus vieille et maintenant.
     events: VecDeque<(Instant, Seen)>,
     drawn: Option<(u8, Scale)>,
@@ -310,7 +370,7 @@ fn every(t: Tool) -> Duration {
     match t {
         Tool::Frames => Duration::from_millis(100),
         Tool::Network => NETWORK_EVERY,
-        Tool::Resources | Tool::Events => Duration::from_millis(500),
+        Tool::Resources | Tool::Events | Tool::Pages => Duration::from_millis(500),
     }
 }
 
@@ -342,6 +402,17 @@ impl Panels {
                     }
                     self.resources = lines;
                     paint_table(&t.title(), &self.resources, most_wide, most_high, scale)
+                }
+                Tool::Pages => {
+                    let mut lines = lock(&PAGES).clone();
+                    if lines.is_empty() {
+                        lines.push(text("macca.console.pages_none").to_owned());
+                    }
+                    if same && self.boxes[i].is_some() && lines == self.pages {
+                        continue;
+                    }
+                    self.pages = lines;
+                    paint_table(&t.title(), &self.pages, most_wide, most_high, scale)
                 }
                 // Copiés d'abord : le fil du jeu n'attend jamais un dessin.
                 Tool::Frames => {
@@ -462,9 +533,30 @@ pub(super) mod tests {
         .into()
     }
 
-    pub fn paint(scale: Scale) -> [Option<Canvas>; 3] {
+    /// Ce que dit le programme des pages (`apps/macca-nui/src/measure.rs`).
+    const MEASURES: &str = r#"{"event":"measures","painted":60,"rest":21.4,"pages":[["mon-hud",48.2,3,412,"updateHud (app.js:120)"],["mon-telephone",3.1,0,1290,"render (index-4f2a1.js:1)"],["",0.4,0,0,"post (root.html:61)"],["mon-garage",0.0,0,86,""]]}"#;
+
+    /// L'ordre de [`Tool::ALL`], sans les ressources.
+    pub fn paint(scale: Scale) -> [Option<Canvas>; 4] {
         let table = events(&exchanged(1), &exchanged(3), 2.0);
-        [paint_frames(&frames(), scale), paint_network(&network_minute(), scale), paint_table(&Tool::Events.title(), &table, 1920, 900, scale)]
+        let seen = page_lines(&macca_resources::json::decode(MEASURES.as_bytes()).unwrap()).unwrap();
+        [
+            paint_frames(&frames(), scale),
+            paint_network(&network_minute(), scale),
+            paint_table(&Tool::Events.title(), &table, 1920, 900, scale),
+            paint_table(&Tool::Pages.title(), &seen, 1920, 900, scale),
+        ]
+    }
+
+    #[test]
+    fn each_page_has_its_line() {
+        let lines = page_lines(&macca_resources::json::decode(MEASURES.as_bytes()).unwrap()).unwrap();
+        assert_eq!(lines.len(), 6, "{lines:#?}");
+        assert!(lines[1].starts_with("mon-hud ") && lines[1].contains("48.2") && lines[1].contains("412") && lines[1].contains("updateHud (app.js:120)"), "{lines:#?}");
+        assert!(lines[3].starts_with("Macca ") && !lines[3].contains(" 0 ") && lines[5].contains("21.4") && lines[5].contains("60"), "{lines:#?}");
+        let widths: Vec<usize> = lines.iter().map(|l| l.chars().count()).collect();
+        assert!(widths.iter().all(|w| *w == widths[0]), "{widths:?}");
+        assert!(page_lines(&ScriptValue::Nil).is_none(), "un relevé illisible ne change rien");
     }
 
     #[test]
@@ -475,7 +567,7 @@ pub(super) mod tests {
         // Rien ne bouge quand les chiffres arrivent.
         assert_eq!((full[0].width, full[0].height), (empty[0].width, empty[0].height));
         assert_eq!((full[1].width, full[1].height), (empty[1].width, empty[1].height));
-        assert!(full.iter().all(|c| c.width < 1000 && c.height < 500));
+        assert!(full.iter().all(|c| c.width < 1100 && c.height < 500));
     }
 
     /// Dans chaque langue, avec les plus grands nombres.
@@ -518,7 +610,7 @@ pub(super) mod tests {
     #[test]
     fn panels_stack_then_open_a_second_column() {
         let canvas = |w, h| Some(Canvas::new(w, h).unwrap());
-        let p = Panels { boxes: [canvas(300, 400), canvas(200, 400), None, canvas(100, 300)], ..Panels::default() };
+        let p = Panels { boxes: [canvas(300, 400), canvas(200, 400), None, canvas(100, 300), None], ..Panels::default() };
         let at: Vec<(u8, (u32, u32))> = p.placed(1000, 1000, 50, 10).iter().map(|(bit, _, at)| (*bit, *at)).collect();
         assert_eq!(at, [(1, (690, 50)), (2, (790, 460)), (8, (580, 50))]);
     }

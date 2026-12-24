@@ -55,6 +55,9 @@ const TYPING: &str = "@typing";
 /// Le programme ne s'est pas lancé, ou s'est arrêté : plus rien à demander.
 static GONE: AtomicBool = AtomicBool::new(false);
 
+/// Le panneau « Pages » de la console est ouvert : le programme mesure ce que prend chacune.
+static MEASURED: AtomicBool = AtomicBool::new(false);
+
 /// Les touches des menus en liste (Retour arrière, Tab, Entrée, Alt, Échap, les flèches, F, F6, Alt gauche) : une
 /// page qui laisse ses entrées au jeu les garde pour elle.
 const MENU_KEYS: [u16; 12] = [0x08, 0x09, 0x0d, 0x12, 0x1b, 0x25, 0x26, 0x27, 0x28, 0x46, 0x75, 0xa4];
@@ -402,6 +405,18 @@ pub fn close(resource: &str) {
     }
 }
 
+/// Ouvre ou ferme la mesure des pages. Elle ne lance pas le programme : sans page, il n'y a rien à mesurer.
+pub fn measure(on: bool) {
+    MEASURED.store(on, Ordering::Release);
+    if ORDERS.get().is_some() {
+        send(measure_line(on));
+    }
+}
+
+fn measure_line(on: bool) -> String {
+    line(vec![("command", text("measure")), ("on", ScriptValue::Boolean(on))])
+}
+
 /// `SendNUIMessage`.
 pub fn message(resource: &str, json: &str) {
     macca_resources::traffic::note(macca_resources::traffic::Way::Page, resource, json.len());
@@ -693,6 +708,9 @@ fn drive(orders: Receiver<Send_>) {
     super::refresh_input();
     let _ = std::thread::Builder::new().name("macca-nui events".into()).spawn(move || read(from));
     let _ = std::thread::Builder::new().name("macca-nui size".into()).spawn(watch_size);
+    if MEASURED.load(Ordering::Acquire) {
+        let _ = writeln!(to, "{}", measure_line(true));
+    }
     'orders: for what in std::iter::once(first).chain(orders.iter()) {
         let lines = match what {
             Send_::Line(t) => vec![t],
@@ -819,6 +837,7 @@ fn read(from: ChildStdout) {
                 macca_resources::console::add(&format!("[{resource}] {said}"));
             }
             "log" => say(&field("text")),
+            "measures" => super::tools::pages(&v),
             "cursor" => {
                 let shape = match field("shape").as_str() {
                     "hand" => host_api::CURSOR_HAND,
@@ -835,6 +854,7 @@ fn read(from: ChildStdout) {
     }
     RUNNING.store(false, Ordering::Release);
     surface(None);
+    super::tools::no_pages();
     gone();
     say("macca-nui s'est arrêté : plus de page dans l'image");
 }

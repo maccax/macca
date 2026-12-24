@@ -937,7 +937,7 @@ mod tests {
         save("console", paint(1920, 432, Scale::for_picture(1080)).unwrap());
         let table = ["ressource               ms      mémoire", "macca-admin-menu      0.02       1.4 Mo", "mon-garage            0.31       3.8 Mo", "total                 0.33       5.2 Mo"];
         save("resmon", tools::paint_table(&Tool::Resources.title(), &table.map(String::from), 1920, 1080, Scale::for_picture(1080)).unwrap());
-        for (name, c) in ["frames", "network", "events"].into_iter().zip(tools::tests::paint(Scale::for_picture(1080))) {
+        for (name, c) in ["frames", "network", "events", "pages"].into_iter().zip(tools::tests::paint(Scale::for_picture(1080))) {
             save(name, c.unwrap());
         }
         // Deux outils ouverts : leurs boutons le montrent.
