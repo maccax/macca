@@ -8,7 +8,7 @@ read_by: server
 
 # scripting_playerEventsPerSecond
 
-The events (TriggerServerEvent, state bags) a player can send each second, on average. Beyond what is left of the burst, an event is refused and the log says so.
+The events (TriggerServerEvent, state bags, commands of the server) a player can send each second, on average. Beyond what is left of the burst, an event is refused and the log says so.
 
 ## Values
 

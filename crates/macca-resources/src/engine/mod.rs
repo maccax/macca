@@ -2805,6 +2805,9 @@ impl Engine {
                     self.rare_alert(&format!("inconnu:{player}"), || {
                         format!("command from player {player} rejected: player has not joined")
                     });
+                // Au même compte que ses événements : une commande coûte autant à ceux qui l'écoutent.
+                } else if let Err(reason) = self.admit(player, text.len()) {
+                    self.rare_alert(&format!("commande:{player}"), || format!("command from player {player} rejected: {reason}"));
                 } else if !self.command(&text, player) {
                     self.player_unknown_command(player, &text);
                 }

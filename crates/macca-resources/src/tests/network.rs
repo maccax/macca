@@ -256,6 +256,29 @@ fn limits_size_and_rate() {
     assert!(b.server_side::<bool>("sp-a", nil_at_arrival));
 }
 
+/// Une commande envoyée au serveur se compte comme un événement ; celles de sa propre console, jamais.
+#[test]
+fn commands_count_like_events() {
+    let mut b = Bench::new();
+    b.settings.events_burst = 5.0;
+    b.settings.events_per_second = 1.0;
+    b.simple(
+        "sp-a",
+        "RegisterCommand('rafale', function() for i = 1, 8 do ExecuteCommand('ici ' .. i) end end)",
+        "Recues = 0\nRegisterCommand('ici', function() Recues = Recues + 1 end)",
+    );
+    b.launch();
+    b.command("rafale");
+    b.rounds(2);
+    assert_eq!(b.server_side::<i64>("sp-a", "return Recues"), 5);
+    let l = b.text();
+    assert_eq!(l.matches("command from player 1 rejected: too many events at once").count(), 1, "{l}");
+    for _ in 0..8 {
+        b.server_command("ici");
+    }
+    assert_eq!(b.server_side::<i64>("sp-a", "return Recues"), 13);
+}
+
 /// Celui dont les événements dépassent sans répit s'en va, si le serveur l'a voulu ; un répit de deux secondes efface l'ardoise.
 #[test]
 fn a_player_who_floods_leaves_when_the_server_wants_it() {
