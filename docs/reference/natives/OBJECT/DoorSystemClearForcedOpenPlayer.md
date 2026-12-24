@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Take the number from GetDoorIdFromHash: another one keeps one of the 1,250 places of the game until it closes, and counts among the 500 doors that scripts can ask for.
 
 ## Example
 

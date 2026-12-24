@@ -719,6 +719,22 @@ fn the_doors_a_script_asks_for_are_counted() {
     assert_eq!(b.host.calls().len(), 501, "la porte refusée n'arrive pas au jeu");
 }
 
+/// Un numéro que le jeu n'a pas donné inscrit une porte neuve, et se compte aussi ; celui qu'il a rendu a déjà sa place, et zéro n'est aucune porte.
+#[test]
+fn a_door_given_by_its_number_is_counted_once() {
+    let mut b = Bench::new();
+    let id = |name: &str| crate::natives::TableNatives::builtin().find(name).unwrap_or_else(|| panic!("{name}")).id;
+    b.host.returns(id("GetDoorIdFromHash"), [77, 0, 0, 0]);
+    let code = "local door = GetDoorIdFromHash(1)\nfor n = 1, 499 do SetDoorActionFlags(1000 + n, 1, true) end\n\
+        print(pcall(SetDoorActionFlags, 5000, 1, true))\nprint(pcall(SetDoorActionFlags, door, 1, true), pcall(SetDoorActionFlags, 1001, 1, true), pcall(SetDoorActionFlags, 0, 1, true))\nprint(pcall(GetDoorIdFromHash, 2))";
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert!(lines[0].starts_with("[sp-a] false") && lines[0].contains("SetDoorActionFlags: scripts have asked for 500 different doors"), "{lines:?}");
+    assert!(!lines[1].contains("false"), "le numéro du jeu, un numéro déjà compté, zéro : {lines:?}");
+    assert!(lines[2].starts_with("[sp-a] false"), "les deux façons partagent les mêmes places : {lines:?}");
+}
+
 /// Une recherche s'arrête avec un message quand le jeu n'a plus la place de ce qu'elle trouverait.
 #[test]
 fn a_search_needs_room() {

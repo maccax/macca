@@ -102,7 +102,7 @@ pub enum Guard {
     UpTo(usize, i64),
     /// De même, mais une erreur le dit au script : le zéro d'une native refusée se prendrait pour une vraie réponse.
     Strict(usize, i64),
-    /// L'empreinte d'une porte : demandée par un script, elle garde pour toujours une des 1 250 places du jeu, qui s'arrête à la dernière ([`DOORS_MOST`]).
+    /// Une porte, par son empreinte ou par son numéro : demandée par un script, elle garde pour toujours une des 1 250 places du jeu, qui s'arrête à la dernière ([`DOORS_MOST`]).
     Doors,
 }
 
@@ -112,13 +112,19 @@ const FOUND: u32 = 456;
 const DOORS_MOST: usize = 500;
 
 thread_local! {
-    /// Celles déjà demandées depuis l'ouverture du jeu, toutes ressources ensemble. (Un seul fil appelle les natives.)
-    static DOORS: std::cell::RefCell<std::collections::BTreeSet<u32>> = const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
+    /// Celles qui ont pris une place depuis l'ouverture du jeu, toutes ressources ensemble : par leur empreinte (faux), ou par un numéro que le jeu n'avait pas donné (vrai), et qu'il
+    /// inscrit alors comme une porte neuve. (Un seul fil appelle les natives.)
+    static DOORS: std::cell::RefCell<std::collections::BTreeSet<(bool, u64)>> = const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
+    /// Les numéros que le jeu a rendus : leur porte a déjà sa place.
+    static DOOR_NUMBERS: std::cell::RefCell<std::collections::BTreeSet<u64>> = const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
 }
 
 /// Il reste une place pour cette porte, ou elle a déjà la sienne.
-fn door_has_a_place(door: u32) -> bool {
-    DOORS.with_borrow_mut(|asked| asked.contains(&door) || (asked.len() < DOORS_MOST && asked.insert(door)))
+fn door_has_a_place(by_number: bool, door: u64) -> bool {
+    if by_number && (door == 0 || DOOR_NUMBERS.with_borrow(|known| known.contains(&door))) {
+        return true;
+    }
+    DOORS.with_borrow_mut(|asked| asked.contains(&(by_number, door)) || (asked.len() < DOORS_MOST && asked.insert((by_number, door))))
 }
 
 impl Guard {
@@ -130,7 +136,7 @@ impl Guard {
             return Some(Guard::Room);
         }
         if text == "doors" {
-            return native.arguments.first().is_some_and(|a| a.kind == Kind::Hash).then_some(Guard::Doors);
+            return native.arguments.first().is_some_and(|a| matches!(a.kind, Kind::Hash | Kind::Integer64)).then_some(Guard::Doors);
         }
         let (name, limit) = text.split_once('<')?;
         let (limit, strict) = limit.strip_suffix('!').map_or((limit, false), |l| (l, true));
@@ -1055,7 +1061,8 @@ impl Native {
         if self.guards.contains(&Guard::Room) && a.host.entity_room() < FOUND {
             return Err(format!("{}: the game has no room left for found entities in this frame: wait for the next one, Wait(0), between two searches", self.name));
         }
-        if self.guards.contains(&Guard::Doors) && !door_has_a_place(block.arguments[0] as u32) {
+        let door = self.guards.contains(&Guard::Doors).then(|| (self.arguments[0].kind == Kind::Integer64, block.arguments[0]));
+        if door.is_some_and(|(by_number, door)| !door_has_a_place(by_number, door)) {
             return Err(format!("{}: scripts have asked for {DOORS_MOST} different doors already, and the game stops when it has no place left for one: ask only for the doors near the player", self.name));
         }
         if self.allowed(&block, a.host)? {
@@ -1067,6 +1074,9 @@ impl Native {
                 a.host.read_disabled_controls(false);
             }
             called.map_err(|e| format!("{}: {e}", self.name))?;
+            if door.is_some() && self.return_kind == Kind::Integer64 {
+                DOOR_NUMBERS.with_borrow_mut(|known| known.insert(block.returns[0]));
+            }
         }
         let mut result = read_return(lua, self.return_kind, &block, a, asked)?;
         if self.return_angle != Angle::No {
