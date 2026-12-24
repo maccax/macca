@@ -1,6 +1,6 @@
 //! Les pages web (NUI) des ressources : à la première page ouverte, le pont lance `macca-nui.exe` (Chromium hors écran,
 //! sans fenêtre, à côté de la DLL) et lui parle par son entrée et sa sortie, une ligne JSON par ordre ou événement
-//! (protocole dans `apps/macca-nui/src/main.rs`). Le programme peint les pages dans une mémoire partagée, que le pont
+//! (protocole dans `apps/macca-nui/src/lib.rs`). Le programme peint les pages dans une mémoire partagée, que le pont
 //! prête au moteur sous ses panneaux ; les rappels des pages vont à la couche. Rien ici ne bloque le fil du jeu.
 
 use std::io::{BufRead, BufReader, Write};
@@ -632,23 +632,20 @@ unsafe extern "system" {
     fn IsUserAnAdmin() -> i32;
 }
 
+/// Le programme des pages et Chromium, dans un même dossier : `macca-nui.exe` est le programme de CEF qui crée le bac à sable,
+/// `macca-nui.dll` la nôtre. Les processus enfermés ne cherchent rien ailleurs : libcef.dll dans un autre dossier, et les pages
+/// restent blanches.
+const TOGETHER: [&str; 4] = ["macca-nui.exe", "macca-nui.dll", "libcef.dll", "chrome_elf.dll"];
+
 /// Lance le programme si tout est là ; sinon dit pourquoi.
 fn launch() -> Option<(std::process::ChildStdin, ChildStdout)> {
-    let folder = crate::multiplayer::dll_folder()?;
-    let cef = std::env::var_os("MACCA_NUI_CEF")
-        .map(PathBuf::from)
-        .into_iter()
-        .chain(Some(folder.join("cef")))
-        .find(|d| d.join("libcef.dll").is_file());
-    let Some(cef) = cef else {
-        say("Chromium (CEF) introuvable (ni MACCA_NUI_CEF, ni le dossier cef à côté du pont) : les pages ne s'ouvrent pas");
+    let folder = crate::multiplayer::dll_folder()?.join("cef");
+    let places = [std::env::var_os("MACCA_NUI_CEF").map(PathBuf::from), Some(folder.clone())];
+    let Some(cef) = places.into_iter().flatten().find(|d| TOGETHER.iter().all(|f| d.join(f).is_file())) else {
+        say(&format!("les pages ne s'ouvrent pas : il faut {} ensemble dans {}, ou dans le dossier de MACCA_NUI_CEF", TOGETHER.join(", "), folder.display()));
         return None;
     };
-    let exe = folder.join("macca-nui.exe");
-    if !exe.is_file() {
-        say(&format!("{} absent : les pages ne s'ouvrent pas", exe.display()));
-        return None;
-    }
+    let exe = cef.join(TOGETHER[0]);
     // Chromium refuse de tourner en administrateur, et des pages d'un serveur ne doivent jamais en avoir les droits.
     // SAFETY: ne fait que lire le jeton du processus.
     if unsafe { IsUserAnAdmin() } != 0 {
@@ -656,11 +653,9 @@ fn launch() -> Option<(std::process::ChildStdin, ChildStdout)> {
         return None;
     }
     let work = crate::multiplayer::nui_folder()?;
-    let path = format!("{};{}", cef.display(), std::env::var("PATH").unwrap_or_default());
     let child = Command::new(&exe)
         .arg(&work)
         .env("MACCA_NUI_CEF", &cef)
-        .env("PATH", path)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
