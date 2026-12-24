@@ -1014,16 +1014,15 @@ name = "macca-content"
 version = "0.1.0"
 dependencies = [
  "blake3",
- "chacha20poly1305",
  "ed25519-dalek",
  "getrandom 0.4.3",
  "macca-locales",
  "macca-resources",
+ "macca-sealed",
  "mlua",
  "tempfile",
  "windows-sys 0.61.2",
  "zeroize",
- "zstd",
 ]
 
 [[package]]
@@ -1100,6 +1099,7 @@ dependencies = [
  "macca-content",
  "macca-locales",
  "macca-resources",
+ "macca-sealed",
  "macca-sync",
  "quinn",
  "rcgen",
@@ -1122,6 +1122,16 @@ dependencies = [
  "rquickjs-sys",
  "tracing",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "macca-sealed"
+version = "0.0.1"
+dependencies = [
+ "blake3",
+ "chacha20poly1305",
+ "zeroize",
+ "zstd",
 ]
 
 [[package]]

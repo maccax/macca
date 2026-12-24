@@ -9,9 +9,10 @@ use std::sync::{Arc, Mutex};
 use std::time::SystemTime;
 
 use macca_resources::source::{Plain, Files};
+use macca_resources::stream::StreamFile;
 
 use crate::keys::Keyring;
-use crate::content::{Hash, Limits, ContentManifest, CheckedManifest};
+use crate::content::{Hash, Kind, Limits, ContentManifest, CheckedManifest};
 use crate::identity::public_hash;
 use crate::object;
 use crate::refusal::Refusal;
@@ -161,7 +162,7 @@ impl Reserve {
             return Err(Refusal::FakeHash);
         }
         let header = object::header(object)?;
-        if header.key != input.key || header.size != input.size {
+        if header.key != input.key.0 || header.size != input.size {
             return Err(Refusal::InconsistentObject(macca_locales::say("content_key_or_size", &[&input.path])));
         }
         let path = Self::path(&self.storage(&m.server), expected);
@@ -203,18 +204,21 @@ impl Reserve {
     }
 
     /// La source en mémoire de ce manifeste, avec le trousseau de la session : chaque clé dont un objet a besoin doit y
-    /// être.
+    /// être, sauf celles de `stream/`, qui viennent avec l'accueil ([`Files::unlock`]).
     pub fn source(&self, m: CheckedManifest, keyring: Keyring) -> Result<SourceMemory, Refusal> {
         let mut index = HashMap::new();
         for (i, r) in m.resources.iter().enumerate() {
             for (j, f) in r.files.iter().enumerate() {
+                if f.kind == Kind::Stream {
+                    continue;
+                }
                 if keyring.key(&f.key).is_none() {
                     return Err(Refusal::MissingKey);
                 }
                 index.insert((r.name.clone(), f.path.to_lowercase()), (i, j));
             }
         }
-        Ok(SourceMemory { storage: self.storage(&m.server), manifest: m, keyring, index, limits: self.limits.clone() })
+        Ok(SourceMemory { storage: self.storage(&m.server), manifest: m, keyring, stream_keys: Mutex::default(), index, limits: self.limits.clone() })
     }
 }
 
@@ -224,6 +228,8 @@ pub struct SourceMemory {
     storage: PathBuf,
     manifest: CheckedManifest,
     keyring: Keyring,
+    /// Vide jusqu'à l'accueil.
+    stream_keys: Mutex<Keyring>,
     /// (ressource, chemin en minuscules) → (rang de la ressource, rang du fichier).
     index: HashMap<(String, String), (usize, usize)>,
     limits: Limits,
@@ -242,7 +248,7 @@ impl Files for SourceMemory {
 
     fn paths(&self, resource: &str) -> Vec<String> {
         let r = self.manifest.resources.iter().find(|r| r.name == resource);
-        r.map(|r| r.files.iter().map(|f| f.path.clone()).collect()).unwrap_or_default()
+        r.map(|r| r.files.iter().filter(|f| f.kind != Kind::Stream).map(|f| f.path.clone()).collect()).unwrap_or_default()
     }
 
     fn read(&self, resource: &str, path: &str) -> Result<Option<Plain>, String> {
@@ -258,6 +264,23 @@ impl Files for SourceMemory {
             return Err(format!("{} : {}", input.path, Refusal::Decompression));
         }
         Ok(Some(plain))
+    }
+
+    /// Où chacun est rangé, et de quoi l'ouvrir : le pont le fera quand le jeu le demandera. Aucun tant que le serveur n'a pas accueilli le joueur.
+    fn stream(&self, resource: &str) -> Vec<StreamFile> {
+        let keys = self.stream_keys.lock().unwrap_or_else(|e| e.into_inner());
+        let files = self.manifest.resources.iter().filter(|r| r.name == resource).flat_map(|r| &r.files).filter(|f| f.kind == Kind::Stream);
+        files
+            .filter_map(|f| {
+                let key = *keys.key(&f.key)?.bytes();
+                Some(StreamFile { path: f.path.clone(), head: f.head, size: f.size, object: Reserve::path(&self.storage, &f.hash), key })
+            })
+            .collect()
+    }
+
+    fn unlock(&self, keys: &[u8]) -> Result<(), String> {
+        *self.stream_keys.lock().unwrap_or_else(|e| e.into_inner()) = Keyring::decode(keys).map_err(|e| e.to_string())?;
+        Ok(())
     }
 
     /// La taille en clair d'un fichier, celle du manifeste (sans rien lire).

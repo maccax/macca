@@ -864,6 +864,46 @@ fn request_outside_manifest(bad: bool) {
     assert_eq!((m[0].objects, m[0].refuses_objects, m[0].manifests), (1, 2, 1), "{m:?}");
 }
 
+/// Les clés des fichiers `stream/` : un joueur qui frappe à la porte a la liste et du chiffré, rien de plus ; elles partent juste avant son accueil.
+#[test]
+fn the_keys_of_streamed_files_come_with_the_welcome() {
+    let d = tempfile::tempdir().unwrap();
+    content_folder(d.path());
+    let mut model = b"RSC8\xb1\x1f\0\0\x0b\x10\0\0\x01\0\0\0".to_vec();
+    model.resize(16 + 4096, 7);
+    std::fs::create_dir_all(d.path().join("resources/sp-a/stream")).unwrap();
+    std::fs::write(d.path().join("resources/sp-a/stream/coffre.zdr"), &model).unwrap();
+    let (mut s, _content) = content_server(d.path());
+    let reserve = macca_content::Reserve::open(&d.path().join("reserve"), macca_content::Limits::default());
+    let (mut c, catalog) = ClientEndpoint::connect_with_reserve(s.address(), s.public_key().pinned(), Settings::default(), reserve).unwrap();
+    assert_eq!(catalog.source.stream("sp-a"), [], "la liste et l'objet sont là, pas la clé");
+    c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: Vec::new() }).unwrap();
+    let Some((Origin::Player(j), Message::Arrival { .. })) = wait(&mut s, Duration::from_secs(5)) else { panic!("personne") };
+    let mut read = || {
+        let start = Instant::now();
+        loop {
+            if let Some((_, m)) = c.receive() {
+                return m;
+            }
+            assert!(start.elapsed() < Duration::from_secs(5), "rien du serveur");
+            std::thread::sleep(Duration::from_millis(2));
+        }
+    };
+    // À la porte : ce que les ressources lui disent passe, sans clé.
+    let event = |name: &str| Message::Event { name: name.into(), payload: Arc::from([0x90]) };
+    s.send(Target::Player(j), event("à la porte")).unwrap();
+    assert_eq!(read(), event("à la porte"));
+    s.send(Target::Player(j), Message::Welcome { id: j }).unwrap();
+    let Message::Event { name, payload } = read() else { panic!("l'accueil avant les clés") };
+    assert_eq!(&*name, macca_resources::stream::KEYS_EVENT);
+    assert_eq!(read(), Message::Welcome { id: j });
+    let macca_resources::source::Source::Memory(files) = &catalog.source else { panic!("en mémoire") };
+    files.unlock(&payload).unwrap();
+    let streamed = files.stream("sp-a");
+    assert_eq!(streamed.len(), 1);
+    assert_eq!(macca_sealed::open(&std::fs::read(&streamed[0].object).unwrap(), &streamed[0].key, 1 << 20).unwrap(), model);
+}
+
 #[test]
 fn server_without_content_refuse_player_request() {
     let s = server();

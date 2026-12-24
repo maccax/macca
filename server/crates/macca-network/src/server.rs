@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use macca_content::{Hash, Preparation};
-use macca_resources::frame::{self, Direction};
+use macca_resources::frame::{self, Direction, Limits};
 use macca_resources::transport::{Target, Message, Origin, Wake, SERVER_SOURCE, Transport};
 use macca_sync::{BATCH_MAX, SendError, FastLane};
 use quinn::{ReadExactError, RecvStream, SendStream, VarInt};
@@ -402,6 +402,23 @@ impl Player {
         self.restored.lock().unwrap_or_else(|e| e.into_inner())
     }
 
+    /// La marque des clés devient leur trame, pour le contenu que ce joueur a reçu en dernier ; sans fichier `stream/`, elle reste une marque, que personne n'écrit.
+    fn with_keys(&self, item: OutgoingItem, limits: &Limits) -> OutgoingItem {
+        if !matches!(item, OutgoingItem::Keys) {
+            return item;
+        }
+        let keys = self.restored().as_ref().and_then(|p| p.stream_keys());
+        let message = keys.map(|keys| Message::Event { name: macca_resources::stream::KEYS_EVENT.into(), payload: keys.as_slice().into() });
+        match message.map(|m| stream::frame_message(&m, limits)) {
+            Some(Ok(frame)) => OutgoingItem::Frame(crate::broadcast::Frame::Plain(frame)),
+            Some(Err(e)) => {
+                tracing::error!("réseau : les clés des fichiers stream ne partent pas ({e})");
+                item
+            }
+            None => item,
+        }
+    }
+
     /// Une trame à envoyer à ce joueur ; `content` : la demande du contenu qui doit lui être remise avant (le démarrage
     /// d'une ressource).
     fn deliver(
@@ -411,9 +428,12 @@ impl Player {
         frame: crate::broadcast::Frame,
         content: Option<u64>,
     ) -> Result<(), String> {
+        // Les clés des fichiers `stream/` : avec l'accueil, jamais avant ; puis avec chaque ressource qui démarre.
+        let accepted = self.with_content && (matches!(message, Message::Welcome { .. }) || content.is_some() && self.welcomed.load(Relaxed));
+        let keys = || if accepted { self.output.push_keys() } else { Ok(()) };
         let pose = match content.filter(|_| self.with_content) {
-            Some(generation) => self.output.push_content(generation).and_then(|()| self.output.push_frame(frame)),
-            None => self.output.push_frame(frame),
+            Some(generation) => self.output.push_content(generation).and_then(|()| keys()).and_then(|()| self.output.push_frame(frame)),
+            None => keys().and_then(|()| self.output.push_frame(frame)),
         };
         match pose {
             Ok(()) => {
@@ -1534,7 +1554,8 @@ async fn write(
                     fast_lane::send_stop(&connection, &player.fast, reminder);
                 }
             }
-            outgoing = player.output.next(), if place => match outgoing {
+            outgoing = player.output.next(), if place => match outgoing.map(|item| player.with_keys(item, &shared.settings.limits)) {
+                Ok(OutgoingItem::Keys) => {}
                 Ok(OutgoingItem::Frame(frame)) => {
                     let number = player.sequence.note_frame(frame.clone());
                     let wire = frame.wire(compressed_events);

@@ -104,6 +104,11 @@ impl Sender {
 #[derive(Clone, Copy)]
 pub struct Log(pub extern "C" fn(u32, *const u8, usize));
 
+/// Remplit la place donnée avec les octets du fichier de ce numéro ; faux s'il ne se lit pas. Sur un fil à nous, jamais celui du jeu.
+#[repr(C)]
+#[derive(Clone, Copy)]
+pub struct Fill(pub extern "C" fn(u64, *mut u8, usize) -> bool);
+
 /// L'accroche par image que prête un moteur.
 #[repr(C)]
 #[derive(Clone, Copy)]

@@ -1,7 +1,8 @@
 //! Les trames que le jeu et `macca-net` s'écrivent dans les anneaux : `MESSAGE` et `END` dans les deux sens, `RELEASE`
-//! vers `macca-net`, `STATE`, `FILE` et `CATALOG` vers le jeu. Petit-boutiste ; un texte : sa longueur (u32) puis
+//! vers `macca-net`, `STATE`, `FILE`, `STREAM` et `CATALOG` vers le jeu. Petit-boutiste ; un texte : sa longueur (u32) puis
 //! l'UTF-8. Le décodeur ne panique jamais : chaque longueur est bornée, des octets en trop sont un refus.
 
+use macca_resources::stream::{HEAD, StreamFile};
 use macca_sync::NetId;
 
 use crate::Kind;
@@ -14,6 +15,9 @@ pub const CATALOG: u8 = 5;
 pub const RELEASE: u8 = 6;
 /// La pose du corps d'un joueur (un `EntityMessage::Body`), donnée au jeu dès son arrivée, sans attendre le tick de la couche.
 pub const BODY: u8 = 7;
+/// Un fichier du dossier `stream/` d'une ressource : où il est sur le disque du joueur et de quoi l'ouvrir, jamais ses octets. Après son catalogue, avec
+/// l'accueil du serveur.
+pub const STREAM: u8 = 8;
 
 /// Un nom de ressource, au plus.
 pub const MAX_NAME: usize = 256;
@@ -201,6 +205,31 @@ pub fn read_file(payload: &[u8]) -> Result<Chunk<'_>, String> {
         return Err(format!("file piece of {} bytes in a link frame (maximum {CHUNK})", bytes.len()));
     }
     Ok(Chunk { resource, path, size, place, bytes })
+}
+
+/// Un fichier de `stream/`, avec sa ressource.
+pub fn stream(resource: &str, file: &StreamFile) -> Vec<u8> {
+    let object = file.object.to_string_lossy();
+    let mut v = Vec::with_capacity(80 + resource.len() + file.path.len() + object.len());
+    text(&mut v, resource, MAX_NAME);
+    text(&mut v, &file.path, MAX_PATH);
+    text(&mut v, &object, MAX_TEXT);
+    v.extend_from_slice(&file.head);
+    u64_(&mut v, file.size);
+    v.extend_from_slice(&file.key);
+    v
+}
+
+pub fn read_stream(payload: &[u8]) -> Result<(String, StreamFile), String> {
+    let mut l = Reader { rest: payload };
+    let resource = l.text(MAX_NAME, "resource name")?;
+    let path = l.text(MAX_PATH, "file path")?;
+    let object = l.text(MAX_TEXT, "object path")?.into();
+    let head = l.bytes(HEAD)?.try_into().map_err(|_| "malformed stream frame")?;
+    let size = l.u64_()?;
+    let key = l.bytes(32)?.try_into().map_err(|_| "malformed stream frame")?;
+    l.end()?;
+    Ok((resource, StreamFile { path, head, size, object, key }))
 }
 
 /// Une trame du catalogue : son numéro, si elle est la dernière, et ses fichiers (ressource, chemin).

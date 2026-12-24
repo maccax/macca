@@ -49,6 +49,7 @@ getrandom = "0.4"
 zeroize = "1.8"
 
 [dev-dependencies]
+macca-sealed = { path = "../../../crates/macca-sealed" }
 tempfile = "3.27.0"
 
 # La mémoire du processus, pour les mesures des essais.

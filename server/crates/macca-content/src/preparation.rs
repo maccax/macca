@@ -11,9 +11,10 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use macca_resources::manifest::{Manifest, path_on};
 use macca_resources::scriptings::Catalog;
+use macca_resources::stream::{self, HEAD};
 use zeroize::Zeroizing;
 
-use crate::keys::{Root, Keyring};
+use crate::keys::{ContentKey, Root, Keyring};
 use crate::content::{Hash, Input, Kind, Limits, ContentManifest, SentResource, valid_path, valid_name};
 use crate::identity::{self, ServerKey, server_key};
 use crate::refusal::{from_hex, hex};
@@ -67,6 +68,8 @@ pub struct Preparation {
     /// Le même, lisible par le serveur.
     pub content: ContentManifest,
     keyring: Keyring,
+    /// Les clés des dossiers `stream/` : à part, pour un joueur accepté seulement.
+    stream_keys: Keyring,
     objects: HashMap<Hash, (PathBuf, u64)>,
     pub report: Report,
 }
@@ -75,6 +78,11 @@ impl Preparation {
     /// Le trousseau de ce manifeste, encodé : à donner à un joueur admis, **sur la connexion chiffrée seulement**.
     pub fn keyring(&self) -> Zeroizing<Vec<u8>> {
         self.keyring.encode()
+    }
+
+    /// Celui des fichiers de `stream/`, de même, mais **après l'accueil** : un joueur refusé à l'entrée n'a d'eux que du chiffré. `None` : le serveur n'en a pas.
+    pub fn stream_keys(&self) -> Option<Zeroizing<Vec<u8>>> {
+        (self.stream_keys.count() > 0).then(|| self.stream_keys.encode())
     }
 
     /// Les octets d'un objet, **seulement s'il est à ce manifeste** (aucun fichier du serveur n'en a), relus et
@@ -135,6 +143,8 @@ struct Indexed {
     object_size: u64,
     key_version: u32,
     sent_size: u64,
+    /// Les premiers octets d'un fichier de `stream/`.
+    head: Option<[u8; HEAD]>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -183,10 +193,17 @@ impl Index {
                             object_size: object_size.parse().ok()?,
                             key_version: key_version.parse().ok()?,
                             sent_size: sent_size.parse().ok()?,
+                            head: None,
                         })
                     })();
                     if let Some(f) = read {
                         index.resources.entry((*name).to_owned()).or_default().files.insert((*path).to_owned(), f);
+                    }
+                }
+                // Après la ligne de son fichier.
+                ["H", name, path, head] => {
+                    if let Some(f) = index.resources.get_mut(*name).and_then(|r| r.files.get_mut(*path)) {
+                        f.head = from_hex(head);
                     }
                 }
                 _ => {}
@@ -202,7 +219,7 @@ impl Index {
     fn write(&self, path: &Path) -> Result<(), String> {
         let mut text = format!("{INDEX_HEADER} {}\n", self.settings);
         for (name, r) in &self.resources {
-            // `S` à part : un serveur plus ancien passe cette ligne.
+            // `S` et `H` à part : un serveur plus ancien passe ces lignes.
             text.push_str(&format!("R\t{name}\t{}\nS\t{name}\t{}\n", r.version, r.made));
             for (c, f) in &r.files {
                 text.push_str(&format!(
@@ -215,6 +232,9 @@ impl Index {
                     f.key_version,
                     f.sent_size
                 ));
+                if let Some(head) = &f.head {
+                    text.push_str(&format!("H\t{name}\t{c}\t{}\n", hex(head)));
+                }
             }
         }
         let temporary = path.with_extension("txt.neuf");
@@ -257,6 +277,10 @@ fn to_send(m: &Manifest, notes: &mut Vec<String>) -> Vec<ToSend> {
     let server: HashSet<String> = m.server_scripts.iter().chain(&m.data_scripts).filter_map(own).map(|c| c.to_lowercase()).collect();
     let mut list = List { name: m.name.clone(), files: Vec::new(), seen: HashSet::new() };
     list.take(m.file.clone(), m.folder.join(&m.file), Kind::Manifest, notes);
+    // Avant `files { }` : un joker qui les prendrait en ferait des fichiers de scripts.
+    for (path, complete) in streamed(&m.folder) {
+        list.take(path, complete, Kind::Stream, notes);
+    }
     for s in m.shared_scripts.iter().chain(&m.scripts_client) {
         if let Some(c) = own(s) {
             list.take(c, s.path.clone(), Kind::Code, notes);
@@ -282,6 +306,25 @@ fn to_send(m: &Manifest, notes: &mut Vec<String>) -> Vec<ToSend> {
     list.files
 }
 
+/// Les fichiers du dossier `stream/` d'une ressource, ses sous-dossiers compris, dans l'ordre des noms ; ceux dont le nom commence par un point, non.
+fn streamed(folder: &Path) -> Vec<(String, PathBuf)> {
+    let (mut found, mut to_see) = (Vec::new(), vec![(stream::FOLDER.trim_end_matches('/').to_owned(), folder.join("stream"))]);
+    while let Some((path, folder)) = to_see.pop() {
+        for f in std::fs::read_dir(folder).into_iter().flatten().flatten() {
+            let name = f.file_name().to_string_lossy().into_owned();
+            let path = format!("{path}/{name}");
+            match f.file_type() {
+                _ if name.starts_with('.') => {}
+                Ok(t) if t.is_dir() => to_see.push((path, f.path())),
+                Ok(t) if t.is_file() => found.push((path, f.path())),
+                _ => {}
+            }
+        }
+    }
+    found.sort();
+    found
+}
+
 /// La date d'un fichier, en nanosecondes.
 fn date(meta: &std::fs::Metadata) -> u64 {
     meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos() as u64)
@@ -303,7 +346,7 @@ enum Sort {
     /// Inchangé, son objet est là.
     Resumed(Indexed),
     /// À sceller sous cette version de clé : le contenu à envoyer, son empreinte, ce qu'il pèse sur le disque.
-    Seal { sent: Zeroizing<Vec<u8>>, content: [u8; 32], date: u64, size: u64, key_version: Option<u32> },
+    Seal { sent: Zeroizing<Vec<u8>>, content: [u8; 32], date: u64, size: u64, key_version: Option<u32>, head: Option<[u8; HEAD]> },
 }
 
 impl Shipping {
@@ -340,13 +383,17 @@ impl Shipping {
     fn ours(&self, name: &str, r: &ResourceIndex) -> bool {
         let mut seen = BTreeSet::new();
         r.files.values().all(|f| {
-            if seen.contains(&f.key_version) {
+            if seen.contains(&(f.key_version, f.head.is_some())) {
                 return true;
             }
             let Some(key) = object::key_of(&self.object_path(&f.object)) else { return true };
-            seen.insert(f.key_version);
-            key == self.root.key(name, f.key_version).identifier()
+            seen.insert((f.key_version, f.head.is_some()));
+            key == self.key_of(name, f.head.is_some(), f.key_version).identifier()
         })
+    }
+
+    fn key_of(&self, name: &str, streamed: bool, version: u32) -> ContentKey {
+        if streamed { self.root.stream_key(name, version) } else { self.root.key(name, version) }
     }
 
     fn signature_settings(&self) -> String {
@@ -383,6 +430,25 @@ impl Shipping {
             let list = to_send(m, &mut report.notes);
             given.insert(name.clone(), list.iter().map(|f| f.path.to_lowercase()).collect());
             lists.push((name.clone(), list));
+        }
+        // Deux fichiers du même nom pour le jeu : il ne garde que le premier.
+        let mut known: HashMap<String, String> = HashMap::new();
+        for (name, list) in &mut lists {
+            list.retain(|f| {
+                if f.kind != Kind::Stream {
+                    return true;
+                }
+                match known.entry(stream::name_of(&f.path)) {
+                    std::collections::hash_map::Entry::Occupied(first) => {
+                        report.notes.push(macca_locales::say("content_stream_twice", &[&name, &f.path, first.get()]));
+                        false
+                    }
+                    std::collections::hash_map::Entry::Vacant(place) => {
+                        place.insert(format!("{name}/{}", f.path));
+                        true
+                    }
+                }
+            });
         }
         // Un script pris dans une autre ressource (`@other/path`) est joint aux fichiers de `other` que reçoivent les
         // joueurs, sauf un script serveur, qui ne sort jamais ; `other` doit tourner.
@@ -426,7 +492,7 @@ impl Shipping {
         // Ressource par ressource (seuls ses contenus sont en mémoire à la fois) : ce que devient chaque fichier, sa
         // version (la suivante si un fichier change), le scellement de ses nouveaux objets, ses entrées.
         let mut resources = Vec::new();
-        let mut keyring = Keyring::default();
+        let (mut keyring, mut stream_keys) = (Keyring::default(), Keyring::default());
         let mut objects = HashMap::new();
         for (name, list) in lists {
             let previous = old.resources.get(&name);
@@ -435,7 +501,7 @@ impl Shipping {
             let mut files = Vec::new();
             for f in list {
                 let meta = match std::fs::metadata(&f.complete) {
-                    Ok(m) if m.len() > self.limits.file => {
+                    Ok(m) if m.len() > if f.kind == Kind::Stream { self.limits.stream_file } else { self.limits.file } => {
                         report.notes.push(macca_locales::say("content_too_big", &[&name, &f.path, &m.len()]));
                         change = true;
                         continue;
@@ -448,7 +514,8 @@ impl Shipping {
                     }
                 };
                 let (d, size) = (date(&meta), meta.len());
-                let before = previous.and_then(|p| p.files.get(&f.path)).filter(|_| settings_same);
+                // Un fichier de `stream/` que `files { }` donnait aux scripts change de clé : il est refait.
+                let before = previous.and_then(|p| p.files.get(&f.path)).filter(|p| settings_same && p.head.is_some() == (f.kind == Kind::Stream));
                 if let Some(p) = before
                     && p.date == d
                     && p.size == size
@@ -459,6 +526,14 @@ impl Shipping {
                 }
                 let raw = Zeroizing::new(std::fs::read(&f.complete).map_err(|e| format!("{} : {e}", f.complete.display()))?);
                 report.read_files += 1;
+                if f.kind == Kind::Stream
+                    && let Err(problem) = stream::check(&f.path, &raw[..raw.len().min(HEAD)], size)
+                {
+                    report.notes.push(macca_locales::say(problem.text(), &[&name, &f.path]));
+                    change = true;
+                    continue;
+                }
+                let head = if f.kind == Kind::Stream { raw.first_chunk::<HEAD>().copied() } else { None };
                 // L'allègement suit les règles de Lua : seulement les `.lua` (en JavaScript, `i--` n'est pas un
                 // commentaire).
                 let lua = f.path.rsplit('.').next().is_some_and(|x| x.eq_ignore_ascii_case("lua"));
@@ -470,15 +545,15 @@ impl Shipping {
                 let content = *blake3::hash(&sent).as_bytes();
                 let sort = match before {
                     Some(p) if p.content == content && self.present_object(p) => {
-                        Sort::Resumed(Indexed { date: d, size, ..p.clone() })
+                        Sort::Resumed(Indexed { date: d, size, head, ..p.clone() })
                     }
                     // Le même contenu, son objet perdu : refait sous la même clé (le même objet).
                     Some(p) if p.content == content => {
-                        Sort::Seal { sent, content, date: d, size, key_version: Some(p.key_version) }
+                        Sort::Seal { sent, content, date: d, size, key_version: Some(p.key_version), head }
                     }
                     _ => {
                         change = true;
-                        Sort::Seal { sent, content, date: d, size, key_version: None }
+                        Sort::Seal { sent, content, date: d, size, key_version: None, head }
                     }
                 };
                 files.push((f, sort));
@@ -506,7 +581,7 @@ impl Shipping {
                         report.resumed_objects += 1;
                         p
                     }
-                    Sort::Seal { sent, content, date, size, key_version } => {
+                    Sort::Seal { sent, content, date, size, key_version, head } => {
                         let (hash, object_size) = facts.remove(&j).unwrap_or_else(|| Err("objet perdu".to_owned()))?;
                         report.facts_objects += 1;
                         Indexed {
@@ -517,12 +592,17 @@ impl Shipping {
                             object_size,
                             key_version: key_version.unwrap_or(version),
                             sent_size: sent.len() as u64,
+                            head,
                         }
                     }
                 };
-                let key = self.root.key(&name, indexed.key_version);
-                if views_versions.insert(indexed.key_version) {
-                    keyring.add(key.clone());
+                let streamed = f.kind == Kind::Stream;
+                let key = self.key_of(&name, streamed, indexed.key_version);
+                if views_versions.insert((indexed.key_version, streamed)) {
+                    if streamed { stream_keys.add(key.clone()) } else { keyring.add(key.clone()) }
+                }
+                if streamed && indexed.size > stream::HEAVY {
+                    report.notes.push(macca_locales::say("content_stream_heavy", &[&name, &f.path, &(indexed.size >> 20)]));
                 }
                 report.files += 1;
                 report.files_bytes += indexed.size;
@@ -537,20 +617,24 @@ impl Shipping {
                     object_size: indexed.object_size,
                     size: indexed.sent_size,
                     key: key.identifier(),
+                    head: indexed.head.unwrap_or_default(),
                 });
                 indexes.insert(f.path, indexed);
             }
             index.resources.insert(name.clone(), ResourceIndex { version, made: made.clone(), files: indexes });
             // Ce que la réserve d'un joueur refuserait (ses limites par défaut) se dit ici, au serveur.
-            let sum: u64 = inputs.iter().map(|e| e.size.max(e.object_size)).sum();
+            let sum: u64 = inputs.iter().filter(|e| e.kind != Kind::Stream).map(|e| e.size.max(e.object_size)).sum();
             if sum > self.limits.resource {
                 report.notes.push(macca_locales::say("content_resource_limit", &[&name, &sum, &self.limits.resource]));
             }
             resources.push(SentResource { name, version, files: inputs });
         }
         report.resources = resources.len();
-        if report.objects_bytes.max(report.sent_bytes) > self.limits.server {
-            report.notes.push(macca_locales::say("content_server_limit", &[&self.limits.server]));
+        let part = |streamed: bool| resources.iter().flat_map(|r| &r.files).filter(|f| (f.kind == Kind::Stream) == streamed).map(|f| f.size.max(f.object_size)).sum::<u64>();
+        for (sum, most) in [(part(false), self.limits.server), (part(true), self.limits.stream)] {
+            if sum > most {
+                report.notes.push(macca_locales::say("content_server_limit", &[&most]));
+            }
         }
         index.write(&index_path)?;
 
@@ -560,7 +644,7 @@ impl Shipping {
         let content = ContentManifest { server: self.key.public(), number: *last, resources };
         let manifest: Arc<[u8]> = content.signer(&self.key)?.into();
         report.duration = start.elapsed();
-        Ok(Preparation { manifest, content, keyring, objects, report })
+        Ok(Preparation { manifest, content, keyring, stream_keys, objects, report })
     }
 
     /// Scelle les nouveaux objets d'une ressource, sur quelques fils, et les range dans le cache. Rend, par rang de
@@ -568,9 +652,9 @@ impl Shipping {
     fn seal_all(&self, name: &str, version: u32, files: &[(ToSend, Sort)]) -> HashMap<usize, Result<(Hash, u64), String>> {
         // Deux fichiers au même contenu sous la même clé font le même objet : scellé une fois.
         let (mut to_seal, mut duplicates, mut seen) = (Vec::new(), Vec::new(), HashMap::new());
-        for (j, (_, sort)) in files.iter().enumerate() {
+        for (j, (f, sort)) in files.iter().enumerate() {
             if let Sort::Seal { content, key_version, .. } = sort {
-                match seen.entry((key_version.unwrap_or(version), *content)) {
+                match seen.entry((key_version.unwrap_or(version), f.kind == Kind::Stream, *content)) {
                     std::collections::hash_map::Entry::Occupied(first) => duplicates.push((j, *first.get())),
                     std::collections::hash_map::Entry::Vacant(place) => {
                         place.insert(j);
@@ -597,7 +681,7 @@ impl Shipping {
     ) -> HashMap<usize, Result<(Hash, u64), String>> {
         let seal = |j: usize| -> Result<(Hash, u64), String> {
             let Sort::Seal { sent, key_version, .. } = &files[j].1 else { return Err(macca_locales::say("content_nothing_to_seal", &[])) };
-            let key = self.root.key(name, key_version.unwrap_or(version));
+            let key = self.key_of(name, files[j].0.kind == Kind::Stream, key_version.unwrap_or(version));
             let o = object::seal(sent, &key, self.settings.level)?;
             let hash = Hash::of(&o);
             let path = self.object_path(&hash);

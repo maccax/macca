@@ -45,6 +45,10 @@ const SEAT_PED_IS_TRYING_TO_ENTER: u32 = 10540;
 const NO_SEAT: i32 = -3;
 
 impl Host for GameHost {
+    fn stream(&self, resource: &str, files: &[macca_resources::stream::StreamFile]) -> Vec<String> {
+        crate::stream::enter(resource, files)
+    }
+
     fn page_open(&self, page: &macca_resources::ResourcePage) {
         crate::overlay::pages::open(page);
     }

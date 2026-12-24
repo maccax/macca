@@ -423,6 +423,15 @@ macro_rules! contract {
         mod save {
             fn block_story_saves() -> bool;
         }
+        // Un fichier à nous, hors des archives du jeu : son numéro, ou pourquoi il n'est pas pris ; puis gardé toute la partie.
+        mod loose_files {
+            fn keep(number: u32) -> Result<(), String>;
+            fn loaded(number: u32) -> bool;
+            fn ready() -> bool;
+            fn register(path: &str) -> Result<u32, String>;
+            // Les octets restent chez le pont : `fill` les donne, sous ce numéro, quand le jeu les demande.
+            fn serve(name: &str, head: [u8; 16], size: u64, number: u64, fill: Fill) -> Result<u32, String>;
+        }
         mod start_media {
             fn start_state() -> (bool, bool);
             fn in_load_menu() -> bool;
@@ -643,7 +652,7 @@ macro_rules! offered {
 pub mod names {
     pub use macca_sync::{Clip, Grip as HandGrip, HAND_ANGLES, HeldItem, NetId, VehicleLook, WeaponBuild};
 
-    pub use crate::call::{Call, CallOn, Log, OnFrame, Sender};
+    pub use crate::call::{Call, CallOn, Fill, Log, OnFrame, Sender};
     pub use crate::shared::Ref;
     pub use crate::shared::doors::Seen;
     pub use crate::shared::gait::Profile;
@@ -677,7 +686,7 @@ macro_rules! functions {
     )* };
 }
 
-functions!(Call, CallOn, Log, OnFrame, Sender);
+functions!(Call, CallOn, Fill, Log, OnFrame, Sender);
 
 /// Une pose de véhicule, ses commandes à plat.
 #[repr(C)]

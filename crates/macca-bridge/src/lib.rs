@@ -29,6 +29,7 @@ pub mod multiplayer;
 mod notice;
 pub mod overlay;
 mod programs;
+mod stream;
 mod sync;
 
 /// Reconnaît le jeu, vérifie la table des natives et pose les deux voies, celle du moteur sur l'accroche par image qu'il

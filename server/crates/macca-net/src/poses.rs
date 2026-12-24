@@ -194,6 +194,7 @@ impl Poses {
             | EntityMessage::ObjectAt { .. }
             | EntityMessage::ObjectOn { .. }
             | EntityMessage::Style { .. }
+            | EntityMessage::Frozen { .. }
             | EntityMessage::Drive { .. }
             | EntityMessage::DriveNew { .. }
             | EntityMessage::DrivingNew { .. }

@@ -17,6 +17,7 @@ macca-game-api = { path = "../macca-game-api" }
 macca-link.workspace = true
 macca-locales = { path = "../macca-locales" }
 macca-resources.workspace = true
+macca-sealed = { path = "../macca-sealed" }
 macca-sync = { path = "../macca-sync" }
 macca-sync-client = { path = "../macca-sync-client" }
 tracing.workspace = true

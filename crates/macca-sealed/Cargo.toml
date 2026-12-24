@@ -1,0 +1,19 @@
+[package]
+name = "macca-sealed"
+description = "Macca : un fichier du serveur tel qu'il voyage et se garde chez le joueur, compressé puis chiffré."
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.89"
+publish = false
+
+# Les mêmes versions des deux côtés : macca-content (server/) scelle, le pont ouvre. Pas d'héritage de l'espace : cette caisse sert dans les deux.
+[dependencies]
+blake3 = "1.8.7"
+# Sans le tirage au sort de la crate : nos nonces sont dérivés.
+chacha20poly1305 = { version = "0.10", default-features = false }
+zeroize = "1.8"
+zstd = { version = "0.13", default-features = false }
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+unused_must_use = "deny"

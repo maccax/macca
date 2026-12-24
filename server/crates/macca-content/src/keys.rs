@@ -70,6 +70,11 @@ impl Root {
         input.extend_from_slice(resource.as_bytes());
         ContentKey(Zeroizing::new(*blake3::keyed_hash(&self.0, &input).as_bytes()))
     }
+
+    /// Celle de son dossier `stream/`, à part : elle ne part qu'avec l'accueil d'un joueur accepté (aucun nom de ressource n'a de barre).
+    pub(crate) fn stream_key(&self, resource: &str, version: u32) -> ContentKey {
+        self.key(&format!("{resource}/stream"), version)
+    }
 }
 
 /// Les clés d'une session, par identifiant.

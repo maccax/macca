@@ -368,6 +368,7 @@ Downloaded by Cargo when you build; their code is not in this repository.
 | [android_system_properties](https://crates.io/crates/android_system_properties) | 0.1.6 | MIT OR Apache-2.0 |
 | [anyhow](https://crates.io/crates/anyhow) | 1.0.104 | MIT OR Apache-2.0 |
 | [arc-swap](https://crates.io/crates/arc-swap) | 1.9.5 | MIT OR Apache-2.0 |
+| [arrayvec](https://crates.io/crates/arrayvec) | 0.7.8 | MIT OR Apache-2.0 |
 | [arrayvec](https://crates.io/crates/arrayvec) | 0.7.9 | MIT OR Apache-2.0 |
 | [asn1-rs](https://crates.io/crates/asn1-rs) | 0.7.2 | MIT OR Apache-2.0 |
 | [asn1-rs-derive](https://crates.io/crates/asn1-rs-derive) | 0.6.0 | MIT OR Apache-2.0 |

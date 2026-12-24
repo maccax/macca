@@ -777,7 +777,7 @@ async fn write(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_
                     p.counters.sent(frame.len());
                 }
                 // (Le joueur ne pose jamais de marque.)
-                Ok(OutgoingItem::Content(_)) => {}
+                Ok(OutgoingItem::Content(_) | OutgoingItem::Keys) => {}
                 Err(end) => break end,
             },
             () = p.sequence.freed.notified(), if !place => {}

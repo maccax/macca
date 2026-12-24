@@ -21,6 +21,7 @@ The main parts of Macca and the reasons behind our choices. This page is enough 
 | `macca-net` | holds the player's connection to the server | `server/crates/macca-net` |
 | the Lua layer | runs the resources, for the player and for the server | `crates/macca-resources` |
 | the link | connects the game and `macca-net` through the PC's memory | `crates/macca-link` |
+| a sealed file | a file of a server, compressed then encrypted, as it travels and as the player keeps it | `crates/macca-sealed` |
 | the synchronization | the format of positions and messages | `crates/macca-sync` |
 | the player's side of it | shows the other players, their vehicles, the passers-by ([guide](sync/guide.md)) | `crates/macca-sync-client` |
 | the bridge | runs in the game: the console, the pages, the scripts, and the line above ([bridge.md](bridge.md)) | `crates/macca-bridge` |

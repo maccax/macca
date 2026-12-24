@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::manifest::{Tree, Script};
+use crate::stream::StreamFile;
 
 /// La racine des chemins des ressources reçues en mémoire (ce que rend `GetResourcePath` sur le client).
 pub const ROOT_MEMORY: &str = "<server>";
@@ -28,6 +29,16 @@ pub trait Files: Send + Sync {
     /// couche prend alors des blocs de code natif de la taille par défaut).
     fn size(&self, _resource: &str, _path: &str) -> Option<u64> {
         None
+    }
+
+    /// Les fichiers de son dossier `stream/`, pour le jeu seul : absents de [`Files::paths`], illisibles pour ses scripts.
+    fn stream(&self, _resource: &str) -> Vec<StreamFile> {
+        Vec::new()
+    }
+
+    /// Leurs clés, venues avec l'accueil du serveur ([`crate::stream::KEYS_EVENT`]) : avant, [`Files::stream`] n'en rend aucun.
+    fn unlock(&self, _keys: &[u8]) -> Result<(), String> {
+        Ok(())
     }
 }
 
@@ -130,6 +141,14 @@ pub(crate) fn under_folder(folder: &Path, file: &Path) -> bool {
 }
 
 impl Source {
+    /// Ce qu'une ressource reçue donne au jeu ([`Files::stream`]).
+    pub fn stream(&self, resource: &str) -> Vec<StreamFile> {
+        match self {
+            Source::Folder(_) => Vec::new(),
+            Source::Memory(files) => files.stream(resource),
+        }
+    }
+
     pub fn in_memory(&self) -> bool {
         matches!(self, Source::Memory(_))
     }

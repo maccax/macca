@@ -183,6 +183,7 @@ fn game_receives_files_catalog_and_messages_in_order() {
     net.l.tell(&Step::Connection { address: "127.0.0.1:30121".into() }).unwrap();
     let big = net.content(1);
     let list = [("essai", "fxmanifest.lua"), ("essai", "cl.lua"), ("essai", "donnees/gros.bin"), ("essai", "vide.txt")];
+    let chest = StreamFile { path: "stream/coffre.zdr".into(), head: *b"RSC8 et la suite", size: 4272, object: r"C:\réserve\ab\abcd".into(), key: [3; 32] };
     net.catalog(1, &list);
     net.l.tell(&Step::Ready { resources: 1, files: 4, bytes: 200_100 }).unwrap();
     let (catalog, mut t) = game.ready.recv_timeout(DELAY).unwrap();
@@ -198,6 +199,13 @@ fn game_receives_files_catalog_and_messages_in_order() {
     assert_eq!(read(&catalog.source, "essai", "donnees/gros.bin").unwrap(), big);
     assert_eq!(read(&catalog.source, "essai", "vide.txt").unwrap(), b"");
     assert_eq!(read(&catalog.source, "essai", "absent.lua"), None);
+    assert_eq!(catalog.source.stream("essai"), [], "rien avant l'accueil du serveur");
+    for _ in 0..2 {
+        net.l.write(frames::STREAM, &[&frames::stream("essai", &chest)]).unwrap();
+    }
+    net.message(&event("accueil", 0));
+    assert_eq!(see(&mut t, 1).len(), 1);
+    assert_eq!((catalog.source.stream("essai"), catalog.source.stream("autre")), (vec![chest], vec![]), "redit, il ne compte qu'une fois");
     game.wait_step("prêt", |e| matches!(e, Step::Ready { .. }));
 
     // Du jeu au serveur : écrit sans attendre, et macca-net réveillé à la fin de l'image s'il dort.
@@ -222,6 +230,7 @@ fn game_receives_files_catalog_and_messages_in_order() {
     assert_eq!(read(&new.source, "essai", "cl.lua").unwrap(), b"print('version', 2)");
     // Le fichier qui n'est plus cité est lâché ; l'ancien catalogue garde les siens.
     assert_eq!(read(&new.source, "essai", "vide.txt"), None);
+    assert_eq!(new.source.stream("essai"), [], "chaque catalogue attend les siens");
     assert_eq!(read(&catalog.source, "essai", "cl.lua").unwrap(), b"print('version', 1)");
 
     // Macca-net s'en va (le serveur a renvoyé le joueur) : l'expulsion passe, puis la coupure est dite.

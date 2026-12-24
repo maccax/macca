@@ -9,6 +9,10 @@ messages and files through memory shared on the same PC.
 
 Adding a frame: declare it in `crates/macca-link` and raise the version of the link. Both programs must agree on it.
 
-The link is at version 3: the last world beat confirmed by the server is kept in eight bytes that were reserved in the
-header, and reads zero with an older writer. No frame changed. On a normal exit, the game tries to write `END` before it
+The link is at version 4 since 0.6.2. It adds the frame `STREAM`, from `macca-net` to the game, once the server has let the player in: a file of the
+`stream/` folder of a resource, by its path, where it is kept on the player's disk, its first 16 bytes, its size and the key that opens it. Never its
+content: the bridge opens the file when the game asks for it.
+
+Version 3 changed no frame: the last world beat confirmed by the server is kept in eight bytes that were reserved in the
+header, and reads zero with an older writer. On a normal exit, the game tries to write `END` before it
 raises its leaving flag; nothing follows `END`.

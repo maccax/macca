@@ -9,6 +9,7 @@ members = [
     "crates/macca-listing",
     "crates/macca-locales",
     "crates/macca-resources",
+    "crates/macca-sealed",
     "crates/macca-sync",
     "crates/macca-sync-client",
     "crates/macca-versions",

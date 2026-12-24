@@ -354,6 +354,7 @@ pub(crate) fn refuse(why: &str) {
 }
 
 fn end_of_frame() {
+    crate::stream::turn();
     if let Some(l) = LINK.get() {
         l.image_end();
     }

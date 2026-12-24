@@ -410,6 +410,12 @@ pub trait Host: Send + Sync {
         true
     }
 
+    /// Donne au jeu les fichiers du dossier `stream/` d'une ressource, avant ses scripts ; rend ce qui n'est pas entré, et pourquoi. Redemandés à un nouveau départ
+    /// de la ressource : ceux que le jeu a déjà ne changent pas.
+    fn stream(&self, _resource: &str, _files: &[crate::stream::StreamFile]) -> Vec<String> {
+        Vec::new()
+    }
+
     /// L'identité d'un objet du décor ; `None` : autre chose. Le jeu oublie à chaque image la référence d'un objet qu'aucun de ses scripts ne tient : la
     /// couche garde l'identité, et redemande une référence quand le script se sert de l'objet.
     fn object_id(&self, _entity: [u64; 2]) -> Option<u32> {

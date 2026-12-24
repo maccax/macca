@@ -375,7 +375,7 @@ mod program {
                 return refuse(l, Kind::Link, e);
             }
         }
-        relay(l, &mut endpoint, &monitor, &mut sent, &mut number, gone_game, player_key.as_ref())
+        relay(l, &mut endpoint, &monitor, &mut sent, &mut number, catalog.source.clone(), gone_game, player_key.as_ref())
     }
 
     /// Passe au jeu les fichiers de ce catalogue qu'il n'a pas déjà (déchiffrés, en mémoire, par morceaux), puis la
@@ -423,6 +423,18 @@ mod program {
         Ok((resources.len() as u32, list.len() as u32, bytes))
     }
 
+    /// Le serveur vient d'accepter le joueur : les clés de ses fichiers `stream/`. Ils restent sur le disque, chiffrés ; le jeu apprend seulement où, et de quoi les ouvrir.
+    fn send_streamed(l: &mut NetLink, source: &Source, keys: &[u8]) -> Result<(), String> {
+        let Source::Memory(files) = source else { return Ok(()) };
+        files.unlock(keys)?;
+        for r in files.resources() {
+            for f in files.stream(&r) {
+                l.write(frames::STREAM, &[&frames::stream(&r, &f)])?;
+            }
+        }
+        Ok(())
+    }
+
     fn send_file(l: &mut NetLink, r: &str, c: &str, content: &[u8]) -> Result<(), String> {
         let mut place = 0;
         loop {
@@ -438,12 +450,14 @@ mod program {
 
     /// La partie : les messages dans les deux sens, les nouveaux catalogues à leur place, jusqu'au départ du jeu ou à
     /// la fermeture de la connexion.
+    #[allow(clippy::too_many_arguments)]
     fn relay(
         l: &mut NetLink,
         endpoint: &mut ClientEndpoint,
         monitor: &Monitor,
         sent: &mut HashMap<(String, String), [u8; 32]>,
         number: &mut u64,
+        mut source: Source,
         gone_game: &AtomicBool,
         player_key: Option<&PlayerKey>,
     ) -> u8 {
@@ -518,10 +532,20 @@ mod program {
                         if l.has_final_frames() { continue 'relay; }
                         return broken_link(l, endpoint, e);
                     }
+                    source = c.source.clone();
                     work = true;
                 }
                 let Some((_, m)) = endpoint.receive() else { break };
                 work = true;
+                if let Message::Event { name, payload } = &m
+                    && &**name == macca_resources::stream::KEYS_EVENT
+                {
+                    if let Err(e) = send_streamed(l, &source, payload) {
+                        if l.has_final_frames() { continue 'relay; }
+                        return broken_link(l, endpoint, e);
+                    }
+                    continue;
+                }
                 inside |= matches!(m, Message::Welcome { .. });
                 // Un `Create` reçoit sa case de la table avant de passer au jeu.
                 let m = match m {

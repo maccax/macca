@@ -15,12 +15,10 @@ publish = false
 macca-resources = { path = "../../../crates/macca-resources" }
 # Les messages de la console, dans la langue de l'exploitant (locales/*.json).
 macca-locales = { path = "../../../crates/macca-locales" }
+# Un fichier compressé puis chiffré : scellé ici, ouvert chez le joueur.
+macca-sealed = { path = "../../../crates/macca-sealed" }
 # Les empreintes des fichiers, et la dérivation des clés (la même version que le jeu).
 blake3 = "1.8.7"
-# La compression des fichiers envoyés.
-zstd = { version = "0.13", default-features = false }
-# Le chiffrement des fichiers (XChaCha20-Poly1305), sans le tirage au sort de la crate : nos nonces sont dérivés.
-chacha20poly1305 = { version = "0.10", default-features = false }
 # La clé d'identité du serveur et la signature du manifeste (la même version que le lanceur).
 ed25519-dalek = "3.0.0"
 # Le tirage de la clé du serveur, au premier lancement.

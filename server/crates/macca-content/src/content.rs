@@ -10,11 +10,17 @@ use ed25519_dalek::{Signature, VerifyingKey};
 use crate::keys::KeyId;
 use crate::identity::ServerKey;
 use crate::object::OVERHEAD;
+use macca_resources::stream::{FOLDER, HEAD};
 use crate::refusal::{Writer, Reader, Refusal, hex};
 
 /// Le fichier de description d'une ressource, sous l'un de ses deux noms.
 fn is_manifest(path: &str) -> bool {
     macca_resources::manifest::MANIFEST_FILES.iter().any(|f| path.eq_ignore_ascii_case(f))
+}
+
+/// Sous le dossier `stream/`.
+pub(crate) fn is_streamed(path: &str) -> bool {
+    path.get(..FOLDER.len()).is_some_and(|start| start.eq_ignore_ascii_case(FOLDER))
 }
 
 const MAGIC: [u8; 4] = *b"MCMC";
@@ -54,6 +60,8 @@ pub enum Kind {
     Code,
     /// Un fichier de `files { }` ou la page (`ui_page`).
     File,
+    /// Un fichier de `stream/` : le jeu le lit, jamais les scripts.
+    Stream,
 }
 
 impl Kind {
@@ -62,6 +70,7 @@ impl Kind {
             Kind::Manifest => 0,
             Kind::Code => 1,
             Kind::File => 2,
+            Kind::Stream => 3,
         }
     }
 
@@ -70,6 +79,7 @@ impl Kind {
             0 => Ok(Kind::Manifest),
             1 => Ok(Kind::Code),
             2 => Ok(Kind::File),
+            3 => Ok(Kind::Stream),
             _ => Err(Refusal::UnknownFormat(macca_locales::text("macca.server.content_kind_file"))),
         }
     }
@@ -89,6 +99,8 @@ pub struct Input {
     pub size: u64,
     /// La clé de son objet.
     pub key: KeyId,
+    /// D'un fichier de `stream/`, ses premiers octets en clair : le jeu l'inscrit sans qu'on l'ouvre. Vide pour les autres.
+    pub head: [u8; HEAD],
 }
 
 /// Une ressource envoyée.
@@ -112,11 +124,14 @@ pub struct Limits {
     pub resources: usize,
     /// Les fichiers d'une ressource.
     pub files: usize,
+    /// À part, les fichiers de `stream/` : un seul, puis tous ceux du serveur. Des cartes et des voitures pèsent bien plus que des scripts.
+    pub stream_file: u64,
+    pub stream: u64,
 }
 
 impl Default for Limits {
     fn default() -> Limits {
-        Limits { file: 64 << 20, resource: 256 << 20, server: 4 << 30, resources: 4096, files: 16384 }
+        Limits { file: 64 << 20, resource: 256 << 20, server: 4 << 30, resources: 4096, files: 16384, stream_file: 256 << 20, stream: 32 << 30 }
     }
 }
 
@@ -168,6 +183,9 @@ impl ContentManifest {
                 e.u64(f.object_size);
                 e.u64(f.size);
                 e.all(&f.key.0);
+                if f.kind == Kind::Stream {
+                    e.all(&f.head);
+                }
             }
         }
         let mut message = CONTEXT_SIGNATURE.to_vec();
@@ -207,7 +225,7 @@ impl ContentManifest {
         if n > limits.resources {
             return Err(Refusal::BigTooMany(macca_locales::say("content_resources_over", &[&n, &limits.resources])));
         }
-        let (mut resources, mut names, mut total) = (Vec::with_capacity(n), HashSet::new(), 0u64);
+        let (mut resources, mut names, mut total, mut streamed) = (Vec::with_capacity(n), HashSet::new(), 0u64, 0u64);
         for _ in 0..n {
             let name = l.text(MAX_NAME)?.to_owned();
             if !valid_name(&name) {
@@ -241,20 +259,23 @@ impl ContentManifest {
                 let hash = Hash(l.array::<32>()?);
                 let (object_size, size) = (l.u64()?, l.u64()?);
                 let key = KeyId(l.array::<16>()?);
+                let head = if kind == Kind::Stream { l.array::<HEAD>()? } else { [0; HEAD] };
                 if hash.0 == [0; 32] {
                     return Err(Refusal::WithoutHash { resource: name.clone(), path });
                 }
-                if (kind == Kind::Manifest) != is_manifest(&path) {
+                if (kind == Kind::Manifest) != is_manifest(&path) || kind == Kind::Stream && !is_streamed(&path) {
                     return Err(Refusal::Malformed(format!("{name}/{path} : genre {kind:?}")));
                 }
-                if size > limits.file || object_size > limits.file.saturating_add(OVERHEAD) {
-                    return Err(Refusal::BigTooMany(macca_locales::say("content_file_over", &[&name, &path, &size, &limits.file])));
+                let most = if kind == Kind::Stream { limits.stream_file } else { limits.file };
+                if size > most || object_size > most.saturating_add(OVERHEAD) {
+                    return Err(Refusal::BigTooMany(macca_locales::say("content_file_over", &[&name, &path, &size, &most])));
                 }
                 if object_size < OVERHEAD {
                     return Err(Refusal::Malformed(macca_locales::say("content_file_object", &[&name, &path, &object_size])));
                 }
-                sum = sum.saturating_add(size.max(object_size));
-                files.push(Input { path, kind, hash, object_size, size, key });
+                let part = if kind == Kind::Stream { &mut streamed } else { &mut sum };
+                *part = part.saturating_add(size.max(object_size));
+                files.push(Input { path, kind, hash, object_size, size, key, head });
             }
             if !files.iter().any(|f| f.kind == Kind::Manifest) {
                 return Err(Refusal::Malformed(format!("{name} : manifest.lua absent")));
@@ -263,8 +284,10 @@ impl ContentManifest {
                 return Err(Refusal::BigTooMany(macca_locales::say("content_resource_over", &[&name, &sum, &limits.resource])));
             }
             total = total.saturating_add(sum);
-            if total > limits.server {
-                return Err(Refusal::BigTooMany(macca_locales::say("content_server_over", &[&limits.server])));
+            for (sum, most) in [(total, limits.server), (streamed, limits.stream)] {
+                if sum > most {
+                    return Err(Refusal::BigTooMany(macca_locales::say("content_server_over", &[&most])));
+                }
             }
             resources.push(SentResource { name, version, files });
         }
@@ -315,7 +338,7 @@ pub(crate) mod tests {
     use super::*;
 
     pub(crate) fn input(path: &str, kind: Kind, byte: u8) -> Input {
-        Input { path: path.to_owned(), kind, hash: Hash([byte; 32]), object_size: 100, size: 50, key: KeyId([1; 16]) }
+        Input { path: path.to_owned(), kind, hash: Hash([byte; 32]), object_size: 100, size: 50, key: KeyId([1; 16]), head: if kind == Kind::Stream { [byte; HEAD] } else { [0; HEAD] } }
     }
 
     fn example(key: &ServerKey) -> ContentManifest {
@@ -340,6 +363,27 @@ pub(crate) mod tests {
         let (r, e) = v.input(&Hash([2; 32])).unwrap();
         assert_eq!((r.name.as_str(), e.path.as_str()), ("sp-a", "client/cl_main.lua"));
         assert_eq!(v.hashes().count(), 2);
+    }
+
+    /// Un fichier du jeu voyage avec son début, à sa place seulement ; ce qu'il pèse ne prend rien aux scripts.
+    #[test]
+    fn a_streamed_file_carries_its_head() {
+        let key = ServerKey::from_seed(&[9; 32]);
+        let read = |change: &dyn Fn(&mut Input), limits: &Limits| {
+            let mut m = example(&key);
+            let mut one = input("stream/coffre.zdr", Kind::Stream, 7);
+            change(&mut one);
+            m.resources[0].files.push(one);
+            m.resources[0].files.push(input("client/apres.lua", Kind::Code, 3));
+            ContentManifest::verify(&m.signer(&key).unwrap(), &key.public(), limits).map(|v| (*v == m, v.resources[0].files[2].head))
+        };
+        let l = Limits::default();
+        assert_eq!(read(&|_| {}, &l), Ok((true, [7; HEAD])));
+        assert!(matches!(read(&|i| i.path = "html/coffre.zdr".to_owned(), &l), Err(Refusal::Malformed(_))));
+        assert_eq!(read(&|i| i.size = 200 << 20, &l), Ok((true, [7; HEAD])), "plus gros qu'un fichier ordinaire");
+        assert!(matches!(read(&|i| i.size = 300 << 20, &l), Err(Refusal::BigTooMany(_))));
+        assert_eq!(read(&|_| {}, &Limits { server: 300, ..l.clone() }), Ok((true, [7; HEAD])));
+        assert!(matches!(read(&|_| {}, &Limits { stream: 99, ..l.clone() }), Err(Refusal::BigTooMany(_))));
     }
 
     #[test]

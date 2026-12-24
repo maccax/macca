@@ -509,6 +509,105 @@ fn this_is_refuse() {
     assert!(source.read("sp-a", "server/sv_main.lua").unwrap().is_none());
 }
 
+/// Un faux fichier du jeu, complet : sa version, puis ses deux tailles.
+fn game_file(version: u8, system: u32, graphics: u32, with: u8) -> Vec<u8> {
+    let mut f = b"RSC8".to_vec();
+    f.extend([version, 0x1f, 0, 0]);
+    f.extend((system | u32::from(version) >> 4).to_le_bytes());
+    f.extend((graphics | u32::from(version) & 15).to_le_bytes());
+    f.resize(16 + (system + graphics) as usize, with);
+    f
+}
+
+/// Un fichier plus lourd que presque tous ceux du jeu part quand même, et le serveur le dit à chaque lancement.
+#[test]
+fn a_heavy_file_is_sent_and_said() {
+    let d = tempfile::tempdir().unwrap();
+    test_server(d.path());
+    let folder = d.path().join("resources/[jeu]/sp-a/stream");
+    std::fs::create_dir_all(&folder).unwrap();
+    std::fs::write(folder.join("tour.zdr"), game_file(0xb1, 17 << 20, 160, 3)).unwrap();
+    std::fs::write(folder.join("coffre.zdr"), game_file(0xb1, 4096, 160, 7)).unwrap();
+    let (catalog, shipping) = (Catalog::read(d.path()), Shipping::open(d.path(), SendSettings::default()).unwrap());
+    for _ in 0..2 {
+        let prep = shipping.prepare(&catalog, &["sp-a".to_owned()]).unwrap();
+        let said = prep.report.notes.iter().filter(|n| n.contains("16 MB")).collect::<Vec<_>>();
+        assert!(said.len() == 1 && said[0].starts_with("sp-a/stream/tour.zdr: 17 MB"), "{said:?}");
+        assert_eq!(prep.content.resources[0].files.iter().filter(|f| f.kind == Kind::Stream).count(), 2);
+    }
+}
+
+/// Le dossier `stream/` d'une ressource arrive chez le joueur, chiffré, avec son début et sa clé ; les fichiers faux et les noms déjà pris restent au serveur et se
+/// disent ; aucun script ne les voit.
+#[test]
+fn the_files_of_the_game_reach_the_player() {
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    test_server(data);
+    let put = |path: &str, bytes: &[u8]| {
+        let p = data.join("resources").join(path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, bytes).unwrap();
+    };
+    let chest = game_file(0xb1, 4096, 160, 7);
+    put("[jeu]/sp-a/stream/objets/Coffre.zdr", &chest);
+    put("[jeu]/sp-a/stream/coffre.ztyp", &game_file(0x11, 160, 0, 8));
+    put("[jeu]/sp-a/stream/lisez-moi.txt", b"Un mot de l'auteur, pas un fichier du jeu.");
+    put("[jeu]/sp-a/stream/ancien.ydr", b"RSC7\x02\0\0\0 un fichier de l'ancien jeu");
+    put("[jeu]/sp-a/stream/.brouillon.zdr", &chest);
+    put("[core]/sp-lib/stream/coffre.zdr", &game_file(0xb1, 4096, 160, 9));
+    write(data, "resources/[jeu]/sp-a/fxmanifest.lua", "fx_version 'cerulean'\nclient_scripts { 'client/*.lua' }\nfiles { '**/*' }\nserver_scripts { 'server/*.lua', '*.lua' }\n");
+    write(data, "resources/[jeu]/sp-a/client/cl_main.lua", "print(LoadResourceFile(GetCurrentResourceName(), 'stream/objets/Coffre.zdr'))\n");
+    let catalog = Catalog::read(data);
+    let shipping = Shipping::open(data, SendSettings::default()).unwrap();
+    let prep = shipping.prepare(&catalog, &names()).unwrap();
+    let said = prep.report.notes.join("\n");
+    for (file, why) in [("sp-a/stream/lisez-moi.txt", "not a file of the game"), ("sp-a/stream/ancien.ydr", "the previous game"), ("sp-a/stream/objets/Coffre.zdr", "already takes this name from sp-lib/stream/coffre.zdr")] {
+        assert!(said.lines().any(|l| l.starts_with(file) && l.contains(why)), "{file} : {said}");
+    }
+    assert!(!said.contains("brouillon"), "{said}");
+
+    // sp-lib a pris le nom le premier ; sans elle, celui de sp-a part.
+    let alone = shipping.prepare(&catalog, &["sp-a".to_owned()]).unwrap();
+    let reserve = Reserve::open(j.path(), Limits::default());
+    let (_, source) = connection(&reserve, &alone, &shipping.key().public());
+    use macca_resources::source::Files;
+    // Refusé à l'entrée, il a la liste et du chiffré : ni la clé d'un seul, ni de quoi savoir où il est rangé. Les clés viennent avec l'accueil.
+    let before = Keyring::decode(&alone.keyring()).unwrap();
+    let streamed: Vec<_> = alone.content.resources[0].files.iter().filter(|f| f.kind == Kind::Stream).collect();
+    assert!(streamed.len() == 2 && streamed.iter().all(|f| before.key(&f.key).is_none()), "aucune clé de stream/ dans le premier trousseau");
+    assert_eq!(source.stream("sp-a"), []);
+    assert!(source.unlock(&alone.keyring()).is_ok() && source.stream("sp-a").is_empty(), "les clés des scripts n'ouvrent pas les modèles");
+    source.unlock(&alone.stream_keys().expect("deux fichiers stream")).unwrap();
+    let mut files = source.stream("sp-a");
+    files.sort_by(|a, b| a.path.cmp(&b.path));
+    assert_eq!(files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["stream/coffre.ztyp", "stream/objets/Coffre.zdr"]);
+    let f = &files[1];
+    assert_eq!((&f.head[..], f.size), (&chest[..16], chest.len() as u64));
+    let kept = std::fs::read(&f.object).unwrap();
+    assert!(!kept.windows(4).any(|w| w == b"RSC8"), "rien en clair sur le disque du joueur");
+    assert_eq!(macca_sealed::open(&kept, &f.key, 1 << 20).unwrap(), chest);
+    assert!(source.paths("sp-a").iter().all(|p| !p.starts_with("stream/")), "{:?}", source.paths("sp-a"));
+    assert!(source.read("sp-a", "stream/objets/Coffre.zdr").unwrap().is_none(), "les scripts ne les lisent pas");
+    let (lines, _) = make_run(data, source);
+    assert!(lines.iter().any(|l| l.contains("[sp-a] nil")), "{lines:?}");
+
+    // Relancé, un fichier inchangé garde son objet et son début sans être relu ; un fichier changé en a un autre.
+    let again = Shipping::open(data, SendSettings::default()).unwrap().prepare(&catalog, &["sp-a".to_owned()]).unwrap();
+    assert_eq!(again.content.resources, alone.content.resources);
+    assert!(again.report.facts_objects == 0 && again.report.read_files <= 2, "seuls les deux fichiers refusés se relisent : {:?}", again.report);
+    put("[jeu]/sp-a/stream/objets/Coffre.zdr", &game_file(0xb1, 4096, 176, 7));
+    let changed = shipping.prepare(&catalog, &["sp-a".to_owned()]).unwrap();
+    assert_eq!(changed.content.resources[0].version, alone.content.resources[0].version + 1);
+
+    // L'index d'un serveur d'avant la 0.6.2, où `files { }` donnait ces fichiers aux scripts, ne dit pas leur début : leur clé change, ils sont refaits.
+    let index = data.join("cache/send/index.txt");
+    let text = std::fs::read_to_string(&index).unwrap();
+    std::fs::write(&index, text.lines().filter(|l| !l.starts_with("H\t")).map(|l| format!("{l}\n")).collect::<String>()).unwrap();
+    let after = Shipping::open(data, SendSettings::default()).unwrap().prepare(&catalog, &["sp-a".to_owned()]).unwrap();
+    assert_eq!((after.report.facts_objects, after.content.resources[0].version), (2, changed.content.resources[0].version + 1));
+}
+
 #[test]
 fn objects_cache_carry_never_code_server() {
     let d = tempfile::tempdir().unwrap();

@@ -370,6 +370,9 @@ pub mod game {
         pub use super::super::raw::save::*;
     }
 
+    pub mod loose_files {
+        pub use super::super::raw::loose_files::*;
+    }
     pub mod start_media {
         pub use super::super::raw::start_media::*;
     }

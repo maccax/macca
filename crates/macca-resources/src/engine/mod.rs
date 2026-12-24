@@ -2146,6 +2146,15 @@ impl Engine {
                 self.output.alert(&format!("{} error: {}", res.label, error_message(&e)));
             }
         }
+        // Ses fichiers pour le jeu d'abord : ses scripts les demandent par leur nom.
+        if !self.server() && let Some(host) = &self.host {
+            let files = catalog.source.stream(name);
+            if !files.is_empty() {
+                for problem in host.stream(name, &files) {
+                    self.output.alert(&format!("{} {problem}", res.label));
+                }
+            }
+        }
         // La page web avant les scripts : leurs premiers SendNUIMessage l'attendent.
         if !self.server()
             && let Some(host) = &self.host

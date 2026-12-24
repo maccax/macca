@@ -18,6 +18,7 @@ use std::time::{Duration, Instant};
 
 use macca_resources::scriptings::Catalog;
 use macca_resources::source::{Plain, Files, erase};
+use macca_resources::stream::StreamFile;
 use macca_resources::frame::{self, Direction};
 use macca_resources::transport::{Target, Message, Origin, Transport};
 
@@ -607,9 +608,21 @@ pub struct ReceivedFiles {
     resources: BTreeMap<String, Vec<String>>,
     /// (ressource, chemin en minuscules) → le contenu.
     index: HashMap<(String, String), Arc<File>>,
+    /// Ceux que le jeu lira lui-même, par ressource : ils viennent avec l'accueil du serveur, après ce catalogue.
+    stream: Mutex<HashMap<String, Vec<StreamFile>>>,
 }
 
 impl ReceivedFiles {
+    /// Redit, un fichier prend la place du premier.
+    fn streamed(&self, resource: String, file: StreamFile) {
+        let mut all = lock(&self.stream);
+        let files = all.entry(resource).or_default();
+        match files.iter_mut().find(|f| f.path == file.path) {
+            Some(known) => *known = file,
+            None => files.push(file),
+        }
+    }
+
     fn add(&mut self, resource: &str, path: &str, file: Arc<File>) {
         if self.index.insert((resource.to_owned(), path.to_lowercase()), file).is_none() {
             self.resources.entry(resource.to_owned()).or_default().push(path.to_owned());
@@ -635,6 +648,10 @@ impl Files for ReceivedFiles {
         let key = (resource.to_owned(), path.to_lowercase());
         Ok(self.index.get(&key).map(|f| Plain::new(f.0.clone())))
     }
+
+    fn stream(&self, resource: &str) -> Vec<StreamFile> {
+        lock(&self.stream).get(resource).cloned().unwrap_or_default()
+    }
 }
 
 /// Le fichier en cours de réception.
@@ -652,6 +669,8 @@ struct ReceivedItems {
     in_progress: Option<InProgress>,
     /// Les octets des fichiers complets.
     bytes: u64,
+    /// Le dernier catalogue donné : ce que le jeu lira lui-même s'y ajoute.
+    current: Option<Arc<ReceivedFiles>>,
 }
 
 impl ReceivedItems {
@@ -835,6 +854,10 @@ impl ScriptThread {
                 let m = frames::read_file(payload)?;
                 self.files.chunk(m, &self.p.settings)?;
             }
+            frames::STREAM => {
+                let (resource, file) = frames::read_stream(payload)?;
+                self.files.current.as_ref().ok_or("a streamed file arrived before its catalogue")?.streamed(resource, file);
+            }
             frames::CATALOG => {
                 let (number, last, mut files) = frames::read_catalog(payload)?;
                 self.catalog.append(&mut files);
@@ -864,9 +887,10 @@ impl ScriptThread {
 
     fn catalog_new(&mut self, number: u64, list: &[(String, String)]) -> Result<(), String> {
         let start = Instant::now();
-        let files = self.files.instant(list)?;
+        let files = Arc::new(self.files.instant(list)?);
         let bytes = files.bytes();
-        let catalog = Catalog::from_memory(Arc::new(files));
+        self.files.current = Some(files.clone());
+        let catalog = Catalog::from_memory(files);
         for (name, e) in &catalog.errors {
             tracing::warn!("liaison : {name} : {e}");
         }

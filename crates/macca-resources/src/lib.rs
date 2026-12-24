@@ -31,6 +31,7 @@ pub mod scriptings;
 pub mod server;
 pub mod output;
 pub mod source;
+pub mod stream;
 pub mod sync;
 pub mod frame;
 pub mod transport;

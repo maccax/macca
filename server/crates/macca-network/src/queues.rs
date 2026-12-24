@@ -19,6 +19,8 @@ pub(crate) enum OutgoingItem {
     Frame(Frame),
     /// Le contenu de cette demande (ou un plus récent) doit être remis au joueur avant la suite.
     Content(u64),
+    /// Les clés des fichiers `stream/` du contenu remis : le joueur est accepté.
+    Keys,
 }
 
 /// Comment une liaison se termine, dit à son écrivain.
@@ -98,10 +100,15 @@ impl OutgoingQueue {
         self.place(OutgoingItem::Content(generation))
     }
 
+    /// Pose la marque des clés, sans attendre.
+    pub(crate) fn push_keys(&self) -> Result<(), QueueRefusal> {
+        self.place(OutgoingItem::Keys)
+    }
+
     fn place(&self, outgoing: OutgoingItem) -> Result<(), QueueRefusal> {
         let bytes = match &outgoing {
             OutgoingItem::Frame(t) => t.len(),
-            OutgoingItem::Content(_) => 0,
+            OutgoingItem::Content(_) | OutgoingItem::Keys => 0,
         };
         let mut e = self.state();
         if e.end.is_some() {
@@ -282,7 +289,7 @@ mod tests {
     async fn next(f: &OutgoingQueue) -> Result<Option<usize>, End> {
         f.next().await.map(|s| match s {
             OutgoingItem::Frame(t) => Some(t.len()),
-            OutgoingItem::Content(_) => None,
+            OutgoingItem::Content(_) | OutgoingItem::Keys => None,
         })
     }
 

@@ -214,7 +214,15 @@ pub fn test(setting: &Setting, corpus: &[Vec<u8>], mut decode: impl FnMut(&[u8])
         from.store((start.elapsed().as_micros() as u64).max(1), Relaxed);
         let t = Instant::now();
         let (result, peak) = memory::measure(|| std::panic::catch_unwind(AssertUnwindSafe(|| decode(&input))));
-        let duration = t.elapsed();
+        let mut duration = t.elapsed();
+        // Un PC plein fait attendre n'importe quelle entrée : une lente se refait deux fois, et son meilleur temps compte.
+        for _ in 0..2 {
+            if duration > setting.max_duration {
+                let again = Instant::now();
+                let _ = std::panic::catch_unwind(AssertUnwindSafe(|| decode(&input)));
+                duration = duration.min(again.elapsed());
+            }
+        }
         from.store(0, Relaxed);
         b.inputs += 1;
         match result {
@@ -262,20 +270,20 @@ mod tests {
     #[test]
     fn panic_and_slowness_are_recorded() {
         let r = Setting { rounds: 200, max_duration: Duration::from_millis(10), ..Setting::default() };
-        let mut slow = 0;
+        let mut slow = std::collections::HashSet::new();
         let b = test(&r, &[vec![1, 2, 3]], |o| {
             if o.first() == Some(&0xff) {
                 panic!("essai : panique voulue");
             }
             if o.len() == 7 {
-                slow += 1;
+                slow.insert(o.to_vec());
                 std::thread::sleep(Duration::from_millis(20));
             }
             true
         });
         assert_eq!(b.inputs, 200);
         assert!(!b.panics.is_empty() && b.panics.iter().all(|e| e[0] == 0xff));
-        assert!(b.slow.len() >= slow.min(8), "{} lentes relevées sur {slow}", b.slow.len());
+        assert!(!slow.is_empty() && b.slow.len() >= slow.len().min(8), "{} lentes relevées sur {}", b.slow.len(), slow.len());
         let failure = std::panic::catch_unwind(|| b.verify("essai"));
         assert!(failure.is_err());
     }

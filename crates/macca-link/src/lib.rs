@@ -17,7 +17,7 @@ pub mod net;
 use std::time::Duration;
 
 /// La version du format de la liaison. Le jeu et `macca-net` viennent du même paquet ; une autre version est refusée.
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 
 /// La capacité de l'anneau du jeu à `macca-net` : les messages vers le serveur.
 pub const CAPACITY_TO_NET: usize = 1 << 20;
