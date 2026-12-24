@@ -135,7 +135,7 @@ struct Shared {
     content: Option<Arc<ServerContent>>,
     /// Le budget des fichiers de tous les joueurs ensemble (`None` : sans limite). Chaque
     /// morceau d'un objet le paie après celui de son joueur ; le verrou sert les joueurs à tour de rôle.
-    files: Option<tokio::sync::Mutex<Bucket>>,
+    files: Option<Mutex<Bucket>>,
     /// Les poignées de main en cours (au-delà de `validate_above`, une adresse prouve d'abord qu'elle reçoit).
     handshakes: AtomicUsize,
     /// Les tentatives de connexion par adresse IP.
@@ -602,7 +602,7 @@ impl ServerEndpoint {
         };
         let address = point.local_addr().map_err(|e| format!("cannot listen on {address}: {e}"))?;
         let files = (settings.files_total_per_second != 0).then(|| {
-            tokio::sync::Mutex::new(Bucket::new(settings.files_total_per_second, settings.burst_total_files))
+            Mutex::new(Bucket::new(settings.files_total_per_second, settings.burst_total_files))
         });
         let settings_attempts = (settings.attempts_burst, settings.attempts_per_minute);
         let shared = Arc::new(Shared {
@@ -648,6 +648,11 @@ impl ServerEndpoint {
 
     pub fn monitor(&self) -> ServerMonitor {
         ServerMonitor(self.shared.clone())
+    }
+
+    /// Le débit des fichiers, pour qui les sert aussi hors d'une connexion du jeu (le port web) : un seul budget pour les deux chemins.
+    pub fn files_budget(&self) -> FilesBudget {
+        FilesBudget(self.shared.clone())
     }
 
     /// De n'importe quel fil, sans attente ; valable une fois le bout donné à la couche.
@@ -734,6 +739,33 @@ impl Shared {
         let (expires, message) = banned.get(&ip)?;
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         (*expires == 0 || now < *expires).then(|| message.clone())
+    }
+}
+
+/// Le débit des fichiers de ce serveur ([`ServerEndpoint::files_budget`]).
+#[derive(Clone)]
+pub struct FilesBudget(Arc<Shared>);
+
+impl FilesBudget {
+    /// Un joueur de plus, à son débit (`network_playerFileBytesPerSecond`), et tous ensemble à celui du serveur (`network_fileBytesPerSecond`).
+    pub fn sender(&self) -> FilesSender {
+        let r = &self.0.settings;
+        FilesSender { own: Arc::new(Mutex::new(Bucket::new(r.files_per_second, r.burst_files))), shared: self.0.clone() }
+    }
+}
+
+/// Un joueur qui paie ce budget, sur des fils ordinaires : une copie par connexion, un seul débit pour toutes.
+#[derive(Clone)]
+pub struct FilesSender {
+    own: Arc<Mutex<Bucket>>,
+    shared: Arc<Shared>,
+}
+
+impl FilesSender {
+    /// Attend de quoi envoyer `n` octets.
+    pub fn pay(&self, n: usize) {
+        let take = |b: &Mutex<Bucket>| b.lock().unwrap_or_else(|e| e.into_inner()).take(n);
+        std::thread::sleep(self.shared.files.as_ref().map_or(Duration::ZERO, take).max(take(&self.own)));
     }
 }
 
@@ -1650,15 +1682,21 @@ async fn write(
 
 /// Une trame de son arrivée, au débit des fichiers, le sien puis celui de tous : tant qu'il n'est pas entré, rien d'autre n'a besoin de sa ligne. Son crédit de joueur reste entier
 /// pour la suite.
-async fn write_arrival(stream: &mut SendStream, frame: &[u8], bucket: &mut Bucket, shared: Option<&tokio::sync::Mutex<Bucket>>) -> Result<(), quinn::WriteError> {
+async fn write_arrival(stream: &mut SendStream, frame: &[u8], bucket: &mut Bucket, shared: Option<&Mutex<Bucket>>) -> Result<(), quinn::WriteError> {
     for chunk in frame.chunks(CHUNK) {
         bucket.pay(chunk.len()).await;
-        if let Some(shared) = shared {
-            shared.lock().await.pay(chunk.len()).await;
-        }
+        pay_all(shared, chunk.len()).await;
         stream.write_all(chunk).await?;
     }
     Ok(())
+}
+
+/// Attend sa part du débit des fichiers de tous les joueurs. Le port web y puise aussi, hors du réseau : le verrou ne se tient jamais pendant l'attente.
+async fn pay_all(shared: Option<&Mutex<Bucket>>, n: usize) {
+    let wait = shared.map_or(Duration::ZERO, |s| s.lock().unwrap_or_else(|e| e.into_inner()).take(n));
+    if !wait.is_zero() {
+        tokio::time::sleep(wait).await;
+    }
 }
 
 /// Ce qu'écrit l'écrivain d'un joueur : le flux de contrôle (le contenu) et celui des scripts (au crédit du joueur).
@@ -1836,7 +1874,7 @@ enum Outage {
 async fn send_object(
     send: &mut SendStream,
     bucket: &mut Bucket,
-    shared: Option<&tokio::sync::Mutex<Bucket>>,
+    shared: Option<&Mutex<Bucket>>,
     hash: &[u8; 32],
     file: std::fs::File,
     size: u64,
@@ -1859,9 +1897,7 @@ async fn send_object(
         done.map_err(|e| Outage::Disk(format!("the cache file ended early ({e})")))?;
         file = Some(f);
         bucket.pay(n).await;
-        if let Some(shared) = shared {
-            shared.lock().await.pay(n).await;
-        }
+        pay_all(shared, n).await;
         send.write_all(&chunk).await.map_err(network)?;
         rest -= n as u64;
     }

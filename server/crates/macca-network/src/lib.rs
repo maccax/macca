@@ -33,7 +33,7 @@ pub use content::ServerContent;
 pub use identity::{PublicKey, Identity, Verification};
 pub use fast_lane::{KIND_BATCH, FastLaneStats};
 pub use reception::Tracked;
-pub use server::{ServerEndpoint, ServerMonitor};
+pub use server::{FilesBudget, FilesSender, ServerEndpoint, ServerMonitor};
 
 pub use macca_resources::frame::Limits;
 

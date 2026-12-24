@@ -236,6 +236,7 @@ fn open_web(
     convars: &[(String, String, bool)],
     endpoint: &ServerEndpoint,
     snapshot: &Arc<Mutex<Snapshot>>,
+    content: &Arc<ServerContent>,
 ) {
     if convar(convars, "web_enabled").is_some_and(|v| !is_true(v)) {
         return;
@@ -274,7 +275,9 @@ fn open_web(
         }
     });
     let address = endpoint.address();
-    match std::net::TcpListener::bind(address).and_then(|l| web::serve(l, settings, source)) {
+    // Ce qui se télécharge avant d'entrer ; sans lui, tout passe par la connexion du jeu.
+    let content = convar(convars, "web_content").is_none_or(is_true).then(|| web::Content::new(content.clone(), endpoint.files_budget()));
+    match std::net::TcpListener::bind(address).and_then(|l| web::serve(l, settings, source, content)) {
         Ok(()) => tracing::info!("{}", texts::tf("web_listening", &[&address])),
         Err(e) => tracing::warn!("{}", texts::tf("web_failed", &[&address, &e])),
     }
@@ -527,7 +530,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     };
     let tested = databases.clone();
     console::launch(send_inputs.clone(), snapshot.clone(), players, Arc::new(move || test_database(&tested)), output.clone());
-    open_web(&data, &convars, &endpoint, &snapshot);
+    open_web(&data, &convars, &endpoint, &snapshot, &content);
     let address = endpoint.address();
     if mode_dev {
         tracing::info!("{}", texts::t("dev_active"));

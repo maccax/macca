@@ -238,18 +238,23 @@ impl Bucket {
         self.rate == 0.0
     }
 
-    /// Paie `n` octets : si le seau n'a plus de quoi, attend qu'il se remplisse. Une dette (une trame plus grosse que
-    /// la rafale) se rembourse de la même façon.
-    pub(crate) async fn pay(&mut self, n: usize) {
+    /// Prend `n` octets, et rend combien attendre avant de les envoyer : le temps que le seau se remplisse. Une dette (une trame plus grosse que la rafale, ou plusieurs qui
+    /// puisent au même seau) se rembourse de la même façon.
+    pub(crate) fn take(&mut self, n: usize) -> Duration {
         if self.unlimited() {
-            return;
+            return Duration::ZERO;
         }
         let now = Instant::now();
         let elapsed = now.saturating_duration_since(self.from).as_secs_f64();
         self.tokens = (self.tokens + elapsed * self.rate).min(self.capacity) - n as f64;
         self.from = now;
-        if self.tokens < 0.0 {
-            tokio::time::sleep(Duration::from_secs_f64(-self.tokens / self.rate)).await;
+        if self.tokens < 0.0 { Duration::from_secs_f64(-self.tokens / self.rate) } else { Duration::ZERO }
+    }
+
+    pub(crate) async fn pay(&mut self, n: usize) {
+        let wait = self.take(n);
+        if !wait.is_zero() {
+            tokio::time::sleep(wait).await;
         }
     }
 }
@@ -451,5 +456,9 @@ mod tests {
         let duration = start.elapsed().as_secs_f64();
         assert!((0.45..0.75).contains(&duration), "{duration}");
         assert!(Bucket::new(0, 1).unlimited());
+        // Deux qui puisent au même seau : chacun attend aussi ce que l'autre a pris.
+        let mut both = Bucket::new(1000, 1000);
+        let waits = [both.take(1000), both.take(1000), both.take(1000)].map(|w| w.as_secs_f64().round() as u32);
+        assert_eq!(waits, [0, 1, 2]);
     }
 }

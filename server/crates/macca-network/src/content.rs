@@ -121,6 +121,12 @@ impl ServerContent {
         }
     }
 
+    /// Une ressource démarre, sans connexion du jeu pour le dire : les essais du port web.
+    #[doc(hidden)]
+    pub fn start_resource(&self, name: &str) {
+        self.started(name);
+    }
+
     /// Une ressource démarre : elle est envoyée aux joueurs. Rend le numéro de la demande.
     pub(crate) fn started(&self, name: &str) -> u64 {
         self.request(|d| {
@@ -147,7 +153,7 @@ impl ServerContent {
 
     /// Un objet du cache trouvé abîmé à l'envoi : retiré, puis refait à l'identique par une nouvelle préparation. Hors
     /// d'un fil du réseau : il attend une préparation en cours.
-    pub(crate) fn repair(&self, hash: &Hash) {
+    pub fn repair(&self, hash: &Hash) {
         self.internal.shipping.forget_object(hash);
         self.request(|_| {});
     }

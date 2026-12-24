@@ -2,6 +2,10 @@
 //! HTTP sur le même port que le jeu, en TCP. Pour les listes de serveurs, les bots, la surveillance. Rien de privé par
 //! défaut : ni IP ni identifiants (`web_showIdentifiers`, `web_showAddresses` pour en montrer plus). Les réponses sont
 //! gardées 2 s, les requêtes limitées par adresse, les connexions plafonnées ; des fils à part, le serveur jamais bloqué.
+//! Et ce qu'un joueur télécharge avant d'entrer, chiffré : `/content` ([`Content`]).
+
+mod content;
+pub use content::Content;
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -45,8 +49,9 @@ pub struct WebSettings {
 
 /// Les réponses sont refaites au plus toutes les CACHE.
 const CACHE: Duration = Duration::from_secs(2);
-/// Une requête plus longue est refusée (les trois chemins tiennent en une ligne).
+/// Une requête plus longue est refusée (les chemins tiennent en une ligne).
 const REQUEST_MAX: usize = 4096;
+/// Une requête arrive en entier dans ce temps, même octet par octet ; une réponse, écrite de même.
 const IO_TIMEOUT: Duration = Duration::from_secs(2);
 /// Les connexions en cours au plus ; au-delà, refusées tout de suite.
 const CONNECTIONS_MAX: usize = 32;
@@ -71,16 +76,28 @@ struct Shared {
     pages: Mutex<Option<Pages>>,
     limiter: Mutex<Limiter>,
     active: AtomicUsize,
+    /// `web_content 0` : rien ne se télécharge par ici.
+    content: Option<Content>,
+}
+
+/// Une des [`CONNECTIONS_MAX`] connexions, rendue avec elle.
+struct Seat(Arc<Shared>);
+
+impl Drop for Seat {
+    fn drop(&mut self) {
+        self.0.active.fetch_sub(1, Ordering::AcqRel);
+    }
 }
 
 /// Sert les points d'accès sur `listener`, sur des fils à part, jusqu'à la fin du programme.
-pub fn serve(listener: TcpListener, settings: WebSettings, source: Source) -> std::io::Result<()> {
+pub fn serve(listener: TcpListener, settings: WebSettings, source: Source, content: Option<Content>) -> std::io::Result<()> {
     let shared = Arc::new(Shared {
         settings,
         source,
         pages: Mutex::new(None),
         limiter: Mutex::new(Limiter::default()),
         active: AtomicUsize::new(0),
+        content,
     });
     std::thread::Builder::new().name("web".to_owned()).spawn(move || {
         for stream in listener.incoming() {
@@ -89,45 +106,57 @@ pub fn serve(listener: TcpListener, settings: WebSettings, source: Source) -> st
                 shared.active.fetch_sub(1, Ordering::AcqRel);
                 continue;
             }
-            let worker = shared.clone();
-            let spawned = std::thread::Builder::new().name("web-request".to_owned()).spawn(move || {
-                answer(&worker, stream);
-                worker.active.fetch_sub(1, Ordering::AcqRel);
-            });
-            if spawned.is_err() {
-                shared.active.fetch_sub(1, Ordering::AcqRel);
-            }
+            let seat = Seat(shared.clone());
+            // Si le fil ne démarre pas, la place se rend avec lui.
+            let _ = std::thread::Builder::new().name("web-request".to_owned()).spawn(move || answer(seat, stream));
         }
     })?;
     Ok(())
 }
 
-fn answer(shared: &Shared, mut stream: TcpStream) {
-    let _ = stream.set_read_timeout(Some(IO_TIMEOUT));
+fn answer(seat: Seat, mut stream: TcpStream) {
     let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
-    let Some(request) = read_request(&mut stream) else { return };
+    let Some(request) = read_request(&mut stream, IO_TIMEOUT) else { return };
     let ip = stream.peer_addr().map(|a| a.ip()).ok();
+    let shared = seat.0.clone();
     let allowed =
         ip.is_none_or(|ip| shared.limiter.lock().unwrap_or_else(|e| e.into_inner()).allow(ip, Instant::now()));
-    let response = if allowed { respond(shared, &request) } else { Response::too_many() };
+    if allowed
+        && let Some(content) = shared.content.as_ref().filter(|_| content::ours(&request.path))
+    {
+        // Un téléchargement dure : il a ses propres places, et ne prend pas celles des autres pages.
+        drop(seat);
+        return content.serve(&mut stream, ip, request);
+    }
+    let response = if allowed { respond(&shared, &request) } else { Response::too_many() };
     let _ = stream.write_all(&response.bytes(request.head));
 }
 
-/// La première ligne d'une requête : sa méthode et son chemin, sans la requête après `?`.
-#[derive(Debug, PartialEq, Eq)]
+/// Une requête : sa méthode et son chemin, sans ce qui suit `?`, et les en-têtes qui nous servent.
+#[derive(Debug, Default, PartialEq, Eq)]
 struct Request {
     path: String,
     /// HEAD : la même réponse, sans le corps.
     head: bool,
     /// Ni GET ni HEAD.
     other_method: bool,
+    /// `Range: bytes=<début>-[<fin>]`. Une autre forme ne compte pas : la réponse est entière.
+    range: Option<(u64, Option<u64>)>,
+    /// `If-None-Match` : l'étiquette de ce que le client a déjà.
+    have: Option<String>,
+    /// Le client n'enverra pas d'autre demande sur cette connexion.
+    close: bool,
 }
 
-/// Jusqu'à la fin des en-têtes, REQUEST_MAX octets au plus ; `None` si rien de lisible n'arrive à temps.
-fn read_request(stream: &mut impl Read) -> Option<Request> {
+/// Jusqu'à la fin des en-têtes, REQUEST_MAX octets au plus, en `delay` au plus ; `None` si rien de lisible n'arrive à temps.
+fn read_request(stream: &mut TcpStream, delay: Duration) -> Option<Request> {
+    let end = Instant::now() + delay;
     let mut buffer = Vec::with_capacity(512);
     let mut chunk = [0u8; 512];
     while !buffer.windows(4).any(|w| w == b"\r\n\r\n") && !buffer.windows(2).any(|w| w == b"\n\n") {
+        // Ce qui reste du délai, pas un délai neuf à chaque octet : un client au goutte à goutte tiendrait sa place des heures.
+        let left = end.checked_duration_since(Instant::now()).filter(|d| !d.is_zero())?;
+        stream.set_read_timeout(Some(left)).ok()?;
         let n = stream.read(&mut chunk).ok().filter(|&n| n > 0)?;
         buffer.extend_from_slice(&chunk[..n]);
         if buffer.len() > REQUEST_MAX {
@@ -138,15 +167,29 @@ fn read_request(stream: &mut impl Read) -> Option<Request> {
 }
 
 fn parse_request(bytes: &[u8]) -> Option<Request> {
-    let line = bytes.split(|&b| b == b'\n').next()?;
-    let line = std::str::from_utf8(line).ok()?.trim_end_matches('\r');
-    let mut parts = line.split(' ');
+    let mut lines = bytes.split(|&b| b == b'\n').map(|l| std::str::from_utf8(l).map(|l| l.trim_end_matches('\r')));
+    let mut parts = lines.next()?.ok()?.split(' ');
     let (method, target, version) = (parts.next()?, parts.next()?, parts.next()?);
     if !version.starts_with("HTTP/1.") || parts.next().is_some() {
         return None;
     }
     let path = target.split(['?', '#']).next().unwrap_or("").to_owned();
-    Some(Request { path, head: method == "HEAD", other_method: method != "GET" && method != "HEAD" })
+    let mut r = Request { path, head: method == "HEAD", other_method: method != "GET" && method != "HEAD", close: version == "HTTP/1.0", ..Request::default() };
+    for (name, value) in lines.map_while(|l| l.ok()?.split_once(':')) {
+        let value = value.trim();
+        match name.to_ascii_lowercase().as_str() {
+            "range" => {
+                r.range = value.strip_prefix("bytes=").and_then(|v| v.split_once('-')).and_then(|(from, to)| {
+                    let (from, to): (u64, Option<u64>) = (from.parse().ok()?, if to.is_empty() { None } else { Some(to.parse().ok()?) });
+                    to.is_none_or(|t| t >= from).then_some((from, to))
+                });
+            }
+            "if-none-match" => r.have = Some(value.to_owned()),
+            "connection" => r.close = value.eq_ignore_ascii_case("close"),
+            _ => {}
+        }
+    }
+    Some(r)
 }
 
 struct Response {
@@ -158,6 +201,18 @@ struct Response {
 impl Response {
     fn json(body: Arc<str>) -> Response {
         Response { status: "200 OK", body, extra: "" }
+    }
+
+    fn not_found() -> Response {
+        Response { status: "404 Not Found", body: r#"{"error":"not found"}"#.into(), extra: "" }
+    }
+
+    fn other_method() -> Response {
+        Response { status: "405 Method Not Allowed", body: r#"{"error":"method not allowed"}"#.into(), extra: "Allow: GET, HEAD\r\n" }
+    }
+
+    fn busy() -> Response {
+        Response { status: "503 Service Unavailable", body: r#"{"error":"busy"}"#.into(), extra: "Retry-After: 5\r\n" }
     }
 
     fn too_many() -> Response {
@@ -185,11 +240,7 @@ impl Response {
 
 fn respond(shared: &Shared, request: &Request) -> Response {
     if request.other_method {
-        return Response {
-            status: "405 Method Not Allowed",
-            body: r#"{"error":"method not allowed"}"#.into(),
-            extra: "Allow: GET, HEAD\r\n",
-        };
+        return Response::other_method();
     }
     let page = |pick: fn(&Pages) -> &Arc<str>| {
         let mut pages = shared.pages.lock().unwrap_or_else(|e| e.into_inner());
@@ -202,7 +253,7 @@ fn respond(shared: &Shared, request: &Request) -> Response {
         "/info.json" => Response::json(page(|p| &p.info)),
         "/players.json" => Response::json(page(|p| &p.players)),
         "/dynamic.json" => Response::json(page(|p| &p.dynamic)),
-        _ => Response { status: "404 Not Found", body: r#"{"error":"not found"}"#.into(), extra: "" },
+        _ => Response::not_found(),
     }
 }
 
@@ -336,15 +387,19 @@ mod tests {
         let r = |text: &str| parse_request(text.as_bytes());
         assert_eq!(
             r("GET /players.json?x=1 HTTP/1.1\r\nHost: a\r\n\r\n"),
-            Some(Request { path: "/players.json".to_owned(), head: false, other_method: false })
+            Some(Request { path: "/players.json".to_owned(), ..Request::default() })
         );
+        let q = r("GET /content/ab HTTP/1.1\r\nHost: a\r\nrange: bytes=12-\r\nIf-None-Match: \"7\"\r\nConnection: close\r\n\r\n").unwrap();
+        assert_eq!((q.range, q.have.as_deref(), q.close), (Some((12, None)), Some("\"7\""), true));
+        assert_eq!(r("GET /a HTTP/1.1\r\nRange: bytes=3-9\r\n\r\n").unwrap().range, Some((3, Some(9))));
+        for other in ["bytes=-5", "bytes=a-", "bytes=1-2,4-5", "bytes=9-3", "lignes=1-2"] {
+            assert_eq!(r(&format!("GET /a HTTP/1.1\r\nRange: {other}\r\n\r\n")).unwrap().range, None, "{other}");
+        }
         assert_eq!(r("HEAD /info.json HTTP/1.0\r\n\r\n").map(|q| q.head), Some(true));
         assert_eq!(r("POST /info.json HTTP/1.1\r\n\r\n").map(|q| q.other_method), Some(true));
         assert_eq!(r("GET /info.json\r\n\r\n"), None);
         assert_eq!(r("GET /info.json SPDY/3\r\n\r\n"), None);
         assert_eq!(r("\u{0}\u{1}"), None);
-        let mut long = std::io::Cursor::new(vec![b'a'; REQUEST_MAX + 10]);
-        assert_eq!(read_request(&mut long), None);
     }
 
     #[test]
@@ -371,7 +426,7 @@ mod tests {
                 public()
             })
         };
-        serve(listener, WebSettings::default(), source).unwrap();
+        serve(listener, WebSettings::default(), source, None).unwrap();
         let get = |request: &str| {
             let mut s = TcpStream::connect(address).unwrap();
             s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
@@ -389,6 +444,12 @@ mod tests {
         assert_eq!(built.load(Ordering::SeqCst), 1, "trois lectures, une seule construction (2 s de cache)");
         assert!(get("GET /secrets.cfg HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 404"));
         assert!(get("DELETE /info.json HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 405"));
+        // Sans contenu à donner (`web_content 0`), son adresse n'existe pas. Une demande trop longue n'a pas de réponse.
+        assert_eq!(get("GET /content HTTP/1.1\r\n\r\n"), get("GET /secrets.cfg HTTP/1.1\r\n\r\n"));
+        let mut long = TcpStream::connect(address).unwrap();
+        long.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
+        let _ = long.write_all(format!("GET /{} HTTP/1.1\r\n\r\n", "a".repeat(REQUEST_MAX)).as_bytes());
+        assert!(matches!(long.read(&mut [0; 1]), Ok(0) | Err(_)));
         let head = get("HEAD /info.json HTTP/1.1\r\n\r\n");
         assert!(head.starts_with("HTTP/1.1 200") && head.ends_with("\r\n\r\n"), "{head}");
     }

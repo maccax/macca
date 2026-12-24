@@ -6,6 +6,7 @@
 //! macca-net.exe --server <hôte:port> --key <clé publique du serveur, 64 chiffres hexadécimaux>
 //!               --cache <dossier de la réserve> --link <nom de la liaison> [--game <version du jeu>]
 //! macca-net.exe --probe --server <hôte:port> [--key <clé publique du serveur>]
+//! macca-net.exe --fetch --server <hôte:port> --key <clé publique du serveur> --cache <dossier de la réserve>
 //! ```
 //!
 //! Sortie : 0 partie finie, 1 erreur de la liaison, 2 arguments faux ou liaison introuvable, 3 connexion refusée. La
@@ -14,9 +15,15 @@
 //! attendent une place, `room` : combien peuvent encore les rejoindre, absents d'un serveur d'avant Macca 0.5.8). Sans `--key`, la sonde
 //! commence sa ligne par la clé du serveur, `"key":"…"`, pour un premier contact. Entrer demande toujours `--key`. La ligne finit par les actes de cette
 //! clé, tels que le serveur les montre : `"succession":["<acte signé>",…]`.
+//!
+//! `--fetch` télécharge avant d'entrer ([`fetch`]). Une ligne par progrès, `{"received":<octets>,"total":<octets>}`. 0 : tout est là ; 1 : plus rien n'arrive ; 3 : ce serveur ne
+//! donne rien par le web ; 4 : la liste n'est pas de ce serveur ; 6 : le disque du joueur refuse. Dans tous les cas, l'entrée prend ce qui manque. Il s'arrête avec celui qui l'a
+//! lancé, quand son entrée se ferme.
 
 use std::process::ExitCode;
 
+#[cfg_attr(not(windows), allow(dead_code))]
+mod fetch;
 #[cfg(windows)]
 mod poses;
 
@@ -63,6 +70,7 @@ mod program {
     const KEY_OUTPUT: u8 = 4;
     /// La sonde : le serveur ne parle pas la même version.
     const VERSION_OUTPUT: u8 = 5;
+    const DISK_OUTPUT: u8 = 6;
 
     /// Le temps que la sonde attend une réponse.
     const PROBE_DELAY: Duration = Duration::from_secs(3);
@@ -84,6 +92,8 @@ mod program {
         game: Option<String>,
         /// La sonde (`--probe`) : seulement `--server`, et `--key` si on la connaît.
         probe: bool,
+        /// Télécharger avant d'entrer : `--server`, `--key`, `--cache`.
+        fetch: bool,
     }
 
     fn parse_arguments(raw: &[String]) -> Result<Arguments, String> {
@@ -98,6 +108,7 @@ mod program {
                 "--link" => a.link = Some(value()?),
                 "--game" => a.game = Some(value()?),
                 "--probe" => a.probe = true,
+                "--fetch" => a.fetch = true,
                 other => return Err(format!("argument inconnu : {other}")),
             }
         }
@@ -115,6 +126,9 @@ mod program {
         };
         if a.probe {
             return probe(&a);
+        }
+        if a.fetch {
+            return fetch(&a);
         }
         let Some(name) = &a.link else {
             eprintln!("macca-net : --link <nom> est attendu (macca-net est lancé par le jeu)");
@@ -186,6 +200,41 @@ mod program {
                 };
                 eprintln!("macca-net : sonde de {server} : {reason}");
                 code
+            }
+        }
+    }
+
+    fn fetch(a: &Arguments) -> u8 {
+        let (Some(server), Some(key), Some(reserve)) = (&a.server, a.key.as_deref().and_then(|k| k.parse::<PublicKey>().ok()), &a.reserve) else {
+            eprintln!("macca-net : --fetch demande --server <hôte:port>, --key <clé> et --cache <dossier>");
+            return ARGUMENTS_OUTPUT;
+        };
+        let address = match resolve(server) {
+            Ok(a) => a,
+            Err(e) => {
+                eprintln!("macca-net : {e}");
+                return if e.starts_with("unreadable") { ARGUMENTS_OUTPUT } else { REFUSAL_OUTPUT };
+            }
+        };
+        // Le lanceur tient l'autre bout de notre entrée : il se ferme, ou tombe, et nous avec. Ce qui est arrivé reste.
+        std::thread::spawn(|| {
+            let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
+            std::process::exit(i32::from(LINK_OUTPUT));
+        });
+        let say = |p: crate::fetch::Progress| {
+            let mut out = std::io::stdout().lock();
+            let _ = writeln!(out, "{{\"received\":{},\"total\":{}}}", p.received, p.total).and_then(|()| out.flush());
+        };
+        match crate::fetch::run(address, server, key.bytes(), &Reserve::open(reserve, macca_content::Limits::default()), say) {
+            Ok(_) => 0,
+            Err(e) => {
+                eprintln!("macca-net : téléchargement : {e:?}");
+                match e {
+                    crate::fetch::Failure::Off(_) => REFUSAL_OUTPUT,
+                    crate::fetch::Failure::Lost(_) => LINK_OUTPUT,
+                    crate::fetch::Failure::List(_) => KEY_OUTPUT,
+                    crate::fetch::Failure::Disk(_) => DISK_OUTPUT,
+                }
             }
         }
     }

@@ -116,6 +116,12 @@ impl Preparation {
         self.objects.get(hash).map(|(_, size)| *size)
     }
 
+    /// Le même, sans le relire : pour qui l'a déjà vérifié ([`Preparation::open_object`]) et reprend un envoi en son milieu.
+    pub fn open_known(&self, hash: &Hash) -> Option<std::io::Result<(std::fs::File, u64)>> {
+        let (path, size) = self.objects.get(hash)?;
+        Some(std::fs::File::open(path).map(|f| (f, *size)))
+    }
+
     /// L'objet d'une empreinte de ce manifeste, ouvert dans le cache, vérifié par morceaux et ramené à son début, pour
     /// l'envoyer sans le tenir en mémoire. `None` : pas au manifeste. Le cache n'écrit jamais un objet en place : ce
     /// qui se lit ensuite est ce qui a été vérifié.
