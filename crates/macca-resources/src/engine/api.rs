@@ -1869,6 +1869,9 @@ fn server_public(lua: &Lua, links: &Links, p: &Table) -> mlua::Result<()> {
             name,
             links.report(lua, move |_, m, _, a| {
                 let (convar, value) = (text(&a, 0, "convar name")?, text(&a, 1, "value")?);
+                if let Some(why) = m.convar_excess(&convar, &value, replicated) {
+                    return Err(why);
+                }
                 m.place_convar(&convar, &value, replicated);
                 Ok(Vec::new())
             })?,

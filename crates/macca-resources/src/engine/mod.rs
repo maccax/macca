@@ -2080,8 +2080,18 @@ impl Engine {
             replicated
         };
         if replicated && self.server() {
-            self.send(Target::All, Message::Convar { name: name.to_owned(), value: value.to_owned() });
+            match self.convar_excess(name, value, true) {
+                Some(why) => self.output.alert(&why),
+                None => self.send(Target::All, Message::Convar { name: name.to_owned(), value: value.to_owned() }),
+            }
         }
+    }
+
+    /// Pourquoi une convar que les joueurs reçoivent est trop longue pour eux ; `None` : elle part.
+    pub(crate) fn convar_excess(&self, name: &str, value: &str, replicated: bool) -> Option<String> {
+        let most = crate::frame::Limits::DEFAULT.max_text;
+        let sent = self.server() && (replicated || self.convars.borrow().get(name).is_some_and(|c| c.replicated));
+        (sent && value.len().max(name.len()) > most).then(|| format!("convar '{name}': {} bytes, the players do not receive it (maximum {most})", value.len()))
     }
 
     // -----------------------------------------------------------------------------------------------------------
@@ -2926,7 +2936,7 @@ impl Engine {
             let convars = self.convars.borrow();
             convars.iter().filter(|(_, c)| c.replicated).map(|(n, c)| (n.clone(), c.value.clone())).collect()
         };
-        for (name, value) in replicated {
+        for (name, value) in replicated.into_iter().filter(|(n, v)| self.convar_excess(n, v, true).is_none()) {
             self.send(Target::Player(player), Message::Convar { name, value });
         }
         // (La forme envoyée de chaque clé est gardée : rien n'est recodé à chaque arrivée.)

@@ -8,7 +8,7 @@ confidence: verified
 
 # SetConvarReplicated
 
-Sets a server configuration variable and requests replication to clients.
+Sets a convar of the server and sends it to every player, now and when they join.
 
 ```lua
 SetConvarReplicated(convarName: string, value: string): void
@@ -16,8 +16,8 @@ SetConvarReplicated(convarName: string, value: string): void
 
 ## Parameters
 
-- `convarName` (string): Configuration variable name.
-- `value` (string): Value in the type indicated by the signature.
+- `convarName` (string): Its name.
+- `value` (string): Its value.
 
 ## Returns
 
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Server only.
+Server only. The name and the value hold 16,384 bytes each at most: beyond that it is an error, and nothing changes. A setr that is too long in a .cfg file stays on the server, and the console names it.
 
 ## Example
 

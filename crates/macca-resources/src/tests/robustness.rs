@@ -791,22 +791,25 @@ fn bounded_global_state() {
     assert!(l.contains("ecrites") && !l.contains("ecrites\t200"), "{l}");
 }
 
-/// The size of a replicated convar.
+/// Une convar répliquée part chez chaque joueur, et chez chaque nouveau venu. Trop longue, elle n'arrive chez personne : une erreur pour le script qui la pose, et le nom de
+/// celle d'un fichier de réglages à la console du serveur, qui la garde pour lui.
 #[test]
-#[ignore = "planned: a limit for the scripts of the server itself"]
 fn bounded_replicated_convar() {
     let mut b = Bench::new();
-    b.simple(
+    b.write("resources.cfg", &format!("setr longue {}\nsetr juste {}\nensure sp-c\n", "y".repeat(20_000), "z".repeat(16_384)));
+    b.resource(
         "sp-c",
-        "X = 1",
-        "RegisterCommand('poser', function() print('pose', pcall(SetConvarReplicated, 'grosse', string.rep('x', 1000000))) end)",
+        "client_script 'cl.lua'\nserver_script 'sv.lua'",
+        &[("cl.lua", "X = 1"), ("sv.lua", "RegisterCommand('poser', function() print('pose', pcall(SetConvarReplicated, 'grosse', string.rep('x', 1000000))) end)")],
     );
     b.launch();
     b.server_command("poser");
     b.rounds(2);
     let l = b.text();
-    assert!(l.contains("pose\tfalse"), "{l}");
-    assert!(b.client_side::<i64>("sp-c", "return #GetConvar('grosse', '')") < 1_000_000);
+    assert!(l.contains("pose\tfalse") && l.contains("convar 'grosse': 1000000 bytes, the players do not receive it (maximum 16384)"), "{l}");
+    assert_eq!(l.matches("convar 'longue': 20000 bytes, the players do not receive it (maximum 16384)").count(), 1, "{l}");
+    let sizes = "return #GetConvar('grosse', '') .. ' ' .. #GetConvar('longue', '') .. ' ' .. #GetConvar('juste', '')";
+    assert_eq!((b.client_side::<String>("sp-c", sizes).as_str(), b.server_side::<String>("sp-c", sizes).as_str()), ("0 0 16384", "0 20000 16384"));
 }
 
 /// What the scripts of the server send in one turn.
