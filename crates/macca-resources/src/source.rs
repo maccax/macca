@@ -140,6 +140,18 @@ pub(crate) fn under_folder(folder: &Path, file: &Path) -> bool {
     existant.canonicalize().is_ok_and(|e| e.starts_with(&root))
 }
 
+/// Ce fichier, quelles que soient ses majuscules : Windows ne les distingue pas, Linux si, et une ressource écrite sous l'un doit marcher sous l'autre.
+fn named(folder: &Path, relative: &str) -> Option<PathBuf> {
+    let exact = folder.join(relative);
+    if cfg!(windows) || exact.is_file() {
+        return Some(exact);
+    }
+    relative.split('/').try_fold(folder.to_path_buf(), |at, part| {
+        let low = part.to_lowercase();
+        std::fs::read_dir(at).ok()?.flatten().find(|e| e.file_name().to_string_lossy().to_lowercase() == low).map(|e| e.path())
+    })
+}
+
 impl Source {
     /// Ce qu'une ressource reçue donne au jeu ([`Files::stream`]).
     pub fn stream(&self, resource: &str) -> Vec<StreamFile> {
@@ -158,7 +170,7 @@ impl Source {
     pub fn read(&self, resource: &str, folder: &Path, relative: &str, max: u64) -> Result<Option<Plain>, String> {
         let read = match self {
             Source::Folder(_) => {
-                let complete = folder.join(relative);
+                let Some(complete) = named(folder, relative) else { return Ok(None) };
                 if !complete.is_file() || !under_folder(folder, &complete) {
                     return Ok(None);
                 }

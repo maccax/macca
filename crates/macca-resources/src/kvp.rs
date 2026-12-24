@@ -90,7 +90,7 @@ fn file(folder: &Path, resource: &str) -> PathBuf {
 fn preserve(path: &Path) -> Result<(), String> {
     let mut original = match std::fs::File::open(path) {
         Ok(f) => f,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(e) if is_absent(&e) => return Ok(()),
         Err(e) => return Err(format!("{}: {e}", path.display())),
     };
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_nanos();
@@ -105,6 +105,11 @@ fn preserve(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// Pas de fichier, ou pas de dossier pour lui : Linux distingue les deux.
+fn is_absent(e: &std::io::Error) -> bool {
+    matches!(e.kind(), std::io::ErrorKind::NotFound | std::io::ErrorKind::NotADirectory)
+}
+
 fn read_file(path: &Path) -> Table {
     let invalid = |why: &str| {
         tracing::warn!("{}", macca_locales::say("kvp_unreadable", &[&path.display(), &why]));
@@ -112,7 +117,7 @@ fn read_file(path: &Path) -> Table {
     };
     let bytes = match std::fs::read(path) {
         Ok(o) => o,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Table::default(),
+        Err(e) if is_absent(&e) => return Table::default(),
         Err(e) => return invalid(&e.to_string()),
     };
     let pairs = match decode(&bytes) {
