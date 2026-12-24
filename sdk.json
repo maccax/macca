@@ -1,22 +1,22 @@
 {
-  "version": 37,
+  "version": 38,
   "url": "https://github.com/maccax/macca-releases/releases/download",
   "release": "files-2",
   "files": [
     {
       "path": "bin/macca-events.dll",
       "size": 274432,
-      "sha256": "c897f75b271143fb5d607be144c1f8d667124c3eadd552ca1c2a196aa49a9fdd"
+      "sha256": "653d28f7c0a22fa5f0fb916e6eaebea710d45b4b0735ba9114fd2b267c93bffb"
     },
     {
       "path": "bin/macca-game.dll",
-      "size": 4048896,
-      "sha256": "b86fcc957559d2baa24d931cdb98a084aef8ecf1f1f3dce28a15fc332193ac4a"
+      "size": 4069376,
+      "sha256": "7a25ffa157cc23651bd0292a02bf0960a3b5609de69b63eacde0569f56b5364d"
     },
     {
       "path": "bin/macca-scripts.dll",
       "size": 244224,
-      "sha256": "7a62e4ccc100c149a9c03c8fed9d9a9bfd7de067deeb24659139951dc2f39abb"
+      "sha256": "3f9a0058b5f3942f4f18ec8520ad5180d516b0faf99fc994ad7d6181c024e962"
     },
     {
       "path": "data/clothes-names.tsv",
@@ -27,6 +27,16 @@
       "path": "data/clothes.tsv",
       "size": 438028,
       "sha256": "5d5d1e072b4b3e7aae3ee8bf36d306d6824a33bc3b02c4a554a755167d8e9c48"
+    },
+    {
+      "path": "data/doors.tsv",
+      "size": 140677,
+      "sha256": "46756b6b7485ae0b238c0d71649d0bafe80760ab59bffc91bd01ac27a90970e9"
+    },
+    {
+      "path": "data/effects.tsv",
+      "size": 40549,
+      "sha256": "37742b4a02b3ab10b2bf1936e949af7aa0ebccbff8faff27bcfcd0a097ae29aa"
     },
     {
       "path": "data/outfits.tsv",
@@ -47,6 +57,11 @@
       "path": "data/places.tsv",
       "size": 103317,
       "sha256": "b457d185c37cf7f6ac81c6d27aea958763f076502229908161ba0a9a4919a061"
+    },
+    {
+      "path": "data/scenarios.tsv",
+      "size": 7862,
+      "sha256": "19dd9b3f2e9a80070af0b774243e592ab6802b2bf9278260b353e0048954b586"
     },
     {
       "path": "data/vehicles.tsv",
