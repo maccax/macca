@@ -55,4 +55,5 @@ files { 'data/*.json' }   -- what the client may read
 | `macca-example-typescript` | a garage in TypeScript with its page in Svelte; its `README.md` says how to build it | `garage` |
 | `macca-admin-menu` | a complete resource: rights, an interface, the keyboard and the gamepad | F6, or RB then D-pad left |
 
-After a change: `restart <name>` in the console (F8). A new resource: `refresh`, then `ensure <name>`.
+After a change: `restart <name>` in the console of the server. A new resource: `refresh`, then `ensure <name>`. The console of the game (F8) takes these commands too, from a player who has the right: on your own PC, the two
+commented lines of `permissions.cfg` give it.
