@@ -252,6 +252,28 @@ pub trait Host: Send + Sync {
         false
     }
 
+    /// Où est le personnage de ce joueur ; `None` : pas encore dans le monde.
+    fn player_coords(&self) -> Option<[f32; 3]> {
+        None
+    }
+
+    /// Le numéro d'une porte de la carte, par son empreinte. Le jeu lui garde une de ses places jusqu'à [`Host::leave_door`].
+    fn ask_door(&self, _door: u32) -> Option<u64> {
+        None
+    }
+
+    /// Verrouillée, fermée ; `None` : son objet n'est pas encore là.
+    fn door_state(&self, _id: u64) -> Option<(bool, bool)> {
+        None
+    }
+
+    fn lock_door(&self, _id: u64, _locked: bool) {}
+
+    /// Ouverte de tant, de −1 à 1 ; `at_once` : sans la montrer bouger.
+    fn open_door(&self, _id: u64, _ratio: f32, _at_once: bool) {}
+
+    fn leave_door(&self, _id: u64) {}
+
     /// Le texte du jeu pour cette étiquette, cette rue ou ce lieu, dans la langue du joueur.
     fn label(&self, _key: u32) -> Option<String> {
         None
@@ -624,6 +646,9 @@ pub struct FakeHost {
     pub pieces: Mutex<Vec<(u32, u32)>>,
     /// Les listes de texte reçues.
     pub screen: Mutex<Vec<String>>,
+    /// Où est le joueur, et les portes dont l'objet est là : verrouillée, fermée. Ce que la couche leur fait s'écrit dans `screen`.
+    pub here: Mutex<Option<[f32; 3]>>,
+    pub doors: Mutex<HashMap<u64, (bool, bool)>>,
     /// Les formes reçues, tick par tick.
     pub shapes: Mutex<Vec<Vec<ShapeVertex>>>,
     /// `macca-compat.dll`, quand l'essai la pose.
@@ -1000,6 +1025,37 @@ impl Host for FakeHost {
     fn set_plate(&self, vehicle: [u64; 2], text: &str) -> bool {
         self.shown(format!("plaque {:x} : {text}", vehicle[0]));
         true
+    }
+
+    fn player_coords(&self) -> Option<[f32; 3]> {
+        *self.here.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn ask_door(&self, door: u32) -> Option<u64> {
+        self.shown(format!("porte {door:x} demandée"));
+        Some(door.into())
+    }
+
+    fn door_state(&self, id: u64) -> Option<(bool, bool)> {
+        self.doors.lock().unwrap_or_else(|e| e.into_inner()).get(&id).copied()
+    }
+
+    fn lock_door(&self, id: u64, locked: bool) {
+        if let Some(door) = self.doors.lock().unwrap_or_else(|e| e.into_inner()).get_mut(&id) {
+            *door = (locked, locked || door.1);
+        }
+        self.shown(format!("porte {id:x} {}", if locked { "verrouillée" } else { "libre" }));
+    }
+
+    fn open_door(&self, id: u64, ratio: f32, at_once: bool) {
+        if let Some(door) = self.doors.lock().unwrap_or_else(|e| e.into_inner()).get_mut(&id) {
+            door.1 = ratio == 0.0;
+        }
+        self.shown(format!("porte {id:x} à {ratio}{}", if at_once { " d'un coup" } else { "" }));
+    }
+
+    fn leave_door(&self, id: u64) {
+        self.shown(format!("porte {id:x} rendue"));
     }
 
     fn world_shapes(&self, vertices: &[ShapeVertex]) {

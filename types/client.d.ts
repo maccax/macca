@@ -2535,16 +2535,64 @@ declare function DoesVolumeExist(volume: number): boolean;
  */
 declare function DoesWorldEventInstanceExist(worldEvent: number): boolean;
 /**
+ * Clears what a script has set on a door: it is free again.
+ * @param doorId The door, as GetDoorIdFromHash gives it.
+ * @param primary The hand to clear, as given to DoorSystemSetDoorState.
+ */
+declare function DoorSystemClearDoorState(doorId: number | string, primary: boolean): void;
+/**
  * Clears the door's player-forced-open state.
  * @param doorId 64-bit identifier for a door-system entry. Preserve the identifier returned by the door lookup.
  */
 declare function DoorSystemClearForcedOpenPlayer(doorId: number | string): void;
+/**
+ * Shuts a door at once.
+ * @param doorId The door, as GetDoorIdFromHash gives it.
+ * @param option false in the game.
+ * @param mode 0 in the game.
+ */
+declare function DoorSystemForceShut(doorId: number | string, option: boolean, mode: number): void;
+/**
+ * Says whether a door is locked.
+ * @param doorId The door, as GetDoorIdFromHash gives it.
+ * @returns true if the door is locked, by a script or by the game itself.
+ */
+declare function DoorSystemGetIsLocked(doorId: number | string): boolean;
 /**
  * Tests whether the door system has loaded physics for the specified door.
  * @param doorId 64-bit identifier for a door-system entry. Preserve the identifier returned by the door lookup.
  * @returns True if the door system has loaded physics for the specified door.
  */
 declare function DoorSystemGetIsPhysicsLoaded(doorId: number | string): boolean;
+/**
+ * Says whether a door keeps someone out.
+ * @param doorId The door, as GetDoorIdFromHash gives it.
+ * @returns true if one of the settings that keep someone out is set: the lock, or one of those that stop only a part of the peds.
+ */
+declare function DoorSystemGetIsRestricted(doorId: number | string): boolean;
+/**
+ * Gives how far a door is open.
+ * @param doorId The door, as GetDoorIdFromHash gives it.
+ * @returns From -1.0 (wide open on one side) to 1.0 (on the other); close to 0.0 when closed.
+ */
+declare function DoorSystemGetOpenRatio(doorId: number | string): number;
+/**
+ * Changes the settings of a door, the lock first.
+ * @param doorId The door, as GetDoorIdFromHash gives it.
+ * @param primary true or false: two hands that set the door apart, each cleared on its own by DoorSystemClearDoorState.
+ * @param mask The settings to change, one bit each: 1 is the lock.
+ * @param values Their new values, on the same bits: 1 to lock, 0 to free.
+ * @param option 0 in the game.
+ */
+declare function DoorSystemSetDoorState(doorId: number | string, primary: boolean, mask: number, values: number, option: number): void;
+/**
+ * Opens or closes a door by as much as you say. A locked door does not move.
+ * @param doorId The door, as GetDoorIdFromHash gives it.
+ * @param ratio 1.0: wide open. 0.5: half open. 0.0: closed. -1.0: wide open on the other side.
+ * @param immediately true: at once. false: the door swings.
+ * @param mode 0 or 2 in the game.
+ */
+declare function DoorSystemSetOpenRatio(doorId: number | string, ratio: number, immediately: boolean, mode: number): void;
 /**
  * Draws a filled box in the world, for this frame.
  * @param x1 X of a corner.
@@ -7628,6 +7676,12 @@ declare function IsDoorFullyOpenWithinTolerance(doorId: number | string, toleran
  */
 declare function IsDoorIdNonZero(doorId: number | string): boolean;
 /**
+ * Says whether a door of the map is locked.
+ * @param door The door: doors.md has the 3,570 of the map, and GetDoors those around a place.
+ * @returns true if a script locked it, or, on a client, if the game locks it by itself and the player is near. false otherwise.
+ */
+declare function IsDoorLocked(door: Hash): boolean;
+/**
  * Identifies which side of a shared script is running.
  * @returns true on the server and false on the client.
  */
@@ -12201,6 +12255,20 @@ declare function SetDoorActionFlags(doorId: number | string, flags: number | str
  */
 declare function SetDoorAllowedToBeBrokenOff(vehicle: Vehicle, doorIndex: number, enabled: boolean): void;
 /**
+ * Locks a door of the map, or frees it: a police station, a bank, a house for sale. Neither a player, nor a ped, nor a vehicle goes through.
+ * @param door The door: doors.md has the 3,570 of the map, and GetDoors those around a place.
+ * @param locked true: closed and locked. false: free, even if the game locks it by itself. nil: it goes back to the game, as it was.
+ * @param alone true: only this leaf. Without it, the other leaf of the same entrance follows.
+ */
+declare function SetDoorLocked(door: Hash, locked?: boolean, alone?: boolean): void;
+/**
+ * Opens a door of the map by as much as you say, and frees it if it was locked: a barrier, the shutter of a garage, a vault left open.
+ * @param door The door: doors.md has the 3,570 of the map, and GetDoors those around a place.
+ * @param ratio 1.0: wide open. 0.5: half open. 0.0: closed, not locked. -1.0: wide open on the other side. nil: it goes back to the game.
+ * @param alone true: only this leaf. Without it, the other leaf of the same entrance follows.
+ */
+declare function SetDoorOpen(door: Hash, ratio?: number, alone?: boolean): void;
+/**
  * Draws the next texts from a place in the world.
  * @param x X world coordinate.
  * @param y Y world coordinate.
@@ -12284,6 +12352,14 @@ declare function SetEntityAngularVelocity(entity: Entity, angularVelocity: Place
  * @param takeOwnership Allows control to be transferred from a previous owner.
  */
 declare function SetEntityAsMissionEntity(entity: Entity, hostOption: boolean, takeOwnership: boolean): void;
+/**
+ * Shows a movie of the game on the screen of an object: a television that works in a bar, an advert in a shop window.
+ * @param entity A television, a computer screen: an object with a screen.
+ * @param screen 0, its only screen.
+ * @param movie The number SetBinkMovie gave, or -1 to take the movie off.
+ * @returns true if the object has a screen and shows the movie.
+ */
+declare function SetEntityBinkMovie(entity: Entity, screen: number, movie: number): boolean;
 /**
  * Enables or disables damage to the entity.
  * @param entity World entity to inspect or modify.
@@ -12558,6 +12634,12 @@ declare function SetEntityRotation(entity: Entity, rotation: Place, rotationOrde
  * @param alignmentOption Additional orientation switch. The effect of changing it is unconfirmed. Observed values (0).
  */
 declare function SetEntityRotationParallelToLine(entity: Entity, startPoint: Place, endPoint: Place, alignmentOption?: boolean): void;
+/**
+ * Turns the screen of an object on or off.
+ * @param entity An object with a screen.
+ * @param on true: on. false: off, the screen is black.
+ */
+declare function SetEntityScreenOn(entity: Entity, on: boolean): void;
 /**
  * Controls whether the entity waits motionless for collision data.
  * @param entity Current handle of the world entity to inspect or change.

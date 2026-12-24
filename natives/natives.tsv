@@ -481,8 +481,15 @@ DoesVolumeLockMatchRequest	15600	request:in(80), useContext:bool	bool	verified	e
 DoesWorldEventInstanceExist	10240	worldEvent:uint	bool	verified	open
 DoesWorldEventKeyExist	15601	eventKey:bytes(16)	bool	verified	experimental
 DoorSystemCheckActionFlag	10241	doorId:int64, actionIndex:int	bool	strong	experimental
+DoorSystemClearDoorState	14590	doorId:int64, primary:bool	void	verified	open
 DoorSystemClearForcedOpenPlayer	10242	doorId:int64	void	strong	open
+DoorSystemForceShut	14565	doorId:int64, option:bool, mode:uint	void	verified	open
+DoorSystemGetIsLocked	14223	doorId:int64	bool	verified	open
 DoorSystemGetIsPhysicsLoaded	10243	doorId:int64	bool	strong	open
+DoorSystemGetIsRestricted	14232	doorId:int64	bool	verified	open
+DoorSystemGetOpenRatio	14710	doorId:int64	float	verified	open
+DoorSystemSetDoorState	13768	doorId:int64, primary:bool, mask:int, values:int, option:int	void	verified	open
+DoorSystemSetOpenRatio	14547	doorId:int64, ratio:float, immediately:bool, mode:uint	void	verified	open
 DrawLightWithRange	10244	position:vector3, red:int, green:int, blue:int, range:float, intensity:float	void	strong	open
 DrawRectRt	10245	renderTargetSlot:int, x:float, y:float, width:float, height:float, heading:float, red:int, green:int, blue:int, alphaByte:int	void	strong	open
 DrawSpriteAlphaModeUv	10246	textureHash:int64, dictionary:hash64, x:float, y:float, width:float, height:float, heading:float, red:int, green:int, blue:int, alphaByte:int, alphaScaleMode:int, u1:float, v1:float, u2:float, v2:float	void	strong	open
@@ -2221,6 +2228,7 @@ SetEntityAlpha	12773	entity:entity, alpha:int, alphaOption:bool	void	probable	op
 SetEntityAngularVelocity	14711	entity:entity, angularVelocity:vector3	void	verified	open
 SetEntityAsMissionEntity	12774	entity:entity, hostOption:bool, takeOwnership:bool	void	verified	open
 SetEntityAsNoLongerNeeded	13520	entityRef:entity&	void	verified	experimental
+SetEntityBinkMovie	15249	entity:entity, screen:int, movie:int	bool	verified	open
 SetEntityCanBeDamaged	12775	entity:entity, canBeDamaged:bool	void	strong	open
 SetEntityCanBeDamagedByRelationshipGroup	12776	entity:entity, allowDamage:bool, relationshipGroup:hash	void	verified	open
 SetEntityCanBeTargetedWithoutLos	12777	entity:entity, enabled:bool	void	verified	open
@@ -2261,6 +2269,7 @@ SetEntityOnlyDamagedByRelationshipGroup	12803	entity:entity, enabled:bool, relat
 SetEntityProofs	12804	entity:entity, proofMask:int, extraProof:bool	void	strong	open
 SetEntityRotation	12805	entity:entity, rotation:vector3, rotationOrder:int=2, checkDead:bool=true	void	strong	open
 SetEntityRotationParallelToLine	12806	entity:entity, startPoint:vector3, endPoint:vector3, alignmentOption:bool	void	verified	open
+SetEntityScreenOn	14303	entity:entity, on:bool	void	verified	open
 SetEntityShouldFreezeWaitingOnCollision	12807	entity:entity, freezeWhileLoading:bool	void	strong	open
 SetEntityTargetingOptions	15148	entity:entity, enabled:bool, flags:uint	void	strong	open
 SetEntityThreatTier	12808	entity:entity, tier:int=2, threatOption:bool=false	void	verified	open
@@ -3214,7 +3223,6 @@ Unnamed_13759	13759	descriptor:bytes(16), firstOption:bool, secondOption:bool, d
 Unnamed_13760	13760	ped:entity	int	strong	experimental
 Unnamed_13765	13765	value:int	void	strong	experimental
 Unnamed_13767	13767	object:entity	bool	strong	experimental
-Unnamed_13768	13768	arg1:int64, arg2:bool, arg3:int, arg4:int, arg5:int	void	guess	experimental
 Unnamed_13770	13770	actionId:int	void	strong	experimental
 Unnamed_13771	13771	ped:entity	bool	probable	experimental
 Unnamed_13772	13772	actionId:int	void	strong	experimental
@@ -3543,13 +3551,11 @@ Unnamed_14217	14217	setIndex:uint, entryHash:hash, share:bool, option:bool	int	p
 Unnamed_14218	14218	entity:entity, slotIndex:uint	void	strong	experimental
 Unnamed_14221	14221	recordValue:int64, selector:int	bool	strong	experimental
 Unnamed_14222	14222	ped:entity, key:hash	bool	strong	experimental
-Unnamed_14223	14223	doorId:int64	bool	strong	experimental
 Unnamed_14227	14227	ped:entity	bool	strong	experimental
 Unnamed_14228	14228	recordId:uint	void	strong	experimental
 Unnamed_14229	14229	-	void	probable	experimental
 Unnamed_14230	14230	entity:entity, entryCode:uint, data:bytes(16)	void	guess	experimental
 Unnamed_14231	14231	ped:entity, entryCode:uint, enabled:bool	void	strong	experimental
-Unnamed_14232	14232	doorId:int64	bool	strong	experimental
 Unnamed_14235	14235	recordKey:int	bool	strong	experimental
 Unnamed_14236	14236	ped:entity, alternate:bool	bool	strong	experimental
 Unnamed_14237	14237	recordKey:int	bool	strong	experimental
@@ -3592,7 +3598,6 @@ Unnamed_14292	14292	value:int	void	strong	experimental
 Unnamed_14296	14296	ownerId:int, key:hash	void	strong	experimental
 Unnamed_14297	14297	entryId:int	void	strong	experimental
 Unnamed_14301	14301	entryId:int, mode:int	void	strong	experimental
-Unnamed_14303	14303	entity:entity, enabled:bool	void	strong	experimental
 Unnamed_14304	14304	bindingValue:int64	void	strong	experimental
 Unnamed_14305	14305	ped:entity, amount:float	void	strong	experimental
 Unnamed_14306	14306	-	void	verified	experimental
@@ -3771,7 +3776,6 @@ Unnamed_14542	14542	ped:entity, enabled:bool, value:int	void	guess	experimental
 Unnamed_14543	14543	arg1:int, arg2:int, _reserved3:int=0, arg4:bool	uint	guess	experimental
 Unnamed_14544	14544	firstKey:int, context:int64, selector:int	int64	strong	experimental
 Unnamed_14546	14546	firstCode:uint, secondCode:uint	void	strong	experimental
-Unnamed_14547	14547	arg1:int64, arg2:float, arg3:bool, arg4:uint	void	guess	experimental
 Unnamed_14548	14548	entryId:int, result:out(int64)	int	strong	experimental
 Unnamed_14549	14549	recordId:uint	float	strong	experimental
 Unnamed_14552	14552	volume:int	void	strong	experimental
@@ -3785,7 +3789,6 @@ Unnamed_14560	14560	groupId:int, actionCode:uint	void	guess	experimental
 Unnamed_14561	14561	recordId:int, selector:uint	void	strong	experimental
 Unnamed_14563	14563	record:in(24)	void	strong	experimental
 Unnamed_14564	14564	key:int, output:out(bytes(16))	bool	verified	experimental
-Unnamed_14565	14565	doorId:int64, option:bool, selector:uint	void	strong	experimental
 Unnamed_14566	14566	record:bytes(16)	int	strong	experimental
 Unnamed_14569	14569	-	bool	verified	experimental
 Unnamed_14571	14571	weight:float	void	strong	experimental
@@ -3802,7 +3805,6 @@ Unnamed_14583	14583	ped:entity, selector:int, optionA:bool, _reserved:int64, opt
 Unnamed_14587	14587	itemKey:hash	bool	strong	experimental
 Unnamed_14588	14588	firstData:bytes(16), secondData:bytes(16), selector:int	int	guess	experimental
 Unnamed_14589	14589	ped:entity	void	strong	experimental
-Unnamed_14590	14590	doorId:int64, alternate:bool	void	strong	experimental
 Unnamed_14593	14593	recordKey:uint	bool	strong	experimental
 Unnamed_14594	14594	ped:entity, selector:int	bool	strong	experimental
 Unnamed_14595	14595	ped:entity, setting:int	void	strong	experimental
@@ -3888,7 +3890,6 @@ Unnamed_14704	14704	-	bool	verified	experimental
 Unnamed_14705	14705	-	uint	strong	experimental
 Unnamed_14707	14707	ped:entity, value2:int, value3:int, enabled4:bool, _reserved5:int=0, enabled6:bool, enabled7:bool	uint	guess	experimental
 Unnamed_14709	14709	key:int, group:int, selector:int, output:out(uint)	bool	strong	experimental
-Unnamed_14710	14710	doorId:int64	float	strong	experimental
 Unnamed_14712	14712	weaponCode:uint	uint	strong	experimental
 Unnamed_14714	14714	entity:entity, enabled:bool	void	strong	experimental
 Unnamed_14715	14715	handle:bytes(16), index:int	bool	strong	experimental
@@ -4259,7 +4260,6 @@ Unnamed_15244	15244	mode:int, position:vector3, radius:float	void	strong	experim
 Unnamed_15245	15245	vehicle:entity	bool	strong	experimental
 Unnamed_15246	15246	recordId:int, index:uint	uint	strong	experimental
 Unnamed_15247	15247	recordKey:int, model:model	bool	strong	experimental
-Unnamed_15249	15249	entity:entity, selector:int, entryId:int	bool	strong	experimental
 Unnamed_15250	15250	ped:entity, entryCode:uint	void	strong	experimental
 Unnamed_15251	15251	-	void	verified	experimental
 Unnamed_15252	15252	recordKey:uint	void	strong	experimental

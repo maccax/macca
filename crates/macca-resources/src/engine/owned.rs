@@ -24,6 +24,8 @@ const MAKERS: &[(&str, What)] = &[
     ("StartParticleFxLoopedOnEntityBoneWithOptions", What::Effect),
     ("SetBinkMovie", What::Movie),
 ];
+/// Montre un film du jeu sur l'écran d'un objet : cet écran est à rendre, et l'objet reste.
+pub(super) const SCREEN: &str = "SetEntityBinkMovie";
 /// Au-delà, les plus anciens sont oubliés : une ressource qui pose des marques qui s'effacent seules n'en garde pas la liste sans fin.
 const MOST: usize = 4096;
 
@@ -97,8 +99,31 @@ impl Engine {
         }
     }
 
+    /// Elle montre un film sur l'écran de cet objet, ou l'en enlève (-1).
+    pub(super) fn note_screen(&self, resource: u32, object: [u64; 2], movie: i64) {
+        let mut all = self.screens.borrow_mut();
+        let mine = all.entry(resource).or_default();
+        mine.retain(|o| *o != object);
+        if movie >= 0 {
+            mine.push(object);
+        }
+    }
+
+    /// Les films quittent ses écrans avant d'être rendus : le jeu donnerait leur place au film suivant, que l'écran montrerait.
+    fn clear_screens(&self, resource: u32) {
+        let Some(mine) = self.screens.borrow_mut().remove(&resource) else { return };
+        let (Some(host), Some(native)) = (&self.host, self.natives.find(SCREEN)) else { return };
+        for object in mine.into_iter().filter(|&o| host.entity_exists(o)) {
+            let mut block = NativeBlock::default();
+            block.arguments[..4].copy_from_slice(&[object[0], object[1], 0, u64::MAX]);
+            (block.argument_slots, block.return_slots) = (4, 1);
+            let _ = host.call_native(native.id, &mut block);
+        }
+    }
+
     /// La ressource s'arrête : ce qu'elle a laissé s'en va, le plus récent d'abord.
     pub(super) fn remove_made(&self, resource: u32) {
+        self.clear_screens(resource);
         let Some(mine) = self.made.borrow_mut().remove(&resource) else { return };
         let Some(host) = &self.host else { return };
         let ask = |name: &str, handle: u32| {

@@ -695,6 +695,32 @@ fn a_movie_goes_back_to_the_game_with_its_last_resource() {
     assert_eq!(of(&b, "stop sp-b"), [(false, 0), (true, 0)], "arrêté, puis rendu");
 }
 
+/// Un film posé sur une télévision du monde quitte son écran avant d'être rendu ; -1 l'enlève, et un numéro qui n'existe pas se dit.
+#[test]
+fn a_movie_leaves_the_screens_of_the_world_first() {
+    let mut b = Bench::new();
+    let table = crate::natives::TableNatives::builtin();
+    let id = |name: &str| table.find(name).unwrap_or_else(|| panic!("{name}")).id;
+    b.host.returns(id("SetBinkMovie"), [3, 0, 0, 0]);
+    b.host.returns(id("GetBinkMovieState"), [2, 0, 0, 0]);
+    b.host.returns(id("SetEntityBinkMovie"), [1, 0, 0, 0]);
+    let code = "local movie, me = SetBinkMovie('TV/INFO_SWMP'), PlayerPedId()\nprint(SetEntityBinkMovie(me, 0, movie))\nprint(pcall(SetEntityBinkMovie, me, 0, 8))\nprint(pcall(SetEntityBinkMovie, me, 1, movie))";
+    b.host.returns(id("PlayerPedId"), [0xbe, 7, 0, 0]);
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    b.round();
+    let lines = b.lines();
+    assert_eq!(lines[0], "[sp-a] true", "{lines:?}");
+    assert!(lines[1].contains("movie goes from 0 to 7, or -1 for none") && lines[2].contains("screen can only be 0"), "{lines:?}");
+    b.host.calls();
+    b.command("stop sp-a");
+    b.round();
+    let said: Vec<_> = b.host.calls().into_iter().map(|c| (c.id, c.arguments[0], c.arguments.last().copied().unwrap_or(0) as i32)).collect();
+    let at = |name: &str| said.iter().position(|c| c.0 == id(name)).unwrap_or_else(|| panic!("{name} : {said:?}"));
+    assert_eq!((said[at("SetEntityBinkMovie")].1, said[at("SetEntityBinkMovie")].2), (0xbe, -1));
+    assert!(at("SetEntityBinkMovie") < at("ReleaseBinkMovie"));
+}
+
 /// La valeur qui arrête le jeu est refusée avec sa raison, et une faute de numéro ne lui parvient pas.
 #[test]
 fn a_movie_refuses_what_stops_the_game() {

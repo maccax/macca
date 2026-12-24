@@ -566,6 +566,12 @@ declare function GetVehicleNumberPlateText(vehicle: Vehicle): string;
  */
 declare function GetVehiclePedIsUsing(ped: Ped, includeTarget?: boolean): Vehicle;
 /**
+ * Says whether a door of the map is locked.
+ * @param door The door: doors.md has the 3,570 of the map, and GetDoors those around a place.
+ * @returns true if a script locked it, or, on a client, if the game locks it by itself and the player is near. false otherwise.
+ */
+declare function IsDoorLocked(door: Hash): boolean;
+/**
  * Identifies which side of a shared script is running.
  * @returns true on the server and false on the client.
  */
@@ -726,6 +732,20 @@ declare function SetConvarServerInfo(convarName: string, value: string): void;
  * @param equipNow true requests immediate equipping. The weapon must be owned. Default is true.
  */
 declare function SetCurrentPedWeapon(ped: Ped, weaponHash: Hash, equipNow?: boolean): void;
+/**
+ * Locks a door of the map, or frees it: a police station, a bank, a house for sale. Neither a player, nor a ped, nor a vehicle goes through.
+ * @param door The door: doors.md has the 3,570 of the map, and GetDoors those around a place.
+ * @param locked true: closed and locked. false: free, even if the game locks it by itself. nil: it goes back to the game, as it was.
+ * @param alone true: only this leaf. Without it, the other leaf of the same entrance follows.
+ */
+declare function SetDoorLocked(door: Hash, locked?: boolean, alone?: boolean): void;
+/**
+ * Opens a door of the map by as much as you say, and frees it if it was locked: a barrier, the shutter of a garage, a vault left open.
+ * @param door The door: doors.md has the 3,570 of the map, and GetDoors those around a place.
+ * @param ratio 1.0: wide open. 0.5: half open. 0.0: closed, not locked. -1.0: wide open on the other side. nil: it goes back to the game.
+ * @param alone true: only this leaf. Without it, the other leaf of the same entrance follows.
+ */
+declare function SetDoorOpen(door: Hash, ratio?: number, alone?: boolean): void;
 /**
  * Sets the entity's opacity.
  * @param entity Current handle of the world entity to inspect or change.

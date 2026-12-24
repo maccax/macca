@@ -209,6 +209,9 @@ impl Engine {
             let said = [bag.into(), key.into(), value.clone(), i64::from(from).into(), shared.into()];
             self.trigger(CHANGE_EVENT, &said, super::Source::Locale);
         }
+        if let (bag, Some(key)) = split(full) {
+            self.note_door(bag, key, &value);
+        }
         let mut state = self.global_state.borrow_mut();
         let new = (!matches!(value, ScriptValue::Nil)).then(|| Global { value, key: full.into(), payload: payload.clone(), replicated, by_player: from != 0 });
         let added = new.as_ref().map_or(0, Global::weight);

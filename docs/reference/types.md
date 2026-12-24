@@ -38,8 +38,8 @@ local found, at = GetSafeCoordForPed(GetEntityCoords(PlayerPedId()), true, 0)
 | `void` | | nothing |
 
 - `Hash?` can be `nil`. `integer|string` is one or the other. `...` is as many values as you like.
-- `ModelEntry`, `PlaceEntry`, `ParkingSpot` and `ClothesEntry` are described by [GetModelCatalog](functions/GetModelCatalog.md), [GetPlaceCatalog](functions/GetPlaceCatalog.md),
-  [GetParkingSpots](functions/GetParkingSpots.md) and [GetClothesCatalog](functions/GetClothesCatalog.md); a `Promise` by
+- `ModelEntry`, `PlaceEntry`, `ParkingSpot`, `DoorEntry` and `ClothesEntry` are described by [GetModelCatalog](functions/GetModelCatalog.md), [GetPlaceCatalog](functions/GetPlaceCatalog.md),
+  [GetParkingSpots](functions/GetParkingSpots.md), [GetDoors](functions/GetDoors.md) and [GetClothesCatalog](functions/GetClothesCatalog.md); a `Promise` by
   [the guide](../scripting/lua-api.md#promises).
 - A page marked `experimental` can use other words (`pointer`, `output buffer`, `managed object`...): they say what was read so far, and that function cannot be called yet.
 - To call a native by hand, with `Macca.InvokeNative` and its markers: [the guide](../scripting/lua-api.md#low-level-call).

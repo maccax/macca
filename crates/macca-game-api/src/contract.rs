@@ -456,10 +456,16 @@ macro_rules! contract {
             fn unfriend(e: Ref);
         }
         mod doors {
+            fn ask(hash: u32) -> Option<u64>;
             fn install();
+            fn leave(id: u64);
+            fn lock(id: u64);
             fn now_us() -> u64;
             fn object(key: u64) -> Option<Ref>;
+            fn open(id: u64, ratio: f32, at_once: bool);
             fn recent(ms: u64) -> Vec<Seen>;
+            fn state(id: u64) -> Option<u32>;
+            fn unlock(id: u64);
         }
         mod heard {
             fn install();

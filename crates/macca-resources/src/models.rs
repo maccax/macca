@@ -98,6 +98,43 @@ pub fn parking([x, y, z]: [f32; 3], radius: f32) -> Vec<Parking> {
     near.into_iter().map(|(_, spot)| spot).collect()
 }
 
+/// Une porte de la carte : sa place, son genre, et l'autre battant de la même entrée.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Door {
+    pub hash: u32,
+    /// `None` : pas encore connue.
+    pub at: Option<[f32; 3]>,
+    /// Un mot fixe en anglais : `inside`, `outside`, `garage`, `sliding`, `barrier`, `unknown`.
+    pub kind: &'static str,
+    pub pair: Option<u32>,
+}
+
+/// Les portes de la carte, par ordre d'empreinte.
+fn doors() -> &'static [Door] {
+    static READ: OnceLock<Vec<Door>> = OnceLock::new();
+    READ.get_or_init(|| {
+        let line = |l: &'static str| {
+            let &[hash, place, kind, pair] = &l.split('\t').collect::<Vec<_>>()[..] else { return None };
+            let at = <[f32; 3]>::try_from(place.split(' ').filter_map(|n| n.parse().ok()).collect::<Vec<f32>>()).ok();
+            Some(Door { hash: u32::from_str_radix(hash, 16).ok()?, at, kind, pair: u32::from_str_radix(pair, 16).ok() })
+        };
+        LISTS[CHOSEN.get().copied().unwrap_or(0)].1[8].lines().skip(1).filter_map(line).collect()
+    })
+}
+
+pub fn door(hash: u32) -> Option<&'static Door> {
+    let all = doors();
+    all.binary_search_by_key(&hash, |d| d.hash).ok().map(|i| &all[i])
+}
+
+/// Les portes à moins de `radius` mètres d'un point, la plus proche d'abord.
+pub fn doors_near(here: [f32; 3], radius: f32) -> Vec<&'static Door> {
+    let far = |at: [f32; 3]| (0..3).map(|i| (at[i] - here[i]).powi(2)).sum::<f32>();
+    let mut near: Vec<_> = doors().iter().filter_map(|d| Some((far(d.at?), d))).filter(|(d, _)| *d <= radius * radius).collect();
+    near.sort_by(|a, b| a.0.total_cmp(&b.0));
+    near.into_iter().map(|(_, d)| d).collect()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Vehicles,

@@ -16,6 +16,7 @@ mod connecting;
 mod plates;
 mod remote;
 mod database;
+mod doors;
 mod requests;
 mod streaming;
 mod texts;
@@ -412,7 +413,10 @@ pub(crate) struct Engine {
     created: entities::Created,
     /// Ce que chaque ressource a créé dans le jeu ([`owned`]).
     made: RefCell<HashMap<u32, Vec<(owned::What, u32)>>>,
+    /// Les objets du monde sur l'écran desquels elle montre un film.
+    screens: RefCell<HashMap<u32, Vec<[u64; 2]>>>,
     plates: plates::Plates,
+    doors: doors::Doors,
     texts: texts::Left,
     /// `macca-compat.dll`, si elle est là.
     lent: lent::Lent,
@@ -610,7 +614,9 @@ impl Engine {
             demands: database::Demands::default(),
             created: entities::Created::default(),
             made: RefCell::default(),
+            screens: RefCell::default(),
             plates: plates::Plates::default(),
+            doors: doors::Doors::default(),
             texts: texts::Left::default(),
             lent,
             models_asked: RefCell::default(),
@@ -2400,6 +2406,7 @@ impl Engine {
             self.delete_shared(res.number);
         }
         self.remove_made(res.number);
+        self.forget_doors(res.number);
         self.clear_texts(res.number);
         self.forget_lent(res.number);
         self.release_models(res.number);
@@ -2488,6 +2495,7 @@ impl Engine {
         for res in self.active_resources().into_iter().rev() {
             self.stop_one(&res.name);
         }
+        self.leave_doors();
         self.cleanup(self.clock.micros());
         // Les valeurs gardées (`SetResourceKvp`) s'écrivent en fond : tout est sur le disque
         // avant la fin.
@@ -3092,6 +3100,7 @@ impl Engine {
         }
         self.sweep_bags(now);
         self.follow_plates(now);
+        self.follow_doors(now);
         self.check_arrivals(now);
         if !self.server() {
             self.entities.borrow_mut().forget(now / 1000);

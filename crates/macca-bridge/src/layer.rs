@@ -221,6 +221,30 @@ impl Host for GameHost {
         crate::game::plates::write(vehicle, text)
     }
 
+    fn player_coords(&self) -> Option<[f32; 3]> {
+        crate::game::coords(crate::game::player_ped()?)
+    }
+
+    fn ask_door(&self, door: u32) -> Option<u64> {
+        crate::game::doors::ask(door)
+    }
+
+    fn door_state(&self, id: u64) -> Option<(bool, bool)> {
+        crate::game::doors::state(id).map(|s| (s & 1 != 0, s & 2 != 0))
+    }
+
+    fn lock_door(&self, id: u64, locked: bool) {
+        if locked { crate::game::doors::lock(id) } else { crate::game::doors::unlock(id) }
+    }
+
+    fn open_door(&self, id: u64, ratio: f32, at_once: bool) {
+        crate::game::doors::open(id, ratio, at_once);
+    }
+
+    fn leave_door(&self, id: u64) {
+        crate::game::doors::leave(id);
+    }
+
     fn compat(&self) -> Option<&'static macca_resources::compat::Compat> {
         crate::game_dll::compat()
     }

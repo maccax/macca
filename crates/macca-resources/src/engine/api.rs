@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use mlua::{Function, IntoLua, Lua, MultiValue, StdLib, Table, Value, VmState};
 
+use super::doors::Wish;
 use super::fast::Own;
 use super::{Side, State, Player, Engine, What, Response, Resource, Source, error_message};
 use crate::sync::EntityKind;
@@ -946,7 +947,13 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     }
                     let call = Call { host, entities: &m.entities, tools };
                     let first = integer_of(a.first());
+                    let screen = (native.name == super::owned::SCREEN).then(|| first.zip(integer_of(a.get(2)))).flatten();
                     let given = native.call(lua, MultiValue::from_vec(a), &call).map(MultiValue::into_vec)?;
+                    if let Some((object, movie)) = screen
+                        && let Some(object) = m.entities.borrow_mut().reference(object)
+                    {
+                        m.note_screen(r.number, object, movie);
+                    }
                     if let (Some(what), Some(handle)) = (super::owned::removed(&native.name), first) {
                         m.note_gone(r.number, what, handle as u32);
                     }
@@ -1539,23 +1546,67 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
     p.set(
         "GetParkingSpots",
         links.report(lua, |lua, _, _, a| {
-            let Some(Value::Vector(at)) = a.first() else { return Err(format!("argument 1 (coords): a vector3 is expected, got {}", name_kind(a.first()))) };
-            let radius = match a.get(1) {
-                None | Some(Value::Nil) => 50.0,
-                Some(Value::Integer(n)) => *n as f32,
-                Some(Value::Number(x)) => *x as f32,
-                other => return Err(format!("argument 2 (radius): a number is expected, got {}", name_kind(other))),
-            };
-            if !(radius > 0.0 && radius <= 1000.0) {
-                return Err(format!("argument 2 (radius): 1000 metres at most, got {radius}"));
-            }
+            let (at, radius) = around(&a)?;
             let table = |spot: crate::models::Parking| -> mlua::Result<Table> {
                 let e = lua.create_table_with_capacity(0, 2)?;
                 e.raw_set("coords", Value::Vector(mlua::Vector::new(spot.at[0], spot.at[1], spot.at[2])))?;
                 e.raw_set("heading", spot.heading)?;
                 Ok(e)
             };
-            let all = crate::models::parking([at.x(), at.y(), at.z()], radius).into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
+            let all = crate::models::parking(at, radius).into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
+            sequence(lua, all).map(|t| vec![t])
+        })?,
+    )?;
+    // Les portes de la carte, par leur empreinte (`doors.rs`) : au serveur, pour tous les joueurs ; chez un joueur, pour lui. `nil` la rend au jeu, et l'autre
+    // battant de la même entrée suit, sauf `true` en troisième argument.
+    let door = |a: &[Value]| a.first().and_then(model_hash).ok_or("argument 1 (door): the hash of a door is expected, as GetDoors gives it");
+    p.set(
+        "SetDoorLocked",
+        links.report(lua, move |_, m, r, a| {
+            let wish = match a.get(1) {
+                None | Some(Value::Nil) => None,
+                Some(Value::Boolean(locked)) => Some(*locked),
+                Some(Value::Integer(locked)) => Some(*locked != 0),
+                other => return Err(format!("argument 2 (locked): true, false or nil is expected, got {}", name_kind(other))),
+            };
+            m.set_door(r.number, door(&a)?, wish.map(|locked| if locked { Wish::Locked } else { Wish::Unlocked }), a.get(2) == Some(&Value::Boolean(true)))?;
+            Ok(vec![])
+        })?,
+    )?;
+    p.set(
+        "SetDoorOpen",
+        links.report(lua, move |_, m, r, a| {
+            let ratio = match a.get(1) {
+                None | Some(Value::Nil) => None,
+                Some(Value::Integer(ratio)) => Some(*ratio as f32),
+                Some(Value::Number(ratio)) => Some(*ratio as f32),
+                other => return Err(format!("argument 2 (ratio): a number or nil is expected, got {}", name_kind(other))),
+            };
+            if ratio.is_some_and(|ratio| !(-1.0..=1.0).contains(&ratio)) {
+                return Err("argument 2 (ratio): from -1.0 to 1.0, 0.0 is closed".to_owned());
+            }
+            m.set_door(r.number, door(&a)?, ratio.map(Wish::Open), a.get(2) == Some(&Value::Boolean(true)))?;
+            Ok(vec![])
+        })?,
+    )?;
+    p.set("IsDoorLocked", links.report(lua, move |_, m, _, a| Ok(vec![Value::Boolean(m.door_locked(door(&a)?)?)]))?)?;
+    // Les portes autour d'un point, la plus proche d'abord.
+    p.set(
+        "GetDoors",
+        links.report(lua, |lua, _, _, a| {
+            let (at, radius) = around(&a)?;
+            let table = |door: &crate::models::Door| -> mlua::Result<Table> {
+                let e = lua.create_table_with_capacity(0, 4)?;
+                let hash = |h: u32| Value::Integer((h as i32).into());
+                e.raw_set("hash", hash(door.hash))?;
+                if let Some([x, y, z]) = door.at {
+                    e.raw_set("coords", Value::Vector(mlua::Vector::new(x, y, z)))?;
+                }
+                e.raw_set("kind", door.kind)?;
+                e.raw_set("pair", door.pair.map(hash))?;
+                Ok(e)
+            };
+            let all = crate::models::doors_near(at, radius).into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
             sequence(lua, all).map(|t| vec![t])
         })?,
     )?;
@@ -2420,6 +2471,21 @@ pub(super) fn model_hash(v: &Value) -> Option<u32> {
         Value::Number(x) if x.fract() == 0.0 => Some(*x as i64 as u32),
         _ => None,
     }
+}
+
+/// Un point et un rayon, cinquante mètres sans rien dire : ce que demandent les listes de la carte.
+fn around(a: &[Value]) -> Result<([f32; 3], f32), String> {
+    let Some(Value::Vector(at)) = a.first() else { return Err(format!("argument 1 (coords): a vector3 is expected, got {}", name_kind(a.first()))) };
+    let radius = match a.get(1) {
+        None | Some(Value::Nil) => 50.0,
+        Some(Value::Integer(n)) => *n as f32,
+        Some(Value::Number(x)) => *x as f32,
+        other => return Err(format!("argument 2 (radius): a number is expected, got {}", name_kind(other))),
+    };
+    if !(radius > 0.0 && radius <= 1000.0) {
+        return Err(format!("argument 2 (radius): 1000 metres at most, got {radius}"));
+    }
+    Ok(([at.x(), at.y(), at.z()], radius))
 }
 
 /// Un point où le jeu ne peut rien poser, et pourquoi.

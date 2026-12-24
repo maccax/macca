@@ -98,6 +98,9 @@ declare function GetPlaceCatalog(category?: 'boats' | 'cars' | 'food' | 'homes' 
 interface ParkingSpot { coords: Vector3; heading: number; }
 /** Where the game parks its vehicles, within `radius` metres of a point (50 without it, 1000 at most), closest first. */
 declare function GetParkingSpots(coords: Place, radius?: number): ParkingSpot[];
+interface DoorEntry { hash: number; coords: Vector3; kind: 'inside' | 'outside' | 'garage' | 'sliding' | 'barrier' | 'unknown'; pair?: number; }
+/** The doors of the map within `radius` metres of a point (50 without it, 1000 at most), closest first; `pair` is the other leaf of the same entrance. */
+declare function GetDoors(coords: Place, radius?: number): DoorEntry[];
 /** The functions kept under `Macca` in Lua (`Macca.InvokeNative`...); `Citizen` is the same. */
 declare const Macca: { readonly [name: string]: any };
 declare const Citizen: typeof Macca;
