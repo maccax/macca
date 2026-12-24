@@ -245,6 +245,8 @@ fn open_web(
     endpoint: &ServerEndpoint,
     snapshot: &Arc<Mutex<Snapshot>>,
     content: &Arc<ServerContent>,
+    secrets: &Secrets,
+    databases: &Arc<macca_database::Databases>,
 ) {
     if convar(convars, "web_enabled").is_some_and(|v| !is_true(v)) {
         return;
@@ -254,6 +256,27 @@ fn open_web(
         show_addresses: convar(convars, "web_showAddresses").is_some_and(is_true),
     };
     let (max_players, game_version) = (max_players(convars), game_version_or_first(convars));
+    let address = endpoint.address();
+    let metrics = metrics_key(secrets).map(|key| {
+        tracing::info!("{}", texts::tf("metrics_open", &[&address]));
+        let (monitor, snapshot, databases, game_version) = (endpoint.monitor(), snapshot.clone(), databases.clone(), game_version.clone());
+        web::Metrics::new(key, move || {
+            let (resources, players, load) = snapshot.lock().map(|s| (s.lines.clone(), s.players.len(), s.load.read())).unwrap_or_default();
+            web::Numbers {
+                version: env!("CARGO_PKG_VERSION").to_owned(),
+                game_version: game_version.clone(),
+                players,
+                waiting: monitor.waiting(),
+                max_players,
+                resources,
+                load,
+                database: databases.activity(),
+                traffic: monitor.traffic(),
+                round_trips: monitor.measures().iter().filter(|m| m.in_resume.is_none()).map(|m| m.rtt).collect(),
+                process: web::read_process(),
+            }
+        })
+    });
     let (name, monitor, snapshot) = (server_name(data, convars), endpoint.monitor(), snapshot.clone());
     let source = Arc::new(move || {
         let (resources, players) = snapshot.lock().map(|s| (running(&s), s.players.clone())).unwrap_or_default();
@@ -282,10 +305,9 @@ fn open_web(
             players,
         }
     });
-    let address = endpoint.address();
     // Ce qui se télécharge avant d'entrer ; sans lui, tout passe par la connexion du jeu.
     let content = convar(convars, "web_content").is_none_or(is_true).then(|| web::Content::new(content.clone(), endpoint.files_budget(), convar(convars, "web_contentMirrors").is_some_and(|m| !m.trim().is_empty())));
-    match std::net::TcpListener::bind(address).and_then(|l| web::serve(l, settings, source, content)) {
+    match std::net::TcpListener::bind(address).and_then(|l| web::serve(l, settings, source, content, metrics)) {
         Ok(()) => tracing::info!("{}", texts::tf("web_listening", &[&address])),
         Err(e) => tracing::warn!("{}", texts::tf("web_failed", &[&address, &e])),
     }
@@ -329,6 +351,16 @@ fn state_bytes(convars: &[(String, String, bool)]) -> Result<usize, String> {
         Some(n) => n,
         None => Settings::default().state_max,
     })
+}
+
+/// La clé de la page de mesures, si l'exploitant en a mis une. Trop courte, elle se devine : la page reste fermée, et la console le dit.
+fn metrics_key(secrets: &Secrets) -> Option<&str> {
+    let key = secrets.value(web::KEY)?;
+    let long = key.chars().count() >= web::KEY_MIN;
+    if !long {
+        tracing::warn!("{}", texts::tf("metrics_key_short", &[&web::KEY_MIN]));
+    }
+    long.then_some(key)
 }
 
 fn max_players(convars: &[(String, String, bool)]) -> usize {
@@ -538,7 +570,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     };
     let tested = databases.clone();
     console::launch(send_inputs.clone(), snapshot.clone(), players, Arc::new(move || test_database(&tested)), output.clone());
-    open_web(&data, &convars, &endpoint, &snapshot, &content);
+    open_web(&data, &convars, &endpoint, &snapshot, &content, &secrets, &databases);
     let address = endpoint.address();
     if mode_dev {
         tracing::info!("{}", texts::t("dev_active"));

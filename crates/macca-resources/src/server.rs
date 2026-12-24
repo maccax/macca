@@ -3,7 +3,7 @@
 //! arrivée et les fils avancent à cadence fixe (`Settings::server_cadence`).
 
 use std::rc::Rc;
-use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -16,6 +16,51 @@ use crate::settings::Settings;
 use crate::scriptings::{Catalog, Configuration};
 use crate::output::Output;
 use crate::transport::Transport;
+
+/// Les durées des battements se rangent sous ces bornes, en microsecondes : celles de FXServer.
+pub const BOUNDS: [u64; 14] = [1_000, 2_000, 4_000, 6_000, 8_000, 10_000, 15_000, 20_000, 30_000, 50_000, 70_000, 100_000, 150_000, 250_000];
+
+/// Ce que pèse le fil des scripts depuis son démarrage, lisible d'un autre fil ([`Snapshot::load`]).
+#[derive(Debug, Default)]
+pub struct Load {
+    busy_us: AtomicU64,
+    ticks: [AtomicU64; BOUNDS.len() + 1],
+    ticks_us: AtomicU64,
+    late: AtomicU64,
+}
+
+/// [`Load`], à un moment.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct LoadRead {
+    /// Le temps passé à travailler, messages compris.
+    pub busy: Duration,
+    /// Les battements par durée : un rang par borne de [`BOUNDS`], et le dernier au-delà.
+    pub ticks: [u64; BOUNDS.len() + 1],
+    pub ticks_time: Duration,
+    /// Ceux partis avec plus de [`ALERT_DELAY`] de retard.
+    pub late: u64,
+}
+
+impl Load {
+    fn worked(&self, time: Duration) {
+        self.busy_us.fetch_add(time.as_micros() as u64, Relaxed);
+    }
+
+    fn ticked(&self, time: Duration) {
+        let us = time.as_micros() as u64;
+        self.ticks[BOUNDS.partition_point(|b| *b < us)].fetch_add(1, Relaxed);
+        self.ticks_us.fetch_add(us, Relaxed);
+    }
+
+    pub fn read(&self) -> LoadRead {
+        LoadRead {
+            busy: Duration::from_micros(self.busy_us.load(Relaxed)),
+            ticks: std::array::from_fn(|i| self.ticks[i].load(Relaxed)),
+            ticks_time: Duration::from_micros(self.ticks_us.load(Relaxed)),
+            late: self.late.load(Relaxed),
+        }
+    }
+}
 
 /// Ce qui réveille le fil du serveur.
 #[derive(Clone, Debug)]
@@ -204,10 +249,17 @@ pub fn run(
     let departure = Instant::now();
     let mut tick_last = departure;
     let mut lua_wake: Option<Instant> = None;
+    // Le temps travaillé va d'un réveil à l'attente suivante ; un battement, jusqu'au tour d'après.
+    let load = server.snapshot.lock().unwrap_or_else(|e| e.into_inner()).load.clone();
+    let (mut awake, mut ticked) = (departure, false);
     loop {
         // Les ticks tombent sur une grille (départ + k × cadence). Le prochain : le premier point de la grille, après
         // le dernier tick, où un fil sera dû ; sans fil en attente, dans une seconde au plus.
         let now = Instant::now();
+        load.worked(now - awake);
+        if std::mem::take(&mut ticked) {
+            load.ticked(now - tick_last);
+        }
         let delay = m.deadline_next().map_or(MAX_SLEEP, Duration::from_micros).min(MAX_SLEEP);
         let next_rank = (tick_last - departure).as_micros() / step + 1;
         let rank = (now + delay - departure).as_micros().div_ceil(step).max(next_rank);
@@ -221,7 +273,9 @@ pub fn run(
         if !rest && let Some(wake) = &*server.at_time.borrow() {
             wake(now + sleep, next);
         }
-        match inputs.recv_timeout(if rest { Duration::ZERO } else { sleep }) {
+        let input = inputs.recv_timeout(if rest { Duration::ZERO } else { sleep });
+        awake = Instant::now();
+        match input {
             Ok(Input::Network) => {
                 in_flight_wake.store(false, Relaxed);
                 server.receive();
@@ -241,11 +295,27 @@ pub fn run(
         }
         lua_wake = None;
         if now - next > ALERT_DELAY {
+            load.late.fetch_add(1, Relaxed);
             let delay = (now - next).as_millis();
             m.output.alert(&format!("the server thread is {delay} ms behind its scheduled tick"));
         }
         server.tick();
-        tick_last = now;
+        (tick_last, ticked) = (now, true);
     }
     server.stop();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_tick_goes_under_its_bound() {
+        let load = Load::default();
+        [0, 999, 1_000, 1_001, 250_000, 250_001].into_iter().for_each(|us| load.ticked(Duration::from_micros(us)));
+        load.worked(Duration::from_millis(3));
+        let r = load.read();
+        assert_eq!((r.ticks[0], r.ticks[1], r.ticks[13], r.ticks[14]), (3, 1, 1, 1));
+        assert_eq!((r.busy, r.ticks_time, r.late), (Duration::from_millis(3), Duration::from_micros(503_001), 0));
+    }
 }

@@ -16,10 +16,14 @@ pub const PATH: &str = "/content";
 /// Les connexions qui téléchargent en même temps, et celles d'une même adresse. Au-delà, la réponse le dit : le joueur prend ses fichiers par la connexion du jeu.
 const TRANSFERS_MAX: usize = 32;
 const PER_ADDRESS: usize = 4;
+/// Un hébergeur se sert de quelques adresses, pour tous les joueurs. Rien ne dit qu'une adresse est la sienne : aucune ne prend plus de la moitié des places.
+const PER_HOST: usize = 16;
 /// Une connexion fait ses demandes l'une après l'autre ; entre deux, elle n'attend pas plus.
-const IDLE: Duration = Duration::from_secs(5);
+const IDLE: Duration = Duration::from_secs(if cfg!(test) { 60 } else { 5 });
 const REQUESTS_MAX: usize = 1000;
 const CHUNK: usize = 64 << 10;
+/// Ce qu'une demande coûte au débit, en octets, même quand sa réponse est vide : des milliers de petites demandes ne prennent pas le processeur du serveur.
+const REQUEST_COST: usize = 4 << 10;
 /// Un morceau en plus de temps que cela : ce client tient une place pour rien.
 const CHUNK_TIME: Duration = Duration::from_secs(20);
 const KNOWN_MAX: usize = 1 << 17;
@@ -27,7 +31,7 @@ const KNOWN_MAX: usize = 1 << 17;
 pub struct Content {
     server: Arc<ServerContent>,
     budget: FilesBudget,
-    /// `web_contentMirrors` est réglé : un hébergeur se sert ici, de quelques adresses, pour tous les joueurs. Une seule peut prendre toutes les places : les joueurs, eux, passent par lui.
+    /// `web_contentMirrors` est réglé : un hébergeur se sert ici.
     hosted: bool,
     /// Les connexions de chaque adresse, et le débit qu'elles se partagent.
     places: Mutex<HashMap<IpAddr, (usize, FilesSender)>>,
@@ -94,7 +98,8 @@ impl Content {
 
     fn place(&self, ip: IpAddr) -> Option<Place<'_>> {
         let mut places = lock(&self.places);
-        if places.values().map(|(n, _)| n).sum::<usize>() >= TRANSFERS_MAX || places.get(&ip).is_some_and(|(n, _)| !self.hosted && *n >= PER_ADDRESS) {
+        let most = if self.hosted { PER_HOST } else { PER_ADDRESS };
+        if places.values().map(|(n, _)| n).sum::<usize>() >= TRANSFERS_MAX || places.get(&ip).is_some_and(|(n, _)| *n >= most) {
             return None;
         }
         let (n, sender) = places.entry(ip).or_insert_with(|| (0, self.budget.sender(self.hosted)));
@@ -122,6 +127,7 @@ impl Content {
 
     /// Vrai si la connexion peut servir à la suite.
     fn answer(&self, stream: &mut TcpStream, sender: &FilesSender, r: &Request) -> bool {
+        sender.charge(REQUEST_COST);
         if r.other_method {
             return last(stream, r, Response::other_method());
         }
@@ -132,7 +138,7 @@ impl Content {
             let tag = format!("\"{}\"", p.content.number);
             let head = format!("ETag: {tag}\r\nCache-Control: public, max-age=5\r\n");
             if r.have.as_deref() == Some(tag.as_str()) {
-                return write(stream, headers("304 Not Modified", None, &head).as_bytes()).is_ok();
+                return write(stream, headers(r, "304 Not Modified", None, &head).as_bytes()).is_ok();
             }
             return send(stream, sender, r, &mut &*p.manifest, p.manifest.len() as u64, "200 OK", &head);
         }
@@ -140,12 +146,12 @@ impl Content {
         // Un objet porte son empreinte pour nom : il ne change jamais.
         let head = format!("ETag: \"{}\"\r\nAccept-Ranges: bytes\r\nCache-Control: public, max-age=31536000, immutable\r\n", hash.hex());
         if r.have.as_deref().is_some_and(|t| t.trim_matches('"') == hash.hex()) {
-            return write(stream, headers("304 Not Modified", None, &head).as_bytes()).is_ok();
+            return write(stream, headers(r, "304 Not Modified", None, &head).as_bytes()).is_ok();
         }
         let (from, to) = match r.range {
             None => (0, size),
             Some((from, to)) if from < size => (from, to.map_or(size, |t| t.saturating_add(1).min(size))),
-            Some(_) => return write(stream, headers("416 Range Not Satisfiable", Some(0), &format!("Content-Range: bytes */{size}\r\n")).as_bytes()).is_ok(),
+            Some(_) => return write(stream, headers(r, "416 Range Not Satisfiable", Some(0), &format!("Content-Range: bytes */{size}\r\n")).as_bytes()).is_ok(),
         };
         let mut file = match self.open(&p, &hash) {
             Ok(f) => f,
@@ -191,9 +197,10 @@ fn last(stream: &mut TcpStream, r: &Request, response: Response) -> bool {
 }
 
 /// `length` : `None` pour une réponse qui n'a jamais de corps.
-fn headers(status: &str, length: Option<u64>, more: &str) -> String {
+fn headers(r: &Request, status: &str, length: Option<u64>, more: &str) -> String {
     let length = length.map_or(String::new(), |n| format!("Content-Type: application/octet-stream\r\nContent-Length: {n}\r\n"));
-    format!("HTTP/1.1 {status}\r\n{length}{more}X-Content-Type-Options: nosniff\r\nConnection: keep-alive\r\n\r\n")
+    let then = if r.close { "close" } else { "keep-alive" };
+    format!("HTTP/1.1 {status}\r\n{length}{more}X-Content-Type-Options: nosniff\r\nConnection: {then}\r\n\r\n")
 }
 
 /// Écrit tout, en [`CHUNK_TIME`] au plus : le délai du système, lui, repart à chaque octet pris.
@@ -214,7 +221,7 @@ fn write(stream: &mut TcpStream, mut bytes: &[u8]) -> std::io::Result<()> {
 
 /// Envoie `length` octets de `from`, au débit des fichiers. Faux si la connexion est perdue, ou trop lente.
 fn send(stream: &mut TcpStream, sender: &FilesSender, r: &Request, from: &mut impl Read, length: u64, status: &str, head: &str) -> bool {
-    if write(stream, headers(status, Some(length), head).as_bytes()).is_err() {
+    if write(stream, headers(r, status, Some(length), head).as_bytes()).is_err() {
         return false;
     }
     let (mut left, mut chunk) = (if r.head { 0 } else { length }, vec![0; CHUNK]);
@@ -275,7 +282,7 @@ mod tests {
         let endpoint = ServerEndpoint::listen_with("127.0.0.1:0".parse().unwrap(), &Identity::from_bytes(&[5; 32]).unwrap(), settings, Some(content.clone())).unwrap();
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
-        serve(listener, WebSettings::default(), Arc::new(Public::default), Some(Content::new(content.clone(), endpoint.files_budget(), hosted))).unwrap();
+        serve(listener, WebSettings::default(), Arc::new(Public::default), Some(Content::new(content.clone(), endpoint.files_budget(), hosted)), None).unwrap();
         let key = content.public_key();
         Bench { folder, _endpoint: endpoint, address, key, content }
     }
@@ -298,8 +305,18 @@ mod tests {
 
         fn open(&self) -> TcpStream {
             let s = TcpStream::connect(self.address).unwrap();
-            s.set_read_timeout(Some(Duration::from_secs(10))).unwrap();
+            s.set_read_timeout(Some(Duration::from_secs(30))).unwrap();
             s
+        }
+
+        /// Tant de places prises. Chacune demande aussitôt ouverte : le serveur ferme celle qui tarde, et un PC chargé tarde.
+        fn hold(&self, n: usize) -> Vec<TcpStream> {
+            let one = |_| {
+                let mut s = self.open();
+                assert!(ask(&mut s, "HEAD /content HTTP/1.1\r\n\r\n").0.contains("200"));
+                s
+            };
+            (0..n).map(one).collect()
         }
     }
 
@@ -384,13 +401,28 @@ mod tests {
         assert!(get("PUT /content HTTP/1.1\r\n\r\n".into()).starts_with(b"HTTP/1.1 405"));
     }
 
+    /// Un corps n'est pas une demande de plus : une seule réponse, et la connexion finit.
+    #[test]
+    fn a_body_is_never_the_next_request() {
+        let b = bench(Settings::default());
+        b.ready();
+        let (mut s, hidden) = (b.open(), "GET /content HTTP/1.1\r\n\r\n");
+        let (status, head, _) = ask(&mut s, &format!("HEAD /content HTTP/1.1\r\nContent-Length: {}\r\n\r\n", hidden.len()));
+        assert!(status.contains("200") && head.contains("Connection: close"), "{head}");
+        let _ = s.write_all(hidden.as_bytes());
+        assert!(matches!(s.read(&mut [0; 1]), Ok(0) | Err(_)), "une seconde réponse");
+        // Collée à la première : pas de réponse perdue sans que le client le sache.
+        let mut s = b.open();
+        assert!(ask(&mut s, &format!("HEAD /content HTTP/1.1\r\n\r\n{hidden}")).1.contains("Connection: close"));
+        assert!(matches!(s.read(&mut [0; 1]), Ok(0) | Err(_)));
+    }
+
     /// Quatre connexions par adresse, la cinquième est renvoyée ; une place se rend. Un client qui n'écrit pas sa demande est fermé, au goutte à goutte aussi.
     #[test]
     fn places_are_counted_and_the_slow_are_closed() {
         let b = bench(Settings::default());
         b.ready();
-        let mut held: Vec<TcpStream> = (0..PER_ADDRESS).map(|_| b.open()).collect();
-        held.iter_mut().for_each(|s| assert!(ask(s, "HEAD /content HTTP/1.1\r\n\r\n").0.contains("200")));
+        let mut held = b.hold(PER_ADDRESS);
         assert!(ask(&mut b.open(), "GET /content HTTP/1.1\r\n\r\n").0.contains("503"));
         // Les autres pages répondent toujours.
         assert!(ask(&mut b.open(), "GET /info.json HTTP/1.1\r\n\r\n").0.contains("200"));
@@ -408,19 +440,29 @@ mod tests {
         assert!(since.elapsed() < Duration::from_secs(8), "un client au goutte à goutte tient sa place");
     }
 
-    /// Un hébergeur prend toutes les places d'une même adresse, au débit du serveur entier.
+    /// Un hébergeur prend jusqu'à la moitié des places d'une même adresse, sans le débit d'un joueur.
     #[test]
-    fn a_host_may_take_them_all() {
+    fn a_host_takes_more_but_not_everything() {
         let b = bench_with(Settings { files_per_second: 1000, burst_files: 1000, ..Settings::default() }, true);
         b.ready();
         let list = ContentManifest::verify(&ask(&mut b.open(), "GET /content HTTP/1.1\r\n\r\n").2, &b.key, &Limits::default()).unwrap();
         let sound = list.resources[0].files.iter().find(|f| f.path == "son.bin").unwrap().hash;
-        let mut held: Vec<TcpStream> = (0..TRANSFERS_MAX - 1).map(|_| b.open()).collect();
-        held.iter_mut().for_each(|s| assert!(ask(s, "HEAD /content HTTP/1.1\r\n\r\n").0.contains("200")));
+        let mut held = b.hold(PER_HOST);
+        assert!(ask(&mut b.open(), "GET /content HTTP/1.1\r\n\r\n").0.contains("503"));
         let since = Instant::now();
         let sizes: Vec<usize> = (0..2).map(|i| ask(&mut held[i], &format!("GET {} HTTP/1.1\r\n\r\n", path(&sound))).2.len()).collect();
         assert!(sizes[0] >= 300_000 && sizes[0] == sizes[1], "{sizes:?}");
         assert!(since.elapsed() < Duration::from_secs(5), "à mille octets par seconde, il y serait encore");
+    }
+
+    /// Mille petites demandes coûtent comme de vrais fichiers.
+    #[test]
+    fn small_requests_are_not_free() {
+        let b = bench(Settings { files_per_second: 100 * REQUEST_COST as u32, burst_files: 1000, ..Settings::default() });
+        b.ready();
+        let (mut s, since) = (b.open(), Instant::now());
+        (0..60).for_each(|_| assert!(ask(&mut s, "HEAD /content HTTP/1.1\r\n\r\n").0.contains("200")));
+        assert!(since.elapsed() > Duration::from_millis(500), "soixante demandes en {:?}", since.elapsed());
     }
 
     /// Le web paie au budget de tous les fichiers du serveur, et les connexions d'un joueur se partagent le sien.

@@ -47,7 +47,7 @@ chrono = { version = "0.4.45", default-features = false, features = ["clock", "s
 
 # Ctrl+C et la fermeture de la fenêtre de la console : un arrêt propre.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Console"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Console", "Win32_System_ProcessStatus", "Win32_System_Threading"] }
 
 # Ctrl+C et SIGTERM, sous Linux.
 [target.'cfg(unix)'.dependencies]

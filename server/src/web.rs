@@ -5,7 +5,11 @@
 //! Et ce qu'un joueur télécharge avant d'entrer, chiffré : `/content` ([`Content`]).
 
 mod content;
+mod metrics;
+mod process;
 pub use content::Content;
+pub use metrics::{KEY, KEY_MIN, Metrics, Numbers};
+pub use process::read as read_process;
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
@@ -78,6 +82,8 @@ struct Shared {
     active: AtomicUsize,
     /// `web_content 0` : rien ne se télécharge par ici.
     content: Option<Content>,
+    /// Sans `metrics_key` : cette page n'existe pas.
+    metrics: Option<Metrics>,
 }
 
 /// Une des [`CONNECTIONS_MAX`] connexions, rendue avec elle.
@@ -90,7 +96,7 @@ impl Drop for Seat {
 }
 
 /// Sert les points d'accès sur `listener`, sur des fils à part, jusqu'à la fin du programme.
-pub fn serve(listener: TcpListener, settings: WebSettings, source: Source, content: Option<Content>) -> std::io::Result<()> {
+pub fn serve(listener: TcpListener, settings: WebSettings, source: Source, content: Option<Content>, metrics: Option<Metrics>) -> std::io::Result<()> {
     let shared = Arc::new(Shared {
         settings,
         source,
@@ -98,6 +104,7 @@ pub fn serve(listener: TcpListener, settings: WebSettings, source: Source, conte
         limiter: Mutex::new(Limiter::default()),
         active: AtomicUsize::new(0),
         content,
+        metrics,
     });
     std::thread::Builder::new().name("web".to_owned()).spawn(move || {
         for stream in listener.incoming() {
@@ -145,6 +152,8 @@ struct Request {
     range: Option<(u64, Option<u64>)>,
     /// `If-None-Match` : l'étiquette de ce que le client a déjà.
     have: Option<String>,
+    /// `Authorization`, telle quelle.
+    key: Option<String>,
     /// Le client n'enverra pas d'autre demande sur cette connexion.
     close: bool,
 }
@@ -154,7 +163,10 @@ fn read_request(stream: &mut TcpStream, delay: Duration) -> Option<Request> {
     let end = Instant::now() + delay;
     let mut buffer = Vec::with_capacity(512);
     let mut chunk = [0u8; 512];
-    while !buffer.windows(4).any(|w| w == b"\r\n\r\n") && !buffer.windows(2).any(|w| w == b"\n\n") {
+    let head = loop {
+        if let Some(at) = end_of_head(&buffer) {
+            break at;
+        }
         // Ce qui reste du délai, pas un délai neuf à chaque octet : un client au goutte à goutte tiendrait sa place des heures.
         let left = end.checked_duration_since(Instant::now()).filter(|d| !d.is_zero())?;
         stream.set_read_timeout(Some(left)).ok()?;
@@ -163,12 +175,29 @@ fn read_request(stream: &mut TcpStream, delay: Duration) -> Option<Request> {
         if buffer.len() > REQUEST_MAX {
             return None;
         }
-    }
-    parse_request(&buffer)
+    };
+    let mut request = parse_request(&buffer[..head])?;
+    // Une demande de plus, collée à celle-ci : perdue. La connexion finit après la réponse, et le client la refait.
+    request.close |= buffer.len() > head;
+    Some(request)
 }
 
+/// Où finissent les en-têtes : après la première ligne vide.
+fn end_of_head(bytes: &[u8]) -> Option<usize> {
+    let mut start = 0;
+    while let Some(n) = bytes[start..].iter().position(|&b| b == b'\n') {
+        let line = &bytes[start..start + n];
+        start += n + 1;
+        if matches!(line, b"" | b"\r") {
+            return Some(start);
+        }
+    }
+    None
+}
+
+/// Une ligne qui ne se lit pas fait refuser la demande entière : elle cachait peut-être un corps.
 fn parse_request(bytes: &[u8]) -> Option<Request> {
-    let mut lines = bytes.split(|&b| b == b'\n').map(|l| std::str::from_utf8(l).map(|l| l.trim_end_matches('\r')));
+    let mut lines = bytes.split(|&b| b == b'\n').map(|l| std::str::from_utf8(l).map(|l| l.strip_suffix('\r').unwrap_or(l)));
     let mut parts = lines.next()?.ok()?.split(' ');
     let (method, target, version) = (parts.next()?, parts.next()?, parts.next()?);
     if !version.starts_with("HTTP/1.") || parts.next().is_some() {
@@ -176,7 +205,13 @@ fn parse_request(bytes: &[u8]) -> Option<Request> {
     }
     let path = target.split(['?', '#']).next().unwrap_or("").to_owned();
     let mut r = Request { path, head: method == "HEAD", other_method: method != "GET" && method != "HEAD", close: version == "HTTP/1.0", ..Request::default() };
-    for (name, value) in lines.map_while(|l| l.ok()?.split_once(':')) {
+    let mut body = false;
+    for line in lines {
+        let line = line.ok()?;
+        if line.is_empty() {
+            break;
+        }
+        let (name, value) = line.split_once(':').filter(|(name, _)| !name.is_empty() && name.bytes().all(|b| b.is_ascii_graphic()))?;
         let value = value.trim();
         match name.to_ascii_lowercase().as_str() {
             "range" => {
@@ -186,10 +221,15 @@ fn parse_request(bytes: &[u8]) -> Option<Request> {
                 });
             }
             "if-none-match" => r.have = Some(value.to_owned()),
-            "connection" => r.close = value.eq_ignore_ascii_case("close"),
+            "authorization" => r.key = Some(value.to_owned()),
+            "connection" => r.close = value.split(',').any(|v| v.trim().eq_ignore_ascii_case("close")),
+            "content-length" => body |= value != "0",
+            "transfer-encoding" => body = true,
             _ => {}
         }
     }
+    // Un corps ne se lit pas. Pris pour la demande suivante, il ferait donner à un joueur, par l'hébergeur devant, la réponse d'un autre.
+    r.close |= body;
     Some(r)
 }
 
@@ -197,23 +237,28 @@ struct Response {
     status: &'static str,
     body: Arc<str>,
     extra: &'static str,
+    /// Le genre du corps, et qui peut le garder ou le lire.
+    kind: &'static str,
 }
+
+const PUBLIC: &str = "Content-Type: application/json; charset=utf-8\r\nCache-Control: public, max-age=2\r\nAccess-Control-Allow-Origin: *\r\n";
+const MEASURES: &str = "Content-Type: text/plain; version=0.0.4; charset=utf-8\r\nCache-Control: no-store\r\n";
 
 impl Response {
     fn json(body: Arc<str>) -> Response {
-        Response { status: "200 OK", body, extra: "" }
+        Response { status: "200 OK", body, extra: "", kind: PUBLIC }
     }
 
     fn not_found() -> Response {
-        Response { status: "404 Not Found", body: r#"{"error":"not found"}"#.into(), extra: "" }
+        Response { status: "404 Not Found", body: r#"{"error":"not found"}"#.into(), extra: "", kind: PUBLIC }
     }
 
     fn other_method() -> Response {
-        Response { status: "405 Method Not Allowed", body: r#"{"error":"method not allowed"}"#.into(), extra: "Allow: GET, HEAD\r\n" }
+        Response { status: "405 Method Not Allowed", body: r#"{"error":"method not allowed"}"#.into(), extra: "Allow: GET, HEAD\r\n", kind: PUBLIC }
     }
 
     fn busy() -> Response {
-        Response { status: "503 Service Unavailable", body: r#"{"error":"busy"}"#.into(), extra: "Retry-After: 5\r\n" }
+        Response { status: "503 Service Unavailable", body: r#"{"error":"busy"}"#.into(), extra: "Retry-After: 5\r\n", kind: PUBLIC }
     }
 
     fn too_many() -> Response {
@@ -221,14 +266,23 @@ impl Response {
             status: "429 Too Many Requests",
             body: r#"{"error":"too many requests"}"#.into(),
             extra: "Retry-After: 1\r\n",
+            kind: PUBLIC,
+        }
+    }
+
+    fn metrics(m: &Metrics, given: Option<&str>) -> Response {
+        match m.opens(given) {
+            true => Response { status: "200 OK", body: m.page().into(), extra: "", kind: MEASURES },
+            false => Response { status: "401 Unauthorized", body: "the metrics_key of this server is expected (Authorization: Bearer ...)\n".into(), extra: "WWW-Authenticate: Bearer\r\n", kind: MEASURES },
         }
     }
 
     fn bytes(&self, head: bool) -> Vec<u8> {
         let mut out = format!(
-            "HTTP/1.1 {}\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: {}\r\nCache-Control: public, max-age=2\r\nAccess-Control-Allow-Origin: *\r\nX-Content-Type-Options: nosniff\r\n{}Connection: close\r\n\r\n",
+            "HTTP/1.1 {}\r\nContent-Length: {}\r\n{}X-Content-Type-Options: nosniff\r\n{}Connection: close\r\n\r\n",
             self.status,
             self.body.len(),
+            self.kind,
             self.extra
         )
         .into_bytes();
@@ -250,6 +304,9 @@ fn respond(shared: &Shared, request: &Request) -> Response {
         }
         pages.as_ref().map(|p| pick(p).clone()).unwrap_or_else(|| "{}".into())
     };
+    if let Some(m) = shared.metrics.as_ref().filter(|_| request.path == metrics::PATH) {
+        return Response::metrics(m, request.key.as_deref());
+    }
     match request.path.as_str() {
         "/info.json" => Response::json(page(|p| &p.info)),
         "/players.json" => Response::json(page(|p| &p.players)),
@@ -397,7 +454,16 @@ mod tests {
             assert_eq!(r(&format!("GET /a HTTP/1.1\r\nRange: {other}\r\n\r\n")).unwrap().range, None, "{other}");
         }
         assert_eq!(r("HEAD /info.json HTTP/1.0\r\n\r\n").map(|q| q.head), Some(true));
+        for (header, last) in [("Content-Length: 20", true), ("Transfer-Encoding: chunked", true), ("Content-Length: 0", false), ("Host: a", false)] {
+            assert_eq!(r(&format!("GET /content HTTP/1.1\r\n{header}\r\nConnection: keep-alive\r\n\r\n")).unwrap().close, last, "{header}");
+        }
         assert_eq!(r("POST /info.json HTTP/1.1\r\n\r\n").map(|q| q.other_method), Some(true));
+        for unread in ["Content-Length : 20", " Content-Length: 20", "Content-Length", ": 20", "a\rContent-Length: 20"] {
+            assert_eq!(r(&format!("GET /content HTTP/1.1\r\n{unread}\r\n\r\n")), None, "{unread:?}");
+        }
+        for (text, head) in [("GET / HTTP/1.1\r\n\r\nGET", Some(18)), ("a\n\nb\r\n\r\n", Some(3)), ("a\n\r\nb", Some(4)), ("a\r\nb: c\r\n", None), ("", None)] {
+            assert_eq!(end_of_head(text.as_bytes()), head, "{text:?}");
+        }
         assert_eq!(r("GET /info.json\r\n\r\n"), None);
         assert_eq!(r("GET /info.json SPDY/3\r\n\r\n"), None);
         assert_eq!(r("\u{0}\u{1}"), None);
@@ -427,7 +493,8 @@ mod tests {
                 public()
             })
         };
-        serve(listener, WebSettings::default(), source, None).unwrap();
+        let measures = Metrics::new("une clé assez longue", || Numbers { players: 4, ..Numbers::default() });
+        serve(listener, WebSettings::default(), source, None, Some(measures)).unwrap();
         let get = |request: &str| {
             let mut s = TcpStream::connect(address).unwrap();
             s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
@@ -444,6 +511,14 @@ mod tests {
         assert!(get("GET /dynamic.json HTTP/1.1\r\n\r\n").contains(r#""clients":1"#));
         assert_eq!(built.load(Ordering::SeqCst), 1, "trois lectures, une seule construction (2 s de cache)");
         assert!(get("GET /secrets.cfg HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 404"));
+        // Les mesures : à qui a la clé, et à aucune page d'un autre site.
+        let measures = get("GET /metrics HTTP/1.1\r\nAuthorization: Bearer une clé assez longue\r\n\r\n");
+        assert!(measures.starts_with("HTTP/1.1 200") && measures.contains("text/plain; version=0.0.4") && measures.contains("\nmacca_players 4\n"), "{measures}");
+        assert!(!measures.contains("Allow-Origin") && measures.contains("no-store"), "{measures}");
+        for refused in ["GET /metrics HTTP/1.1\r\n\r\n", "GET /metrics HTTP/1.1\r\nAuthorization: Bearer autre\r\n\r\n"] {
+            let said = get(refused);
+            assert!(said.starts_with("HTTP/1.1 401") && !said.contains("macca_players"), "{said}");
+        }
         assert!(get("DELETE /info.json HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 405"));
         // Sans contenu à donner (`web_content 0`), son adresse n'existe pas. Une demande trop longue n'a pas de réponse.
         assert_eq!(get("GET /content HTTP/1.1\r\n\r\n"), get("GET /secrets.cfg HTTP/1.1\r\n\r\n"));

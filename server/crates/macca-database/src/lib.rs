@@ -13,7 +13,7 @@ mod shared;
 mod sql;
 
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicUsize, Ordering::AcqRel, Ordering::Acquire};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::AcqRel, Ordering::Acquire, Ordering::Relaxed};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -55,13 +55,30 @@ fn say(key: &str, values: &[&dyn std::fmt::Display]) -> String {
 struct Desk {
     answer: Mutex<Sender<(u64, Result<Answer, String>)>>,
     waiting: AtomicUsize,
+    done: AtomicU64,
+    took_us: AtomicU64,
+    slow: AtomicU64,
     wake: Wake,
+}
+
+/// Ce que les bases ont fait depuis le démarrage.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Activity {
+    pub done: u64,
+    /// Le temps des requêtes, sans l'attente de leur tour.
+    pub took: Duration,
+    /// Celles de [`SLOW`] et plus.
+    pub slow: u64,
+    pub waiting: usize,
 }
 
 impl Desk {
     fn finish(&self, job: Job, started: Instant, answer: Result<Answer, String>) {
         let (took, queued) = (started.elapsed(), started - job.asked);
+        self.done.fetch_add(1, Relaxed);
+        self.took_us.fetch_add(took.as_micros() as u64, Relaxed);
         if took >= SLOW {
+            self.slow.fetch_add(1, Relaxed);
             let what = steps(&job.demand.work).first().map(|s| sql::short(&s.sql)).unwrap_or_default();
             let key = if matches!(job.demand.work, Work::Transaction(_)) { "slow_transaction" } else { "slow" };
             tracing::warn!("{}", say(key, &[&job.demand.resource, &took.as_millis(), &queued.as_millis(), &what]));
@@ -88,7 +105,8 @@ pub struct Databases {
 impl Databases {
     pub fn new(settings: Settings, wake: Wake) -> std::io::Result<Databases> {
         let (answer, answers) = channel();
-        let desk = Arc::new(Desk { answer: Mutex::new(answer), waiting: AtomicUsize::new(0), wake });
+        let (done, took_us, slow) = Default::default();
+        let desk = Arc::new(Desk { answer: Mutex::new(answer), waiting: AtomicUsize::new(0), done, took_us, slow, wake });
         let shared = settings.address.map(|a| shared::Pool::new(a, settings.connections.clamp(1, 64), desk.clone())).transpose()?;
         Ok(Databases { own: own::Files::new(settings.folder, desk.clone()), shared, answers: Mutex::new(answers), desk })
     }
@@ -106,6 +124,11 @@ impl Databases {
 
     pub fn waiting(&self) -> usize {
         self.desk.waiting.load(Acquire)
+    }
+
+    pub fn activity(&self) -> Activity {
+        let d = &self.desk;
+        Activity { done: d.done.load(Relaxed), took: Duration::from_micros(d.took_us.load(Relaxed)), slow: d.slow.load(Relaxed), waiting: self.waiting() }
     }
 
     /// Finit ce qui est demandé, `patience` au plus, puis ferme. Rend le nombre de demandes abandonnées.

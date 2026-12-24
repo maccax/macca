@@ -44,6 +44,8 @@ pub struct Snapshot {
     pub commands: Vec<String>,
     /// Côté serveur : les joueurs (vide chez un joueur).
     pub players: Vec<PublicPlayer>,
+    /// Côté serveur : ce que pèse le fil des scripts, tenu à jour par lui.
+    pub load: Arc<crate::server::Load>,
 }
 
 /// Un joueur vu du serveur, pour ce qu'il publie de lui (`/players.json`).

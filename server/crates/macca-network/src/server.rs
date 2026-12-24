@@ -136,6 +136,8 @@ struct Shared {
     /// Le budget des fichiers de tous les joueurs ensemble (`None` : sans limite). Chaque
     /// morceau d'un objet le paie après celui de son joueur ; le verrou sert les joueurs à tour de rôle.
     files: Option<Mutex<Bucket>>,
+    /// La part que le port web peut en prendre, les trois quarts : celui qui télécharge avant d'entrer, un inconnu, n'affame jamais ceux qui jouent.
+    web_files: Option<Mutex<Bucket>>,
     /// Les poignées de main en cours (au-delà de `validate_above`, une adresse prouve d'abord qu'elle reçoit).
     handshakes: AtomicUsize,
     /// Les tentatives de connexion par adresse IP.
@@ -144,6 +146,30 @@ struct Shared {
     banned: Mutex<std::collections::HashMap<std::net::IpAddr, (u64, String)>>,
     /// Le refus des nouveaux joueurs, avec sa raison (une version retirée) ; ceux qui jouent restent.
     closed: Mutex<Option<String>>,
+    /// Ce qui a passé par les connexions finies ([`ServerMonitor::traffic`]), et ce que le port web a donné de fichiers.
+    past: Mutex<Traffic>,
+    web: AtomicU64,
+}
+
+/// Ce que le réseau a passé depuis le démarrage, joueurs partis compris : octets UDP, QUIC compris. Ne diminue jamais.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Traffic {
+    pub sent: u64,
+    pub received: u64,
+    pub sent_packets: u64,
+    pub lost_packets: u64,
+    /// Les octets des fichiers donnés par le port web.
+    pub web: u64,
+}
+
+impl Traffic {
+    fn add(&mut self, connection: &quinn::Connection) {
+        let s = connection.stats();
+        self.sent += s.udp_tx.bytes;
+        self.received += s.udp_rx.bytes;
+        self.sent_packets += s.path.sent_packets;
+        self.lost_packets += s.path.lost_packets;
+    }
 }
 
 /// Une place de joueur prise pendant la poignée de main : rendue si la poignée de main échoue ou n'aboutit pas à
@@ -214,6 +240,8 @@ struct Link {
     connection: quinn::Connection,
     address: SocketAddr,
     tasks: Vec<tokio::task::JoinHandle<()>>,
+    /// Son trafic est déjà dans [`Shared::past`] : le joueur est parti.
+    counted: bool,
 }
 
 struct Incoming {
@@ -230,6 +258,10 @@ struct Incoming {
 }
 
 impl Shared {
+    fn past(&self) -> MutexGuard<'_, Traffic> {
+        self.past.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
     fn players(&self) -> MutexGuard<'_, BTreeMap<u32, Arc<Player>>> {
         self.players.lock().unwrap_or_else(|e| e.into_inner())
     }
@@ -394,6 +426,14 @@ impl Player {
         e.listed = true;
         drop(e);
         self.arrivals().clear();
+        {
+            // Toujours `past` d'abord, puis la liaison.
+            let mut past = shared.past();
+            let mut link = self.link();
+            if !std::mem::replace(&mut link.counted, true) {
+                past.add(&link.connection);
+            }
+        }
         self.welcomed.store(false, Relaxed);
         shared.admitted.fetch_sub(1, Relaxed);
         self.place.notify_one();
@@ -601,9 +641,9 @@ impl ServerEndpoint {
                 .map_err(|e| format!("cannot listen on {address}: {e}"))?
         };
         let address = point.local_addr().map_err(|e| format!("cannot listen on {address}: {e}"))?;
-        let files = (settings.files_total_per_second != 0).then(|| {
-            Mutex::new(Bucket::new(settings.files_total_per_second, settings.burst_total_files))
-        });
+        let (rate, burst) = (settings.files_total_per_second, settings.burst_total_files);
+        let files = |rate: u32| (settings.files_total_per_second != 0).then(|| Mutex::new(Bucket::new(rate, burst)));
+        let (files, web_files) = (files(rate), files((rate / 4 * 3).max(1)));
         let settings_attempts = (settings.attempts_burst, settings.attempts_per_minute);
         let shared = Arc::new(Shared {
             settings,
@@ -625,10 +665,13 @@ impl ServerEndpoint {
             threads: runtime.handle().clone(),
             content,
             files,
+            web_files,
             handshakes: AtomicUsize::new(0),
             attempts: Mutex::new(Attempts::new(settings_attempts.0, settings_attempts.1)),
             banned: Mutex::new(std::collections::HashMap::new()),
             closed: Mutex::new(None),
+            past: Mutex::new(Traffic::default()),
+            web: AtomicU64::new(0),
         });
         runtime.spawn(accept(point.clone(), shared.clone()));
         let diffusion = Diffusion::launch(shared.clone())?;
@@ -730,6 +773,20 @@ impl ServerMonitor {
         let players: Vec<Arc<Player>> = self.0.players().values().cloned().collect();
         players.iter().map(|j| j.measures()).collect()
     }
+
+    pub fn traffic(&self) -> Traffic {
+        // Tant que ce verrou est tenu, aucune connexion ne passe des présentes aux finies : rien ne se compte deux fois, ni ne manque.
+        let past = self.0.past();
+        let mut all = Traffic { web: self.0.web.load(Relaxed), ..*past };
+        let players: Vec<Arc<Player>> = self.0.players().values().cloned().collect();
+        for p in players {
+            let link = p.link();
+            if !link.counted {
+                all.add(&link.connection);
+            }
+        }
+        all
+    }
 }
 
 impl Shared {
@@ -763,10 +820,17 @@ pub struct FilesSender {
 }
 
 impl FilesSender {
-    /// Attend de quoi envoyer `n` octets.
+    /// Attend de quoi envoyer `n` octets de fichiers.
     pub fn pay(&self, n: usize) {
-        let take = |b: &Mutex<Bucket>| b.lock().unwrap_or_else(|e| e.into_inner()).take(n);
-        std::thread::sleep(self.shared.files.as_ref().map_or(Duration::ZERO, take).max(take(&self.own)));
+        self.shared.web.fetch_add(n as u64, Relaxed);
+        self.charge(n);
+    }
+
+    /// Attend autant, sans les compter comme des fichiers : ce que coûte une demande.
+    pub fn charge(&self, n: usize) {
+        let all = [self.shared.files.as_ref(), self.shared.web_files.as_ref(), Some(&*self.own)];
+        let waits = all.into_iter().flatten().map(|b| b.lock().unwrap_or_else(|e| e.into_inner()).take(n));
+        std::thread::sleep(waits.max().unwrap_or_default());
     }
 }
 
@@ -1297,8 +1361,13 @@ async fn resume(
     // La nouvelle connexion prend la place de l'autre ; l'autre se ferme, et ses tâches finissent (ce qui est arrivé
     // par elle est alors compté pour de bon).
     let old = {
+        let mut past = shared.past();
         let mut link = player.link();
+        if !link.counted {
+            past.add(&link.connection);
+        }
         let new = Link {
+            counted: link.counted,
             number: link.number + 1,
             #[cfg(debug_assertions)]
             spacing: crate::convoy::Spacing::default(),
@@ -1470,6 +1539,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
                 progress: crate::convoy::Progress::default(),
                 connection: connection.clone(),
                 address: connection.remote_address(),
+                counted: false,
                 tasks: Vec::new(),
             }),
             output: OutgoingQueue::new(r.messages_queue, r.bytes_queue).arriving_with(r.arrival_bytes),
