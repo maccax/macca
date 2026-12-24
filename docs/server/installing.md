@@ -20,12 +20,27 @@ During the development phase, only private, free, invitation-only test servers a
    for the players you give the right to: see [below](#give-yourself-the-rights).
 5. **Start the server.** It opens in its own window, and a shortcut waits on your Desktop. `help` lists the commands, `quit` stops it.
 
+### Without a window
+
+For a script, a host, or several servers on one machine. The same file, from PowerShell:
+
+```
+$p = Start-Process .\macca-server-installer-<version>.exe '--install --folder "D:\My server" --name "My server" --port 30121 --public' -Wait -PassThru -NoNewWindow
+$p.ExitCode
+```
+
+- `--folder` holds everything: the program in `artifacts\<version>`, your data in `server-data`. The same command with a newer installer updates the server and changes nothing in your data.
+- `--public` listens on every address of the PC; without it, only this PC can join. `--firewall` opens the port in Windows: run PowerShell as administrator.
+- `--resources macca,admin-menu,examples` places what you name. Without it, nothing.
+- `--start` starts the server afterwards. `--help` lists the rest.
+- It answers `0` when the server is installed, `1` when it is not, `2` when an option is wrong, `3` when it is installed but the port, the shortcut or the start did not follow.
+
 ## On Linux
 
 x86-64, glibc 2.31 or newer: Debian 11, Ubuntu 20.04 and later. Put the version you want in the first line.
 
 ```
-V=0.6.1
+V=0.6.2
 B=https://github.com/maccax/macca-releases/releases/download/macca-server-$V
 curl -fLO $B/macca-server-$V-linux-x64.tar.gz
 curl -fLO $B/SHA256SUMS.txt
