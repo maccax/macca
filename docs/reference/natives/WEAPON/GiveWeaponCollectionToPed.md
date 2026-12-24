@@ -17,7 +17,7 @@ GiveWeaponCollectionToPed(ped: Ped, collectionHash: Hash, loadoutHash: Hash): vo
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `collectionHash` (Hash): The loadout: weapon-loadouts.md has the list and what each one gives, for example "LO_AMBIENT_AGGRESSIVE".
+- `collectionHash` (Hash): The loadout: [weapon-loadouts.md](../../weapon-loadouts.md) has the list and what each one gives, for example "LO_AMBIENT_AGGRESSIVE".
 - `loadoutHash` (Hash): Always "loadout".
 
 ## Returns

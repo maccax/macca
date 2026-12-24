@@ -34,5 +34,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskGoStraightToCoordRelativeToEntity(ped, targetEntity, offset, speed, timeoutMs, optionBit)
+-- this guard comes and stands behind the player
+local function behindMe(guard)
+    TaskGoStraightToCoordRelativeToEntity(guard, PlayerPedId(), vector3(0.0, -1.5, 0.0), 1.0, 10000)
+end
 ```

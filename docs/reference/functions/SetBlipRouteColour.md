@@ -30,6 +30,7 @@ Client only. Before or after SetBlipRoute.
 ## Example
 
 ```lua
+local garage = vector3(-2036.0, -5684.0, 3.0)
 local blip = BlipAddForCoords('blip_style_activity', garage)
 SetBlipRouteColour(blip, 'COLOR_RED')
 SetBlipRoute(blip, true)

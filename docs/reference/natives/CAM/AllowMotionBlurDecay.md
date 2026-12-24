@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AllowMotionBlurDecay(cam, true)
+-- the blur fades after a fast movement
+local function soften(cam)
+    AllowMotionBlurDecay(cam, true)
+end
 ```
 
 See also: SetCamMotionBlurStrength

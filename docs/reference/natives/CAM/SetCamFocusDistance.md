@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetCamFocusDistance(cam, 1.0)
+-- what is three metres away is sharp
+local function portrait(cam)
+    SetCamFocusDistance(cam, 3.0)
+end
 ```
 
 See also: SetCamDofParams, SetCamNearClip, SetCamFarClip

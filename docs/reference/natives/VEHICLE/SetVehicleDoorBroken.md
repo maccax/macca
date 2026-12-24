@@ -31,5 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetVehicleDoorBroken(vehicle, doorIndex, removeDoor)
+-- the door of the driver falls off
+SetVehicleDoorBroken(GetVehiclePedIsUsing(PlayerPedId()), 0, false)
 ```

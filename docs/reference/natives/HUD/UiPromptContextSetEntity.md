@@ -30,10 +30,17 @@ Client only, between UiPromptRegisterBegin and UiPromptRegisterEnd, with UiPromp
 ## Example
 
 ```lua
-local car = GetVehiclePedIsUsing(PlayerPedId(), true)
-if DoesEntityExist(car) then
+-- 'Repair', next to the car the player just left
+local function repairPrompt(car)
+    local prompt = UiPromptRegisterBegin()
+    UiPromptSetControlAction(prompt, 'input_context_a')
+    UiPromptSetLiteralText(prompt, 'Repair')
     UiPromptContextSetEntity(prompt, car)
     UiPromptContextSetRadius(prompt, 2.5)
+    UiPromptRegisterEnd(prompt)
+    UiPromptSetEnabled(prompt, true)
+    UiPromptSetVisible(prompt, true)
+    return prompt
 end
 ```
 

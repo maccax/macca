@@ -31,16 +31,20 @@ Client only. Seen in game on 21/12/2026: 26 attaches the button and its text to 
 ## Example
 
 ```lua
-local prompt = UiPromptRegisterBegin()
-UiPromptSetControlAction(prompt, 'input_context_a')
-UiPromptSetLiteralText(prompt, 'Talk')
-UiPromptContextSetEntity(prompt, ped)
-UiPromptContextSetPoint(prompt, vector3(0.0, 0.0, 1.1)) -- above the head
-UiPromptContextSetRadius(prompt, 3.0)
-UiPromptSetAttribute(prompt, 26, true)
-UiPromptRegisterEnd(prompt)
-UiPromptSetEnabled(prompt, true)
-UiPromptSetVisible(prompt, true)
+-- 'Talk', above the head of this character
+local function talkTo(ped)
+    local prompt = UiPromptRegisterBegin()
+    UiPromptSetControlAction(prompt, 'input_context_a')
+    UiPromptSetLiteralText(prompt, 'Talk')
+    UiPromptContextSetEntity(prompt, ped)
+    UiPromptContextSetPoint(prompt, vector3(0.0, 0.0, 1.1)) -- above the head
+    UiPromptContextSetRadius(prompt, 3.0)
+    UiPromptSetAttribute(prompt, 26, true)
+    UiPromptRegisterEnd(prompt)
+    UiPromptSetEnabled(prompt, true)
+    UiPromptSetVisible(prompt, true)
+    return prompt
+end
 ```
 
 See also: UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetEntity, UiPromptSetAllowedAction

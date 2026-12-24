@@ -24,7 +24,7 @@ GetShapeTestResultIncludingMaterial(testHandle: integer): (uint32, integer, vect
 - `hitFlag` (integer): 1 when something was hit.
 - `hitOut` (vector3): The point hit.
 - `normalOut` (vector3): The direction of the surface.
-- `materialOut` (Hash): The hash of the material.
+- `materialOut` (Hash): The hash of the material: [materials.md](../../materials.md) has the 199 of them, for example "ROAD_TARMAC".
 - `entityHit` (Entity): The entity hit, or 0.
 
 ## Notes

@@ -31,5 +31,7 @@ Client only. Checked in game on 22/12/2026, on the player's gestures.
 ## Example
 
 ```lua
-print(GetEntityAnimCurrentTime(PlayerPedId(), animDict, clip))
+-- how far the nod of the player is, from 0.0 to 1.0
+local dict, clip = 'gameplay@gestures@amb@jason@standing', 'j_greet_nod_001'
+print(GetEntityAnimCurrentTime(PlayerPedId(), dict, clip))
 ```

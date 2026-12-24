@@ -708,9 +708,9 @@ declare function SetBlockingOfNonTemporaryEvents(ped: Ped, enabled: boolean): vo
  */
 declare function SetConvar(convarName: string, value: string): void;
 /**
- * Sets a server configuration variable and requests replication to clients.
- * @param convarName Configuration variable name.
- * @param value Value in the type indicated by the signature.
+ * Sets a convar of the server and sends it to every player, now and when they join.
+ * @param convarName Its name.
+ * @param value Its value.
  */
 declare function SetConvarReplicated(convarName: string, value: string): void;
 /**
@@ -843,7 +843,7 @@ declare function SetPedCombatAbility(ped: Ped, abilityLevel: number): void;
 /**
  * Enables or disables one combat behaviour for the ped.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
- * @param attributeIndex Combat attribute number, 0 through 162.
+ * @param attributeIndex What it does in a fight, by its number: numbers.md says what 92 of them do, for example 7 (always fights) or 8 (always runs away).
  * @param enabled true enables the stated behaviour, false disables it.
  */
 declare function SetPedCombatAttributes(ped: Ped, attributeIndex: number, enabled: boolean): void;
@@ -957,7 +957,7 @@ declare function SetVehicleDirtLevel(vehicle: Vehicle, dirtLevel: number): void;
 /**
  * Opens one of the vehicle's doors.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
- * @param doorIndex Door fitted on this model. Index 0 is the front left door. Indices 0-5 are commonly used.
+ * @param doorIndex The door, by its number: numbers.md has them all. 0 is the front left one
  * @param loose Loose-door option. false is used for normal opening. The effect of true remains unconfirmed.
  * @param instantly true requests an immediate change, false allows the normal transition.
  */
@@ -1067,7 +1067,7 @@ declare function TaskCower(ped: Ped, durationMs: number, targetEntity: Entity, m
  * @param timeoutMs Time allowed to complete the action, in milliseconds. Observed values include -1, 20000.
  * @param seatIndex Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model.
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Observed values include 1.5.
- * @param enterFlags Option bits. 1 resumes an interrupted entry. 4 pulls the occupant out whatever their relationship to the ped (seen on the test bench: without it, the ped waits at the door). 0x4000 pulls no one out (read in the game code, not yet tried). The other bits are unconfirmed.
+ * @param enterFlags How to get in: add the numbers of numbers.md together. 1 resumes an interrupted entry. 4 pulls the occupant out whatever their relationship to the ped (seen in game: without it, the ped waits at the door).
  */
 declare function TaskEnterVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number, seatIndex: number, moveBlendRatio: number, enterFlags: number): void;
 /**
@@ -1155,7 +1155,7 @@ declare function TaskVehicleDriveToCoord(ped: Ped, vehicle: Vehicle, destination
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Common observed values include 16, 50, 90, 60, 100, 3.5, 10, 35.
- * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Common observed values include 1065091, 1065095, 1071239, 1048707, 1065093, 1196179, 1064967, 38.
+ * @param drivingStyle How to drive: add the numbers of numbers.md together, for example 1 (stops for cars) + 128 (stops at the lights).
  * @param driveOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  */
 declare function TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: number, driveOption?: boolean): void;

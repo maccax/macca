@@ -29,7 +29,9 @@ Client and server. The short name of NetworkGetNetworkIdFromEntity. Seen in game
 ## Example
 
 ```lua
-TriggerServerEvent('my:event', VehToNet(vehicle))
+-- client: the server learns which car the player drives
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then TriggerServerEvent('garage:driven', VehToNet(car)) end
 ```
 
 See also: NetworkGetNetworkIdFromEntity, NetworkGetEntityFromNetworkId

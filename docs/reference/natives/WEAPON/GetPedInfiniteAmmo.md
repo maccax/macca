@@ -30,5 +30,5 @@ Client only. Checked in game on 21/12/2026: true after SetPedInfiniteAmmo, false
 ## Example
 
 ```lua
-print(GetPedInfiniteAmmo(PlayerPedId(), 'weaponspec_pistol_default'))
+print(GetPedInfiniteAmmo(PlayerPedId(), 'weaponspec_pistol_service_default'))
 ```

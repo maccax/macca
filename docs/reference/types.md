@@ -27,6 +27,7 @@ local found, at = GetSafeCoordForPed(GetEntityCoords(PlayerPedId()), true, 0)
 | `int64` | a whole number, or a text: `'0xE527E53C6FD1A159'` | a whole number, or this text when it is too large for Lua to keep it exact (beyond 2^53) |
 | `boolean` | `true` or `false`. A whole number works too: `0` is false | `true` or `false` |
 | `Hash` | a name, `'akane'`, or its hash, `GetHashKey('akane')` | the hash, as `GetHashKey` gives it |
+| `Hash64` | a name, `'blips'`, or its number as a text, `'0x6D1CC0F2D54799BB'` | |
 | `Model` | the same, for a model | the hash of the model: compare it with `GetHashKey('akane')`. A model without a known name gives a text, `'0x...'`, that you can give back as it is |
 | `string` | a text | a text, or `nil` |
 | `Hash[]`, `Ped[]`, `string[]`... | a list, from 1; 1,024 at most | a list, from 1 |

@@ -3,7 +3,7 @@ name: DeletePropSet
 kind: native
 category: PROPSET
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # DeletePropSet
@@ -17,7 +17,7 @@ DeletePropSet(propSet: Entity, deleteOption: boolean = false): void
 ## Parameters
 
 - `propSet` (Entity): Reference of the instantiated prop set.
-- `deleteOption` (boolean): Removal switch applied to an owned prop set. Its immediate or deferred effect is unconfirmed.
+- `deleteOption` (boolean): True takes the things away at once; false frees the place and leaves them in the vehicle.
 
 ## Returns
 
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026 on the loads of three pick-up trucks. With true, the boxes and the bags go; a few posts stayed behind once.
 
 ## Example
 

@@ -21,7 +21,7 @@ TaskEnterVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: integer, seatIndex: inte
 - `timeoutMs` (integer): Time allowed to complete the action, in milliseconds. Observed values include -1, 20000.
 - `seatIndex` (integer): Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model.
 - `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait. Observed values include 1.5.
-- `enterFlags` (uint32): Option bits. 1 resumes an interrupted entry. 4 pulls the occupant out whatever their relationship to the ped (seen on the test bench: without it, the ped waits at the door). 0x4000 pulls no one out (read in the game code, not yet tried). The other bits are unconfirmed.
+- `enterFlags` (uint32): How to get in: add the numbers of [numbers.md](../../numbers.md) together. 1 resumes an interrupted entry. 4 pulls the occupant out whatever their relationship to the ped (seen in game: without it, the ped waits at the door).
 
 ## Returns
 

@@ -29,8 +29,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
--- object: what CreateObject gave, or one found with GetEntitiesNearPoint.
-RemoveDecalsFromObject(object)
+-- without its bullet holes
+local function clean(object)
+    RemoveDecalsFromObject(object)
+end
 ```
 
 See also: RemoveParticleFxInRange, RemoveDecalsInRange, RemoveDecal

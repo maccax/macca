@@ -30,8 +30,11 @@ Client only. Seen in game on 18/12/2026: the game's idle poses show on Jason and
 ## Example
 
 ```lua
-SetPedCanPlayAmbientAnims(ped, true)
-SetPedCanPlayAmbientBaseAnims(ped, true)
+-- a character who looks around, stretches, shifts from one foot to the other
+local function lively(ped)
+    SetPedCanPlayAmbientAnims(ped, true)
+    SetPedCanPlayAmbientBaseAnims(ped, true)
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

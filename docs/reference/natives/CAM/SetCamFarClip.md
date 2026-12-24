@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetCamFarClip(cam, 1.0)
+-- nothing is drawn beyond 500 metres
+local function shortSight(cam)
+    SetCamFarClip(cam, 500.0)
+end
 ```
 
 See also: SetCamFocusDistance, SetCamDofParams, SetCamNearClip

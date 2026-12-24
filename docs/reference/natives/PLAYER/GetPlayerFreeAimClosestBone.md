@@ -30,5 +30,6 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-GetPlayerFreeAimClosestBone(player)
+local found, bone = GetPlayerFreeAimClosestBone(PlayerId())
+if found then print(bone) end
 ```

@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsControlReleased(0, controlHash))
+print(IsControlReleased(0, 'input_jump'))
 ```
 
 See also: IsControlJustReleased, IsLookInverted, GetControlValue

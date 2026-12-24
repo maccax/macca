@@ -29,5 +29,8 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-EnsureObjectInventory(object)
+-- a box that can hold things
+local function asContainer(box)
+    return EnsureObjectInventory(box)
+end
 ```

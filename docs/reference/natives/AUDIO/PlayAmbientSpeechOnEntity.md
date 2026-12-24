@@ -41,7 +41,8 @@ Client only. Heard in game on 22/12/2026, from an object. The voice follows the 
 ## Example
 
 ```lua
-PlayAmbientSpeechOnEntity(vehicle, { line = 'buddy_ch1_warning_reply', voice = 'Jason', variant = 1 })
+-- a voice from the car of the player
+PlayAmbientSpeechOnEntity(GetVehiclePedIsUsing(PlayerPedId()), { line = 'buddy_ch1_warning_reply', voice = 'Jason', variant = 1 })
 ```
 
 See also: PlayPedAmbientSpeechNative, PlayAmbientSpeechFromPositionNative, StopCurrentPlayingSpeech

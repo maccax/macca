@@ -29,5 +29,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(RemoveScenarioAsset(scenarioHash))
+print(RemoveScenarioAsset('DPS_Lean_Wall_OnLeft'))
 ```

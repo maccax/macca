@@ -32,7 +32,7 @@ Client only. Seen in game on 21/12/2026 with the neons only; the other groups co
 
 ```lua
 -- The neons must be fitted on the vehicle first.
-SetVehicleLightGroupOn(vehicle, 0x7A890C87, true)
+SetVehicleLightGroupOn(GetVehiclePedIsUsing(PlayerPedId()), 0x7A890C87, true)
 ```
 
 See also: IsVehicleLightGroupOn, ResetVehicleLightGroup, SetVehicleLights

@@ -31,11 +31,14 @@ Client only. Call it at every frame. Seen in game on 23/12/2026: it keeps the ph
 
 ```lua
 -- While a menu is open, A and B only serve the menu.
-while menuIsOpen do
-    SetInputExclusive(2, 'input_frontend_accept')
-    SetInputExclusive(2, 'input_frontend_cancel')
-    Wait(0)
-end
+local menuIsOpen = true
+CreateThread(function()
+    while menuIsOpen do
+        SetInputExclusive(2, 'input_frontend_accept')
+        SetInputExclusive(2, 'input_frontend_cancel')
+        Wait(0)
+    end
+end)
 ```
 
 See also: DisableControlAction, IsControlPressed, RegisterKeyMapping

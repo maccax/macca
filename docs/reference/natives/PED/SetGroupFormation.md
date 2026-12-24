@@ -17,7 +17,7 @@ SetGroupFormation(group: Group, formationId: integer): void
 ## Parameters
 
 - `group` (Group): Script group handle from CreateGroup or GetPedGroupIndex.
-- `formationId` (integer): Formation selection index, 0 through 16. Only entries that map to a usable formation take effect. Observed values include 0, 7, 9.
+- `formationId` (integer): How the group walks, by its number: [numbers.md](../../numbers.md) has them, for example 0 (loose).
 
 ## Returns
 
@@ -30,6 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
+local group = GetPedGroupIndex(PlayerPedId())
 SetGroupFormation(group, 0)
 ```
 

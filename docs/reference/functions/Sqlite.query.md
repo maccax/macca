@@ -30,8 +30,9 @@ Server only, in a thread or an event handler: the script waits, the server does 
 ## Example
 
 ```lua
+-- the cars of the player number 12
 CreateThread(function()
-    for _, car in ipairs(Sqlite.query('SELECT plate, model FROM cars WHERE owner = ?', { ownerId })) do
+    for _, car in ipairs(Sqlite.query('SELECT plate, model FROM cars WHERE owner = ?', { 12 })) do
         print(car.plate, car.model)
     end
 end)

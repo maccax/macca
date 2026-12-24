@@ -16,7 +16,7 @@ StartPetrolTrailDecals(trailType: Hash, width: number): void
 
 ## Parameters
 
-- `trailType` (Hash): What is spilled, by its name or its hash: 'petrol', 'oil', 'water', 'blood', 'mud', 'paint', 'beer', 'snow', 'sand', 'sugar', 'grain', 'acid', 'puddle', and eleven more whose name is not known. Any other value starts nothing.
+- `trailType` (Hash): What is spilled, by its name or its hash: 'petrol', 'petrol_can', 'oil', 'water', 'blood', 'mud', 'paint', 'beer', 'moonshine', 'snow', 'sand', 'sugar', 'grain', 'flour', 'gunpowder', 'acid', 'puddle', and seven more whose name is not known (values.md). Any other value starts nothing.
 - `width` (number): One number kept for the whole trail; most likely its width, in metres.
 
 ## Returns

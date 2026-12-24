@@ -54,7 +54,7 @@ declare function ActivateAudioSlowmoMode(modeHash: Hash): void;
 /**
  * Puts a set of furniture, walls or things in an interior: the same flat can be lived in, empty, being painted, or full of boxes. It is there on the same frame.
  * @param interior Number of the interior, from GetInteriorAtCoords.
- * @param setHash The set, by its name or its hash: interior-sets.md has the 5,127 of them.
+ * @param setHash The set, by its name or its hash: interior-sets.md has the 5,111 of them.
  * @param variant Role unknown: leave 0.
  * @param updateOption Role unknown: leave true.
  */
@@ -1894,7 +1894,7 @@ declare function DeactivateAudioSlowmoMode(modeHash: Hash): void;
 /**
  * Takes a set of furniture, walls or things out of an interior, on the same frame.
  * @param interior Number of the interior, from GetInteriorAtCoords.
- * @param setHash The set, by its name or its hash: interior-sets.md has the 5,127 of them.
+ * @param setHash The set, by its name or its hash: interior-sets.md has the 5,111 of them.
  * @param updateOption Role unknown: leave true.
  */
 declare function DeactivateInteriorEntitySet(interior: number, setHash: Hash, updateOption?: boolean): void;
@@ -2041,7 +2041,7 @@ declare function DeletePerschar(perschar: Perschar): void;
 /**
  * Removes the supplied prop set.
  * @param propSet Reference of the instantiated prop set.
- * @param deleteOption Removal switch applied to an owned prop set. Its immediate or deferred effect is unconfirmed.
+ * @param deleteOption True takes the things away at once
  */
 declare function DeletePropSet(propSet: Entity, deleteOption?: boolean): void;
 /**

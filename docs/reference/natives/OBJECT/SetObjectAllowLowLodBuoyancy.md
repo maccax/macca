@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetObjectAllowLowLodBuoyancy(object, true)
+-- a crate that still floats when the player is far
+local function float(crate)
+    SetObjectAllowLowLodBuoyancy(crate, true)
+end
 ```

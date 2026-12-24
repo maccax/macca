@@ -16,7 +16,7 @@ SetTimecycleModifier(modifier: Hash): void
 
 ## Parameters
 
-- `modifier` (Hash): The filter, by its name or its hash: the 4,326 of the game are in screen-filters.md. For example 'EquipmentNightVision', 'Equipment_CCTVLens', 'ARCADE_SUR_1_LF' (mist) or 'ARCADE_SUR_H_1' (red, dying).
+- `modifier` (Hash): The filter, by its name or its hash: the 4,326 of the game are in [screen-filters.md](../../screen-filters.md). For example 'EquipmentNightVision', 'Equipment_CCTVLens', 'ARCADE_SUR_1_LF' (mist) or 'ARCADE_SUR_H_1' (red, dying).
 
 ## Returns
 

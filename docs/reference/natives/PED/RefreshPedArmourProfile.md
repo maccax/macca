@@ -29,5 +29,6 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-RefreshPedArmourProfile(ped)
+SetArmourProfile(PlayerPedId(), 'STANDARD_PLAYER_ARMOUR')
+RefreshPedArmourProfile(PlayerPedId())
 ```

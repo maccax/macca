@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetDisableBreaking(object, true)
+-- a window that does not break
+local function unbreakable(window)
+    SetDisableBreaking(window, true)
+end
 ```
 
 See also: SetDisableFragDamage

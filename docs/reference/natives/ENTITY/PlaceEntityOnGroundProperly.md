@@ -30,7 +30,10 @@ Client only. Seen in game on 18/12/2026: characters stand on the ground.
 ## Example
 
 ```lua
-PlaceEntityOnGroundProperly(ped, true)
+-- a character standing on the ground, not in the air
+local function land(ped)
+    PlaceEntityOnGroundProperly(ped, true)
+end
 ```
 
 See also: SetEntityCoordsAndHeadingNoOffset, SetEntityInvincible

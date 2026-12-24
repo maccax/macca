@@ -17,7 +17,7 @@ IsPedRespondingToEvent(ped: Ped, eventOrdinal: integer): boolean
 ## Parameters
 
 - `ped` (Ped): Ped whose reaction, profile or event history is used.
-- `eventOrdinal` (integer): Internal event ordinal used by this operation.
+- `eventOrdinal` (integer): What it reacts to, by its number: [numbers.md](../../numbers.md) has the 271 of them.
 
 ## Returns
 

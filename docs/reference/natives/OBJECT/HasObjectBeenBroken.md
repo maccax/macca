@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(HasObjectBeenBroken(object, true))
+-- is this window broken?
+local function broken(window)
+    return HasObjectBeenBroken(window, true)
+end
 ```

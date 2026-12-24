@@ -32,5 +32,6 @@ Client only. Checked in game on 21/12/2026: a round blip that DoesBlipExist reco
 ## Example
 
 ```lua
-print(BlipAddForRadiusWithOptions(styleHash, GetEntityCoords(PlayerPedId()), 1.0, true))
+-- a circle of a hundred metres around the player, on the map
+print(BlipAddForRadiusWithOptions('BLIP_STYLE_RADIUS', GetEntityCoords(PlayerPedId()), 100.0, true))
 ```

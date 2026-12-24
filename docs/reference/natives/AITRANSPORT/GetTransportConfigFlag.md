@@ -17,7 +17,7 @@ GetTransportConfigFlag(transport: Entity, configFlag: integer): boolean
 ## Parameters
 
 - `transport` (Entity): Live transport entity whose seats or configuration are being used.
-- `configFlag` (integer): Index of the configuration bit, 0-96. The behaviour assigned to each bit is unconfirmed. Examples: 44, 66, 54, 77, 50, 79.
+- `configFlag` (integer): The setting of the vehicle, by its number, from 0 to 96: [numbers.md](../../numbers.md) says what those we know do, for example 27 (the player cannot get in).
 
 ## Returns
 
@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetTransportConfigFlag(PlayerPedId(), 0))
+-- 27: is the player kept out of this car?
+print(GetTransportConfigFlag(GetVehiclePedIsUsing(PlayerPedId()), 27))
 ```
 
 See also: SetTransportConfigFlag

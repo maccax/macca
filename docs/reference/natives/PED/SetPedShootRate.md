@@ -31,7 +31,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 
 ```lua
 -- 100 is the normal rate: this guard fires half as fast.
-SetPedShootRate(guard, 50)
+local function slow(guard)
+    SetPedShootRate(guard, 50)
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

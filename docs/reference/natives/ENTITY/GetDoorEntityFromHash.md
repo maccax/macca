@@ -29,5 +29,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetDoorEntityFromHash(doorHash))
+-- the door of a bank vault, once the player is near it
+print(GetDoorEntityFromHash(0x0001776E))
 ```

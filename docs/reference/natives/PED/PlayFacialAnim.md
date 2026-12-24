@@ -31,8 +31,10 @@ Client only. Called in a resource's menus on 18/12/2026 without error; its own e
 ## Example
 
 ```lua
--- face: a facial clip; dict: its dictionary, loaded first (RequestAnimDict).
-PlayFacialAnim(ped, face, dict)
+-- face: a facial clip, of a dictionary loaded with RequestAnimDict
+local function express(ped, dict, face)
+    PlayFacialAnim(ped, face, dict)
+end
 ```
 
 See also: SetPedCanUseAutoConversationLookat, ClearFacialIdleAnimOverride

@@ -29,7 +29,10 @@ Client and server. nil for the traffic, the passers-by and the players, and for 
 ## Example
 
 ```lua
-if GetEntityScript(ped) == GetCurrentResourceName() then print('one of ours') end
+-- did this resource create it?
+local function isOurs(entity)
+    return GetEntityScript(entity) == GetCurrentResourceName()
+end
 ```
 
 See also: NetworkHasControlOfEntity, NetworkGetFirstEntityOwner

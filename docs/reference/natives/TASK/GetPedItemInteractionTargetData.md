@@ -30,5 +30,6 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-GetPedItemInteractionTargetData(ped)
+local found, data = GetPedItemInteractionTargetData(PlayerPedId())
+if found then print(#data) end
 ```

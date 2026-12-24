@@ -29,7 +29,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-RemoveNamedPtfxAsset(assetHash)
+-- the game can forget these effects
+RemoveNamedPtfxAsset('scr_generic')
 ```
 
 See also: RequestNamedPtfxAsset, HasNamedPtfxAssetLoaded

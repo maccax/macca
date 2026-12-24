@@ -31,5 +31,7 @@ Client only. Far from the player, the game simplifies vehicles, and they lose sp
 
 ```lua
 -- a race car driven by a ped, far from the player
-SetDisableSuperdummy(car, true)
+local function racing(car)
+    SetDisableSuperdummy(car, true)
+end
 ```

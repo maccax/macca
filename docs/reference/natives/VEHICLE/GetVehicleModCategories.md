@@ -29,8 +29,9 @@ Client only. Seen in game on 20/12/2026. A category can be empty. The names of t
 ## Example
 
 ```lua
-for _, category in ipairs(GetVehicleModCategories(vehicle)) do
-    print(category, #GetVehicleModsByCategory(vehicle, category))
+local car = GetVehiclePedIsUsing(PlayerPedId())
+for _, category in ipairs(GetVehicleModCategories(car)) do
+    print(category, #GetVehicleModsByCategory(car, category))
 end
 ```
 

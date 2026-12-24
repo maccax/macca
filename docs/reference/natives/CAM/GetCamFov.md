@@ -29,7 +29,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetCamFov(cam))
+-- half the field of view: everything looks closer
+local function zoom(cam)
+    SetCamFov(cam, GetCamFov(cam) / 2)
+end
 ```
 
 See also: SetCamFov, CreateCameraWithParams, SetCamParams

@@ -17,7 +17,7 @@ SetDriveTaskDrivingStyle(ped: Ped, drivingStyle: uint32): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Observed values include 1, 1064983, 8519680.
+- `drivingStyle` (uint32): How to drive: add the numbers of [numbers.md](../../numbers.md) together, for example 1 (stops for cars) + 128 (stops at the lights).
 
 ## Returns
 
@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetDriveTaskDrivingStyle(PlayerPedId(), 1)
+-- this driver now stops for cars (1) and at the lights (128)
+local function careful(driver)
+    SetDriveTaskDrivingStyle(driver, 1 + 128)
+end
 ```

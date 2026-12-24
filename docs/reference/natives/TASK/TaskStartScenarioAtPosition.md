@@ -38,5 +38,6 @@ Client only. The duration is in milliseconds. The scenario is identified by a 32
 ## Example
 
 ```lua
-TaskStartScenarioAtPosition(PlayerPedId(), scenarioHash, GetEntityCoords(PlayerPedId()), 1.0, 0, true, true, 0, 0.5)
+-- I go and lean on the wall over there
+TaskStartScenarioAtPosition(PlayerPedId(), 'DPS_Lean_Wall_OnLeft', GetOffsetFromEntityInWorldCoords(PlayerPedId(), vector3(0.0, 3.0, 0.0)), 0.0, 0, true, false, 0, 0.5)
 ```

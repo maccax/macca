@@ -30,8 +30,9 @@ Server only, in a thread or an event handler: the script waits, the server does 
 ## Example
 
 ```lua
+-- the money of the player number 12
 CreateThread(function()
-    local player = Sqlite.single('SELECT money FROM players WHERE id = ?', { playerId })
+    local player = Sqlite.single('SELECT money FROM players WHERE id = ?', { 12 })
     print(player and player.money or 'unknown')
 end)
 ```

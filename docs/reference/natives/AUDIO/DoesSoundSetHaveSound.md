@@ -30,7 +30,15 @@ Client only. Load the set first. The only one that proves a set or a sound exist
 ## Example
 
 ```lua
-if DoesSoundSetHaveSound(set, 'NAV_UP') then --[[ NAV_UP is in the set ]] end
+-- the sounds of the menus
+CreateThread(function()
+    local set = RequestSoundSet('MAP_MENU_SOUNDSET', false)
+    if set < 0 then return end
+    LoadSoundSet(set)
+    while not HasSoundSetLoaded(set) do Wait(0) end
+    print(DoesSoundSetHaveSound(set, 'NAV_UP')) -- true
+    ReleaseSoundSet(set)
+end)
 ```
 
 See also: RequestSoundSet, CreateSound

@@ -17,7 +17,7 @@ ForcePedMotionState(ped: Ped, motionHash: Hash, motionMode: integer, motionOptio
 ## Parameters
 
 - `ped` (Ped): Ped to act on. Use a live ped handle.
-- `motionHash` (Hash): The state to take, by its name: MotionState_Prone_Idle lies down, MotionState_Prone_Walk crawls, MotionState_Crouch_Idle crouches.
+- `motionHash` (Hash): The state to take, by its name: MotionState_Prone_Idle lies down, MotionState_Prone_Walk crawls, MotionState_Crouch_Idle crouches; [values.md](../../values.md) has the 71 of them.
 - `motionMode` (integer): Movement transition mode selector. 0 works.
 - `motionOption` (boolean): Additional motion switch. false works; what it changes is not known.
 

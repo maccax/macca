@@ -17,7 +17,7 @@ GetPedConfigFlag(ped: Ped, flagIndex: uint32): boolean
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `flagIndex` (uint32): Configuration bit index, 0 through 1115 inclusive. Index 540 controls unlimited stamina. Observed values include 6, 106, 133, 206, 280, 346, 513, 542, 766, 788, 807, 808, 830, 869, 871, 972, 1070, 1096.
+- `flagIndex` (uint32): The setting, by its number: [numbers.md](../../numbers.md) says what 282 of them do, for example 527 (no jumping).
 
 ## Returns
 
@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetPedConfigFlag(PlayerPedId(), 0))
+-- 527: can I jump?
+print(not GetPedConfigFlag(PlayerPedId(), 527))
 ```
 
 See also: SetPedConfigFlag

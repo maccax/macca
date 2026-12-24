@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetControlValue(0, controlHash))
+print(GetControlValue(0, 'input_attack'))
 ```
 
 See also: EnableControlAction, IsControlJustReleased, IsControlReleased

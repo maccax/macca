@@ -30,7 +30,10 @@ Client and server. Called in a resource's menus on 18/12/2026 without error; its
 ## Example
 
 ```lua
-SetEntityInvincible(ped, true)
+-- a seller nobody can hurt
+local function protect(seller)
+    SetEntityInvincible(seller, true)
+end
 ```
 
 See also: FreezeEntityPosition, SetEntityCollision, SetEntityLoadCollisionFlag

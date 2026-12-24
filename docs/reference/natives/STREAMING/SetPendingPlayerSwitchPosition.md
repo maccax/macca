@@ -29,5 +29,5 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-SetPendingPlayerSwitchPosition(position)
+SetPendingPlayerSwitchPosition(GetEntityCoords(PlayerPedId()))
 ```

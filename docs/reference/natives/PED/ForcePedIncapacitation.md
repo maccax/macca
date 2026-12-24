@@ -29,5 +29,8 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-ForcePedIncapacitation(ped)
+-- a guard out of action, but alive
+local function knockOut(guard)
+    return ForcePedIncapacitation(guard)
+end
 ```

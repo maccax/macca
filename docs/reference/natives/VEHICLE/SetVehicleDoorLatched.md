@@ -33,5 +33,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetVehicleDoorLatched(vehicle, doorIndex, close, latchFlag, closeOption)
+-- the boot closes
+SetVehicleDoorLatched(GetVehiclePedIsUsing(PlayerPedId()), 5, true, false)
 ```

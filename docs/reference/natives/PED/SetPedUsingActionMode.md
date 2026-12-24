@@ -31,7 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedUsingActionMode(ped, enabled, durationMs)
+-- on the alert until told otherwise
+SetPedUsingActionMode(PlayerPedId(), true, -1)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

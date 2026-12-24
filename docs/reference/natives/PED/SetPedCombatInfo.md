@@ -17,7 +17,7 @@ SetPedCombatInfo(ped: Ped, combatProfile: Hash): void
 ## Parameters
 
 - `ped` (Ped): Character whose state or task is being inspected or changed.
-- `combatProfile` (Hash): Registered combat profile name or hash. One known name is "aggressive".
+- `combatProfile` (Hash): How it fights, by its name or its hash: [combat-profiles.md](../../combat-profiles.md) has the list, with their aim and their use of cover, for example "aggressive".
 
 ## Returns
 
@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedCombatInfo(PlayerPedId(), combatProfile)
+-- a guard who goes on the attack
+local function fierce(guard)
+    SetPedCombatInfo(guard, 'aggressive')
+end
 ```

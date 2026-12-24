@@ -11,13 +11,13 @@ confidence: strong
 Draws a texture region with 64-bit identifiers and an explicit alpha scaling mode.
 
 ```lua
-DrawSpriteAlphaModeUv(textureHash: int64, txdHash: int64, x: number, y: number, width: number, height: number, heading: number, red: integer, green: integer, blue: integer, alphaByte: integer, alphaScaleMode: integer, u1: number, v1: number, u2: number, v2: number): void
+DrawSpriteAlphaModeUv(textureHash: int64, dictionary: Hash64, x: number, y: number, width: number, height: number, heading: number, red: integer, green: integer, blue: integer, alphaByte: integer, alphaScaleMode: integer, u1: number, v1: number, u2: number, v2: number): void
 ```
 
 ## Parameters
 
 - `textureHash` (int64): Identifier of the texture within its dictionary. Preserve the declared bit width.
-- `txdHash` (int64): 64-bit texture dictionary identifier. Preserve all bits when supplying it.
+- `dictionary` (Hash64): Name of a dictionary of pictures, for example 'blips' (the icons of the map), or its number as a text. The names: [pictures.md](../../pictures.md).
 - `x` (number): Horizontal centre in target-relative coordinates, conventionally 0-1 from left to right.
 - `y` (number): Vertical centre in target-relative coordinates, conventionally 0-1 from top to bottom.
 - `width` (number): Horizontal size in target-relative units. A value of 1 spans the target width.

@@ -25,8 +25,13 @@ Client only. Same rules as CreatePed with isNetwork: the server gives it a netwo
 ## Example
 
 ```lua
-NetworkRegisterEntityAsNetworked(ped)
-while not NetworkGetEntityIsNetworked(ped) do Wait(50) end
+-- this car was in my game only: now every player sees it
+local function share(car)
+    NetworkRegisterEntityAsNetworked(car)
+    local limit = GetGameTimer() + 3000
+    while not NetworkGetEntityIsNetworked(car) and GetGameTimer() < limit do Wait(50) end
+    return NetworkGetEntityIsNetworked(car)
+end
 ```
 
 See also: NetworkGetEntityIsNetworked, CreatePed, CreateVehicle (layer)

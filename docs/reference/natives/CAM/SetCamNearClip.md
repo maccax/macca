@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetCamNearClip(cam, 0.05)
+-- things very close to the camera still show
+local function closeUp(cam)
+    SetCamNearClip(cam, 0.05)
+end
 ```
 
 See also: SetCamFocusDistance, SetCamDofParams, SetCamFarClip

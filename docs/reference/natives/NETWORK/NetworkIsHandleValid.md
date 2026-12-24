@@ -29,7 +29,7 @@ Client only. Checked in game on 19/12/2026: true for the local player.
 ## Example
 
 ```lua
-print(NetworkIsHandleValid(gamerHandle))
+print(NetworkIsHandleValid(NetworkHandleFromPlayer(PlayerId())))
 ```
 
 See also: NetworkHashFromGamerHandle, NetworkHandleFromPlayer, NetworkGetLocalHandle, NetworkAreHandlesTheSame, NetworkHandleFromMemberId, NetworkHandleFromUserId

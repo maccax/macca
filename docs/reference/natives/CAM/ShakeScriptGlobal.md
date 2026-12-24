@@ -30,5 +30,10 @@ Client only. Checked in game on 21/12/2026: IsScriptGlobalShaking turns true ('H
 ## Example
 
 ```lua
-ShakeScriptGlobal(shakeHash, 1.0)
+-- three seconds of a view held by hand
+CreateThread(function()
+    ShakeScriptGlobal('HAND_SHAKE', 3.0)
+    Wait(3000)
+    StopScriptGlobalShaking(false)
+end)
 ```

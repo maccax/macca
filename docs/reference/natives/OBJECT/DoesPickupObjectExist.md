@@ -29,6 +29,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
+-- a first aid kit in front of the player
+local at = GetOffsetFromEntityInWorldCoords(PlayerPedId(), vector3(0.0, 2.0, 0.0))
+local pickup = CreatePickup('PICKUP_HEALTH_STANDARD', at, 10, 1, false, 0, 0, 0.0, 0, 0)
 print(DoesPickupObjectExist(pickup))
 ```
 

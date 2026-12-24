@@ -35,5 +35,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehiclePark(ped, vehicle, position, heading, mode, angleDegrees, keepEngineOn)
+-- a driver parks this car, turned towards the north
+local function park(driver, car, place)
+    TaskVehiclePark(driver, car, place, 0.0, 0, 20.0, false)
+end
 ```

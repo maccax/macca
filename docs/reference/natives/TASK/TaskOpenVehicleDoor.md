@@ -33,5 +33,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskOpenVehicleDoor(ped, vehicle, timeoutMode, seatIndex, moveBlendRatio)
+-- I open the door of the driver of this car
+local function openIt(car)
+    TaskOpenVehicleDoor(PlayerPedId(), car, -1, -1, 1.0)
+end
 ```

@@ -29,9 +29,11 @@ Client only. Call it every tick; when no resource asks any more, the game shows 
 ## Example
 
 ```lua
+-- no wanted stars for ten seconds
 CreateThread(function()
-    while racing do
-        HideHudComponentThisFrame(37) -- wanted stars
+    local till = GetGameTimer() + 10000
+    while GetGameTimer() < till do
+        HideHudComponentThisFrame(37)
         Wait(0)
     end
 end)

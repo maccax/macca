@@ -29,5 +29,8 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-RestorePedInjuredOnGroundBehaviour(ped)
+-- this character may lie injured on the ground again
+local function asUsual(ped)
+    RestorePedInjuredOnGroundBehaviour(ped)
+end
 ```

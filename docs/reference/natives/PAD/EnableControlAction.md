@@ -30,8 +30,14 @@ Client only. Checked in game on 19/12/2026: it gives back, in the same tick, a c
 ## Example
 
 ```lua
-DisableControlAction(0, 'input_jump', false)
-if canJump then EnableControlAction(0, 'input_jump') end
+-- no jumping, except in the water
+CreateThread(function()
+    while true do
+        DisableControlAction(0, 'input_jump', false)
+        if IsEntityInWater(PlayerPedId()) then EnableControlAction(0, 'input_jump') end
+        Wait(0)
+    end
+end)
 ```
 
 See also: DisableControlAction, GetControlValue, IsControlReleased

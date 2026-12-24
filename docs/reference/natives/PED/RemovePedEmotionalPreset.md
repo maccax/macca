@@ -30,7 +30,16 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-RemovePedEmotionalPreset(PlayerPedId(), presetHash)
+-- ten seconds of fear, towards the player
+local function afraidOfMe(ped)
+    CreateThread(function()
+        RequestPedEmotionalPreset(ped, 'default_scared')
+        while not HasPedEmotionalPresetLoaded(ped, 'default_scared') do Wait(0) end
+        PedEmotionalPresetLocoMotion(ped, 'default_scared', PlayerPedId(), 10000)
+        Wait(10000)
+        RemovePedEmotionalPreset(ped, 'default_scared')
+    end)
+end
 ```
 
 See also: RequestPedEmotionalPreset, HasPedEmotionalPresetLoaded

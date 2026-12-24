@@ -1,8 +1,9 @@
 # Camera shakes
 
 The 185 shakes of the game, for [ShakeGameplayCam](natives/CAM/ShakeGameplayCam.md) and [ShakeCam](natives/CAM/ShakeCam.md). The strength is the widest
-turn of the view on one axis, in degrees, during the first half second with an amplitude of 1.0: 0.2 can hardly be seen, 5 throws the view around. A slow shake, like the drunk one, ends up
-stronger than its number. Most go on until [StopGameplayCamShaking](natives/CAM/StopGameplayCamShaking.md).
+turn of the view on one axis, in degrees, during the first half second with an amplitude of 1.0: 0.2 can hardly be seen, 5 throws the view around. Half the amplitude is half of it. A slow shake
+takes several seconds to build up, and ends up stronger than its number: the drunk one goes from 1.3 to 2.7 degrees, the bobbing of the water from nothing to 2.6. Most go on until
+[StopGameplayCamShaking](natives/CAM/StopGameplayCamShaking.md).
 
 ```lua
 -- client: a blow to the head

@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetObjectBreakScale(object, 1.0)
+-- as easy to break as the game made it
+local function usual(object)
+    SetObjectBreakScale(object, 1.0)
+end
 ```

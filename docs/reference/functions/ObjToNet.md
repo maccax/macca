@@ -29,7 +29,10 @@ Client and server. The short name of NetworkGetNetworkIdFromEntity. Seen in game
 ## Example
 
 ```lua
-TriggerServerEvent('my:event', ObjToNet(object))
+-- client: the server learns which object this is
+local function tellServer(object)
+    TriggerServerEvent('props:new', ObjToNet(object))
+end
 ```
 
 See also: NetworkGetNetworkIdFromEntity, NetworkGetEntityFromNetworkId

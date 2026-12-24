@@ -29,7 +29,10 @@ Client only. Seen in game on 18/12/2026: a menu waits for the character to be sh
 ## Example
 
 ```lua
-while not IsEntityOnScreen(ped) do Wait(0) end
+-- wait until this character is seen
+local function waitUntilSeen(ped)
+    while DoesEntityExist(ped) and not IsEntityOnScreen(ped) do Wait(100) end
+end
 ```
 
 See also: IsEntityOccluded

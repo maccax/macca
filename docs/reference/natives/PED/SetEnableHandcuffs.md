@@ -31,7 +31,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetEnableHandcuffs(ped, enabled, physicsOnly)
+-- ped: who gets them, or loses them
+local function handcuffs(ped, on)
+    SetEnableHandcuffs(ped, on, false)
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

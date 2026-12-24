@@ -29,7 +29,8 @@ Server only.
 ## Example
 
 ```lua
-print(GetEntityOrphanMode(entity))
+-- server: what becomes of each car when nobody is near it
+for _, car in ipairs(GetAllVehicles()) do print(car, GetEntityOrphanMode(car)) end
 ```
 
 See also: SetEntityOrphanMode

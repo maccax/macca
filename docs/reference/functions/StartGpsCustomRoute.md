@@ -29,10 +29,14 @@ Client only. One route at a time for each player: the last one shown, whichever 
 ## Example
 
 ```lua
--- The line of a race, redrawn from here at each checkpoint.
-StartGpsCustomRoute('COLOR_RED')
-for i = gate, #line do AddPointToGpsCustomRoute(line[i]) end
-SetGpsCustomRouteRender(true)
+-- the line of a race, drawn again from the next checkpoint
+local line = { vector3(-2036.0, -5684.0, 3.0), vector3(-1950.0, -5600.0, 3.0), vector3(-1850.0, -5500.0, 3.0) }
+local function draw(gate)
+    StartGpsCustomRoute('COLOR_RED')
+    for i = gate, #line do AddPointToGpsCustomRoute(line[i]) end
+    SetGpsCustomRouteRender(true)
+end
+draw(1)
 ```
 
 See also: AddPointToGpsCustomRoute, SetGpsCustomRouteRender, ClearGpsCustomRoute

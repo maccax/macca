@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetObjectTintIndex(object, 0)
+-- another colour of the same object, when it has several
+local function paint(object, colour)
+    SetObjectTintIndex(object, colour)
+end
 ```
 
 See also: DeleteObject

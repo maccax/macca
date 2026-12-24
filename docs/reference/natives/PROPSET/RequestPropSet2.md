@@ -3,12 +3,12 @@ name: RequestPropSet2
 kind: native
 category: PROPSET
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # RequestPropSet2
 
-Requests streaming of a prop-set definition.
+Asks for a load of the game, before AddPropSetForVehicle.
 
 ```lua
 RequestPropSet2(propSetKey: Hash): boolean
@@ -24,12 +24,20 @@ Boolean request result. Use HasPropSetLoaded2 to check readiness.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 24/12/2026: it comes in half a second to three seconds.
 
 ## Example
 
 ```lua
-print(RequestPropSet2(propSetKey))
+-- a load in the bed of a bison, the pickup
+local function loaded(pickup)
+    CreateThread(function()
+        local load = 0xC0A4A113
+        RequestPropSet2(load)
+        while not HasPropSetLoaded2(load) do Wait(0) end
+        AddPropSetForVehicle(pickup, load)
+    end)
+end
 ```
 
 See also: HasPropSetLoaded2

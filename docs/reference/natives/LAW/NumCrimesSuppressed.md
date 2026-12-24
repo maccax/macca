@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(NumCrimesSuppressed(PlayerPedId(), crimeKey))
+-- how many crimes the police ignores at the moment
+print(NumCrimesSuppressed(PlayerPedId(), 0))
 ```
 
 See also: SuppressCrimeThisFrame

@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetObjectBurnLevel(object, 1.0, true)
+-- the look of a burnt object
+local function burnt(object)
+    SetObjectBurnLevel(object, 1.0, true)
+end
 ```

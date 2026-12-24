@@ -17,7 +17,7 @@ SetPedFiringPattern(ped: Ped, patternHash: Hash): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `patternHash` (Hash): Identifier of a firing-pattern definition. Observed values include 0xAB33510C.
+- `patternHash` (Hash): How it shoots, by its name or its hash: [values.md](../../values.md) has the 76 of them, for example "FIRING_PATTERN_FULL_AUTO_LONGARM" or "FIRING_PATTERN_SINGLE_SHOT".
 
 ## Returns
 
@@ -30,7 +30,10 @@ Client only. Tried in the game on 24/12/2026: in five seconds with a carbine, a 
 ## Example
 
 ```lua
-SetPedFiringPattern(PlayerPedId(), patternHash)
+-- a guard who fires one round at a time
+local function careful(guard)
+    SetPedFiringPattern(guard, 'FIRING_PATTERN_SINGLE_SHOT')
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

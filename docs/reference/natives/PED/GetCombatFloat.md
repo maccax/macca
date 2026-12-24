@@ -17,7 +17,7 @@ GetCombatFloat(ped: Ped, combatIndex: uint32): number
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `combatIndex` (uint32): Combat parameter index, 0 through 84 inclusive.
+- `combatIndex` (uint32): What to read, by its number: [numbers.md](../../numbers.md) says what 55 of them are.
 
 ## Returns
 

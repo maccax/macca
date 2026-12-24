@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetObjectTargettable(object, true)
+-- a target of a shooting range: the aim can lock on it
+local function asTarget(object)
+    SetObjectTargettable(object, true)
+end
 ```

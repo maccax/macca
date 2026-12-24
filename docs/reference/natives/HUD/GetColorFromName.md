@@ -16,7 +16,7 @@ GetColorFromName(colorHash: Hash): (integer, integer, integer, integer)
 
 ## Parameters
 
-- `colorHash` (Hash): 32-bit identifier of the named colour.
+- `colorHash` (Hash): The colour, by its name or its hash: [interface-colours.md](../../interface-colours.md) has the 322 of them, for example "color_wanted", the red of the wanted level.
 
 ## Returns
 
@@ -32,8 +32,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local red, green, blue, alphaByte = GetColorFromName(colorHash)
-print(red, green, blue, alphaByte)
+-- the red of the wanted level
+local red, green, blue, alpha = GetColorFromName('color_wanted')
+print(red, green, blue, alpha)
 ```
 
 See also: DrawRectRt, SetLightsColorForEntity

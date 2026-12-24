@@ -30,5 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetGroupSeparationRange(group, 1.0)
+-- nobody of my group goes more than fifty metres away
+local group = GetPedGroupIndex(PlayerPedId())
+SetGroupSeparationRange(group, 50.0)
 ```

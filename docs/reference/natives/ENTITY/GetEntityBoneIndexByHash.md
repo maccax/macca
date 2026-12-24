@@ -30,5 +30,5 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetEntityBoneIndexByHash(PlayerPedId(), boneKey))
+print(GetEntityBoneIndexByHash(PlayerPedId(), GetHashKey('PH_R_Hand')))
 ```

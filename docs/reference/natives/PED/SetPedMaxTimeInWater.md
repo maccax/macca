@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedMaxTimeInWater(ped, timeLimitSeconds)
+-- a minute under water
+SetPedMaxTimeInWater(PlayerPedId(), 60.0)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

@@ -30,7 +30,11 @@ Client only. Opened with the menu sounds on 18/12/2026; not tried on its own. It
 ## Example
 
 ```lua
-StopSound(sound, 0)
+-- this sound stops at once
+local function silence(sound)
+    StopSound(sound, 0)
+    ReleaseSound(sound)
+end
 ```
 
 See also: ReleaseSound

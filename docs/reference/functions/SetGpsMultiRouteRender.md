@@ -29,6 +29,8 @@ Client only. The game finds the way one leg after the other, as a driver who obe
 ## Example
 
 ```lua
+-- two stops on the same road
+local garage, port = vector3(-2036.0, -5684.0, 3.0), vector3(-1850.0, -5500.0, 3.0)
 StartGpsMultiRoute('COLOR_OBJECTIVE')
 AddPointToGpsMultiRoute(garage)
 AddPointToGpsMultiRoute(port)

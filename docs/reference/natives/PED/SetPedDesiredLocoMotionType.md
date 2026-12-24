@@ -17,7 +17,7 @@ SetPedDesiredLocoMotionType(ped: Ped, motionHash: Hash): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `motionHash` (Hash): Way of moving, by its name or its hash: walk-styles.md has the 109 of them, for example "casual", "generic_med_drunk" (drunk), "injured_left_leg" (limping), "arrested", "pushing_vehicle", "stealth" or "heavy". One the model does not have never loads.
+- `motionHash` (Hash): Way of moving, by its name or its hash: [walk-styles.md](../../walk-styles.md) has the 109 of them, for example "casual", "generic_med_drunk" (drunk), "injured_left_leg" (limping), "arrested", "pushing_vehicle", "stealth" or "heavy". One the model does not have never loads.
 
 ## Returns
 

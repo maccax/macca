@@ -31,5 +31,6 @@ Client only. Checked in game on 21/12/2026: 0, then 1 with a band painted by Add
 ## Example
 
 ```lua
-print(GetDecalCountInRange(decalType, GetEntityCoords(PlayerPedId()), 1.0))
+local BAND = 0xE7E5BA92 -- a band of paint, see AddDecal
+print(GetDecalCountInRange(BAND, GetEntityCoords(PlayerPedId()), 5.0))
 ```

@@ -30,6 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
+-- the point of the race becomes a garage
 local blip = BlipAddForCoords('blip_style_race_checkpoint', GetEntityCoords(PlayerPedId()))
-print(BlipSetStyle(blip, styleHash))
+print(BlipSetStyle(blip, 'BLIP_STYLE_GARAGE'))
 ```

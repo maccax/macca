@@ -30,8 +30,9 @@ Server only, in a thread or an event handler: the script waits, the server does 
 ## Example
 
 ```lua
+-- one more car for the player number 12
 CreateThread(function()
-    local changed, id = Database.execute('INSERT INTO cars (owner, model) VALUES (?, ?)', { ownerId, 'akane' })
+    local changed, id = Database.execute('INSERT INTO cars (owner, model) VALUES (?, ?)', { 12, 'akane' })
     print('car number', id)
 end)
 ```

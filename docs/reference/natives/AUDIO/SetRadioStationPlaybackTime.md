@@ -30,5 +30,6 @@ Client only. Checked in game on 21/12/2026: true for the station being heard, as
 ## Example
 
 ```lua
-print(SetRadioStationPlaybackTime(stationKey, 1.0))
+-- the station being heard, from its start
+print(SetRadioStationPlaybackTime(GetPlayerRadioStationNameHash(), 0.0))
 ```

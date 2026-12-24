@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-StopCamShaking(cam, true)
+-- the shake dies down
+local function calmDown(cam)
+    StopCamShaking(cam, false)
+end
 ```
 
 See also: ShakeCam, StopGameplayCamShaking, ShakeGameplayCam, IsCamShaking

@@ -16,7 +16,7 @@ SetRelationshipBetweenGroups(relationship: uint32, sourceGroup: Hash, targetGrou
 
 ## Parameters
 
-- `relationship` (uint32): Directional relationship code, 0-5. Value 5 is hostile.
+- `relationship` (uint32): What the first group feels for the second, by its number: [numbers.md](../../numbers.md) has the 6 of them. 5 is hatred.
 - `sourceGroup` (Hash): Relationship group whose attitude changes.
 - `targetGroup` (Hash): Relationship group toward which the attitude applies.
 

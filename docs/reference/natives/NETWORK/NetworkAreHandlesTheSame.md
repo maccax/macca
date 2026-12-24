@@ -30,7 +30,8 @@ Client only. Checked in game on 19/12/2026: true for the local player compared w
 ## Example
 
 ```lua
-print(NetworkAreHandlesTheSame(firstHandle, secondHandle))
+local mine = NetworkHandleFromPlayer(PlayerId())
+print(NetworkAreHandlesTheSame(mine, NetworkGetLocalHandle())) -- true
 ```
 
 See also: NetworkHashFromGamerHandle, NetworkIsHandleValid, NetworkHandleFromPlayer, NetworkGetLocalHandle, NetworkHandleFromMemberId, NetworkHandleFromUserId

@@ -29,7 +29,8 @@ Client only. Seen in game on 20/12/2026.
 ## Example
 
 ```lua
-for _, mod in ipairs(GetVehicleInstalledMods(vehicle)) do print(GetVehicleModCategory(mod), mod) end
+local car = GetVehiclePedIsUsing(PlayerPedId())
+for _, mod in ipairs(GetVehicleInstalledMods(car)) do print(GetVehicleModCategory(mod), mod) end
 ```
 
 See also: GetVehicleModCategory, GetVehicleMod, RemoveVehicleMod

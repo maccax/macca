@@ -41,9 +41,13 @@ Client only. Seen in game on 24/12/2026: the first shot leaves one to two second
 
 ```lua
 -- He shoots at the player for three seconds, then aims at a point.
-TaskShootWithWeapon(guard, { target = PlayerPedId(), duration = 3000 })
-Wait(3200)
-TaskShootWithWeapon(guard, { mode = 0, coords = vector3(-2036.0, -5670.0, 4.0) })
+local function attack(guard)
+    CreateThread(function()
+        TaskShootWithWeapon(guard, { target = PlayerPedId(), duration = 3000 })
+        Wait(3200)
+        TaskShootWithWeapon(guard, { mode = 0, coords = vector3(-2036.0, -5670.0, 4.0) })
+    end)
+end
 ```
 
 See also: TaskCombatPed, SetPedAccuracy, SetPedFiringPattern, GiveWeaponToPed, ClearPedTasks

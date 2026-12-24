@@ -33,7 +33,9 @@ Client only. The same name is good for a man and a woman when the game has both;
 -- By name: the version made for this ped is taken, a man's or a woman's.
 SetPedClothes(PlayerPedId(), { 'tie_front_shrug_black_crochet', 'hair_color_jet_black' })
 -- Someone else dressed like the player.
-SetPedClothes(ped, GetPedClothes(PlayerPedId()))
+local function likeMe(ped)
+    SetPedClothes(ped, GetPedClothes(PlayerPedId()))
+end
 ```
 
 See also: GetPedClothes, GetPedBodyParts, GetClothesCatalog, RemoveOutfitKitFromPed, SetPedOutfit

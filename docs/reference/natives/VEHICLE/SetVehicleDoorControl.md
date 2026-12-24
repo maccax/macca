@@ -32,5 +32,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetVehicleDoorControl(vehicle, doorIndex, skipReset, openRatio)
+-- the boot, half open
+SetVehicleDoorControl(GetVehiclePedIsUsing(PlayerPedId()), 5, 1, 0.5)
 ```

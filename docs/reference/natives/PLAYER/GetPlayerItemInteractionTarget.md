@@ -30,5 +30,6 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-GetPlayerItemInteractionTarget(player)
+local found, target = GetPlayerItemInteractionTarget(PlayerId())
+if found and DoesEntityExist(target) then print(GetEntityModel(target)) end
 ```

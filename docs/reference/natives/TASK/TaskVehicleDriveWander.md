@@ -19,7 +19,7 @@ TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
 - `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Common observed values include 16, 50, 90, 60, 100, 3.5, 10, 35.
-- `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Common observed values include 1065091, 1065095, 1071239, 1048707, 1065093, 1196179, 1064967, 38.
+- `drivingStyle` (uint32): How to drive: add the numbers of [numbers.md](../../numbers.md) together, for example 1 (stops for cars) + 128 (stops at the lights).
 - `driveOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
 
 ## Returns
@@ -33,8 +33,8 @@ Client and server. The driving style is a combination of flags. The last argumen
 ## Example
 
 ```lua
--- 'driver' drives around the city
+-- 'driver' goes around the city, and stops for cars (1) and at the lights (128)
 local function driveAround(driver, car)
-    TaskVehicleDriveWander(driver, car, 16.0, 1065091)
+    TaskVehicleDriveWander(driver, car, 16.0, 1 + 128)
 end
 ```

@@ -31,5 +31,7 @@ Client only. Checked in game on 21/12/2026: the ped keeps walking while turning 
 
 ```lua
 -- A guard who walks while watching the player.
-SetPedMoveFacingEntity(guard, PlayerPedId())
+local function watchMe(guard)
+    SetPedMoveFacingEntity(guard, PlayerPedId())
+end
 ```

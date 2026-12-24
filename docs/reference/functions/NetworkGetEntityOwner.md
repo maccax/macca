@@ -29,8 +29,10 @@ Client and server. It changes when that player leaves, walks away or hands it ov
 ## Example
 
 ```lua
--- server: tell the player who simulates it
-TriggerClientEvent('zoo:feed', NetworkGetEntityOwner(animal), animal)
+-- server: only the player who simulates this animal can make it eat
+local function feed(animal)
+    TriggerClientEvent('zoo:feed', NetworkGetEntityOwner(animal), NetworkGetNetworkIdFromEntity(animal))
+end
 ```
 
 See also: NetworkHasControlOfEntity, NetworkGetFirstEntityOwner

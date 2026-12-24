@@ -25,7 +25,7 @@ The prop-set reference in the selected vehicle slot, or 0 if empty.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 24/12/2026: a load takes one to three slots, from 0 to 7. Those of a boot or of the box of a lorry gave 0 everywhere, though the things were there.
 
 ## Example
 

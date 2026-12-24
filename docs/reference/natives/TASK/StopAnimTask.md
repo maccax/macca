@@ -32,5 +32,8 @@ Client only. Both animation identifiers are 32-bit codes. The last argument is a
 ## Example
 
 ```lua
-StopAnimTask(PlayerPedId(), dictionaryHash, animationHash, 0.125)
+-- dict, clip: what the ped is playing
+local function stop(ped, dict, clip)
+    StopAnimTask(ped, dict, clip, 0.125)
+end
 ```

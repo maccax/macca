@@ -32,8 +32,11 @@ Client only. Seen in game on 20/12/2026.
 ## Example
 
 ```lua
-local found, red, green, blue = GetVehicleModColorComponents(mod)
-if found then print(red, green, blue) end
+-- the paints of the car
+for _, mod in ipairs(GetVehicleInstalledMods(GetVehiclePedIsUsing(PlayerPedId()))) do
+    local found, red, green, blue = GetVehicleModColorComponents(mod)
+    if found then print(red, green, blue) end
+end
 ```
 
 See also: GetVehicleModsByCategory, SetVehicleMod

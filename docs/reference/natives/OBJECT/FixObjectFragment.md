@@ -29,5 +29,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-FixObjectFragment(object)
+-- as new
+local function repair(object)
+    if HasObjectBeenBroken(object, true) then FixObjectFragment(object) end
+end
 ```

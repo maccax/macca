@@ -29,7 +29,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-RemoveAnimDict(dictHash)
+-- the game can forget these animations
+RemoveAnimDict('gameplay@gestures@amb@jason@standing')
 ```
 
 See also: HasAnimDictLoaded, RequestAnimDict, DoesAnimDictExist

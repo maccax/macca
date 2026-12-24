@@ -29,7 +29,7 @@ Client only. Seen in game on 23/12/2026: 0 for the name of an effect, for exampl
 ## Example
 
 ```lua
-print(AnimpostfxGetStackhash(tagHash))
+print(AnimpostfxGetStackhash('Player_BulletTime'))
 ```
 
 See also: AnimpostfxStopStackhashPostfx, AnimpostfxPlayTag, AnimpostfxIsStackhashPlaying, AnimpostfxSetStrength

@@ -29,5 +29,5 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-GetDoorLinkedEntity(doorId)
+print(GetDoorLinkedEntity(GetDoorIdFromHash(0x0001776E)))
 ```

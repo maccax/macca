@@ -31,5 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(PlaceObjectOnGroundProperly(object, true, true))
+-- a cup on the ground in front of the player
+local cup = CreateObject('prop_am_cup_paper_01a', GetEntityCoords(PlayerPedId()) + vector3(0.0, 1.0, 0.0))
+print(PlaceObjectOnGroundProperly(cup))
 ```

@@ -29,8 +29,11 @@ Client only. Seen in game on 20/12/2026.
 ## Example
 
 ```lua
-local label = ItemDatabaseLocalizationGetValue(GetVehicleModItem(mod), 0x73186832, 0, 0)
-print(('0x%08X'):format(label % 4294967296)) -- the key of its name in the texts of the game
+-- the parts of the car, by the key of their name in the texts of the game
+for _, mod in ipairs(GetVehicleInstalledMods(GetVehiclePedIsUsing(PlayerPedId()))) do
+    local label = ItemDatabaseLocalizationGetValue(GetVehicleModItem(mod), 0x73186832, 0, 0)
+    print(('0x%08X'):format(label % 4294967296))
+end
 ```
 
 See also: GetVehicleModsByCategory, ItemDatabaseLocalizationGetValue

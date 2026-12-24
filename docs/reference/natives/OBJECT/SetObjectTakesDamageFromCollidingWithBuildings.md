@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetObjectTakesDamageFromCollidingWithBuildings(object, true)
+-- it breaks when it hits a wall
+local function fragile(object)
+    SetObjectTakesDamageFromCollidingWithBuildings(object, true)
+end
 ```

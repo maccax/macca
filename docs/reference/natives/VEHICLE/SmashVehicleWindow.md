@@ -17,7 +17,7 @@ SmashVehicleWindow(vehicle: Vehicle, windowIndex: integer): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or change.
-- `windowIndex` (integer): Window index from 0 to 11. Use a window fitted to the model.
+- `windowIndex` (integer): The window, by its number: [numbers.md](../../numbers.md) has them, for example 0 (the windscreen).
 
 ## Returns
 

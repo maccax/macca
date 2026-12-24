@@ -24,7 +24,7 @@ Checks whether all requested vehicle prop sets are ready. May return true if the
 
 ## Notes
 
-Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026: still false after ten seconds for five loads out of six that were there to see. Do not wait for it.
 
 ## Example
 

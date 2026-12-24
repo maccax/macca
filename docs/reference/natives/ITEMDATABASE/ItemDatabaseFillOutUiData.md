@@ -31,8 +31,9 @@ Client only. Seen in game on 23/12/2026: the first four bytes are the label of t
 ## Example
 
 ```lua
-local completed, outUiData = ItemDatabaseFillOutUiData(itemHash)
-print(completed, outUiData)
+-- the name of a weapon, in the language of the player
+local _, data = ItemDatabaseFillOutUiData('weaponspec_pistol_service_default')
+print(GetLabelText((string.unpack('<I4', data))))
 ```
 
 See also: ItemDatabaseFillOutBundleUiData, ItemDatabaseFillOutBuyAwardUiData

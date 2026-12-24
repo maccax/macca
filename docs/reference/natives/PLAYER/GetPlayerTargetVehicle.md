@@ -30,5 +30,6 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-GetPlayerTargetVehicle(player)
+local found, car = GetPlayerTargetVehicle(PlayerId())
+if found then print(car) end
 ```

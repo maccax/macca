@@ -29,7 +29,10 @@ Client and server.
 ## Example
 
 ```lua
-if NetworkDoesNetworkIdExist(networkId) then print(NetworkGetEntityFromNetworkId(networkId)) end
+-- client: the server gave the number of a car
+RegisterNetEvent('garage:look', function(id)
+    if NetworkDoesNetworkIdExist(id) then print(GetEntityCoords(NetworkGetEntityFromNetworkId(id))) end
+end)
 ```
 
 See also: NetworkGetEntityFromNetworkId

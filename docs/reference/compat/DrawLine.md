@@ -38,7 +38,15 @@ Client only. From macca-compat.dll, for converted scripts: the game has nothing 
 ## Example
 
 ```lua
-DrawLine(GetEntityCoords(PlayerPedId()), GetEntityCoords(vehicle), 255, 0, 0, 255)
+-- a red line, ten metres ahead of me, for five seconds
+CreateThread(function()
+    local start = GetGameTimer()
+    while GetGameTimer() - start < 5000 do
+        local me = PlayerPedId()
+        DrawLine(GetEntityCoords(me), GetOffsetFromEntityInWorldCoords(me, vector3(0.0, 10.0, 0.0)), 255, 0, 0, 255)
+        Wait(0)
+    end
+end)
 ```
 
 See also: DrawBox, DrawPoly

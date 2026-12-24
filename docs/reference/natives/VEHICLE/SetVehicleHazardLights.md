@@ -30,5 +30,6 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-SetVehicleHazardLights(vehicle, enabled)
+-- both turn signals of the car of the player
+SetVehicleHazardLights(GetVehiclePedIsUsing(PlayerPedId()), true)
 ```

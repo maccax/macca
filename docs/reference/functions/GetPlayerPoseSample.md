@@ -29,8 +29,13 @@ Server only. For a check that must be fair whatever the latency: a mission step,
 ## Example
 
 ```lua
-local at, time, life, sequence, alive = GetPlayerPoseSample(source)
-if at and alive and #(at - checkpoint) < 5.0 then reached(source, time) end
+-- server: is this player really at the checkpoint?
+local checkpoints = { vector3(-2036.0, -5684.0, 3.0), vector3(-1850.0, -5500.0, 3.0) }
+RegisterNetEvent('race:reached', function(number)
+    local at, time, life, sequence, alive = GetPlayerPoseSample(source)
+    local gate = checkpoints[number]
+    if at and alive and gate and #(at - gate) < 5.0 then print(GetPlayerName(source), number, time) end
+end)
 ```
 
 See also: GetPlayerDriverSample

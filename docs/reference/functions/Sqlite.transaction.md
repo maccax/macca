@@ -29,13 +29,15 @@ Server only, in a thread or an event handler: the script waits, the server does 
 ## Example
 
 ```lua
-CreateThread(function()
-    -- Enough money, or nothing happens at all.
-    local bought = Sqlite.transaction({
+-- Enough money, or nothing happens at all. To call from a thread.
+local function buy(playerId, model, price)
+    return Sqlite.transaction({
         { 'UPDATE players SET money = money - ? WHERE id = ? AND money >= ?', { price, playerId, price }, changes = 1 },
-        { 'INSERT INTO cars (owner, model) VALUES (?, ?)', { playerId, 'akane' } },
+        { 'INSERT INTO cars (owner, model) VALUES (?, ?)', { playerId, model } },
     })
-    if not bought then print('not enough money') end
+end
+CreateThread(function()
+    if not buy(12, 'akane', 5000) then print('not enough money') end
 end)
 ```
 

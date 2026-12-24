@@ -24,7 +24,7 @@ GetWeaponPresetComponents(preset: Hash): Hash[]
 
 ## Notes
 
-Client only. Seen in game on 23/12/2026. 181 of the 231 presets have pieces, 22 at most. A preset is not a weapon: give the weapon of the same family. The names: weapon-presets.md.
+Client only. Seen in game on 23/12/2026. 181 of the 231 presets have pieces, 22 at most. A preset is not a weapon: give the weapon of the same family. The names: [weapon-presets.md](../../weapon-presets.md).
 
 ## Example
 

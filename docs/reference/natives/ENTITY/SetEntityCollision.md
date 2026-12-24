@@ -32,7 +32,15 @@ Client and server. The admin menu removes the collision of the original characte
 ## Example
 
 ```lua
-SetEntityCollision(ped, false, false, false) -- no collision; SetEntityCollision(ped, true, true, false) restores it
+-- a statue that people walk through, then a solid one again
+local function ghost(ped)
+    FreezeEntityPosition(ped, true) -- without collision, it would fall through the ground
+    SetEntityCollision(ped, false, false, false)
+end
+local function solid(ped)
+    SetEntityCollision(ped, true, true, false)
+    FreezeEntityPosition(ped, false)
+end
 ```
 
 See also: SetEntityCompletelyDisableCollision, GetEntityCollisionDisabled, FreezeEntityPosition

@@ -31,8 +31,10 @@ Client only. Checked in game on 19/12/2026 with a held key. Repeat it every tick
 ## Example
 
 ```lua
+-- the player stands still for five seconds
 CreateThread(function()
-    while frozen do
+    local till = GetGameTimer() + 5000
+    while GetGameTimer() < till do
         -- walking is two axes: forward/back and left/right
         DisableControlAction(0, 'input_move_ud', false)
         DisableControlAction(0, 'input_move_lr', false)

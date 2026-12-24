@@ -31,5 +31,5 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetAllowWeaponDrop(PlayerPedId(), 'weaponspec_pistol_default', true)
+SetAllowWeaponDrop(PlayerPedId(), 'weaponspec_pistol_service_default', true)
 ```

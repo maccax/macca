@@ -30,7 +30,7 @@ Client only. Seen in game on 21/12/2026 with the neons only; the other groups co
 ## Example
 
 ```lua
-if IsVehicleLightGroupOn(vehicle, 0x7A890C87) then print('neons on') end
+if IsVehicleLightGroupOn(GetVehiclePedIsUsing(PlayerPedId()), 0x7A890C87) then print('neons on') end
 ```
 
 See also: SetVehicleLightGroupOn, ResetVehicleLightGroup

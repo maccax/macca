@@ -33,5 +33,5 @@ Client only. A ScenarioPoint is an opaque reference returned by a scenario looku
 ## Example
 
 ```lua
-print(FindScenarioOfTypeHash(GetEntityCoords(PlayerPedId()), scenarioHash, 1.0, true, true))
+print(FindScenarioOfTypeHash(GetEntityCoords(PlayerPedId()), 'DPS_Lean_Wall_OnLeft', 10.0, true, true))
 ```

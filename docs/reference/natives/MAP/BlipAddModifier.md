@@ -17,7 +17,7 @@ BlipAddModifier(blip: integer, modifierHash: Hash): boolean
 ## Parameters
 
 - `blip` (integer): Handle of a map marker, as returned when a marker is created.
-- `modifierHash` (Hash): Name key of a map-marker modifier. Common examples include 0xB946AEF0, 0x9EA8A46C, 0x23380028, 0xFED1B8D0, 0xDA6ED3E2, 0x8D801BE2, 0x9573EE81, 0x291894AD, 0x52521B55, 0x5CB9A684, 0x589CBAB2, 0xC45132D4.
+- `modifierHash` (Hash): What it adds, by its name or its hash: [values.md](../../values.md) has the 117 of them, for example "BLIP_MODIFIER_LOCKED" (a padlock) or "BLIP_MODIFIER_COUNTER_7" (the number 7).
 
 ## Returns
 
@@ -30,8 +30,9 @@ Client only. Tried in the game on 24/12/2026. An unknown name is accepted withou
 ## Example
 
 ```lua
+-- a point of the map with the number 7
 local blip = BlipAddForCoords('blip_style_race_checkpoint', GetEntityCoords(PlayerPedId()))
-print(BlipAddModifier(blip, modifierHash))
+BlipAddModifier(blip, 'BLIP_MODIFIER_COUNTER_7')
 ```
 
 See also: DoesBlipExist, RemoveBlip, SetBlipSprite, BlipAddForStyle

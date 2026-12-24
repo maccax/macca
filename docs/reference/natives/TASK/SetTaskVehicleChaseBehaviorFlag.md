@@ -17,7 +17,7 @@ SetTaskVehicleChaseBehaviorFlag(ped: Ped, flags: uint32, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
-- `flags` (uint32): The flags, added together (bits 0 to 19).
+- `flags` (uint32): What it must not do: add the numbers of [numbers.md](../../numbers.md) together, for example 1 (does not block the way).
 - `enabled` (boolean): Enables the behaviour described here. Accepts true or false.
 
 ## Returns
@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetTaskVehicleChaseBehaviorFlag(ped, flags, enabled)
+-- 1: this driver follows, but does not block the way
+local function follow(driver)
+    SetTaskVehicleChaseBehaviorFlag(driver, 1, true)
+end
 ```

@@ -17,7 +17,7 @@ GetEntityBoneIndexByName(entity: Entity, bone: Hash): integer
 ## Parameters
 
 - `entity` (Entity): The entity.
-- `bone` (Hash): Name of the bone, or its hash.
+- `bone` (Hash): Name of the bone, or its hash: [bones.md](../../bones.md) has those of a person, a car and a pistol, for example "PH_R_Hand", the right hand, made to hold something.
 
 ## Returns
 

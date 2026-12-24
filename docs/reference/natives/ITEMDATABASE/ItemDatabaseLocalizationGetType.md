@@ -31,7 +31,7 @@ Client only. Seen in game on 23/12/2026. The kinds of text of a weapon are liste
 ## Example
 
 ```lua
-print(ItemDatabaseLocalizationGetType(itemHash, 0))
+print(ItemDatabaseLocalizationGetType('weaponspec_pistol_service_default', 0))
 ```
 
 See also: ItemDatabaseLocalizationGetNumLabelTypes, ItemDatabaseLocalizationGetValue, ItemDatabaseLocalizationGetNumValues

@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetCamMotionBlurStrength(cam, 1.0)
+-- no blur when the camera moves
+local function sharp(cam)
+    SetCamMotionBlurStrength(cam, 0.0)
+end
 ```
 
 See also: AllowMotionBlurDecay

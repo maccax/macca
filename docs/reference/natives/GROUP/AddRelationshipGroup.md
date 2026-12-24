@@ -31,11 +31,12 @@ Client only. Each game has its own groups: create yours in the client script, wh
 
 ```lua
 -- The zombies hate the player, and the player's allies.
-AddRelationshipGroup('zombies')
-local mine = GetPedRelationshipGroupHash(PlayerPedId())
-SetRelationshipBetweenGroups(5, 'zombies', mine)
-SetRelationshipBetweenGroups(5, 'zombies', 'rel_player_ally')
-SetPedRelationshipGroupHash(zombie, 'zombies')
+local function zombie(ped)
+    AddRelationshipGroup('zombies')
+    SetRelationshipBetweenGroups(5, 'zombies', GetPedRelationshipGroupHash(PlayerPedId()))
+    SetRelationshipBetweenGroups(5, 'zombies', 'rel_player_ally')
+    SetPedRelationshipGroupHash(ped, 'zombies')
+end
 ```
 
 See also: SetRelationshipBetweenGroups, SetPedRelationshipGroupHash, RemoveRelationshipGroup

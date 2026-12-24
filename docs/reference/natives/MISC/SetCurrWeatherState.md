@@ -32,7 +32,17 @@ Client only. Seen in game on 23/12/2026: called again at each frame with a blend
 ## Example
 
 ```lua
-SetCurrWeatherState(fromWeather, toWeather, 1.0, true)
+-- the sky goes from clear to stormy in twenty seconds, and stays so
+CreateThread(function()
+    local start, blend = GetGameTimer(), 0.0
+    while blend < 1.0 do
+        blend = math.min((GetGameTimer() - start) / 20000, 1.0)
+        SetCurrWeatherState('AM_Clear', 'AM_Thunder_Storm', blend, true)
+        Wait(0)
+    end
+    SetWeatherType('AM_Thunder_Storm', true, true, false, 0.0, false, true)
+    SetWeatherTypeFrozen(true)
+end)
 ```
 
 See also: GetRainLevel, GetCurrWeatherState, ClearWeatherTypePersist, SetRain

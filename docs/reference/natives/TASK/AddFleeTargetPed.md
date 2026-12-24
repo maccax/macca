@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AddFleeTargetPed(ped, targetPed, durationSeconds)
+-- a ped who is running away also avoids the player, for ten seconds
+local function avoidMe(ped)
+    AddFleeTargetPed(ped, PlayerPedId(), 10.0)
+end
 ```

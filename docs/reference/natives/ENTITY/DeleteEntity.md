@@ -29,9 +29,12 @@ Client and server. DELETE_ENTITY of the game, which takes the entity by referenc
 ## Example
 
 ```lua
-local vehicle = CreateVehicle(`akane`, x, y, z, heading)
--- Later:
-DeleteEntity(vehicle)
+-- a car for ten seconds
+CreateThread(function()
+    local car = CreateVehicle('akane', GetOffsetFromEntityInWorldCoords(PlayerPedId(), vector3(0.0, 5.0, 0.5)), 0.0)
+    Wait(10000)
+    DeleteEntity(car)
+end)
 ```
 
 See also: SetEntityAsMissionEntity

@@ -29,7 +29,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsCamInterpolating(cam))
+-- wait until the camera has arrived
+local function untilArrived(cam)
+    while IsCamInterpolating(cam) do Wait(0) end
+end
 ```
 
 See also: StopRenderingScriptCamsUsingCatchUp, IsInterpolatingFromScriptCams, IsInterpolatingToScriptCams

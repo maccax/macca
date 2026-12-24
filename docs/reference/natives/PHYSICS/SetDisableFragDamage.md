@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetDisableFragDamage(object, true)
+-- a statue that shots do not damage
+local function solid(statue)
+    SetDisableFragDamage(statue, true)
+end
 ```
 
 See also: SetDisableBreaking

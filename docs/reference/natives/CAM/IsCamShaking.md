@@ -29,7 +29,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsCamShaking(cam))
+-- stop at once
+local function steady(cam)
+    if IsCamShaking(cam) then StopCamShaking(cam, true) end
+end
 ```
 
 See also: ShakeCam, StopGameplayCamShaking, ShakeGameplayCam, IsGameplayCamShaking

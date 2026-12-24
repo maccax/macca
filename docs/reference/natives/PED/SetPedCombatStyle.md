@@ -17,7 +17,7 @@ SetPedCombatStyle(ped: Ped, styleHash: Hash, styleSlot: integer = 1, duration: n
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `styleHash` (Hash): Identifier of the requested style definition. Observed values include 0x33938905, 0x51EBA42F, 0x93E7E443.
+- `styleHash` (Hash): One of the three of the game, by its number: 0x33938905, 0x51EBA42F or 0x93E7E443. None has a known name.
 - `styleSlot` (integer): Selector for the combat style. The slot meanings remain unconfirmed. Observed values include 1.
 - `duration` (number): Duration in seconds, converted to milliseconds. Nonpositive values give a zero timer. Observed values include -1.
 
@@ -32,7 +32,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedCombatStyle(PlayerPedId(), styleHash)
+SetPedCombatStyle(PlayerPedId(), 0x93E7E443)
 ```
 
 See also: SetPedCombatStyleMod, ClearPedCombatStyle, ClearPedCombatStyleMod

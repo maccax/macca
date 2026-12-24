@@ -31,5 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetEntityCanBeDamagedByRelationshipGroup(PlayerPedId(), true, relationshipGroup)
+-- the police can no longer hurt me
+SetEntityCanBeDamagedByRelationshipGroup(PlayerPedId(), false, 'COP')
 ```

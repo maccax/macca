@@ -30,7 +30,9 @@ Client only. Checked in game on 19/12/2026: 120 rounds for the weapon asked.
 ## Example
 
 ```lua
-print(GetAmmoInPedWeaponFromGuid(PlayerPedId(), guid))
+-- the rounds left for the weapon in hand
+local found, guid = GetPedWeaponGuidAtAttachPoint(PlayerPedId(), 0, true)
+if found then print(GetAmmoInPedWeaponFromGuid(PlayerPedId(), guid)) end
 ```
 
 See also: GetPedWeaponGuidAtAttachPoint, RemoveWeaponFromPedByGuid, SetCurrentPedWeaponByGuid

@@ -37,18 +37,22 @@ Client only. Seen in game on 23/12/2026 with ag_beuz_m_00 and ag_beuz_f_00: the 
 
 ```lua
 -- A zombie grabs the player, without the game's damage.
-local me = PlayerPedId()
-SetEntityProofs(me, 16, false)
-TaskGrapple({ ped = zombie, target = me })
-local start = GetGameTimer()
-while GetPedGrappleState(me) <= 0 and GetGameTimer() - start < 5000 do Wait(0) end
--- Over when the state has stayed at 0 for half a second.
-start = GetGameTimer()
-while GetGameTimer() - start < 500 do
-    if GetPedGrappleState(me) > 0 then start = GetGameTimer() end
-    Wait(0)
+local function grab(zombie)
+    CreateThread(function()
+        local me = PlayerPedId()
+        SetEntityProofs(me, 16, false)
+        TaskGrapple({ ped = zombie, target = me })
+        local start = GetGameTimer()
+        while GetPedGrappleState(me) <= 0 and GetGameTimer() - start < 5000 do Wait(0) end
+        -- Over when the state has stayed at 0 for half a second.
+        start = GetGameTimer()
+        while GetGameTimer() - start < 500 do
+            if GetPedGrappleState(me) > 0 then start = GetGameTimer() end
+            Wait(0)
+        end
+        SetEntityProofs(me, 0, false)
+    end)
 end
-SetEntityProofs(me, 0, false)
 ```
 
 See also: GetPedGrappleState, GetPedGrappler, SetEntityProofs, ClearPedTasksImmediately

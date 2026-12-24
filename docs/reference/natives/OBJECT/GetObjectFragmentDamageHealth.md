@@ -31,5 +31,8 @@ Client only. An unresolved object yields 1.0. Called in game without error on 19
 ## Example
 
 ```lua
-print(GetObjectFragmentDamageHealth(object, true, true))
+-- how much of it is left
+local function state(object)
+    return GetObjectFragmentDamageHealth(object, true, true)
+end
 ```

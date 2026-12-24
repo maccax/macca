@@ -16,7 +16,7 @@ CreatePickup(pickupType: Hash, position: vector3, pickupFlags: integer, quantity
 
 ## Parameters
 
-- `pickupType` (Hash): 32-bit pickup definition identifier.
+- `pickupType` (Hash): What to pick up, by its name or its hash: [pickups.md](../../pickups.md) has the 768 of them, for example "PICKUP_HEALTH_STANDARD".
 - `position` (vector3): World position in metres, ordered x, y, z.
 - `pickupFlags` (integer): Creation flags. The low bit is cleared before the request. Observed values (10).
 - `quantity` (integer): Nonnegative values enable the pickup's value setup branch. The unit depends on the pickup. Observed values (1).
@@ -38,7 +38,9 @@ Client only. Tried in the game on 24/12/2026: the game makes all 768 of them, an
 ## Example
 
 ```lua
-print(CreatePickup(pickupType, GetEntityCoords(PlayerPedId()), 10, 1, true, 'akane', 0, 1.0, PlayerPedId(), 0))
+-- a first aid kit two metres in front of the player
+local at = GetOffsetFromEntityInWorldCoords(PlayerPedId(), vector3(0.0, 2.0, 0.0))
+CreatePickup('PICKUP_HEALTH_STANDARD', at, 10, 1, false, 0, 0, 0.0, 0, 0)
 ```
 
 See also: DoesPickupExist, DoesPickupObjectExist, GetPickupObject

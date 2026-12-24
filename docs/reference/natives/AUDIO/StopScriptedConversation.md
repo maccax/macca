@@ -31,7 +31,10 @@ Client only. Seen in game on 19/12/2026.
 ## Example
 
 ```lua
-if IsScriptedConversationPlaying(conversation) then StopScriptedConversation(conversation) end
+-- this conversation stops at once
+local function silence(conversation)
+    if IsScriptedConversationPlaying(conversation) then StopScriptedConversation(conversation) end
+end
 ```
 
 See also: StartScriptConversation, IsScriptedConversationPlaying, GetCurrentScriptedConversationLine

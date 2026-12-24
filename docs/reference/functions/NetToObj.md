@@ -29,8 +29,11 @@ Client and server. The short name of NetworkGetEntityFromNetworkId. Seen in game
 ## Example
 
 ```lua
-local entity = NetToObj(id)
-if entity ~= 0 then print(GetEntityCoords(entity)) end
+-- client: the server gave the number of an object
+RegisterNetEvent('props:here', function(id)
+    local object = NetToObj(id)
+    if object ~= 0 then print(GetEntityCoords(object)) end
+end)
 ```
 
 See also: NetworkGetEntityFromNetworkId, NetworkGetNetworkIdFromEntity

@@ -29,7 +29,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-StopCamPointing(cam)
+-- the camera stops turning towards what it watched
+local function lookAway(cam)
+    StopCamPointing(cam)
+end
 ```
 
 See also: PointCamAtEntity, AttachCamToEntity, AttachCamToPedBone, PointCamAtCoord

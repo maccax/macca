@@ -30,9 +30,14 @@ Client only, between UiPromptRegisterBegin and UiPromptRegisterEnd. A number tha
 ## Example
 
 ```lua
-local at = GetEntityCoords(PlayerPedId())
-local zone = CreateVolumeByHash('volCylinder', at, vector3(0, 0, 0), vector3(3.0, 3.0, 2.0))
+-- a prompt that only shows within five metres of here
+local zone = CreateVolumeByHash('volCylinder', GetEntityCoords(PlayerPedId()), vector3(0, 0, 0), vector3(5.0, 5.0, 3.0))
+local prompt = UiPromptRegisterBegin()
+UiPromptSetControlAction(prompt, 'input_context_a')
+UiPromptSetLiteralText(prompt, 'Open')
 UiPromptContextSetVolume(prompt, zone)
+UiPromptSetStandardMode(prompt, 0)
+UiPromptRegisterEnd(prompt)
 ```
 
 See also: UiPromptContextSetEntity, UiPromptContextSetRadius

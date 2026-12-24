@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetCamControlsMiniMapHeading(cam, true)
+-- the small map turns with this camera
+local function mapFollows(cam)
+    SetCamControlsMiniMapHeading(cam, true)
+end
 ```
 
 See also: SetBlipScale, TriggerSonarBlip

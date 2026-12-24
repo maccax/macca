@@ -30,5 +30,8 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-IsPedUsingObjectInItemInteraction(ped, object)
+-- is the player using this object?
+local function inUse(object)
+    return IsPedUsingObjectInItemInteraction(PlayerPedId(), object)
+end
 ```

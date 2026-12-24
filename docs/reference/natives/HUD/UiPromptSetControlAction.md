@@ -30,8 +30,18 @@ Client only. Code 4 is returned if the prompt cannot be resolved. For a prompt s
 ## Example
 
 ```lua
--- prompt: the number UiPromptRegisterBegin gave.
-print(UiPromptSetControlAction(prompt, actionHash))
+-- 'Repair', next to the car the player just left
+local function repairPrompt(car)
+    local prompt = UiPromptRegisterBegin()
+    UiPromptSetControlAction(prompt, 'input_context_a')
+    UiPromptSetLiteralText(prompt, 'Repair')
+    UiPromptContextSetEntity(prompt, car)
+    UiPromptContextSetRadius(prompt, 2.5)
+    UiPromptRegisterEnd(prompt)
+    UiPromptSetEnabled(prompt, true)
+    UiPromptSetVisible(prompt, true)
+    return prompt
+end
 ```
 
 See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetEntity

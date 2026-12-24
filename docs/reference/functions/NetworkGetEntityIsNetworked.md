@@ -29,7 +29,10 @@ Client only. True for the players, the shared traffic and passers-by, and what a
 ## Example
 
 ```lua
-if NetworkGetEntityIsNetworked(ped) then print(NetworkGetNetworkIdFromEntity(ped)) end
+-- the number of a car, when the other players have it too
+local function sharedNumber(car)
+    return NetworkGetEntityIsNetworked(car) and NetworkGetNetworkIdFromEntity(car) or nil
+end
 ```
 
 See also: NetworkRegisterEntityAsNetworked, NetworkGetNetworkIdFromEntity, CreatePed, CreateVehicle (layer)

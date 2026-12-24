@@ -32,5 +32,7 @@ Client only. Checked in game on 22/12/2026 with 1 as the last argument, on the p
 ## Example
 
 ```lua
-print(IsEntityPlayingAnim(PlayerPedId(), animDict, clip, 0))
+-- is the player nodding?
+local dict, clip = 'gameplay@gestures@amb@jason@standing', 'j_greet_nod_001'
+print(IsEntityPlayingAnim(PlayerPedId(), dict, clip, 0))
 ```

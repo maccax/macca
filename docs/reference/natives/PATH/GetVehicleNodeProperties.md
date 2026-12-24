@@ -31,5 +31,7 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-GetVehicleNodeProperties(position)
+-- the traffic of the nearest road
+local found, density, flags = GetVehicleNodeProperties(GetEntityCoords(PlayerPedId()))
+if found then print(density, flags) end
 ```

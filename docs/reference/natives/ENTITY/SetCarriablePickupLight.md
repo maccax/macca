@@ -30,6 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
--- object: something that can be carried.
-SetCarriablePickupLight(object, true)
+-- the light that shows that an object can be carried
+local function showIt(object)
+    SetCarriablePickupLight(object, true)
+end
 ```

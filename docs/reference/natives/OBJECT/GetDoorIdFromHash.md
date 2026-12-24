@@ -16,7 +16,7 @@ GetDoorIdFromHash(doorHash: Hash): int64
 
 ## Parameters
 
-- `doorHash` (Hash): Key of the door to look up in the registry.
+- `doorHash` (Hash): The door: [doors.md](../../doors.md) has the 3,570 of the map, each with its number here, what it opens and its place.
 
 ## Returns
 
@@ -29,5 +29,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetDoorIdFromHash(doorHash))
+-- is the door of the vault closed?
+local door = GetDoorIdFromHash(0x0001776E)
+if DoorSystemGetIsPhysicsLoaded(door) then print(IsDoorClosed(door)) end
 ```

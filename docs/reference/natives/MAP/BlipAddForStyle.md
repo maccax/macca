@@ -16,7 +16,7 @@ BlipAddForStyle(styleHash: Hash): integer
 
 ## Parameters
 
-- `styleHash` (Hash): Name key of a map marker style. Common examples include 0x21CC972F, 0xCD9E909B, 0xC8A4C90E, 0x98448C8D, 0xFA79D23F, 0xD5287ECC, 0x35FA3557, 0x00000000, 0x6CD4A9AF, 0x2B45265C, 0xDE4F6F5C, 0xF4FC8F9A.
+- `styleHash` (Hash): The look, by its name or its hash: [values.md](../../values.md) has the 200 of them, for example "BLIP_STYLE_GARAGE" or "BLIP_STYLE_STORE_BAR".
 
 ## Returns
 
@@ -29,7 +29,9 @@ Client only. Tried in the game on 24/12/2026. An unknown name is accepted withou
 ## Example
 
 ```lua
-print(BlipAddForStyle(styleHash))
+-- a garage on the map
+local blip = BlipAddForStyle('BLIP_STYLE_GARAGE')
+if blip ~= 0 then SetBlipCoords(blip, vector3(120.0, -40.0, 7.0)) end
 ```
 
 See also: DoesBlipExist, RemoveBlip, BlipAddModifier, SetBlipSprite

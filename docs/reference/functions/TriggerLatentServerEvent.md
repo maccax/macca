@@ -31,7 +31,10 @@ Client only. The server registers it like any event, with RegisterNetEvent, and 
 ## Example
 
 ```lua
-TriggerLatentServerEvent("tablet:drawing", 0, drawing)
+-- client: a heavy message, that lets everything else through
+local drawing = {}
+for i = 1, 20000 do drawing[i] = i % 256 end
+TriggerLatentServerEvent('tablet:drawing', 0, drawing)
 ```
 
 See also: TriggerServerEvent

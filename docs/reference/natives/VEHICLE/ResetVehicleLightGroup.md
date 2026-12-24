@@ -30,7 +30,8 @@ Client only. Called in game without error on 21/12/2026; what the lights then do
 ## Example
 
 ```lua
-ResetVehicleLightGroup(vehicle, 0x7A890C87)
+-- the game decides again when the neons are lit
+ResetVehicleLightGroup(GetVehiclePedIsUsing(PlayerPedId()), 0x7A890C87)
 ```
 
 See also: SetVehicleLightGroupOn, IsVehicleLightGroupOn

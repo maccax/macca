@@ -29,7 +29,7 @@ Client only. Seen in game on 22/12/2026: false for the name of an effect that is
 ## Example
 
 ```lua
-print(AnimpostfxIsStackhashPlaying(stackHash))
+print(AnimpostfxIsStackhashPlaying(0x5823444F))
 ```
 
 See also: AnimpostfxStopStackhashPostfx, AnimpostfxPlayTag, AnimpostfxSetStrength, AnimpostfxPreloadPostfxByStackhash

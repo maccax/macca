@@ -32,7 +32,8 @@ Client only. Seen in game on 20/12/2026. Does nothing when the tyres of the vehi
 ## Example
 
 ```lua
-SetVehicleTyreBurst(vehicle, 0, false, 1000.0)
+-- a flat tyre on the car of the player
+SetVehicleTyreBurst(GetVehiclePedIsUsing(PlayerPedId()), 0, false, 1000.0)
 ```
 
 See also: IsVehicleTyreBurst, SetVehicleTyreFixed, SetVehicleTyresCanBurst

@@ -16,7 +16,7 @@ AnimpostfxPlayTag(tagHash: Hash): void
 
 ## Parameters
 
-- `tagHash` (Hash): The effect, by its name or its hash. Seen in game: 'Player_HealthLowCritical', 'Player_HealthAdrenalinShot', 'Player_MeleeDodge', 'Player_BulletTime', 'Vehicle_NitrousBoost', 'Transition_KillCam' and 'Mission_BilFinale_SpecialFocus'. The other names of the group "Screen effects" of screen-filters.md are worth a try.
+- `tagHash` (Hash): The effect, by its name or its hash. Seen in game: 'Player_HealthLowCritical', 'Player_HealthAdrenalinShot', 'Player_MeleeDodge', 'Player_BulletTime', 'Vehicle_NitrousBoost', 'Transition_KillCam' and 'Mission_BilFinale_SpecialFocus'. The other names of the group "Screen effects" of [screen-filters.md](../../screen-filters.md) are worth a try.
 
 ## Returns
 

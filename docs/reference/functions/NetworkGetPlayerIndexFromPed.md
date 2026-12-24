@@ -29,8 +29,11 @@ Client only.
 ## Example
 
 ```lua
-local player = NetworkGetPlayerIndexFromPed(ped)
-if player ~= -1 then print(GetPlayerName(player)) end
+-- whose character is it?
+local function ownerName(ped)
+    local player = NetworkGetPlayerIndexFromPed(ped)
+    return player ~= -1 and GetPlayerName(player) or nil
+end
 ```
 
 See also: GetActivePlayers, GetPlayerPed

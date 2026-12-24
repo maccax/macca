@@ -8,28 +8,28 @@ confidence: strong
 
 # DoesStreamedTxdExist
 
-Checks whether a streamed texture dictionary exists.
+Tells whether the game has a dictionary of pictures of this name.
 
 ```lua
-DoesStreamedTxdExist(txdHash: int64): boolean
+DoesStreamedTxdExist(dictionary: Hash64): boolean
 ```
 
 ## Parameters
 
-- `txdHash` (int64): 64-bit texture dictionary identifier. Preserve all bits when supplying it.
+- `dictionary` (Hash64): Name of a dictionary of pictures, for example 'blips' (the icons of the map), or its number as a text. The names: [pictures.md](../../pictures.md).
 
 ## Returns
 
-True if a streamed texture dictionary exists.
+true when the game has this dictionary.
 
 ## Notes
 
-Client only. Use an exactly representable numeric value for each 64-bit identifier. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in game on 24/12/2026 on 47 dictionaries. false for an invented name.
 
 ## Example
 
 ```lua
-print(DoesStreamedTxdExist(0))
+print(DoesStreamedTxdExist('blips'))
 ```
 
 See also: HasStreamedTxdLoaded, RequestStreamedTxd, SetStreamedTxdAsNoLongerNeeded, IsTextureInDict

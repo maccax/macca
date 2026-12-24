@@ -16,7 +16,7 @@ SetWeatherType(weatherType: Hash, optionA: boolean = true, optionB: boolean = tr
 
 ## Parameters
 
-- `weatherType` (Hash): Use a known weather type. Even an unknown key can reset pending settings.
+- `weatherType` (Hash): The weather, by its name or its hash: [weather.md](../../weather.md) has the 60 of them, for example "AM_Clear" or "AM_Thunder_Storm". Even an unknown one can reset the pending settings.
 - `optionA` (boolean, true by default): With optionB true and no transition: sets the weather at once. Alone: looks for this weather in the game's schedule, with no effect if it is not there. Both false: nothing changes.
 - `optionB` (boolean, true by default): See optionA. Alone: keeps the requested weather in memory without changing the one you see.
 - `transition` (boolean): true, with a duration: moves gradually to this weather; optionA, optionB and optionE no longer count.

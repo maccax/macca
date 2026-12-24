@@ -32,5 +32,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-StopEntityAnim(PlayerPedId(), animDict, clip, 1.0)
+-- the nod of the player stops
+local dict, clip = 'gameplay@gestures@amb@jason@standing', 'j_greet_nod_001'
+StopEntityAnim(PlayerPedId(), dict, clip, 1.0)
 ```

@@ -31,7 +31,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetParticleFxLoopedOffsets(effect, offset, rotation)
+-- smoke: the number StartParticleFxLoopedAtCoord gave
+local function higher(smoke)
+    SetParticleFxLoopedOffsets(smoke, vector3(0.0, 0.0, 1.0), vector3(0.0, 0.0, 0.0))
+end
 ```
 
 See also: UseParticleFxAsset, DoesParticleFxLoopedExist, StopParticleFxLooped, RemoveParticleFx

@@ -17,7 +17,7 @@ SetPedConfigFlag(ped: Ped, flagIndex: uint32, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `flagIndex` (uint32): Configuration bit index, 0 through 1115 inclusive. Index 540 controls unlimited stamina. Observed examples include 3, 4, 6, 7, 12, 14, 15, 38, 39, 57, 86, 88, 90, 91, 98, 106, 113, 115.
+- `flagIndex` (uint32): The setting, by its number: [numbers.md](../../numbers.md) says what 282 of them do, for example 527 (no jumping) or 6 (does not go through the windscreen).
 - `enabled` (boolean): true enables the named behaviour or flag. false clears it. Observed values include false, true.
 
 ## Returns
@@ -31,8 +31,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
--- 540: this ped never gets tired.
-SetPedConfigFlag(PlayerPedId(), 540, true)
+-- 527: I can no longer jump. 6: I stay in the car when it crashes.
+SetPedConfigFlag(PlayerPedId(), 527, true)
+SetPedConfigFlag(PlayerPedId(), 6, true)
 ```
 
 See also: GetPedConfigFlag

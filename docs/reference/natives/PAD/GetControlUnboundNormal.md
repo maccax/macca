@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetControlUnboundNormal(0, controlHash))
+print(GetControlUnboundNormal(0, 'input_move_ud')) -- forward and back
 ```
 
 See also: GetControlHowLongAgo, IsUsingKeyboardAndMouse, StopControlShake

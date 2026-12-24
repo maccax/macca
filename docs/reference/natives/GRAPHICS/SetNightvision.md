@@ -29,5 +29,10 @@ Client only. Read in the game, not tried yet.
 ## Example
 
 ```lua
-SetNightvision(enabled)
+-- ten seconds of night vision
+CreateThread(function()
+    SetNightvision(true)
+    Wait(10000)
+    SetNightvision(false)
+end)
 ```

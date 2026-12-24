@@ -31,8 +31,10 @@ Client only. Checked in game on 19/12/2026: 17 rounds in the pistol's magazine.
 ## Example
 
 ```lua
-local found, outRounds = GetAmmoInClipByInventoryUid(PlayerPedId(), guid)
-print(found, outRounds)
+-- the rounds in the magazine of the weapon in hand
+local held, guid = GetPedWeaponGuidAtAttachPoint(PlayerPedId(), 0, true)
+local found, rounds = GetAmmoInClipByInventoryUid(PlayerPedId(), guid)
+if held and found then print(rounds) end
 ```
 
 See also: GetMaxAmmo, GetMaxAmmoInClip, SetAmmoInClip

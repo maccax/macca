@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AddFleeTargetCoords(ped, position, durationSeconds)
+-- a ped who is running away also avoids this place, for ten seconds
+local function avoidThis(ped, place)
+    AddFleeTargetCoords(ped, place, 10.0)
+end
 ```

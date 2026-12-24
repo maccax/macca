@@ -31,6 +31,8 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
--- 100 is the normal rate: this guard fires twice as fast for a moment.
-SetPedShootRateForDuration(guard, 200, 5000)
+-- 100 is the normal rate: this guard fires twice as fast for five seconds.
+local function hurry(guard)
+    SetPedShootRateForDuration(guard, 200, 5000)
+end
 ```

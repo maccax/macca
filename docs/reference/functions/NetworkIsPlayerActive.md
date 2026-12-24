@@ -29,8 +29,9 @@ Client only.
 ## Example
 
 ```lua
-if NetworkIsPlayerActive(player) then
-    print(GetPlayerName(player))
+-- the players who are in my world now
+for _, player in ipairs(GetActivePlayers()) do
+    if NetworkIsPlayerActive(player) then print(GetPlayerName(player)) end
 end
 ```
 

@@ -3,12 +3,12 @@ name: AddPropSetForVehicle
 kind: native
 category: PROPSET
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # AddPropSetForVehicle
 
-Requests a prop-set definition for this vehicle.
+Puts a load of the game in a vehicle: crates in the bed of a pickup, tools in a boot, a surfboard, a coffee on the dashboard. The things keep their place while it drives, and go with it.
 
 ```lua
 AddPropSetForVehicle(vehicle: Vehicle, propSetKey: Hash): void
@@ -16,8 +16,8 @@ AddPropSetForVehicle(vehicle: Vehicle, propSetKey: Hash): void
 
 ## Parameters
 
-- `vehicle` (Vehicle): Handle of the vehicle that owns the prop-set slots.
-- `propSetKey` (Hash): 32-bit identifier of a prop-set definition.
+- `vehicle` (Vehicle): The vehicle to load.
+- `propSetKey` (Hash): The load, by its hash: the game made each one for some models.
 
 ## Returns
 
@@ -25,12 +25,20 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 24/12/2026 with six loads on five models, driving included. For the player of this PC only: send an event to the others. Two loads can be in the same vehicle.
 
 ## Example
 
 ```lua
-AddPropSetForVehicle(GetVehiclePedIsUsing(PlayerPedId()), propSetKey)
+-- a load in the bed of a bison, the pickup
+local function loaded(pickup)
+    CreateThread(function()
+        local load = 0xC0A4A113
+        RequestPropSet2(load)
+        while not HasPropSetLoaded2(load) do Wait(0) end
+        AddPropSetForVehicle(pickup, load)
+    end)
+end
 ```
 
 See also: DeletePropSet, GetVehiclePropSet

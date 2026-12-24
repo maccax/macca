@@ -17,7 +17,7 @@ SetPedCombatAttributes(ped: Ped, attributeIndex: uint32, enabled: boolean): void
 ## Parameters
 
 - `ped` (Ped): Ped to act on or inspect. Use a current world ped handle.
-- `attributeIndex` (uint32): Combat attribute number, 0 through 162.
+- `attributeIndex` (uint32): What it does in a fight, by its number: [numbers.md](../../numbers.md) says what 92 of them do, for example 7 (always fights) or 8 (always runs away).
 - `enabled` (boolean): true enables the stated behaviour, false disables it.
 
 ## Returns
@@ -31,7 +31,10 @@ Client and server. On the server: done in the game of the player who simulates t
 ## Example
 
 ```lua
-SetPedCombatAttributes(PlayerPedId(), 7, true)
+-- 7: this guard always fights, even against more than him
+local function brave(guard)
+    SetPedCombatAttributes(guard, 7, true)
+end
 ```
 
 See also: GetPedCombatAttribute

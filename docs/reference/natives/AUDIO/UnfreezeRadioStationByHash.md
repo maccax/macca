@@ -29,5 +29,5 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-UnfreezeRadioStationByHash(stationKey)
+UnfreezeRadioStationByHash(GetPlayerRadioStationNameHash())
 ```

@@ -29,6 +29,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
+local group = GetPedGroupIndex(PlayerPedId())
 print(GetGroupFormation(group))
 ```
 

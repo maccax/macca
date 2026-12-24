@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetObjectInteractionPreset(object)
+-- back to the first way of using it
+local function usual(object)
+    SetObjectInteractionPreset(object, 0)
+end
 ```

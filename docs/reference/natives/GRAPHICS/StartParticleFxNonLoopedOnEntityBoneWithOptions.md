@@ -38,12 +38,14 @@ Client only. Seen in game on 22/12/2026 with this effect; some effects of the ga
 ## Example
 
 ```lua
-local file, name = 'scr_generic', 'scr_generic_electric_sparks_switch'
-RequestNamedPtfxAsset(file)
-while not HasNamedPtfxAssetLoaded(file) do Wait(0) end
-local ped = PlayerPedId()
-UseParticleFxAsset(file)
-StartParticleFxNonLoopedOnEntityBoneWithOptions(name, ped, GetPedBoneIndex(ped, bone), vector3(0.0, 0.0, 0.0), vector3(0.0, 0.0, 0.0), 1.0, false, false, false)
+-- sparks in the right hand of the player
+CreateThread(function()
+    local file, name, me = 'scr_generic', 'scr_generic_electric_sparks_switch', PlayerPedId()
+    RequestNamedPtfxAsset(file)
+    while not HasNamedPtfxAssetLoaded(file) do Wait(0) end
+    UseParticleFxAsset(file)
+    StartParticleFxNonLoopedOnEntityBoneWithOptions(name, me, GetEntityBoneIndexByName(me, 'PH_R_Hand'), vector3(0.0, 0.0, 0.0), vector3(0.0, 0.0, 0.0), 1.0, false, false, false)
+end)
 ```
 
 See also: RequestNamedPtfxAsset, HasNamedPtfxAssetLoaded, UseParticleFxAsset, StartParticleFxNonLoopedAtCoord, StartParticleFxNonLoopedOnEntityWithOptions, StartParticleFxLoopedAtCoord
