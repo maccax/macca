@@ -551,6 +551,7 @@ fn turn() {
         crate::overlay::pages::flush();
         crate::hud::turn();
         crate::programs::turn(EXPLORATION.load(Acquire));
+        crate::ground::turn();
     });
 }
 

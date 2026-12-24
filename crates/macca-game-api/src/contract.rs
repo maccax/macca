@@ -392,6 +392,9 @@ macro_rules! contract {
             fn show_blip(blip: i32, color: u32) -> bool;
             fn clear();
         }
+        mod ground {
+            fn look_ahead(metres: f32);
+        }
         mod music {
             fn set_volume(db: f32, fade: f32) -> bool;
             fn reset();

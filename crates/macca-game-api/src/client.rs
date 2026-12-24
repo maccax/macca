@@ -337,6 +337,10 @@ pub mod game {
         pub use super::super::raw::gps::*;
     }
 
+    pub mod ground {
+        pub use super::super::raw::ground::*;
+    }
+
     pub mod music {
         pub use super::super::raw::music::*;
     }
