@@ -41,6 +41,8 @@ pub enum Problem {
     Foreign,
     /// Coupé, ou d'une autre taille que celle qu'il annonce.
     Size,
+    /// Un modèle dont le squelette arrêterait le jeu ([`inspect`]).
+    Skeleton,
 }
 
 impl Problem {
@@ -50,6 +52,7 @@ impl Problem {
             Problem::OlderGame => "content_stream_older",
             Problem::Foreign => "content_stream_foreign",
             Problem::Size => "content_stream_size",
+            Problem::Skeleton => "content_stream_skeleton",
         }
     }
 }
@@ -85,6 +88,22 @@ pub fn check(path: &str, head: &[u8], size: u64) -> Result<(), Problem> {
     Ok(())
 }
 
+/// Le contenu d'un fichier déjà reconnu, chez le serveur. Un modèle à squelette porte son nombre d'os juste devant leur liste : le jeu le relit en rendant le modèle,
+/// longtemps après l'avoir chargé, et s'arrête s'il est faux (vrai des 539 squelettes du jeu relus).
+pub fn inspect(path: &str, file: &[u8]) -> Result<(), Problem> {
+    if !name_of(path).ends_with(".zdr") {
+        return Ok(());
+    }
+    let body = file.get(HEAD..).unwrap_or_default();
+    let word = |at: usize| Some(u64::from_le_bytes(*body.get(at..)?.first_chunk()?));
+    // Une adresse de sa première partie : 0x5000_0000, puis la place.
+    let place = |at: usize| word(at).filter(|a| a >> 28 == 5).map(|a| (a & 0x0fff_ffff) as usize);
+    let Some(skeleton) = place(0x18) else { return Ok(()) };
+    let bones = word(skeleton + 0x68).map(|w| (w >> 32) & 0xffff);
+    let labelled = place(skeleton + 0x28).and_then(|list| list.checked_sub(16)).is_some_and(|label| word(label) == bones && word(label + 8) == Some(0));
+    if bones.is_some() && labelled { Ok(()) } else { Err(Problem::Skeleton) }
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -117,6 +136,28 @@ pub(crate) mod tests {
         let mut other = model.clone();
         other[8] ^= 1;
         assert_eq!(seen("stream/coffre.zdr", &other, model.len()), Err(Problem::Size), "ses tailles disent une autre version");
+    }
+
+    #[test]
+    fn a_skeleton_says_how_many_bones_it_has() {
+        let mut model = file(0xb1, 4096, 160);
+        let mut put = |at: usize, value: u64| model[HEAD + at..HEAD + at + 8].copy_from_slice(&value.to_le_bytes());
+        // Son squelette en 0x100, dix-sept os, leur liste en 0x410 ; devant elle, le nombre puis zéro.
+        put(0x18, 0x5000_0100);
+        put(0x128, 0x5000_0410);
+        put(0x168, 0x0003_0011_ffff_ffff);
+        put(0x400, 17);
+        put(0x408, 0);
+        assert_eq!(inspect("stream/bras.zdr", &model), Ok(()));
+        for (at, value) in [(0x400, 16), (0x408, 1), (0x128, 0), (0x128, 0x5000_0008), (0x128, 0x5fff_0000), (0x18, 0x5fff_fff0)] {
+            let mut wrong = model.clone();
+            wrong[HEAD + at..HEAD + at + 8].copy_from_slice(&u64::to_le_bytes(value));
+            assert_eq!(inspect("stream/bras.zdr", &wrong), Err(Problem::Skeleton), "{at:#x} {value:#x}");
+            assert_eq!(inspect("stream/bras.zcd", &wrong), Ok(()), "pas un modèle");
+        }
+        // Un objet sans squelette, ou un fichier vide : rien à dire.
+        model[HEAD + 0x18..HEAD + 0x20].fill(0);
+        assert_eq!((inspect("stream/coffre.zdr", &model), inspect("stream/coffre.zdr", b"")), (Ok(()), Ok(())));
     }
 
     #[test]

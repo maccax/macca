@@ -61,6 +61,7 @@
     "macca.server.content_stream_older": "{0}/{1} : pas envoyé. Ce fichier est fait pour le jeu précédent, celui-ci ne sait pas le lire",
     "macca.server.content_stream_foreign": "{0}/{1} : pas envoyé. Ce n'est pas un fichier du jeu : ce que vos scripts lisent va dans files { }, hors de stream/",
     "macca.server.content_stream_size": "{0}/{1} : pas envoyé. Le fichier est coupé ou abîmé",
+    "macca.server.content_stream_skeleton": "{0}/{1} : pas envoyé. Son squelette arrêterait le jeu : les 16 octets devant la liste de ses os doivent dire combien il y en a, puis zéro",
     "macca.server.content_stream_heavy": "{0}/{1} : {2} Mo. Il part, mais le jeu lui-même n'a presque aucun fichier au-dessus de 16 Mo : celui-ci arrivera tard et pèsera sur la mémoire de chaque joueur. Des textures plus petites suffisent d'habitude",
     "macca.server.content_stream_twice": "{0}/{1} : pas envoyé. Le jeu prend déjà ce nom dans {2}",
     "macca.server.content_too_big": "{0}/{1} : {2} octets, trop gros pour être envoyé",

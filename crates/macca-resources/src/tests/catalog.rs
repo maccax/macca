@@ -6,20 +6,79 @@ use super::Bench;
 #[test]
 fn resource_reads_catalog() {
     let mut b = Bench::new();
+    b.settings.language = Some("fr".to_owned());
     let code = r#"
         local v = GetModelCatalog('vehicles')
         local streamer
         for _, m in ipairs(v) do if m.model == '216cstreamer' then streamer = m end end
-        print(#v >= 3, streamer.label, streamer.category, streamer.hash == GetHashKey('216cstreamer'))
-        print(#GetModelCatalog('peds') >= 1, #GetAllVehicleModels() == #v)
-        print(pcall(GetModelCatalog, 'voitures'))
+        print(#v >= 3, streamer.label, streamer.category, streamer.family, streamer.hash == GetHashKey('216cstreamer'))
+        print(#GetModelCatalog('peds') >= 3, #GetAllVehicleModels() == #v)
+        local ok, why = pcall(GetModelCatalog, 'voitures')
+        print(ok, type(why), why)
+        local function bat(...) for _, m in ipairs(GetModelCatalog('weapons', ...)) do if m.model == 'weaponspec_melee_bat_default' then return m.label end end end
+        print(GetPlayerLanguage(), bat(), bat('en'), bat('de'))
+        print(pcall(GetModelCatalog, 'weapons', 5))
     "#;
     b.simple("sp-a", code, "");
     b.launch_client_alone();
     let lines = b.lines();
-    assert_eq!(lines[0], "[sp-a] true\tStreamer 216-C\tavion\ttrue", "{lines:?}");
+    assert_eq!(lines[0], "[sp-a] true\tStreamer 216-C\tplane\taircraft\ttrue", "{lines:?}");
     assert_eq!(lines[1], "[sp-a] true\ttrue", "{lines:?}");
-    assert!(lines[2].contains("false") && lines[2].contains("'vehicles'"), "{lines:?}");
+    assert!(lines[2].contains("false\tstring\t") && lines[2].contains("'vehicles'"), "un script attrape un texte, d'une ligne : {lines:?}");
+    assert_eq!(lines[3], "[sp-a] fr\tBatte de baseball\tBaseball Bat\tBaseball Bat", "{lines:?}");
+    assert!(lines[4].contains("false") && lines[4].contains("a string is expected"), "{lines:?}");
+}
+
+/// Les tenues d'un personnage, au client comme au serveur ; un modèle inconnu n'en a aucune, et rien n'est pas un modèle.
+#[test]
+fn a_script_reads_the_outfits_of_a_model() {
+    let mut b = Bench::new();
+    let code = r#"
+        local two = GetModelOutfits('ie_bvgng_m_00')
+        print(#two, two[1], two[3], GetModelOutfits(GetHashKey('ie_bvgng_m_00'))[2], #GetModelOutfits('nobody'))
+        print(pcall(GetModelOutfits))
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert_eq!(lines[0], format!("[sp-a] 4\tgangkolt1\t{}\tgangkolt2\t0", 0x7080_7905u32 as i32), "{lines:?}");
+    assert!(lines[1].contains("false") && lines[1].contains("character model"), "{lines:?}");
+}
+
+/// Les lieux de la carte, tous ou d'une catégorie, dans la langue du joueur ou dans celle qu'on demande.
+#[test]
+fn a_script_reads_the_places_of_the_map() {
+    let mut b = Bench::new();
+    b.settings.language = Some("fr".to_owned());
+    let code = r#"
+        local function one(list, name) for _, p in ipairs(list) do if p.name == name then return p end end end
+        local bank = one(GetPlaceCatalog('public'), 'location_fleecabank')
+        print(#GetPlaceCatalog() >= 8, bank.label, bank.category, #bank.spots, bank.coords == bank.spots[1], ('%.1f'):format(bank.coords.x))
+        local camp = 'location_illegalcampsite'
+        print(one(GetPlaceCatalog(), camp).label, one(GetPlaceCatalog('nature', 'en'), camp).label, one(GetPlaceCatalog(nil, 'de'), camp).label)
+        print(pcall(GetPlaceCatalog, 'castles'))
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert_eq!(lines[0], "[sp-a] true\tFleeca Bank\tpublic\t8\ttrue\t-941.9", "{lines:?}");
+    assert_eq!(lines[1], "[sp-a] Site de camping illégal\tIllegal Campsite\tIllegal Campsite", "{lines:?}");
+    assert!(lines[2].contains("unknown category 'castles': expected boats, cars, food"), "{lines:?}");
+}
+
+/// Côté client, la langue de ce joueur-ci, avec ou sans son numéro ; celle d'un autre ne se sait qu'au serveur, où les noms sont en anglais sauf demande.
+#[test]
+fn a_script_speaks_the_language_of_its_player() {
+    let mut b = Bench::new();
+    b.settings.language = Some("fr".to_owned());
+    b.simple("sp-a", "", "");
+    b.launch();
+    b.rounds(2);
+    let own = "local ok, why = pcall(GetPlayerLanguage, 99) return table.concat({ GetPlayerLanguage(), GetPlayerLanguage(GetPlayerServerId(PlayerId())), tostring(ok), why }, ' ')";
+    let said = b.client_side::<String>("sp-a", own);
+    assert!(said.starts_with("fr fr false ") && said.contains("only the language of this player is known"), "{said}");
+    let bat = "local t = {} for _, l in ipairs({ false, 'fr' }) do for _, m in ipairs(GetModelCatalog('weapons', l or nil)) do if m.model == 'weaponspec_melee_bat_default' then t[#t + 1] = m.label end end end return table.concat(t, ', ')";
+    assert_eq!(b.server_side::<String>("sp-a", bat), "Baseball Bat, Batte de baseball");
 }
 
 #[test]
@@ -483,6 +542,35 @@ fn resource_copies_clothes() {
     assert!(lines.iter().any(|l| l == "[sp-a] pièces\t2\t1228934310\t1155669136\thair"), "{lines:?}");
     assert!(lines.iter().any(|l| l == "[sp-a] inconnu\t0"), "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("SetPedClothes: unknown entity")), "{lines:?}");
+}
+
+/// Une pièce se donne par son nom, dans la version faite pour ce corps ; un nom inconnu se dit, et le reste se pose.
+#[test]
+fn a_piece_goes_by_its_name() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            local p = CreatePed(4, GetHashKey('player_story000_00'), 1.0, 2.0, 3.0, 90.0, false, false)
+            SetPedClothes(p, { 'hair_color_jet_black', 'Tie_Front_Shrug_Black_Crochet', { 7, 8 }, 'une_piece_inconnue' })
+            SetPedClothes(p, 'hair_color_jet_black')
+            local found
+            for _, piece in ipairs(GetClothesCatalog('hairColor')) do
+                for i, name in ipairs(piece.names) do if name == 'hair_color_jet_black' then found = piece.kits[i] end end
+            end
+            print('au vestiaire', ('%x'):format(found))
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..12 {
+        b.round();
+    }
+    let lines = b.lines();
+    assert!(lines.iter().any(|l| l == "[sp-a] au vestiaire\t9002d44"), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("SetPedClothes: no piece is called 'une_piece_inconnue'")), "{lines:?}");
+    let put = b.host.pieces.lock().unwrap().clone();
+    // Deux demandes avancent côte à côte, chacune dans son ordre.
+    assert_eq!(put[..4], [(0x0900_2d44, 0x44e2_1c90), (0x0900_2d44, 0x44e2_1c90), (0x2ee6_64f4, 0x44e2_1c90), (7, 8)], "{put:x?}");
 }
 
 /// Une ressource qui s'arrête emporte ses repères, ses invites, ses caméras, ses ensembles et ses marques ; ce qu'elle a déjà supprimé n'est pas redemandé :

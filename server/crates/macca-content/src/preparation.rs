@@ -527,7 +527,7 @@ impl Shipping {
                 let raw = Zeroizing::new(std::fs::read(&f.complete).map_err(|e| format!("{} : {e}", f.complete.display()))?);
                 report.read_files += 1;
                 if f.kind == Kind::Stream
-                    && let Err(problem) = stream::check(&f.path, &raw[..raw.len().min(HEAD)], size)
+                    && let Err(problem) = stream::check(&f.path, &raw[..raw.len().min(HEAD)], size).and_then(|()| stream::inspect(&f.path, &raw))
                 {
                     report.notes.push(macca_locales::say(problem.text(), &[&name, &f.path]));
                     change = true;

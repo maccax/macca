@@ -1194,7 +1194,7 @@ if not IS_SERVER then
         end
         error(("GetGamePool: '%s' is not available, expected 'CPed' or 'CVehicle'"):format(tostring(name)), 2)
     end
-    -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante }, … } (les deux personnages de l'histoire sont habillés
+    -- GetPedClothes : les pièces de vêtement que porte un personnage, { { kit, variante, place, nom }, … } (les deux personnages de l'histoire sont habillés
     -- par pièces). SetPedClothes : les pose une à une par une tâche du jeu, sans attendre ; un échec se dit à la console.
     function GetPedClothes(ped)
         return M.ped_clothes(ped or 0, false)
@@ -1204,11 +1204,23 @@ if not IS_SERVER then
         return M.ped_clothes(ped or 0, true)
     end
     -- Le jeu garde 22 pièces posées à part sur un personnage : ce qu'il porte déjà est laissé, et le plus visible passe d'abord.
+    -- Une pièce se donne par son nom (`tie_front_shrug_black`), dans la version faite pour ce corps, ou par ses numéros.
     function SetPedClothes(ped, pieces)
-        local flat = {}
+        if type(pieces) == 'string' then pieces = { pieces } end
+        local flat, male = {}, nil
         for _, piece in ipairs(pieces or {}) do
-            flat[#flat + 1] = piece[1] or 0
-            flat[#flat + 1] = piece[2] or 0
+            local kit, state
+            if type(piece) == 'table' then
+                kit, state = piece[1] or 0, piece[2] or 0
+            else
+                if male == nil and IsPedMale then male = IsPedMale(ped or 0) end
+                kit, state = M.piece_named(expect_text(piece, 'SetPedClothes (name of a piece)'), male)
+                if not kit then print(("SetPedClothes: no piece is called '%s'"):format(piece)) end
+            end
+            if kit then
+                flat[#flat + 1] = kit
+                flat[#flat + 1] = state
+            end
         end
         CreateThread(function()
             local put = M.pieces_to_put(ped or 0, flat)

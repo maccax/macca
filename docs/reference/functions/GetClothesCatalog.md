@@ -20,7 +20,7 @@ GetClothesCatalog(slot: string): ClothesEntry[]
 
 ## Returns
 
-Array starting at 1. Each entry has model (its name in the game, empty when it has none), color (for a haircut or a hair colour: black, brunette, blonde, grey, bleached or dyed; empty when the game does not say), gender (male, female, or empty when it is for everyone or unknown), state (the second code to give SetPedClothes) and kits (the first code: one per colour, pattern or level).
+Array starting at 1. Each entry has model (its name in the game, empty when it has none), color (for a haircut or a hair colour: black, brunette, blonde, grey, bleached or dyed; empty when the game does not say), gender (male, female, or empty when it is for everyone or unknown), state (the second code to give SetPedClothes), kits (the first code: one per colour, pattern or level) and names (the name of each kit, in the same order, for SetPedClothes; empty when it has none).
 
 ## Notes
 
@@ -30,7 +30,7 @@ Client and server. An unknown slot raises a Lua error. The colour of the hair co
 
 ```lua
 local entry = GetClothesCatalog('beard')[1]
-print(entry.model, entry.gender, #entry.kits)
+print(entry.model, entry.gender, #entry.kits, entry.names[1])
 SetPedClothes(PlayerPedId(), { { entry.kits[1], entry.state } })
 ```
 

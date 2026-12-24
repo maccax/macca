@@ -598,6 +598,8 @@ pub struct FakeHost {
     pub components: Mutex<Vec<(u32, Vec<u32>)>>,
     /// Les tenues demandées (`outfit_task`).
     pub outfits: Mutex<Vec<u32>>,
+    /// Les pièces demandées (`piece_task`).
+    pub pieces: Mutex<Vec<(u32, u32)>>,
     /// Les listes de texte reçues.
     pub screen: Mutex<Vec<String>>,
     /// Les formes reçues, tick par tick.
@@ -1122,7 +1124,8 @@ impl Host for FakeHost {
         Ok(id)
     }
 
-    fn piece_task(&self, ped: [u64; 2], _kit: u32, _variant: u32) -> Result<u64, String> {
+    fn piece_task(&self, ped: [u64; 2], kit: u32, variant: u32) -> Result<u64, String> {
+        self.pieces.lock().unwrap_or_else(|e| e.into_inner()).push((kit, variant));
         self.outfit_task(ped, 0)
     }
 

@@ -1,19 +1,65 @@
-//! Le catalogue des modèles du jeu, véhicules, personnages et armes, avec leur nom technique,
-//! leur nom affiché en français et leur catégorie. Une liste par version du jeu, sous son nom public (du SDK, sinon `data/sample` : voir
+//! Le catalogue des modèles du jeu, véhicules, personnages et armes, avec leur nom technique, leur nom affiché en anglais et
+//! en français, leur genre et leur famille. Une liste par version du jeu, sous son nom public (du SDK, sinon `data/sample` : voir
 //! `build.rs`) ; celle de la version qui tourne ([`choose`]), lue une fois ; les ressources la reçoivent par `GetModelCatalog` et
 //! `GetAllVehicleModels` (le prélude).
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-/// Un modèle du catalogue. Le nom ou le libellé est vide quand on ne le connaît pas.
+/// Un modèle du catalogue. Le nom est vide quand on ne le connaît pas, les libellés quand le jeu n'en donne pas.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Model {
     /// L'empreinte joaat du nom du modèle (celle de `GetHashKey`).
     pub hash: u32,
     pub name: &'static str,
-    pub label: &'static str,
+    /// Son nom affiché, en anglais puis en français.
+    labels: [&'static str; 2],
+    /// Son genre, un mot fixe en anglais (`sedan`), et la famille où il se range (`cars`).
     pub category: &'static str,
+    pub family: &'static str,
+}
+
+impl Model {
+    /// Son nom affiché dans cette langue (`fr`, `fr-CA`) ; en anglais dans les autres, et l'autre des deux quand celui-là manque.
+    pub fn label(&self, language: &str) -> &'static str {
+        spoken(self.labels, language)
+    }
+}
+
+/// Le mot de cette langue, l'anglais d'abord ; l'autre quand celui-là manque.
+fn spoken(labels: [&'static str; 2], language: &str) -> &'static str {
+    let french = language.split('-').next() == Some("fr");
+    let [first, second] = if french { [labels[1], labels[0]] } else { labels };
+    if first.is_empty() { second } else { first }
+}
+
+/// Un lieu nommé de la carte, et tous les endroits où il se trouve (une banque a plusieurs agences).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Place {
+    pub name: &'static str,
+    labels: [&'static str; 2],
+    /// Un mot fixe en anglais : `shops`, `food`, `cars`…
+    pub category: &'static str,
+    pub spots: Vec<[f32; 3]>,
+}
+
+impl Place {
+    pub fn label(&self, language: &str) -> &'static str {
+        spoken(self.labels, language)
+    }
+}
+
+/// Les lieux de la carte (`tools/game/places.py`), par ordre de nom.
+pub fn places() -> &'static [Place] {
+    static READ: OnceLock<Vec<Place>> = OnceLock::new();
+    READ.get_or_init(|| {
+        let spot = |s: &str| -> Option<[f32; 3]> { s.split(' ').filter_map(|n| n.parse().ok()).collect::<Vec<f32>>().try_into().ok() };
+        let line = |l: &'static str| {
+            let &[name, english, french, category, spots] = &l.split('\t').collect::<Vec<_>>()[..] else { return None };
+            Some(Place { name, labels: [english, french], category, spots: spots.split(';').filter_map(spot).collect() })
+        };
+        LISTS[CHOSEN.get().copied().unwrap_or(0)].1[6].lines().skip(1).filter_map(line).filter(|p| !p.spots.is_empty()).collect()
+    })
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -48,24 +94,15 @@ pub fn choose(version: &str) -> Option<&'static str> {
     (LISTS[used].0 != version).then_some(LISTS[used].0)
 }
 
-/// Les lignes d'une liste : `hash<TAB>name[<TAB>libellé]<TAB>catégorie`. La première ligne (les titres) et une
-/// ligne illisible sont laissées.
-fn read(text: &'static str, with_label: bool) -> Vec<Model> {
-    text
-        .lines()
-        .skip(1)
-        .filter_map(|line| {
-            let c: Vec<&'static str> = line.split('\t').collect();
-            let hash = u32::from_str_radix(c.first()?.trim(), 16).ok()?;
-            let name = c.get(1).copied().unwrap_or("").trim();
-            let (label, category) = if with_label {
-                (c.get(2).copied().unwrap_or("").trim(), c.get(3).copied().unwrap_or("").trim())
-            } else {
-                ("", c.get(2).copied().unwrap_or("").trim())
-            };
-            Some(Model { hash, name, label, category })
-        })
-        .collect()
+/// Les lignes d'une liste : empreinte, nom, nom affiché en anglais, en français, genre, famille. La première (les titres) et une ligne
+/// illisible sont laissées.
+fn read(text: &'static str) -> Vec<Model> {
+    let line = |line: &'static str| {
+        let c: Vec<&'static str> = line.split('\t').map(str::trim).collect();
+        let &[hash, name, english, french, category, family] = &c[..] else { return None };
+        Some(Model { hash: u32::from_str_radix(hash, 16).ok()?, name, labels: [english, french], category, family })
+    };
+    text.lines().skip(1).filter_map(line).collect()
 }
 
 /// L'empreinte du modèle qui porte ce code de 64 bits ([`crate::hash::code64`] de son nom) ; `None` : le catalogue ne le connaît pas.
@@ -83,12 +120,46 @@ pub(crate) fn clothes() -> &'static str {
     LISTS[CHOSEN.get().copied().unwrap_or(0)].1[3]
 }
 
+/// Les noms de ses pièces, de même.
+pub(crate) fn clothes_names() -> &'static str {
+    LISTS[CHOSEN.get().copied().unwrap_or(0)].1[4]
+}
+
+/// Une tenue : son nom, ou son empreinte seule quand on ne connaît pas le nom.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Outfit {
+    Name(String),
+    Hash(u32),
+}
+
+/// Les tenues de ce modèle de personnage, dans l'ordre du jeu ; aucune quand la liste (`tools/game/outfits.py`) ne le connaît pas.
+pub fn outfits(model: u32) -> Vec<Outfit> {
+    static READ: OnceLock<HashMap<u32, &'static str>> = OnceLock::new();
+    let line = |l: &'static str| l.split_once('\t').and_then(|(hash, names)| Some((u32::from_str_radix(hash, 16).ok()?, names)));
+    let all = READ.get_or_init(|| LISTS[CHOSEN.get().copied().unwrap_or(0)].1[5].lines().skip(1).filter_map(line).collect());
+    all.get(&model).into_iter().flat_map(|names| names.split(' ')).flat_map(outfits_of).collect()
+}
+
+/// `outfit_01~40` : quarante noms. Huit chiffres hexadécimaux : une empreinte.
+fn outfits_of(written: &str) -> Vec<Outfit> {
+    if let Some((first, last)) = written.split_once('~')
+        && let Some((name, first)) = first.split_at_checked(first.len().saturating_sub(2))
+        && let (Ok(first), Ok(last)) = (first.parse::<u8>(), last.parse::<u8>())
+    {
+        return (first..=last).map(|n| Outfit::Name(format!("{name}{n:02}"))).collect();
+    }
+    match u32::from_str_radix(written, 16) {
+        Ok(hash) if written.len() == 8 => vec![Outfit::Hash(hash)],
+        _ => vec![Outfit::Name(written.to_owned())],
+    }
+}
+
 /// Les modèles d'un genre, dans l'ordre de leur liste.
 pub fn list(kind: Kind) -> &'static [Model] {
     static READ: OnceLock<[Vec<Model>; 3]> = OnceLock::new();
     let [v, p, a] = READ.get_or_init(|| {
-        let [v, p, a, _] = LISTS[CHOSEN.get().copied().unwrap_or(0)].1;
-        [v, p, a].map(|text| read(text, true))
+        let [v, p, a, ..] = LISTS[CHOSEN.get().copied().unwrap_or(0)].1;
+        [v, p, a].map(read)
     });
     match kind {
         Kind::Vehicles => v,
@@ -122,26 +193,60 @@ mod tests {
     }
 
     #[test]
+    fn every_place_is_somewhere() {
+        let all = places();
+        assert!(all.len() >= if cfg!(full_models) { 870 } else { 8 } && all.iter().all(|p| !p.label("en").is_empty() && !p.category.is_empty()), "{} lieux", all.len());
+        assert!(all.iter().flat_map(|p| &p.spots).all(|s| s.iter().all(|x| x.abs() < 20_000.0)));
+        let bank = all.iter().find(|p| p.name == "location_fleecabank").expect("la banque");
+        assert_eq!((bank.label("fr"), bank.category, bank.spots.len(), bank.spots[0]), ("Fleeca Bank", "public", 8, [-941.9, -1102.5, 2.6]));
+        let camp = all.iter().find(|p| p.name == "location_illegalcampsite").expect("le camp");
+        assert_eq!((camp.label("fr"), camp.label("de")), ("Site de camping illégal", "Illegal Campsite"));
+    }
+
+    #[test]
+    fn every_outfit_has_its_name_or_its_hash() {
+        let guard = outfits(joaat(b"s_m_x_mc_policehelicopter_00"));
+        assert_eq!(guard, (0..10).map(|n| Outfit::Name(format!("outfit_{n:02}"))).collect::<Vec<_>>());
+        let four = outfits(joaat(b"ie_bvgng_m_00"));
+        assert_eq!(four, [Outfit::Name("gangkolt1".to_owned()), Outfit::Name("gangkolt2".to_owned()), Outfit::Hash(0x7080_7905), Outfit::Hash(0x25bc_e37f)]);
+        assert_eq!(outfits(5), [], "un modèle inconnu");
+        let peds = list(Kind::Peds);
+        let dressed = peds.iter().filter(|p| !outfits(p.hash).is_empty()).count();
+        assert!(dressed >= if cfg!(full_models) { 2700 } else { 10 } && dressed * 100 >= peds.len() * 95, "{dressed} sur {}", peds.len());
+    }
+
+    #[test]
     fn read_lists() {
         let v = list(Kind::Vehicles);
-        assert!(v.len() >= if cfg!(full_models) { 300 } else { 3 }, "{} véhicules", v.len());
+        assert!(v.len() >= if cfg!(full_models) { 327 } else { 3 }, "{} véhicules", v.len());
         let streamer = v.iter().find(|m| m.name == "216cstreamer").expect("216cstreamer");
-        assert_eq!((streamer.hash, streamer.label, streamer.category), (0x8316_534f, "Streamer 216-C", "avion"));
-        assert!(v.iter().all(|m| !m.category.is_empty()));
+        assert_eq!((streamer.hash, streamer.label("fr"), streamer.category, streamer.family), (0x8316_534f, "Streamer 216-C", "plane", "aircraft"));
         let p = list(Kind::Peds);
-        assert!(p.len() >= if cfg!(full_models) { 2700 } else { 1 }, "{} personnages", p.len());
-        assert!(p.iter().all(|m| !m.category.is_empty()));
-        // Le nom affiché vient des textes du jeu, le nom technique d'un relevé : l'un peut manquer sans l'autre.
+        assert!(p.len() >= if cfg!(full_models) { 2714 } else { 10 }, "{} personnages", p.len());
+        assert!(p.iter().filter(|m| !m.name.is_empty()).count() >= if cfg!(full_models) { 2480 } else { 10 }, "les noms techniques retrouvés");
+        // Le nom affiché vient des textes du jeu, le nom technique de notre base : ils se répondent.
         let played = p.iter().find(|m| m.name == "player_story000_00").expect("player_story000_00");
-        assert!(!played.label.is_empty() && played.label != played.name, "son nom affiché : {:?}", played.label);
-        assert!(!cfg!(full_models) || p.iter().any(|m| m.label == "Mandy"), "Mandy, connue par son nom affiché");
-        // Les armes : l'empreinte de leur définition `weaponspec_…`, avec leur nom français et leur catégorie.
+        assert!(!played.label("en").is_empty() && played.label("en") != played.name, "son nom affiché : {:?}", played.label("en"));
+        assert!(p.iter().any(|m| m.name == "cs_mandy" && m.label("en") == "Mandy"));
+        assert!(p.iter().filter(|m| !m.label("fr").is_empty()).count() >= if cfg!(full_models) { 390 } else { 3 });
+        // Les armes : l'empreinte de leur définition `weaponspec_…`, avec leur nom affiché.
         let a = list(Kind::Weapons);
-        assert!(a.len() >= if cfg!(full_models) { 100 } else { 2 }, "{} armes", a.len());
-        assert!(a.iter().all(|m| m.name.starts_with("weaponspec_") && !m.label.is_empty() && !m.category.is_empty()));
-        let beats = a.iter().find(|m| m.name == "weaponspec_melee_bat_default").expect("la batte");
-        assert_eq!((beats.label, beats.category), ("Batte de baseball", "Armes blanches"));
+        assert!(a.len() >= if cfg!(full_models) { 109 } else { 2 }, "{} armes", a.len());
+        assert!(a.iter().all(|m| m.name.starts_with("weaponspec_") && !m.label("en").is_empty()));
+        let bat = a.iter().find(|m| m.name == "weaponspec_melee_bat_default").expect("la batte");
+        assert_eq!([bat.label("en"), bat.label("fr"), bat.label("fr-CA"), bat.label("de")], ["Baseball Bat", "Batte de baseball", "Batte de baseball", "Baseball Bat"]);
         assert_eq!(Kind::from("Vehicles"), Some(Kind::Vehicles));
         assert_eq!(Kind::from("voitures"), None);
+    }
+
+    /// Un genre et une famille sont des mots fixes, en anglais, que chaque ressource traduit : jamais un texte à afficher.
+    #[test]
+    fn each_model_has_its_category_and_its_family() {
+        for kind in [Kind::Vehicles, Kind::Peds, Kind::Weapons] {
+            for m in list(kind) {
+                let fixed = |t: &str| !t.is_empty() && t.bytes().all(|b| b.is_ascii_lowercase() || b == b'_');
+                assert!(fixed(m.category) && fixed(m.family), "{kind:?} {:08x} : {:?}, {:?}", m.hash, m.category, m.family);
+            }
+        }
     }
 }

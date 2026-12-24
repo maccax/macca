@@ -89,8 +89,12 @@ interface Console { log(...args: any[]): void; info(...args: any[]): void; debug
 declare const console: Console;
 declare function print(...args: any[]): void;
 
-interface ModelEntry { hash: number; model: string; label: string; category: string; }
-declare function GetModelCatalog(kind: 'vehicles' | 'peds' | 'weapons'): ModelEntry[];
+interface ModelEntry { hash: number; model: string; label: string; category: string; family: string; }
+/** `language`: "en" or "fr", for the labels; without it, that of the player (English on the server). */
+declare function GetModelCatalog(kind: 'vehicles' | 'peds' | 'weapons', language?: string): ModelEntry[];
+interface PlaceEntry { name: string; label: string; category: string; coords: Vector3; spots: Vector3[]; }
+/** The named places of the map, all or those of a category; `language` as above. */
+declare function GetPlaceCatalog(category?: 'cars' | 'food' | 'homes' | 'leisure' | 'others' | 'public' | 'regions' | 'shops' | 'streets' | 'work', language?: string): PlaceEntry[];
 /** The functions kept under `Macca` in Lua (`Macca.InvokeNative`...); `Citizen` is the same. */
 declare const Macca: { readonly [name: string]: any };
 declare const Citizen: typeof Macca;

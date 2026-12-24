@@ -17,7 +17,7 @@ SetPedClothes(ped: Ped, pieces: table): void
 ## Parameters
 
 - `ped` (Ped): The ped to dress.
-- `pieces` (table): A list of { kit, state }, from GetPedClothes, GetPedBodyParts or GetClothesCatalog.
+- `pieces` (table): A list. Each piece is a name ("tie_front_shrug_black_crochet": the piece, then its colour, in English) or { kit, state }, from GetPedClothes, GetPedBodyParts or GetClothesCatalog. Both can be mixed. A name alone, without a list, works too.
 
 ## Returns
 
@@ -25,18 +25,15 @@ No return value.
 
 ## Notes
 
-Client only. Each piece goes through a task of the game over a few frames: the function returns at once, and a failure is printed to the console. A piece fits the body it was made for: a man's haircut does not fit a woman. RemoveOutfitKitFromPed takes a piece off. The other players see the change. Seen in game: clothes, haircuts and beards on Jason and Lucia. A ped keeps 22 added pieces, on top of the ones it was made with: what it already wears is left out, the most visible goes first, and the console names the rest. A piece in the place of an added one costs nothing; RemoveOutfitKitFromPed gives a place back.
+Client only. The same name is good for a man and a woman when the game has both; the console says when no piece has a name. Each piece goes through a task of the game over a few frames: the function returns at once, and a failure is printed to the console. A piece fits the body it was made for: a man's haircut does not fit a woman. RemoveOutfitKitFromPed takes a piece off. The other players see the change. Seen in game: clothes, haircuts and beards on Jason and Lucia. A ped keeps 22 added pieces, on top of the ones it was made with: what it already wears is left out, the most visible goes first, and the console names the rest. A piece in the place of an added one costs nothing; RemoveOutfitKitFromPed gives a place back.
 
 ## Example
 
 ```lua
--- A haircut of the game, taken at random among those made for a woman.
-local cuts = {}
-for _, piece in ipairs(GetClothesCatalog('hair')) do
-    if piece.gender == 'female' then cuts[#cuts + 1] = piece end
-end
-local cut = cuts[math.random(#cuts)]
-SetPedClothes(PlayerPedId(), { { cut.kits[1], cut.state } })
+-- By name: the version made for this ped is taken, a man's or a woman's.
+SetPedClothes(PlayerPedId(), { 'tie_front_shrug_black_crochet', 'hair_color_jet_black' })
+-- Someone else dressed like the player.
+SetPedClothes(ped, GetPedClothes(PlayerPedId()))
 ```
 
 See also: GetPedClothes, GetPedBodyParts, GetClothesCatalog, RemoveOutfitKitFromPed, SetPedOutfit

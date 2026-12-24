@@ -8,17 +8,17 @@ confidence: verified
 
 # TriggerLatentServerEvent
 
-Sends a server event using ordinary delivery. The bandwidth argument is accepted for compatibility.
+Sends a big load to the server without holding back the other events: it leaves in pieces, and the event fires on the server once everything has arrived.
 
 ```lua
-TriggerLatentServerEvent(eventName: string, bytesPerSecond: integer, ...: any): void
+TriggerLatentServerEvent(eventName: string, bytesPerSecond: number, ...: any): void
 ```
 
 ## Parameters
 
 - `eventName` (string): Event name agreed between the sender and receiver.
-- `bytesPerSecond` (integer): Requested bandwidth in bytes per second. This version ignores the limit.
-- `...` (any): Additional arguments in call order.
+- `bytesPerSecond` (number): How fast it leaves, in bytes per second. 0 : as fast as the link allows, half of the player's budget (network_playerBytesPerSecond), which it never exceeds.
+- `...` (any): The arguments of the event, up to 2 MiB in all.
 
 ## Returns
 
@@ -26,12 +26,12 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. The server registers it like any event, with RegisterNetEvent, and source is the player. Check what you receive: a player can send anything. Under 4 KiB, or to a server older than 0.6.1, it is sent as an ordinary event.
 
 ## Example
 
 ```lua
-TriggerLatentServerEvent("example:ready", 32000, true)
+TriggerLatentServerEvent("tablet:drawing", 0, drawing)
 ```
 
-See also: GetNetworkTime
+See also: TriggerServerEvent

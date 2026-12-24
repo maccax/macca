@@ -1,5 +1,5 @@
 //! Le vestiaire du jeu : ses vêtements, ses coiffures, ses barbes, ses couleurs et ses tatouages, rangés par place sur le corps, sous le nom que le jeu
-//! leur donne. Une liste par version du jeu (`games/<version>/lists/clothes.tsv`), lue une fois, au premier appel.
+//! leur donne. Une liste par version du jeu (du SDK, sinon `data/sample`), lue une fois, au premier appel.
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -64,6 +64,57 @@ pub fn slots() -> Vec<&'static str> {
     slots
 }
 
+/// Les noms qu'un script donne à `SetPedClothes` (`tie_front_shrug_black`) : une ligne par pièce et couleur, `nom<TAB>sexe<TAB>kit<TAB>état`. Un même nom sert pour un homme
+/// et pour une femme quand c'est le même article.
+#[derive(Default)]
+struct Names {
+    /// Le sexe : 1 un homme, 0 une femme, `None` les deux.
+    pieces: HashMap<&'static str, Vec<(Option<bool>, u32, u32)>>,
+    names: HashMap<(u32, u32), &'static str>,
+}
+
+fn read_names(text: &'static str) -> Names {
+    let hexa = |t: &str| u32::from_str_radix(t, 16).ok();
+    let mut all = Names::default();
+    for line in text.lines().skip(1) {
+        let c: Vec<&'static str> = line.split('\t').collect();
+        let [name, sex, kit, state, ..] = c[..] else { continue };
+        let (Some(kit), Some(state)) = (hexa(kit), hexa(state)) else { continue };
+        let male = match sex {
+            "male" => Some(true),
+            "female" => Some(false),
+            _ => None,
+        };
+        all.pieces.entry(name).or_default().push((male, kit, state));
+        all.names.entry((kit, state)).or_insert(name);
+    }
+    all
+}
+
+fn names() -> &'static Names {
+    static READ: OnceLock<Names> = OnceLock::new();
+    READ.get_or_init(|| read_names(models::clothes_names()))
+}
+
+impl Names {
+    fn find(&self, name: &str, male: Option<bool>) -> Option<(u32, u32)> {
+        let versions = self.pieces.get(name.trim().to_ascii_lowercase().as_str())?;
+        let fits = |wanted: Option<bool>| versions.iter().find(|v| v.0 == wanted);
+        let found = male.and_then(|m| fits(Some(m))).or_else(|| fits(None)).or(versions.first())?;
+        Some((found.1, found.2))
+    }
+}
+
+/// La pièce (kit, état) de ce nom, faite pour ce corps ; à défaut celle qui va aux deux, puis celle de l'autre.
+pub fn named(name: &str, male: Option<bool>) -> Option<(u32, u32)> {
+    names().find(name, male)
+}
+
+/// Le nom d'une pièce ; `None` : elle n'en a pas chez nous.
+pub fn name_of(kit: u32, state: u32) -> Option<&'static str> {
+    names().names.get(&(kit, state)).copied()
+}
+
 /// Le nom d'une place d'après son code dans le jeu ; le code lui-même, en hexadécimal, si elle n'a pas de nom.
 pub fn slot_name(code: u32) -> String {
     static NAMES: OnceLock<HashMap<u32, &'static str>> = OnceLock::new();
@@ -74,6 +125,27 @@ pub fn slot_name(code: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_name_gives_the_piece_made_for_this_body() {
+        let all = read_names("name\tsex\tkit\tstate\nbody_armor_brown\tfemale\t4f08b5c2\t44e21c90\nbody_armor_brown\tmale\t11\t2\ncap_red\t\t33\t4\nskirt_blue\tfemale\t55\t6\nillisible\n");
+        assert_eq!((all.find("body_armor_brown", Some(true)), all.find("Body_Armor_Brown", Some(false))), (Some((0x11, 2)), Some((0x4f08_b5c2, 0x44e2_1c90))));
+        assert_eq!((all.find("cap_red", Some(true)), all.find("cap_red", None)), (Some((0x33, 4)), Some((0x33, 4))));
+        assert_eq!(all.find("skirt_blue", Some(true)), Some((0x55, 6)), "un seul corps : le script l'a voulu");
+        assert_eq!((all.find("illisible", None), all.names.get(&(0x11, 2)), all.names.len()), (None, Some(&"body_armor_brown"), 4));
+    }
+
+    /// Chaque nom est écrit comme un script l'écrit, et ne vise qu'une pièce par corps.
+    #[test]
+    fn the_names_of_the_wardrobe_are_plain_and_unique() {
+        let all = names();
+        assert!(all.pieces.len() > if cfg!(full_models) { 3000 } else { 5 }, "{}", all.pieces.len());
+        for (name, versions) in &all.pieces {
+            assert!(name.bytes().all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_') && !name.starts_with('_') && !name.ends_with('_') && !name.contains("__"), "{name}");
+            let bodies: std::collections::HashSet<_> = versions.iter().map(|v| v.0).collect();
+            assert_eq!(bodies.len(), versions.len(), "{name} vise deux pièces pour un même corps");
+        }
+    }
 
     #[test]
     fn the_wardrobe_is_named_and_decent() {

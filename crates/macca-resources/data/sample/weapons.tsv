@@ -1,3 +1,3 @@
-joaat	nom	libelle	categorie
-f59f9d17	weaponspec_melee_hammer_01a	Arrache-clou	Armes blanches
-29e48687	weaponspec_melee_bat_default	Batte de baseball	Armes blanches
+hash	name	label_en	label_fr	category	family
+29e48687	weaponspec_melee_bat_default	Baseball Bat	Batte de baseball	melee_weapons	melee
+f59f9d17	weaponspec_melee_hammer_01a	Claw Hammer	Arrache-clou	melee_weapons	melee

@@ -396,17 +396,25 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
     m.set("event_canceled", links.direct(lua, |_, m, _, ()| Ok(m.cancelled_event()))?)?;
 
     // Les événements réseau : les arguments partent en msgpack ; une fonction ne traverse pas.
+    /// La vitesse d'un envoi étalé : un nombre, à virgule ou non.
+    fn bytes_per_second(a: &[Value], i: usize) -> Result<f64, String> {
+        match a.get(i) {
+            Some(Value::Number(n)) if n.is_finite() => Ok(*n),
+            _ => integer(a, i, "bytes per second").map(|n| n as f64),
+        }
+    }
     fn to_other_side(
         m: &Rc<Engine>,
         r: &Rc<Resource>,
         target: Target,
         name: &str,
         arguments: &[Value],
+        rate: Option<f64>,
     ) -> Result<(), String> {
         let functions = Cell::new(0u32);
         let copy_tree = |v: &Value| from_lua(v, r.tools(), &Functions::Count(&functions));
         let copies: Result<Vec<ScriptValue>, String> = arguments.iter().map(copy_tree).collect();
-        m.send_event(r, target, name, &copies?);
+        m.send_event(r, target, name, &copies?, rate);
         if functions.get() != 0 {
             m.rare_alert(&format!("fonction:{name}"), || {
                 format!(
@@ -437,7 +445,7 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
                     (m.groups.borrow().near(point,float(5)?)?,6)
                 };
                 let ids: Vec<_> = members.iter().map(|j|j.0).collect();
-                to_other_side(m,r,Target::Group(ids.into()),&name,a.get(start..).unwrap_or(&[]))?;
+                to_other_side(m,r,Target::Group(ids.into()),&name,a.get(start..).unwrap_or(&[]),None)?;
                 Ok(Vec::new())
             })?)?;
         }
@@ -452,9 +460,8 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
                 Ok(vec![Value::Boolean(change)])
             })?)?;
         }
-        m.set(
-            "to_client",
-            links.report(lua, move |_, m, r, a| {
+        for (api_name, slowly) in [("to_client", false), ("to_client_slowly", true)] {
+            m.set(api_name, links.report(lua, move |_, m, r, a| {
                 let name = text(&a, 0, "event name")?;
                 let target = match integer(&a, 1, "target player, or -1 for all players")? {
                     -1 => Target::All,
@@ -463,19 +470,20 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
                         Err(_) => return Err(format!("argument 2: {n} is not a player ID")),
                     },
                 };
-                to_other_side(m, r, target, &name, a.get(2..).unwrap_or(&[]))?;
+                let (rate, start) = if slowly { (Some(bytes_per_second(&a, 2)?), 3) } else { (None, 2) };
+                to_other_side(m, r, target, &name, a.get(start..).unwrap_or(&[]), rate)?;
                 Ok(Vec::new())
-            })?,
-        )?;
+            })?)?;
+        }
     } else {
-        m.set(
-            "to_server",
-            links.report(lua, move |_, m, r, a| {
+        for (api_name, slowly) in [("to_server", false), ("to_server_slowly", true)] {
+            m.set(api_name, links.report(lua, move |_, m, r, a| {
                 let name = text(&a, 0, "event name")?;
-                to_other_side(m, r, Target::Server, &name, a.get(1..).unwrap_or(&[]))?;
+                let (rate, start) = if slowly { (Some(bytes_per_second(&a, 1)?), 2) } else { (None, 1) };
+                to_other_side(m, r, Target::Server, &name, a.get(start..).unwrap_or(&[]), rate)?;
                 Ok(Vec::new())
-            })?,
-        )?;
+            })?)?;
+        }
     }
 
     // Les commandes.
@@ -754,26 +762,26 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
     )?;
     m.set("msgpack", msgpack)?;
 
-    // Le catalogue des modèles du jeu (`crate::models`) : noms et catégories, pour les listes des ressources et du menu
-    // admin. L'empreinte est signée, comme celle de `GetHashKey`.
+    // Le catalogue des modèles du jeu (`crate::models`), pour les listes des ressources et du menu admin, ses noms dans la langue demandée, à défaut celle du joueur.
+    // L'empreinte est signée, comme celle de `GetHashKey`.
     m.set(
         "catalog",
-        lua.create_function(|lua, kind: String| {
-            let Some(g) = crate::models::Kind::from(&kind) else {
-                let message = format!("GetModelCatalog: '{kind}': expected 'vehicles', 'peds', or 'weapons'");
-                return Err(mlua::Error::RuntimeError(message));
-            };
-            let models = crate::models::list(g);
-            let t = lua.create_table_with_capacity(models.len(), 0)?;
-            for (rank, md) in models.iter().enumerate() {
-                let e = lua.create_table_with_capacity(0, 4)?;
+        links.report(lua, |lua, m, _, a| {
+            let kind = text(&a, 0, "type")?;
+            let kind = crate::models::Kind::from(&kind).ok_or_else(|| format!("GetModelCatalog: '{kind}': expected 'vehicles', 'peds', or 'weapons'"))?;
+            let language = if matches!(a.get(1), None | Some(Value::Nil)) { None } else { Some(text(&a, 1, "language")?) };
+            let language = language.as_deref().or(m.settings.language.as_deref()).unwrap_or(crate::player_language::DEFAULT);
+            let table = |md: &crate::models::Model| -> mlua::Result<Table> {
+                let e = lua.create_table_with_capacity(0, 5)?;
                 e.raw_set("hash", i64::from(md.hash as i32))?;
                 e.raw_set("model", md.name)?;
-                e.raw_set("label", md.label)?;
+                e.raw_set("label", md.label(language))?;
                 e.raw_set("category", md.category)?;
-                t.raw_set(rank + 1, e)?;
-            }
-            Ok(t)
+                e.raw_set("family", md.family)?;
+                Ok(e)
+            };
+            let all = crate::models::list(kind).iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(lua_error)?;
+            sequence(lua, all).map(|t| vec![t])
         })?,
     )?;
     // La trace de la pile, sans la bibliothèque debug.
@@ -1093,6 +1101,16 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             Ok(())
         })?,
     )?;
+    // Pourquoi un modèle demandé ne viendra pas, à dire après son nom ; rien tant qu'il peut encore venir.
+    m.set(
+        "model_failure",
+        links.direct(lua, |_, m, _, model: Value| {
+            Ok(match model_hash(&model).zip(m.host.as_deref()).map(|(h, host)| host.model_state(h)) {
+                Some(crate::host::ModelState::Failure(why)) => Some(why),
+                _ => None,
+            })
+        })?,
+    )?;
     m.set(
         "create_object",
         links.direct(lua, |_, m, _, (model, x, y, z): (Value, f32, f32, f32)| {
@@ -1180,6 +1198,8 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })
         })?,
     )?;
+    // La pièce de ce nom (kit, état), faite pour ce corps : `male` vrai, faux, ou nil sans savoir.
+    m.set("piece_named", links.direct(lua, |_, _, _, (name, male): (String, Option<bool>)| Ok(crate::clothes::named(&name, male).map(|(kit, state)| (i64::from(kit), i64::from(state))).unzip()))?)?;
     // Ce que `SetPedClothes` a vraiment à mettre, dans l'ordre : kit, état, kit, état…
     m.set(
         "pieces_to_put",
@@ -1197,7 +1217,12 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
         "ped_clothes",
         links.direct(lua, |lua, m, _, (number, body): (i64, bool)| {
             let pieces = m.entities.borrow_mut().reference(number).and_then(|ped| m.host.as_deref()?.ped_clothes(ped, body)).unwrap_or_default();
-            let piece = |(kit, state, slot)| lua.create_sequence_from([Value::Integer(i64::from(kit)), Value::Integer(i64::from(state)), Value::String(lua.create_string(crate::clothes::slot_name(slot))?)]);
+            let word = |t: &str| lua.create_string(t).map(Value::String);
+            let piece = |(kit, state, slot)| {
+                let mut said = vec![Value::Integer(i64::from(kit)), Value::Integer(i64::from(state)), word(&crate::clothes::slot_name(slot))?];
+                said.extend(crate::clothes::name_of(kit, state).map(word).transpose()?);
+                lua.create_sequence_from(said)
+            };
             pieces.into_iter().map(piece).collect::<mlua::Result<Vec<_>>>()
         })?,
     )?;
@@ -1463,16 +1488,55 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 return Err(format!("unknown slot '{slot}': see GetClothesSlots()"));
             }
             let table = |piece: &crate::clothes::Piece| -> mlua::Result<Table> {
-                let e = lua.create_table_with_capacity(0, 5)?;
+                let e = lua.create_table_with_capacity(0, 6)?;
                 e.raw_set("model", piece.model)?;
                 e.raw_set("color", piece.color)?;
                 e.raw_set("gender", piece.gender())?;
                 e.raw_set("state", i64::from(piece.state))?;
                 e.raw_set("kits", lua.create_sequence_from(piece.kits.iter().map(|&k| i64::from(k)))?)?;
+                e.raw_set("names", lua.create_sequence_from(piece.kits.iter().map(|&k| crate::clothes::name_of(k, piece.state).unwrap_or_default()))?)?;
                 Ok(e)
             };
             let all = pieces.into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
             sequence(lua, all).map(|t| vec![t])
+        })?,
+    )?;
+    // Les lieux nommés de la carte, tous ou ceux d'une catégorie ; leur nom dans la langue demandée, à défaut celle du joueur.
+    p.set(
+        "GetPlaceCatalog",
+        links.report(lua, |lua, m, _, a| {
+            let optional = |at: usize, what: &str| if matches!(a.get(at), None | Some(Value::Nil)) { Ok(None) } else { text(&a, at, what).map(Some) };
+            let (category, language) = (optional(0, "category")?, optional(1, "language")?);
+            let language = language.as_deref().or(m.settings.language.as_deref()).unwrap_or(crate::player_language::DEFAULT);
+            let chosen: Vec<_> = crate::models::places().iter().filter(|p| category.as_deref().is_none_or(|c| p.category == c)).collect();
+            if chosen.is_empty() {
+                let known: std::collections::BTreeSet<&str> = crate::models::places().iter().map(|p| p.category).collect();
+                return Err(format!("unknown category '{}': expected {}", category.unwrap_or_default(), known.into_iter().collect::<Vec<_>>().join(", ")));
+            }
+            let table = |place: &crate::models::Place| -> mlua::Result<Table> {
+                let vector = |[x, y, z]: [f32; 3]| Value::Vector(mlua::Vector::new(x, y, z));
+                let e = lua.create_table_with_capacity(0, 5)?;
+                e.raw_set("name", place.name)?;
+                e.raw_set("label", place.label(language))?;
+                e.raw_set("category", place.category)?;
+                e.raw_set("coords", vector(place.spots[0]))?;
+                e.raw_set("spots", lua.create_sequence_from(place.spots.iter().map(|&s| vector(s)))?)?;
+                Ok(e)
+            };
+            let all = chosen.into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
+            sequence(lua, all).map(|t| vec![t])
+        })?,
+    )?;
+    // Les tenues d'un modèle de personnage, à donner à `SetPedOutfit` : un nom, ou une empreinte signée comme celle de `GetHashKey`.
+    p.set(
+        "GetModelOutfits",
+        links.report(lua, |lua, _, _, a| {
+            let model = a.first().and_then(model_hash).ok_or("argument 1 (model): the name or the hash of a character model is expected")?;
+            let outfit = |o| match o {
+                crate::models::Outfit::Name(name) => string(lua, &name),
+                crate::models::Outfit::Hash(hash) => Ok(Value::Integer((hash as i32).into())),
+            };
+            sequence(lua, crate::models::outfits(model).into_iter().map(outfit).collect::<Result<Vec<_>, _>>()?).map(|t| vec![t])
         })?,
     )?;
     // Démarrer ou arrêter une ressource, chez le serveur et chez chaque joueur : vrai si elle est dans l'état demandé.
@@ -1584,6 +1648,16 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 let others = m.host.as_deref().map(|h| h.other_players()).unwrap_or_default();
                 let list = lua.create_sequence_from(std::iter::once(me).chain(others.into_iter().map(|p| i64::from(p.0))));
                 Ok(vec![Value::Table(list.map_err(|e| e.to_string())?)])
+            })?,
+        )?;
+        // La langue de ce joueur-ci. Celle d'un autre n'est connue que du serveur.
+        p.set(
+            "GetPlayerLanguage",
+            links.report(lua, |lua, m, _, a| {
+                if !a.first().is_none_or(Value::is_nil) && player_number(&a) != Some(m.server_id.get()) {
+                    return Err("GetPlayerLanguage: on the client, only the language of this player is known: call it without an argument".to_owned());
+                }
+                Ok(vec![string(lua, m.settings.language.as_deref().unwrap_or(crate::player_language::DEFAULT))?])
             })?,
         )?;
         // Le numéro d'une entité partagée : le même au serveur et chez chaque joueur ; 0 quand elle n'existe que dans mon jeu.
@@ -2304,7 +2378,7 @@ fn direct(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>) -> 
 const GPS_COLOR: u32 = 0x0490_deb3;
 
 /// L'empreinte d'un modèle donné par son empreinte (signée ou non, comme `GetHashKey`) ou par son nom.
-fn model_hash(v: &Value) -> Option<u32> {
+pub(super) fn model_hash(v: &Value) -> Option<u32> {
     match v {
         Value::String(s) => Some(crate::hash::joaat(&s.as_bytes())),
         Value::Integer(n) => Some(*n as u32),

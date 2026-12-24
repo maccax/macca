@@ -20,7 +20,7 @@ GetPedBodyParts(ped: Ped): table
 
 ## Returns
 
-A list of { kit, state, slot }, like GetPedClothes. Empty if they cannot be read.
+A list of { kit, state, slot, name }, like GetPedClothes. Empty if they cannot be read.
 
 ## Notes
 
