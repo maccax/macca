@@ -7,10 +7,10 @@ permission: command.stop
 
 # stop
 
-Stops a resource and the resources that depend on it. In a .cfg file, it removes the resource from those started above.
+Stops a resource and the resources that depend on it. With a [category], every resource in that folder. In a .cfg file, it removes the resource from those started above.
 
 ```text
-stop <resource>
+stop <resource | [category]>
 ```
 
 ## Example

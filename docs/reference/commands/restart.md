@@ -7,10 +7,10 @@ permission: command.restart
 
 # restart
 
-Stops and starts a resource again, on the server and on every player.
+Stops and starts a resource again, on the server and on every player. With a [category], every resource in that folder.
 
 ```text
-restart <resource>
+restart <resource | [category]>
 ```
 
 ## Example

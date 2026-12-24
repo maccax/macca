@@ -250,6 +250,8 @@ pub(crate) struct Resource {
     names_seen: RefCell<std::collections::HashSet<(names::Name, u32)>>,
     /// Le suivi du nettoyage de sa mémoire (`cleanup.rs`).
     tracked: OnceCell<Rc<cleanup::Tracked>>,
+    /// Un de ses fichiers ne s'est pas chargé, ou pas jusqu'au bout.
+    broken: Cell<bool>,
 }
 
 impl Resource {
@@ -475,6 +477,8 @@ pub(crate) struct Engine {
     pub(crate) kvp: crate::kvp::Kvp,
     /// Les ressources en train de démarrer, de la plus ancienne à la plus récente.
     startups: RefCell<Vec<String>>,
+    /// Le joueur dont la commande est en train de se faire, 0 : aucun. Ce qu'elle donne lui est dit aussi.
+    asked_by: Cell<u32>,
     /// Côté serveur, la liste de droits (`rights.rs`), remplie par les cfg et la console.
     pub(crate) rights: RefCell<Rights>,
     /// Les droits que chaque cfg a donnés à sa dernière lecture.
@@ -512,6 +516,15 @@ struct InStartup<'a>(&'a RefCell<Vec<String>>);
 impl Drop for InStartup<'_> {
     fn drop(&mut self) {
         self.0.borrow_mut().pop();
+    }
+}
+
+/// Rend à la commande du dehors celui qui l'a tapée, quand celle du dedans finit (`ExecuteCommand` pendant un démarrage).
+struct AskedBy<'a>(&'a Cell<u32>, u32);
+
+impl Drop for AskedBy<'_> {
+    fn drop(&mut self) {
+        self.0.set(self.1);
     }
 }
 
@@ -651,6 +664,7 @@ impl Engine {
             sync: RefCell::new(None),
             on_catalog: RefCell::new(None),
             startups: RefCell::new(Vec::new()),
+            asked_by: Cell::new(0),
             rights: RefCell::new(Rights::default()),
             given: RefCell::new(crate::rights::Given::new()),
             bans: RefCell::new(bans),
@@ -673,7 +687,7 @@ impl Engine {
             }
             true
         } else {
-            self.output.alert("scripting_serverTickRate expects an integer from 30 to 120 Hz");
+            self.outcome("scripting_serverTickRate expects an integer from 30 to 120 Hz");
             false
         }
     }
@@ -1724,23 +1738,16 @@ impl Engine {
             return true;
         }
         let target = words.get(1).map(String::as_str);
+        let _asked_by = AskedBy(&self.asked_by, self.asked_by.replace(if self.all_rights(source) { 0 } else { source }));
         match (name.as_str(), target) {
-            // `ensure` redémarre une ressource qui tourne déjà.
-            ("ensure", Some(n)) if self.active(n).is_some() => self.restart(n),
-            ("start" | "ensure", Some(n)) => {
-                if let Err(e) = self.start(n) {
-                    self.output.alert(&e);
-                }
-            }
-            ("stop", Some(n)) => self.stop(n),
-            ("restart", Some(n)) => self.restart(n),
+            ("start" | "ensure" | "stop" | "restart", Some(n)) => self.resource_command(&name, n),
             ("start" | "ensure" | "stop" | "restart", None) => {
-                self.output.alert(&format!("{name}: expected a resource name"));
+                self.outcome(&format!("{name}: expected a resource name"));
             }
             ("refresh", _) => self.refresh(),
             ("set" | "setr" | "sets", _) => match (target, words.get(2)) {
                 (Some(convar), Some(_)) => self.place_convar(convar, &words[2..].join(" "), name == "setr"),
-                _ => self.output.alert(&format!("{name}: expected a name and a value")),
+                _ => self.outcome(&format!("{name}: expected a name and a value")),
             },
             ("add_ace" | "remove_ace" | "add_principal" | "remove_principal", _) => self.change_rights(&words, source),
             ("test_ace" | "list_aces" | "list_principals", _) => self.read_rights(&name, &words[1..], source),
@@ -1817,6 +1824,48 @@ impl Engine {
         } else {
             self.tell_at_player(source, text);
         }
+    }
+
+    /// `start`, `ensure`, `stop` et `restart` d'une ressource, ou d'une catégorie `[…]` : chacune des siennes, comme dans un `.cfg`.
+    fn resource_command(self: &Rc<Self>, name: &str, target: &str) {
+        let category = target.starts_with('[');
+        let targets = if category { self.catalog().category(target) } else { vec![target.to_owned()] };
+        if targets.is_empty() {
+            return self.outcome(&format!("category {target} is empty or missing"));
+        }
+        let from = self.number() as u32;
+        for n in targets.iter().filter(|n| !category || name == "stop" || !self.settings.off(n)) {
+            match (name, self.active(n).map(|r| r.number)) {
+                // Dans une catégorie : déjà faite, avec une autre dont elle dépend, ou avant la commande.
+                ("stop", None) | ("start", Some(_)) if category => {}
+                ("ensure" | "restart", Some(number)) if number > from => {}
+                ("stop", _) => self.stop(n),
+                // `ensure` redémarre une ressource qui tourne déjà.
+                ("restart", _) | ("ensure", Some(_)) => self.restart(n),
+                _ => {
+                    if let Err(e) = self.start(n) {
+                        self.outcome(&e);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Ce que donne une commande : au journal du serveur, et au joueur qui l'a tapée.
+    fn outcome(&self, text: &str) {
+        self.output.alert(text);
+        self.tell_asker(text);
+    }
+
+    /// Une ligne à la console F8 du joueur dont la commande est en train de se faire ; rien si c'est la console ou un script.
+    fn tell_asker(&self, text: &str) {
+        let player = self.asked_by.get();
+        if player == 0 {
+            return;
+        }
+        // Le chemin du dossier ne regarde que la machine du serveur.
+        let folder = self.catalog.borrow().scriptings.display().to_string();
+        if folder.is_empty() { self.tell_at_player(player, text) } else { self.tell_at_player(player, &text.replace(&folder, "the server's resources")) }
     }
 
     fn player_name(&self, player: u32) -> String {
@@ -2078,6 +2127,8 @@ impl Engine {
             self.output.alert(&format!("{name}: {e}"));
         }
         let how_many = new.manifests.len();
+        let refused = if new.errors.is_empty() { String::new() } else { format!(", {} refused: see the server log", new.errors.len()) };
+        self.tell_asker(&format!("refresh: {how_many} resource(s){refused}"));
         self.output.line(&format!("refresh: {how_many} resource(s) in {}", scriptings.display()));
         *self.catalog.borrow_mut() = new.clone();
         self.read_sizes.borrow_mut().clear();
@@ -2107,7 +2158,7 @@ impl Engine {
         };
         if replicated && self.server() {
             match self.convar_excess(name, value, true) {
-                Some(why) => self.output.alert(&why),
+                Some(why) => self.outcome(&why),
                 None => self.send(Target::All, Message::Convar { name: name.to_owned(), value: value.to_owned() }),
             }
         }
@@ -2282,6 +2333,8 @@ impl Engine {
         self.arrivals.forget_door();
         self.sweep_references();
         tracing::info!("{}", macca_locales::say("scripts_started", &[&res.label, &manifest.version()]));
+        // L'erreur elle-même reste au serveur : elle peut porter ce qu'un admin n'a pas à lire.
+        self.tell_asker(&format!("{name} started{}", if res.broken.get() { ", with errors in its files: see the server log" } else { "" }));
         let side = if self.server() { "onServerResourceStart" } else { "onClientResourceStart" };
         self.trigger("onResourceStart", &[name.into()], Source::Locale);
         self.trigger(side, &[name.into()], Source::Locale);
@@ -2298,7 +2351,7 @@ impl Engine {
         let read = match source.read_script(script) {
             Ok(c) => c,
             Err(e) => {
-                self.output.alert(&format!("{} cannot read {name}: {e}", res.label));
+                self.broken(res, &format!("{} cannot read {name}: {e}", res.label));
                 return;
             }
         };
@@ -2306,7 +2359,7 @@ impl Engine {
             self.read_sizes.borrow_mut().insert(script.path.clone(), read.len() as u64);
         }
         if crate::source::code_compile(&read) {
-            self.output.alert(&format!(
+            self.broken(res, &format!(
                 "{} error in {name}: compiled code is refused (attempt to load a binary chunk): only sources are compiled",
                 res.label
             ));
@@ -2315,7 +2368,7 @@ impl Engine {
         // La marque d'ordre des octets de l'UTF-8, que des éditeurs posent en tête de fichier.
         let code = read.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&read);
         if js::to_build(name) {
-            self.output.alert(&format!("{} error in {name}: build it into one .js file first (docs/scripting/javascript.md)", res.label));
+            self.broken(res, &format!("{} error in {name}: build it into one .js file first (docs/scripting/javascript.md)", res.label));
             return;
         }
         if js::is_javascript(name) {
@@ -2347,14 +2400,19 @@ impl Engine {
         let outage = res.outage.borrow_mut().take();
         match (result, outage) {
             (Err(e), _) => {
-                self.output.alert(&format!("{} error in {name}: {}", res.label, error_message(&e)));
+                self.broken(res, &format!("{} error in {name}: {}", res.label, error_message(&e)));
             }
             // Le fichier est allé au bout, mais une coroutine qu'il avait lancée a été coupée par la garde.
             (Ok(()), Some((message, _))) => {
-                self.output.alert(&format!("{} error in {name}: {message}", res.label));
+                self.broken(res, &format!("{} error in {name}: {message}", res.label));
             }
             (Ok(()), None) => {}
         }
+    }
+
+    fn broken(&self, res: &Resource, why: &str) {
+        res.broken.set(true);
+        self.output.alert(why);
     }
 
     /// Un fichier JavaScript : l'état JavaScript de la ressource naît au premier.
@@ -2371,14 +2429,14 @@ impl Engine {
         self.note_long(res, || format!("loading {name}"));
         let outage = res.outage.borrow_mut().take();
         if let Some(why) = outage.map(|o| o.0).or(done.err()) {
-            self.output.alert(&format!("{} error in {name}: {why}", res.label));
+            self.broken(res, &format!("{} error in {name}: {why}", res.label));
         }
     }
 
     /// Arrête une ressource, et d'abord celles qui dépendent d'elle.
     pub(crate) fn stop(self: &Rc<Self>, name: &str) {
         if self.active(name).is_none() {
-            self.output.alert(&format!("{name} is not running"));
+            self.outcome(&format!("{name} is not running"));
             return;
         }
         for dependent in self.dependent(name).into_iter().rev() {
@@ -2481,6 +2539,7 @@ impl Engine {
             }
         }
         tracing::info!("{}", macca_locales::say("scripts_stopped", &[&res.label]));
+        self.tell_asker(&format!("{name} stopped"));
         self.graveyard.borrow_mut().push(res);
         self.work.set(true);
         if self.server() {
@@ -2498,7 +2557,7 @@ impl Engine {
             if self.active(&n).is_none()
                 && let Err(e) = self.start(&n)
             {
-                self.output.alert(&e);
+                self.outcome(&e);
             }
         }
     }

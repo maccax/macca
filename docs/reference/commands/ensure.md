@@ -7,7 +7,7 @@ permission: command.ensure
 
 # ensure
 
-Starts a resource, or restarts it if it is already running. In a .cfg file, a [category] starts every resource in that folder, in name order; typed in a console, the command takes one resource at a time.
+Starts a resource, or restarts it if it is already running. With a [category], every resource in that folder, in name order.
 
 ```text
 ensure <resource | [category]>
@@ -16,5 +16,5 @@ ensure <resource | [category]>
 ## Example
 
 ```text
-ensure macca-admin-menu
+ensure [macca]
 ```

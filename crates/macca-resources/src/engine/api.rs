@@ -211,6 +211,7 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         hints: RefCell::default(),
         names_seen: RefCell::default(),
         tracked: OnceCell::new(),
+        broken: Cell::new(false),
     });
     let lua = &res.lua;
     if let Some(watch) = &engine.watch {

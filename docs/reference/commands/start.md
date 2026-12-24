@@ -7,10 +7,10 @@ permission: command.start
 
 # start
 
-Starts a resource and the resources it depends on.
+Starts a resource and the resources it depends on. With a [category], every resource in that folder.
 
 ```text
-start <resource>
+start <resource | [category]>
 ```
 
 ## Example

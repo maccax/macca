@@ -76,12 +76,75 @@ fn with_right_player_passes() {
          add_principal identifier.license:solo group.dev\nadd_ace group.dev command.restart allow\n\
          add_ace player.1 command.staff allow\n",
     );
-    assert_eq!(tape(&b, "restart sp-cible"), ["[sp-cible/server] demarre"]);
+    assert_eq!(tape(&b, "restart sp-cible"), ["[sp-cible/server] demarre", "server: sp-cible stopped", "server: sp-cible started"]);
     assert!(b.runs_side_client("sp-cible"));
     assert_eq!(tape(&b, "staff"), ["[sp-cible/server] staff\t1"]);
     // Le droit de redémarrer ne donne pas celui d'arrêter.
     assert!(refused(&tape(&b, "stop sp-cible"), "stop"));
     assert!(b.runs_side_server("sp-cible"));
+}
+
+/// Ce que donne la commande d'un joueur lui revient : une faute de frappe dans sa console F8 ne se perd pas dans le journal du serveur.
+#[test]
+fn outcome_returns_to_who_typed_it() {
+    let b = multi("add_ace player.1 command allow\n");
+    let told = |line: &str| -> Vec<String> { tape(&b, line).iter().filter_map(|l| l.strip_prefix("server: ").map(str::to_owned)).collect() };
+    assert_eq!(told("restart sp-cible"), ["sp-cible stopped", "sp-cible started"]);
+    assert_eq!(told("start sp-cible"), ["sp-cible is already running"]);
+    assert_eq!(told("stop sp-cible"), ["sp-cible stopped"]);
+    assert_eq!(told("stop sp-cible"), ["sp-cible is not running"]);
+    assert_eq!(told("ensure sp-cible"), ["sp-cible started"]);
+    assert_eq!(told("restart"), ["restart: expected a resource name"]);
+    assert_eq!(told("set seul"), ["set: expected a name and a value"]);
+    assert_eq!(told("set scripting_serverTickRate 5"), ["scripting_serverTickRate expects an integer from 30 to 120 Hz"]);
+    assert_eq!(told("refresh"), ["refresh: 1 resource(s)"]);
+    // Le nom mal tapé et la raison, sans le dossier de la machine du serveur.
+    assert_eq!(told("restart sp-cibel"), ["sp-cibel: resource not found in the server's resources (no directory with a manifest.lua)"]);
+    // Un fichier fautif : le joueur l'apprend, le contenu de l'erreur reste au serveur.
+    b.write("sp-cible/sv.lua", "error('mot de passe')");
+    let lines = tape(&b, "restart sp-cible");
+    assert!(lines.contains(&"server: sp-cible started, with errors in its files: see the server log".to_owned()), "{lines:?}");
+    assert!(lines.iter().any(|l| l.starts_with("[sp-cible/server]") && l.contains("mot de passe")), "{lines:?}");
+    assert!(!lines.iter().any(|l| l.starts_with("server: ") && l.contains("mot de passe")), "{lines:?}");
+    // La même commande à la console du serveur ne dit rien aux joueurs.
+    b.server_command("restart sp-cible");
+    b.rounds(3);
+    let lines = b.lines();
+    assert!(!lines.iter().any(|l| l.starts_with("server: ")), "{lines:?}");
+}
+
+/// Une catégorie se démarre, se redémarre et s'arrête aussi à la console, comme dans un `.cfg` ; chacune des siennes une seule fois.
+#[test]
+fn a_category_at_the_console() {
+    let mut b = Bench::new();
+    b.settings.all_rights = false;
+    b.simple("sp-cible", "X = 1", SERVER);
+    let manifest = |rest: &str| format!("{}server_script 'sv.lua'\n{rest}", super::BASE);
+    b.write("[equipe]/sp-a/fxmanifest.lua", &manifest(""));
+    b.write("[equipe]/sp-a/sv.lua", "print('a')");
+    b.write("[equipe]/sp-b/fxmanifest.lua", &manifest("dependency 'sp-a'\n"));
+    b.write("[equipe]/sp-b/sv.lua", "print('b')");
+    b.write("permissions.cfg", "add_ace player.1 command allow\n");
+    b.write("resources.cfg", "exec permissions.cfg\nensure sp-cible\n");
+    b.launch();
+    b.lines();
+    let typed = |line: &str| -> Vec<String> {
+        b.server_command(line);
+        b.rounds(3);
+        b.lines()
+    };
+    assert_eq!(typed("ensure [equipe]"), ["[sp-a/server] a", "[sp-b/server] b"]);
+    // sp-b suit sp-a dans son redémarrage : elle n'en refait pas un second.
+    let again = typed("restart [equipe]");
+    assert_eq!(again.iter().filter(|l| *l == "[sp-b/server] b").count(), 1, "{again:?}");
+    assert_eq!(again.iter().filter(|l| *l == "[sp-a/server] a").count(), 1, "{again:?}");
+    assert_eq!(typed("start [equipe]"), [""; 0]);
+    typed("stop [equipe]");
+    assert!(!b.runs_side_server("sp-a") && !b.runs_side_server("sp-b") && b.runs_side_server("sp-cible"));
+    assert_eq!(typed("ensure [rien]"), ["category [rien] is empty or missing"]);
+    // Un joueur aussi, et il lit ce que ça donne.
+    let told: Vec<String> = tape(&b, "ensure [equipe]").into_iter().filter(|l| l.starts_with("server: ")).collect();
+    assert_eq!(told, ["server: sp-a started", "server: sp-b started"]);
 }
 
 #[test]
@@ -90,7 +153,7 @@ fn refusal_takes_on_right() {
         "add_principal player.1 group.admin\nadd_ace group.admin command allow\n\
          add_ace builtin.everyone command.stop deny\nadd_ace identifier.license:solo command.ouverte deny\n",
     );
-    assert_eq!(tape(&b, "restart sp-cible"), ["[sp-cible/server] demarre"]);
+    assert_eq!(tape(&b, "restart sp-cible")[0], "[sp-cible/server] demarre");
     assert_eq!(tape(&b, "staff"), ["[sp-cible/server] staff\t1"]);
     assert!(refused(&tape(&b, "stop sp-cible"), "stop"));
     assert!(b.runs_side_server("sp-cible"));
@@ -166,7 +229,7 @@ fn list_change_at_console_never_for_self() {
     b.server_command("add_ace group.mod command.restart allow");
     assert!(b.lines().is_empty());
     assert!(is_true("IsPlayerAceAllowed(1, 'command.restart')"));
-    assert_eq!(tape(&b, "restart sp-cible"), ["[sp-cible/server] demarre"]);
+    assert_eq!(tape(&b, "restart sp-cible"), ["[sp-cible/server] demarre", "server: sp-cible stopped", "server: sp-cible started"]);
     // Group.mod est désormais à lui : il ne le change plus.
     assert!(refused(&tape(&b, "add_ace group.mod command allow"), "add_ace"));
 }
