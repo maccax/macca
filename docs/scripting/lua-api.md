@@ -38,6 +38,8 @@ Lua run in a sandbox, where each word is a declaration.
   a folder: `files { '**/*' }` would give them to every player. Write the dot to take one: `'.well-known/*'`.
 - `'@other-resource/path.lua'` loads a file of another resource into this one.
 - A path never leaves the resource folder: `..`, absolute paths and drive letters are refused.
+- What travels has limits ([`stream/`](stream.md) is counted apart, with its own). A file above 64 MB is not sent. A resource above 256 MB or 16,384 files, or a server above 4 GB, is
+  refused by the game of every player: nobody can join. The server console says which one. A `node_modules` folder taken by `files { '**/*' }` is enough.
 
 ### `server.cfg`, `config_sv.cfg`, `config_cl.cfg`
 
@@ -101,7 +103,8 @@ and the line; the other threads and resources go on. A `pcall` does not catch it
 the script, it does not raise an error. Two cases are exceptions, where Lua cannot take control away: the body of a
 file (which is not in a thread) and a function called by the Lua library (`table.sort`, `string.gsub`, a
 `__tostring`). There, the guard raises an ordinary error. The guard is meant for mistakes, not for a script that
-tries to escape it. It costs nothing until it acts.
+tries to escape it. It costs nothing until it acts. On a PC that is too busy, the clock moves on without the script: it
+is then stopped only once it has really computed for 2 seconds, or after 30 seconds, and the message says which.
 
 **The budget.** A resource that takes more than 2 ms in one client tick (10 ms on the server) is reported on the
 console, at most once every 5 seconds, with what took the most: a thread and the line where it stopped (its `Wait`),
@@ -159,13 +162,15 @@ resource, not a crash.
 - The server never trusts the client: check the type and the size of what you receive.
 - A **function** does not cross the network: it arrives as `nil`, and the sender's log says so.
 - An event (name and arguments) larger than 128 KiB is not sent, and the log says so. Beyond that, use a latent event.
+- What waits for one player has a limit too: 2 MiB, or 8,192 messages. A script that sends more at once gets every player it writes to sent away, as if their connection was too slow
+  (`outgoing queue full`). A latent event never does that.
 - **Latent events** carry up to 8 MiB to a player and 2 MiB to the server. The other events pass between their pieces,
   so nothing waits behind them, and they may arrive after events sent later. All those on their way to one player
   share half of that player's budget (`network_playerBytesPerSecond`: 32,000 bytes per second by default), whatever
   the rate asked; a rate of 0 takes that whole half. One load is dropped if nothing more of it arrives for a minute.
   Under 4 KiB, or to a player whose Macca is older than 0.6.2, it is sent as an ordinary event.
 - Rate limit per player: 50 events per second with a burst of 200, and 128 KiB per second with a burst of 384 KiB.
-  Beyond that the event is refused and logged; **the player is not kicked**.
+  Beyond that the event is refused and logged; **the player is not kicked**. A command that goes to the server counts like an event.
 
 ### Shared time and grouped sending
 
@@ -392,7 +397,8 @@ right) or by a server script.
 | `SetConvar(name, value)`, `SetConvarServerInfo(name, value)` | server | sets a server convar |
 | `SetConvarReplicated(name, value)` | server | sets a replicated convar: it reaches the clients at once |
 
-The client only sees replicated convars (`setr`, `SetConvarReplicated`). There are no client-only convars.
+The client only sees replicated convars (`setr`, `SetConvarReplicated`). There are no client-only convars. A replicated value holds 16 KiB at most:
+`SetConvarReplicated` raises an error beyond that, and a longer `setr` stays on the server, whose console names it. For more, use the global state or an event.
 
 ### Global state
 
@@ -401,9 +407,12 @@ The client only sees replicated convars (`setr`, `SetConvarReplicated`). There a
 | `GlobalState.key` | both | reads a value of the global state; `nil` if it does not exist |
 | `GlobalState.key = value`, `GlobalState:set('key', value, true)` | server | sets the value: it reaches every client at once; `nil` removes it |
 
-Each read returns a **copy** (`GlobalState.t.x = 1` changes nothing: set the whole table again). A joining player
-receives the current state. The client reads and does not write (an error says so). A value is limited like a
-network event (128 KiB).
+Each read returns a **copy** (`GlobalState.t.x = 1` changes nothing: set the whole table again). The client reads and
+does not write (an error says so). A value is limited like a network event (128 KiB), and all the states of the server
+together hold 32 MiB (`scripting_stateBytes`): beyond that, writing raises an error.
+
+A joining player receives the whole global state, and the state of each player who is there, before their first resource starts. It goes at the speed of the
+files (`network_playerFileBytesPerSecond`), like a download, and each value that changes later goes to everyone: keep the big tables on the server, and send a player what they need with an event.
 
 ### States of players and entities
 
@@ -431,7 +440,7 @@ end)
 - The state of a player goes to **every player**, wherever they are, and a joining player receives them all. The state of
   an entity goes to the players who see it or simulate it: the others read `nil`, and receive it when they come near.
   Keep values small and do not write at every tick. The same value written twice is sent once.
-- A client writes for everyone only on itself and on the entities it simulates, and within the event limits. The server
+- A client writes for everyone only on itself and on the entities it simulates, within the event limits: 256 keys and 128 KiB in all on one state (`scripting_playerStateBytes`). The server
   checks, and says in its log what it refuses. `set scripting_clientStateWrites 0` refuses them all. Never trust such a
   value for money or items: write those from the server.
 - The state of a player leaves with them, the state of an entity a few seconds after it.
@@ -999,6 +1008,8 @@ GiveWeaponToPed(PlayerPedId(), 'weaponspec_pistol_polymer_default', 60, false, t
 - `GetWeaponObjectComponentHashes` lists what the weapon in hand has now.
 - `GetWeaponObjectFromPed` is not a way to read it: the ped drops the weapon.
 - The other players see the pieces, and the change.
+- **In the world, without a ped**: `CreateWeaponObject(weapon, coords, pieces)` lays a weapon down, built the same way: a wall of weapons, a shop, a prize. Each client creates its own, and nobody picks it up:
+  your script gives the weapon.
 - **A player arrives with bare hands**: your resources give what your mode needs.
 - **What a ped can carry**: one one-handed weapon and two long ones. Another one-handed weapon takes the place of the first, without an error.
 - **To take a weapon back**: `RemoveWeaponFromPed(ped, weapon)`, or `RemoveAllPedWeapons(ped)`. They also take the weapons the game itself gave the
@@ -1165,6 +1176,7 @@ What scripts give and receive. Every type, one by one: [types.md](../reference/t
 | bool | a boolean (or 0 / 1) | a boolean |
 | hash | a name (hashed with joaat) or a number | a signed integer |
 | model | a name or a hash | its hash: `GetEntityModel(car) == GetHashKey('akane')` |
+| 64-bit hash | a name, or its number as a text (`'0x...'`) | a text |
 | entity | an entity number | an entity number |
 | vector | a `vector3`, **or three numbers in a row** | a `vector3` |
 | string | a string | a string |
@@ -1175,12 +1187,67 @@ What scripts give and receive. Every type, one by one: [types.md](../reference/t
   valid on this PC and for this session.
 - A missing argument is zero, or the native's default. An argument of the wrong kind is a Lua error at the script's
   line.
+- A number that is not finite, or a point more than 50 km away, is an error too: the map is 24 km wide, and the game stops at once when it
+  receives such a point.
 - Some natives need one of the game's own script machines to be running: those calls are refused.
 - **Angles are in degrees** since Macca 0.4.8: a heading, a rotation, a camera, a tolerance. A heading goes from 0 to
   360, 0 is north and 90 west. The game itself counts in radians; Macca converts, on both sides (the list of what it converts:
   [natives/angles.tsv](../../natives/angles.tsv)). A field of view was already in degrees. The raw blocks you pack yourself
   (`string.pack`) go to the game as they are: an angle inside one stays in radians.
 - `GetVehicleEngineHealth` returns a share between 0 and 1.
+
+### The names of the game
+
+Many natives take a name of the game. These lists come from its files, each name with what it is:
+
+| For | The list | Used by |
+|---|---|---|
+| vehicles, characters, animals, weapons | [vehicles.md](../reference/vehicles.md), [characters.md](../reference/characters.md), [weapons.md](../reference/weapons.md) | `CreateVehicle`, `CreatePed`, `GiveWeaponToPed` |
+| the world: layers, places that change, doors | [map-layers.md](../reference/map-layers.md), [world-states.md](../reference/world-states.md), [doors.md](../reference/doors.md) | `RequestIpl`, `RequestWorldState`, `GetDoorIdFromHash` |
+| sparks, smoke, fire, water | [particle-effects.md](../reference/particle-effects.md) | `StartParticleFxLoopedAtCoord` and the like |
+| what a character can be set to do | [scenarios.md](../reference/scenarios.md) | `TaskStartScenarioInPlaceHash` |
+| ways of walking and running | [walk-styles.md](../reference/walk-styles.md) | `SetPedDesiredLocoMotionType` |
+| how a character fights | [combat-profiles.md](../reference/combat-profiles.md) | `SetPedCombatInfo` |
+| its mood, its personality, how it shoots, the crimes, the looks of a point on the map | [values.md](../reference/values.md) | `SetPedPersonality`, `SetPedFiringPattern`, `SuppressCrimeThisFrame`, `BlipAddForStyle`... |
+| what a number means: settings of a character, fighting, driving, doors | [numbers.md](../reference/numbers.md) | `SetPedConfigFlag`, `SetPedCombatAttributes`, `TaskVehicleDriveWander` |
+| where to put an object: a hand, a back, a bonnet | [bones.md](../reference/bones.md) | `GetEntityBoneIndexByName` |
+| the weather | [weather.md](../reference/weather.md) | `SetWeatherType` |
+| what a player picks up | [pickups.md](../reference/pickups.md) | `CreatePickup` |
+| music | [music.md](../reference/music.md) | `TriggerMusicEventWithHash` |
+| movies: adverts, television, arcade games | [movies.md](../reference/movies.md) | `SetBinkMovie`, `DrawRectRt` |
+| interiors, and what goes in them | [interiors.md](../reference/interiors.md), [interior-sets.md](../reference/interior-sets.md) | `GetInteriorAtCoords`, `ActivateInteriorEntitySet` |
+| what the ground is made of | [materials.md](../reference/materials.md) | `GetShapeTestResultIncludingMaterial` |
+| the colours of the interface | [interface-colours.md](../reference/interface-colours.md) | `GetColorFromName` |
+| who is whose enemy | [relationship-groups.md](../reference/relationship-groups.md) | `SetPedRelationshipGroupHash` |
+| weapons, and what characters carry | [weapon-presets.md](../reference/weapon-presets.md), [weapon-loadouts.md](../reference/weapon-loadouts.md) | `GiveWeaponToPed`, `GiveWeaponCollectionToPed` |
+| the icons of the map, the pictures | [map-icons.md](../reference/map-icons.md), [pictures.md](../reference/pictures.md) | `SetBlipSprite`, `DrawSpriteUv` |
+| the sounds of the menus and the phone | [interface-sounds.md](../reference/interface-sounds.md) | `CreateSound` |
+| explosions, shakes of the camera, filters | [explosions.md](../reference/explosions.md), [camera-shakes.md](../reference/camera-shakes.md), [screen-filters.md](../reference/screen-filters.md) | `AddExplosion`, `ShakeGameplayCam`, `SetTimecycleModifier` |
+| the parts of a vehicle, the radios, the controls | [vehicle-parts.md](../reference/vehicle-parts.md), [radio-stations.md](../reference/radio-stations.md), [controls.md](../reference/controls.md) | `GetVehicleModsByCategory`, the radio, `IsControlPressed` |
+
+A script can also ask for some of them while the game runs: `GetModelCatalog` (vehicles, characters, weapons), `GetModelOutfits`, `GetClothesCatalog`, `GetPlaceCatalog`. `GetParkingSpots` gives the places where
+the game parks its vehicles around a point, with their heading: where a car comes out of a garage.
+
+### Pictures of the game (client)
+
+A script can draw the pictures of the game, and the icons of its map, without a page. Load the dictionary, then draw on every frame:
+
+```lua
+-- client: the car of the map, in the middle of the screen
+CreateThread(function()
+    RequestStreamedTxd('blips')
+    while not HasStreamedTxdLoaded('blips') do Wait(0) end
+    local height = 0.1 -- a tenth of the height of the screen
+    while true do
+        DrawSpriteUv('blips', 'blip_car', 0.5, 0.5, height / GetAspectRatio(), height, 0.0, 255, 255, 255, 255, 0.0, 0.0, 1.0, 1.0)
+        Wait(0)
+    end
+end)
+```
+
+- The place is the centre of the picture, from 0 to 1. A square picture needs its width divided by `GetAspectRatio()`.
+- The colour multiplies the one of the picture: the icons of the map are white, so they take yours.
+- For more than a few pictures, a [page](#11-web-interface-nui) is easier.
 
 ### Settings given in a table
 
@@ -1252,7 +1319,8 @@ local pos = Macca.InvokeNative('GetEntityCoords', Macca.EntityRef(ped), true, Ma
   `ResultAsVector()`, `ResultAsString()`, `ResultAsBoolean()`, `ResultAsEntity()`, `ReturnResultAnyway()` (the raw
   slot). Without a marker, nothing is returned.
 
-A native that is not available is refused before reaching the game.
+A native that is not available is refused before reaching the game. So is an experimental or unnamed one, unless you allowed
+them on a server of your own PC: [Natives to find](../reference/README.md#natives-to-find) says how.
 
 ### Your own texts in the display of the game (client)
 
@@ -1359,13 +1427,21 @@ one browser: a root page, and one full-screen frame per resource, in start order
 | Lua | `SendNUIMessage(table)`, `SendNuiMessage(json)`; `RegisterNUICallback(name, function(data, cb) ... end)` |
 | page | `window.addEventListener('message', e => ...)` receives `e.data`; `fetch(\`https://${GetParentResourceName()}/${name}\`, { method: 'POST', body: JSON.stringify(data) })`; its files at `https://macca-nui-<resource>/...` (or `nui://<resource>/...`) |
 
+- **A page is locked in**: it runs in the sandbox of Chromium, without access to the files, the windows or the network of the player's computer. Macca
+  hands it its own files, and what it may read of the Internet ([below](#reading-the-internet)).
 - A message sent before the page has loaded waits for it.
 - `cb(value)`: a string is sent as is, any other value as JSON; one answer only. The handler may wait (`Wait`) before
-  answering; without an answer after 2 s, the page receives 504. A callback the resource does not listen to: 404 at
-  once.
+  answering; without an answer 2 s after the script
+  received the call, the page receives 504. While the game has not handed it over yet (it is loading), the page waits up to 30 s. A callback the
+  resource does not listen to: 404 at once.
 - **What a callback carries**: the page sends up to 16 MB of text (JSON, or a picture in base64), never a file or a `Blob`. Without a body
   (`fetch(url, { method: 'POST' })`), `data` is an empty table. The answer arrives whole, whatever its length. What is refused is told in the
   F8 console, with the name of the callback, and the page receives 413 (too long) or 415 (a file).
+- **A picture, a sound or a font of another resource**: `nui://<resource>/img/chair.png` (or `https://macca-nui-<resource>/img/chair.png`), as long as that
+  resource is started and names the file in `files { }`. It needs no page of its own. `fetch` only reads the files of your own resource. What is
+  missing is told in the F8 console.
+- **Copy a text for the player**: `navigator.clipboard.writeText(text)` and `document.execCommand('copy')` work without a click, for 64 KB at most,
+  while the game is in front of the player. The F8 console says which resource copied. A page cannot read the clipboard.
 - A callback only reaches its own resource's handlers: two resources can each have their own `close`.
 - `RegisterNUICallback(name, f)` listens to the event `__macca_nui:<name>`.
 - What the page writes to its console (`console.log`, errors) is written to the F8 console, with the resource.
@@ -1417,7 +1493,6 @@ one browser: a root page, and one full-screen frame per resource, in start order
 
 - **Not yet**:
   - a remote `ui_page` (`https://...`) is refused: put the site in an `<iframe>` of your page; no WebRTC;
-  - the Chromium sandbox;
   - the image goes through the CPU; only what changed is copied, and nothing when the page is fully transparent.
 - Several messages in the same frame leave together: no need to group them yourself.
 - Example: the `macca-example-page` resource (the `page` command). The page's files come from the server and are
@@ -1471,7 +1546,7 @@ resources received, the game, the session, the character, the world, the server'
 `loadscreen 'html/index.html'`: it replaces Macca's as soon as the resources have arrived.
 
 - The first resource by name that declares one is used.
-- It never takes the keyboard or the mouse, and loads only its own files (like any page).
+- It never takes the keyboard or the mouse. The other resources are not started yet: it shows the files of its own.
 - **Macca closes it once the player has arrived**: when the game camera has joined the player, or 30 s after the
   client is ready. A resource can close it earlier with
   [ShutdownLoadingScreen](../reference/natives/SCRIPT/ShutdownLoadingScreen.md) (the optional `macca-spawn` does,
