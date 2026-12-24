@@ -14,7 +14,7 @@ fn main() {
     if full.is_dir() {
         println!("cargo:rerun-if-changed={}", full.display());
     }
-    let names = ["vehicles", "peds", "weapons", "clothes", "clothes-names", "outfits", "places"];
+    let names = ["vehicles", "peds", "weapons", "clothes", "clothes-names", "outfits", "places", "parking"];
     let complete = names.iter().all(|n| full.join(format!("{n}.tsv")).is_file());
     let folder = if complete { full } else { Path::new(&here).join("data/sample") };
     if complete {
@@ -25,7 +25,7 @@ fn main() {
         println!("cargo:rerun-if-changed={}", list.display());
         format!("include_str!({:?})", list.display().to_string())
     });
-    let text = format!("static LISTS: &[(&str, [&str; 7])] = &[\n    ({VERSION:?}, [{}]),\n];\n", lists.join(", "));
+    let text = format!("static LISTS: &[(&str, [&str; 8])] = &[\n    ({VERSION:?}, [{}]),\n];\n", lists.join(", "));
     let to = Path::new(&env::var("OUT_DIR").expect("cargo sets it")).join("lists.rs");
     fs::write(&to, text).unwrap_or_else(|e| panic!("{}: {e}", to.display()));
 }

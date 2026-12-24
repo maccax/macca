@@ -163,6 +163,7 @@ fn arguments(p: &Page, server: bool) -> String {
         "GetClothesCatalog" => "'hats'",
         "GetModelCatalog" => "'vehicles'",
         "GetPlaceCatalog" => "'food'",
+        "GetParkingSpots" => "vector3(0.0, 0.0, 5.0), 1000",
         "RegisterKeyMapping" => "'nothing', 'x', 'keyboard', 'F6'",
         "json.decode" => "'[1]'",
         "msgpack.unpack" => "msgpack.pack(1)",

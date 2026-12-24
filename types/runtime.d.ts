@@ -95,6 +95,9 @@ declare function GetModelCatalog(kind: 'vehicles' | 'peds' | 'weapons', language
 interface PlaceEntry { name: string; label: string; category: string; coords: Vector3; spots: Vector3[]; }
 /** The named places of the map, all or those of a category; `language` as above. */
 declare function GetPlaceCatalog(category?: 'boats' | 'cars' | 'food' | 'homes' | 'jumps' | 'leisure' | 'nature' | 'others' | 'public' | 'regions' | 'shops' | 'streets' | 'travel' | 'work', language?: string): PlaceEntry[];
+interface ParkingSpot { coords: Vector3; heading: number; }
+/** Where the game parks its vehicles, within `radius` metres of a point (50 without it, 1000 at most), closest first. */
+declare function GetParkingSpots(coords: Place, radius?: number): ParkingSpot[];
 /** The functions kept under `Macca` in Lua (`Macca.InvokeNative`...); `Citizen` is the same. */
 declare const Macca: { readonly [name: string]: any };
 declare const Citizen: typeof Macca;

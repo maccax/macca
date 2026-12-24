@@ -62,6 +62,42 @@ pub fn places() -> &'static [Place] {
     })
 }
 
+/// Une place où le jeu gare un véhicule : le point au sol, et le cap en degrés.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Parking {
+    pub at: [f32; 3],
+    pub heading: f32,
+}
+
+/// Le côté d'une case de `parking.tsv`, en mètres.
+const PARKING_CELL: f32 = 128.0;
+
+/// Les places de parking à moins de `radius` mètres d'un point, la plus proche d'abord.
+pub fn parking([x, y, z]: [f32; 3], radius: f32) -> Vec<Parking> {
+    static CELLS: OnceLock<HashMap<(i32, i32), &'static str>> = OnceLock::new();
+    let cells = CELLS.get_or_init(|| {
+        let line = |l: &'static str| {
+            let &[east, north, spots] = &l.split('\t').collect::<Vec<_>>()[..] else { return None };
+            Some(((east.parse().ok()?, north.parse().ok()?), spots))
+        };
+        LISTS[CHOSEN.get().copied().unwrap_or(0)].1[7].lines().skip(1).filter_map(line).collect()
+    });
+    let rank = |v: f32| (v / PARKING_CELL).floor() as i32;
+    let mut near = Vec::new();
+    for cell in (rank(x - radius)..=rank(x + radius)).flat_map(|east| (rank(y - radius)..=rank(y + radius)).map(move |north| (east, north))) {
+        for spot in cells.get(&cell).into_iter().flat_map(|spots| spots.split(';')) {
+            let Ok([east, north, up, heading]) = <[f32; 4]>::try_from(spot.split(' ').filter_map(|n| n.parse().ok()).collect::<Vec<f32>>()) else { continue };
+            let at = [cell.0 as f32 * PARKING_CELL + east / 10.0, cell.1 as f32 * PARKING_CELL + north / 10.0, up / 10.0];
+            let far = (at[0] - x).powi(2) + (at[1] - y).powi(2) + (at[2] - z).powi(2);
+            if far <= radius * radius {
+                near.push((far, Parking { at, heading }));
+            }
+        }
+    }
+    near.sort_by(|a, b| a.0.total_cmp(&b.0));
+    near.into_iter().map(|(_, spot)| spot).collect()
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Kind {
     Vehicles,
@@ -201,6 +237,20 @@ mod tests {
         assert_eq!((bank.label("fr"), bank.category, bank.spots.len(), bank.spots[0]), ("Fleeca Bank", "public", 8, [-941.9, -1102.5, 2.6]));
         let camp = all.iter().find(|p| p.name == "location_illegalcampsite").expect("le camp");
         assert_eq!((camp.label("fr"), camp.label("de")), ("Site de camping illégal", "Illegal Campsite"));
+    }
+
+    #[test]
+    fn the_parking_spots_around_a_point_come_closest_first() {
+        // Toute la carte : aucune place perdue, aucune hors du monde.
+        let all = parking([0.0; 3], 30_000.0);
+        assert!(all.len() >= if cfg!(full_models) { 35_000 } else { 100 } && all.iter().all(|p| p.at[0].abs() < 12_000.0 && p.at[1].abs() < 12_000.0 && (0.0..360.0).contains(&p.heading)), "{} places", all.len());
+        let here = all[all.len() / 2];
+        let near = parking(here.at, 150.0);
+        let far = |p: &Parking| p.at.iter().zip(here.at).map(|(a, b)| (a - b).powi(2)).sum::<f32>().sqrt();
+        assert!(near.iter().any(|p| far(p) < 0.01) && far(&near[0]) < 0.01, "la place elle-même d'abord");
+        assert!(near.windows(2).all(|w| far(&w[0]) <= far(&w[1]) + 0.01) && near.iter().all(|p| far(p) <= 150.01));
+        assert_eq!(near.len(), all.iter().filter(|p| far(p) <= 150.0).count(), "aucune oubliée au bord d'une case");
+        assert_eq!(parking([0.0, 0.0, 9_000.0], 100.0), []);
     }
 
     #[test]

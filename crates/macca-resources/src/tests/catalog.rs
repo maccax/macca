@@ -66,6 +66,32 @@ fn a_script_reads_the_places_of_the_map() {
     assert!(lines[2].contains("unknown category 'castles': expected boats, cars, food"), "{lines:?}");
 }
 
+/// Le type TypeScript connaît chaque genre de lieu : il en oubliait quatre (24/12/2026).
+#[test]
+fn the_type_of_a_place_knows_every_category() {
+    let line = include_str!("../../../../types/runtime.d.ts").lines().find(|l| l.contains("function GetPlaceCatalog(")).expect("son type");
+    let typed: std::collections::BTreeSet<&str> = line.split(", language").next().unwrap().split('\'').skip(1).step_by(2).collect();
+    assert_eq!(typed, crate::models::places().iter().map(|p| p.category).collect());
+}
+
+/// Les places de parking autour d'un point, des deux côtés : la plus proche d'abord, cinquante mètres sans rien dire.
+#[test]
+fn a_script_finds_where_to_park() {
+    let mut b = Bench::new();
+    let code = r#"
+        local first = GetParkingSpots(vector3(0.0, 0.0, 5.0), 1000)[1]
+        local near = GetParkingSpots(first.coords)
+        print(near[1].coords == first.coords, near[1].heading == first.heading, #near <= #GetParkingSpots(first.coords, 500.0), #GetParkingSpots(vector3(0.0, 0.0, 9000.0)))
+        print(pcall(GetParkingSpots, 12))
+        print(pcall(GetParkingSpots, first.coords, 5000))
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert_eq!(lines[0], "[sp-a] true\ttrue\ttrue\t0", "{lines:?}");
+    assert!(lines[1].contains("a vector3 is expected") && lines[2].contains("1000 metres at most"), "{lines:?}");
+}
+
 /// Côté client, la langue de ce joueur-ci, avec ou sans son numéro ; celle d'un autre ne se sait qu'au serveur, où les noms sont en anglais sauf demande.
 #[test]
 fn a_script_speaks_the_language_of_its_player() {

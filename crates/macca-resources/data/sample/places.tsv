@@ -1,4 +1,5 @@
 name	label_en	label_fr	category	spots
+011ee08f	Peacock Estates		jumps	-1323.6 -2611.6 6
 location_247	247		shops	1807.2 313.5 4;-1798.2 2701.8 18.9;-2005.4 -5353.8 8;-2232.5 -3188.1 10.1;-305.4 4236.7 5.4;-4042.2 7178.8 65.9;-431.3 1629.8 3.9;-4484.3 231 10.5;-6357 3531.6 7.1;-896.8 104.7 12.9
 location_247_gasstation	247 Gas Station	Station-service 247	cars	-3371.2 2815.2 12.8;-1426.3 6359.4 41.4
 location_524_offices	524 Offices	Bureaux, 524	work	1541 1761.6 5.1
@@ -13,3 +14,4 @@ location_boone_speedway	Boone Speedway		regions	-3085 -3410 5;-3165.1 -3465.4 8.
 location_city_of_vice_fire_rescue_station_no09	Fire Station 9	Caserne 9	public	-800.8 1746.1 5.9
 location_fleecabank	Fleeca Bank		public	-941.9 -1102.5 2.6;-1264 -1696.2 4.1;-1726.9 -487.6 4.7;-2687.9 -6150.7 5;-722.3 -176.6 5.1;1500.1 1811.5 6.1;1679.4 56.9 3.3;1796.4 506.7 3.8
 location_illegalcampsite	Illegal Campsite	Site de camping illégal	nature	-6331.9 4555.6 10.6
+steet_120	SR-120		streets	-749.2 2400 12.4

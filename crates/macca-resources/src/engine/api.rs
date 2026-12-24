@@ -1534,6 +1534,30 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
             sequence(lua, all).map(|t| vec![t])
         })?,
     )?;
+    // Les places où le jeu gare un véhicule, autour d'un point, la plus proche d'abord.
+    p.set(
+        "GetParkingSpots",
+        links.report(lua, |lua, _, _, a| {
+            let Some(Value::Vector(at)) = a.first() else { return Err(format!("argument 1 (coords): a vector3 is expected, got {}", name_kind(a.first()))) };
+            let radius = match a.get(1) {
+                None | Some(Value::Nil) => 50.0,
+                Some(Value::Integer(n)) => *n as f32,
+                Some(Value::Number(x)) => *x as f32,
+                other => return Err(format!("argument 2 (radius): a number is expected, got {}", name_kind(other))),
+            };
+            if !(radius > 0.0 && radius <= 1000.0) {
+                return Err(format!("argument 2 (radius): 1000 metres at most, got {radius}"));
+            }
+            let table = |spot: crate::models::Parking| -> mlua::Result<Table> {
+                let e = lua.create_table_with_capacity(0, 2)?;
+                e.raw_set("coords", Value::Vector(mlua::Vector::new(spot.at[0], spot.at[1], spot.at[2])))?;
+                e.raw_set("heading", spot.heading)?;
+                Ok(e)
+            };
+            let all = crate::models::parking([at.x(), at.y(), at.z()], radius).into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
+            sequence(lua, all).map(|t| vec![t])
+        })?,
+    )?;
     // Les tenues d'un modèle de personnage, à donner à `SetPedOutfit` : un nom, ou une empreinte signée comme celle de `GetHashKey`.
     p.set(
         "GetModelOutfits",
