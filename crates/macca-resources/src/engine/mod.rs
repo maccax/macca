@@ -1828,6 +1828,18 @@ impl Engine {
         }
     }
 
+    /// Dit à ce joueur les outils de F8 que ses droits lui ouvrent, même quand ils sont ouverts à tous : le réglage peut changer en route.
+    fn tell_tools(&self, player: u32) {
+        let payload = Arc::from(crate::reserved::told(|command| self.allowed_command(player, command, true)));
+        self.send(Target::Player(player), Message::Event { name: crate::reserved::EVENT.into(), payload });
+    }
+
+    /// Les droits ont changé.
+    fn tell_all_tools(&self) {
+        let players: Vec<u32> = self.players.borrow().keys().copied().collect();
+        players.into_iter().for_each(|p| self.tell_tools(p));
+    }
+
     /// Écrit une ligne à la console F8 d'un joueur : un événement que son client écrit lui-même.
     fn tell_at_player(&self, player: u32, text: &str) {
         if let Ok(payload) = crate::msgpack::encoder_arguments(&[ScriptValue::text(text)]) {
@@ -2046,6 +2058,9 @@ impl Engine {
             }
         }
         let done = self.rights.borrow_mut().apply(&directive);
+        if done.is_ok() {
+            self.tell_all_tools();
+        }
         match done {
             Err(e) => self.answer(source, &e),
             Ok(()) if player => {
@@ -2231,6 +2246,7 @@ impl Engine {
                 Err(e) => self.rare_alert("droits:plein", || e),
             }
         }
+        self.tell_all_tools();
         for (name, value, replicated) in configuration.convars() {
             // La cadence suit sa convar dans `place_convar`.
             self.place_convar(&name, &value, replicated);
@@ -2813,6 +2829,7 @@ impl Engine {
                 }
             }
             Message::Event { name, payload } if &*name == CONSOLE_EVENT => self.write_server(&payload),
+            Message::Event { name, payload } if &*name == crate::reserved::EVENT => crate::reserved::hear(&payload),
             Message::Event { name, payload } if &*name == connecting::WAITING_EVENT => self.told_to_wait(&payload),
             Message::Event { name, payload } if &*name == entities::DELETE_EVENT => self.told_to_delete(&payload),
             Message::Event { name, payload } if &*name == remote::EVENT => self.asked_native(&payload),
@@ -3043,6 +3060,7 @@ impl Engine {
         if latent {
             self.send(Target::Player(player), Message::Event { name: crate::latent::EVENT.into(), payload: Arc::from([]) });
         }
+        self.tell_tools(player);
         if let Some(s) = self.ticks.borrow().as_ref() {
             self.send(Target::Player(player), Message::Session { number: s.session });
         }

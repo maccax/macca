@@ -116,6 +116,12 @@ fn state() -> MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// Un bouton de plus ou de moins : elle se redessine, si elle est ouverte.
+pub fn repaint() {
+    state().version += 1;
+    wake();
+}
+
 fn wake() {
     let (m, c) = &WAKE;
     *m.lock().unwrap_or_else(|e| e.into_inner()) = true;
@@ -408,6 +414,10 @@ pub fn key(vk: u16, ctrl: bool) -> bool {
                     [w] if w == "disconnect" => {
                         e.lines.push_back(format!("> {text}"));
                         order = Order::Disconnect;
+                    }
+                    [w, ..] if !tools::allowed(w) && macca_resources::reserved::COMMANDS.contains(&w.as_str()) => {
+                        e.lines.push_back(format!("> {text}"));
+                        e.lines.push_back(macca_locales::format("macca.console.tool_reserved", &[w]));
                     }
                     // Seul, `resmon` écrit son tableau dans la console ; les autres changent d'état.
                     [w, ..] if words.len() <= 2 && let Some((tool, on)) = tool_order(w, words.get(1).map(String::as_str)) => {

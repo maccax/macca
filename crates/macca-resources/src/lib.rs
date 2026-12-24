@@ -28,6 +28,7 @@ pub mod msgpack;
 pub mod natives;
 pub mod settings;
 pub mod resmon;
+pub mod reserved;
 pub mod scriptings;
 pub mod server;
 pub mod output;

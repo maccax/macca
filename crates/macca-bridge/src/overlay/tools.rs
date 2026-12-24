@@ -50,7 +50,29 @@ impl Tool {
     }
 }
 
+/// La commande de l'enregistreur, après celles des panneaux.
+const PROFILER: &str = "profiler";
+
 static SHOWN: AtomicU8 = AtomicU8::new(0);
+/// Ceux que le serveur laisse à ce joueur, un bit chacun, l'enregistreur le dernier.
+static ALLOWED: AtomicU8 = AtomicU8::new(u8::MAX);
+
+/// Un outil réservé n'a pas de bouton ; sa commande dit pourquoi.
+pub fn allowed(command: &str) -> bool {
+    let rank = Tool::from_command(command).map_or(Tool::ALL.len(), |t| t as usize);
+    ALLOWED.load(Relaxed) & 1 << rank != 0
+}
+
+/// Relit ce que le serveur permet (`console_playerTools`) ; sur le fil du jeu. Vrai si cela a changé.
+pub fn follow_rights() -> bool {
+    let commands = Tool::ALL.map(Tool::command).into_iter().chain([PROFILER]);
+    let now = commands.enumerate().filter(|(_, c)| macca_resources::reserved::may_use(c)).fold(0, |all, (rank, _)| all | 1 << rank);
+    let changed = ALLOWED.swap(now, Relaxed) != now;
+    if changed {
+        Tool::ALL.into_iter().filter(|t| !allowed(t.command())).for_each(|t| show(t, false));
+    }
+    changed
+}
 
 pub fn shown(t: Tool) -> bool {
     SHOWN.load(Relaxed) & 1 << t as u8 != 0
@@ -456,8 +478,8 @@ impl Panels {
     }
 }
 
-/// Où le dernier dessin a mis les boutons, pour la souris : la hauteur de leur rangée, puis (gauche, droite) de chacun.
-static BAR: Mutex<(i32, Vec<(i32, i32)>)> = Mutex::new((0, Vec::new()));
+/// Où le dernier dessin a mis les boutons, pour la souris : la hauteur de leur rangée, puis (gauche, droite, outil) de chacun ; sans outil : l'enregistreur.
+static BAR: Mutex<(i32, Vec<(i32, i32, Option<Tool>)>)> = Mutex::new((0, Vec::new()));
 
 /// Peint les boutons en haut de la console ; rend la hauteur de leur rangée.
 pub fn paint_bar(c: &mut Canvas, scale: Scale) -> i32 {
@@ -468,14 +490,15 @@ pub fn paint_bar(c: &mut Canvas, scale: Scale) -> i32 {
     let mut x = margin;
     let mut places = Vec::new();
     // Le dernier ne montre pas de panneau : il enregistre dix secondes, et la console dit où est la page.
-    let profile = (text("macca.console.tool_profile"), macca_resources::profiling());
-    for (name, on) in Tool::ALL.map(|t| (t.name(), shown(t))).into_iter().chain([profile]) {
+    let profile = allowed(PROFILER).then(|| (text("macca.console.tool_profile"), macca_resources::profiling(), None));
+    let panels = Tool::ALL.into_iter().filter(|t| allowed(t.command())).map(|t| (t.name(), shown(t), Some(t)));
+    for (name, on, tool) in panels.chain(profile) {
         let right = x + c.text_width(name, font) + 2 * inside;
         // Noir sur rose quand il est ouvert ; rien ne change de place.
         let (fill, colour) = if on { (theme::ACCENT, theme::BG) } else { (theme::SELECTION, theme::TEXT) };
         c.fill_rect(x as u32, top as u32, right as u32, bottom as u32, fill);
         c.text(x + inside, y, name, font, colour);
-        places.push((x, right));
+        places.push((x, right, tool));
         x = right + gap;
     }
     *lock(&BAR) = (height, places);
@@ -489,11 +512,11 @@ pub fn click(x: i32, y: i32) -> bool {
         if y >= bar.0 {
             return false;
         }
-        bar.1.iter().position(|(left, right)| (*left..*right).contains(&x))
+        bar.1.iter().find(|(left, right, _)| (*left..*right).contains(&x)).map(|(_, _, tool)| *tool)
     };
-    match hit.map(|i| Tool::ALL.get(i)) {
-        Some(Some(&t)) => show(t, !shown(t)),
-        Some(None) if !macca_resources::profiling() => macca_resources::console::capture("profiler"),
+    match hit {
+        Some(Some(t)) => show(t, !shown(t)),
+        Some(None) if !macca_resources::profiling() => macca_resources::console::capture(PROFILER),
         _ => {}
     }
     true
@@ -619,10 +642,14 @@ pub(super) mod tests {
     #[test]
     #[ignore = "mesure"]
     fn what_the_tools_cost() {
+        // La meilleure de sept passes : les autres programmes du PC ne comptent pas.
         let ns = |times: u32, f: &dyn Fn()| {
-            let since = Instant::now();
-            (0..times).for_each(|_| f());
-            since.elapsed().as_nanos() as f64 / f64::from(times)
+            let pass = || {
+                let since = Instant::now();
+                (0..times).for_each(|_| f());
+                since.elapsed().as_nanos() as f64 / f64::from(times)
+            };
+            (0..7).map(|_| pass()).fold(f64::MAX, f64::min)
         };
         let event = || traffic::note(Way::Sent, "mon-garage:open", 400);
         println!("fermés : {:.1} ns par image du jeu, {:.1} ns par événement", ns(5_000_000, &frame), ns(5_000_000, &event));
@@ -633,7 +660,7 @@ pub(super) mod tests {
         show(Tool::Events, false);
         let (scale, times, minute) = (Scale::for_picture(1080), frames(), network_minute());
         let table = events(&exchanged(1), &exchanged(3), 2.0);
-        let ms = |f: &dyn Fn()| ns(200, f) / 1e6;
+        let ms = |f: &dyn Fn()| ns(40, f) / 1e6;
         println!(
             "un dessin, sur le fil de la console : Images {:.2} ms (10 par s), Réseau {:.2} ms (5 par s), Événements {:.2} ms (2 par s)",
             ms(&|| drop(paint_frames(&times, scale))),

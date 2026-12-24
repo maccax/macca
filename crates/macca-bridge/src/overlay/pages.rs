@@ -257,7 +257,13 @@ fn build_with(resource: &str, url: Option<&str>) -> bool {
 fn follow_setting() {
     static TURN: AtomicU32 = AtomicU32::new(0);
     static LAST: Mutex<String> = Mutex::new(String::new());
-    if !TURN.fetch_add(1, Ordering::Relaxed).is_multiple_of(60) || !crate::multiplayer::server_is_local() {
+    if !TURN.fetch_add(1, Ordering::Relaxed).is_multiple_of(60) {
+        return;
+    }
+    if super::tools::follow_rights() {
+        super::console::repaint();
+    }
+    if !crate::multiplayer::server_is_local() {
         return;
     }
     let now = macca_resources::convar_client("nui_devPages").unwrap_or_default();

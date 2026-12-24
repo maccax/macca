@@ -158,7 +158,7 @@ fn welcome_functions_and_messages() {
     {
         let mut seen_set = seen_set.lock().unwrap();
         // Sauf ce que la couche se dit à elle-même.
-        seen_set.retain(|n| n != &format!("evenement {}", crate::latent::EVENT));
+        seen_set.retain(|n| ![crate::latent::EVENT, crate::reserved::EVENT].iter().any(|e| n == &format!("evenement {e}")));
         assert_eq!(seen_set[..3], ["accueil", "session", "entite [1, 1]"], "{seen_set:?}");
         let bonjour = seen_set.iter().position(|n| n == "evenement sp-s:bonjour").expect("l'événement");
         assert!(bonjour > 2);
