@@ -18,6 +18,8 @@ const MESSAGES: &str = "game_messages";
 /// bandeaux, notifications, « shard », tâche, centre de notifications. Les scripts indispensables en envoient encore. Pas les
 /// sous-titres (27), les transactions (30), le lieu (25, 33) ni le chrono d'une course (32).
 const FEEDS: [u32; 14] = [23, 24, 26, 28, 29, 45, 47, 51, 52, 65, 66, 76, 82, 89];
+/// Les textos des personnages de l'histoire (« Kyle : Regarde ma fraise McKittrick ! ») : ils n'ont rien à dire sur un serveur, `game_messages 1` les rend.
+const STORY_TEXTS: [u32; 2] = [65, 66];
 const EVERY: Duration = Duration::from_secs(1);
 
 /// Ce que l'on sait des scripts (`macca-scripts.dll`) ; sans elle, aucun n'est vérifié et aucun ne se coupe.
@@ -113,7 +115,7 @@ pub fn release(resource: &str) {
 /// À chaque image : les réglages du serveur, relus toutes les secondes ; un `setr` les change en cours de partie. Un script refusé est dit
 /// une fois, les autres réglages s'appliquent.
 pub fn turn(exploration: bool) {
-    static LAST: Mutex<(Option<Instant>, [String; 4])> = Mutex::new((None, [const { String::new() }; 4]));
+    static LAST: Mutex<(Option<Instant>, Option<[String; 4]>)> = Mutex::new((None, None));
     let mut last = LAST.lock().unwrap_or_else(|e| e.into_inner());
     if last.0.is_some_and(|at| at.elapsed() < EVERY) {
         return;
@@ -121,8 +123,8 @@ pub fn turn(exploration: bool) {
     last.0 = Some(Instant::now());
     // Pas encore lisible (le verrou est pris) ou absente : la valeur d'avant.
     let now = [MODE, DISABLED, ENABLED, MESSAGES].map(macca_resources::convar_client);
-    let now: [String; 4] = std::array::from_fn(|k| now[k].clone().unwrap_or_else(|| last.1[k].clone()));
-    if now == last.1 {
+    let now: [String; 4] = std::array::from_fn(|k| now[k].clone().or_else(|| Some(last.1.as_ref()?[k].clone())).unwrap_or_default());
+    if last.1.as_ref() == Some(&now) {
         return;
     }
     let minimal = minimal(&KNOWN, &now[0]).unwrap_or_else(|e| {
@@ -130,7 +132,12 @@ pub fn turn(exploration: bool) {
         false
     });
     for slot in FEEDS {
-        crate::hud::request(SERVER, slot, silent(&now[3], minimal), false);
+        crate::hud::request(SERVER, slot, silent(slot, &now[3], minimal), false);
+    }
+    // Un serveur sans aucun de ces réglages : le jeu garde tous ses scripts, rien à lui dire.
+    if last.1.is_none() && now.iter().all(String::is_empty) {
+        last.1 = Some(now);
+        return;
     }
     let (off, unknown) = listed(&now[1], scripts::family);
     let (off, refused): (BTreeSet<u32>, BTreeSet<u32>) = off.into_iter().partition(|p| allowed(&KNOWN, *p, exploration).is_ok());
@@ -147,15 +154,15 @@ pub fn turn(exploration: bool) {
     let Decision { kept, cut } = wishes.decide(&KNOWN);
     let others = kept.map_or_else(|| "les autres tournent".to_owned(), |k| format!("mode minimal, {} gardé(s) avec les indispensables", k.len()));
     tracing::info!(target: "macca_bridge", "scripts du jeu : {} coupé(s) par leur nom ; {others}", cut.len());
-    last.1 = now;
+    last.1 = Some(now);
 }
 
 /// Les messages du jeu sont tus : 0 toujours, 1 jamais ; sans réglage (ou -1), dans le monde sans scripts.
-fn silent(messages: &str, minimal: bool) -> bool {
+fn silent(slot: u32, messages: &str, minimal: bool) -> bool {
     match messages.trim() {
         "0" => true,
         "1" => false,
-        _ => minimal,
+        _ => minimal || STORY_TEXTS.contains(&slot),
     }
 }
 
@@ -222,8 +229,11 @@ mod tests {
 
     #[test]
     fn the_messages_of_the_game_follow_the_mode_unless_the_server_decides() {
-        assert_eq!([silent("", true), silent("", false), silent("-1", true)], [true, false, true]);
-        assert_eq!([silent("0", false), silent("1", true)], [true, false]);
+        assert_eq!([silent(23, "", true), silent(23, "", false), silent(23, "-1", true)], [true, false, true]);
+        assert_eq!([silent(23, "0", false), silent(23, "1", true)], [true, false]);
+        // Un texto de l'histoire ne se montre que demandé.
+        assert_eq!([silent(65, "", false), silent(66, "-1", false), silent(65, "1", false)], [true, true, false]);
+        assert!(STORY_TEXTS.iter().all(|s| FEEDS.contains(s)));
     }
 
     #[test]
