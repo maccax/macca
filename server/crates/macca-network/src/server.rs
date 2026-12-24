@@ -1554,6 +1554,7 @@ async fn write(
     let timer = tokio::time::sleep(Duration::ZERO);
     tokio::pin!(timer);
     let mut planned_ack = false;
+    let mut arrival = Bucket::new(shared.settings.files_per_second, shared.settings.burst_files);
     // Un seul rappel en attente par destinataire. Les autres arrêts restent fiables.
     let echo = tokio::time::sleep(Duration::ZERO);
     tokio::pin!(echo);
@@ -1583,16 +1584,21 @@ async fn write(
                     fast_lane::send_stop(&connection, &player.fast, reminder);
                 }
             }
-            outgoing = player.output.next(), if place => match outgoing.map(|item| player.with_keys(item, &shared.settings.limits)) {
-                Ok(OutgoingItem::Keys) => {}
-                Ok(OutgoingItem::Frame(frame)) => {
+            outgoing = player.output.next_or_arrival(), if place => match outgoing.map(|(item, arriving)| (player.with_keys(item, &shared.settings.limits), arriving)) {
+                Ok((OutgoingItem::Keys, _)) => {}
+                Ok((OutgoingItem::Frame(frame), arriving)) => {
                     let number = player.sequence.note_frame(frame.clone());
                     let wire = frame.wire(compressed_events);
                     #[cfg(debug_assertions)]
                     crate::convoy::reliable(player.id, &player.sequence, &player.output, frame.len() - wire.len());
                     #[cfg(debug_assertions)]
                     crate::convoy::stream("write", player.id, &connection, number, wire.len());
-                    if stream::write(&mut outputs.scripts, wire, credit).await.is_err() {
+                    let written = if arriving {
+                        write_arrival(&mut outputs.scripts, wire, &mut arrival, shared.files.as_ref()).await
+                    } else {
+                        stream::write(&mut outputs.scripts, wire, credit).await
+                    };
+                    if written.is_err() {
                         return;
                     }
                     #[cfg(debug_assertions)]
@@ -1606,7 +1612,7 @@ async fn write(
                         echo.as_mut().reset(tokio::time::Instant::now() + stop::WAIT);
                     }
                 }
-                Ok(OutgoingItem::Content(generation)) => {
+                Ok((OutgoingItem::Content(generation), _)) => {
                     if let Some(c) = &content
                         && !restore_and_mark(&player, &connection, c, (generation, false), &mut outputs).await
                     {
@@ -1623,6 +1629,19 @@ async fn write(
         let _ = tokio::time::timeout(FLUSH_DELAY, outputs.scripts.stopped()).await;
     }
     connection.close(VarInt::from_u32(end.closing.code()), stream::short_reason(&end.reason));
+}
+
+/// Une trame de son arrivée, au débit des fichiers, le sien puis celui de tous : tant qu'il n'est pas entré, rien d'autre n'a besoin de sa ligne. Son crédit de joueur reste entier
+/// pour la suite.
+async fn write_arrival(stream: &mut SendStream, frame: &[u8], bucket: &mut Bucket, shared: Option<&tokio::sync::Mutex<Bucket>>) -> Result<(), quinn::WriteError> {
+    for chunk in frame.chunks(CHUNK) {
+        bucket.pay(chunk.len()).await;
+        if let Some(shared) = shared {
+            shared.lock().await.pay(chunk.len()).await;
+        }
+        stream.write_all(chunk).await?;
+    }
+    Ok(())
 }
 
 /// Ce qu'écrit l'écrivain d'un joueur : le flux de contrôle (le contenu) et celui des scripts (au crédit du joueur).

@@ -8,7 +8,7 @@ read_by: server
 
 # network_playerFileBytesPerSecond
 
-Each player's budget for files (the code of the resources they download), apart from the scripts' budget. 8 MiB/s by default.
+Each player's budget for files (the resources they download) and for what the server tells them as they join (its settings, the global state, the state of each player there), apart from the scripts' budget. 8 MiB/s by default.
 
 ## Values
 

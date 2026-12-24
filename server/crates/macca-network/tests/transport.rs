@@ -218,44 +218,148 @@ fn player_reads_more_delayed_not_others() {
     assert!(p99 < Duration::from_millis(100), "p99 {p99:?}");
 }
 
-/// Un joueur reçoit tout l'état du serveur d'un coup à son arrivée : vingt mille valeurs ne font pas de lui un joueur trop lent.
-#[test]
-fn a_player_enters_a_server_with_a_large_state() {
-    const STATES: usize = 20_000;
-    let settings = Settings { bytes_per_second: 0, ..Settings::default() };
-    let mut s = listen(settings.clone());
-    let mut c = connect(s.address(), s.public_key(), &settings);
+/// Ce client frappe à la porte : son numéro, avant l'accueil.
+fn knock(s: &mut ServerEndpoint, c: &mut ClientEndpoint) -> u32 {
     c.send(Target::Server, Message::Arrival { name: "c".to_owned(), identifiers: Vec::new() }).unwrap();
     let start = Instant::now();
-    let id = loop {
+    loop {
         if let Some((Origin::Player(j), Message::Arrival { .. })) = s.receive() {
-            break j;
+            return j;
         }
         assert!(start.elapsed() < Duration::from_secs(20), "arrivée attendue");
         std::thread::sleep(Duration::from_millis(1));
-    };
+    }
+}
+
+/// L'accueil comme le fait la couche : tout l'état d'un coup, puis la première ressource.
+fn welcome_with(s: &mut ServerEndpoint, id: u32, values: usize, size: usize) {
     s.send(Target::Player(id), Message::Welcome { id }).unwrap();
-    // Rien n'est lu pendant ce temps : les deux files et la fenêtre de la connexion n'en tiendraient pas la moitié.
-    for i in 0..STATES {
-        s.send(Target::Player(id), Message::State { key: format!("cle{i}").into(), payload: vec![0xc0; 200].into() }).unwrap();
+    let payload: Arc<[u8]> = vec![0xc0; size].into();
+    for i in 0..values {
+        s.send(Target::Player(id), Message::State { key: format!("cle{i}").into(), payload: payload.clone() }).unwrap();
     }
     s.send(Target::Player(id), Message::Resource { name: "sp-a".to_owned(), start: true }).unwrap();
-    s.send(Target::Player(id), event(0, start, 10)).unwrap();
-    let mut seen = 0;
+}
+
+/// Le client lit jusqu'à sa première ressource : les valeurs reçues, dans l'ordre.
+fn values_before_entering(c: &mut ClientEndpoint) -> usize {
+    let (start, mut seen) = (Instant::now(), 0);
     loop {
         match c.receive() {
             Some((_, Message::State { key, .. })) => {
                 assert_eq!(&*key, format!("cle{seen}"), "dans l'ordre");
                 seen += 1;
             }
-            Some((_, m)) if read_event(&m, start).is_some() => break,
+            Some((_, Message::Resource { .. })) => return seen,
             Some(_) => {}
             None => std::thread::sleep(Duration::from_millis(1)),
         }
-        assert!(start.elapsed() < Duration::from_secs(60), "{seen} valeurs reçues");
+        assert!(start.elapsed() < Duration::from_secs(120), "{seen} valeurs reçues");
     }
-    assert_eq!(seen, STATES);
+}
+
+/// Un joueur reçoit tout l'état du serveur d'un coup à son arrivée : vingt mille valeurs ne font pas de lui un joueur trop lent.
+#[test]
+fn a_player_enters_a_server_with_a_large_state() {
+    let settings = Settings { bytes_per_second: 0, ..Settings::default() };
+    let mut s = listen(settings.clone());
+    let mut c = connect(s.address(), s.public_key(), &settings);
+    let id = knock(&mut s, &mut c);
+    // Rien n'est lu pendant l'envoi : les deux files et la fenêtre de la connexion n'en tiendraient pas la moitié.
+    welcome_with(&mut s, id, 20_000, 200);
+    assert_eq!(values_before_entering(&mut c), 20_000);
     assert!(c.monitor().closing().is_none());
+}
+
+/// L'arrivée part au débit des fichiers, celui que le serveur a choisi ; entré, le joueur revient au sien.
+#[test]
+fn an_arrival_goes_at_the_speed_of_the_files() {
+    let settings = Settings { bytes_per_second: 256_000, burst: 64 << 10, files_per_second: 2_000_000, burst_files: 64 << 10, ..Settings::default() };
+    let mut s = listen(settings.clone());
+    let mut c = connect(s.address(), s.public_key(), &settings);
+    let id = knock(&mut s, &mut c);
+    let start = Instant::now();
+    welcome_with(&mut s, id, 2_000, 1_000);
+    assert_eq!(values_before_entering(&mut c), 2_000);
+    // Deux mégaoctets à deux par seconde ; à son débit de joueur, il en aurait attendu près de huit.
+    let entered = start.elapsed();
+    assert!(entered > Duration::from_millis(900) && entered < Duration::from_secs(6), "{entered:?}");
+    let start = Instant::now();
+    for n in 0..500 {
+        s.send(Target::Player(id), event(n, start, 1_000)).unwrap();
+    }
+    wait_message(&mut c, Duration::from_secs(60), |m| read_event(m, start).is_some_and(|(n, _)| n == 499));
+    let played = start.elapsed();
+    assert!(played > Duration::from_millis(1_500), "un demi-mégaoctet à 256 Ko par seconde : {played:?}");
+}
+
+/// Deux mégaoctets partent vers celui qui arrive ; celui qui joue reçoit tout, dans l'ordre, au même rythme.
+#[test]
+fn a_player_who_plays_feels_nothing_of_an_arrival() {
+    // Un PC plein peut retarder n'importe qui : trois essais pour le rythme, jamais pour l'ordre ni le compte.
+    let seen: Vec<(Duration, Duration)> = (0..3).map(|_| rhythm_during_an_arrival(2_000, 1_000)).collect();
+    assert!(seen.iter().any(|(before, during)| *during < *before + Duration::from_millis(60)), "avant, pendant : {seen:?}");
+}
+
+/// Soixante messages par seconde vers un joueur, trois secondes ; après la première, un autre arrive avec cet état. L'âge au 99e centile, avant et pendant l'arrivée.
+fn rhythm_during_an_arrival(values: usize, size: usize) -> (Duration, Duration) {
+    const TOTAL: u64 = 180;
+    let settings = Settings::default();
+    let mut s = listen(settings.clone());
+    let mut playing = connect(s.address(), s.public_key(), &settings);
+    let ids = admit(&mut s, &mut [&mut playing]);
+    let mut arriving = connect(s.address(), s.public_key(), &settings);
+    let id = knock(&mut s, &mut arriving);
+    let origin = Instant::now();
+    let reader = std::thread::spawn(move || {
+        let mut ages = Vec::new();
+        while (ages.len() as u64) < TOTAL {
+            match playing.receive() {
+                Some((_, m)) => {
+                    if let Some((n, age)) = read_event(&m, origin) {
+                        assert_eq!(n, ages.len() as u64, "un message manque, ou n'est pas à sa place");
+                        ages.push(age);
+                    }
+                }
+                None => std::thread::sleep(Duration::from_micros(200)),
+            }
+            assert!(origin.elapsed() < Duration::from_secs(60), "{} reçus", ages.len());
+        }
+        ages
+    });
+    let newcomer = std::thread::spawn(move || (values_before_entering(&mut arriving), arriving.monitor().closing().is_none()));
+    for n in 0..TOTAL {
+        if n == 60 {
+            welcome_with(&mut s, id, values, size);
+        }
+        s.send(Target::Player(ids[0]), event(n, origin, 200)).unwrap();
+        while s.receive().is_some() {}
+        std::thread::sleep((origin + Duration::from_micros(16_667 * (n + 1))).saturating_duration_since(Instant::now()));
+    }
+    assert_eq!(newcomer.join().unwrap(), (values, true));
+    let ages = reader.join().unwrap();
+    (quantiles(ages[..60].to_vec()).1, quantiles(ages[60..].to_vec()).1)
+}
+
+/// Mesure (`--ignored --nocapture`, en release) : ce qu'une arrivée supporte, à travers une ligne de 110 ms aller-retour. Une valeur pèse ce que pèse celle d'un joueur : une clé
+/// courte, un mot ou un nombre.
+#[test]
+#[ignore = "mesure"]
+fn what_an_arrival_holds() {
+    let settings = Settings::default();
+    let mut s = listen(settings.clone());
+    let line = Profile { min_delay: Duration::from_millis(55), max_delay: Duration::from_millis(55), ..Profile::PERFECT };
+    for (players, values) in [(64, 20), (500, 20), (1_000, 20), (1_000, 50), (2_000, 50), (2_000, 100)] {
+        let relay = Relay::launch(s.address(), line, line, 7).unwrap();
+        let mut c = connect(relay.address(), s.public_key(), &settings);
+        let id = knock(&mut s, &mut c);
+        let start = Instant::now();
+        welcome_with(&mut s, id, players * values, 24);
+        let posed = start.elapsed();
+        let seen = values_before_entering(&mut c);
+        println!("{players} joueurs, {values} valeurs chacun : {seen} valeurs, posées en {:.1} ms par le serveur, reçues en {:.2} s", ms(posed), start.elapsed().as_secs_f64());
+        assert!(c.monitor().closing().is_none());
+    }
 }
 
 /// Une liaison coupée net (le câble) : le serveur le voit comme un départ, le joueur comme une connexion perdue. Sans

@@ -86,12 +86,14 @@ impl OutgoingEntry {
         }
     }
 
-    fn pop(&mut self) -> Option<OutgoingItem> {
+    /// Vrai : elle vient de son arrivée.
+    fn pop(&mut self) -> Option<(OutgoingItem, bool)> {
         let outgoing = self.queue.pop_front()?;
         let bytes = if let OutgoingItem::Frame(t) = &outgoing { t.len() } else { 0 };
         self.bytes -= bytes;
+        let arriving = self.arrival.0 > 0;
         self.arrival = if self.arrival.0 > 1 { (self.arrival.0 - 1, self.arrival.1.saturating_sub(bytes)) } else { (0, 0) };
-        Some(outgoing)
+        Some((outgoing, arriving))
     }
 }
 
@@ -195,6 +197,11 @@ impl OutgoingQueue {
 
     /// La trame (ou la marque) suivante ; quand la file est terminée (et vidée, s'il le faut), sa fin.
     pub(crate) async fn next(&self) -> Result<OutgoingItem, End> {
+        self.next_or_arrival().await.map(|(outgoing, _)| outgoing)
+    }
+
+    /// Pareil ; vrai si elle vient de l'arrivée du joueur, qui part au débit des fichiers.
+    pub(crate) async fn next_or_arrival(&self) -> Result<(OutgoingItem, bool), End> {
         loop {
             // (Le signal est pris avant de regarder la file : une trame posée entre les deux n'est pas manquée.)
             let wait = self.signal.notified();
