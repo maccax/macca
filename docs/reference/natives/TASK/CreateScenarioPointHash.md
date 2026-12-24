@@ -29,7 +29,7 @@ The new scenario-point reference.
 
 ## Notes
 
-Client only. Requires the owning script VM and access to VM calls. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation. Pass 0 for a new point identity. The result belongs to the creating script. A failed creation returns an empty reference. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
+Client only. Requires the owning script VM and access to VM calls. A ScenarioPoint is an opaque reference returned by a scenario lookup or creation. Pass 0 for a new point identity. The result belongs to the creating script. A failed creation returns an empty reference. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. A scenario the game does not have is told once in the F8 console, with the line of the script.
 
 ## Example
 

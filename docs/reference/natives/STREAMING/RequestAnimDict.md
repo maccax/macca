@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: gestures play once their dictionary is loaded.
+Client only. Seen in game on 18/12/2026: gestures play once their dictionary is loaded. A name the game does not have is told once in the F8 console, with the line of the script; DoesAnimDictExist answers before.
 
 ## Example
 

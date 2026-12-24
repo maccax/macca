@@ -28,7 +28,7 @@ The object, or 0 on failure (the reason in the F8 console).
 
 ## Notes
 
-Client only, in a thread (CreateThread): it waits for the object. Tried in the game on 24/12/2026: the pieces of the list are on it as soon as the function returns. Without a list, the weapon is only its bare frame, which does not show: take the list of a preset (GetWeaponPresetComponents). The pieces of another weapon are left out without a word: a preset goes with its own weapon (weaponpreset_pistol_polymer_... with weaponspec_pistol_polymer_default), and HasWeaponGotWeaponComponent tells what it has. This player only sees it: create it in the script of each client. Nobody picks it up: give the weapon yourself (GiveWeaponToPed). It is an object like another: FreezeEntityPosition, SetEntityRotation, AttachEntityToEntity, DeleteEntity.
+Client only, in a thread (CreateThread): it waits for the object. Tried in the game on 24/12/2026: the pieces of the list are on it as soon as the function returns. Without a list, the weapon is only its bare frame, which does not show: take the list of a preset (GetWeaponPresetComponents). The game leaves out the pieces of another weapon, and the F8 console says how many: a preset goes with its own weapon (weaponpreset_pistol_polymer_... with weaponspec_pistol_polymer_default), and HasWeaponGotWeaponComponent tells what it has. This player only sees it: create it in the script of each client. Nobody picks it up: give the weapon yourself (GiveWeaponToPed). It is an object like another: FreezeEntityPosition, SetEntityRotation, AttachEntityToEntity, DeleteEntity.
 
 ## Example
 

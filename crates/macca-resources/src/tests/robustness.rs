@@ -1200,3 +1200,22 @@ fn commands_closed_administration_at_players() {
     assert!(b.runs_side_server("sp-cible"));
     assert_eq!(b.server_side::<Option<String>>("sp-cible", "return GetConvar('une_convar', nil)"), None);
 }
+
+/// Un personnage simplifié par la distance : la native qui fermerait le jeu n'est pas appelée, rend faux, et la console le dit.
+#[test]
+fn a_sketch_of_a_ped_does_not_speak() {
+    let mut b = Bench::new();
+    b.simple("sp-a", "CreateThread(function() Passer = CreatePed(4, 'player_story000_00', 1.0, 2.0, 3.0, 0.0) end)", "");
+    b.launch_client_alone();
+    b.rounds(4);
+    let speak = "return PlayPedAmbientSpeechNative(Passer, string.rep('\\0', 80))";
+    let id = crate::natives::TableNatives::builtin().find("PlayPedAmbientSpeechNative").unwrap().id;
+    let asked = |b: &Bench| b.host.calls().iter().filter(|c| c.id == id).count();
+    b.client_side::<bool>("sp-a", speak);
+    assert_eq!(asked(&b), 1, "entier, il parle");
+    b.host.sketches.lock().unwrap().push([0x7E40_0001, 1]);
+    assert!(!b.client_side::<bool>("sp-a", speak));
+    let text = b.text();
+    assert_eq!(asked(&b), 0, "{text}");
+    assert!(text.contains("PlayPedAmbientSpeechNative: nothing done, this ped is too far away"), "{text}");
+}

@@ -1145,10 +1145,30 @@ if not IS_SERVER then
         return creator('CreateObject', network, M.create_object(model, x, y, z))
     end
     CreateObjectNoOffset = CreateObject
+    -- Le jeu laisse de côté, sans rien dire, les pièces d'une autre arme ; une arme à feu posée sans pièce ne se voit pas. Dit une fois par arme.
+    local told_weapons = {}
+    local function tell_pieces(name, weapon, request, laid)
+        local taken, asked, firearm = M.weapon_pieces(request, weapon)
+        if not taken or told_weapons[weapon] then return end
+        local why = {}
+        if taken < asked then
+            why[1] = ('%d of its %d components were left out by the game (they belong to another weapon, or two share a place)'):format(asked - taken, asked)
+        end
+        if laid and firearm and taken == 0 then
+            why[#why + 1] = 'without components it does not show (GetWeaponPresetComponents lists those of a preset)'
+        end
+        if #why > 0 then
+            told_weapons[weapon] = true
+            print(('%s: %s: %s'):format(name, tostring(weapon), table.concat(why, ' ; ')))
+        end
+    end
     -- CreateWeaponObject : une arme du catalogue posée dans le monde, montée avec ces pièces. Chez ce joueur seulement.
     function CreateWeaponObject(weapon, ...)
         local x, y, z, components = placed(...)
-        return creator('CreateWeaponObject', false, M.create_weapon_object(weapon, x, y, z, components))
+        local request, reason = M.create_weapon_object(weapon, x, y, z, components)
+        local object = creator('CreateWeaponObject', false, request, reason)
+        if object ~= 0 then tell_pieces('CreateWeaponObject', weapon, request, true) end
+        return object
     end
     -- ChangePlayerPed (le joueur, le personnage) : le joueur prend le
     -- contrôle de ce personnage, tout de suite. Rend vrai si c'est fait, sinon faux (la raison à la console).
@@ -1385,6 +1405,7 @@ if not IS_SERVER then
                 local request, reason = M.give_weapon(d.ped, d.weapon, d.components)
                 -- La demande est prise : le personnage et l'arme existent, et le jeu ne l'a pas encore faite.
                 local had = request and d.ammo and rounds(d.ped, GetAmmoRecommendedTypeForWeapon(d.weapon)) or 0
+                local gift = request
                 while request do
                     local finished, why = M.task_done(request)
                     if finished then
@@ -1396,6 +1417,7 @@ if not IS_SERVER then
                 if reason then
                     print(('GiveWeaponToPed: %s'):format(tostring(reason)))
                 else
+                    tell_pieces('GiveWeaponToPed', d.weapon, gift, false)
                     if d.ammo then load_weapon(d.ped, d.weapon, had + math.max(0, math.floor(d.ammo))) end
                     if d.equip then SetCurrentPedWeapon(d.ped, d.weapon, true) end
                 end

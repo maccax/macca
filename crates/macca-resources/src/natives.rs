@@ -104,6 +104,8 @@ pub enum Guard {
     Strict(usize, i64),
     /// De même, et -1 passe aussi : « aucun ».
     OrNone(usize, i64),
+    /// Le personnage de cet argument (son rang) doit avoir toutes ses parties : loin du joueur, le jeu lui en retire, et la native s'en sert sans vérifier.
+    Whole(usize),
     /// Une porte, par son empreinte ou par son numéro : demandée par un script, elle garde pour toujours une des 1 250 places du jeu, qui s'arrête à la dernière ([`DOORS_MOST`]).
     Doors,
 }
@@ -150,6 +152,9 @@ impl Guard {
         }
         if text == "doors" {
             return native.arguments.first().is_some_and(|a| matches!(a.kind, Kind::Hash | Kind::Integer64)).then_some(Guard::Doors);
+        }
+        if let Some(name) = text.strip_prefix("whole:") {
+            return native.arguments.iter().position(|a| a.name == name && a.kind == Kind::Entity && a.passing == Passing::Value).map(Guard::Whole);
         }
         let (name, limit) = text.split_once('<')?;
         let (limit, strict) = limit.strip_suffix('!').map_or((limit, false), |l| (l, true));
@@ -866,6 +871,8 @@ pub(crate) struct Call<'a> {
     pub host: &'a dyn Host,
     pub entities: &'a std::cell::RefCell<Entities>,
     pub tools: &'a Tools,
+    /// Une garde l'a retenue sans bruit : elle n'a rien fait et rend zéro.
+    pub refused: &'a std::cell::Cell<bool>,
 }
 
 fn float_32(v: f64) -> u64 {
@@ -1079,7 +1086,9 @@ impl Native {
         if door.is_some_and(|(by_number, door)| !door_has_a_place(by_number, door)) {
             return Err(format!("{}: scripts have asked for {DOORS_MOST} different doors already, and the game stops when it has no place left for one: ask only for the doors near the player", self.name));
         }
-        if self.allowed(&block, a.host)? {
+        let allowed = self.allowed(&block, a.host)?;
+        a.refused.set(!allowed);
+        if allowed {
             if self.reads_disabled {
                 a.host.read_disabled_controls(true);
             }
@@ -1194,6 +1203,7 @@ impl Native {
                 Guard::UpTo(at, last) | Guard::Strict(at, last) => rank != *at || (0..=*last).contains(&(given as i64)),
                 // Le jeu lit un entier de 32 bits.
                 Guard::OrNone(at, last) => rank != *at || (-1..=*last).contains(&i64::from(given as i32)),
+                Guard::Whole(at) => rank != *at || host.whole_ped([given, block.arguments[slot + 1]]),
                 Guard::Room | Guard::Doors => true,
             };
             if !good {
@@ -1613,6 +1623,11 @@ mod tests {
     #[test]
     fn every_guard_fits_its_native() {
         let mut t = TableNatives::default();
+        t.add("essai", "Parole\t9\tped:entity, voix:int\tbool");
+        t.add_guards("9\tParole\twhole:ped\tr");
+        assert_eq!(t.find("Parole").unwrap().guards, [Guard::Whole(0)]);
+        t.add_guards("9\tParole\twhole:voix\tr");
+        assert_eq!(std::mem::take(&mut t.refusal).len(), 1, "voix n'est pas une entité");
         t.add("essai", "Essai\t7\tqui:entity, place:int, force:float\tvoid");
         t.add_guards("7\tEssai\tentities\tr\n7\tEssai\tplace<13\tr\n7\tEssai\tplace<=12\tr\n7\tEssai\tplace<=0!\tr\n7\tEssai\tplace<8?\tr");
         assert_eq!(t.find("Essai").unwrap().guards, [Guard::Entities, Guard::UpTo(1, 12), Guard::UpTo(1, 12), Guard::Strict(1, 0), Guard::OrNone(1, 7)]);

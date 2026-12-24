@@ -12357,7 +12357,7 @@ declare function SetEntityAsMissionEntity(entity: Entity, hostOption: boolean, t
  * @param entity A television, a computer screen: an object with a screen.
  * @param screen 0, its only screen.
  * @param movie The number SetBinkMovie gave, or -1 to take the movie off.
- * @returns true if the object has a screen and shows the movie.
+ * @returns true when the object takes the movie. Some take it and stay black: see the notes.
  */
 declare function SetEntityBinkMovie(entity: Entity, screen: number, movie: number): boolean;
 /**

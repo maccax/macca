@@ -449,6 +449,11 @@ pub trait Host: Send + Sync {
         true
     }
 
+    /// Ce personnage a-t-il toutes ses parties ? Loin du joueur, le jeu lui en retire. (La garde `whole` ; vrai pour ce qui n'est pas un personnage.)
+    fn whole_ped(&self, _entity: [u64; 2]) -> bool {
+        true
+    }
+
     /// Donne au jeu les fichiers du dossier `stream/` d'une ressource, avant ses scripts ; rend ce qui n'est pas entré, et pourquoi. Redemandés à un nouveau départ
     /// de la ressource : ceux que le jeu a déjà ne changent pas.
     fn stream(&self, _resource: &str, _files: &[crate::stream::StreamFile]) -> Vec<String> {
@@ -541,6 +546,11 @@ pub trait Host: Send + Sync {
         Err("weapon creation is unavailable here".to_owned())
     }
 
+    /// Les pièces qu'une arme demandée a prises, et celles demandées ; à lire une fois, après la fin de la demande.
+    fn weapon_pieces(&self, _request: u64) -> Option<[u32; 2]> {
+        None
+    }
+
     /// `SetPedOutfit` : la demande de mettre une tenue (son code ; 0, celle que le personnage porte déjà) à ce personnage ;
     /// son numéro, à suivre par [`Host::task_state`].
     fn outfit_task(&self, _ped: [u64; 2], _outfit: u32) -> Result<u64, String> {
@@ -628,6 +638,8 @@ pub struct FakeHost {
     /// Les commandes se lisent même coupées ; les appels faits ainsi.
     disabled_reads: (AtomicBool, Mutex<Vec<u32>>),
     others: Mutex<Vec<(u32, [u64; 2])>>,
+    /// Les personnages simplifiés par la distance.
+    pub sketches: Mutex<Vec<[u64; 2]>>,
     shared: Mutex<Vec<(i64, [u64; 2])>>,
     /// Les entités que les scripts ont voulu partager, et la réponse du serveur pour les suivantes ; les demandes de contrôle ; les copies et leur maître.
     pub asked_shares: Mutex<Vec<([u64; 2], u32)>>,
@@ -640,6 +652,8 @@ pub struct FakeHost {
     pub deleted: Mutex<Vec<i64>>,
     /// Les armes demandées, avec leurs pièces.
     pub components: Mutex<Vec<(u32, Vec<u32>)>>,
+    /// Par demande : les pièces prises (deux au plus, sur une arme simulée) et celles demandées.
+    fitted: Mutex<HashMap<u64, [u32; 2]>>,
     /// Les tenues demandées (`outfit_task`).
     pub outfits: Mutex<Vec<u32>>,
     /// Les pièces demandées (`piece_task`).
@@ -804,6 +818,10 @@ impl FakeHost {
 }
 
 impl Host for FakeHost {
+    fn whole_ped(&self, entity: [u64; 2]) -> bool {
+        !self.sketches.lock().unwrap_or_else(|e| e.into_inner()).contains(&entity)
+    }
+
     fn requires_signature(&self) -> bool {
         self.signatures.load(Relaxed)
     }
@@ -1195,7 +1213,13 @@ impl Host for FakeHost {
     /// Une arme du catalogue se donne ; ses pièces se retiennent.
     fn weapon_task(&self, _ped: [u64; 2], weapon: u32, components: &[u32]) -> Result<u64, String> {
         self.components.lock().unwrap_or_else(|e| e.into_inner()).push((weapon, components.to_vec()));
-        self.catalog_task(crate::models::Kind::Weapons, weapon)
+        let id = self.catalog_task(crate::models::Kind::Weapons, weapon)?;
+        self.fitted.lock().unwrap_or_else(|e| e.into_inner()).insert(id, [components.len().min(2) as u32, components.len() as u32]);
+        Ok(id)
+    }
+
+    fn weapon_pieces(&self, request: u64) -> Option<[u32; 2]> {
+        self.fitted.lock().unwrap_or_else(|e| e.into_inner()).remove(&request)
     }
 
     /// Une arme du catalogue se pose ; ses pièces se retiennent.

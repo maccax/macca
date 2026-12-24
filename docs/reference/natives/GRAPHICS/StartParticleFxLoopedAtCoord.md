@@ -31,7 +31,7 @@ Keep the handle to change or stop the effect. Zero means failure.
 
 ## Notes
 
-Client only. Seen in game on 19/12/2026. Load the file and call UseParticleFxAsset first. Start it within about 200 metres of the player: asked for at 340 metres, it returns a handle but the effect never shows, even when the player comes closer. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
+Client only. Seen in game on 19/12/2026. Load the file and call UseParticleFxAsset first. Start it within about 200 metres of the player: asked for at 340 metres, it returns a handle but the effect never shows, even when the player comes closer. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. A name the game does not have, or an effect that starts the other way (looped or not), is told once in the F8 console, with the line of the script.
 
 ## Example
 

@@ -29,7 +29,7 @@ No return value.
 
 ## Notes
 
-Client only. A failure is told on the console. The game lets a ped carry one one-handed weapon and two long ones: another one-handed weapon takes the place of the first, without an error, and HasPedGotWeapon becomes false for it. A ped who already has the weapon keeps theirs; with components, the new one takes its place. A long weapon cannot be drawn in a vehicle.
+Client only. A failure is told on the console. The game lets a ped carry one one-handed weapon and two long ones: another one-handed weapon takes the place of the first, without an error, and HasPedGotWeapon becomes false for it. A ped who already has the weapon keeps theirs; with components, the new one takes its place, and the F8 console says how many the game left out because they belong to another weapon. A long weapon cannot be drawn in a vehicle.
 
 ## Example
 

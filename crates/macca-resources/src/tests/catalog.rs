@@ -357,6 +357,33 @@ fn a_weapon_is_laid_in_the_world() {
     }
 }
 
+/// Des pièces laissées de côté par le jeu se disent, une fois par arme ; une arme à feu posée sans pièce ne se voit pas, une batte si.
+#[test]
+fn pieces_left_out_are_told() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            local here, bat, pistol = vector3(1.0, 2.0, 3.0), 'weaponspec_melee_bat_default', 'weaponspec_pistol_polymer_default'
+            CreateWeaponObject(bat, here)
+            CreateWeaponObject(bat, here, { 'a', 'b' })
+            CreateWeaponObject(pistol, here)
+            CreateWeaponObject(pistol, here)
+            GiveWeaponToPed(PlayerPedId(), 'weaponspec_pistol_service_default', 1, false, true, { 'a', 'b', 'c' })
+            GiveWeaponToPed(PlayerPedId(), 'weaponspec_revolver_magnum_default', 1, false, true)
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..24 {
+        b.round();
+    }
+    let lines = b.lines();
+    let told: Vec<_> = lines.iter().filter(|l| l.contains("component")).collect();
+    assert_eq!(told.len(), 2, "{lines:?}");
+    assert!(told[0].contains("CreateWeaponObject: weaponspec_pistol_polymer_default: without components it does not show"), "{told:?}");
+    assert!(told[1].contains("GiveWeaponToPed: weaponspec_pistol_service_default: 1 of its 3 components were left out"), "{told:?}");
+}
+
 fn native(name: &str) -> u32 {
     crate::natives::TableNatives::builtin().find(name).unwrap().id
 }

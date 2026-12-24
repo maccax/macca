@@ -1,3 +1,6 @@
 hash	name	label_en	label_fr	category	family
 29e48687	weaponspec_melee_bat_default	Baseball Bat	Batte de baseball	melee_weapons	melee
 f59f9d17	weaponspec_melee_hammer_01a	Claw Hammer	Arrache-clou	melee_weapons	melee
+5875b5dc	weaponspec_pistol_polymer_default	Klose K17	Pistolet Klose K17	pistols	handguns
+63701876	weaponspec_pistol_service_default	Duke 1922	Pistolet Duke 1922	pistols	handguns
+63900e61	weaponspec_revolver_magnum_default	Duke Mustang .357	Revolver Duke Mustang .357	revolvers	handguns

@@ -250,6 +250,7 @@ fn knows(native: &Native) -> bool {
     !native.vm
         && !native.reads_disabled
         && native.guards.is_empty()
+        && super::names::taken(&native.name).is_none()
         && outs <= OUTS
         && (native.return_kind == Kind::Nothing || simple(native.return_kind))
         && native.arguments.iter().all(|a| a.cache || simple(a.kind) && matches!(a.passing, Passing::Value | Passing::Out))

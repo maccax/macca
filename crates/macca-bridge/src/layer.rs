@@ -339,6 +339,10 @@ impl Host for GameHost {
         crate::game::exists(entity)
     }
 
+    fn whole_ped(&self, entity: [u64; 2]) -> bool {
+        crate::game::body::whole(entity)
+    }
+
     // Les modèles : la demande se note tout de suite et avance à chaque image.
     fn model_id(&self, joaat: u32) -> Option<u64> {
         models::resolve(joaat).ok().map(|m| m.id)
@@ -415,6 +419,10 @@ impl Host for GameHost {
 
     fn weapon_object_task(&self, weapon: u32, position: [f32; 3], components: &[u32]) -> Result<u64, String> {
         Ok(tasks::weapon_object(macca_sync::WeaponBuild::new(weapon, components), position))
+    }
+
+    fn weapon_pieces(&self, request: u64) -> Option<[u32; 2]> {
+        tasks::pieces(request)
     }
 
     fn piece_task(&self, ped: [u64; 2], kit: u32, variant: u32) -> Result<u64, String> {

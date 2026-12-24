@@ -31,7 +31,7 @@ No return value: an effect that plays once cannot be stopped or changed.
 
 ## Notes
 
-Client only. Seen in game on 22/12/2026 with this effect; some effects of the game show nothing on their own, so look before you choose. Load the file and call UseParticleFxAsset before each call: the choice is cleared after it. An effect made to last does not start here: use StartParticleFxLoopedAtCoord or its sisters. Only this player sees it.
+Client only. Seen in game on 22/12/2026 with this effect; some effects of the game show nothing on their own, so look before you choose. Load the file and call UseParticleFxAsset before each call: the choice is cleared after it. An effect made to last does not start here: use StartParticleFxLoopedAtCoord or its sisters. Only this player sees it. A name the game does not have, or an effect that starts the other way (looped or not), is told once in the F8 console, with the line of the script.
 
 ## Example
 

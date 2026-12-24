@@ -207,6 +207,7 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         measure: RefCell::new(Measure::default()),
         budget_alert: Cell::new((0, 0)),
         old_names_told: RefCell::default(),
+        names_seen: RefCell::default(),
         tracked: OnceCell::new(),
     });
     let lua = &res.lua;
@@ -230,15 +231,7 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
             let mut outage = outage.borrow_mut();
             let (message, requests) = outage.get_or_insert_with(|| {
                 // Coupé dans notre partie (`prelude.lua`, un export) : la ligne du script est au-dessus.
-                let or = (0..8)
-                    .find_map(|level| {
-                        lua.inspect_stack(level, |stack| match (stack.source().short_src, stack.current_line()) {
-                            (Some(file), Some(line)) if file != "prelude" => Some(format!("{file}:{line}: ")),
-                            _ => None,
-                        })
-                        .flatten()
-                    })
-                    .unwrap_or_default();
+                let or = super::names::line(lua);
                 (format!("{or}{}", cut.told(guard, "Wait")), 0)
             });
             *requests += 1;
@@ -935,6 +928,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                 let Value::String(name) = name else { return Ok(Value::Nil) };
                 let Ok(name) = name.to_str() else { return Ok(Value::Nil) };
                 let Some(native) = table.find(&name).cloned() else { return Ok(Value::Nil) };
+                let named = super::names::taken(&native.name);
                 let primitive = links.report(lua, move |lua, m, r, a| {
                     if server {
                         return Err(format!("{} is a game native and can only be called on the client", native.name));
@@ -945,10 +939,19 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     if native.vm && !m.settings.natives_vm {
                         return Err(format!("{} requires an active game script VM: call rejected", native.name));
                     }
-                    let call = Call { host, entities: &m.entities, tools };
+                    if let Some(named) = named {
+                        m.look_at_name(lua, r, &native.name, named, &a);
+                    }
+                    let refused = Cell::new(false);
+                    let call = Call { host, entities: &m.entities, tools, refused: &refused };
                     let first = integer_of(a.first());
                     let screen = (native.name == super::owned::SCREEN).then(|| first.zip(integer_of(a.get(2)))).flatten();
                     let given = native.call(lua, MultiValue::from_vec(a), &call).map(MultiValue::into_vec)?;
+                    if refused.get() && native.guards.iter().any(|g| matches!(g, crate::natives::Guard::Whole(_))) {
+                        m.rare_alert(&format!("whole:{}", native.name), || {
+                            format!("{} {}: nothing done, this ped is too far away: the game keeps only a sketch of it, without the parts this function needs", r.label, native.name)
+                        });
+                    }
                     if let Some((object, movie)) = screen
                         && let Some(object) = m.entities.borrow_mut().reference(object)
                     {
@@ -1004,7 +1007,8 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             let (Some(host), Some(tools)) = (m.host.as_deref(), r.tools()) else {
                 return Err("Macca.InvokeNative: no game host available".to_owned());
             };
-            let call = Call { host, entities: &m.entities, tools };
+            let refused = Cell::new(false);
+            let call = Call { host, entities: &m.entities, tools, refused: &refused };
             crate::natives::invoke(lua, MultiValue::from_vec(a), &call, &table).map(MultiValue::into_vec)
         })?,
     )?;
@@ -1187,6 +1191,16 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                 None => m.host.as_deref().ok_or("no game host available")?.weapon_object_task(h, [x, y, z], &components),
             });
             Ok(asked.map_or_else(|e| (None, Some(e)), |id| (Some(id as i64), None)))
+        })?,
+    )?;
+    // Les pièces qu'une arme finie a prises, celles demandées, et si c'est une arme à feu (posée sans pièce, elle ne se voit pas).
+    m.set(
+        "weapon_pieces",
+        links.direct(lua, |_, m, _, (request, weapon): (i64, Value)| {
+            let Some([taken, asked]) = m.host.as_deref().and_then(|h| h.weapon_pieces(request as u64)) else { return Ok((None, None, false)) };
+            let firearm = |e: &crate::models::Model| matches!(e.family, "handguns" | "rifles" | "shotguns" | "smgs");
+            let hash = model_hash(&weapon);
+            Ok((Some(taken), Some(asked), crate::models::list(crate::models::Kind::Weapons).iter().any(|e| Some(e.hash) == hash && firearm(e))))
         })?,
     )?;
     // La tenue d'un personnage par une tâche du jeu (`SetPedOutfit` du prélude) : son code, ou 0 pour celle qu'il porte.

@@ -127,6 +127,37 @@ pub fn door(hash: u32) -> Option<&'static Door> {
     all.binary_search_by_key(&hash, |d| d.hash).ok().map(|i| &all[i])
 }
 
+/// Comment un effet se lance.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Way {
+    /// En boucle, jusqu'à ce qu'on l'arrête.
+    Looped,
+    /// D'un seul coup.
+    Once,
+    /// Pas encore su.
+    Unknown,
+}
+
+/// L'effet de cette empreinte ; `None` : le jeu n'en a pas de ce nom.
+pub fn effect(hash: u32) -> Option<Way> {
+    static READ: OnceLock<Vec<(u32, Way)>> = OnceLock::new();
+    let all = READ.get_or_init(|| {
+        let line = |l: &str| {
+            let (hash, looped) = l.split_once('\t')?;
+            Some((u32::from_str_radix(hash, 16).ok()?, match looped { "yes" => Way::Looped, "no" => Way::Once, _ => Way::Unknown }))
+        };
+        LISTS[CHOSEN.get().copied().unwrap_or(0)].1[9].lines().skip(1).filter_map(line).collect()
+    });
+    all.binary_search_by_key(&hash, |e| e.0).ok().map(|i| all[i].1)
+}
+
+/// Le jeu a un scénario de cette empreinte.
+pub fn scenario(hash: u32) -> bool {
+    static READ: OnceLock<Vec<u32>> = OnceLock::new();
+    let all = READ.get_or_init(|| LISTS[CHOSEN.get().copied().unwrap_or(0)].1[10].lines().skip(1).filter_map(|l| u32::from_str_radix(l, 16).ok()).collect());
+    all.binary_search(&hash).is_ok()
+}
+
 /// Les portes à moins de `radius` mètres d'un point, la plus proche d'abord.
 pub fn doors_near(here: [f32; 3], radius: f32) -> Vec<&'static Door> {
     let far = |at: [f32; 3]| (0..3).map(|i| (at[i] - here[i]).powi(2)).sum::<f32>();

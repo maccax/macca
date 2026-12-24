@@ -11,6 +11,7 @@ mod format;
 mod js;
 mod lent;
 mod markers;
+mod names;
 mod owned;
 mod connecting;
 mod plates;
@@ -242,6 +243,8 @@ pub(crate) struct Resource {
     budget_alert: Cell<(u64, u32)>,
     /// Les anciens noms déjà signalés à la console.
     old_names_told: RefCell<std::collections::HashSet<String>>,
+    /// Les noms du jeu déjà regardés (`names.rs`).
+    names_seen: RefCell<std::collections::HashSet<(names::Name, u32)>>,
     /// Le suivi du nettoyage de sa mémoire (`cleanup.rs`).
     tracked: OnceCell<Rc<cleanup::Tracked>>,
 }
@@ -408,6 +411,8 @@ pub(crate) struct Engine {
     arrivals: connecting::Arrivals,
     /// L'arme de la partie de départ est encore à retirer ([`Settings::bare_hands`]).
     pub(crate) bare_hands: Cell<bool>,
+    /// Une ressource apporte ses propres effets (`stream/`).
+    own_effects: Cell<bool>,
     requests: requests::Requests,
     demands: database::Demands,
     created: entities::Created,
@@ -610,6 +615,7 @@ impl Engine {
             bags: bags::Bags::default(),
             arrivals: connecting::Arrivals::default(),
             bare_hands,
+            own_effects: Cell::new(false),
             requests: requests::Requests::default(),
             demands: database::Demands::default(),
             created: entities::Created::default(),
@@ -2237,6 +2243,7 @@ impl Engine {
         if !self.server() && let Some(host) = &self.host {
             let files = catalog.source.stream(name);
             if !files.is_empty() {
+                self.own_effects.set(self.own_effects.get() || files.iter().any(|f| f.path.to_ascii_lowercase().ends_with(".ypt")));
                 for problem in host.stream(name, &files) {
                     self.output.alert(&format!("{} {problem}", res.label));
                 }
