@@ -30,5 +30,7 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsVehicleLinkedToVehicle(PlayerPedId(), PlayerPedId()))
+local function isLoaded(carrier, car)
+    return IsVehicleLinkedToVehicle(carrier, car)
+end
 ```

@@ -32,5 +32,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetMountedWeaponTarget(PlayerPedId(), PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+-- 'gunner' aims at the player: a character or a vehicle, never both
+local function aimAtMe(gunner)
+    SetMountedWeaponTarget(gunner, PlayerPedId(), 0, vector3(0.0, 0.0, 0.0))
+end
 ```

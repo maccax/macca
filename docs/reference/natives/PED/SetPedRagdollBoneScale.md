@@ -31,7 +31,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedRagdollBoneScale(PlayerPedId(), 0, GetEntityCoords(PlayerPedId()))
+local function scaleBone(ped, bone)
+    SetPedRagdollBoneScale(ped, bone, vector3(1.0, 1.0, 1.0))
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

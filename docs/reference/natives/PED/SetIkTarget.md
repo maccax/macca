@@ -36,7 +36,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetIkTarget(PlayerPedId(), 0, PlayerPedId(), 0, GetEntityCoords(PlayerPedId()), 0, 0, 0)
+-- 'ped' reaches for an object (3 and 4 take the two times)
+local function reachFor(ped, object)
+    SetIkTarget(ped, 3, object, 0, vector3(0.0, 0.0, 0.0), 0, 300, 300)
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

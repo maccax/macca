@@ -34,5 +34,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsEntityInArea(PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), true, true, 0))
+-- is the player in this block of the beach?
+print(IsEntityInArea(PlayerPedId(), vector3(-2060.0, -5700.0, 0.0), vector3(-2000.0, -5650.0, 20.0), false, true, 0))
 ```

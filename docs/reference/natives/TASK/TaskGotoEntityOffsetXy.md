@@ -36,5 +36,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskGotoEntityOffsetXy(PlayerPedId(), PlayerPedId(), 0, 1.0, 1.0, 1.0)
+-- 'ped' walks to a place two metres to the right of the player
+local function comeBeside(ped)
+    TaskGotoEntityOffsetXy(ped, PlayerPedId(), -1, 0.5, 2.0, 0.0, 1.0, 0)
+end
 ```

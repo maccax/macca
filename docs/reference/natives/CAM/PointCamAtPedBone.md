@@ -33,5 +33,9 @@ Client only. Checked in game on 21/12/2026: the camera turns to the ped.
 ## Example
 
 ```lua
-PointCamAtPedBone(0, PlayerPedId(), 0, GetEntityCoords(PlayerPedId()), true)
+-- the camera keeps looking at the head of the player
+local function watchMyHead(cam)
+    local me = PlayerPedId()
+    PointCamAtPedBone(cam, me, GetPedBoneIndex(me, 21030), vector3(0.0, 0.0, 0.0), true)
+end
 ```

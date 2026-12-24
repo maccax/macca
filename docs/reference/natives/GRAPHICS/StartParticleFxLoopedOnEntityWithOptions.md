@@ -37,7 +37,11 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(StartParticleFxLoopedOnEntityWithOptions(effectKey, PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, true, true, true, 0))
+-- 'asset' holds the effect; the number that comes back stops it
+local function effectOn(entity, asset, effect)
+    UseParticleFxAsset(asset)
+    return StartParticleFxLoopedOnEntityWithOptions(effect, entity, vector3(0.0, 0.0, 0.5), vector3(0.0, 0.0, 0.0), 1.0, false, false, false)
+end
 ```
 
 See also: UseParticleFxAsset

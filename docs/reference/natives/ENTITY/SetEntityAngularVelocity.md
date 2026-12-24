@@ -30,5 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetEntityAngularVelocity(PlayerPedId(), GetEntityCoords(PlayerPedId()))
+-- the car you are in spins on itself
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then SetEntityAngularVelocity(car, vector3(0.0, 0.0, 3.0)) end
 ```

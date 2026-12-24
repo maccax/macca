@@ -36,5 +36,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskGoToEntityWhileAimingAtCoord(PlayerPedId(), PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, 1.0, 0, 0, 0)
+-- 'guard' walks up to the player and aims at a place
+local function comeAiming(guard, target)
+    TaskGoToEntityWhileAimingAtCoord(guard, PlayerPedId(), target, 1.0, 2.0, 0, 0)
+end
 ```

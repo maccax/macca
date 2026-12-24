@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetIsPedInDisputeWithPed(PlayerPedId(), PlayerPedId()))
+-- 0: with anybody
+print(GetIsPedInDisputeWithPed(PlayerPedId(), 0))
 ```
 
 See also: IsPedRespondingToThreat, IsPedRespondingToEvent

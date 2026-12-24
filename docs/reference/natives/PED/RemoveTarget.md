@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-RemoveTarget(PlayerPedId(), PlayerPedId())
+-- 'enemy' forgets the player
+local function forgetMe(enemy)
+    RemoveTarget(enemy, PlayerPedId())
+end
 ```
 
 See also: CanPedInCombatSeeTarget, RegisterTarget

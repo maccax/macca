@@ -18,7 +18,7 @@ IsPedFacingPed(ped: Ped, targetPed: Ped, angle: number): boolean
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `targetPed` (Ped): Other ped involved in the operation.
-- `angle` (number): Horizontal angular tolerance in degrees. 180 covers a half-turn. Observed values include 0.5235988, 0.7853982, 1.047198, 1.570796, 3.141593, 10.
+- `angle` (number): Horizontal angular tolerance in degrees. 180 covers a half-turn. Observed values include 30, 45, 60, 90, 180.
 
 ## Returns
 
@@ -31,7 +31,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsPedFacingPed(PlayerPedId(), PlayerPedId(), 30.0))
+-- does 'ped' face the player, within 30 degrees?
+local function facesMe(ped)
+    return IsPedFacingPed(ped, PlayerPedId(), 30.0)
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

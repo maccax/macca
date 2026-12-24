@@ -32,5 +32,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(HasEntityClearLosToCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()), true, true))
+-- nothing between the player and a place ten metres ahead?
+local me = PlayerPedId()
+print(HasEntityClearLosToCoord(me, GetOffsetFromEntityInWorldCoords(me, vector3(0.0, 10.0, 0.0))))
 ```

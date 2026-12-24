@@ -32,7 +32,9 @@ Client only. The result contains angles in degrees. The supplied order determine
 ## Example
 
 ```lua
-print(GetHeadingOfEntityBone(PlayerPedId(), 0, true, 0))
+local me = PlayerPedId()
+local bone = GetEntityBoneIndexByName(me, 'SKEL_Head')
+if bone >= 0 then print(GetHeadingOfEntityBone(me, bone, false, 2)) end
 ```
 
 See also: GetEntityBoneIndexByName, GetWorldPositionOfEntityBone

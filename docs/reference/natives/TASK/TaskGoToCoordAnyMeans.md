@@ -34,5 +34,8 @@ Client and server. Called in game without error on 19/12/2026; what it does was 
 ## Example
 
 ```lua
-TaskGoToCoordAnyMeans(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, GetVehiclePedIsUsing(PlayerPedId()))
+-- 'ped' goes to this place, on foot (0: without a vehicle)
+local function goTo(ped, place)
+    TaskGoToCoordAnyMeans(ped, place, 1.0, 0)
+end
 ```

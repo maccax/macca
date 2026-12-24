@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskArrestPed(PlayerPedId(), PlayerPedId())
+-- 'officer' arrests the player
+local function arrestMe(officer)
+    TaskArrestPed(officer, PlayerPedId())
+end
 ```

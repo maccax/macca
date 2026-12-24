@@ -30,5 +30,8 @@ Client only. Checked in game on 21/12/2026: true for the one that did the damage
 ## Example
 
 ```lua
-print(HasEntityDirectlyDamagedEntity(PlayerPedId(), PlayerPedId()))
+-- was the player hurt by this character?
+local function hurtMe(ped)
+    return HasEntityDirectlyDamagedEntity(ped, PlayerPedId())
+end
 ```

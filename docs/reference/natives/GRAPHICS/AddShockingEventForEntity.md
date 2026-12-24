@@ -43,5 +43,7 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(AddShockingEventForEntity(0, PlayerPedId(), 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, GetEntityCoords(PlayerPedId()), 1.0, 1.0, true, 0, 0))
+local function shock(eventType, entity)
+    return AddShockingEventForEntity(eventType, entity, 10.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, vector3(0.0, 0.0, 0.0), 1.0, 1.0, true)
+end
 ```

@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleShootAtCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0)
+-- 'gunner', in a vehicle, shoots at this place
+local function shootAt(gunner, place)
+    TaskVehicleShootAtCoord(gunner, place, 1.0)
+end
 ```

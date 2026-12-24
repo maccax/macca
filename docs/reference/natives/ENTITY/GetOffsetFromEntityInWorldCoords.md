@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetOffsetFromEntityInWorldCoords(PlayerPedId(), GetEntityCoords(PlayerPedId())))
+-- the place two metres in front of the player
+print(GetOffsetFromEntityInWorldCoords(PlayerPedId(), vector3(0.0, 2.0, 0.0)))
 ```
 
 See also: GetOffsetFromCoordAndHeadingInWorldCoords, GetOffsetFromEntityGivenWorldCoords, ApplyForceToEntity

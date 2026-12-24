@@ -98,6 +98,10 @@ fn every_example_compiles_and_calls_what_exists() {
             if let Err(e) = lua.load(code).into_function() {
                 wrong.push(format!("{name} : {e}"));
             }
+            // Écrit à la chaîne, et trompeur à copier : quelqu'un attaché à lui-même, une position donnée comme force ou comme décalage (139 fiches, le 24/12/2026).
+            if code.contains("PlayerPedId(), PlayerPedId()") || code.lines().any(|l| l.matches("GetEntityCoords(PlayerPedId())").count() > 1) {
+                wrong.push(format!("{name} : un exemple qui ne montre rien"));
+            }
             for (at, _) in code.match_indices('(') {
                 let before = &code[..at];
                 let start = before.rfind(|c: char| !c.is_ascii_alphanumeric() && c != '_').map_or(0, |i| i + 1);

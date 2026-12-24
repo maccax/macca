@@ -37,5 +37,8 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskGotoEntityOffsetXyAiming(PlayerPedId(), PlayerPedId(), true, 0, 1.0, 1.0, 1.0, 1.0, 0)
+-- 'guard' walks to a place three metres in front of the player and aims at them, without shooting
+local function holdUp(guard)
+    TaskGotoEntityOffsetXyAiming(guard, PlayerPedId(), false, -1, 0.5, 0.0, 3.0, 1.0, 0)
+end
 ```

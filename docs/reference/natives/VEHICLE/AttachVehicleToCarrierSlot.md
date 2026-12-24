@@ -31,5 +31,8 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-AttachVehicleToCarrierSlot(PlayerPedId(), PlayerPedId(), 0)
+-- this car on the first free place of the carrier
+local function loadCar(car, carrier)
+    AttachVehicleToCarrierSlot(car, carrier, -1)
+end
 ```

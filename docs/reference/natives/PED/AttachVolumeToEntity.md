@@ -34,5 +34,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AttachVolumeToEntity(0, PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+-- a round zone that moves with the car you are in
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then
+    local zone = CreateVolumeByHash('volSphere', GetEntityCoords(car), vector3(0.0, 0.0, 0.0), vector3(4.0, 4.0, 4.0))
+    AttachVolumeToEntity(zone, car, vector3(0.0, 0.0, 0.0), vector3(0.0, 0.0, 0.0))
+end
 ```

@@ -32,5 +32,8 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(HasEntityDamageShareAboveThreshold(PlayerPedId(), PlayerPedId(), 0, 1.0))
+-- did 'ped' cause more than half of the damage the player took?
+local function mostlyBy(ped, maxAge)
+    return HasEntityDamageShareAboveThreshold(PlayerPedId(), ped, maxAge, 0.5)
+end
 ```

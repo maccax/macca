@@ -32,7 +32,11 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-print(AddNavmeshBlockingObject(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0))
+-- an obstacle of two metres by two, for those who look for their way
+local me = PlayerPedId()
+local at = GetOffsetFromEntityInWorldCoords(me, vector3(0.0, 3.0, 0.0))
+local obstacle = AddNavmeshBlockingObject(at, vector3(2.0, 2.0, 2.0), GetEntityHeading(me), 0)
+print(obstacle)
 ```
 
 See also: DoesNavmeshBlockingObjectExist, RemoveNavmeshBlockingObject, UpdateNavmeshBlockingObject

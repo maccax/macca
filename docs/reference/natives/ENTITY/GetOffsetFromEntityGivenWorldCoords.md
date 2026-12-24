@@ -30,7 +30,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetOffsetFromEntityGivenWorldCoords(PlayerPedId(), GetEntityCoords(PlayerPedId())))
+-- is this place in front of the player (y above 0) or behind?
+local offset = GetOffsetFromEntityGivenWorldCoords(PlayerPedId(), vector3(-2031.6, -5680.0, 3.0))
+print(offset.y > 0.0 and 'in front' or 'behind')
 ```
 
 See also: GetOffsetFromCoordAndHeadingInWorldCoords, GetOffsetFromEntityInWorldCoords, GetWorldPositionOfEntityBone

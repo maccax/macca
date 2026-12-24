@@ -30,5 +30,7 @@ Client only. Seen in game on 22/12/2026. It answers true for the ordinary ground
 ## Example
 
 ```lua
-print(IsNavmeshLoadedInArea(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId())))
+-- can characters find their way around the player yet?
+local at, reach = GetEntityCoords(PlayerPedId()), vector3(20.0, 20.0, 5.0)
+print(IsNavmeshLoadedInArea(at - reach, at + reach))
 ```

@@ -36,5 +36,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(TaskIntimidated2(PlayerPedId(), PlayerPedId(), 0, true, true, true, true, true))
+-- 'ped' is intimidated by the player
+local function intimidate(ped)
+    return TaskIntimidated2(ped, PlayerPedId(), 0)
+end
 ```

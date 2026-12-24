@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(SetVolumeScale(0, GetEntityCoords(PlayerPedId())))
+-- a zone that grows to twenty metres by twenty
+local function grow(zone)
+    return SetVolumeScale(zone, vector3(20.0, 20.0, 4.0))
+end
 ```
 
 See also: DoesVolumeExist, DeleteVolume, CreateVolumeByHash, IsPointInVolume

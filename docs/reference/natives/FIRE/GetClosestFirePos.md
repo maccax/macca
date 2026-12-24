@@ -31,8 +31,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local found, firePosition = GetClosestFirePos(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
-print(found, firePosition)
+-- how far is the nearest fire?
+local at = GetEntityCoords(PlayerPedId())
+local found, fire = GetClosestFirePos(vector3(0.0, 0.0, 0.0), at)
+if found then print(#(fire - at), 'metres') end
 ```
 
 See also: StartScriptFire, StopFireInRange, GetNumberOfFiresInRange

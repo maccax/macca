@@ -30,5 +30,7 @@ Client only. Checked in game on 21/12/2026: a stopped car gets the speed asked f
 ## Example
 
 ```lua
-SetEntityVelocityIfStationary(PlayerPedId(), GetEntityCoords(PlayerPedId()))
+-- a car that stands still starts to roll
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then SetEntityVelocityIfStationary(car, GetEntityForwardVector(car) * 2.0) end
 ```

@@ -34,5 +34,8 @@ Client and server. The first wander timing or distance setting must be less than
 ## Example
 
 ```lua
-TaskWanderInArea(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, 1.0, 1.0, true)
+-- 'ped' walks around within 15 metres of where they stand
+local function wander(ped)
+    TaskWanderInArea(ped, GetEntityCoords(ped), 15.0, 3.0, 6.0)
+end
 ```

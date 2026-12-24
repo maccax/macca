@@ -30,7 +30,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetScriptCameraFlags()
+-- the first flag on, then off
+SetScriptCameraFlags(1, true)
+SetScriptCameraFlags(1, false)
 ```
 
 See also: RenderScriptCams, ClearGameplayCamScriptState

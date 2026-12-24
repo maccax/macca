@@ -32,5 +32,7 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(DoesPedMatchAnyTrackerCategory(PlayerPedId(), PlayerPedId(), 0, true))
+local function tracks(ped, target, mask)
+    return DoesPedMatchAnyTrackerCategory(ped, target, mask)
+end
 ```

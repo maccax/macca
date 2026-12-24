@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetEntityLockonPointOffset(PlayerPedId(), GetEntityCoords(PlayerPedId()))
+-- players aim at the head of this character, not at the chest
+local function aimHigher(ped)
+    SetEntityLockonPointOffset(ped, vector3(0.0, 0.0, 0.5))
+end
 ```

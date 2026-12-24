@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleChase(PlayerPedId(), PlayerPedId(), 0)
+-- 'driver' chases the player
+local function chaseMe(driver)
+    TaskVehicleChase(driver, PlayerPedId(), 2600)
+end
 ```

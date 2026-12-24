@@ -30,5 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsEntityAttachedToEntity(PlayerPedId(), PlayerPedId()))
+local function isCarriedBy(object, ped)
+    return IsEntityAttachedToEntity(object, ped)
+end
 ```

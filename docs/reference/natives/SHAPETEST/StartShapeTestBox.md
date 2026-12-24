@@ -35,7 +35,17 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(StartShapeTestBox(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0, 0, PlayerPedId(), 0))
+-- what is in a box of two metres in front of the player? (-1: everything)
+local me = PlayerPedId()
+local test = StartShapeTestBox(GetOffsetFromEntityInWorldCoords(me, vector3(0.0, 2.0, 0.0)), vector3(2.0, 2.0, 2.0), GetEntityRotation(me, 2), 2, -1, me)
+CreateThread(function()
+    local status, hit, at, normal, entity = GetShapeTestResult(test)
+    while status == 1 do
+        Wait(0)
+        status, hit, at, normal, entity = GetShapeTestResult(test)
+    end
+    print(hit, at, entity)
+end)
 ```
 
 See also: GetShapeTestResult, StartShapeTestLosProbe, StartExpensiveSynchronousShapeTestLosProbe

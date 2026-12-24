@@ -30,5 +30,8 @@ Client only. Checked in game on 21/12/2026: 25 after a hit of 25 from that entit
 ## Example
 
 ```lua
-print(GetEntityDamageFromEntity(PlayerPedId(), PlayerPedId()))
+-- how much damage of the player this character still carries
+local function damageByMe(ped)
+    return GetEntityDamageFromEntity(ped, PlayerPedId())
+end
 ```

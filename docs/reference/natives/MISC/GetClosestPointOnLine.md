@@ -32,5 +32,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetClosestPointOnLine(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), true))
+-- how far is the player from a finish line?
+local from, to = vector3(-2031.6, -5680.0, 3.0), vector3(-2021.6, -5680.0, 3.0)
+local at = GetEntityCoords(PlayerPedId())
+print(#(at - GetClosestPointOnLine(at, from, to, true)), 'metres')
 ```

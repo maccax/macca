@@ -39,8 +39,12 @@ Client only. Checked in game on 22/12/2026: the exact entry point and distance o
 ## Example
 
 ```lua
-local result, hitOut, normalOut, distanceOut = IntersectLineWithOrientedCylinder(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 1.0, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), true, 0)
-print(result, hitOut, normalOut, distanceOut)
+-- does the player look at an upright cylinder, one metre wide, five metres ahead?
+local me = PlayerPedId()
+local eyes = GetEntityCoords(me)
+local center = GetOffsetFromEntityInWorldCoords(me, vector3(0.0, 5.0, 0.0))
+local hit, at = IntersectLineWithOrientedCylinder(center, vector3(0.0, 0.0, 0.0), 1.0, 0.5, eyes, eyes + GetEntityForwardVector(me) * 10.0, true, 2)
+print(hit, at)
 ```
 
 See also: IntersectLineWithOrientedBox, IntersectLineWithRectangle

@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskAnimalAlerted(PlayerPedId(), PlayerPedId(), 0)
+-- 'animal' watches the player for ten seconds
+local function alert(animal)
+    TaskAnimalAlerted(animal, PlayerPedId(), 10000)
+end
 ```

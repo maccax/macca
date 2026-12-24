@@ -35,5 +35,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleFollow(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), PlayerPedId(), 1.0, 0, 0, true)
+-- 'driver' follows the player, ten metres behind
+local function followMe(driver, car)
+    TaskVehicleFollow(driver, car, PlayerPedId(), 15.0, 1065091, 10)
+end
 ```

@@ -32,5 +32,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(HasEntityBeenDamagedByEntity(PlayerPedId(), PlayerPedId()))
+-- did the player hurt this character?
+local function hurtByMe(ped)
+    return HasEntityBeenDamagedByEntity(ped, PlayerPedId())
+end
 ```

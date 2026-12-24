@@ -31,7 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPlayerDefenseTypeModifier(0)
+-- the player takes half of the damage of this category
+SetPlayerDefenseTypeModifier(PlayerId(), 10, 0.5)
 ```
 
 See also: GetPlayerIndex

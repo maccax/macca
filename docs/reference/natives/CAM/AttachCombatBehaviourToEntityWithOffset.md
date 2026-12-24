@@ -31,5 +31,7 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-AttachCombatBehaviourToEntityWithOffset(behaviourKey, PlayerPedId(), GetEntityCoords(PlayerPedId()))
+local function attachBehaviour(behaviour, entity)
+    AttachCombatBehaviourToEntityWithOffset(behaviour, entity, vector3(0.0, 0.0, 0.0))
+end
 ```

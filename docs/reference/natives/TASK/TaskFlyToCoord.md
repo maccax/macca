@@ -33,5 +33,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskFlyToCoord(PlayerPedId(), 1.0, GetEntityCoords(PlayerPedId()), true, true)
+-- 'bird' flies to this place
+local function flyTo(bird, place)
+    TaskFlyToCoord(bird, 1.0, place, true, true)
+end
 ```

@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(CanPedInCombatSeeTarget(PlayerPedId(), PlayerPedId()))
+-- does 'enemy', in a fight, see the player?
+local function seesMe(enemy)
+    return CanPedInCombatSeeTarget(enemy, PlayerPedId())
+end
 ```
 
 See also: RemoveTarget, RegisterTarget

@@ -32,7 +32,8 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-print(LoadSceneStart(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0))
+-- loads the world around a place, looking north, before a camera goes there
+print(LoadSceneStart(vector3(-6723.4, 2208.4, 18.0), vector3(0.0, 1.0, 0.0), 50.0, 0))
 ```
 
 See also: LoadSceneStartSphere, LoadSceneStop

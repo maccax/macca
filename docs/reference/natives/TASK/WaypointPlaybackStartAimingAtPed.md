@@ -32,5 +32,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-WaypointPlaybackStartAimingAtPed(PlayerPedId(), PlayerPedId(), true, 1.0)
+-- 'guard', on their recorded round, aims at the player
+local function aimAtMe(guard)
+    WaypointPlaybackStartAimingAtPed(guard, PlayerPedId(), true, 1.0)
+end
 ```

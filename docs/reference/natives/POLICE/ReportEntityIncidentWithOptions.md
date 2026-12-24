@@ -36,5 +36,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-ReportEntityIncidentWithOptions(PlayerPedId(), 0, PlayerPedId(), 0, true, true, 1.0, true)
+local function report(entity, incident, ped)
+    ReportEntityIncidentWithOptions(entity, incident, ped, 0, true, true, 1.0)
+end
 ```

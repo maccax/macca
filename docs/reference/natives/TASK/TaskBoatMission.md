@@ -38,5 +38,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskBoatMission(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetVehiclePedIsUsing(PlayerPedId()), PlayerPedId(), GetEntityCoords(PlayerPedId()), 0, 1.0, 0, 1.0, 0)
+-- 'pilot' takes the boat to this place; 0 and 0: no vehicle and nobody to go after
+local function sailTo(pilot, boat, place)
+    TaskBoatMission(pilot, boat, 0, 0, place, 8, 10.0, 0, 5.0, 0)
+end
 ```

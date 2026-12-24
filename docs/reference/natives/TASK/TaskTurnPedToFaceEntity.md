@@ -32,5 +32,8 @@ Client and server. The final public parameter is a float. Its physical meaning i
 ## Example
 
 ```lua
-TaskTurnPedToFaceEntity(PlayerPedId(), PlayerPedId(), 0, 1.0)
+-- 'ped' turns towards the player, within two seconds
+local function faceMe(ped)
+    TaskTurnPedToFaceEntity(ped, PlayerPedId(), 2000, -1.0)
+end
 ```

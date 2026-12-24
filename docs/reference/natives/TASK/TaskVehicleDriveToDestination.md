@@ -38,5 +38,8 @@ Client only. The destination is a world position. Called in game without error o
 ## Example
 
 ```lua
-TaskVehicleDriveToDestination(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, 0, 1.0, 1.0, true, true)
+-- 'driver' takes the car to this place, and stops within five metres
+local function driveTo(driver, car, place)
+    TaskVehicleDriveToDestination(driver, car, place, 15.0, 1065091, 0, 5.0, 5.0)
+end
 ```

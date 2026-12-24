@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsEntityTouchingEntity(PlayerPedId(), PlayerPedId()))
+-- does the player touch this car?
+local function touches(car)
+    return IsEntityTouchingEntity(PlayerPedId(), car)
+end
 ```
 
 See also: GetEntityForwardVector

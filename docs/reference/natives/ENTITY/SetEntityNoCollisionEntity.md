@@ -31,7 +31,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetEntityNoCollisionEntity(PlayerPedId(), PlayerPedId(), true)
+-- the player walks through the crate they carry
+local function letThrough(crate)
+    SetEntityNoCollisionEntity(PlayerPedId(), crate)
+end
 ```
 
 See also: GetEntityBoneIndexByName, HasAnimEventFired, ApplyForceToEntity

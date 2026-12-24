@@ -30,7 +30,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetPedBoneIndex(PlayerPedId(), 0))
+local me = PlayerPedId()
+local bone = GetPedBoneIndex(me, 21030)
+if bone >= 0 then print(GetWorldPositionOfEntityBone(me, bone)) end
 ```
 
 See also: GetPedBoneCoords, GetPedLastDamageBone

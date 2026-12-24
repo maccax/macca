@@ -31,7 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetOffsetFromCoordAndHeadingInWorldCoords(GetEntityCoords(PlayerPedId()), 1.0, GetEntityCoords(PlayerPedId())))
+-- two metres in front of a place that looks west (90 degrees)
+print(GetOffsetFromCoordAndHeadingInWorldCoords(vector3(-2031.6, -5680.0, 3.0), 90.0, vector3(0.0, 2.0, 0.0)))
 ```
 
 See also: GetOffsetFromEntityInWorldCoords, GetOffsetFromEntityGivenWorldCoords, DoesPickupExist

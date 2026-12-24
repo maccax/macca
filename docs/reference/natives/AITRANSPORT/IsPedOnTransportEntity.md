@@ -30,7 +30,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsPedOnTransportEntity(PlayerPedId(), PlayerPedId()))
+local function isOnBoard(transport)
+    return IsPedOnTransportEntity(PlayerPedId(), transport)
+end
 ```
 
 See also: IsPedExitingTransport, IsPedEnteringTransport, SetPedUseTransportSeatPreference, TaskExitTransport, GetPedInTransportSeat, SetPedOffTransportSeat, TaskEnterTransport, ClearAllSeatPreferenceSlots, IsTransportSeatOccupied

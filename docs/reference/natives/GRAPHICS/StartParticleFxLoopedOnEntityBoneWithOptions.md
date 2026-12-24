@@ -38,7 +38,11 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(StartParticleFxLoopedOnEntityBoneWithOptions(effectKey, PlayerPedId(), 0, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, true, true, true, 0))
+-- 'asset' holds the effect; 'bone' comes from GetEntityBoneIndexByName
+local function effectOnBone(entity, bone, asset, effect)
+    UseParticleFxAsset(asset)
+    return StartParticleFxLoopedOnEntityBoneWithOptions(effect, entity, bone, vector3(0.0, 0.0, 0.0), vector3(0.0, 0.0, 0.0), 1.0, false, false, false)
+end
 ```
 
 See also: UseParticleFxAsset, SetParticleFxLoopedEvolution

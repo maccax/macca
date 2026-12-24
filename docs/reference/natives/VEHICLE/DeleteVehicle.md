@@ -8,15 +8,15 @@ confidence: verified
 
 # DeleteVehicle
 
-Requests vehicle removal and clears the supplied reference.
+Removes a vehicle from the world.
 
 ```lua
-DeleteVehicle(vehicleRef: Vehicle): void
+DeleteVehicle(vehicle: Vehicle): void
 ```
 
 ## Parameters
 
-- `vehicleRef` (Vehicle): 16-byte vehicle reference. Deletion clears it.
+- `vehicle` (Vehicle): The vehicle to remove.
 
 ## Returns
 
@@ -24,12 +24,14 @@ No return value.
 
 ## Notes
 
-Client and server. Deletion clears both words of that reference. Checked in game on 19/12/2026: the car is gone. On the server: removes for everyone a vehicle, whoever created it, an object of the server, or what a script created (a character too), and returns true; false for a passer-by of the population, or a number it does not know. One that a player drives is removed from their game too; one with a passenger goes when the last of them gets out.
+Client and server. Seen in game on 19/12/2026. DeleteEntity does the same for all three. The number no longer works afterwards. On the server: removes for everyone a vehicle, whoever created it, an object of the server, or what a script created (a character too), and returns true; false for a passer-by of the population, or a number it does not know. One that a player drives is removed from their game too; one with a passenger goes when the last of them gets out.
 
 ## Example
 
 ```lua
-DeleteVehicle(GetVehiclePedIsUsing(PlayerPedId()))
+local car = CreateVehicle('akane', GetEntityCoords(PlayerPedId()) + vector3(4.0, 0.0, 0.0), 0.0)
+Wait(5000)
+DeleteVehicle(car)
 ```
 
-See also: DeleteEntity
+See also: DeleteEntity, DoesEntityExist

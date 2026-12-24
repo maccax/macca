@@ -30,5 +30,8 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-RegisterEntityInPedPerception(PlayerPedId(), PlayerPedId())
+-- 'guard' knows that the player is there
+local function noticeMe(guard)
+    RegisterEntityInPedPerception(guard, PlayerPedId())
+end
 ```

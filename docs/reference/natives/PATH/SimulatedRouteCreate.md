@@ -30,7 +30,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(SimulatedRouteCreate(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId())))
+-- a route to a place fifty metres ahead
+local me = PlayerPedId()
+print(SimulatedRouteCreate(GetEntityCoords(me), GetOffsetFromEntityInWorldCoords(me, vector3(0.0, 50.0, 0.0))))
 ```
 
 See also: SimulatedRouteDelete, SimulatedRouteIsLoaded

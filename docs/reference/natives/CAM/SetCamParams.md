@@ -38,7 +38,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetCamParams(cam, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, 0, 0, 0)
+-- the camera goes up five metres in two seconds
+local function rise(cam)
+    SetCamParams(cam, GetCamCoord(cam) + vector3(0.0, 0.0, 5.0), GetCamRot(cam, 2), 50.0, 2000, 0, 0, 2)
+end
 ```
 
 See also: SetCamFov, CreateCameraWithParams, GetCamFov, SetCamActiveWithInterp

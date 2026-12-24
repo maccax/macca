@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(CanPedHearTargetPed(PlayerPedId(), PlayerPedId()))
+-- can 'guard' hear the player?
+local function hearsMe(guard)
+    return CanPedHearTargetPed(guard, PlayerPedId())
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

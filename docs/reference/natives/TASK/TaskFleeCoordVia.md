@@ -33,5 +33,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskFleeCoordVia(PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0)
+-- 'ped' runs away from a danger, through a second place
+local function flee(ped, danger, way)
+    TaskFleeCoordVia(ped, danger, way, 0)
+end
 ```

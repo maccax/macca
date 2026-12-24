@@ -8,15 +8,15 @@ confidence: verified
 
 # DeletePed
 
-Requests removal of the ped and clears the reference if accepted.
+Removes a ped from the world.
 
 ```lua
-DeletePed(pedRef: Ped): void
+DeletePed(ped: Ped): void
 ```
 
 ## Parameters
 
-- `pedRef` (Ped): Ped reference. The engine reads the current handle and may clear it.
+- `ped` (Ped): The ped to remove.
 
 ## Returns
 
@@ -24,10 +24,14 @@ No return value.
 
 ## Notes
 
-Client only. Checked in game on 19/12/2026: the ped is gone.
+Client only. Seen in game on 19/12/2026. DeleteEntity does the same for all three. The number no longer works afterwards.
 
 ## Example
 
 ```lua
-DeletePed(PlayerPedId())
+local guard = CreatePed(0, 'ag_beuz_m_00', GetEntityCoords(PlayerPedId()) + vector3(0.0, 2.0, 0.0), 0.0)
+Wait(5000)
+DeletePed(guard)
 ```
+
+See also: DeleteEntity, DoesEntityExist

@@ -38,7 +38,11 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-ApplyForceToEntity(PlayerPedId(), 0, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+-- the car you are in jumps
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then
+    ApplyForceToEntity(car, 3, vector3(0.0, 0.0, 5.0), vector3(0.0, 0.0, 0.0), 0, false, true, true, false, false)
+end
 ```
 
 See also: GetOffsetFromEntityInWorldCoords, SetEntityNoCollisionEntity

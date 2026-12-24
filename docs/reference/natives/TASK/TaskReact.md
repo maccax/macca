@@ -35,5 +35,9 @@ Client only. The third argument can be a world position used as the stimulus loc
 ## Example
 
 ```lua
-TaskReact(PlayerPedId(), PlayerPedId(), GetEntityCoords(PlayerPedId()), 0, 1.0, 1.0, 0)
+-- 'ped' reacts to the player
+local function react(ped, reaction)
+    local me = PlayerPedId()
+    TaskReact(ped, me, GetEntityCoords(me), reaction, 5.0, 0.0, 0)
+end
 ```

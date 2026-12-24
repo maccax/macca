@@ -39,5 +39,8 @@ Client only. A ScenarioPoint is an opaque reference returned by a scenario looku
 ## Example
 
 ```lua
-TaskUseScenarioPoint(PlayerPedId(), PlayerPedId(), 0, 0, true, true, 0, true, 1.0, true, true)
+-- 'ped' uses this place for 30 seconds
+local function use(ped, point)
+    TaskUseScenarioPoint(ped, point, 0, 30000, true, true, 0, true, 1.0)
+end
 ```

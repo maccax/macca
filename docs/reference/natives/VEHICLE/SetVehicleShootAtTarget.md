@@ -33,5 +33,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetVehicleShootAtTarget(PlayerPedId(), PlayerPedId(), GetEntityCoords(PlayerPedId()), true, true)
+-- 'gunner', in an armed vehicle, shoots at the player
+local function shootAtMe(gunner)
+    local me = PlayerPedId()
+    SetVehicleShootAtTarget(gunner, me, GetEntityCoords(me), true)
+end
 ```

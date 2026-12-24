@@ -144,6 +144,11 @@ declare function CreateVehicleServerSetter(model: Hash, vehicleType: string, x: 
  */
 declare function DeleteEntity(entity: Entity): void;
 /**
+ * Removes an object from the world.
+ * @param object The object to remove.
+ */
+declare function DeleteObject(object: Prop): void;
+/**
  * Deletes a key from the resource's persistent store.
  * @param key Key name within the current store or metadata collection.
  */
@@ -154,10 +159,10 @@ declare function DeleteResourceKvp(key: string): void;
  */
 declare function DeleteResourceKvpNoSync(key: string): void;
 /**
- * Requests vehicle removal and clears the supplied reference.
- * @param vehicleRef 16-byte vehicle reference. Deletion clears it.
+ * Removes a vehicle from the world.
+ * @param vehicle The vehicle to remove.
  */
-declare function DeleteVehicle(vehicleRef: Vehicle): void;
+declare function DeleteVehicle(vehicle: Vehicle): void;
 /**
  * Checks whether the reference still identifies an entity in the world.
  * @param entity World entity to inspect or modify.

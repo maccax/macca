@@ -34,5 +34,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-BreakEntityGlass(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, GetEntityCoords(PlayerPedId()), 0, true)
+local function breakGlass(object, at)
+    BreakEntityGlass(object, at, 1.0, vector3(0.0, 1.0, 0.0), 0)
+end
 ```

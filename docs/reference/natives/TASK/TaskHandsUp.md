@@ -33,5 +33,8 @@ Client and server. Called in game without error on 19/12/2026; what it does was 
 ## Example
 
 ```lua
-TaskHandsUp(PlayerPedId(), 0, PlayerPedId(), 0, 0)
+-- 'ped' raises their hands for ten seconds, in front of the player
+local function handsUp(ped)
+    TaskHandsUp(ped, 10000, PlayerPedId(), 0)
+end
 ```

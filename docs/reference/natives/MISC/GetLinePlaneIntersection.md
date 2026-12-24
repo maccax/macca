@@ -33,6 +33,16 @@ Client only. Checked in game on 19/12/2026: a plane halfway along the segment gi
 ## Example
 
 ```lua
-local intersects, fractionOut = GetLinePlaneIntersection(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
-print(intersects, fractionOut)
+-- has the player crossed a finish line since the last look?
+local finish, across = vector3(-2031.6, -5680.0, 3.0), vector3(0.0, 1.0, 0.0)
+CreateThread(function()
+    local before = GetEntityCoords(PlayerPedId())
+    while true do
+        Wait(100)
+        local now = GetEntityCoords(PlayerPedId())
+        local met, part = GetLinePlaneIntersection(before, now, finish, across)
+        if met and part >= 0.0 and part <= 1.0 then print('crossed') end
+        before = now
+    end
+end)
 ```

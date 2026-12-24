@@ -30,5 +30,7 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsEntityLinkedToObject(PlayerPedId(), PlayerPedId()))
+local function isLinked(object, entity)
+    return IsEntityLinkedToObject(object, entity)
+end
 ```

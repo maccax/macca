@@ -38,7 +38,12 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AttachEntityToEntity(PlayerPedId(), PlayerPedId(), 0, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+-- a cup in the right hand of the player
+CreateThread(function()
+    local me = PlayerPedId()
+    local cup = CreateObject('prop_am_cup_paper_01a', GetEntityCoords(me))
+    AttachEntityToEntity(cup, me, GetEntityBoneIndexByName(me, 'SKEL_R_Hand'), vector3(0.1, 0.0, 0.0), vector3(0.0, 0.0, 0.0))
+end)
 ```
 
 See also: SetEntityCollision, GetEntityBoneIndexByName, IsEntityAttached

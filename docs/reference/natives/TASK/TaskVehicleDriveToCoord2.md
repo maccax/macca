@@ -35,5 +35,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleDriveToCoord2(GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, 0, 1.0, 1.0)
+-- the driver of this car takes it to this place, and stops within five metres
+local function driveTo(car, place)
+    TaskVehicleDriveToCoord2(car, place, 15.0, 1065091, 0, 5.0, 5.0)
+end
 ```

@@ -31,5 +31,9 @@ Client only. Checked in game on 21/12/2026: a car launched at 45 degrees towards
 ## Example
 
 ```lua
-print(LaunchEntityTowardsPoint(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0))
+-- the car you are in jumps 15 metres ahead
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then
+    LaunchEntityTowardsPoint(car, GetOffsetFromEntityInWorldCoords(car, vector3(0.0, 15.0, 0.0)), 45.0)
+end
 ```

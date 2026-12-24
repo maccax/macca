@@ -32,7 +32,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-PointCamAtEntity(cam, PlayerPedId(), GetEntityCoords(PlayerPedId()), true)
+-- the camera keeps looking at the player
+local function watchMe(cam)
+    PointCamAtEntity(cam, PlayerPedId(), vector3(0.0, 0.0, 0.0), true)
+end
 ```
 
 See also: AttachCamToEntity, AttachCamToPedBone, PointCamAtCoord, StopCamPointing

@@ -31,5 +31,8 @@ Client and server. 40000 is an observed value of the floating-point setting. Its
 ## Example
 
 ```lua
-TaskWanderStandard(PlayerPedId(), 1.0, 0)
+-- 'ped' goes for a walk in the city
+local function wander(ped)
+    TaskWanderStandard(ped, 10.0, 10)
+end
 ```

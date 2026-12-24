@@ -34,7 +34,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(CreateCameraWithParams(cameraType, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, true, 0))
+-- a camera above the player, tilted down by 45 degrees
+local at = GetEntityCoords(PlayerPedId())
+local cam = CreateCameraWithParams('DEFAULT_SCRIPTED_CAMERA', at + vector3(0.0, -5.0, 5.0), vector3(-45.0, 0.0, 0.0), 50.0, true, 2)
+print(DoesCamExist(cam))
 ```
 
 See also: SetCamFov, SetCamParams, GetCamFov, SetCamActiveWithInterp

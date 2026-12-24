@@ -33,6 +33,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local matched, matchedMask = GetMatchingPedTrackerCategories(PlayerPedId(), PlayerPedId(), 0)
-print(matched, matchedMask)
+local function categories(ped, target, mask)
+    local matched, matchedMask = GetMatchingPedTrackerCategories(ped, target, mask)
+    return matched and matchedMask or 0
+end
 ```

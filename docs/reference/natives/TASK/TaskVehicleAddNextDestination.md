@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleAddNextDestination(GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+-- where this car goes next, once it has arrived
+local function thenGoTo(car, place)
+    TaskVehicleAddNextDestination(car, place)
+end
 ```

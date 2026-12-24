@@ -32,5 +32,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(HasEntityClearLosToEntity(PlayerPedId(), PlayerPedId(), true, true))
+-- can 'guard' see the player?
+local function seesMe(guard)
+    return HasEntityClearLosToEntity(guard, PlayerPedId())
+end
 ```

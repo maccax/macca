@@ -29,5 +29,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetTimeScale(1.0)
+-- three seconds in slow motion
+CreateThread(function()
+    SetTimeScale(0.3)
+    Wait(3000)
+    SetTimeScale(1.0)
+end)
 ```

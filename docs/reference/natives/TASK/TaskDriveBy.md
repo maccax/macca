@@ -36,5 +36,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskDriveBy(PlayerPedId(), PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, true, firingPattern)
+-- 'gunner' shoots at the player from a vehicle: a character or a vehicle, never both
+local function driveBy(gunner, pattern)
+    TaskDriveBy(gunner, PlayerPedId(), 0, vector3(0.0, 0.0, 0.0), 50.0, 50, true, pattern)
+end
 ```

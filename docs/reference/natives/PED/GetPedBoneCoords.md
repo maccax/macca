@@ -31,7 +31,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetPedBoneCoords(PlayerPedId(), 0, GetEntityCoords(PlayerPedId())))
+-- where is this bone of the player, and a place ten centimetres above it?
+local me = PlayerPedId()
+print(GetPedBoneCoords(me, 21030, vector3(0.0, 0.0, 0.0)), GetPedBoneCoords(me, 21030, vector3(0.0, 0.0, 0.1)))
 ```
 
 See also: GetPedBoneIndex, GetPedLastDamageBone

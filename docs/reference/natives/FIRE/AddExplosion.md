@@ -34,7 +34,9 @@ Client only. Seen in game on 23/12/2026, types 0 to 40. With damageScale at 0 it
 ## Example
 
 ```lua
-AddExplosion(GetEntityCoords(PlayerPedId()), 0, 1.0, true, true)
+-- twenty metres in front of the player: they can be hurt, stay back
+local place = GetOffsetFromEntityInWorldCoords(PlayerPedId(), vector3(0.0, 20.0, 0.0))
+AddExplosion(place, 0, 1.0, true, true)
 ```
 
 See also: AddOwnedExplosion, AddExplosionWithUserVfx, IsExplosionInSphere

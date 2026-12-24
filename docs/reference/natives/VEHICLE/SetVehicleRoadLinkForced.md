@@ -31,5 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetVehicleRoadLinkForced(GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()))
+local function forceRoad(car, from, to)
+    SetVehicleRoadLinkForced(car, from, to)
+end
 ```

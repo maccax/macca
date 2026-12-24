@@ -33,7 +33,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AttachCamToPedBone(cam, PlayerPedId(), 0, GetEntityCoords(PlayerPedId()), true)
+-- the camera follows a bone of the player (21030), half a metre in front of it
+local function faceCamera(cam)
+    AttachCamToPedBone(cam, PlayerPedId(), 21030, vector3(0.0, 0.5, 0.0), true)
+end
 ```
 
 See also: PointCamAtEntity, AttachCamToEntity, PointCamAtCoord, StopCamPointing

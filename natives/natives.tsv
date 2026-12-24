@@ -391,7 +391,7 @@ DeleteEntity	13381	entity:entity&	void	strong	open
 DeleteEntity2	10194	entity:entity	void	strong	open
 DeleteIncident	10195	incident:int	void	strong	open
 DeleteMissionTrain	13382	trainRef:entity&	void	verified	experimental
-DeleteObject	13383	objectRef:entity&	void	verified	experimental
+DeleteObject	13383	objectRef:entity&	void	verified	open
 DeletePed	13384	pedRef:entity&	void	verified	open
 DeletePerschar	10196	perschar:entity	void	strong	open
 DeletePropSet	10197	propSet:entity, deleteOption:bool	void	strong	open

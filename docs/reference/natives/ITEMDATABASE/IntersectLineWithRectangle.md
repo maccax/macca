@@ -37,8 +37,13 @@ Client only. Checked in game on 22/12/2026: the exact point and distance on a re
 ## Example
 
 ```lua
-local result, hitOut, distanceOut = IntersectLineWithRectangle(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), true, true)
-print(result, hitOut, distanceOut)
+-- does the player look at a door of one metre by two, five metres ahead?
+local me = PlayerPedId()
+local eyes = GetEntityCoords(me)
+local center = GetOffsetFromEntityInWorldCoords(me, vector3(0.0, 5.0, 0.0))
+local side = GetOffsetFromEntityInWorldCoords(me, vector3(0.5, 5.0, 0.0))
+local hit, at, distance = IntersectLineWithRectangle(center, side, center + vector3(0.0, 0.0, 1.0), eyes, eyes + GetEntityForwardVector(me) * 10.0, true, true)
+print(hit, at, distance)
 ```
 
 See also: IntersectLineWithOrientedBox, IntersectLineWithOrientedCylinder

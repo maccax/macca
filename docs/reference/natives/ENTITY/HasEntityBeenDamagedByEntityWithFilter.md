@@ -34,5 +34,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(HasEntityBeenDamagedByEntityWithFilter(PlayerPedId(), PlayerPedId(), 0, 0, true, true))
+-- did the player hurt this character? 'cause' and 'maxAge' narrow the search
+local function hurtByMe(ped, cause, maxAge)
+    return HasEntityBeenDamagedByEntityWithFilter(ped, PlayerPedId(), cause, maxAge, true, true)
+end
 ```

@@ -33,5 +33,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskCarriable(PlayerPedId(), carryConfig, PlayerPedId(), 0, 0)
+local function carry(ped, object, config)
+    TaskCarriable(object, config, ped, 0, 0)
+end
 ```

@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskHeliChase(PlayerPedId(), PlayerPedId(), GetEntityCoords(PlayerPedId()))
+-- 'pilot' follows the player, 20 metres behind and 30 above
+local function followMe(pilot)
+    TaskHeliChase(pilot, PlayerPedId(), vector3(0.0, -20.0, 30.0))
+end
 ```

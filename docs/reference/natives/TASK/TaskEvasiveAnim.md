@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskEvasiveAnim(PlayerPedId(), PlayerPedId(), 0)
+-- 'ped' jumps out of the way of a car
+local function dodge(ped, car)
+    TaskEvasiveAnim(ped, car, 0)
+end
 ```

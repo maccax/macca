@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskJump2(PlayerPedId(), GetEntityCoords(PlayerPedId()), PlayerPedId())
+-- 'ped' jumps to this place; 0: without a target
+local function jumpTo(ped, place)
+    TaskJump2(ped, place, 0)
+end
 ```

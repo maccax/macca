@@ -34,5 +34,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsPointInAngledArea(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0))
+-- is the player in a street 20 metres long and 8 metres wide, between 0 and 10 metres high?
+print(IsPointInAngledArea(GetEntityCoords(PlayerPedId()), vector3(-2031.6, -5680.0, 0.0), vector3(-2011.6, -5680.0, 10.0), 8.0, false, true))
 ```

@@ -2033,10 +2033,15 @@ declare function DeleteEntity2(entity: Entity): void;
  */
 declare function DeleteIncident(incident: number): void;
 /**
- * Requests removal of the ped and clears the reference if accepted.
- * @param pedRef Ped reference. The engine reads the current handle and may clear it.
+ * Removes an object from the world.
+ * @param object The object to remove.
  */
-declare function DeletePed(pedRef: Ped): void;
+declare function DeleteObject(object: Prop): void;
+/**
+ * Removes a ped from the world.
+ * @param ped The ped to remove.
+ */
+declare function DeletePed(ped: Ped): void;
 /**
  * Releases ownership of a persistent character if its owner is still valid. The record may remain after the call.
  * @param perschar Persistent-character record, obtained by looking up a character definition or converting a ped.
@@ -2059,10 +2064,10 @@ declare function DeleteResourceKvp(key: string): void;
  */
 declare function DeleteResourceKvpNoSync(key: string): void;
 /**
- * Requests vehicle removal and clears the supplied reference.
- * @param vehicleRef 16-byte vehicle reference. Deletion clears it.
+ * Removes a vehicle from the world.
+ * @param vehicle The vehicle to remove.
  */
-declare function DeleteVehicle(vehicleRef: Vehicle): void;
+declare function DeleteVehicle(vehicle: Vehicle): void;
 /**
  * Releases the specified volume from the script's volume registry.
  * @param volume Handle of a world volume, as returned by a volume creation call.
@@ -7845,7 +7850,7 @@ declare function IsEntityTouchingModel(entity: Entity, modelId: Hash): boolean;
 /**
  * Tests whether the entity's up axis lies within the requested tilt from vertical.
  * @param entity Current handle of the world entity to inspect or change.
- * @param maxTilt Tilt tolerance in degrees. The vertical component is compared with the greater of zero and the cosine of this angle. Observed values (1.5707964).
+ * @param maxTilt Tilt tolerance in degrees. The vertical component is compared with the greater of zero and the cosine of this angle. Observed values (90).
  * @returns True if the entity's up axis lies within the requested tilt from vertical.
  */
 declare function IsEntityUpright(entity: Entity, maxTilt: number): boolean;
@@ -8369,7 +8374,7 @@ declare function IsPedExitingTransport(ped: Ped, transport: Entity): boolean;
  * Checks whether the horizontal bearing to the other ped lies within the angular tolerance.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param targetPed Other ped involved in the operation.
- * @param angle Horizontal angular tolerance in degrees. 180 covers a half-turn. Observed values include 0.5235988, 0.7853982, 1.047198, 1.570796, 3.141593, 10.
+ * @param angle Horizontal angular tolerance in degrees. 180 covers a half-turn. Observed values include 30, 45, 60, 90, 180.
  * @returns true if the horizontal bearing to the other ped lies within the angular tolerance, otherwise false.
  */
 declare function IsPedFacingPed(ped: Ped, targetPed: Ped, angle: number): boolean;

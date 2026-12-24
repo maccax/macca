@@ -31,7 +31,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedDefensiveAreaDirection(PlayerPedId(), GetEntityCoords(PlayerPedId()), true)
+-- 'guard' defends the place towards the north
+local function faceNorth(guard)
+    SetPedDefensiveAreaDirection(guard, vector3(0.0, 1.0, 0.0))
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

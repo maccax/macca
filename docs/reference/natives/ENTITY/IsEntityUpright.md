@@ -17,7 +17,7 @@ IsEntityUpright(entity: Entity, maxTilt: number): boolean
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `maxTilt` (number): Tilt tolerance in degrees. The vertical component is compared with the greater of zero and the cosine of this angle. Observed values (1.5707964).
+- `maxTilt` (number): Tilt tolerance in degrees. The vertical component is compared with the greater of zero and the cosine of this angle. Observed values (90).
 
 ## Returns
 

@@ -29,5 +29,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetWindSpeed(1.0)
+-- a strong wind, then the usual one
+SetWindSpeed(12.0)
 ```

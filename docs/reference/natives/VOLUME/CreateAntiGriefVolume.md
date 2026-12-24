@@ -32,5 +32,7 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-print(CreateAntiGriefVolume(shapeHash, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId())))
+-- ten metres by ten, four metres high, around the player
+local zone = CreateAntiGriefVolume('volBox', GetEntityCoords(PlayerPedId()), vector3(0.0, 0.0, 0.0), vector3(10.0, 10.0, 4.0))
+print(zone)
 ```

@@ -33,5 +33,8 @@ Client and server. Called in game without error on 19/12/2026; what it does was 
 ## Example
 
 ```lua
-TaskGoToEntity(PlayerPedId(), PlayerPedId(), 0, 1.0, 1.0)
+-- 'ped' walks up to the player and stops two metres away, within 20 seconds
+local function comeToMe(ped)
+    TaskGoToEntity(ped, PlayerPedId(), 20000, 2.0, 1.0)
+end
 ```

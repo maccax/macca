@@ -34,5 +34,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleGotoNavmesh(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0, 1.0)
+-- 'driver' goes to this place, off the roads
+local function driveOffRoad(driver, car, place)
+    TaskVehicleGotoNavmesh(driver, car, place, 10.0, 1065091, 5.0)
+end
 ```

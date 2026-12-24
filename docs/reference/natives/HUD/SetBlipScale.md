@@ -30,7 +30,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(SetBlipScale(0, 1.0))
+-- a marker half as big
+local blip = BlipAddForCoords('blip_style_activity_priority', GetEntityCoords(PlayerPedId()))
+SetBlipScale(blip, 0.5)
 ```
 
 See also: TriggerSonarBlip, SetCamControlsMiniMapHeading

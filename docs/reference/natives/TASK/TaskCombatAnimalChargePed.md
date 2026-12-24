@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskCombatAnimalChargePed(PlayerPedId(), PlayerPedId())
+-- 'animal' charges the player
+local function chargeMe(animal)
+    TaskCombatAnimalChargePed(animal, PlayerPedId())
+end
 ```

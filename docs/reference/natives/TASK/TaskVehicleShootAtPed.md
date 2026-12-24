@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleShootAtPed(PlayerPedId(), PlayerPedId(), 1.0)
+-- 'gunner', in a vehicle, shoots at the player
+local function shootAtMe(gunner)
+    TaskVehicleShootAtPed(gunner, PlayerPedId(), 1.0)
+end
 ```

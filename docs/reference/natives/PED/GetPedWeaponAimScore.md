@@ -32,5 +32,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetPedWeaponAimScore(PlayerPedId(), PlayerPedId(), GetEntityCoords(PlayerPedId()), true))
+local function aimScore(ped, target)
+    return GetPedWeaponAimScore(ped, target, GetEntityCoords(target), true)
+end
 ```

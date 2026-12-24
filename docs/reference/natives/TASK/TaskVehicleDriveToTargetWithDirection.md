@@ -38,5 +38,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleDriveToTargetWithDirection(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, 0, 0, true, true, GetEntityCoords(PlayerPedId()))
+-- 'driver' joins 'target' at this place, and arrives towards the north
+local function join(driver, car, target, place)
+    TaskVehicleDriveToTargetWithDirection(driver, car, target, place, 15.0, 1065091, 0, true, true, vector3(0.0, 1.0, 0.0))
+end
 ```

@@ -33,5 +33,7 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-AttachEntityToVehicleMount(PlayerPedId(), PlayerPedId(), true, 0, 0)
+local function mountOn(carrier, object)
+    AttachEntityToVehicleMount(carrier, object, true, 0, 0)
+end
 ```

@@ -30,7 +30,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetCurrentPedWeaponAmmoType(PlayerPedId(), PlayerPedId()))
+-- the ammunition of the weapon in hand
+local me = PlayerPedId()
+print(GetCurrentPedWeaponAmmoType(me, GetCurrentPedWeaponEntityIndex(me, 0)))
 ```
 
 See also: GetAmmoRecommendedTypeForWeapon, GetCurrentAmmoTypeFromGuid, GetPedAmmoTypeFromWeapon

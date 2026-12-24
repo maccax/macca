@@ -31,7 +31,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-ForcePedDeath(PlayerPedId(), PlayerPedId())
+-- 'ped' dies, and the player is told as the one who did it
+local function kill(ped)
+    ForcePedDeath(ped, PlayerPedId())
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

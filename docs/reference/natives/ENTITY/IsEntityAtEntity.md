@@ -34,5 +34,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsEntityAtEntity(PlayerPedId(), PlayerPedId(), GetEntityCoords(PlayerPedId()), true, true, 0))
+-- is the player within three metres of this car?
+local function isNear(car)
+    return IsEntityAtEntity(PlayerPedId(), car, vector3(3.0, 3.0, 2.0), false, true, 0)
+end
 ```

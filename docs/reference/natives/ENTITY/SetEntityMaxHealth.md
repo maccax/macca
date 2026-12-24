@@ -30,5 +30,9 @@ Client and server. Called in game without error on 19/12/2026; what it does was 
 ## Example
 
 ```lua
-SetEntityMaxHealth(PlayerPedId(), 0)
+-- a stronger character
+local function makeStrong(ped)
+    SetEntityMaxHealth(ped, 400)
+    SetEntityHealth(ped, 400)
+end
 ```

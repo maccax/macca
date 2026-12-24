@@ -37,6 +37,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local found, outPed = GetClosestPed(GetEntityCoords(PlayerPedId()), 1.0, true, true, true, true, true, true)
-print(found, outPed)
+-- the nearest character, within ten metres
+local found, ped = GetClosestPed(GetEntityCoords(PlayerPedId()), 10.0, true, true, true, true, true, true)
+if found then print(GetEntityModel(ped)) end
 ```

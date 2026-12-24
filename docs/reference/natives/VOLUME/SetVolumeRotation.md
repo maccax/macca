@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(SetVolumeRotation(0, GetEntityCoords(PlayerPedId())))
+-- a zone turned by 45 degrees
+local function turn(zone)
+    return SetVolumeRotation(zone, vector3(0.0, 0.0, 45.0))
+end
 ```
 
 See also: DoesVolumeExist, DeleteVolume, CreateVolumeByHash, IsPointInVolume

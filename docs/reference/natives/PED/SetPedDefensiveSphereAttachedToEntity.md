@@ -34,7 +34,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedDefensiveSphereAttachedToEntity(PlayerPedId(), PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0)
+-- 'guard' defends five metres around this car
+local function protect(guard, car)
+    SetPedDefensiveSphereAttachedToEntity(guard, car, vector3(0.0, 0.0, 0.0), 5.0)
+end
 ```
 
 See also: SetPedSphereDefensiveArea, GetPedDefensiveAreaPosition, IsPedDefensiveAreaActive, RemovePedDefensiveArea

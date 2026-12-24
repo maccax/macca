@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskBark(PlayerPedId(), PlayerPedId(), true)
+-- 'dog' barks at the player
+local function barkAtMe(dog)
+    TaskBark(dog, PlayerPedId(), true)
+end
 ```

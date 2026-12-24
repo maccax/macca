@@ -37,5 +37,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleMissionPedTarget(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), PlayerPedId(), 0, 1.0, 0, 1.0, 1.0, true)
+local function goAfterMe(driver, car, mission)
+    TaskVehicleMissionPedTarget(driver, car, PlayerPedId(), mission, 15.0, 1065091, 10.0, 5.0)
+end
 ```

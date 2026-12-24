@@ -31,5 +31,7 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-print(IsProjectileInArea(GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), true))
+-- something thrown or shot within five metres of the player
+local at, reach = GetEntityCoords(PlayerPedId()), vector3(5.0, 5.0, 5.0)
+print(IsProjectileInArea(at - reach, at + reach, false))
 ```

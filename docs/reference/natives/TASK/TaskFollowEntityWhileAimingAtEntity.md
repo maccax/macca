@@ -36,5 +36,8 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskFollowEntityWhileAimingAtEntity(PlayerPedId(), PlayerPedId(), PlayerPedId(), true, 0, 1.0, 1.0, 0)
+-- 'guard' follows the player and keeps an eye on 'suspect', without shooting
+local function cover(guard, suspect)
+    TaskFollowEntityWhileAimingAtEntity(guard, PlayerPedId(), suspect, false, -1, 2.0, 1.0, 0)
+end
 ```

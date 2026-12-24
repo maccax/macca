@@ -38,5 +38,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskGoToCoordAnyMeansExtraParams(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, GetVehiclePedIsUsing(PlayerPedId()), 0, 1.0, 1.0, 1.0, 0, 1.0)
+-- 'ped' goes to this place, on foot (0: without a vehicle)
+local function goTo(ped, place)
+    TaskGoToCoordAnyMeansExtraParams(ped, place, 1.0, 0, 1065091, -1.0, 1.0, 1.0, 0, 1.0)
+end
 ```

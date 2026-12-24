@@ -34,5 +34,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsEntityAtCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), true, true, 0))
+-- within two metres of a place, one metre up or down, on foot or not
+local place = vector3(-2031.6, -5680.0, 3.0)
+print(IsEntityAtCoord(PlayerPedId(), place, vector3(2.0, 2.0, 1.0), false, true, 0))
 ```

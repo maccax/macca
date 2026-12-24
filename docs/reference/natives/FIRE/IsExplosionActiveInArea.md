@@ -31,7 +31,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsExplosionActiveInArea(0, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId())))
+-- an explosion of any kind (-1), within ten metres of the player
+local at, reach = GetEntityCoords(PlayerPedId()), vector3(10.0, 10.0, 10.0)
+print(IsExplosionActiveInArea(-1, at - reach, at + reach))
 ```
 
 See also: IsExplosionInSphere, IsExplosionInArea, IsExplosionInVolume

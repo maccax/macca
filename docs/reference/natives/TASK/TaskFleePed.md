@@ -32,5 +32,8 @@ Client only. Mode and flags are separate. Preserve all bits of the flag word whe
 ## Example
 
 ```lua
-TaskFleePed(PlayerPedId(), PlayerPedId(), 0, 0)
+-- 'ped' runs away from the player
+local function fleeMe(ped)
+    TaskFleePed(ped, PlayerPedId(), 0, 0)
+end
 ```

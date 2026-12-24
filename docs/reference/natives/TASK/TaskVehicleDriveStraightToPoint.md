@@ -35,5 +35,8 @@ Client only. The second input is the vehicle. A position is supplied separately 
 ## Example
 
 ```lua
-TaskVehicleDriveStraightToPoint(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 1.0, 0, true)
+-- 'driver' goes straight to this place, without looking for a road
+local function driveStraight(driver, car, place)
+    TaskVehicleDriveStraightToPoint(driver, car, place, 10.0, 5.0, 1065091)
+end
 ```

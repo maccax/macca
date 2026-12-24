@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskWanderAndConverseWithPed(PlayerPedId(), PlayerPedId())
+-- two people walk and talk together
+local function chat(ped, other)
+    TaskWanderAndConverseWithPed(ped, other)
+end
 ```

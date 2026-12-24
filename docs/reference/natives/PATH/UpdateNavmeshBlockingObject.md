@@ -33,7 +33,10 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-UpdateNavmeshBlockingObject(0, GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), 1.0, 0)
+-- the obstacle follows the stand it stands for
+local function moveObstacle(obstacle, stand)
+    UpdateNavmeshBlockingObject(obstacle, GetEntityCoords(stand), vector3(2.0, 2.0, 2.0), GetEntityHeading(stand), 0)
+end
 ```
 
 See also: AddNavmeshBlockingObject, DoesNavmeshBlockingObjectExist, RemoveNavmeshBlockingObject

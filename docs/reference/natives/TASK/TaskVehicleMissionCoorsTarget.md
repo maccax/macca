@@ -37,5 +37,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleMissionCoorsTarget(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetEntityCoords(PlayerPedId()), 0, 1.0, 0, 1.0, 1.0, true)
+local function driveOn(driver, car, place, mission)
+    TaskVehicleMissionCoorsTarget(driver, car, place, mission, 15.0, 1065091, 10.0, 5.0)
+end
 ```

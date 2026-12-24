@@ -35,5 +35,8 @@ Client only. Checked in game on 21/12/2026: the ped walks up to three metres fro
 ## Example
 
 ```lua
-TaskGotoEntityOffset(PlayerPedId(), PlayerPedId(), 0, 1.0, 1.0, 1.0, 0)
+-- 'ped' walks to a place three metres from the player
+local function comeNear(ped)
+    TaskGotoEntityOffset(ped, PlayerPedId(), -1, 3.0, 0.0, 1.0, 0)
+end
 ```

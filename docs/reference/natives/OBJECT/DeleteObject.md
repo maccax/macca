@@ -2,21 +2,21 @@
 name: DeleteObject
 kind: native
 category: OBJECT
-status: experimental
+status: stable
 confidence: verified
 ---
 
 # DeleteObject
 
-Requests object removal and clears the supplied reference.
+Removes an object from the world.
 
 ```lua
-DeleteObject(objectRef: Entity): void
+DeleteObject(object: Object): void
 ```
 
 ## Parameters
 
-- `objectRef` (Entity): Storage containing the current 16-byte reference. The operation can clear it.
+- `object` (Object): The object to remove.
 
 ## Returns
 
@@ -24,6 +24,14 @@ No return value.
 
 ## Notes
 
-Client and server. On the server: the same as DeleteEntity.
+Client and server. Seen in game on 24/12/2026. DeleteEntity does the same for all three. The number no longer works afterwards. On the server: the same as DeleteEntity.
 
-See also: SetObjectTintIndex
+## Example
+
+```lua
+local cone = CreateObject('prop_am_roadcone_01a', GetEntityCoords(PlayerPedId()) + vector3(0.0, 2.0, 0.0))
+Wait(5000)
+DeleteObject(cone)
+```
+
+See also: DeleteEntity, DoesEntityExist

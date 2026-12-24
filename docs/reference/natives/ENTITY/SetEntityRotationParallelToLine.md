@@ -32,5 +32,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetEntityRotationParallelToLine(PlayerPedId(), GetEntityCoords(PlayerPedId()), GetEntityCoords(PlayerPedId()), true)
+-- a car lined up with a road that goes from one point to the other
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then
+    SetEntityRotationParallelToLine(car, vector3(-2031.6, -5680.0, 3.0), vector3(-2011.6, -5680.0, 3.0))
+end
 ```

@@ -33,7 +33,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-PedEmotionalPresetLocoMotion(PlayerPedId(), presetHash, PlayerPedId(), 0)
+-- ten seconds of this mood, towards the player
+local function moodTowardsMe(ped)
+    PedEmotionalPresetLocoMotion(ped, 0x6E7A5CB7, PlayerPedId(), 10000)
+end
 ```
 
 See also: DoesEntityExist, IsEntityAPed

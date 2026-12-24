@@ -32,7 +32,15 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AttachCamToEntity(cam, PlayerPedId(), GetEntityCoords(PlayerPedId()), true)
+-- five seconds seen from behind the player
+CreateThread(function()
+    local cam = CreateCamera('DEFAULT_SCRIPTED_CAMERA', true)
+    AttachCamToEntity(cam, PlayerPedId(), vector3(0.0, -3.0, 1.0), true)
+    RenderScriptCams(true)
+    Wait(5000)
+    RenderScriptCams(false)
+    DestroyCam(cam, false)
+end)
 ```
 
 See also: PointCamAtEntity, AttachCamToPedBone, PointCamAtCoord, StopCamPointing

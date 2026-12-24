@@ -31,5 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskCombatAnimalWarn(PlayerPedId(), PlayerPedId(), 0)
+-- 'animal' warns the player before it attacks
+local function warnMe(animal)
+    TaskCombatAnimalWarn(animal, PlayerPedId(), 0)
+end
 ```

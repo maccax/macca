@@ -35,5 +35,8 @@ Client only. Requires the owning script VM and access to VM calls. A ScenarioPoi
 ## Example
 
 ```lua
-print(CreateScenarioPointHashAttachedToEntity(PlayerPedId(), requestedPoint, scenarioHash, GetEntityCoords(PlayerPedId()), 1.0, 1.0, true))
+-- a place to use one metre in front of an object (0: a new one)
+local function placeAt(object, scenario)
+    return CreateScenarioPointHashAttachedToEntity(object, 0, scenario, vector3(0.0, 1.0, 0.0), 180.0, 5.0)
+end
 ```

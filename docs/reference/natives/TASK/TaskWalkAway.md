@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskWalkAway(PlayerPedId(), PlayerPedId())
+-- 'ped' walks away from the player
+local function leaveMe(ped)
+    TaskWalkAway(ped, PlayerPedId())
+end
 ```

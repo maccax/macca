@@ -32,5 +32,8 @@ Client and server. Called in game without error on 19/12/2026; what it does was 
 ## Example
 
 ```lua
-TaskCower(PlayerPedId(), 0, PlayerPedId(), 0)
+-- 'ped' is afraid of the player, for ten seconds
+local function fearMe(ped)
+    TaskCower(ped, 10000, PlayerPedId(), 0)
+end
 ```

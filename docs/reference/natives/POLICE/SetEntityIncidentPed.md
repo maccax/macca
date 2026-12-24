@@ -31,7 +31,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetEntityIncidentPed(PlayerPedId(), 0, PlayerPedId())
+local function linkIncident(entity, incident)
+    SetEntityIncidentPed(entity, incident, PlayerPedId())
+end
 ```
 
 See also: ClearPlayerWantedLevel

@@ -30,5 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleAimAtCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()))
+-- 'gunner', in a vehicle, aims at this place
+local function aimAt(gunner, place)
+    TaskVehicleAimAtCoord(gunner, place)
+end
 ```

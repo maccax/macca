@@ -33,7 +33,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedUseTransportSeatPreference(PlayerPedId(), PlayerPedId(), 0, 0, 0)
+local function preferSeat(ped, transport, seat)
+    SetPedUseTransportSeatPreference(ped, transport, 0, 0, seat)
+end
 ```
 
 See also: IsPedExitingTransport, IsPedEnteringTransport, TaskExitTransport, GetPedInTransportSeat, SetPedOffTransportSeat, TaskEnterTransport, ClearAllSeatPreferenceSlots, IsPedOnTransportEntity, IsTransportSeatOccupied

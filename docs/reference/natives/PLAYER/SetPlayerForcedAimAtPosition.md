@@ -32,5 +32,6 @@ Client only. Checked in game on 21/12/2026: the player aims at the point asked f
 ## Example
 
 ```lua
-SetPlayerForcedAimAtPosition(0, GetEntityCoords(PlayerPedId()), true, true)
+-- the player aims ten metres ahead
+SetPlayerForcedAimAtPosition(PlayerId(), GetOffsetFromEntityInWorldCoords(PlayerPedId(), vector3(0.0, 10.0, 0.0)), true, true)
 ```
