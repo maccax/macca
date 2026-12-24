@@ -1,22 +1,27 @@
 {
-  "version": 35,
+  "version": 36,
   "url": "https://github.com/maccax/macca-releases/releases/download",
   "release": "files-2",
   "files": [
     {
       "path": "bin/macca-events.dll",
       "size": 274432,
-      "sha256": "9722ad8a4d15bcd620eff49320ca529fad379355fed5918cfa1c19993a28b08e"
+      "sha256": "2472bc9d2155563100859e540c67b70720d7541abe14270d608e3b059a959908"
     },
     {
       "path": "bin/macca-game.dll",
-      "size": 3506688,
-      "sha256": "5e671faa6d08cb895d8f4bd16a2a2144161ac87567bb3c24b39034b5d725cb39"
+      "size": 4040704,
+      "sha256": "704194e09130de6d6c76de525171d0faf8970442e3cd09f8992e270590a1b3fb"
     },
     {
       "path": "bin/macca-scripts.dll",
       "size": 244224,
-      "sha256": "b33d487d40bf12202b48ee0cda2100b3167991775be99a16faa8abe366771c63"
+      "sha256": "a22e0fb68e91480d967c3051f393c3f94b9a28bffce2d76c37b8b6a1698cf538"
+    },
+    {
+      "path": "data/clothes-names.tsv",
+      "size": 335567,
+      "sha256": "47d068885f40e2223d274f9830174ff61c3ead474d32eb443820f0cc0e0848b4"
     },
     {
       "path": "data/clothes.tsv",
@@ -24,19 +29,29 @@
       "sha256": "5d5d1e072b4b3e7aae3ee8bf36d306d6824a33bc3b02c4a554a755167d8e9c48"
     },
     {
+      "path": "data/outfits.tsv",
+      "size": 133667,
+      "sha256": "12dc9540bd3b4090ac8853936ca0156b48d09861979fe7513e66a6098ae91b34"
+    },
+    {
       "path": "data/peds.tsv",
-      "size": 111789,
-      "sha256": "f71df42d2e0701b8b6b5380d0d971bb596eb3016048767d44adb7067665121c9"
+      "size": 144196,
+      "sha256": "5e8ddb5e65522042e4c3b4671bdcd0e87b24053f500c9c7f34a0faaea282a002"
+    },
+    {
+      "path": "data/places.tsv",
+      "size": 103317,
+      "sha256": "b457d185c37cf7f6ac81c6d27aea958763f076502229908161ba0a9a4919a061"
     },
     {
       "path": "data/vehicles.tsv",
-      "size": 12231,
-      "sha256": "cd43b98e280f285c051474767a00df2cbdb9b1137127579dffba047802d0a213"
+      "size": 17075,
+      "sha256": "fe186b48299ead75bb81fcecb926ba0498cf50865cfb06d3ea46d78c44486123"
     },
     {
       "path": "data/weapons.tsv",
-      "size": 8459,
-      "sha256": "69c8dc49237ae8fd8bed7ab7902ffc1a629932df53afc7932708382d5e70f014"
+      "size": 10287,
+      "sha256": "c8c0795e6ac5816a5428cb20d9eacd0e91dc97a7087211485090cc5ecfd5d9e4"
     }
   ]
 }
