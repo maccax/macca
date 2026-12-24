@@ -53,6 +53,7 @@ pub(super) struct Worn {
     parts: [Vec<(u32, u32)>; APPEARANCE_PARTS],
     /// Sa démarche : l'empreinte et l'allure la plus vive, en cinquantièmes.
     style: (u32, u8),
+    frozen: bool,
 }
 
 impl Worn {
@@ -65,6 +66,7 @@ impl Worn {
             clothes: body.and_then(clothes::worn).unwrap_or_default(),
             parts: body.and_then(|o| clothes::pieces(o, true)).map(parts).unwrap_or_default(),
             style: style_of(e),
+            frozen: game::frozen(e),
         }
     }
 
@@ -87,6 +89,12 @@ impl Worn {
             && link.send(&EntityMessage::Moisture { ped, wet: now.0, sweat: now.1 })
         {
             self.moisture = now;
+        }
+    }
+
+    pub(super) fn tell_frozen(&mut self, link: &dyn Link, entity: NetId, on: bool) {
+        if on != self.frozen && link.send(&EntityMessage::Frozen { entity, on }) {
+            self.frozen = on;
         }
     }
 
@@ -400,12 +408,14 @@ mod tests {
         worn.tell_opacity(&wire, ped, None);
         worn.tell_moisture(&wire, ped, Some((0, 3)));
         worn.tell_style(&wire, ped, (0, 0));
+        worn.tell_frozen(&wire, ped, false);
         worn.tell_pieces(&wire, ped, Some(vec![]), Some(vec![]));
         assert!(told(&wire).is_empty(), "né comme son modèle : rien à dire");
         for _ in 0..2 {
             worn.tell_opacity(&wire, ped, Some(0));
             worn.tell_moisture(&wire, ped, Some((120, 0)));
             worn.tell_style(&wire, ped, (0xda2e, 150));
+            worn.tell_frozen(&wire, ped, true);
             worn.tell_pieces(&wire, ped, Some(vec![(7, 1)]), Some((0..30).map(|k| (k, 2, 9)).collect()));
         }
         let hair: Vec<(u32, u32)> = (0..30).map(|k| (k, 2)).collect();
@@ -413,6 +423,7 @@ mod tests {
             EntityMessage::Opacity { entity: ped, alpha: 0 },
             EntityMessage::Moisture { ped, wet: 120, sweat: 0 },
             EntityMessage::Style { ped, motion: 0xda2e, pace: 150 },
+            EntityMessage::Frozen { entity: ped, on: true },
             EntityMessage::Clothes { ped, pieces: Pieces::from_slice(&[(7, 1)]) },
             EntityMessage::Appearance { ped, part: 0, pieces: Pieces::from_slice(&hair[..MAX_PIECES]) },
             EntityMessage::Appearance { ped, part: 1, pieces: Pieces::from_slice(&hair[MAX_PIECES..]) },

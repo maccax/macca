@@ -206,6 +206,7 @@ fn what_a_script_puts_on_its_character_is_shown_to_all_and_to_who_arrives() {
     let clip = ClipPair::single(Clip { dict: 11, clip: 12, rate: 1.0, flags: clip_flags::LOOP, ..Clip::NONE });
     let states = [
         EntityMessage::Opacity { entity: id, alpha: 90 }, EntityMessage::Moisture { ped: id, wet: 200, sweat: 0 }, EntityMessage::Style { ped: id, motion: 0xda2e, pace: 150 },
+        EntityMessage::Frozen { entity: id, on: true },
         EntityMessage::Clothes { ped: id, pieces: Pieces::from_slice(&[(7, 1)]) }, EntityMessage::Appearance { ped: id, part: 1, pieces: Pieces::from_slice(&[(9, 2)]) },
     ];
     for state in states {
@@ -224,13 +225,13 @@ fn what_a_script_puts_on_its_character_is_shown_to_all_and_to_who_arrives() {
     walk_to(&mut s, 3, 40.0);
     let got = s.take();
     assert!(states.iter().all(|state| got.contains(&(3, *state))) && plays(&got, 3));
-    // Un programme de la 0.4.9 ne lit pas la démarche : le reste lui parvient.
+    // Un programme de la 0.4.9 ne lit ni la démarche ni ce qui est figé : le reste lui parvient.
     s.reads.insert(4, macca_sync::READS_SCRIPTS);
     s.arrival(4, 0);
     s.place_at(4, [10.0, 0.0, 0.0]);
     s.tick_n(20);
     let got = s.take();
-    assert!(states.iter().all(|state| got.contains(&(4, *state)) != matches!(state, EntityMessage::Style { .. })));
+    assert!(states.iter().all(|state| got.contains(&(4, *state)) != matches!(state, EntityMessage::Style { .. } | EntityMessage::Frozen { .. })));
     // Un passant garde la tenue de sa naissance : seul un script habille quelqu'un.
     let crowd = s.ids.allocate().unwrap();
     s.command(Command::Spawn { player: 1, token: 3, netid: crowd, kind: KIND_PED, model: 5, pose: ped_pose(crowd, 1, 0, s.tick, [6.0, 0.0, 0.0]) });

@@ -592,6 +592,16 @@ impl Handle {
         }
     }
 
+    /// Figé par un script, lui ou une voiture qu'il simule, dit par son jeu (`EntityMessage::Frozen`).
+    pub fn frozen(&self, player: u32, entity: NetId, on: bool) {
+        if self.is_ped(entity) {
+            return self.population_state(player, Command::NpcShown { ped: entity, state: EntityMessage::Frozen { entity, on } });
+        }
+        if self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::Frozen { player, entity, on });
+        }
+    }
+
     /// Mouillé ou en sueur par un script, dit par son jeu (`EntityMessage::Moisture`).
     pub fn moisture(&self, player: u32, wet: u8, sweat: u8) {
         if self.local.borrow().peds.contains_key(&player) {
@@ -599,9 +609,13 @@ impl Handle {
         }
     }
 
+    fn is_ped(&self, entity: NetId) -> bool {
+        self.local.borrow().records.get(&entity.index).is_some_and(|f| f.netid == entity && f.kind == KIND_PED)
+    }
+
     /// Invisible ou transparent, lui ou sa voiture, dit par son jeu (`EntityMessage::Opacity`).
     pub fn opacity(&self, player: u32, entity: NetId, alpha: u8) {
-        if self.local.borrow().records.get(&entity.index).is_some_and(|f| f.netid == entity && f.kind == KIND_PED) {
+        if self.is_ped(entity) {
             return self.population_state(player, Command::NpcShown { ped: entity, state: EntityMessage::Opacity { entity, alpha } });
         }
         if self.local.borrow().peds.contains_key(&player) {

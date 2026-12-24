@@ -87,6 +87,8 @@ pub enum Command {
     Moisture { player: u32, wet: u8, sweat: u8 },
     /// La démarche qu'un script lui donne (son `EntityMessage::Style`).
     Style { player: u32, motion: u32, pace: u8 },
+    /// Figé par un script : lui (`NetId::NONE`), ou une voiture qu'il simule (son `EntityMessage::Frozen`).
+    Frozen { player: u32, entity: NetId, on: bool },
     /// Une explosion de ce joueur, ou ce qu'il a lancé (ses `EntityMessage::Blast` et `Flight`, déjà à son nom vide), redits à ceux qui le
     /// voient ; comptés, au plus SHOWS_PER_SECOND de chaque.
     Blast { player: u32, kind: u8, power: u16, at: [f32; 3] },
@@ -196,6 +198,7 @@ fn commander(c: &Command) -> Option<u32> {
         | Command::Opacity { player, .. }
         | Command::Moisture { player, .. }
         | Command::Style { player, .. }
+        | Command::Frozen { player, .. }
         | Command::PedModel { player, .. } => Some(player),
         _ => None,
     }
@@ -235,6 +238,7 @@ fn mirrored(c: &Command, (robot, offset): (u32, [f32; 3])) -> Option<Command> {
         Command::Opacity { player, entity, alpha } if other(player) && entity.is_none() => Command::Opacity { player: robot, entity, alpha },
         Command::Moisture { player, wet, sweat } if other(player) => Command::Moisture { player: robot, wet, sweat },
         Command::Style { player, motion, pace } if other(player) => Command::Style { player: robot, motion, pace },
+        Command::Frozen { player, entity, on } if other(player) && entity.is_none() => Command::Frozen { player: robot, entity, on },
         Command::PedModel { player, model } if other(player) => Command::PedModel { player: robot, model },
         _ => return None,
     })
@@ -544,6 +548,7 @@ fn is_plain(m: &EntityMessage) -> bool {
         EntityMessage::Opacity { alpha, .. } => *alpha == u8::MAX,
         EntityMessage::Moisture { wet, sweat, .. } => (*wet, *sweat) == (0, 0),
         EntityMessage::Style { motion, pace, .. } => (*motion, *pace) == (0, 0),
+        EntityMessage::Frozen { on, .. } => !on,
         EntityMessage::Held { held, .. } => held.as_slice().is_empty(),
         EntityMessage::Weapon { build, .. } => build.weapon == 0,
         _ => false,
@@ -552,7 +557,12 @@ fn is_plain(m: &EntityMessage) -> bool {
 
 /// Un programme de ce niveau lit ce message ; les plus anciens états se lisent tous.
 fn read_by(m: &EntityMessage, reads: u8) -> bool {
-    !matches!(m, EntityMessage::Style { .. }) || reads >= macca_sync::READS_STYLE
+    let level = match m {
+        EntityMessage::Style { .. } => macca_sync::READS_STYLE,
+        EntityMessage::Frozen { .. } => macca_sync::READS_FROZEN,
+        _ => 0,
+    };
+    reads >= level
 }
 
 /// Le même état d'un personnage : la nouvelle valeur remplace l'ancienne.
@@ -803,8 +813,9 @@ pub struct World {
     /// L'apparence des véhicules, dite avec leur `Create`.
     vehicle_looks: HashMap<NetId, VehicleLook>,
     vehicle_wears: HashMap<NetId, VehicleWear>,
-    /// Les voitures cachées ou transparentes.
+    /// Les voitures cachées ou transparentes, et celles qu'un script a figées.
     vehicle_opacities: HashMap<NetId, u8>,
+    vehicles_frozen: HashSet<NetId>,
     objects: objects::Objects,
     /// Le dernier à avoir simulé chaque véhicule garé.
     last_drivers: HashMap<NetId, u32>,
@@ -1000,6 +1011,7 @@ impl World {
             vehicle_looks: HashMap::new(),
             vehicle_wears: HashMap::new(),
             vehicle_opacities: HashMap::new(),
+            vehicles_frozen: HashSet::new(),
             objects: Default::default(),
             last_drivers: HashMap::new(),
             parked: HashSet::new(),
@@ -1268,7 +1280,7 @@ impl World {
             Command::NpcClips { ped, time_ms, clips } => self.set_npc_clips(ped, time_ms, clips, h, out),
             Command::NpcShown { ped, state } => {
                 let allowed = match state {
-                    EntityMessage::Clothes { .. } | EntityMessage::Style { .. } => true,
+                    EntityMessage::Clothes { .. } | EntityMessage::Style { .. } | EntityMessage::Frozen { .. } => true,
                     EntityMessage::Appearance { .. } => self.r.appearance,
                     EntityMessage::Moisture { .. } => self.r.moisture,
                     EntityMessage::Opacity { .. } => self.r.opacity,
@@ -1468,6 +1480,14 @@ impl World {
             Command::Style { player, motion, pace } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
                 self.show(ped, EntityMessage::Style { ped, motion, pace }, out);
+            }
+            Command::Frozen { player, entity, on } => {
+                let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
+                if entity.is_none() {
+                    self.show(ped, EntityMessage::Frozen { entity: ped, on }, out);
+                } else if self.drives(player, entity) && if on { self.vehicles_frozen.insert(entity) } else { self.vehicles_frozen.remove(&entity) } {
+                    self.tell_viewers(entity, EntityMessage::Frozen { entity, on }, out);
+                }
             }
             Command::Moisture { player, wet, sweat } => {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped).filter(|_| self.r.moisture) else { return };
@@ -2311,6 +2331,7 @@ impl World {
         self.vehicle_looks.remove(&netid);
         self.vehicle_wears.remove(&netid);
         self.vehicle_opacities.remove(&netid);
+        self.vehicles_frozen.remove(&netid);
         self.last_drivers.remove(&netid);
         self.bodies.remove(&netid);
     }
@@ -2703,6 +2724,11 @@ impl World {
             Command::Opacity { player, entity, alpha } if player != robot && !entity.is_none() => {
                 if let Some(entity) = copy(&self.mirror_cars, entity) {
                     self.apply(Command::Opacity { player: robot, entity, alpha }, h, out);
+                }
+            }
+            Command::Frozen { player, entity, on } if player != robot && !entity.is_none() => {
+                if let Some(entity) = copy(&self.mirror_cars, entity) {
+                    self.apply(Command::Frozen { player: robot, entity, on }, h, out);
                 }
             }
             Command::VehicleWear { player, vehicle, wear } if player != robot => {
@@ -3191,6 +3217,9 @@ impl World {
         }
         if let Some(&alpha) = self.vehicle_opacities.get(&f.netid) {
             out.push((player, EntityMessage::Opacity { entity: f.netid, alpha }));
+        }
+        if reads >= macca_sync::READS_FROZEN && self.vehicles_frozen.contains(&f.netid) {
+            out.push((player, EntityMessage::Frozen { entity: f.netid, on: true }));
         }
         if let Some(&look) = self.vehicle_looks.get(&f.netid) {
             out.push((player, EntityMessage::VehicleLook { vehicle: f.netid, look }));

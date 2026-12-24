@@ -275,6 +275,9 @@ const EXISTS_EVERY_MS: u64 = 1000;
 const RECHECK_MS: u64 = 250;
 /// Son lacet n'est réécrit qu'au-delà de 2° d'écart : à chaque image, la rotation cogne ses ressorts.
 const YAW_SLACK: f32 = 0.035;
+/// Une voiture figée n'est reposée qu'au-delà de 2 cm ou d'un demi-degré : une plateforme de concession tourne lentement.
+const STILL_M: f32 = 0.02;
+const STILL_TURN: f32 = 0.009;
 /// Une voiture sans corps physique, au loin, inclinée de moins que ça (1,5°) : posée à plat.
 const FLAT: f32 = 0.026;
 
@@ -567,6 +570,9 @@ pub struct RemoteVehicle {
     /// Son opacité chez son conducteur, et celle déjà remise.
     opacity: u8,
     shown: u8,
+    /// Figée par un script chez celui qui la simule (`EntityMessage::Frozen`), et si elle l'est déjà ici.
+    pinned: bool,
+    still: bool,
     /// J'y monte : ses portières sont celles de mon jeu (son simulateur redit, en retard, celles que j'ouvre).
     doors_mine: bool,
 }
@@ -648,6 +654,8 @@ impl RemoteVehicle {
             door_looks: 0,
             opacity: u8::MAX,
             shown: u8::MAX,
+            pinned: false,
+            still: false,
             doors_mine: false,
         }
     }
@@ -681,6 +689,35 @@ impl RemoteVehicle {
     /// Cachée ou transparente chez son conducteur (`EntityMessage::Opacity`).
     pub fn set_opacity(&mut self, alpha: u8) {
         self.opacity = alpha;
+    }
+
+    /// Figée par un script chez celui qui la simule, ou rendue à la physique (`EntityMessage::Frozen`).
+    pub fn set_frozen(&mut self, frozen: bool) {
+        self.pinned = frozen;
+    }
+
+    /// Figée ici aussi, à la place exacte de l'original : personne ne la pousse, et une plateforme qui la tourne la fait tourner. Faux : elle roule.
+    fn stands_still(&mut self, v: Ref, current: [f32; 3], wanted: &Pose, driven: bool) -> bool {
+        if self.pinned != self.still {
+            // Sans personne au volant, rendue sans être réveillée : en l'air, l'original y reste aussi tant que rien ne le touche.
+            if !self.pinned && driven {
+                game::wake_physics(v);
+            } else {
+                game::freeze(v, self.pinned);
+            }
+            self.still = self.pinned;
+        }
+        if !self.still {
+            return false;
+        }
+        (self.hold, self.frozen_rest, self.frozen) = (None, None, 0);
+        (self.task_ms, self.braking) = (0, false);
+        let turned = game::rotation(v).is_none_or(|r| r.iter().zip(wanted.rotation).any(|(&a, b)| angle_gap(a, b) > STILL_TURN));
+        if turned || current.iter().zip(wanted.position).any(|(a, b)| (a - b).abs() > STILL_M) {
+            game::place(v, wanted.position, wanted.rotation[2]);
+            game::set_rotation(v, wanted.rotation);
+        }
+        true
     }
 
     /// Son état (`EntityMessage::VehicleWear`).
@@ -1340,7 +1377,7 @@ impl RemoteVehicle {
                 Some(tasks::Status::Done(v)) => {
                     game::engine_on(v);
                     self.asleep_since = Some(shown_ms);
-                    self.shown = u8::MAX;
+                    (self.shown, self.still) = (u8::MAX, false);
                     if std::env::var_os("MACCA_VEHICLE_PROBE").is_some() {
                         self.probe = Some(0);
                     }
@@ -1400,11 +1437,16 @@ impl RemoteVehicle {
                     self.asleep_since = None;
                 }
                 let velocity = game::velocity(v);
-                self.confirm_stop(&mut wanted, current, velocity, driver.is_some());
+                if !self.pinned {
+                    self.confirm_stop(&mut wanted, current, velocity, driver.is_some());
+                }
                 // Une pose sans commandes ne dit rien de ses signaux.
                 if let Some(c) = wanted.controls {
                     let speed = wanted.velocity[0].hypot(wanted.velocity[1]);
                     self.signals.apply(v, signals::with_engine(wanted.flags, speed, c.throttle), shown_ms);
+                }
+                if self.asleep_since.is_none() && self.stands_still(v, current, &wanted, driver.is_some()) {
+                    return;
                 }
                 if let Some(frame) = self.probe {
                     self.release_stale_controls(&wanted, seated);
@@ -1732,6 +1774,10 @@ impl RemoteVehicle {
         }
         // Rendue au jeu : son volant est de nouveau à qui le prend.
         self.clear_exclusive(v);
+        // Figée chez l'autre joueur : elle l'est en changeant de mains, même si cette copie n'avait pas encore suivi.
+        if self.pinned != self.still {
+            game::freeze(v, self.pinned);
+        }
         self.state = State::Failed;
         self.remove();
         Some(v)

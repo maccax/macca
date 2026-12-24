@@ -195,6 +195,8 @@ macro_rules! contract {
             fn entity_between(from: [f32; 3], to: [f32; 3]) -> Option<Ref>;
             fn break_glass(e: Ref, at: [f32; 3], radius: f32, push: [f32; 3], profile: u8);
             fn remove_outfit_kit(e: Ref, kit: u32);
+            fn freeze(e: Ref, on: bool);
+            fn frozen(e: Ref) -> bool;
             fn opacity(e: Ref) -> Option<u8>;
             fn set_opacity(e: Ref, alpha: u8);
             fn moisture(e: Ref) -> Option<(u8, u8)>;

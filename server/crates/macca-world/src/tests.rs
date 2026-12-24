@@ -714,6 +714,9 @@ fn a_parked_vehicle_starts_in_its_current_epoch() {
 #[test]
 fn what_lasts_goes_to_those_who_see() {
     let mut s = Scene::new(Settings::default());
+    for player in [2, 3] {
+        s.reads.insert(player, READS);
+    }
     let a = s.arrival(1, 0);
     for p in [2, 3] {
         s.arrival(p, 0);
@@ -733,6 +736,7 @@ fn what_lasts_goes_to_those_who_see() {
         (Command::Appearance { player: 1, part: 1, pieces }, EntityMessage::Appearance { ped: a, part: 1, pieces }),
         (Command::Opacity { player: 1, entity: NetId::NONE, alpha: 0 }, EntityMessage::Opacity { entity: a, alpha: 0 }),
         (Command::Moisture { player: 1, wet: 200, sweat: 40 }, EntityMessage::Moisture { ped: a, wet: 200, sweat: 40 }),
+        (Command::Frozen { player: 1, entity: NetId::NONE, on: true }, EntityMessage::Frozen { entity: a, on: true }),
         (Command::Held { player: 1, held }, EntityMessage::Held { ped: a, held }),
         (Command::Weapon { player: 1, bone: 0, build }, EntityMessage::Weapon { ped: a, bone: 0, build }),
         (Command::Weapon { player: 1, bone: 6, build: build.lit(true) }, EntityMessage::Weapon { ped: a, bone: 6, build: build.lit(true) }),
@@ -753,7 +757,7 @@ fn what_lasts_goes_to_those_who_see() {
     let about: Vec<EntityMessage> = s.take().into_iter().filter(|(p, _)| *p == 3).map(|(_, m)| m).collect();
     let i = about.iter().position(|m| matches!(m, EntityMessage::Create { netid, .. } if *netid == a)).expect("créé");
     assert_eq!(about[i + 1], EntityMessage::Player { ped: a, player: 1 });
-    assert_eq!(about[i + 2..][..8], told[..8].iter().map(|(_, m)| *m).collect::<Vec<_>>()[..]);
+    assert_eq!(about[i + 2..][..9], told[..9].iter().map(|(_, m)| *m).collect::<Vec<_>>()[..]);
 
     let mut s = Scene::new(Settings { weapon_parts: false, held_objects: false, appearance: false, opacity: false, moisture: false, ..Settings::default() });
     s.arrival(1, 0);
@@ -1296,6 +1300,9 @@ fn a_hit_on_a_passerby_goes_to_its_owner() {
 fn a_vehicle_look_comes_with_its_create() {
     // Sans attente entre deux changements de zone : le joueur 2, venu de loin, rejoint tout de suite la zone du joueur 1.
     let mut s = Scene::new(Settings { areas: crate::AreaSettings { dwell_us: 0, ..Default::default() }, ..Settings::default() });
+    for player in [2, 3] {
+        s.reads.insert(player, READS);
+    }
     s.arrival(1, 0);
     s.arrival(2, 0);
     s.place_at(1, [0.0, 0.0, 0.0]);
@@ -1332,10 +1339,29 @@ fn a_vehicle_look_comes_with_its_create() {
     assert!(s.take().is_empty(), "pas la sienne ; déjà comme ça");
     s.command(hidden(1, 0));
     assert_eq!(s.take(), [(2, EntityMessage::Opacity { entity: car, alpha: 0 })]);
+    // Figée par un script : de même ; un programme de la 0.6.0 ne le lit pas.
+    let frozen = |player, on| Command::Frozen { player, entity: car, on };
+    s.command(frozen(2, true));
+    s.command(frozen(1, false));
+    assert!(s.take().is_empty(), "pas la sienne ; déjà libre");
+    s.command(frozen(1, true));
+    s.command(frozen(1, true));
+    assert_eq!(s.take(), [(2, EntityMessage::Frozen { entity: car, on: true })], "dite une fois");
+    s.reads.insert(4, macca_sync::READS_FROZEN - 1);
     s.arrival(3, 0);
+    s.arrival(4, 0);
     s.place_at(3, [6.0, 0.0, 0.0]);
+    s.place_at(4, [6.0, 2.0, 0.0]);
     s.tick_n(HZ as usize);
-    assert!(s.take().contains(&(3, EntityMessage::Opacity { entity: car, alpha: 0 })));
+    let got = s.take();
+    assert!(got.contains(&(3, EntityMessage::Opacity { entity: car, alpha: 0 })) && got.contains(&(4, EntityMessage::Opacity { entity: car, alpha: 0 })));
+    assert!(got.contains(&(3, EntityMessage::Frozen { entity: car, on: true })) && !got.iter().any(|(p, m)| *p == 4 && matches!(m, EntityMessage::Frozen { .. })));
+    s.command(Command::Departure { player: 4 });
+    s.take();
+    s.command(frozen(1, false));
+    let mut free = s.take();
+    free.sort_by_key(|(p, _)| *p);
+    assert_eq!(free, [2, 3].map(|p| (p, EntityMessage::Frozen { entity: car, on: false })));
     s.command(hidden(1, 255));
     assert_eq!(s.take().iter().filter(|(_, m)| matches!(m, EntityMessage::Opacity { alpha: 255, .. })).count(), 2);
     s.command(Command::Departure { player: 3 });

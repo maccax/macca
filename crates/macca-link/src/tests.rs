@@ -9,6 +9,7 @@ use std::time::{Duration, Instant};
 
 use macca_resources::scriptings::Catalog;
 use macca_resources::source::Source;
+use macca_resources::stream::StreamFile;
 use macca_resources::frame::{self, Limits, Direction};
 use macca_resources::transport::{Target, Message, Transport};
 

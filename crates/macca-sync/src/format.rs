@@ -3,7 +3,7 @@
 /// Premier octet d'un lot et d'un message d'entité.
 pub const VERSION: u8 = 1;
 /// Ce que lit ce programme, annoncé dans l'octet 2 des lots. Zéro pour les premiers clients, qui ne lisent que la version 1.
-pub const READS: u8 = READS_STYLE;
+pub const READS: u8 = READS_FROZEN;
 /// Reprend une entité de la population d'un autre joueur qui part ou s'éloigne (`Ownership` vers lui) : sa copie devient la sienne.
 pub const READS_HEIR: u8 = 6;
 /// La population par zones : `Source` (qui fournit la population de chacun) et `Release` (une entité de ma population passe à un autre
@@ -16,6 +16,8 @@ pub const READS_RIDE: u8 = 8;
 pub const READS_SCRIPTS: u8 = 9;
 /// La démarche qu'un script donne à un personnage (`Style`, 22/12/2026) : envoyée à qui la lit seulement.
 pub const READS_STYLE: u8 = 10;
+/// Un personnage ou une voiture figés par un script (`Frozen`, 24/12/2026), de même.
+pub const READS_FROZEN: u8 = 11;
 /// Au plus tant d'entités de scripts simulées par un joueur, les siennes et celles qu'il a reprises : leurs cases dans la liaison.
 pub const SCRIPT_SLOTS: usize = 64;
 /// D'un bloc, depuis le client 0.0.6 et le serveur 0.0.7 : les deux couches d'animation datées, le rappel des arrêts, la création numérotée au volant, la
@@ -486,6 +488,9 @@ pub enum EntityMessage {
     /// La démarche d'un personnage de script : l'empreinte de sa façon de bouger (0 : celle de son modèle) et son allure la plus vive, en cinquantièmes (0 : la
     /// sienne). De celui qui le simule au serveur, puis à ceux qui le voient.
     Style { ped: NetId, motion: u32, pace: u8 },
+    /// Un personnage ou une voiture figés là où ils sont par un script, même en l'air ou sous le sol ; `false` : ils bougent de nouveau. Joueur → serveur
+    /// (`NetId::NONE` : son personnage), serveur → les autres. Un serveur d'avant la 0.6.1 l'ignore.
+    Frozen { entity: NetId, on: bool },
     /// Serveur → ceux qui la voient : un autre joueur la simule maintenant (0 : personne).
     Owner { netid: NetId, owner: u32 },
     /// Un objet de script, là où il est maintenant, tenu par rien : du joueur dont les scripts le tiennent au serveur, puis du serveur à ceux qui le voient
@@ -966,6 +971,7 @@ const OWNER: u8 = 60;
 const OBJECT_AT: u8 = 61;
 const OBJECT_ON: u8 = 62;
 const STYLE: u8 = 63;
+const FROZEN: u8 = 64;
 
 impl EntityMessage {
     /// Commence par [`VERSION`].
@@ -1113,6 +1119,11 @@ impl EntityMessage {
                 write_netid(&mut s, *ped);
                 s.extend_from_slice(&motion.to_le_bytes());
                 s.push(*pace);
+            }
+            EntityMessage::Frozen { entity, on } => {
+                s.push(FROZEN);
+                write_netid(&mut s, *entity);
+                s.push(u8::from(*on));
             }
             EntityMessage::ObjectOn { netid, alpha, on } => {
                 s.push(OBJECT_ON);
@@ -1502,6 +1513,10 @@ impl EntityMessage {
             STYLE => {
                 exact(13)?;
                 EntityMessage::Style { ped: netid_at(c, 0), motion: u32_at(c, 8), pace: c[12] }
+            }
+            FROZEN => {
+                exact(9)?;
+                EntityMessage::Frozen { entity: netid_at(c, 0), on: c[8] != 0 }
             }
             OBJECT_ON => {
                 exact(31)?;
@@ -2339,6 +2354,8 @@ mod tests {
             EntityMessage::Scripted { netid: id, resource: 0x89ab_cdef },
             EntityMessage::Owner { netid: id, owner: 12 },
             EntityMessage::Style { ped: id, motion: 0x89ab_cdef, pace: 150 },
+            EntityMessage::Frozen { entity: id, on: true },
+            EntityMessage::Frozen { entity: id, on: false },
             EntityMessage::ObjectAt { netid: id, alpha: 7, position: [-6170.5, 4754.25, 5.5], rotation: [-1, 300, i16::MIN] },
             EntityMessage::ObjectOn { netid: id, alpha: 255, on: Attachment { to: NetId { index: 9, generation: 2 }, bone: 0xb35a_ba83, offset: [-12, 0, 350], turn: 0x89ab_cdef } },
             EntityMessage::Source { ped: id, provider: NetId { index: 9, generation: 2 } },

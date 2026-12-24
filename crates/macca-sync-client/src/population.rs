@@ -898,6 +898,10 @@ impl Population {
             .collect();
         for (&e, s) in self.shared.iter_mut().filter(|(_, s)| s.kind == KIND_VEHICLE) {
             let State::Live { netid, .. } = s.state else { continue };
+            // Sans attendre le reste : figée en l'air, sa copie tomberait.
+            if s.script.is_some() {
+                s.worn.tell_frozen(link, netid, game::frozen(e));
+            }
             if s.car_look.is_some() && now_ms < s.look_ms + CAR_LOOK_MS {
                 continue;
             }
@@ -915,6 +919,10 @@ impl Population {
                 if link.send(&EntityMessage::Seat { ped: netid, vehicle, seat: place }) {
                     s.seat = seat;
                 }
+            }
+            // Sans attendre le reste : figé en l'air, sa copie tomberait.
+            if s.script.is_some() {
+                s.worn.tell_frozen(link, netid, game::frozen(e));
             }
             if now_ms >= s.look_ms + if s.script.is_some() { scripted::SCRIPT_LOOK_MS } else { LOOK_MS } || s.look.is_none() {
                 s.look_ms = now_ms;

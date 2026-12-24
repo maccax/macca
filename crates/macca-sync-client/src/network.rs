@@ -14,7 +14,7 @@ use macca_sync::{
     EntityMessage, Header, KIND_OBJECT, KIND_PED, KIND_VEHICLE, NO_SLOT, NetId, PedPose, VehicleLook, VehiclePose, VehicleWear, angle_from_radians, cm_per_second,
     heading_from_radians, heading_to_radians,
 };
-use std::collections::{HashMap, VecDeque};
+use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -223,6 +223,8 @@ struct State {
     moistures: HashMap<NetId, (u8, u8)>,
     /// La démarche des personnages de script des autres (`EntityMessage::Style`).
     styles: HashMap<NetId, (u32, f32)>,
+    /// Personnages et voitures qu'un script a figés là où ils sont (`EntityMessage::Frozen`).
+    frozen: HashSet<NetId>,
     /// Posés par les scripts du serveur.
     objects: super::objects::Objects,
     /// Ma tenue et mon arme dites au serveur, et quand elles ont été relues ; le bit du tir tenu jusque-là.
@@ -245,6 +247,7 @@ struct State {
     car_opacity_sent: Option<(NetId, u8)>,
     moisture_sent: (u8, u8),
     style_sent: (u32, u8),
+    frozen_sent: bool,
     /// Les objets tenus : par personnage, et les miens tels que dits (heure locale de la dernière lecture).
     held: HashMap<NetId, Carry>,
     /// Leurs armes telles qu'elles sont montées, par os (0 : en main), et combien de fois elles ont changé.
@@ -438,6 +441,7 @@ fn session(net: Box<dyn Network>) -> State {
         opacities: HashMap::new(),
         moistures: HashMap::new(),
         styles: HashMap::new(),
+        frozen: HashSet::new(),
         objects: Default::default(),
         clothes_sent: None,
         appearance_sent: Default::default(),
@@ -445,6 +449,7 @@ fn session(net: Box<dyn Network>) -> State {
         car_opacity_sent: None,
         moisture_sent: (0, 0),
         style_sent: (0, 0),
+        frozen_sent: false,
         held: HashMap::new(),
         builds: HashMap::new(),
         doors: Doors::default(),
@@ -560,7 +565,7 @@ fn tick() {
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| (m.netid, m.epoch));
     let sender = s.me.filter(|_| !s.life.dead);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, styles, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, styles, frozen, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
     let me = game::player_ped();
     // Son conducteur (place −1) peut déjà donner son retard avant la création de sa marionnette ; un joueur, ou un passant.
     let drivers: HashMap<NetId, (Option<Ref>, Option<u64>, bool)> = seats
@@ -605,6 +610,7 @@ fn tick() {
             v.set_look(look);
         }
         v.set_opacity(opacities.get(&v.netid).copied().unwrap_or(u8::MAX));
+        v.set_frozen(frozen.contains(&v.netid));
         if let Some(wear) = car_wears.get(&v.netid) {
             v.set_wear(wear);
         }
@@ -685,6 +691,7 @@ fn tick() {
         r.puppet.set_opacity(opacities.get(&r.netid).copied().unwrap_or(u8::MAX));
         r.puppet.set_moisture(moistures.get(&r.netid).copied().unwrap_or_default());
         r.puppet.set_style(styles.get(&r.netid).copied().unwrap_or_default());
+        r.puppet.set_frozen(frozen.contains(&r.netid));
         let part = super::cost::section("· leurs poses");
         let seat = seats.get(&r.netid).copied();
         let requested = seat.filter(|&(_, slot)| person && slot == -1)
@@ -1217,6 +1224,7 @@ impl State {
                 self.clothes_sent = None;
                 self.appearance_sent = Default::default();
                 (self.opacity_sent, self.car_opacity_sent, self.moisture_sent, self.style_sent) = (u8::MAX, None, (0, 0), (0, 0));
+                self.frozen_sent = false;
                 self.builds_sent.clear();
             }
             EntityMessage::Create { netid, kind: KIND_OBJECT, model, owner, pose: macca_sync::Pose::Vehicle(pose), .. } => {
@@ -1500,6 +1508,9 @@ impl State {
             EntityMessage::Style { ped, motion, pace } => {
                 self.styles.insert(ped, (motion, f32::from(pace) / super::population::PACE_STEPS));
             }
+            EntityMessage::Frozen { entity, on } => {
+                if on { self.frozen.insert(entity) } else { self.frozen.remove(&entity) };
+            }
             EntityMessage::Moisture { ped, wet, sweat } => {
                 tracing::info!(target: "macca_bridge", "synchro : {ped:?} : mouillure {wet}, sueur {sweat}");
                 self.moistures.insert(ped, (wet, sweat));
@@ -1626,6 +1637,7 @@ impl State {
             self.appearances.remove(&netid);
             self.opacities.remove(&netid);
             self.moistures.remove(&netid);
+            self.frozen.remove(&netid);
             self.builds.remove(&netid);
             let e = r.puppet.hand_over();
             if let Some(e) = e {
@@ -1638,6 +1650,7 @@ impl State {
             self.car_looks.remove(&netid);
             self.car_wears.remove(&netid);
             self.opacities.remove(&netid);
+            self.frozen.remove(&netid);
             (v.hand_over(), KIND_VEHICLE)
         } else {
             (None, KIND_PED)
@@ -1855,6 +1868,7 @@ impl State {
         self.opacities.remove(&netid);
         self.moistures.remove(&netid);
         self.styles.remove(&netid);
+        self.frozen.remove(&netid);
         self.held.remove(&netid);
         self.builds.remove(&netid);
         self.aims.remove(&netid);
@@ -1960,6 +1974,10 @@ impl State {
                 tracing::info!(target: "macca_bridge", "marionnettes : ma tenue {outfit:#x} et mon arme {weapon:#x} dites au serveur");
                 self.look_sent = look;
             }
+        }
+        // Un script m'a figé là où je suis, ou rendu à la physique : aussitôt, une copie en l'air tomberait.
+        if let Some(on) = me.map(game::frozen).filter(|&on| on != self.frozen_sent) && self.net.send_message(&EntityMessage::Frozen { entity: NetId::NONE, on }) {
+            self.frozen_sent = on;
         }
         if due {
             self.look_read_ms = local_ms;
@@ -2546,6 +2564,12 @@ impl State {
 
     /// Les portières, les pneus, les vitres et la coque de mon véhicule, quand ils changent.
     fn tell_wear(&mut self, vehicle: NetId, local: Ref, local_ms: u64) {
+        // Un script l'a figée, ou rendue à la physique : aussitôt. `self.frozen` garde ce que le serveur sait, dit par moi ou par un autre.
+        let on = game::frozen(local);
+        if on != self.frozen.contains(&vehicle) && self.net.send_message(&EntityMessage::Frozen { entity: vehicle, on }) {
+            tracing::info!(target: "macca_bridge", "véhicules : le mien {}, dit", if on { "figé par un script" } else { "rendu à la physique" });
+            if on { self.frozen.insert(vehicle) } else { self.frozen.remove(&vehicle) };
+        }
         if local_ms < self.car_wear_ms + CAR_WEAR_MS {
             return;
         }

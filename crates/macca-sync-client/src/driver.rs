@@ -253,7 +253,7 @@ const TURN_EVERY_MS: u64 = 300;
 const TURN_SETTLE: f32 = 0.05;
 const TURN_SETTLE_MS: u64 = 600;
 
-fn angle_gap(a: f32, b: f32) -> f32 {
+pub fn angle_gap(a: f32, b: f32) -> f32 {
     angle_to(a, b).abs()
 }
 

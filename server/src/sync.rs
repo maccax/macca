@@ -321,6 +321,7 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::Opacity { entity, alpha }) => self.0.opacity(player, entity, alpha),
             Ok(EntityMessage::Moisture { ped, wet, sweat }) if ped.is_none() => self.0.moisture(player, wet, sweat),
             Ok(EntityMessage::Style { motion, pace, .. }) => self.0.style(player, motion, pace),
+            Ok(EntityMessage::Frozen { entity, on }) => self.0.frozen(player, entity, on),
             Ok(EntityMessage::Hit { ped, from, damage, weapon }) => self.0.hit_at(player, from, ped, damage, weapon, None),
             Ok(EntityMessage::HitAt { ped, from, damage, weapon, stamp }) => self.0.hit_at(player, from, ped, damage, weapon, Some(stamp)),
             Ok(EntityMessage::Clip { clip, .. }) => self.0.clip(player, clip),

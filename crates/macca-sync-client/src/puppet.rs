@@ -343,6 +343,9 @@ pub struct Puppet {
     /// Sa démarche (`EntityMessage::Style`), les essais qui lui restent (la façon de bouger se charge d'abord ; 0 : prise, ou laissée), et le prochain.
     style: ((u32, f32), u8),
     style_ms: u64,
+    /// Figée là où elle est par un script chez son joueur (`EntityMessage::Frozen`), et si elle l'est déjà ici.
+    frozen: bool,
+    still: bool,
     aiming: bool,
     hurt: Hurt,
     /// Le point que vise son joueur, s'il est frais (`EntityMessage::Aim`) ; le dernier donné au jeu, et quand.
@@ -423,6 +426,9 @@ const BODY_AGAIN_MS: u64 = 1000;
 /// Une façon de bouger pas encore chargée est redemandée après ce temps, tant de fois.
 const STYLE_AGAIN_MS: u64 = 250;
 const STYLE_TRIES: u8 = 40;
+/// Figée, elle est remise à sa place au-delà de ça : en mètres sur chaque axe, en radians.
+const STILL_M: f32 = 0.02;
+const STILL_TURN: f32 = 0.03;
 
 impl Puppet {
     /// `model` : l'empreinte joaat du modèle de personnage.
@@ -473,6 +479,8 @@ impl Puppet {
             moisture_shown: (0, 0),
             style: ((0, 0.0), 0),
             style_ms: 0,
+            frozen: false,
+            still: false,
             aiming: false,
             hurt: Hurt::default(),
             aim_target: None,
@@ -1106,6 +1114,32 @@ impl Puppet {
         }
     }
 
+    /// Figée par un script chez son joueur, ou rendue à la physique (`EntityMessage::Frozen`).
+    pub fn set_frozen(&mut self, frozen: bool) {
+        self.frozen = frozen;
+    }
+
+    /// Figée ici aussi : à la place exacte de l'original, que rien ne la porte ou non. Faux : elle vit comme les autres.
+    fn stands_still(&mut self, e: Ref, current: [f32; 3], wanted: &Pose) -> bool {
+        if self.frozen != self.still {
+            game::freeze(e, self.frozen);
+            self.still = self.frozen;
+        }
+        if !self.still {
+            return false;
+        }
+        if let Some(rail) = &self.rail {
+            rail.set(None, false);
+        }
+        self.driver.forget_task();
+        (self.goal, self.ordered) = (None, None);
+        let turned = game::heading(e).is_none_or(|h| driver::angle_gap(h, wanted.heading) > STILL_TURN);
+        if turned || current.iter().zip(wanted.position).any(|(a, b)| (a - b).abs() > STILL_M) {
+            game::slide(e, wanted.position, wanted.heading);
+        }
+        true
+    }
+
     /// Le reste de l'apparence de son joueur (`EntityMessage::Appearance`).
     pub fn set_appearance<'a>(&mut self, pieces: impl Iterator<Item = &'a (u32, u32)> + Clone) {
         self.look.set_appearance(pieces);
@@ -1271,6 +1305,7 @@ impl Puppet {
                     self.births = 0;
                     self.shown = u8::MAX;
                     self.moisture_shown = (0, 0);
+                    self.still = false;
                     self.style.1 = if self.style.0 == (0, 0.0) { 0 } else { STYLE_TRIES };
                     self.state = State::Ready(e);
                 }
@@ -1366,6 +1401,10 @@ impl Puppet {
                 }
                 let Some(current) = game::coords(e) else { return };
                 self.gap = Some(driver::flat_distance(current, wanted.position));
+                if self.stands_still(e, current, wanted) {
+                    self.clips.update(e, copied, now_ms);
+                    return;
+                }
                 if self.falling(e, current, wanted, now_ms) {
                     return;
                 }
@@ -2001,6 +2040,10 @@ impl Puppet {
         let State::Ready(e) = self.state else { return None };
         if self.moored.take().is_some() {
             game::detach(e);
+        }
+        // Figée chez l'autre joueur : elle l'est en changeant de mains, même si cette copie n'avait pas encore suivi.
+        if self.frozen != self.still {
+            game::freeze(e, self.frozen);
         }
         self.state = State::Failed;
         self.remove();
