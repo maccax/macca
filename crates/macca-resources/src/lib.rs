@@ -42,6 +42,7 @@ pub mod keys;
 pub mod loadscreen;
 pub mod world;
 pub mod value;
+pub mod whole;
 
 use std::sync::{Arc, OnceLock};
 

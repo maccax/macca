@@ -154,9 +154,7 @@ impl Bans {
         let Some(path) = &self.path else { return Ok(()) };
         let list = ScriptValue::List(self.list.iter().map(value).collect());
         let text = encode(&list, Options { indented: true, sorted_keys: false })?;
-        let new = path.with_extension("json.new");
-        std::fs::write(&new, text.as_bytes()).map_err(|e| format!("{}: {e}", new.display()))?;
-        std::fs::rename(&new, path).map_err(|e| format!("{}: {e}", path.display()))
+        crate::whole::write(path, text.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))
     }
 }
 

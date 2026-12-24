@@ -78,9 +78,8 @@ fn read(path: &Path) -> Result<Vec<String>, String> {
 }
 
 fn save(path: &Path, list: &[String]) -> Result<(), String> {
-    let temporary = path.with_extension("neuf");
     let text = serde_json::to_string_pretty(list).map_err(|e| e.to_string())?;
-    std::fs::write(&temporary, text).and_then(|()| std::fs::rename(&temporary, path)).map_err(|e| told(path, &e))
+    macca_resources::whole::write(path, text.as_bytes()).map_err(|e| told(path, &e))
 }
 
 fn told(path: &Path, e: &dyn std::fmt::Display) -> String {
