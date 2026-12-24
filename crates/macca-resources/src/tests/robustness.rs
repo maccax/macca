@@ -607,8 +607,9 @@ fn manifest_shared_bounded_table() {
 // La garde : un script qui ne rend pas la main est coupé, lui seul.
 
 /// Monte un serveur avec une voisine qui compte ses tours et une ressource `sp-hostile` ; la garde à 100 ms. Rend
-/// le banc lancé.
-fn guard_bench(hostile: &str) -> Bench {
+/// le banc lancé, et le compte de calcul pris avant.
+fn guard_bench(hostile: &str) -> (Bench, Effort) {
+    let effort = Effort::start();
     let mut b = Bench::with_clock(Clock::real());
     b.settings.guard = Duration::from_millis(100);
     b.settings.server_budget = Duration::ZERO;
@@ -616,11 +617,11 @@ fn guard_bench(hostile: &str) -> Bench {
     b.simple("sp-voisine", "", "N = 0\nCreateThread(function() while true do N += 1 Wait(0) end end)");
     b.simple("sp-hostile", "", hostile);
     b.launch();
-    b
+    (b, effort)
 }
 
-/// La voisine avance encore, et la coupure est écrite.
-fn continue_neighbor(b: &Bench) {
+/// La voisine avance encore, la coupure est écrite, et elle n'a pas traîné : en calcul, jamais à l'heure du PC.
+fn continue_neighbor((b, effort): &(Bench, Effort)) {
     let before: i64 = b.server_side("sp-voisine", "return N");
     for _ in 0..5 {
         std::thread::sleep(Duration::from_millis(2));
@@ -630,6 +631,7 @@ fn continue_neighbor(b: &Bench) {
     assert!(after > before, "la voisine ne tourne plus ({before} puis {after})");
     let l = b.text();
     assert!(l.contains("script interrupted"), "{l}");
+    assert!(effort.spent() < Duration::from_secs(10), "{:?} de calcul pour l'arrêter", effort.spent());
 }
 
 #[test]

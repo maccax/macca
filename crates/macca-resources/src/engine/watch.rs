@@ -91,16 +91,17 @@ impl Late {
             return None;
         };
         let done = computed.saturating_sub(from);
-        let cut = if computed < e.again {
+        // Coupé, il a un pas de calcul pour finir ce qu'il fait ; accroché une garde de plus, il est coupé à chaque point : une boucle qui rattrape la coupure part.
+        if computed < e.again && !self.clings(clock, guard) {
             return None;
-        } else if done >= guard / 5 * 2 {
+        }
+        let cut = if done >= guard / 5 * 2 {
             Cut::Loop(done)
         } else if now > deadline.saturating_add(guard * 5) {
             Cut::Slow(now.saturating_sub(deadline.saturating_sub(guard)), done)
         } else {
             return None;
         };
-        // Coupé, il a encore un pas de calcul pour finir ce qu'il fait.
         self.0.set(Effort { from: Some(from), again: computed + step(guard).as_micros() as u64, first: e.first.or(Some(now)) });
         Some(cut)
     }
@@ -193,6 +194,22 @@ mod tests {
         let (at, cut) = first_cut(&Clock::from_busy_pc(), guard);
         assert!(at > guard * 6 && at < guard * 7 && matches!(cut, Cut::Slow(passed, done) if passed > guard * 6 && done < guard / 5 * 2), "{at} {cut:?}");
         assert!(cut.told(guard, "Wait").contains("too busy"));
+    }
+
+    /// Coupé, il a un pas pour finir ; accroché une garde de plus, il est coupé à chaque point, sans que son calcul ait à avancer : un `pcall` ou une coroutine
+    /// qui rattrape la coupure en boucle ne tient plus.
+    #[test]
+    fn who_clings_is_cut_at_every_point() {
+        let (clock, late, guard) = (Clock::from_guard(), Late::default(), 1_000_000);
+        let pass = |by: u64| clock.advance(Duration::from_micros(by));
+        assert_eq!(late.verdict(&clock, guard, guard), None, "son compte commence");
+        pass(guard + 1);
+        assert!(late.verdict(&clock, guard, guard).is_some());
+        assert_eq!(late.verdict(&clock, guard, guard), None, "il a un pas pour finir ce qu'il fait");
+        pass(guard + 1);
+        for point in 0..5 {
+            assert!(late.verdict(&clock, guard, guard).is_some(), "point {point} : il s'échappe");
+        }
     }
 
     /// Chaque entrée compte pour elle-même ; accroché une garde de plus, il se dit ; ce que prend une autre ressource ne lui est pas compté.
