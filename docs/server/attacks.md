@@ -28,12 +28,12 @@ You have nothing to set:
 
 ## A relay in front of your server
 
-A relay is a small machine at a host that filters attacks. It passes your UDP port on to your real server, whose address nobody sees.
+A relay is a small machine at a host that filters attacks. It passes your port on to your real server, in UDP and in TCP, and nobody sees the real address.
 
 1. Give players the relay's name, never the address of your server.
-2. In your firewall, accept your UDP port from the relay only.
+2. In your firewall, accept that port from the relay only.
 3. Every player now seems to come from the relay's address. Raise `network_attemptsBurst` and `network_attemptsPerMinute` well above your number of slots, and name admins and bans by Macca identifier, never by IP
-   address.
+   address. Only four downloads at a time are given to one address: let a file host send your files ([files.md](files.md)), or players download them once in the game.
 
 If the relay's program runs on the same machine as your server, every player seems to play on that PC. Check that no line in `permissions.cfg` gives rights to `identifier.ip:127.0.0.1`.
 

@@ -15,7 +15,7 @@ During the development phase, only private, free, invitation-only test servers a
 
    Then run it. Windows may say that it does not know the publisher: the program has no Windows certificate yet.
 2. **Where should the server go?** Two folders: the program, which changes with each version, and your data (settings, resources, key), which stays. The ones it offers are fine.
-3. **Your server**: a name, a UDP port (30121 unless your host gave you another one), and who can join. Start with *This PC*.
+3. **Your server**: a name, a port (30121 unless your host gave you another one), and who can join. Start with *This PC*.
 4. **Resources**: nothing is installed unless you choose it. *Macca resources* share the time, the weather and the police; *Examples* are there to read and copy. The *admin menu* (F6) only opens
    for the players you give the right to: see [below](#give-yourself-the-rights).
 5. **Start the server.** It opens in its own window, and a shortcut waits on your Desktop. `help` lists the commands, `quit` stops it.

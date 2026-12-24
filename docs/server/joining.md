@@ -11,9 +11,10 @@ set network_bindAddress 0.0.0.0
 set network_port 30121
 ```
 
-Then let players in: an inbound firewall rule for that **UDP** port and, behind a home router, a UDP port forward to this machine. Any port works: if your host gives you another one, put it in `network_port`.
+Then let players in: an inbound firewall rule for that port in **UDP and TCP** and, behind a home router, a forward of both to this machine. Any port works: if your host gives you another one, put it in `network_port`.
 
-The same port over TCP only serves `/info.json`, `/players.json` and `/dynamic.json`, for status bots and websites. Players do not need it.
+The game goes over UDP. Over TCP, players download your server's files before they enter ([opening.md](opening.md#the-files-your-players-download)), and status bots read `/info.json`, `/players.json` and
+`/dynamic.json`. Without TCP, players still get in: they download everything once their game is running.
 
 ## The address you give
 
