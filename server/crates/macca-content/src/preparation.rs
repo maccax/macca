@@ -503,13 +503,11 @@ impl Shipping {
                 let meta = match std::fs::metadata(&f.complete) {
                     Ok(m) if m.len() > if f.kind == Kind::Stream { self.limits.stream_file } else { self.limits.file } => {
                         report.notes.push(macca_locales::say("content_too_big", &[&name, &f.path, &m.len()]));
-                        change = true;
                         continue;
                     }
                     Ok(m) => m,
                     Err(e) => {
                         report.notes.push(macca_locales::say("content_unreadable", &[&name, &f.path, &e]));
-                        change = true;
                         continue;
                     }
                 };
@@ -530,7 +528,6 @@ impl Shipping {
                     && let Err(problem) = stream::check(&f.path, &raw[..raw.len().min(HEAD)], size).and_then(|()| stream::inspect(&f.path, &raw))
                 {
                     report.notes.push(macca_locales::say(problem.text(), &[&name, &f.path]));
-                    change = true;
                     continue;
                 }
                 let head = if f.kind == Kind::Stream { raw.first_chunk::<HEAD>().copied() } else { None };
@@ -558,7 +555,7 @@ impl Shipping {
                 };
                 files.push((f, sort));
             }
-            // Un fichier retiré change aussi la ressource.
+            // Un fichier retiré change aussi la ressource, ou laissé pour la première fois ; laissé depuis toujours, il ne lui donne pas une nouvelle version à chaque démarrage.
             if let Some(p) = previous {
                 let guards: BTreeSet<&str> = files.iter().map(|(f, _)| f.path.as_str()).collect();
                 if p.files.keys().any(|c| !guards.contains(c.as_str())) {

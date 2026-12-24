@@ -314,8 +314,14 @@ impl Tree for Disk {
     }
 }
 
+/// Un nom qui commence par un point (`.git`, `.env`, un brouillon) : `files { '**/*' }` enverrait à tous les joueurs ce que l'auteur a caché.
+fn hidden(p: &Path) -> bool {
+    p.file_name().is_some_and(|n| n.to_string_lossy().starts_with('.'))
+}
+
 /// Les fichiers de `d` qui suivent les segments du motif, dans l'ordre des noms. `seen` : les dossiers déjà parcourus
 /// pour chaque reste du motif, par leur chemin réel ; des `**` répétés ou une jonction qui boucle ne refont rien.
+/// Un joker ne prend jamais un nom caché ; un motif qui l'écrit (`.env`, `.*`), si.
 fn find(
     tree: &dyn Tree,
     d: &Path,
@@ -329,7 +335,7 @@ fn find(
     }
     if *first == "**" {
         find(tree, d, rest, output, seen);
-        for under in tree.inputs(d).into_iter().filter(|p| tree.is_folder(p)) {
+        for under in tree.inputs(d).into_iter().filter(|p| !hidden(p) && tree.is_folder(p)) {
             find(tree, &under, segments, output, seen);
         }
         return;
@@ -347,7 +353,7 @@ fn find(
         take(d.join(first), output, seen);
         return;
     }
-    for p in tree.inputs(d) {
+    for p in tree.inputs(d).into_iter().filter(|p| first.starts_with('.') || !hidden(p)) {
         if p.file_name().is_some_and(|n| correspond(first, &n.to_string_lossy())) {
             take(p, output, seen);
         }
@@ -666,6 +672,24 @@ load('return 1')").unwrap();
         let start = std::time::Instant::now();
         assert!(!correspond(&motif, &format!("{}.lua", "a".repeat(60))));
         assert!(start.elapsed() < std::time::Duration::from_millis(100));
+    }
+
+    #[test]
+    fn a_wildcard_leaves_what_its_author_hid() {
+        let d = tempfile::tempdir().unwrap();
+        for path in [".env", ".git/config", "web/.brouillon.html", "web/.vite/liste.json", "web/index.html", "web/js/app.js"] {
+            let p = d.path().join("sp-c").join(path);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, "x").unwrap();
+        }
+        let files = |code: &str| {
+            let m = interpreter(&found(d.path(), "sp-c"), &[], code).unwrap();
+            m.files.iter().map(|s| s.name.trim_start_matches("sp-c/").to_owned()).collect::<Vec<_>>()
+        };
+        assert_eq!(files("files { '**/*' }"), ["web/index.html", "web/js/app.js"]);
+        assert_eq!(files("files { '*', 'web/*', '**/liste.json' }"), ["web/index.html"]);
+        // Écrit tel quel, il part.
+        assert_eq!(files("files { '.env', 'web/.vite/*', 'web/.b*' }"), [".env", "web/.vite/liste.json", "web/.brouillon.html"]);
     }
 
     #[test]
