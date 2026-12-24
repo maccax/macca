@@ -14,7 +14,7 @@ use super::fast::Own;
 use super::{Side, State, Player, Engine, What, Response, Resource, Source, error_message};
 use crate::sync::EntityKind;
 use crate::manifest::{Manifest, path_on};
-use crate::natives::{Call, MARKS, MarkFloat, EntityReference, mark};
+use crate::natives::{Call, Guard, MARKS, MarkFloat, EntityReference, mark};
 use crate::resmon::Measure;
 use crate::transport::Target;
 use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
@@ -949,10 +949,15 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     let first = integer_of(a.first());
                     let screen = (native.name == super::owned::SCREEN).then(|| first.zip(integer_of(a.get(2)))).flatten();
                     let given = native.call(lua, MultiValue::from_vec(a), &call).map(MultiValue::into_vec)?;
-                    if refused.get() && native.guards.iter().any(|g| matches!(g, crate::natives::Guard::Parts(..))) {
-                        m.rare_alert(&format!("parts:{}", native.name), || {
-                            format!("{} {}: left out, this ped is far away and the game keeps only a sketch of it, without the parts this function needs", r.label, native.name)
+                    if refused.get() {
+                        let why = native.guards.iter().find_map(|g| match g {
+                            Guard::Parts(..) => Some("this ped is far away and the game keeps only a sketch of it, without the parts this function needs"),
+                            Guard::VehicleParts(..) => Some("nobody uses this vehicle and the game keeps only a sketch of it, without the parts this function needs"),
+                            _ => None,
                         });
+                        if let Some(why) = why {
+                            m.rare_alert(&format!("parts:{}", native.name), || format!("{} {}: left out, {why}", r.label, native.name));
+                        }
                     }
                     if let Some((object, movie)) = screen
                         && let Some(object) = m.entities.borrow_mut().reference(object)

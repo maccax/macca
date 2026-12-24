@@ -43,6 +43,8 @@ struct GameHost {
 /// `GetSeatPedIsTryingToEnter` : qui ne monte nulle part n'a aucun siège, et la couche le rend elle-même.
 const SEAT_PED_IS_TRYING_TO_ENTER: u32 = 10540;
 const NO_SEAT: i32 = -3;
+/// Une native qui a échoué dans le jeu : sans le filet de `macca-game`, il se fermait.
+const FAILED_IN_GAME: &str = "it failed inside the game, which would have closed: its answer means nothing and is not given. Look at what you give it: an entity far from the player, of another kind, or already gone";
 
 impl Host for GameHost {
     fn stream(&self, resource: &str, files: &[macca_resources::stream::StreamFile]) -> Vec<String> {
@@ -121,8 +123,7 @@ impl Host for GameHost {
             block.returns = [0; 4];
             return Ok(());
         }
-        let returns = script::call(id, args, block.return_slots).ok_or("the bridge refused the call")?;
-        block.returns = returns;
+        block.returns = script::call(id, args, block.return_slots).ok_or_else(|| if script::faulted() { FAILED_IN_GAME } else { "the bridge refused the call" })?;
         Ok(())
     }
 
@@ -339,8 +340,11 @@ impl Host for GameHost {
         crate::game::exists(entity)
     }
 
-    fn has_parts(&self, ped: [u64; 2], needed: u128) -> bool {
-        crate::game::body::has_parts(ped, [needed as u64, (needed >> 64) as u64])
+    fn has_parts(&self, entity: [u64; 2], vehicle: bool, needed: u128) -> bool {
+        if vehicle {
+            return crate::game::controls::has_components(entity, needed as u64);
+        }
+        crate::game::body::has_parts(entity, [needed as u64, (needed >> 64) as u64])
     }
 
     // Les modèles : la demande se note tout de suite et avance à chaque image.

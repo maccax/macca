@@ -186,7 +186,7 @@ pub mod engine {
 }
 
 pub mod script {
-    pub use super::raw::script::{call, reference};
+    pub use super::raw::script::{call, faulted, reference};
 
     /// Inscrit `f`, faite à chaque passage du fil de script élu : c'est là que les natives s'appellent.
     pub fn every_turn(f: fn()) {
@@ -455,7 +455,7 @@ pub mod game {
         use super::super::raw::controls as raw;
         use crate::Controls;
         use crate::shared::Ref;
-        pub use raw::{horn, install, let_full_beam, object, read};
+        pub use raw::{has_components, horn, install, let_full_beam, object, read};
 
         /// Les quatre commandes d'un véhicule, tenues à chaque passe jusqu'à ce que la prise disparaisse.
         pub struct Hold(u64);

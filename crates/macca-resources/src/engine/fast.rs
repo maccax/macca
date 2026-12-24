@@ -43,7 +43,7 @@ struct Short {
     made: Option<super::owned::What>,
     gone: Option<super::owned::What>,
     /// Où sont les personnages qui doivent avoir certaines parties, et lesquelles (la garde `parts`).
-    parts: Box<[(usize, u128)]>,
+    parts: Box<[(usize, bool, u128)]>,
 }
 
 /// Les cases d'une native, remplies dans l'ordre de ses arguments.
@@ -251,17 +251,22 @@ fn knows(native: &Native) -> bool {
     let outs = native.arguments.iter().filter(|a| a.passing == Passing::Out).count();
     !native.vm
         && !native.reads_disabled
-        && native.guards.iter().all(|g| matches!(g, Guard::Parts(..)))
+        && native.guards.iter().all(|g| matches!(g, Guard::Parts(..) | Guard::VehicleParts(..)))
         && super::names::taken(&native.name).is_none()
         && outs <= OUTS
         && (native.return_kind == Kind::Nothing || simple(native.return_kind))
         && native.arguments.iter().all(|a| a.cache || simple(a.kind) && matches!(a.passing, Passing::Value | Passing::Out))
 }
 
-/// Où sont, parmi les cases de cette native, les personnages que garde `parts`.
-fn parts(native: &Native) -> Box<[(usize, u128)]> {
+/// Où sont, parmi les cases de cette native, les personnages que garde `parts` et les véhicules (vrai) que garde `vehicle_parts`.
+fn parts(native: &Native) -> Box<[(usize, bool, u128)]> {
     let place = |rank: usize| native.arguments[..rank].iter().map(Argument::slots).sum();
-    native.guards.iter().filter_map(|g| if let Guard::Parts(rank, needed) = g { Some((place(*rank), *needed)) } else { None }).collect()
+    let one = |g: &Guard| match g {
+        Guard::Parts(rank, needed) => Some((place(*rank), false, *needed)),
+        Guard::VehicleParts(rank, needed) => Some((place(*rank), true, *needed)),
+        _ => None,
+    };
+    native.guards.iter().filter_map(one).collect()
 }
 
 /// La fonction de ce nom pour les scripts de `resource` : `direct` d'abord s'il y en a une, puis la native, par le chemin court s'il sait la faire,
@@ -460,8 +465,8 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
     block.argument_slots = slot as u32;
     block.return_slots = native.return_kind.slots() as u32;
     let first = block.arguments[0] as u32;
-    // Un personnage simplifié par la distance : le chemin long refuse, et le dit.
-    if short.parts.iter().any(|&(at, needed)| !host.has_parts([block.arguments[at], block.arguments[at + 1]], needed)) {
+    // Un personnage simplifié par la distance, une voiture garée : le chemin long refuse, et le dit.
+    if short.parts.iter().any(|&(at, vehicle, needed)| !host.has_parts([block.arguments[at], block.arguments[at + 1]], vehicle, needed)) {
         return Outcome::Long;
     }
     if let Err(why) = host.call_native(native.id, &mut block) {

@@ -1225,3 +1225,37 @@ fn a_sketch_of_a_ped_does_not_speak() {
     assert_eq!(asked(&b), 0, "{text}");
     assert!(["PlayPedAmbientSpeechNative", "IsPedMale"].iter().all(|n| text.contains(&format!("{n}: left out, this ped is far away"))), "{text}");
 }
+
+/// Une voiture garée n'est qu'une ébauche : de même.
+#[test]
+fn a_parked_car_is_only_a_sketch() {
+    let mut b = Bench::new();
+    b.simple("sp-a", "CreateThread(function() Garee = CreateVehicle('vehicle_dominator_t1', 1.0, 2.0, 3.0, 0.0) end)", "");
+    b.launch_client_alone();
+    b.rounds(4);
+    let number = crate::natives::TableNatives::builtin().find("SetVehicleHandbrake").unwrap().id;
+    let braked = |b: &mut Bench| {
+        let _ = b.host.calls();
+        b.client_side::<bool>("sp-a", "SetVehicleHandbrake(Garee, true) return true");
+        b.host.calls().iter().filter(|c| c.id == number).map(|c| [c.arguments[0], c.arguments[1]]).next()
+    };
+    let car = braked(&mut b).expect("entière, le jeu répond");
+    b.host.sketches.lock().unwrap().insert(car, 1 << 0x0c);
+    assert_eq!(braked(&mut b), None);
+    let text = b.text();
+    assert!(text.contains("SetVehicleHandbrake: left out, nobody uses this vehicle"), "{text}");
+}
+
+/// Une native qui échoue dans le jeu : son erreur arrive au script, avec sa ligne, et le reste continue.
+#[test]
+fn a_native_that_fails_in_the_game_is_an_error_of_the_script() {
+    let mut b = Bench::new();
+    b.simple("sp-a", "function Demander()\n    return IsPedMale(PlayerPedId())\nend", "");
+    b.launch_client_alone();
+    b.rounds(2);
+    let number = crate::natives::TableNatives::builtin().find("IsPedMale").unwrap().id;
+    b.host.refuses(number, "it failed inside the game");
+    let said = b.client_side::<String>("sp-a", "local fine, why = pcall(Demander) return tostring(fine) .. ' ' .. tostring(why)");
+    assert!(said.starts_with("false") && said.contains("cl.lua:2") && said.contains("IsPedMale: it failed inside the game"), "{said}");
+    assert_eq!(b.client_side::<i64>("sp-a", "return 1 + 1"), 2, "la suite marche");
+}

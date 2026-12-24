@@ -63,6 +63,8 @@ macro_rules! contract {
         mod script {
             fn every_turn(f: Call);
             fn call(id: u32, arguments: &[u64], return_slots: u32) -> Option<[u64; 4]>;
+            // Le dernier `call` de ce fil a échoué dans le jeu, et s'est arrêté en route ; une seule réponse par échec.
+            fn faulted() -> bool;
             fn reference(entity: u64) -> Ref;
         }
         mod natives {
@@ -533,6 +535,8 @@ macro_rules! contract {
             fn let_full_beam(v: Ref, allowed: bool) -> bool;
             fn install();
             fn object(v: Ref) -> Option<u64>;
+            // Ce véhicule a-t-il ces morceaux (un bit par case) ? Vrai si ça ne peut pas se savoir.
+            fn has_components(v: Ref, needed: u64) -> bool;
             fn read(v: Ref) -> Option<Controls>;
             fn hold_take(v: Ref) -> Option<u64>;
             fn hold_set(hold: u64, v: Ref, c: &Controls, now_ms: u64) -> bool;

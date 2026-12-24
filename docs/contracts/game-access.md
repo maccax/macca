@@ -15,6 +15,8 @@ listed in `crates/macca-game-api/src/contract.rs`; the compiler checks that list
 - What lasts from one pass to the next (`Hold`, `Grip`, `Rail`, `Body`, `Film`) is a number from `*_take`, given back by
   `*_free`. The Rust types do it when they are dropped.
 - A Rust panic inside the DLL stops there and answers with nothing.
+- Since 0.7.0, a native that fails **inside the game** does not close it: `script::call` returns nothing, `script::faulted` says so once, and the
+  script gets an error.
 
 Changing the list here is not enough: the function must exist in the DLL. Ask for it in a "Game function, event or script" issue.
 

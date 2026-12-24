@@ -106,6 +106,8 @@ pub enum Guard {
     OrNone(usize, i64),
     /// Le personnage de cet argument (son rang) doit avoir ces parties du corps, un bit par case : loin du joueur, le jeu lui en retire, et la native les lit sans vérifier.
     Parts(usize, u128),
+    /// De même pour un véhicule : une voiture garée n'est qu'une ébauche, même à quelques mètres du joueur.
+    VehicleParts(usize, u128),
     /// Une porte, par son empreinte ou par son numéro : demandée par un script, elle garde pour toujours une des 1 250 places du jeu, qui s'arrête à la dernière ([`DOORS_MOST`]).
     Doors,
 }
@@ -153,11 +155,12 @@ impl Guard {
         if text == "doors" {
             return native.arguments.first().is_some_and(|a| matches!(a.kind, Kind::Hash | Kind::Integer64)).then_some(Guard::Doors);
         }
-        if let Some(text) = text.strip_prefix("parts:") {
+        let vehicle = text.strip_prefix("vehicle_parts:");
+        if let Some(text) = vehicle.or_else(|| text.strip_prefix("parts:")) {
             let (name, slots) = text.split_once('=')?;
             let rank = native.arguments.iter().position(|a| a.name == name && a.kind == Kind::Entity && a.passing == Passing::Value)?;
             let mask = slots.split(',').try_fold(0u128, |m, s| Some(m | 1u128.checked_shl(u32::from_str_radix(s, 16).ok()?)?))?;
-            return Some(Guard::Parts(rank, mask));
+            return Some(if vehicle.is_some() { Guard::VehicleParts(rank, mask) } else { Guard::Parts(rank, mask) });
         }
         let (name, limit) = text.split_once('<')?;
         let (limit, strict) = limit.strip_suffix('!').map_or((limit, false), |l| (l, true));
@@ -1210,7 +1213,8 @@ impl Native {
                 Guard::UpTo(at, last) | Guard::Strict(at, last) => rank != *at || (0..=*last).contains(&(given as i64)),
                 // Le jeu lit un entier de 32 bits.
                 Guard::OrNone(at, last) => rank != *at || (-1..=*last).contains(&i64::from(given as i32)),
-                Guard::Parts(at, needed) => rank != *at || host.has_parts([given, block.arguments[slot + 1]], *needed),
+                Guard::Parts(at, needed) => rank != *at || host.has_parts([given, block.arguments[slot + 1]], false, *needed),
+                Guard::VehicleParts(at, needed) => rank != *at || host.has_parts([given, block.arguments[slot + 1]], true, *needed),
                 Guard::Room | Guard::Doors => true,
             };
             if !good {
@@ -1635,11 +1639,14 @@ mod tests {
         assert_eq!(t.find("Parole").unwrap().guards, [Guard::Parts(0, 1 << 0x14 | 1 << 2)]);
         t.add_guards("9\tParole\tparts:voix=14\tr\n9\tParole\tparts:ped=\tr\n9\tParole\tparts:ped=80\tr\n9\tParole\tparts:ped\tr");
         assert_eq!(std::mem::take(&mut t.refusal).len(), 4, "voix n'est pas une entité ; aucune case ; une case de trop");
+        t.add("essai", "Frein\t8\tvehicle:entity, on:bool\tvoid");
+        t.add_guards("8\tFrein\tvehicle_parts:vehicle=0c\tr");
+        assert_eq!(t.find("Frein").unwrap().guards, [Guard::VehicleParts(0, 1 << 0x0c)]);
         t.add("essai", "Essai\t7\tqui:entity, place:int, force:float\tvoid");
         t.add_guards("7\tEssai\tentities\tr\n7\tEssai\tplace<13\tr\n7\tEssai\tplace<=12\tr\n7\tEssai\tplace<=0!\tr\n7\tEssai\tplace<8?\tr");
         assert_eq!(t.find("Essai").unwrap().guards, [Guard::Entities, Guard::UpTo(1, 12), Guard::UpTo(1, 12), Guard::Strict(1, 0), Guard::OrNone(1, 7)]);
         assert!(t.refusal.is_empty(), "{:?}", t.refusal);
-        t.add_guards("7\tEssai\tdoors\tr\n7\tAutre\tentities\tr\n8\tEssai\tentities\tr\n7\tEssai\tqui<3\tr\n7\tEssai\tplace<0\tr\n7\tEssai\tplace\tr");
+        t.add_guards("7\tEssai\tdoors\tr\n7\tAutre\tentities\tr\n6\tEssai\tentities\tr\n7\tEssai\tqui<3\tr\n7\tEssai\tplace<0\tr\n7\tEssai\tplace\tr");
         assert_eq!((t.refusal.len(), t.find("Essai").unwrap().guards.len()), (6, 5), "doors : le premier argument est une entité, pas une porte");
     }
 

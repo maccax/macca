@@ -449,8 +449,9 @@ pub trait Host: Send + Sync {
         true
     }
 
-    /// Ce personnage a-t-il ces parties (un bit par case) ? Loin du joueur, le jeu lui en retire. (La garde `parts` ; vrai pour ce qui n'est pas un personnage.)
-    fn has_parts(&self, _ped: [u64; 2], _needed: u128) -> bool {
+    /// Ce personnage, ou ce véhicule, a-t-il ces parties (un bit par case) ? Loin du joueur, le jeu en retire à un personnage ; une voiture garée ne les a pas encore.
+    /// (Les gardes `parts` et `vehicle_parts` ; vrai pour une entité d'un autre genre.)
+    fn has_parts(&self, _entity: [u64; 2], _vehicle: bool, _needed: u128) -> bool {
         true
     }
 
@@ -818,8 +819,8 @@ impl FakeHost {
 }
 
 impl Host for FakeHost {
-    fn has_parts(&self, ped: [u64; 2], needed: u128) -> bool {
-        self.sketches.lock().unwrap_or_else(|e| e.into_inner()).get(&ped).is_none_or(|lost| lost & needed == 0)
+    fn has_parts(&self, entity: [u64; 2], _: bool, needed: u128) -> bool {
+        self.sketches.lock().unwrap_or_else(|e| e.into_inner()).get(&entity).is_none_or(|lost| lost & needed == 0)
     }
 
     fn requires_signature(&self) -> bool {
