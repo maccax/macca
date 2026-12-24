@@ -105,5 +105,6 @@ Put the `#` back before you open the server: behind a tunnel, every player seems
 
 ## Update
 
-- **Windows**: `quit`, then run the new installer and keep the same data folder. It only changes the program, and your Desktop shortcut starts the new version from then on.
+- **Windows**: `quit`, then run the new installer and keep the same data folder. It only changes the program, and your Desktop shortcut starts the new version from then on. If other PCs join your server, click
+  **Open the port…** again on the last screen (`--firewall` without a window): Windows let the version before through its firewall, not this one.
 - **Linux**: `quit`, then the same commands with the new version, without `useradd`. `data/` is never in the archive.
