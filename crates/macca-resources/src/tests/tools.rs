@@ -175,7 +175,7 @@ fn bac_at_sandbox() {
     b.simple(
         "sp-a",
         r#"
-        print(io, package, require, dofile, loadfile, string.dump, os.execute, os.exit, os.getenv, os.remove, os.rename)
+        print(io, package, dofile, loadfile, string.dump, os.execute, os.exit, os.getenv, os.remove, os.rename)
         print(debug.sethook, debug.getregistry, debug.setupvalue, debug.getupvalue, debug.setmetatable)
         print(type(os.time()), type(os.clock()), type(os.date('%Y')), os.difftime(10, 4))
         print(load('return 1 + 1')(), load('return x', 'morceau', 't', { x = 'env' })())
@@ -193,7 +193,7 @@ fn bac_at_sandbox() {
     );
     b.launch_client_alone();
     let l = b.lines();
-    assert_eq!(l[0], "[sp-a] nil\tnil\tnil\tnil\tnil\tnil\tnil\tnil\tnil\tnil\tnil");
+    assert_eq!(l[0], "[sp-a] nil\tnil\tnil\tnil\tnil\tnil\tnil\tnil\tnil\tnil");
     assert_eq!(l[1], "[sp-a] nil\tnil\tnil\tnil\tnil");
     // Luau n'a qu'un genre de nombre : 6.0 s'écrit 6.
     assert_eq!(l[2], "[sp-a] number\tnumber\tstring\t6");
@@ -203,6 +203,62 @@ fn bac_at_sandbox() {
     // (`print` est écrit en Lua dans le prélude : « Lua », pas « C ».)
     assert_eq!(l[6], "[sp-a] sp-a/cl.lua\t10\tLua\tLua\tnil");
     assert_eq!(&l[7..], ["[sp-a] une", "[sp-a] ligne\trouge et jaune", "[sp-a] trace"]);
+}
+
+/// `require` : un fichier exécuté une fois par ressource, sa valeur gardée ; un nom à points, à barres, ou le fichier d'une autre ressource. Ses défauts se disent, et ne restent pas.
+#[test]
+fn a_script_in_several_files() {
+    let mut b = Bench::new();
+    let main = r#"
+        local money, same = require 'modules.money', require 'modules/money.lua'
+        money.add(5)
+        print(money == same, same.held(), select('#', require 'modules.money'), require 'modules.nothing')
+        print(require('@sp-lib/tools.text').shout('hello'))
+        local function why(name) return select(2, pcall(require, name)) end
+        print(why('modules.absent'))
+        print(why('modules.broken'))
+        print(why('modules.broken'))
+        print(why('modules.left'))
+        print(why(5))
+        CreateThread(function() print('first', require 'modules.slow') end)
+        CreateThread(function() print('second', require 'modules.slow') end)
+    "#;
+    b.resource(
+        "sp-a",
+        "files { 'modules/*.lua' }\nclient_script 'cl.lua'\nserver_script 'cl.lua'",
+        &[
+            ("cl.lua", main),
+            ("modules/money.lua", "local held = 0 print('loaded', ...) return { add = function(n) held = held + n end, held = function() return held end }, 'lost'"),
+            ("modules/nothing.lua", ""),
+            ("modules/broken.lua", "\nlocal x = nil\nreturn x.y"),
+            ("modules/left.lua", "return require 'modules.right'"),
+            ("modules/right.lua", "return require 'modules.left'"),
+            ("modules/slow.lua", "print('slow once') Wait(0) return 'ready'"),
+        ],
+    );
+    b.resource("sp-lib", "files { 'tools/*.lua' }", &[("tools/text.lua", "return { shout = function(s) return s:upper() end }")]);
+    b.launch();
+    b.rounds(4);
+    let all = b.lines();
+    for (side, hint) in [("sp-a]", " (on the client, list it in files { })"), ("sp-a/server]", "")] {
+        let said: Vec<&str> = all.iter().filter_map(|l| l.split_once(side)).map(|l| l.1.trim()).filter(|l| !l.contains("LoadResourceFile")).collect();
+        let expected = [
+            "loaded\tmodules.money".to_owned(),
+            "true\t5\t1\ttrue".to_owned(),
+            "HELLO".to_owned(),
+            format!("require: no file 'modules/absent.lua' in 'sp-a'{hint}"),
+            "sp-a/modules/broken.lua:3: attempt to index nil with 'y'".to_owned(),
+            "sp-a/modules/broken.lua:3: attempt to index nil with 'y'".to_owned(),
+            "require: 'modules.left' asks for itself, directly or through another file".to_owned(),
+            "require: a string is expected, got number".to_owned(),
+            "slow once".to_owned(),
+            "first\tready".to_owned(),
+            "second\tready".to_owned(),
+        ];
+        assert_eq!(said.len(), expected.len(), "{all:#?}");
+        // Une erreur dit aussi sa ligne : la fin seule compte.
+        assert!(said.iter().zip(&expected).all(|(s, e)| s.ends_with(e.as_str())), "{side} {said:#?}");
+    }
 }
 
 #[test]

@@ -20,8 +20,8 @@ local WAITING = M.waiting
 -- ---------------------------------------------------------------------------------------------------------------
 -- Le bac à sable : ni fichiers, ni système, ni code compilé.
 
--- (Luau : ni `require`, ni `loadstring`, ni `getfenv`/`setfenv`, qui changeraient l'environnement d'une
--- fonction et feraient perdre à toute la ressource les appels rapides des bibliothèques.)
+-- (Luau : ni `loadstring`, ni `getfenv`/`setfenv`, qui changeraient l'environnement d'une fonction et feraient perdre à toute la ressource les appels rapides
+-- des bibliothèques ; `require` est le nôtre, plus bas.)
 dofile, loadfile, require, loadstring, getfenv, setfenv = nil, nil, nil, nil, nil, nil
 do
     -- `load` de Lua 5.4 : du texte seulement, compilé par l'hôte, avec un environnement si on le donne.
@@ -223,6 +223,37 @@ end
 
 function ExecuteCommand(text)
     return report(M.execute(expect_text(text, 'ExecuteCommand')))
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Un script en plusieurs fichiers : `require 'modules.money'` exécute `modules/money.lua` une seule fois et rend ce qu'il rend ; `'@other/modules.money'`, le fichier
+-- d'une autre ressource, exécuté ici : chaque ressource a ses propres modules. Côté client, le manifeste le donne (`files { }`).
+do
+    local modules, read, compile = {}, LoadResourceFile, load
+    function require(name)
+        local from, path = expect_text(name, 'require'):match('^@([^/]+)/(.+)$')
+        from, path = from or GetCurrentResourceName(), path or name
+        if not path:lower():find('%.lua$') then path = path:gsub('%.', '/') .. '.lua' end
+        local key, me = (from .. '/' .. path):lower(), coroutine.running() or 'main'
+        -- Un autre fil le charge et attend quelque chose : son résultat vaut pour tous. Le même fil : il se demande lui-même.
+        while modules[key] and modules[key].thread do
+            if modules[key].thread == me then error(("require: '%s' asks for itself, directly or through another file"):format(name), 2) end
+            Wait(0)
+        end
+        if modules[key] then return modules[key].value end
+        local text = read(from, path)
+        if not text then
+            error(("require: no file '%s' in '%s'%s"):format(path, from, IsDuplicityVersion() and '' or ' (on the client, list it in files { })'), 2)
+        end
+        local chunk, why = compile(text, ('@%s/%s'):format(from, path))
+        if not chunk then error(why, 0) end
+        modules[key] = { thread = me }
+        local good, value = pcall(chunk, name)
+        -- Tombé : il se chargera de nouveau à la prochaine demande.
+        modules[key] = good and { value = if value == nil then true else value } or nil
+        if not good then error(value, 0) end
+        return modules[key].value
+    end
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
