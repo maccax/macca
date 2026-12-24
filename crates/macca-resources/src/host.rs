@@ -1073,7 +1073,7 @@ impl Host for FakeHost {
     /// Un modèle demandé est « en cours » à la première lecture, chargé ensuite ; un modèle inconnu échoue.
     fn model_state(&self, joaat: u32) -> ModelState {
         if !self.valid_model(joaat) {
-            return ModelState::Failure("model not found".to_owned());
+            return ModelState::Failure("is not in the game".to_owned());
         }
         match self.models.lock().unwrap_or_else(|e| e.into_inner()).get_mut(&joaat) {
             None => ModelState::Nothing,

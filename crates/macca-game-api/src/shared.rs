@@ -54,6 +54,21 @@ pub mod models {
         Unknown,
         /// Demandé, mais pas chargé à temps (5 s).
         Delay,
+        /// Une porte de garage telle qu'on la voit de loin : le jeu tombe en lui donnant vie.
+        FarDoor,
+    }
+
+    /// Dite au script, après le nom du modèle.
+    impl std::fmt::Display for ModelError {
+        fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            f.write_str(match self {
+                ModelError::NoGame => "cannot be read: this version of the game is unknown",
+                ModelError::Unreadable => "cannot be read yet: the game has not finished starting",
+                ModelError::Unknown => "is not in the game",
+                ModelError::Delay => "did not load in time",
+                ModelError::FarDoor => "is a garage door as seen from afar, and the game would stop: use the same name without _batchlod",
+            })
+        }
     }
 
     /// L'état d'un modèle demandé.

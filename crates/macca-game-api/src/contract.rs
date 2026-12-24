@@ -85,6 +85,7 @@ macro_rules! contract {
         mod models {
             fn abandon(joaat: u32);
             fn ask(joaat: u32);
+            fn exists(joaat: u32) -> bool;
             fn joaat_of(id: u64) -> Option<u32>;
             fn joaat_on(e: Ref, id: u64) -> Option<u32>;
             fn keep(joaat: u32);

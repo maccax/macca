@@ -321,7 +321,7 @@ impl Host for GameHost {
     }
 
     fn valid_model(&self, joaat: u32) -> bool {
-        models::resolve(joaat).is_ok()
+        models::exists(joaat)
     }
 
     fn model_request(&self, joaat: u32) {
@@ -347,13 +347,13 @@ impl Host for GameHost {
                 models::keep(joaat);
                 ModelState::InProgress
             }
-            models::Status::Failure(e) => ModelState::Failure(format!("{e:?}")),
+            models::Status::Failure(e) => ModelState::Failure(e.to_string()),
         }
     }
 
     // Les créations par une tâche du jeu : le cap en radians pour le jeu ; la demande avance à chaque passage.
     fn vehicle_task(&self, joaat: u32, position: [f32; 3], heading_degrees: f32, preparation: Option<u32>) -> Result<u64, String> {
-        let m = models::resolve(joaat).map_err(|e| format!("model error: {e:?}"))?;
+        let m = models::resolve(joaat).map_err(|e| format!("this model {e}"))?;
         Ok(match preparation {
             Some(p) => tasks::vehicle_prepared(p, position, heading_degrees.to_radians()),
             None => tasks::vehicle(m.id, position, heading_degrees.to_radians()),
@@ -361,12 +361,12 @@ impl Host for GameHost {
     }
 
     fn ped_task(&self, joaat: u32, position: [f32; 3], heading_degrees: f32) -> Result<u64, String> {
-        let m = models::resolve(joaat).map_err(|e| format!("model error: {e:?}"))?;
+        let m = models::resolve(joaat).map_err(|e| format!("this model {e}"))?;
         Ok(tasks::create_ped(m.id, position, heading_degrees.to_radians()))
     }
 
     fn object_task(&self, joaat: u32, position: [f32; 3]) -> Result<u64, String> {
-        let m = models::resolve(joaat).map_err(|e| format!("model error: {e:?}"))?;
+        let m = models::resolve(joaat).map_err(|e| format!("this model {e}"))?;
         Ok(tasks::object(m.id, position))
     }
 

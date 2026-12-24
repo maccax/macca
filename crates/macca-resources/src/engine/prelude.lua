@@ -1102,12 +1102,13 @@ if not IS_SERVER then
     function CreateObject(model, ...)
         local x, y, z, network = placed(...)
         local limit = GetGameTimer() + 5000
+        if not HasModelLoaded(model) then M.lend_model(model) end
         while not HasModelLoaded(model) do
-            if GetGameTimer() > limit then
-                print(('CreateObject: the model %s did not load'):format(tostring(model)))
+            local why = M.model_failure(model) or GetGameTimer() > limit and 'did not load in time'
+            if why then
+                print(('CreateObject: the model %s %s'):format(tostring(model), why))
                 return 0
             end
-            M.lend_model(model)
             Wait(0)
         end
         return creator('CreateObject', network, M.create_object(model, x, y, z))
