@@ -365,6 +365,12 @@ impl Shipping {
         Shipping { key, root, cache: cache.to_path_buf(), settings, limits: Limits::default(), last: Mutex::new(0) }
     }
 
+    /// Avec ces limites, pour un essai.
+    #[cfg(test)]
+    pub(crate) fn limited(self, limits: Limits) -> Shipping {
+        Shipping { limits, ..self }
+    }
+
     pub fn key(&self) -> &ServerKey {
         &self.key
     }
@@ -624,9 +630,15 @@ impl Shipping {
             if sum > self.limits.resource {
                 report.notes.push(macca_locales::say("content_resource_limit", &[&name, &sum, &self.limits.resource]));
             }
+            if inputs.len() > self.limits.files {
+                report.notes.push(macca_locales::say("content_files_limit", &[&name, &inputs.len(), &self.limits.files]));
+            }
             resources.push(SentResource { name, version, files: inputs });
         }
         report.resources = resources.len();
+        if resources.len() > self.limits.resources {
+            report.notes.push(macca_locales::say("content_resources_limit", &[&resources.len(), &self.limits.resources]));
+        }
         let part = |streamed: bool| resources.iter().flat_map(|r| &r.files).filter(|f| (f.kind == Kind::Stream) == streamed).map(|f| f.size.max(f.object_size)).sum::<u64>();
         for (sum, most) in [(part(false), self.limits.server), (part(true), self.limits.stream)] {
             if sum > most {

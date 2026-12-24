@@ -490,6 +490,18 @@ fn this_is_refuse() {
     let petite = Reserve::open(j.path(), Limits { resource: 100, ..Limits::default() });
     assert!(matches!(petite.verify(&prep.manifest, &key), Err(Refusal::BigTooMany(_))));
 
+    // Et le serveur l'aurait dit à sa console, pour chacune de ces limites : sinon personne n'entre, et personne ne sait pourquoi.
+    for (limits, expected) in [
+        (Limits { resource: 100, ..Limits::default() }, "bytes, more than a player accepts for a resource (100)"),
+        (Limits { files: 3, ..Limits::default() }, "sp-a: 6 files, more than a player accepts for a resource (3)"),
+        (Limits { resources: 1, ..Limits::default() }, "2 resources, more than a player accepts for a server (1)"),
+        (Limits { server: 100, ..Limits::default() }, "more than a player accepts for a server (100 bytes)"),
+    ] {
+        let said = Shipping::open(data, SendSettings::default()).unwrap().limited(limits.clone()).prepare(&Catalog::read(data), &names()).unwrap();
+        assert!(matches!(Reserve::open(j.path(), limits).verify(&said.manifest, &key), Err(Refusal::BigTooMany(_))), "{expected}");
+        assert!(said.report.notes.iter().any(|n| n.contains(expected) && n.contains("Nobody can join")), "« {expected} » attendue : {:?}", said.report.notes);
+    }
+
     // Un trousseau sans la clé d'un objet : pas de source.
     assert_eq!(reserve.source(m.clone(), Keyring::default()).err(), Some(Refusal::MissingKey));
 
