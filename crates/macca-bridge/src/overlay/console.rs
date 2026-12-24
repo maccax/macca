@@ -185,7 +185,7 @@ fn place_at(map: &Map, x: i32, y: i32, bounded: bool) -> Option<Place> {
     Some(Place { line: r.line, column: r.start + column.min(r.len) })
 }
 
-fn clipboard(text: &str) -> bool {
+pub(super) fn clipboard(text: &str) -> bool {
     use windows_sys::Win32::Foundation::GlobalFree;
     use windows_sys::Win32::System::DataExchange::{CloseClipboard, EmptyClipboard, OpenClipboard, SetClipboardData};
     use windows_sys::Win32::System::Memory::{GMEM_MOVEABLE, GlobalAlloc, GlobalLock, GlobalUnlock};

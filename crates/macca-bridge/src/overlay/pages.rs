@@ -759,6 +759,12 @@ fn surface(name: Option<&str>) {
     *current = view;
 }
 
+/// La fenêtre du jeu est celle que le joueur a devant lui.
+fn in_front() -> bool {
+    // SAFETY: une simple lecture.
+    unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow() as isize == host_api::game_window() }
+}
+
 /// Les événements du programme.
 fn read(from: ChildStdout) {
     for t in BufReader::new(from).lines() {
@@ -772,6 +778,14 @@ fn read(from: ChildStdout) {
             "callback" => {
                 let id = v.field("id").and_then(ScriptValue::as_integer).unwrap_or(0) as u64;
                 macca_resources::page_callback(id, &field("resource"), &field("name"), field("json").as_bytes());
+            }
+            // Écrire seulement, jamais lire ; et rien dans le dos du joueur : le jeu est devant, et la console dit qui a copié.
+            "copy" => {
+                let (id, copied) = (v.field("id").and_then(ScriptValue::as_integer).unwrap_or(0) as u64, field("text"));
+                let done = in_front() && super::console::clipboard(&copied);
+                reply(id, if done { 204 } else { 403 }, "");
+                let said = macca_locales::text(if done { "macca.page.copied" } else { "macca.page.not_copied" }).replace("{0}", &copied.chars().count().to_string());
+                macca_resources::console::add(&format!("[{}] {said}", field("resource")));
             }
             // Une page demande un fichier d'une ressource sans page. Lu ici : ni le jeu ni les scripts n'attendent.
             "wanted" => {

@@ -423,6 +423,8 @@
     "macca.page.stopped": "la page demande {0} : cette ressource n'est pas démarrée",
     "macca.page.undeclared": "la page demande {0}, que files { } de cette ressource ne déclare pas",
     "macca.page.missing": "la page demande {0} : ce fichier n'existe pas",
+    "macca.page.copied": "la page a copié un texte dans le presse-papiers ({0} caractères)",
+    "macca.page.not_copied": "la page voulait copier un texte : seulement quand le jeu est devant le joueur",
     "macca.page.long": "la page appelle « {0} » avec plus de 16 Mo : {1} ne l'a pas reçu",
     "macca.page.file": "la page appelle « {0} » avec un fichier ou un Blob, et {1} ne l'a pas reçu : envoyez du texte (JSON, ou base 64)",
     "macca.console.nuidev_usage": "nuidev <ressource> http://localhost:5173/ (sans adresse : de nouveau ses fichiers)",
