@@ -3,88 +3,70 @@
 // chargement, d'après les messages du jeu ({ type: "loadingLog", code, … }, avec la langue) ; son avancée, de 0 à 1,
 // vient du pont ({ type: "loadingProgress", fraction }).
 
-// La phrase sous le titre, dans chaque langue, tour à tour.
-const TAGLINES = {
-  fr: "Votre ville vous attend",
-  en: "Your city awaits",
-  de: "Deine Stadt wartet auf dich",
-  es: "Tu ciudad te espera",
-  it: "La tua città ti aspetta",
-  pt: "Sua cidade espera por você",
-  tr: "Şehrin seni bekliyor",
-  ja: "あなたの街が待っている",
-  th: "เมืองของคุณรอคุณอยู่",
-};
-
-// Ce qui se charge.
-const STEPS = {
-  fr: {
-    connecting: (m) => `Connexion à ${m.address}`,
-    downloading: (m) => `Téléchargement des ressources : ${size(m.received)} sur ${size(m.total)}`,
-    resources: (m) => `${m.count} ressource${m.count > 1 ? "s" : ""} reçue${m.count > 1 ? "s" : ""}`,
-    game: () => "Démarrage du jeu",
-    home: () => "Appuyez sur Entrée pour continuer (A à la manette)",
-    session: () => "Chargement de la partie",
-    player: () => "Création du personnage",
-    world: () => "Chargement du monde",
-    scripts: () => "Démarrage des ressources du serveur",
-    waiting: (m) => m.text || "Le serveur vous fait patienter",
-    spawn: () => "Arrivée sur le serveur",
-  },
-  en: {
-    connecting: (m) => `Connecting to ${m.address}`,
-    downloading: (m) => `Downloading resources: ${size(m.received)} of ${size(m.total)}`,
-    resources: (m) => `${m.count} resource${m.count > 1 ? "s" : ""} received`,
-    game: () => "Starting the game",
-    home: () => "Press Enter to continue (A on a controller)",
-    session: () => "Loading the session",
-    player: () => "Creating the character",
-    world: () => "Loading the world",
-    scripts: () => "Starting the server's resources",
-    waiting: (m) => m.text || "The server asks you to wait",
-    spawn: () => "Joining the server",
-  },
-};
+// Les langues de la phrase, tour à tour, après celle du joueur.
+const ROUND = ["fr", "en", "de", "es", "it", "pt", "tr", "ja", "th"];
 const ORDER = ["game", "connecting", "downloading", "resources", "home", "session", "player", "world", "scripts", "waiting", "spawn"];
 
-// La langue du joueur, celle de son lanceur : la phrase commence par elle ; les étapes s'écrivent en anglais si elles ne l'ont pas.
-let player = (navigator.language || "en").slice(0, 2);
-let language = STEPS[player] ? player : "en";
+// La langue du joueur, celle de son lanceur ; en anglais si nos textes ne l'ont pas.
+function known(tag) {
+  const base = tag.split("-")[0];
+  if (base === "zh") return /hant|tw|hk|mo/i.test(tag) ? "zh-Hant" : "zh-Hans";
+  return TEXTS[tag] ? tag : TEXTS[base] ? base : base === "no" ? "nb" : "en";
+}
+let language = known(navigator.language || "en");
 let current = null;
 let stepSince = performance.now();
 let goal = 0;
 let shown = 0;
 
-function size(bytes) {
-  const n = (Number(bytes) / 1048576).toFixed(1);
-  return language === "fr" ? `${n.replace(".", ",")} Mo` : `${n} MB`;
+const unit = (value, name, digits = 0) => new Intl.NumberFormat(language, { style: "unit", unit: name, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value);
+
+// La même unité pour les deux tailles : celle du tout.
+function sizes(received, total) {
+  const [power, name] = total >= 1000 * 1048576 ? [1073741824, "gigabyte"] : [1048576, "megabyte"];
+  return [received, total].map((bytes) => unit(Number(bytes) / power, name, 1));
+}
+
+// --- Le temps qui reste à un long téléchargement ------------------------------------------------------------------
+const SEEN_MS = 12000;
+let seen = [];
+let left = "";
+let leftSince = -Infinity;
+
+// La vitesse des douze dernières secondes. Rien au début, ni pour les vingt dernières secondes ; redit toutes les deux secondes, pas plus.
+function timeLeft(received, total, now) {
+  if (seen.length && received < seen[seen.length - 1].received) seen = [];
+  seen.push({ now, received });
+  while (now - seen[0].now > SEEN_MS) seen.shift();
+  const span = now - seen[0].now;
+  if (now - leftSince < 2000) return left;
+  const seconds = ((total - received) * span) / (received - seen[0].received) / 1000;
+  leftSince = now;
+  left = "";
+  if (span >= 4000 && Number.isFinite(seconds) && seconds >= 20) {
+    left = ` · ${seconds < 90 ? unit(Math.ceil(seconds / 10) * 10, "second") : unit(Math.ceil(seconds / 60), "minute")}`;
+  }
+  return left;
 }
 
 // --- La phrase qui change ---------------------------------------------------------------------------------------
 const tagline = document.getElementById("tagline");
-let order = Object.keys(TAGLINES);
+let order = [];
 let next = 0;
 
-function taglineOrder() {
-  const first = TAGLINES[player] ? player : "en";
-  order = [first, ...Object.keys(TAGLINES).filter((l) => l !== first)];
+function say(code) {
+  tagline.textContent = TEXTS[code].tagline;
+  tagline.lang = code;
 }
 
 function nextTagline() {
   tagline.classList.add("out");
   setTimeout(() => {
-    const lang = order[next % order.length];
+    say(order[next % order.length]);
     next += 1;
-    tagline.textContent = TAGLINES[lang];
-    tagline.lang = lang;
     tagline.classList.remove("out");
   }, 600);
 }
-
-taglineOrder();
-tagline.textContent = TAGLINES[order[0]];
-next = 1;
-setInterval(nextTagline, 3600);
 
 // --- Ce qui se charge et la barre -----------------------------------------------------------------------------
 const stepText = document.getElementById("step");
@@ -92,42 +74,77 @@ const percentText = document.getElementById("percent");
 const fill = document.getElementById("fill");
 const footer = document.querySelector("footer");
 
+function speak(tag) {
+  language = known(tag);
+  document.documentElement.lang = language;
+  document.documentElement.dir = language === "ar" ? "rtl" : "ltr";
+  order = [language, ...ROUND.filter((l) => l !== language)];
+  say(language);
+  next = 1;
+}
+
+function step(m) {
+  const text = TEXTS[language][m.code];
+  if (m.code === "downloading") {
+    const [r, t] = sizes(m.received, m.total);
+    return text.replace("{r}", r).replace("{t}", t) + timeLeft(Number(m.received), Number(m.total), performance.now());
+  }
+  if (m.code === "waiting") return m.text || text;
+  return text.replace("{a}", m.address).replace("{n}", m.count);
+}
+
 // Les ressources arrivent pendant que le jeu démarre encore : dites trois secondes, puis le jeu reprend la ligne.
 const RECEIVED_MS = 3000;
+let told = null;
 
 function showStep() {
-  const texts = STEPS[language] || STEPS.en;
-  const received = current !== null && current.code === "resources" && performance.now() - stepSince > RECEIVED_MS;
-  const text = current ? texts[received ? "game" : current.code](current) : "";
-  if (stepText.textContent !== text) stepText.textContent = text;
+  if (!current) return;
+  const received = current.code === "resources" && performance.now() - stepSince > RECEIVED_MS;
+  const now = received ? "game" : current;
+  if (now === told) return;
+  told = now;
+  stepText.textContent = received ? TEXTS[language].game : step(current);
+}
+
+// Chaque chiffre garde la même place : le nombre ne tremble pas quand il change.
+let counted = "";
+
+function count(text) {
+  if (text === counted) return;
+  counted = text;
+  percentText.replaceChildren(...[...text].map((c) => {
+    if (!/\d/.test(c)) return c;
+    const digit = document.createElement("i");
+    digit.textContent = c;
+    return digit;
+  }));
 }
 
 // Le serveur fait patienter : rien n'avance, la barre ne le prétend pas. Le temps passé remplace le pourcentage.
 function tickWait(now) {
   const s = Math.floor((now - stepSince) / 1000);
-  percentText.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 function tickProgress(now) {
   const held = current !== null && current.code === "waiting";
   footer.classList.toggle("held", held);
-  if (held) return tickWait(now);
   showStep();
-  if (goal > shown) shown += (goal - shown) * 0.06;
-  const p = Math.min(99, Math.floor(shown));
-  fill.style.width = `${shown.toFixed(2)}%`;
-  percentText.textContent = language === "fr" ? `${p} %` : `${p}%`;
+  let text;
+  if (held) {
+    text = tickWait(now);
+  } else {
+    if (goal > shown) shown += (goal - shown) * 0.06;
+    fill.style.width = `${shown.toFixed(2)}%`;
+    text = new Intl.NumberFormat(language, { style: "percent" }).format(Math.min(99, Math.floor(shown)) / 100);
+  }
+  count(text);
 }
 
 window.addEventListener("message", (e) => {
   const m = e.data;
   if (!m) return;
-  if (typeof m.language === "string" && m.language !== player) {
-    player = m.language;
-    language = STEPS[player] ? player : "en";
-    document.documentElement.lang = language;
-    taglineOrder();
-  }
+  if (typeof m.language === "string" && known(m.language) !== language) speak(m.language);
   // À zéro tant que la fenêtre du jeu attend la préparation des shaders : la barre y revient d'un coup.
   if (m.type === "loadingProgress" && Number.isFinite(m.fraction)) {
     goal = m.fraction * 100;
@@ -166,8 +183,8 @@ function born(p, anywhere) {
   p.distance = 0.55 + Math.random() * 0.35;
   p.reach = 1.05 + Math.random() * 0.3;
   if (anywhere) p.distance += Math.random() * (p.reach - p.distance);
-  p.speed = 0.0006 + Math.random() * 0.0012;
-  p.drift = (Math.random() - 0.5) * 0.0015;
+  p.speed = 0.036 + Math.random() * 0.072;
+  p.drift = (Math.random() - 0.5) * 0.09;
   p.size = 0.6 + Math.random() * 1.8;
   p.pink = Math.random() < 0.28;
   p.phase = Math.random() * Math.PI * 2;
@@ -176,35 +193,32 @@ function born(p, anywhere) {
 
 for (let i = 0; i < COUNT; i++) particles.push(born({}, true));
 
+// Trente fois par seconde : ce mouvement est lent, et le jeu a besoin du processeur pendant qu'il charge.
+const DRAWN_MS = 1000 / 31;
+let drawn = 0;
+
 function drawParticles(now) {
+  if (now - drawn < DRAWN_MS) return;
+  const seconds = Math.min(0.1, (now - drawn) / 1000);
+  drawn = now;
   context.clearRect(0, 0, width, height);
   const cx = width / 2;
   const cy = height * 0.48;
   const rx = width * 0.42;
   const ry = height * 0.4;
-  const scale = width / 1400;
+  const scale = width / 1280;
   for (const p of particles) {
-    p.distance += p.speed;
-    p.angle += p.drift;
+    p.distance += p.speed * seconds;
+    p.angle += p.drift * seconds;
     if (p.distance > p.reach) born(p, false);
     const life = 1 - (p.distance - 0.55) / (p.reach - 0.55);
     const twinkle = 0.55 + 0.45 * Math.sin(now / 420 + p.phase);
     const alpha = Math.max(0, Math.min(1, life * 1.4)) * twinkle;
     const x = cx + Math.cos(p.angle) * rx * p.distance;
     const y = cy + Math.sin(p.angle) * ry * p.distance;
-    const r = p.size * scale;
-    if (p.pink) {
-      // Un reflet rose : un halo léger, puis le point.
-      context.fillStyle = `rgba(250, 90, 150, ${(alpha * 0.25).toFixed(3)})`;
-      context.beginPath();
-      context.arc(x, y, r * 3.2, 0, Math.PI * 2);
-      context.fill();
-      context.fillStyle = `rgba(255, 160, 200, ${alpha.toFixed(3)})`;
-    } else {
-      context.fillStyle = `rgba(255, 255, 255, ${(alpha * 0.7).toFixed(3)})`;
-    }
+    context.fillStyle = p.pink ? `rgb(253 138 180 / ${alpha.toFixed(3)})` : `rgb(243 241 246 / ${(alpha * 0.7).toFixed(3)})`;
     context.beginPath();
-    context.arc(x, y, r, 0, Math.PI * 2);
+    context.arc(x, y, p.size * scale * (p.pink ? 1.25 : 1), 0, Math.PI * 2);
     context.fill();
   }
 }
@@ -215,7 +229,8 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+speak(language);
+setInterval(nextTagline, 3600);
 resize();
 window.addEventListener("resize", resize);
-showStep();
 requestAnimationFrame(frame);

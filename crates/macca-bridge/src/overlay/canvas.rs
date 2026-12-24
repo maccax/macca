@@ -17,14 +17,14 @@ pub type Rgb = (u8, u8, u8);
 /// Les couleurs de Macca (celles du lanceur, `macca-ui`).
 pub mod theme {
     use super::Rgb;
-    pub const BG: Rgb = (0x16, 0x16, 0x18);
-    pub const BORDER: Rgb = (0x2c, 0x2c, 0x30);
-    pub const DIVIDER: Rgb = (0x26, 0x26, 0x2a);
-    pub const SELECTION: Rgb = (0x3a, 0x3a, 0x40);
-    pub const TEXT: Rgb = (0xF5, 0xF5, 0xF7);
-    pub const MUTED: Rgb = (0x8d, 0x8d, 0x93);
-    pub const ACCENT: Rgb = (0xFA, 0x5A, 0x96);
-    pub const ERROR: Rgb = (0xff, 0x5f, 0x57);
+    pub const BG: Rgb = (0x16, 0x15, 0x1b);
+    pub const BORDER: Rgb = (0x2f, 0x2c, 0x37);
+    pub const DIVIDER: Rgb = (0x27, 0x25, 0x2e);
+    pub const SELECTION: Rgb = (0x34, 0x31, 0x3c);
+    pub const TEXT: Rgb = (0xf3, 0xf1, 0xf6);
+    pub const MUTED: Rgb = (0xa1, 0x9c, 0xab);
+    pub const ACCENT: Rgb = (0xfd, 0x8a, 0xb4);
+    pub const ERROR: Rgb = (0xff, 0x85, 0x85);
 }
 
 /// L'agrandissement des panneaux : 1 pour une image de 923 lignes, plus grand avec elle (borné pour rester lisible).

@@ -940,6 +940,22 @@ mod tests {
         assert_eq!(place_at(&map, 50, 500, true), p(5, 0));
     }
 
+    /// La console et resmon en images, sans le jeu, dans le dossier `MACCA_CONSOLE_OUT` (`console-1920x432.bgra`) : `cargo test -p macca-bridge -- --ignored a_picture_of_the_console`.
+    #[test]
+    #[ignore]
+    fn a_picture_of_the_console() {
+        let out = std::path::PathBuf::from(std::env::var_os("MACCA_CONSOLE_OUT").expect("MACCA_CONSOLE_OUT"));
+        let lines = [
+            "Macca 0.6.0, connecté à play.exemple.fr", "[loadscreen] fermé par ShutdownLoadingScreen", "[macca-admin-menu] prêt : F6 ouvre le menu", "> resources",
+            "  macca-base   démarrée", "  macca-admin-menu   démarrée", "[mon-garage] Error: client.lua:42: attempt to index a nil value (local 'vehicle')", "[mon-garage]   in function 'openGarage'", "[mon-garage] took 6.40 ms in one tick",
+        ];
+        *state() = State { lines: lines.map(String::from).into(), ..with_input("ensure mon-gar") };
+        let save = |name: &str, c: Canvas| std::fs::write(out.join(format!("{name}-{}x{}.bgra", c.width, c.height)), c.pixels()).unwrap();
+        save("console", paint(1920, 432, Scale::for_picture(1080)).unwrap());
+        let table = ["ressource               ms      mémoire", "macca-admin-menu      0.02       1.4 Mo", "mon-garage            0.31       3.8 Mo", "total                 0.33       5.2 Mo"];
+        save("resmon", paint_resmon(&table.map(String::from), 1920, 1080, Scale::for_picture(1080)).unwrap());
+    }
+
     #[test]
     fn a_panel_paints() {
         let c = paint(800, 300, Scale::for_picture(923)).expect("le panneau");

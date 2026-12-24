@@ -23,14 +23,22 @@ use crate::host_api;
 
 /// Notre écran : son nom de page dans macca-nui, ses fichiers.
 const DEFAULT: &str = "macca-loading";
-const DEFAULT_FILES: [(&str, &[u8]); 6] = [
+const TITLE_FONT: &str = "fonts/title.ttf";
+const DEFAULT_FILES: [(&str, &[u8]); 8] = [
     ("index.html", include_bytes!("../../loadscreen/index.html")),
     ("style.css", include_bytes!("../../loadscreen/style.css")),
     ("app.js", include_bytes!("../../loadscreen/app.js")),
-    ("fonts/bowlbyone-regular.ttf", include_bytes!("../../loadscreen/fonts/BowlbyOne-Regular.ttf")),
-    ("fonts/intertab-regular.ttf", include_bytes!("../../loadscreen/fonts/InterTab-Regular.ttf")),
-    ("fonts/intertab-semibold.ttf", include_bytes!("../../loadscreen/fonts/InterTab-SemiBold.ttf")),
+    ("texts.js", include_bytes!("../../loadscreen/texts.js")),
+    ("art.webp", include_bytes!("../../loadscreen/art.webp")),
+    (TITLE_FONT, include_bytes!("../../loadscreen/fonts/BarlowCondensed-ExtraBold.ttf")),
+    ("fonts/poppins-regular.ttf", include_bytes!("../../loadscreen/fonts/Poppins-Regular.ttf")),
+    ("fonts/poppins-medium.ttf", include_bytes!("../../loadscreen/fonts/Poppins-Medium.ttf")),
 ];
+
+/// Le titre dans la police du jeu, si Macca l'a prise chez le joueur : `game-art`, à côté du pont.
+fn game_title() -> Option<Vec<u8>> {
+    std::fs::read(crate::multiplayer::dll_folder()?.join("game-art").join("gta_art_deco_condensed_heavy.ttf")).ok()
+}
 
 struct DefaultFiles;
 
@@ -44,10 +52,8 @@ impl Files for DefaultFiles {
     }
 
     fn read(&self, resource: &str, path: &str) -> Result<Option<Plain>, String> {
-        Ok((resource == DEFAULT)
-            .then(|| DEFAULT_FILES.iter().find(|(p, _)| p.eq_ignore_ascii_case(path)))
-            .flatten()
-            .map(|(_, bytes)| Plain::new(bytes.to_vec())))
+        let ours = (resource == DEFAULT).then(|| DEFAULT_FILES.iter().find(|(p, _)| p.eq_ignore_ascii_case(path))).flatten();
+        Ok(ours.map(|(p, bytes)| Plain::new((*p == TITLE_FONT).then(game_title).flatten().unwrap_or_else(|| bytes.to_vec()))))
     }
 }
 
@@ -406,9 +412,9 @@ pub fn input(kind: u32) {
     }
 }
 
-/// Est-il à l'écran ?
-pub fn shown() -> bool {
-    lock().is_some()
+/// La cadence où il se peint, s'il est à l'écran : soixante pour celui d'un serveur ; trente pour le nôtre, aux mouvements lents, qui laisse le processeur au jeu qui charge.
+pub fn rate() -> Option<u32> {
+    lock().as_ref().map(|s| if s.resource == DEFAULT { 30 } else { 60 })
 }
 
 /// `forced` (`ShutdownLoadingScreenNui`) : toujours ; sinon (`ShutdownLoadingScreen`), sauf s'il attend sa ressource.
@@ -432,5 +438,44 @@ pub fn message(json: &str) -> bool {
             true
         }
         None => false,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ours(path: &str) -> String {
+        String::from_utf8_lossy(&DefaultFiles.read(DEFAULT, path).unwrap().unwrap_or_else(|| panic!("{path} manque"))).into_owned()
+    }
+
+    /// Une langue du lanceur sans ses textes s'afficherait en anglais.
+    #[test]
+    fn our_screen_speaks_every_language_of_the_launcher() {
+        let texts = ours("texts.js");
+        let mut spoken = 0;
+        // Celles que propose le lanceur.
+        const LANGUAGES: &str = "ar cs da de en es fi fr hu id it ja ko nb nl pl pt ro ru sv th tr uk zh-Hans zh-Hant";
+        for name in LANGUAGES.split(' ') {
+            let line = texts.lines().find(|l| l.trim_start().trim_start_matches('"').strip_prefix(name).is_some_and(|l| l.trim_start_matches('"').starts_with(": {")));
+            let line = line.unwrap_or_else(|| panic!("{name} : pas de textes"));
+            for text in ["tagline", "connecting", "downloading", "resources", "game", "home", "session", "player", "world", "scripts", "waiting", "spawn"] {
+                assert!(line.contains(&format!("{text}: \"")), "{name} : {text} manque");
+            }
+            assert!(["{a}", "{r}", "{t}", "{n}"].iter().all(|hole| line.contains(hole)), "{name} : un trou manque");
+            spoken += 1;
+        }
+        assert!(spoken >= 25, "{spoken} langues");
+    }
+
+    /// Ce que la page demande est dans la DLL : un fichier oublié ne se verrait qu'en jeu.
+    #[test]
+    fn our_screen_has_all_its_files() {
+        let pages = ["index.html", "style.css"].map(ours).concat();
+        let asked: Vec<&str> = ["src=\"", "href=\"", "url(\""].iter().flat_map(|mark| pages.split(mark).skip(1)).filter_map(|rest| rest.split('"').next()).collect();
+        assert!(asked.len() >= 6, "{asked:?}");
+        for path in asked {
+            assert!(DefaultFiles.read(DEFAULT, path).unwrap().is_some(), "{path} manque");
+        }
     }
 }

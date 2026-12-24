@@ -6,8 +6,8 @@ Macca uses the work of other authors. Each one keeps its own license.
 
 | What | Where | License |
 |---|---|---|
-| Barlow, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | interfaces of the example resources | SIL Open Font License 1.1 |
-| Poppins, Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins) | interfaces of the example resources | SIL Open Font License 1.1 |
+| Barlow, Barlow Condensed and Barlow Semi Condensed, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | interfaces of the example resources, loading screen (`crates/macca-bridge/loadscreen`) | SIL Open Font License 1.1 |
+| Poppins, Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins) | interfaces of the example resources, loading screen | SIL Open Font License 1.1 |
 | IBM Plex Mono, Copyright 2017 IBM Corp. with Reserved Font Name "Plex" | interfaces of the example resources | SIL Open Font License 1.1 |
 | input-prompts 2.0 (keyboard, mouse and gamepad glyphs) | `macca-admin-menu` | CC0 1.0 |
 | Svelte | built into the pages of `macca-admin-menu` and `macca-example-typescript` | MIT |

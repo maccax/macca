@@ -95,7 +95,7 @@ fn send_to_program(what: Send_) {
 /// La cadence où les pages se peignent : relevée sur le jeu, un peu au-dessus. Une page peinte deux fois entre deux images du jeu
 /// coûte sans se voir : environ 4 ms par image du jeu pour un cœur pris. Le minimum était à 30, presque deux dessins par image
 /// pour un jeu à 17. Une page qui a le clavier ou la souris garde la plus haute : à 30, la surbrillance d'un menu traînait.
-/// L'écran de chargement aussi : le jeu avance alors par à-coups.
+/// L'écran de chargement a la sienne (`loadscreen::rate`) : le jeu avance alors par à-coups.
 struct Rate {
     since: Instant,
     frames: u32,
@@ -120,11 +120,11 @@ fn follow_rate() {
     let r = rate.get_or_insert_with(|| Rate { since: Instant::now(), frames: 0, given: *RATES.end() });
     r.frames += 1;
     let seconds = r.since.elapsed().as_secs_f32();
-    let used = !lock(&FOCUS).is_empty() || super::loadscreen::shown();
-    if seconds < 2.0 && !(used && r.given != *RATES.end()) {
+    let fixed = if lock(&FOCUS).is_empty() { super::loadscreen::rate() } else { Some(*RATES.end()) };
+    if seconds < 2.0 && fixed.is_none_or(|f| f == r.given) {
         return;
     }
-    let wanted = if used { *RATES.end() } else { page_rate(r.frames as f32 / seconds, r.given) };
+    let wanted = fixed.unwrap_or_else(|| page_rate(r.frames as f32 / seconds, r.given));
     let changed = std::mem::replace(&mut r.given, wanted) != wanted;
     (r.since, r.frames) = (Instant::now(), 0);
     if changed {

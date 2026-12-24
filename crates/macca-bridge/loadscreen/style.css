@@ -1,13 +1,19 @@
-@font-face { font-family: "Bowlby"; src: url("fonts/BowlbyOne-Regular.ttf"); }
-@font-face { font-family: "Inter"; src: url("fonts/InterTab-Regular.ttf"); font-weight: 400; }
-@font-face { font-family: "Inter"; src: url("fonts/InterTab-SemiBold.ttf"); font-weight: 600; }
+/* Le style de Macca : un fond noir, le titre au centre, la phrase, la barre en bas. */
+/* Le titre dans la police du jeu, si le lanceur l'a prise chez le joueur ; sinon Barlow Condensed (`overlay/loadscreen.rs`). */
+@font-face { font-family: "Title"; src: url("fonts/title.ttf"); }
+@font-face { font-family: "Poppins"; src: url("fonts/Poppins-Regular.ttf"); font-weight: 400; }
+@font-face { font-family: "Poppins"; src: url("fonts/Poppins-Medium.ttf"); font-weight: 500; }
 /* Peinte par le processeur : les effets restent autour du titre ; le reste de l'écran ne bouge pas. */
 
 :root {
-  --pink: #fa5a96;
-  --pink-deep: #c8326f;
-  --text: rgba(255, 255, 255, 0.92);
-  --muted: rgba(235, 235, 245, 0.55);
+  --page: #0e0d12;
+  --track: #25222c;
+  --action: #fd8ab4;
+  --ink: #f3f1f6;
+  --soft: #d4d0da;
+  --dim: #a19cab;
+  /* Un centième de la largeur d'un écran 16:9 : sur un écran plus large, rien ne grossit. */
+  --u: min(1vw, 1.7778vh);
 }
 
 html, body {
@@ -15,10 +21,17 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #000;
-  color: var(--text);
-  font-family: "Inter", "Leelawadee UI", "Yu Gothic UI", "Meiryo", sans-serif;
+  background: var(--page);
+  color: var(--ink);
+  font-family: "Poppins", "Segoe UI", "Leelawadee UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei UI", "Microsoft JhengHei UI", sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Le dessin, ton sur ton. Il ne bouge pas. */
+#art {
+  position: fixed;
+  inset: 0;
+  background: url("art.webp") center / cover no-repeat;
 }
 
 #stage {
@@ -35,45 +48,44 @@ html, body {
   position: absolute;
   left: 50%;
   top: 42%;
-  width: 72vw;
-  height: 48vh;
+  width: calc(66 * var(--u));
+  height: calc(27 * var(--u));
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
-/* Un éclairage rose qui glisse derrière le titre. */
+/* Une lumière rose qui glisse derrière le titre. */
 #glow {
   position: absolute;
   left: 50%;
   top: 40%;
-  width: 46vw;
-  height: 22vw;
-  margin-left: -23vw;
-  margin-top: -11vw;
+  width: calc(46 * var(--u));
+  height: calc(22 * var(--u));
+  margin-left: calc(-23 * var(--u));
+  margin-top: calc(-11 * var(--u));
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(250, 90, 150, 0.32), rgba(250, 90, 150, 0.08) 60%, rgba(250, 90, 150, 0) 100%);
+  background: radial-gradient(closest-side, rgb(253 138 180 / 0.17), rgb(253 138 180 / 0.05) 60%, rgb(253 138 180 / 0) 100%);
   animation: sweep 7s ease-in-out infinite alternate;
   will-change: transform;
 }
 
 @keyframes sweep {
-  from { transform: translateX(-9vw) scale(0.9); }
-  to { transform: translateX(9vw) scale(1.05); }
+  from { transform: translateX(calc(-9 * var(--u))) scale(0.9); }
+  to { transform: translateX(calc(9 * var(--u))) scale(1.05); }
 }
 
 /* Le titre : un reflet rose qui le traverse, une pulsation, et de temps en temps une distorsion. */
 #title {
   position: relative;
   margin: 0;
-  font-family: "Bowlby", "Arial Black", sans-serif;
+  font-family: "Title", "Arial Narrow", sans-serif;
   font-weight: 400;
-  font-size: 12vw;
+  font-size: calc(17 * var(--u));
   line-height: 1;
   letter-spacing: 0.02em;
-  /* Un reflet rose qui traverse, sur une lumière rose venue du bas. */
   background:
-    linear-gradient(100deg, rgba(255, 255, 255, 0) 36%, rgba(250, 90, 150, 0.95) 46%, rgba(255, 214, 230, 0.95) 51%, rgba(255, 255, 255, 0) 62%),
-    linear-gradient(180deg, #ffffff 0%, #f8eef4 50%, #ffb3d1 100%);
+    linear-gradient(100deg, rgb(243 241 246 / 0) 36%, #fd8ab4 47%, #ffd6e6 51%, rgb(243 241 246 / 0) 62%),
+    linear-gradient(180deg, #f3f1f6 0%, #f3f1f6 55%, #ffc4da 100%);
   background-size: 260% 100%, 100% 100%;
   -webkit-background-clip: text;
   background-clip: text;
@@ -89,7 +101,7 @@ html, body {
 
 @keyframes pulse {
   0%, 100% { transform: scale(1); }
-  50% { transform: scale(1.035); }
+  50% { transform: scale(1.03); }
 }
 
 #title::before,
@@ -103,44 +115,43 @@ html, body {
 }
 
 #title::before {
-  color: rgba(250, 90, 150, 0.85);
+  color: rgb(253 138 180 / 0.9);
   animation: glitch-a 7s steps(1) infinite;
 }
 
 #title::after {
-  color: rgba(120, 220, 255, 0.6);
+  color: rgb(243 241 246 / 0.55);
   animation: glitch-b 7s steps(1) infinite;
 }
 
 @keyframes glitch-a {
   0%, 88%, 100% { opacity: 0; transform: none; clip-path: inset(0 0 0 0); }
-  89% { opacity: 1; transform: translate(-0.6vw, 0.2vw); clip-path: inset(12% 0 58% 0); }
-  91% { opacity: 1; transform: translate(0.5vw, -0.1vw); clip-path: inset(62% 0 8% 0); }
-  93% { opacity: 1; transform: translate(-0.3vw, 0); clip-path: inset(36% 0 40% 0); }
+  89% { opacity: 1; transform: translate(-0.04em, 0.012em); clip-path: inset(12% 0 58% 0); }
+  91% { opacity: 1; transform: translate(0.034em, -0.006em); clip-path: inset(62% 0 8% 0); }
+  93% { opacity: 1; transform: translate(-0.02em, 0); clip-path: inset(36% 0 40% 0); }
   95% { opacity: 0; }
 }
 
 @keyframes glitch-b {
   0%, 89%, 100% { opacity: 0; transform: none; clip-path: inset(0 0 0 0); }
-  90% { opacity: 1; transform: translate(0.6vw, -0.2vw); clip-path: inset(48% 0 22% 0); }
-  92% { opacity: 1; transform: translate(-0.4vw, 0.1vw); clip-path: inset(5% 0 70% 0); }
+  90% { opacity: 1; transform: translate(0.04em, -0.012em); clip-path: inset(48% 0 22% 0); }
+  92% { opacity: 1; transform: translate(-0.027em, 0.006em); clip-path: inset(5% 0 70% 0); }
   94% { opacity: 0; }
 }
 
 /* La phrase sous le titre, dans plusieurs langues, qui change en glissant. */
 #tagline {
-  margin: 2.4vh 0 0;
-  min-height: 1.4em;
-  font-size: 1.5vw;
-  font-weight: 400;
-  letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.78);
+  margin: calc(0.9 * var(--u)) 0 0;
+  min-height: 1.5em;
+  font-size: calc(1.35 * var(--u));
+  color: var(--soft);
+  white-space: nowrap;
   transition: opacity 0.6s ease, transform 0.6s ease;
 }
 
 #tagline.out {
   opacity: 0;
-  transform: translateY(0.8vh);
+  transform: translateY(0.35em);
 }
 
 footer {
@@ -154,54 +165,68 @@ footer {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-bottom: 1.2vh;
+  gap: calc(2 * var(--u));
+  margin-bottom: calc(0.7 * var(--u));
 }
 
 #step {
-  font-size: 0.95vw;
-  color: var(--muted);
+  font-size: calc(0.95 * var(--u));
+  color: var(--dim);
 }
 
 #percent {
-  font-size: 1.25vw;
-  font-weight: 600;
-  color: var(--text);
+  font-family: "Title", "Arial Narrow", sans-serif;
+  font-size: calc(1.9 * var(--u));
+  line-height: 1;
+  white-space: pre;
+  color: var(--ink);
+}
+
+#percent i {
+  display: inline-block;
+  width: 0.52em;
+  font-style: normal;
+  text-align: center;
 }
 
 #bar {
   position: relative;
-  height: 1.1vh;
+  height: calc(0.62 * var(--u));
   min-height: 8px;
-  border-radius: 1vh;
-  background: rgba(255, 255, 255, 0.09);
+  border-radius: calc(0.31 * var(--u));
+  background: var(--track);
   overflow: hidden;
 }
 
 #fill {
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
+  inset: 0 auto 0 0;
   width: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--pink-deep), var(--pink) 70%, #ff9cc4);
-  box-shadow: 0 0 1.2vh rgba(250, 90, 150, 0.55);
+  background: var(--action);
 }
 
 /* Le serveur fait patienter : sa phrase se lit de loin, et une lueur parcourt la barre au lieu de la remplir. */
 .held #step {
-  font-size: 1.25vw;
-  color: var(--text);
+  font-size: calc(1.25 * var(--u));
+  font-weight: 500;
+  color: var(--ink);
 }
 
 .held #fill {
   width: 24% !important;
-  background: linear-gradient(90deg, rgba(250, 90, 150, 0), var(--pink) 50%, rgba(250, 90, 150, 0));
-  box-shadow: none;
   animation: held 3.2s ease-in-out infinite;
 }
 
 @keyframes held {
   from { transform: translateX(-100%); }
   to { transform: translateX(417%); }
+}
+
+/* De droite à gauche : la barre se remplit dans l'autre sens. */
+[dir="rtl"] #fill { inset: 0 0 0 auto; }
+[dir="rtl"] .held #fill { animation-direction: reverse; right: auto; left: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  #glow, #title, #title::before, #title::after { animation: none; }
 }
