@@ -14,7 +14,7 @@
 //! sur la sortie : `{"players":64,"slots":64,"game":"dev","waiting":6,"room":58}` (`game` : absent d'un serveur qui ne le dit pas ; `waiting` : ceux qui
 //! attendent une place, `room` : combien peuvent encore les rejoindre, absents d'un serveur d'avant Macca 0.5.8). Sans `--key`, la sonde
 //! commence sa ligne par la clé du serveur, `"key":"…"`, pour un premier contact. Entrer demande toujours `--key`. La ligne finit par les actes de cette
-//! clé, tels que le serveur les montre : `"succession":["<acte signé>",…]`.
+//! clé, tels que le serveur les montre : `"succession":["<acte signé>",…]`. À 5, elle dit si la version du serveur est plus récente que celle-ci : `{"newer":true}`.
 //!
 //! `--fetch` télécharge avant d'entrer ([`fetch`]). Une ligne par progrès, `{"received":<octets>,"total":<octets>}`. 0 : tout est là ; 1 : plus rien n'arrive ; 3 : ce serveur ne
 //! donne rien par le web ; 4 : la liste n'est pas de ce serveur ; 6 : le disque du joueur refuse. Dans tous les cas, l'entrée prend ce qui manque. Il s'arrête avec celui qui l'a
@@ -201,10 +201,24 @@ mod program {
                     ProbeRefusal::Version(r) => (VERSION_OUTPUT, r),
                     ProbeRefusal::Mute(r) => (REFUSAL_OUTPUT, r),
                 };
+                if let Some(newer) = newer(&reason).filter(|_| code == VERSION_OUTPUT) {
+                    let _ = writeln!(std::io::stdout(), "{{\"newer\":{newer}}}");
+                }
                 eprintln!("macca-net : sonde de {server} : {reason}");
                 code
             }
         }
+    }
+
+    /// Le serveur est-il en avance sur nous ? Son refus porte quatre nombres, dans des mots qui ne changent pas : son protocole et sa trame, puis les nôtres.
+    fn newer(refusal: &str) -> Option<bool> {
+        let (server, ours) = refusal.strip_prefix("version mismatch: ")?.split_once(", the player ")?;
+        let pair = |t: &str| {
+            let mut n = t.split(|c: char| !c.is_ascii_digit()).filter_map(|n| n.parse::<u32>().ok());
+            Some((n.next()?, n.next()?))
+        };
+        let (server, ours) = (pair(server)?, pair(ours)?);
+        (server != ours).then_some(server > ours)
     }
 
     fn fetch(a: &Arguments) -> u8 {
@@ -739,6 +753,20 @@ mod program {
             assert_eq!(kind_closing(None, "connection timed out"), Kind::Lost);
             assert_eq!(kind_closing(Some(Closing::Stop), "the server is shutting down"), Kind::Stop);
             assert_eq!(kind_closing(Some(Closing::Resume), "the session cannot be resumed"), Kind::Lost);
+        }
+
+        /// Le refus tel que l'écrit le serveur (`macca-network/src/server.rs`) : ses mots ne changent pas, un serveur d'avant se lit aussi.
+        #[test]
+        fn a_refusal_tells_who_is_ahead() {
+            let refusal = |server: (u32, u32), ours: (u32, u32)| {
+                format!("version mismatch: the server speaks protocol {} with frames v{}, the player protocol {} with frames v{}", server.0, server.1, ours.0, ours.1)
+            };
+            assert_eq!(newer(&refusal((5, 1), (4, 1))), Some(true));
+            assert_eq!(newer(&refusal((4, 9), (5, 1))), Some(false));
+            assert_eq!(newer(&refusal((5, 2), (5, 1))), Some(true));
+            for said in [refusal((5, 1), (5, 1)), "version mismatch: the server speaks protocol 2 with frames v1, the player protocol 3".to_owned(), "server full".to_owned()] {
+                assert_eq!(newer(&said), None, "{said}");
+            }
         }
 
         #[test]
