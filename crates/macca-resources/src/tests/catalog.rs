@@ -707,6 +707,18 @@ fn a_movie_refuses_what_stops_the_game() {
     assert!(b.host.calls().is_empty());
 }
 
+/// Une boucle sur toutes les portes arrêtait le jeu : la 501e est refusée avec sa raison, celles déjà demandées répondent toujours.
+#[test]
+fn the_doors_a_script_asks_for_are_counted() {
+    let mut b = Bench::new();
+    b.simple("sp-a", "for door = 1, 500 do GetDoorIdFromHash(door) end\nprint(pcall(GetDoorIdFromHash, 501))\nprint(pcall(GetDoorIdFromHash, 500))", "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert!(lines[0].starts_with("[sp-a] false") && lines[0].contains("GetDoorIdFromHash: scripts have asked for 500 different doors"), "{lines:?}");
+    assert!(lines[1].starts_with("[sp-a] true"), "{lines:?}");
+    assert_eq!(b.host.calls().len(), 501, "la porte refusée n'arrive pas au jeu");
+}
+
 /// Une recherche s'arrête avec un message quand le jeu n'a plus la place de ce qu'elle trouverait.
 #[test]
 fn a_search_needs_room() {

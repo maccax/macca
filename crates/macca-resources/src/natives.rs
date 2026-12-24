@@ -102,10 +102,24 @@ pub enum Guard {
     UpTo(usize, i64),
     /// De même, mais une erreur le dit au script : le zéro d'une native refusée se prendrait pour une vraie réponse.
     Strict(usize, i64),
+    /// L'empreinte d'une porte : demandée par un script, elle garde pour toujours une des 1 250 places du jeu, qui s'arrête à la dernière ([`DOORS_MOST`]).
+    Doors,
 }
 
 /// Ce qu'une recherche peut trouver au plus (256), et une marge pour le jeu.
 const FOUND: u32 = 456;
+/// Les portes différentes que les scripts peuvent demander ; le reste des 1 250 est au jeu, pour celles qui entourent le joueur.
+const DOORS_MOST: usize = 500;
+
+thread_local! {
+    /// Celles déjà demandées depuis l'ouverture du jeu, toutes ressources ensemble. (Un seul fil appelle les natives.)
+    static DOORS: std::cell::RefCell<std::collections::BTreeSet<u32>> = const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
+}
+
+/// Il reste une place pour cette porte, ou elle a déjà la sienne.
+fn door_has_a_place(door: u32) -> bool {
+    DOORS.with_borrow_mut(|asked| asked.contains(&door) || (asked.len() < DOORS_MOST && asked.insert(door)))
+}
 
 impl Guard {
     fn read(text: &str, native: &Native) -> Option<Guard> {
@@ -114,6 +128,9 @@ impl Guard {
         }
         if text == "room" {
             return Some(Guard::Room);
+        }
+        if text == "doors" {
+            return native.arguments.first().is_some_and(|a| a.kind == Kind::Hash).then_some(Guard::Doors);
         }
         let (name, limit) = text.split_once('<')?;
         let (limit, strict) = limit.strip_suffix('!').map_or((limit, false), |l| (l, true));
@@ -1038,6 +1055,9 @@ impl Native {
         if self.guards.contains(&Guard::Room) && a.host.entity_room() < FOUND {
             return Err(format!("{}: the game has no room left for found entities in this frame: wait for the next one, Wait(0), between two searches", self.name));
         }
+        if self.guards.contains(&Guard::Doors) && !door_has_a_place(block.arguments[0] as u32) {
+            return Err(format!("{}: scripts have asked for {DOORS_MOST} different doors already, and the game stops when it has no place left for one: ask only for the doors near the player", self.name));
+        }
         if self.allowed(&block, a.host)? {
             if self.reads_disabled {
                 a.host.read_disabled_controls(true);
@@ -1144,7 +1164,7 @@ impl Native {
                     arg.kind != Kind::Entity || arg.passing != Passing::Value || host.entity_exists([given, block.arguments[slot + 1]])
                 }
                 Guard::UpTo(at, last) | Guard::Strict(at, last) => rank != *at || (0..=*last).contains(&(given as i64)),
-                Guard::Room => true,
+                Guard::Room | Guard::Doors => true,
             };
             if !good {
                 return false;
@@ -1567,8 +1587,8 @@ mod tests {
         t.add_guards("7\tEssai\tentities\tr\n7\tEssai\tplace<13\tr\n7\tEssai\tplace<=12\tr\n7\tEssai\tplace<=0!\tr");
         assert_eq!(t.find("Essai").unwrap().guards, [Guard::Entities, Guard::UpTo(1, 12), Guard::UpTo(1, 12), Guard::Strict(1, 0)]);
         assert!(t.refusal.is_empty(), "{:?}", t.refusal);
-        t.add_guards("7\tAutre\tentities\tr\n8\tEssai\tentities\tr\n7\tEssai\tqui<3\tr\n7\tEssai\tplace<0\tr\n7\tEssai\tplace\tr");
-        assert_eq!((t.refusal.len(), t.find("Essai").unwrap().guards.len()), (5, 4));
+        t.add_guards("7\tEssai\tdoors\tr\n7\tAutre\tentities\tr\n8\tEssai\tentities\tr\n7\tEssai\tqui<3\tr\n7\tEssai\tplace<0\tr\n7\tEssai\tplace\tr");
+        assert_eq!((t.refusal.len(), t.find("Essai").unwrap().guards.len()), (6, 4), "doors : le premier argument est une entité, pas une porte");
     }
 
     #[test]

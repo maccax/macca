@@ -206,7 +206,7 @@ impl Bench {
 
     fn table(&self) -> Arc<TableNatives> {
         // Quelques gardes de `natives/guards.tsv`, que l'hôte donne en jeu.
-        let guards = [(10050, "ApplyForceToEntityCenterOfMass", "entities"), (10340, "GetEntitiesNearPoint", "room"), (16231, "SetBinkMovie", "variant<=0!"), (15343, "PlayBinkMovie", "movie<8"), (15054, "GetBinkMovieState", "movie<8")];
+        let guards = [(10050, "ApplyForceToEntityCenterOfMass", "entities"), (10340, "GetEntitiesNearPoint", "room"), (16231, "SetBinkMovie", "variant<=0!"), (15343, "PlayBinkMovie", "movie<8"), (15054, "GetBinkMovieState", "movie<8"), (14591, "GetDoorIdFromHash", "doors")];
         let mut t = TableNatives::guarded_by(&guards.map(|(id, name, guard)| format!("{id}\t{name}\t{guard}\tessai")).join("\n"));
         t.add("essai.tsv", &self.natives);
         t.add_old_names(&self.old_names);
