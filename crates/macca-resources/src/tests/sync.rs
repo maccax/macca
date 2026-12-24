@@ -156,7 +156,9 @@ fn welcome_functions_and_messages() {
     assert!(text.contains("[sp-s/server] inconnu\tfalse\t0.0\t-1\t0\ttrue\tfalse"), "{text}");
     // L'accueil de son personnage arrive au client juste après son admission, avant ses ressources et tout événement.
     {
-        let seen_set = seen_set.lock().unwrap();
+        let mut seen_set = seen_set.lock().unwrap();
+        // Sauf ce que la couche se dit à elle-même.
+        seen_set.retain(|n| n != &format!("evenement {}", crate::latent::EVENT));
         assert_eq!(seen_set[..3], ["accueil", "session", "entite [1, 1]"], "{seen_set:?}");
         let bonjour = seen_set.iter().position(|n| n == "evenement sp-s:bonjour").expect("l'événement");
         assert!(bonjour > 2);

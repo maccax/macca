@@ -162,6 +162,7 @@ fn arguments(p: &Page, server: bool) -> String {
         "GetGamePool" => "'CPed'",
         "GetClothesCatalog" => "'hats'",
         "GetModelCatalog" => "'vehicles'",
+        "GetPlaceCatalog" => "'food'",
         "RegisterKeyMapping" => "'nothing', 'x', 'keyboard', 'F6'",
         "json.decode" => "'[1]'",
         "msgpack.unpack" => "msgpack.pack(1)",

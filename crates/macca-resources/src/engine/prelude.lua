@@ -264,12 +264,12 @@ end
 
 function GetModelCatalog(kind, language)
     if language ~= nil then expect_text(language, 'GetModelCatalog (language)') end
-    return M.catalog(expect_text(kind, 'GetModelCatalog (vehicles, peds, or weapons)'), language)
+    return report(M.catalog(expect_text(kind, 'GetModelCatalog (vehicles, peds, or weapons)'), language))
 end
 
 function GetAllVehicleModels()
     local names = {}
-    for _, model in ipairs(M.catalog('vehicles')) do
+    for _, model in ipairs((report(M.catalog('vehicles')))) do
         if model.model ~= '' then names[#names + 1] = model.model end
     end
     return names

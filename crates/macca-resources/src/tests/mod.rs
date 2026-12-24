@@ -263,7 +263,7 @@ impl Bench {
         let same = Arc::ptr_eq(&catalog, &from_client);
         let (server_endpoint, socket) = crate::transport::in_memory();
         let server = Server::new(server::Setup {
-            settings: self.settings.clone(),
+            settings: Settings { language: None, ..self.settings.clone() },
             clock: self.clock.clone(),
             output: self.output.clone(),
             catalog: catalog.clone(),

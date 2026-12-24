@@ -421,7 +421,8 @@ fn what_a_script_leaves_out_is_what_fits() {
     b.host.writes(13416, 2, &12.5f32.to_le_bytes());
     b.launch_client_alone();
     assert!(b.lines().is_empty(), "{:?}", b.lines());
-    let all = |id: u32, slot: usize| b.host.calls().iter().filter(|c| c.id == id).map(|c| c.arguments[slot]).collect::<Vec<_>>();
+    let calls = b.host.calls();
+    let all = |id: u32, slot: usize| calls.iter().filter(|c| c.id == id).map(|c| c.arguments[slot]).collect::<Vec<_>>();
     assert_eq!(all(12877, 3), [80, 50, 20, 20]);
     assert_eq!(all(12877, 4), [0x4eb1_d11a, 0x4eb1_d11a, 0x518e_5c1c, 0x8c64_6009]);
     assert_eq!(all(14166, 2), [float(12.5), float(3.0)]);

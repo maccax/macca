@@ -208,10 +208,23 @@ fn listed_admin_menu() {
         b.round();
     }
 
-    // Téléportation (8e section), puis le lieu 3 (6e ligne : avancer, monter, le séparateur, les lieux 1 à 3).
+    // Téléportation (8e section) : les lieux de la carte (3e ligne), une famille, puis les endroits de la banque, qui en a huit.
     gesture(1, "root", "select", 8);
     b.round();
-    gesture(2, "teleport", "select", 6);
+    gesture(80, "teleport", "select", 3);
+    b.round();
+    gesture(81, "places", "select", 2);
+    b.round();
+    let m = b.host.pages();
+    let m = messages(&m);
+    assert!(m.iter().any(|x| x.contains(r#""stack":["root","teleport","places"]"#) && x.contains("Tous les lieux")), "{m:#?}");
+    assert!(m.iter().any(|x| x.contains("places:all") && x.contains("Fleeca Bank") && x.contains("8 adresses")), "{m:#?}");
+    for (id, level) in [(82, "places:all"), (83, "places")] {
+        callback(id, "gesture", &format!(r#"{{"action":"back","level":"{level}"}}"#));
+        b.round();
+    }
+    // Le lieu 3 (7e ligne : avancer, monter, les lieux de la carte, le séparateur, les lieux 1 à 3).
+    gesture(2, "teleport", "select", 7);
     b.round();
     let m = b.host.pages();
     let m = messages(&m);
@@ -452,7 +465,9 @@ fn every_level_opens_in(language: &str, title: &str) {
         return #wrong > 0 and table.concat(wrong, '\n') or ('%d niveaux'):format(count)
         "##,
     );
-    assert!(said.ends_with(" niveaux") && said.trim_end_matches(" niveaux").parse::<u32>().is_ok_and(|n| n > 250), "{language} : {said}");
+    // Avec les listes entières du jeu (le SDK), des centaines de niveaux ; avec les petites listes d'exemple, quelques dizaines.
+    let least = if cfg!(full_models) { 250 } else { 30 };
+    assert!(said.ends_with(" niveaux") && said.trim_end_matches(" niveaux").parse::<u32>().is_ok_and(|n| n > least), "{language} : {said}");
 }
 
 /// Les textes donnés à `name` (`T('…')`, `t(x ? '…' : '…')`) dans ce code.

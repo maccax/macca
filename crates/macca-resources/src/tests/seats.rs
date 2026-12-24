@@ -21,6 +21,7 @@ fn id(name: &str) -> u32 {
 /// Le joueur assis dans une voiture de trois places passagers, toutes libres (le faux hôte rend la même chose à chaque appel).
 fn seated() -> Bench {
     let mut b = Bench::new();
+    b.settings.language = Some("fr".to_owned());
     for (path, text) in [("manifest.lua", MANIFEST), ("bootstrap/sh_main.lua", MAIN), ("locales/fr.lua", FR), ("locales/en.lua", EN), ("modules/seats/cl_seats.lua", SEATS)] {
         b.write(&format!("macca-seats/{path}"), text);
     }

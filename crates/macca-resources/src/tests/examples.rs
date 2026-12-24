@@ -50,7 +50,7 @@ fn repo_examples() {
          \"density off\" gives it back",
         "[macca-example-exchange] ready: \"say <text>\" sends the text to the server, which gives it to every player",
         "[macca-example-exports] ready: \"count [n]\" moves the counter of macca-example-counter forward",
-        "[macca-admin-menu] prêt : F6 ouvre le menu admin",
+        "[macca-admin-menu] ready: F6 opens the admin menu",
     ] {
         assert!(l.iter().any(|x| x == expected), "il manque « {expected} » dans {l:#?}");
     }
