@@ -129,6 +129,12 @@ impl ClientShared {
         e.queue.is_empty() || (e.queue.len() < self.messages_queue && e.bytes + weight <= self.bytes_queue)
     }
 
+    /// Retire une marque passée de la file, et rend sa place.
+    fn pass_mark(&self, e: &mut ClientIncoming) {
+        e.bytes -= e.queue.pop_front().map_or(0, |(_, weight)| weight);
+        self.place.notify_one();
+    }
+
     fn advance_stop(&self, packet: &[u8]) -> bool {
         if !self.arrivals().allow_stop(packet.len(), &self.fast) {
             return false;
@@ -579,9 +585,7 @@ impl Transport for ClientEndpoint {
         loop {
             match e.queue.front() {
                 None => return None,
-                Some((Arrive::Content(n), _)) if *n <= self.applied => {
-                    e.queue.pop_front();
-                }
+                Some((Arrive::Content(n), _)) if *n <= self.applied => self.shared.pass_mark(&mut e),
                 // Le contenu de la marque n'est pas pris : rien de ce qui suit ne passe. Sauf si la connexion est
                 // perdue : seule l'expulsion passe alors, et rien de ce qui était derrière la marque.
                 Some((Arrive::Content(_), _)) => {
@@ -634,7 +638,7 @@ impl Transport for ClientEndpoint {
                     _ => break,
                 }
             }
-            e.queue.pop_front();
+            self.shared.pass_mark(&mut e);
         }
         new
     }
@@ -885,7 +889,17 @@ async fn read(p: Arc<ClientShared>, connection: quinn::Connection, mut scripts_s
                     break;
                 }
             }
-            wait.await;
+            let lost = async {
+                if !stream::resumable(&connection.closed().await) {
+                    std::future::pending::<()>().await;
+                }
+            };
+            tokio::select! {
+                () = wait => {}
+                // Perdue, et la file est pleine : cette trame n'est pas comptée reçue, la reprise la rendra. L'attendre ici la bloquerait : elle attend la fin de cette tâche, et la
+                // file, derrière une marque, n'avance qu'avec le contenu que la reprise apporte.
+                () = lost => return,
+            }
         }
         p.wake();
         if kick {

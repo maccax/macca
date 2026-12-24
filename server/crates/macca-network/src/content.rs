@@ -33,6 +33,9 @@ struct Requests {
     /// La demande de la fin du démarrage.
     startup: Option<u64>,
     stop: bool,
+    /// Le fil des préparations attend : un essai choisit quand il finit.
+    #[cfg(test)]
+    held: bool,
 }
 
 /// Ce que le fil des préparations a publié.
@@ -51,7 +54,7 @@ impl ServerContent {
     pub fn launch(shipping: Arc<Shipping>, catalog: Arc<Catalog>) -> Result<Arc<ServerContent>, String> {
         let (published, _) = watch::channel(Published::default());
         let requests =
-            Requests { generation: 0, active_resources: Vec::new(), catalog, cleanup: None, startup: None, stop: false };
+            Requests { generation: 0, active_resources: Vec::new(), catalog, cleanup: None, startup: None, stop: false, #[cfg(test)] held: false };
         let internal = Arc::new(Internal { shipping, requests: Mutex::new(requests), signal: Condvar::new(), published });
         let for_thread = internal.clone();
         let thread = std::thread::Builder::new()
@@ -74,6 +77,12 @@ impl ServerContent {
         drop(d);
         self.internal.signal.notify_one();
         g
+    }
+
+    #[cfg(test)]
+    pub(crate) fn hold(&self, on: bool) {
+        self.requests().held = on;
+        self.internal.signal.notify_one();
     }
 
     /// La clé publique qui signe les manifestes : celle du serveur, que les joueurs épinglent.
@@ -169,7 +178,13 @@ fn work(i: &Internal) {
     loop {
         let (generation, active_resources, catalog, cleanup, started) = {
             let mut d = i.requests.lock().unwrap_or_else(|e| e.into_inner());
-            while !d.stop && d.generation == done {
+            loop {
+                let idle = d.generation == done;
+                #[cfg(test)]
+                let idle = idle || d.held;
+                if d.stop || !idle {
+                    break;
+                }
                 d = i.signal.wait(d).unwrap_or_else(|e| e.into_inner());
             }
             if d.stop {

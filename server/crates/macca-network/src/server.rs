@@ -167,6 +167,8 @@ struct Player {
     with_content: bool,
     /// Le dernier contenu remis à ce joueur : ses demandes de fichiers se jugent sur lui seul.
     restored: Mutex<Option<Arc<Preparation>>>,
+    /// La demande de contenu ([`restore`]) sortie de sa file, tant que la marque n'est pas notée : la connexion tombée entre les deux, la reprise la refait.
+    owed: Mutex<Option<(u64, bool)>>,
     /// La suite des messages fiables, dans les deux sens.
     sequence: Sequence,
     /// L'empreinte du jeton de reprise en cours : le jeton lui-même n'est gardé que par le joueur.
@@ -400,6 +402,10 @@ impl Player {
 
     fn restored(&self) -> MutexGuard<'_, Option<Arc<Preparation>>> {
         self.restored.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn owed(&self) -> MutexGuard<'_, Option<(u64, bool)>> {
+        self.owed.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// La marque des clés devient leur trame, pour le contenu que ce joueur a reçu en dernier ; sans fichier `stream/`, elle reste une marque, que personne n'écrit.
@@ -1440,6 +1446,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
             counters: Counters::default(),
             with_content,
             restored: Mutex::new(None),
+            owed: Mutex::new(None),
             sequence: Sequence::new(r.messages_queue, reliable_bytes),
             token: Mutex::new(token.hash()),
             token_before: Mutex::new(None),
@@ -1522,6 +1529,12 @@ async fn write(
                     return;
                 }
                 player.counters.sent(wire.len());
+            }
+            let owed = *player.owed();
+            if let (Some(c), Some(request)) = (&content, owed)
+                && !restore_and_mark(&player, &connection, c, request, &mut outputs).await
+            {
+                return;
             }
         }
     }
@@ -1616,32 +1629,40 @@ async fn restore_and_mark(
     request: (u64, bool),
     s: &mut Outputs,
 ) -> bool {
-    match restore(player, connection, content, request, &mut s.control).await {
-        Ok(None) => true,
-        Ok(Some(number)) => {
-            let mark = stream::mark(number);
+    *player.owed() = Some(request);
+    let given = restore(player, connection, content, request).await;
+    // La marque est notée avant que rien ne s'écrive : coupé à partir d'ici, la reprise la rend, et le contenu avec elle ([`restore_still`]).
+    let given = given.map(|p| {
+        let mark = p.map(|p| (stream::mark(p.content.number), p));
+        if let Some((mark, _)) = &mark {
             player.sequence.note(mark.clone());
-            stream::write(&mut s.scripts, &mark, &player.credit).await.is_ok()
         }
-        Err(reason) => {
-            if connection.close_reason().is_none() {
-                tracing::warn!("{}", macca_locales::say("content_not_given", &[&player.id, &reason]));
-                connection.close(VarInt::from_u32(Closing::Stop.code()), stream::short_reason(&reason));
-            }
-            false
-        }
+        *player.owed() = None;
+        mark
+    });
+    let written = match given {
+        Ok(None) => return true,
+        Ok(Some((mark, p))) => match write_content(player, &p, &mut s.control).await {
+            Ok(()) => return stream::write(&mut s.scripts, &mark, &player.credit).await.is_ok(),
+            Err(reason) => reason,
+        },
+        Err(reason) => reason,
+    };
+    if connection.close_reason().is_none() {
+        tracing::warn!("{}", macca_locales::say("content_not_given", &[&player.id, &written]));
+        connection.close(VarInt::from_u32(Closing::Stop.code()), stream::short_reason(&written));
     }
+    false
 }
 
-/// Remet au joueur, s'il a changé depuis le dernier remis, le contenu de la demande `generation` ou un plus récent ;
-/// rend son numéro, `None` sinon. Noté avant d'être écrit : le joueur n'en demande rien avant de l'avoir lu.
+/// Le contenu de la demande `generation` ou un plus récent, s'il a changé pour ce joueur depuis le dernier remis ; `None` sinon. Il est le sien dès maintenant, avant
+/// d'être écrit : il n'en demande rien avant de l'avoir lu.
 async fn restore(
     player: &Player,
     connection: &quinn::Connection,
     content: &ServerContent,
     (generation, complete): (u64, bool),
-    control: &mut SendStream,
-) -> Result<Option<u64>, String> {
+) -> Result<Option<Arc<Preparation>>, String> {
     let mut subscriber = content.subscribe();
     let preparation = tokio::select! {
         p = content::wait(&mut subscriber, generation, complete) => p,
@@ -1650,18 +1671,15 @@ async fn restore(
     let Some(preparation) = preparation else {
         return Err("the server could not prepare the resources (see its log)".to_owned());
     };
+    let mut restored = player.restored();
+    if let Some(before) = &*restored
+        && (before.content.number >= preparation.content.number
+            || before.content.resources == preparation.content.resources)
     {
-        let mut restored = player.restored();
-        if let Some(before) = &*restored
-            && (before.content.number >= preparation.content.number
-                || before.content.resources == preparation.content.resources)
-        {
-            return Ok(None);
-        }
-        *restored = Some(preparation.clone());
+        return Ok(None);
     }
-    write_content(player, &preparation, control).await?;
-    Ok(Some(preparation.content.number))
+    *restored = Some(preparation.clone());
+    Ok(Some(preparation))
 }
 
 /// Le dernier contenu remis, de nouveau sur la nouvelle connexion si le joueur ne l'a pas prêt (`ready`) : sa

@@ -778,15 +778,92 @@ fn content_folder(data: &std::path::Path) {
 
 /// Un serveur qui sert le contenu de `data` (sans couche des scripts : la ressource est dite démarrée à la main).
 fn content_server(data: &std::path::Path) -> (ServerEndpoint, Arc<crate::ServerContent>) {
+    content_server_with(data, Settings::default())
+}
+
+fn content_server_with(data: &std::path::Path, settings: Settings) -> (ServerEndpoint, Arc<crate::ServerContent>) {
     let catalog = Arc::new(macca_resources::scriptings::Catalog::read(data));
     let key = macca_content::ServerKey::from_seed(&[42; 32]);
     let shipping = macca_content::Shipping::new(key, &data.join("cache"), macca_content::SendSettings::default());
     let content = crate::ServerContent::launch(Arc::new(shipping), catalog).unwrap();
     content.started("sp-a");
     content.finished_startup();
-    let endpoint = ServerEndpoint::listen_with("127.0.0.1:0".parse().unwrap(), &identity(), Settings::default(), Some(content.clone()))
-        .unwrap();
+    let endpoint = ServerEndpoint::listen_with("127.0.0.1:0".parse().unwrap(), &identity(), settings, Some(content.clone())).unwrap();
     (endpoint, content)
+}
+
+/// Un joueur accueilli sur un serveur du contenu, derrière un relais qui se coupe ; l'ordre de `d`, ce qui reste en vie avec lui.
+fn welcomed(d: &std::path::Path, settings: Settings) -> (ServerEndpoint, Arc<crate::ServerContent>, crate::simulator::Relay, ClientEndpoint) {
+    use crate::simulator::{Profile, Relay};
+    let settings = Settings { inactivity_delay: Duration::from_secs(1), heartbeat: Duration::from_millis(200), resume_delay: Duration::from_secs(20), ..settings };
+    content_folder(d);
+    let (mut s, content) = content_server_with(d, settings.clone());
+    let relay = Relay::launch(s.address(), Profile::PERFECT, Profile::PERFECT, 7).unwrap();
+    let reserve = macca_content::Reserve::open(&d.join("reserve"), macca_content::Limits::default());
+    let (mut c, _) = ClientEndpoint::connect_with_reserve(relay.address(), s.public_key().pinned(), settings, reserve).unwrap();
+    let id = c.monitor().player();
+    c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: Vec::new() }).unwrap();
+    until("arrivée", || matches!(s.receive(), Some((_, Message::Arrival { .. }))).then_some(()));
+    s.send(Target::Player(id), Message::Welcome { id }).unwrap();
+    until("accueil", || {
+        c.catalog();
+        matches!(c.receive(), Some((_, Message::Welcome { .. }))).then_some(())
+    });
+    (s, content, relay, c)
+}
+
+/// La connexion tombe, des deux côtés.
+fn outage(relay: &crate::simulator::Relay, s: &ServerEndpoint, c: &ClientEndpoint) {
+    relay.cut(true);
+    until("coupure non détectée", || (c.monitor().in_resume().is_some() && s.monitor().measures().iter().any(|p| p.in_resume.is_some())).then_some(()));
+}
+
+/// Une ressource redémarre, et la connexion d'un joueur tombe avant que ses fichiers soient prêts : la reprise les lui donne, avant le démarrage.
+#[test]
+fn a_restart_during_an_outage_brings_its_files() {
+    use macca_resources::source::Source;
+    let d = tempfile::tempdir().unwrap();
+    let (mut s, content, relay, mut c) = welcomed(d.path(), Settings::default());
+    let id = c.monitor().player();
+    content.hold(true);
+    std::fs::write(d.path().join("resources/sp-a/cl.lua"), "print('nouveau')\n").unwrap();
+    content.started("sp-a");
+    s.send(Target::Player(id), Message::Resource { name: "sp-a".into(), start: true }).unwrap();
+    outage(&relay, &s, &c);
+    content.hold(false);
+    relay.cut(false);
+    let new = until("le nouveau contenu ne vient pas", || {
+        c.catalog().or_else(|| {
+            assert!(!matches!(c.receive(), Some((_, Message::Resource { .. }))), "la ressource part sans ses fichiers");
+            None
+        })
+    });
+    let Source::Memory(files) = &new.source else { panic!("en mémoire") };
+    assert_eq!(&*files.read("sp-a", "cl.lua").unwrap().unwrap(), b"print('nouveau')\n");
+    until("la ressource ne part pas", || matches!(c.receive(), Some((_, Message::Resource { .. }))).then_some(()));
+    assert_eq!(c.monitor().resumes(), 1);
+}
+
+/// La file d'un joueur est pleine derrière des fichiers qui descendent encore, et sa connexion tombe : elle reprend quand même.
+#[test]
+fn a_full_queue_does_not_hold_the_resume() {
+    let d = tempfile::tempdir().unwrap();
+    let (mut s, content, relay, c) = welcomed(d.path(), Settings { messages_queue: 4, files_per_second: 100_000, burst_files: 1000, ..Settings::default() });
+    let id = c.monitor().player();
+    let mut n = 7u32;
+    let noise: Vec<u8> = std::iter::repeat_with(|| { n = n.wrapping_mul(1_664_525).wrapping_add(1_013_904_223); (n >> 24) as u8 }).take(5_000_000).collect();
+    std::fs::write(d.path().join("resources/sp-a/prix.json"), noise).unwrap();
+    content.started("sp-a");
+    s.send(Target::Player(id), Message::Resource { name: "sp-a".into(), start: true }).unwrap();
+    until("la liste ne vient pas", || (c.monitor().measures().manifests == 2).then_some(()));
+    // La marque, le démarrage et deux événements remplissent la file du joueur ; le suivant attend à la porte. Quelques-uns de plus, et le serveur renverrait un joueur qui ne suit pas.
+    for i in 0..5 {
+        s.send(Target::Player(id), Message::Event { name: "tour".into(), payload: vec![i].into() }).unwrap();
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    outage(&relay, &s, &c);
+    relay.cut(false);
+    until("session non reprise", || (c.monitor().resumes() > 0).then_some(()));
 }
 
 /// Le mauvais réseau des essais : 300 à 500 ms d'aller-retour, 5 % de pertes et 2 % de désordre dans chaque sens.
