@@ -156,7 +156,7 @@ fn main() -> ExitCode {
     if matches!(a.resources, Resources::Reserve(_)) {
         let m = monitor.measures();
         println!(
-            "[{:8.3} s] contenu {} prêt : {} ressource(s), {} objet(s) reçu(s), {} octets",
+            "[{:8.3} s] contenu {} prêt : {} ressource(s) lisible(s) avant l'accueil, {} objet(s) reçu(s), {} octets",
             start.elapsed().as_secs_f64(),
             m.content,
             catalog.manifests.len(),

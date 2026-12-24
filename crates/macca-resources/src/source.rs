@@ -36,9 +36,10 @@ pub trait Files: Send + Sync {
         Vec::new()
     }
 
-    /// Leurs clés, venues avec l'accueil du serveur ([`crate::stream::KEYS_EVENT`]) : avant, [`Files::stream`] n'en rend aucun.
-    fn unlock(&self, _keys: &[u8]) -> Result<(), String> {
-        Ok(())
+    /// Un morceau des clés, venues avec l'accueil du serveur ([`crate::transport::KEYS_EVENT`]) ; vrai avec le dernier. Avant, seule la ressource de l'écran de
+    /// chargement se lit : les autres sont absentes d'ici.
+    fn unlock(&self, _piece: &[u8]) -> Result<bool, String> {
+        Ok(true)
     }
 }
 

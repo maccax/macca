@@ -102,6 +102,28 @@ impl Keyring {
         self.keys.len()
     }
 
+    pub fn join(&mut self, other: &Keyring) {
+        self.keys.extend(other.keys.iter().map(|(id, key)| (*id, key.clone())));
+    }
+
+    /// Prend celles que cite un manifeste ; les autres n'ouvriraient rien, et un serveur pourrait en envoyer sans fin.
+    pub(crate) fn join_cited(&mut self, other: &Keyring, cited: &std::collections::HashSet<KeyId>) {
+        self.keys.extend(other.keys.iter().filter(|(id, _)| cited.contains(*id)).map(|(id, key)| (*id, key.clone())));
+    }
+
+    /// Encodé en morceaux de `most` clés, précédés d'un octet : 1 pour le dernier, 0 pour les autres.
+    pub(crate) fn pieces(&self, most: usize) -> Vec<Zeroizing<Vec<u8>>> {
+        let keys: Vec<&ContentKey> = self.keys.values().collect();
+        let count = keys.len().div_ceil(most).max(1);
+        let piece = |i: usize| {
+            let part = Keyring { keys: keys.iter().skip(i * most).take(most).map(|k| (k.identifier(), (*k).clone())).collect() };
+            let mut bytes = Zeroizing::new(vec![u8::from(i + 1 == count)]);
+            bytes.extend_from_slice(&part.encode());
+            bytes
+        };
+        (0..count).map(piece).collect()
+    }
+
     /// Les octets du trousseau, à envoyer à un joueur admis **sur la connexion chiffrée seulement** ; effacés quand on
     /// les lâche. Ils ne s'écrivent jamais sur un disque.
     pub fn encode(&self) -> Zeroizing<Vec<u8>> {
@@ -171,5 +193,27 @@ mod tests {
         other[4] = 9;
         assert_eq!(Keyring::decode(&other).unwrap_err(), Refusal::UnknownFormat("keyring"));
         assert_eq!(format!("{read:?}"), "Keyring(2 keys)");
+    }
+
+    /// Beaucoup de clés voyagent en morceaux ; le dernier se dit. Sans clé, un morceau quand même.
+    #[test]
+    fn keys_in_pieces() {
+        let root = Root::from_seed(&[3; 32]);
+        let mut all = Keyring::default();
+        (0..10).for_each(|v| all.add(root.key("sp-a", v)));
+        let (pieces, mut read) = (all.pieces(4), Keyring::default());
+        assert_eq!(pieces.iter().map(|p| p[0]).collect::<Vec<_>>(), [0, 0, 1]);
+        let cited = all.keys.keys().copied().collect();
+        pieces.iter().for_each(|p| read.join_cited(&Keyring::decode(&p[1..]).unwrap(), &cited));
+        assert_eq!(read.encode(), all.encode());
+        // Un serveur en envoie d'autres, sans fin : aucune ne reste.
+        for v in 0..100 {
+            let mut foreign = Keyring::default();
+            foreign.add(root.key("sp-b", v));
+            read.join_cited(&foreign, &cited);
+        }
+        assert_eq!(read.count(), 10);
+        let none = Keyring::default().pieces(4);
+        assert_eq!((none.len(), none[0][0]), (1, 1));
     }
 }

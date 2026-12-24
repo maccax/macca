@@ -366,32 +366,34 @@ mod program {
         endpoint.at_wake(l.wake());
         let mut sent = HashMap::new();
         let mut number = 1u64;
+        // Avant l'acceptation, le jeu n'a que l'écran de chargement ; ce qui est dit au joueur, c'est tout ce qu'il a reçu.
         match send_catalog(l, &catalog, number, &mut sent) {
-            Ok((resources, files, bytes)) => {
-                let _ = l.tell(&Step::Ready { resources, files, bytes });
+            Ok(()) => {
+                let count = |n: &std::sync::atomic::AtomicU64| u32::try_from(n.load(Relaxed)).unwrap_or(u32::MAX);
+                let _ = l.tell(&Step::Ready { resources: count(&tracked.resources), files: count(&tracked.files), bytes: tracked.bytes.load(Relaxed) });
             }
             Err(e) => {
                 endpoint.close("the game could not take the resources");
                 return refuse(l, Kind::Link, e);
             }
         }
-        relay(l, &mut endpoint, &monitor, &mut sent, &mut number, catalog.source.clone(), gone_game, player_key.as_ref())
+        relay(l, &mut endpoint, &monitor, &mut sent, &mut number, gone_game, player_key.as_ref())
     }
 
     /// Passe au jeu les fichiers de ce catalogue qu'il n'a pas déjà (déchiffrés, en mémoire, par morceaux), puis la
-    /// liste complète. Rend le nombre de ressources, de fichiers, et les octets passés.
+    /// liste complète. Ceux des dossiers `stream/` restent sur le disque, chiffrés : le jeu apprend seulement où, et de quoi les ouvrir.
     fn send_catalog(
         l: &mut NetLink,
         catalog: &Catalog,
         number: u64,
         sent: &mut HashMap<(String, String), [u8; 32]>,
-    ) -> Result<(u32, u32, u64), String> {
+    ) -> Result<(), String> {
         let Source::Memory(files) = &catalog.source else {
             return Err("the resources from the server are not in memory".to_owned());
         };
         let mut resources = files.resources();
         resources.sort();
-        let (mut list, mut seen, mut bytes) = (Vec::new(), HashSet::new(), 0u64);
+        let (mut list, mut seen) = (Vec::new(), HashSet::new());
         for r in &resources {
             if r.len() > frames::MAX_NAME {
                 return Err(format!("resource name of {} bytes", r.len()));
@@ -405,7 +407,6 @@ mod program {
                 let key = (r.clone(), c.to_lowercase());
                 if sent.get(&key) != Some(&hash) {
                     send_file(l, r, &c, &plain)?;
-                    bytes += plain.len() as u64;
                     sent.insert(key.clone(), hash);
                 }
                 seen.insert(key);
@@ -420,16 +421,9 @@ mod program {
         for (i, part) in parts.iter().enumerate() {
             l.write(frames::CATALOG, &[&frames::catalog(number, i + 1 == parts.len(), part)])?;
         }
-        Ok((resources.len() as u32, list.len() as u32, bytes))
-    }
-
-    /// Le serveur vient d'accepter le joueur : les clés de ses fichiers `stream/`. Ils restent sur le disque, chiffrés ; le jeu apprend seulement où, et de quoi les ouvrir.
-    fn send_streamed(l: &mut NetLink, source: &Source, keys: &[u8]) -> Result<(), String> {
-        let Source::Memory(files) = source else { return Ok(()) };
-        files.unlock(keys)?;
-        for r in files.resources() {
-            for f in files.stream(&r) {
-                l.write(frames::STREAM, &[&frames::stream(&r, &f)])?;
+        for r in &resources {
+            for f in files.stream(r) {
+                l.write(frames::STREAM, &[&frames::stream(r, &f)])?;
             }
         }
         Ok(())
@@ -457,7 +451,6 @@ mod program {
         monitor: &Monitor,
         sent: &mut HashMap<(String, String), [u8; 32]>,
         number: &mut u64,
-        mut source: Source,
         gone_game: &AtomicBool,
         player_key: Option<&PlayerKey>,
     ) -> u8 {
@@ -532,20 +525,10 @@ mod program {
                         if l.has_final_frames() { continue 'relay; }
                         return broken_link(l, endpoint, e);
                     }
-                    source = c.source.clone();
                     work = true;
                 }
                 let Some((_, m)) = endpoint.receive() else { break };
                 work = true;
-                if let Message::Event { name, payload } = &m
-                    && &**name == macca_resources::stream::KEYS_EVENT
-                {
-                    if let Err(e) = send_streamed(l, &source, payload) {
-                        if l.has_final_frames() { continue 'relay; }
-                        return broken_link(l, endpoint, e);
-                    }
-                    continue;
-                }
                 inside |= matches!(m, Message::Welcome { .. });
                 // Un `Create` reçoit sa case de la table avant de passer au jeu.
                 let m = match m {

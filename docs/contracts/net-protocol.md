@@ -16,7 +16,7 @@ What you need to know to work on the network. The exact values and messages are 
   forged with the address of someone else do not close the door to them. An IPv6 address counts by its /64 block.
 - Port: **30121** when the address says none; otherwise the one of the server, whatever it is.
 - Both sides give their protocol number when they connect. The server refuses a number it does not speak, and says which
-  side is too old.
+  side is too old. The number is 5 since 0.7.0: a program of 0.7.0 and an older one do not join each other.
 - A player's identity is checked by the server when they arrive.
 
 ## The version of the game
@@ -34,7 +34,22 @@ The server chooses the version of the game it plays on (`server_gameVersion`). T
 
 The server keeps what lasts about a character (its seat, its clothes, the rest of its appearance, whether a script hid it or made it see-through,
 wet or sweaty) and tells it to every player who comes near. Each has its setting (`sync_appearance`, `sync_opacity`, `sync_moisture`). An older
-program ignores a message it does not know: 0.3.1 and later still join each other.
+program ignores a message it does not know, as long as the protocol number is the same.
+
+## The files of a server
+
+Since 0.7.0, the player downloads the files of a server before the game starts. All of it stays encrypted, and each file is checked against the
+list the server signs.
+
+- `macca-net --fetch` takes the list, then the large files the player does not have yet. The list is at `/content`, over HTTP on the port of the
+  server; a file is at `/content/<first two characters>/<fingerprint>`. `web_content 0` closes both.
+- The list may name file hosts (`web_contentMirrors`), tried first and in order. The server is always the last one.
+- A file it could not take there, and the small ones, come through the connection of the game, as before 0.7.0.
+- **The keys only go to a player the server has accepted.** When a player connects, the server gives the signed list and the keys of the resource that
+  shows the loading screen, and no other. Once they are accepted, just before `Welcome`, it sends all the keys in the event `macca:keys`: one byte (1 for
+  the last piece, 0 otherwise), then a set of keys, 4,096 at most in a piece. A player who is refused only holds encrypted files.
+- The network keeps this event to itself: neither the game nor a script sees it. Keys are never written to a disk, and the console of the server says who
+  was given them.
 
 ## What the scripts of the players create for all
 

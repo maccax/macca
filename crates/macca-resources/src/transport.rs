@@ -14,6 +14,8 @@ pub const SERVER_SOURCE: u32 = 65535;
 /// La raison d'un jeu qui se ferme normalement, et celle du serveur qui s'arrête.
 pub const EXITING: &str = "Exiting";
 pub const SHUTTING_DOWN: &str = "the server is shutting down";
+/// Les clés de tous les fichiers, du serveur au joueur qu'il vient d'accepter, juste avant son accueil. Le réseau s'en sert et ne passe jamais cet événement plus loin.
+pub const KEYS_EVENT: &str = "macca:keys";
 /// Le refus d'un serveur plein, au même mot près par le réseau et par la couche : le lanceur propose alors d'attendre.
 pub const FULL: &str = "the server is full";
 

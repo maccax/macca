@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering::Relaxed, Ordering::SeqCst};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use macca_content::{Hash, CheckedManifest, Reserve, Keyring};
+use macca_content::{Hash, CheckedManifest, Reserve, Keyring, SourceMemory};
 use macca_resources::scriptings::Catalog;
 use macca_resources::source::Plain;
 use quinn::{RecvStream, SendStream};
@@ -52,13 +52,19 @@ pub struct Tracked {
     /// Ce qui est arrivé de ces objets.
     pub received_objects: AtomicU64,
     pub received_bytes: AtomicU64,
+    /// Ce que ce contenu compte, sans les fichiers du jeu : ressources, fichiers, octets en clair.
+    pub resources: AtomicU64,
+    pub files: AtomicU64,
+    pub bytes: AtomicU64,
 }
 
-/// Un contenu prêt : le numéro de son manifeste et le catalogue de la couche.
+/// Un contenu prêt (tous ses objets sont là) : le numéro de son manifeste, ses fichiers, et le catalogue de ce qui s'en lit déjà. Avant l'acceptation du joueur, ce n'est
+/// que l'écran de chargement.
 #[derive(Clone)]
 pub(crate) struct Ready {
     pub number: u64,
     pub catalog: Arc<Catalog>,
+    pub source: Arc<SourceMemory>,
 }
 
 /// Un contenu reçu sur le flux de contrôle, pas encore vérifié, et son rang parmi ceux reçus.
@@ -217,6 +223,10 @@ async fn apply(
     s.received_bytes.store(0, Relaxed);
     s.objects_to_receive.store(objects as u64, Relaxed);
     s.bytes_to_receive.store(bytes, Relaxed);
+    let listed = || m.resources.iter().flat_map(|r| &r.files).filter(|f| f.kind != macca_content::Kind::Stream);
+    s.resources.store(m.resources.len() as u64, Relaxed);
+    s.files.store(listed().count() as u64, Relaxed);
+    s.bytes.store(listed().map(|f| f.size).sum(), Relaxed);
     if !download(p, content, &m, missing.hashes, requests, responses, received_watch).await? {
         return Ok(None);
     }
@@ -226,21 +236,21 @@ async fn apply(
     let m = Arc::try_unwrap(m).unwrap_or_else(|m| (*m).clone());
     let kept = m.clone();
     let done = tokio::task::spawn_blocking(move || {
-        let source = Arc::new(reserve.source(m, keyring)?);
-        Ok::<_, macca_content::Refusal>(Catalog::from_memory(source))
-    })
-    .await
-    .map_err(|e| e.to_string())?;
-    let catalog = done.map_err(|refusal| format!("the resources from the server cannot be read: {refusal}"))?;
+        reserve.remember(&m);
+        let source = Arc::new(reserve.source(m, keyring));
+        (Catalog::from_memory(source.clone()), source)
+    });
+    let (catalog, source) = done.await.map_err(|e| e.to_string())?;
     for (name, e) in &catalog.errors {
         tracing::warn!("contenu : {name} : {e}");
     }
     tracing::info!(
-        "contenu : manifeste {number} prêt, {} ressource(s) ; {objects} objet(s) reçu(s) ({bytes} octets) en {:.0} ms",
+        "contenu : manifeste {number} prêt, {} ressource(s) dont {} lisible(s) ; {objects} objet(s) reçu(s) ({bytes} octets) en {:.0} ms",
+        kept.resources.len(),
         catalog.manifests.len(),
         start.elapsed().as_secs_f64() * 1000.0
     );
-    Ok(Some((Ready { number, catalog: Arc::new(catalog) }, kept)))
+    Ok(Some((Ready { number, catalog: Arc::new(catalog), source }, kept)))
 }
 
 /// Demande les objets manquants et garde chacun, vérifié. Faux : un manifeste plus récent est arrivé (le serveur a

@@ -941,44 +941,95 @@ fn request_outside_manifest(bad: bool) {
     assert_eq!((m[0].objects, m[0].refuses_objects, m[0].manifests), (1, 2, 1), "{m:?}");
 }
 
-/// Les clés des fichiers `stream/` : un joueur qui frappe à la porte a la liste et du chiffré, rien de plus ; elles partent juste avant son accueil.
+/// Un joueur qui frappe à la porte a tous les fichiers, et de quoi lire l'écran de chargement seulement ; le reste s'ouvre juste avant son accueil. Un refusé n'en lit jamais rien.
 #[test]
-fn the_keys_of_streamed_files_come_with_the_welcome() {
+fn the_keys_come_with_the_welcome() {
+    use macca_resources::source::Source;
     let d = tempfile::tempdir().unwrap();
     content_folder(d.path());
+    let write = |path: &str, bytes: &[u8]| {
+        let p = d.path().join("resources").join(path);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, bytes).unwrap();
+    };
     let mut model = b"RSC8\xb1\x1f\0\0\x0b\x10\0\0\x01\0\0\0".to_vec();
     model.resize(16 + 4096, 7);
-    std::fs::create_dir_all(d.path().join("resources/sp-a/stream")).unwrap();
-    std::fs::write(d.path().join("resources/sp-a/stream/coffre.zdr"), &model).unwrap();
-    let (mut s, _content) = content_server(d.path());
-    let reserve = macca_content::Reserve::open(&d.path().join("reserve"), macca_content::Limits::default());
-    let (mut c, catalog) = ClientEndpoint::connect_with_reserve(s.address(), s.public_key().pinned(), Settings::default(), reserve).unwrap();
-    assert_eq!(catalog.source.stream("sp-a"), [], "la liste et l'objet sont là, pas la clé");
-    c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: Vec::new() }).unwrap();
-    let Some((Origin::Player(j), Message::Arrival { .. })) = wait(&mut s, Duration::from_secs(5)) else { panic!("personne") };
-    let mut read = || {
-        let start = Instant::now();
-        loop {
-            if let Some((_, m)) = c.receive() {
-                return m;
+    write("sp-a/stream/coffre.zdr", &model);
+    write("sp-load/manifest.lua", b"loadscreen 'index.html'\nfiles { 'index.html' }\n");
+    write("sp-load/index.html", b"<h1>Bienvenue</h1>");
+    let (mut s, content) = content_server(d.path());
+    content.started("sp-load");
+    let limit = |start: Instant| assert!(start.elapsed() < Duration::from_secs(5), "rien du serveur");
+    for refused in [true, false] {
+        let reserve = macca_content::Reserve::open(&d.path().join(format!("reserve-{refused}")), macca_content::Limits::default());
+        let (mut c, door) = ClientEndpoint::connect_with_reserve(s.address(), s.public_key().pinned(), Settings::default(), reserve).unwrap();
+        assert_eq!(door.manifests.keys().collect::<Vec<_>>(), ["sp-load"], "à la porte, l'écran de chargement seulement");
+        let Source::Memory(files) = &door.source else { panic!("en mémoire") };
+        assert_eq!(&*files.read("sp-load", "index.html").unwrap().unwrap(), b"<h1>Bienvenue</h1>");
+        assert!(files.read("sp-a", "cl.lua").is_err() && files.stream("sp-a").is_empty(), "l'objet est là, pas sa clé");
+        c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: Vec::new() }).unwrap();
+        let player = loop {
+            match wait(&mut s, Duration::from_secs(5)) {
+                Some((Origin::Player(j), Message::Arrival { .. })) => break j,
+                Some(_) => {}
+                None => panic!("personne"),
             }
-            assert!(start.elapsed() < Duration::from_secs(5), "rien du serveur");
-            std::thread::sleep(Duration::from_millis(2));
+        };
+        let next = |c: &mut ClientEndpoint| {
+            let start = Instant::now();
+            loop {
+                assert!(c.catalog().is_none(), "rien ne s'ouvre avant l'accueil");
+                if let Some((_, m)) = c.receive() {
+                    return m;
+                }
+                limit(start);
+                std::thread::sleep(Duration::from_millis(2));
+            }
+        };
+        // Ce que les ressources lui disent pendant qu'il attend passe, sans clé.
+        let event = Message::Event { name: "à la porte".into(), payload: Arc::from([0x90]) };
+        s.send(Target::Player(player), event.clone()).unwrap();
+        assert_eq!(next(&mut c), event);
+        if refused {
+            s.send(Target::Player(player), Message::Kick { reason: "sur invitation".into() }).unwrap();
+            assert_eq!(next(&mut c), Message::Kick { reason: "sur invitation".into() });
+            assert!(files.read("sp-a", "cl.lua").is_err() && files.stream("sp-a").is_empty());
+            continue;
         }
-    };
-    // À la porte : ce que les ressources lui disent passe, sans clé.
-    let event = |name: &str| Message::Event { name: name.into(), payload: Arc::from([0x90]) };
-    s.send(Target::Player(j), event("à la porte")).unwrap();
-    assert_eq!(read(), event("à la porte"));
-    s.send(Target::Player(j), Message::Welcome { id: j }).unwrap();
-    let Message::Event { name, payload } = read() else { panic!("l'accueil avant les clés") };
-    assert_eq!(&*name, macca_resources::stream::KEYS_EVENT);
-    assert_eq!(read(), Message::Welcome { id: j });
-    let macca_resources::source::Source::Memory(files) = &catalog.source else { panic!("en mémoire") };
-    files.unlock(&payload).unwrap();
-    let streamed = files.stream("sp-a");
-    assert_eq!(streamed.len(), 1);
-    assert_eq!(macca_sealed::open(&std::fs::read(&streamed[0].object).unwrap(), &streamed[0].key, 1 << 20).unwrap(), model);
+        s.send(Target::Player(player), Message::Welcome { id: player }).unwrap();
+        let start = Instant::now();
+        let all = loop {
+            if let Some(all) = c.catalog() {
+                break all;
+            }
+            assert!(c.receive().is_none(), "l'accueil ne passe pas avant les clés");
+            limit(start);
+            std::thread::sleep(Duration::from_millis(2));
+        };
+        assert_eq!(next(&mut c), Message::Welcome { id: player });
+        assert_eq!(all.manifests.keys().collect::<Vec<_>>(), ["sp-a", "sp-load"]);
+        let Source::Memory(files) = &all.source else { panic!("en mémoire") };
+        assert_eq!(&*files.read("sp-a", "cl.lua").unwrap().unwrap(), b"print('client')\n");
+        let streamed = files.stream("sp-a");
+        assert_eq!(streamed.len(), 1);
+        assert_eq!(macca_sealed::open(&std::fs::read(&streamed[0].object).unwrap(), &streamed[0].key, 1 << 20).unwrap(), model);
+
+        // Accepté, il lit aussitôt un contenu remis plus tard : une ressource redémarrée sur son nouveau code.
+        write("sp-a/cl.lua", b"print('nouveau')\n");
+        content.started("sp-a");
+        s.send(Target::Player(player), Message::Resource { name: "sp-a".into(), start: true }).unwrap();
+        let start = Instant::now();
+        let new = loop {
+            if let Some(new) = c.catalog() {
+                break new;
+            }
+            assert!(c.receive().is_none(), "la ressource ne part pas avant ses fichiers");
+            limit(start);
+            std::thread::sleep(Duration::from_millis(2));
+        };
+        let Source::Memory(files) = &new.source else { panic!("en mémoire") };
+        assert_eq!(&*files.read("sp-a", "cl.lua").unwrap().unwrap(), b"print('nouveau')\n");
+    }
 }
 
 #[test]
@@ -1033,7 +1084,7 @@ fn altered_object_from_server(bad: bool) {
         stream::read_kind(&mut read).await.unwrap();
         let (mut files, mut requests) = c.accept_bi().await.unwrap();
         stream::read_kind(&mut requests).await.unwrap();
-        send.write_all(&stream::content_frame(&p.manifest, &p.keyring())).await.unwrap();
+        send.write_all(&stream::content_frame(&p.manifest, &p.keys())).await.unwrap();
         let mut e = [0u8; 32];
         while requests.read_exact(&mut e).await.is_ok() {
             let mut object = p.object(&macca_content::Hash(e)).unwrap().unwrap();

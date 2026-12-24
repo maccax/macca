@@ -38,6 +38,9 @@ impl Default for SendSettings {
     }
 }
 
+/// 32 octets chacune : un morceau pèse 128 Kio, la moitié d'une trame.
+const KEYS_PER_PIECE: usize = 4096;
+
 /// La convar de l'allègement (dans `config_sv.cfg` : `set scripting_minifyClientScripts 1`).
 pub const CONVAR_LIGHTEN: &str = "scripting_minifyClientScripts";
 
@@ -61,28 +64,40 @@ pub struct Report {
     pub notes: Vec<String>,
 }
 
-/// Ce qui est prêt à servir aux joueurs : le manifeste signé, le trousseau, les objets.
+/// Ce qui est prêt à servir aux joueurs : le manifeste signé, les clés, les objets.
 pub struct Preparation {
-    /// Les octets du manifeste du contenu, signés : à envoyer à chaque joueur admis.
+    /// Les octets du manifeste du contenu, signés : à envoyer à chaque joueur qui se présente. Il ne donne rien à lire.
     pub manifest: Arc<[u8]>,
     /// Le même, lisible par le serveur.
     pub content: ContentManifest,
-    keyring: Keyring,
-    /// Les clés des dossiers `stream/` : à part, pour un joueur accepté seulement.
-    stream_keys: Keyring,
+    /// Celles de la ressource qui porte l'écran de chargement : il se montre avant l'acceptation du joueur.
+    door: Keyring,
+    /// Toutes les autres : scripts, pages, sons, dossiers `stream/`.
+    inside: Keyring,
     objects: HashMap<Hash, (PathBuf, u64)>,
     pub report: Report,
 }
 
 impl Preparation {
-    /// Le trousseau de ce manifeste, encodé : à donner à un joueur admis, **sur la connexion chiffrée seulement**.
-    pub fn keyring(&self) -> Zeroizing<Vec<u8>> {
-        self.keyring.encode()
+    /// Les clés de l'écran de chargement, encodées : tout ce qu'un joueur a tant qu'il n'est pas accepté. **Sur la connexion chiffrée seulement**, comme les autres.
+    pub fn door_keys(&self) -> Zeroizing<Vec<u8>> {
+        self.door.encode()
     }
 
-    /// Celui des fichiers de `stream/`, de même, mais **après l'accueil** : un joueur refusé à l'entrée n'a d'eux que du chiffré. `None` : le serveur n'en a pas.
-    pub fn stream_keys(&self) -> Option<Zeroizing<Vec<u8>>> {
-        (self.stream_keys.count() > 0).then(|| self.stream_keys.encode())
+    /// Toutes les clés de ce manifeste, pour un joueur **accepté** : refusé à l'entrée, il n'a du reste que du chiffré.
+    pub fn keys(&self) -> Zeroizing<Vec<u8>> {
+        self.all().encode()
+    }
+
+    /// Les mêmes, en morceaux qui tiennent chacun dans un message ; un au moins, même vide : il dit au joueur qu'il les a toutes.
+    pub fn keys_in_pieces(&self) -> Vec<Zeroizing<Vec<u8>>> {
+        self.all().pieces(KEYS_PER_PIECE)
+    }
+
+    fn all(&self) -> Keyring {
+        let mut all = self.door.clone();
+        all.join(&self.inside);
+        all
     }
 
     /// Les octets d'un objet, **seulement s'il est à ce manifeste** (aucun fichier du serveur n'en a), relus et
@@ -498,9 +513,13 @@ impl Shipping {
         // Ressource par ressource (seuls ses contenus sont en mémoire à la fois) : ce que devient chaque fichier, sa
         // version (la suivante si un fichier change), le scellement de ses nouveaux objets, ses entrées.
         let mut resources = Vec::new();
-        let (mut keyring, mut stream_keys) = (Keyring::default(), Keyring::default());
+        let (mut door, mut inside) = (Keyring::default(), Keyring::default());
         let mut objects = HashMap::new();
         for (name, list) in lists {
+            let shows_loading = catalog.manifest(&name).is_some_and(|m| m.metadata("loadscreen", 0).is_some());
+            if shows_loading && list.iter().any(|f| f.kind == Kind::Code) {
+                report.notes.push(macca_locales::say("content_door_scripts", &[&name]));
+            }
             let previous = old.resources.get(&name);
             let settings_same = previous.is_some_and(|r| r.made == made || r.made == index.settings && self.ours(&name, r));
             let mut change = previous.is_none() || !settings_same;
@@ -602,7 +621,7 @@ impl Shipping {
                 let streamed = f.kind == Kind::Stream;
                 let key = self.key_of(&name, streamed, indexed.key_version);
                 if views_versions.insert((indexed.key_version, streamed)) {
-                    if streamed { stream_keys.add(key.clone()) } else { keyring.add(key.clone()) }
+                    if shows_loading && !streamed { door.add(key.clone()) } else { inside.add(key.clone()) }
                 }
                 if streamed && indexed.size > stream::HEAVY {
                     report.notes.push(macca_locales::say("content_stream_heavy", &[&name, &f.path, &(indexed.size >> 20)]));
@@ -653,7 +672,7 @@ impl Shipping {
         let content = ContentManifest { server: self.key.public(), number: *last, resources };
         let manifest: Arc<[u8]> = content.signer(&self.key)?.into();
         report.duration = start.elapsed();
-        Ok(Preparation { manifest, content, keyring, stream_keys, objects, report })
+        Ok(Preparation { manifest, content, door, inside, objects, report })
     }
 
     /// Scelle les nouveaux objets d'une ressource, sur quelques fils, et les range dans le cache. Rend, par rang de

@@ -4,8 +4,6 @@
 use std::path::PathBuf;
 
 pub const FOLDER: &str = "stream/";
-/// Leurs clés, du serveur au joueur qu'il vient d'accepter, juste avant son accueil : `macca-net` s'en sert et ne passe jamais cet événement au jeu.
-pub const KEYS_EVENT: &str = "macca:streamKeys";
 /// Un fichier du jeu commence par là : ce qu'il est, sa version, ses tailles.
 pub const HEAD: usize = 16;
 /// Au-delà, un fichier part quand même, et le serveur le dit : 18 modèles du jeu sur 162 000 pèsent plus.

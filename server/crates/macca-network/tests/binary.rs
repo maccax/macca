@@ -77,9 +77,9 @@ fn client_test_takes_its_resources_at_server() {
         text
     };
     let first = launch();
-    assert!(first.contains("2 ressource(s), 5 objet(s) reçu(s)"), "{first}");
+    assert!(first.contains("0 ressource(s) lisible(s) avant l'accueil, 5 objet(s) reçu(s)"), "{first}");
     let second = launch();
-    assert!(second.contains("2 ressource(s), 0 objet(s) reçu(s), 0 octets"), "{second}");
+    assert!(second.contains("0 ressource(s) lisible(s) avant l'accueil, 0 objet(s) reçu(s), 0 octets"), "{second}");
     // Les deux options à la fois : refusé.
     let refusal = Command::new(env!("CARGO_BIN_EXE_macca-test-client"))
         .args(["--server", &s.address.to_string(), "--key", &s.key.to_string(), "--resources", "x", "--cache", "y"])

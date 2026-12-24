@@ -38,7 +38,7 @@ pub use server::{ServerEndpoint, ServerMonitor};
 pub use macca_resources::frame::Limits;
 
 /// La version du protocole de connexion : deux versions différentes ne se parlent pas, avec un message clair.
-pub const PROTOCOL: u16 = 4;
+pub const PROTOCOL: u16 = 5;
 
 /// Le protocole annoncé dans TLS (ALPN) : une connexion d'un autre protocole échoue dès la poignée de main.
 pub(crate) const ALPN: &[u8] = b"macca/1";

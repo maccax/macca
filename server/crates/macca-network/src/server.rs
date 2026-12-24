@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use macca_content::{Hash, Preparation};
 use macca_resources::frame::{self, Direction, Limits};
-use macca_resources::transport::{Target, Message, Origin, Wake, SERVER_SOURCE, Transport};
+use macca_resources::transport::{KEYS_EVENT, Target, Message, Origin, Wake, SERVER_SOURCE, Transport};
 use macca_sync::{BATCH_MAX, SendError, FastLane};
 use quinn::{ReadExactError, RecvStream, SendStream, VarInt};
 use tokio::sync::Notify;
@@ -418,21 +418,16 @@ impl Player {
         self.owed.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// La marque des clés devient leur trame, pour le contenu que ce joueur a reçu en dernier ; sans fichier `stream/`, elle reste une marque, que personne n'écrit.
-    fn with_keys(&self, item: OutgoingItem, limits: &Limits) -> OutgoingItem {
-        if !matches!(item, OutgoingItem::Keys) {
-            return item;
-        }
-        let keys = self.restored().as_ref().and_then(|p| p.stream_keys());
-        let message = keys.map(|keys| Message::Event { name: macca_resources::stream::KEYS_EVENT.into(), payload: keys.as_slice().into() });
-        match message.map(|m| stream::frame_message(&m, limits)) {
-            Some(Ok(frame)) => OutgoingItem::Frame(crate::broadcast::Frame::Plain(frame)),
-            Some(Err(e)) => {
-                tracing::error!("network: the keys of the stream files cannot be sent ({e})");
-                item
-            }
-            None => item,
-        }
+    /// Les trames des clés du contenu que ce joueur a reçu en dernier. Aucune sans contenu.
+    fn keys(&self, limits: &Limits) -> Result<Vec<crate::broadcast::Frame>, String> {
+        let Some(p) = self.restored().clone() else { return Ok(Vec::new()) };
+        // Qui a reçu de quoi lire quoi, et quand : la seule trace d'une fuite.
+        tracing::info!("{}", macca_locales::say("player_keys", &[&self.id, &p.content.resources.len(), &p.content.number]));
+        let frame = |keys: &zeroize::Zeroizing<Vec<u8>>| {
+            let message = Message::Event { name: KEYS_EVENT.into(), payload: keys.as_slice().into() };
+            stream::frame_message(&message, limits).map(crate::broadcast::Frame::Plain).map_err(|e| e.to_string())
+        };
+        p.keys_in_pieces().iter().map(frame).collect()
     }
 
     /// Une trame à envoyer à ce joueur ; `content` : la demande du contenu qui doit lui être remise avant (le démarrage
@@ -444,14 +439,15 @@ impl Player {
         frame: crate::broadcast::Frame,
         content: Option<u64>,
     ) -> Result<(), String> {
-        // Les clés des fichiers `stream/` : avec l'accueil, jamais avant ; puis avec chaque ressource qui démarre.
-        let accepted = self.with_content && (matches!(message, Message::Welcome { .. }) || content.is_some() && self.welcomed.load(Relaxed));
-        let keys = || if accepted { self.output.push_keys() } else { Ok(()) };
+        // Les clés : avec l'accueil, jamais avant. Un contenu remis plus tard porte les siennes ([`write_content`]).
+        let accepted = self.with_content && matches!(message, Message::Welcome { .. });
         let moment = moment(message);
         let pose = match content.filter(|_| self.with_content) {
-            Some(generation) => self.output.push_content(generation).and_then(|()| keys()).and_then(|()| self.output.push_frame(frame, moment)),
-            None => keys().and_then(|()| self.output.push_frame(frame, moment)),
+            Some(generation) => self.output.push_content(generation),
+            None if accepted => self.output.push_keys(),
+            None => Ok(()),
         };
+        let pose = pose.and_then(|()| self.output.push_frame(frame, moment));
         match pose {
             Ok(()) => {
                 match message {
@@ -1584,8 +1580,29 @@ async fn write(
                     fast_lane::send_stop(&connection, &player.fast, reminder);
                 }
             }
-            outgoing = player.output.next_or_arrival(), if place => match outgoing.map(|(item, arriving)| (player.with_keys(item, &shared.settings.limits), arriving)) {
-                Ok((OutgoingItem::Keys, _)) => {}
+            outgoing = player.output.next_or_arrival(), if place => match outgoing {
+                Ok((OutgoingItem::Keys, _)) => {
+                    let frames = match player.keys(&shared.settings.limits) {
+                        Ok(frames) => frames,
+                        Err(e) => {
+                            tracing::error!("{}", macca_locales::say("keys_not_sent", &[&player.id, &e]));
+                            connection.close(VarInt::from_u32(Closing::Stop.code()), b"the server could not send the keys of its resources");
+                            return;
+                        }
+                    };
+                    // Toutes notées avant la première écriture : une coupure au milieu les rend toutes à la reprise.
+                    for frame in &frames {
+                        player.sequence.note_frame(frame.clone());
+                    }
+                    for frame in &frames {
+                        let wire = frame.wire(compressed_events);
+                        // Elles ouvrent son arrivée, qui part au débit des fichiers.
+                        if write_arrival(&mut outputs.scripts, wire, &mut arrival, shared.files.as_ref()).await.is_err() {
+                            return;
+                        }
+                        player.counters.sent(wire.len());
+                    }
+                }
                 Ok((OutgoingItem::Frame(frame), arriving)) => {
                     let number = player.sequence.note_frame(frame.clone());
                     let wire = frame.wire(compressed_events);
@@ -1722,9 +1739,10 @@ async fn restore_still(player: &Player, ready: u64, control: &mut SendStream) ->
     }
 }
 
-/// Le manifeste signé et les clés d'une préparation, sur le flux de contrôle.
+/// Le manifeste signé d'une préparation, sur le flux de contrôle, et ce que ce joueur a le droit de lire : tout s'il est accepté, sinon l'écran de chargement.
 async fn write_content(player: &Player, preparation: &Preparation, control: &mut SendStream) -> Result<(), String> {
-    let mut wrap_frame = stream::content_frame(&preparation.manifest, &preparation.keyring());
+    let keys = if player.welcomed.load(Relaxed) { preparation.keys() } else { preparation.door_keys() };
+    let mut wrap_frame = stream::content_frame(&preparation.manifest, &keys);
     let written = control.write_all(&wrap_frame).await;
     // (La trame porte les clés de la session.)
     macca_resources::source::erase(&mut wrap_frame);

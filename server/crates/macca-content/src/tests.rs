@@ -74,8 +74,8 @@ fn connection(reserve: &Reserve, prep: &Preparation, key: &[u8; 32]) -> (u64, Ar
     }
     assert_eq!(downloaded, missing.bytes);
     assert!(reserve.missing(&m).hashes.is_empty(), "tout est là après réception");
-    let keyring = Keyring::decode(&prep.keyring()).unwrap();
-    (downloaded, Arc::new(reserve.source(m, keyring).unwrap()))
+    let keyring = Keyring::decode(&prep.keys()).unwrap();
+    (downloaded, Arc::new(reserve.source(m, keyring)))
 }
 
 /// Les fichiers de la réserve, et leur contenu.
@@ -287,7 +287,7 @@ fn complete_round_trip() {
     assert_eq!(missing.hashes.len(), 1);
     assert_eq!(m3.input(&missing.hashes[0]).unwrap().1.path, "client/cl_main.lua");
     // (Les autres fichiers de sp-a gardent leur objet, donc la clé de leur version : le trousseau porte les deux.)
-    assert_eq!(Keyring::decode(&prep3.keyring()).unwrap().count(), 3);
+    assert_eq!(Keyring::decode(&prep3.keys()).unwrap().count(), 3);
     let (downloaded, source) = connection(&reserve, &prep3, &key);
     assert_eq!(downloaded, missing.bytes);
     let (lines, _) = make_run(data, source);
@@ -295,6 +295,12 @@ fn complete_round_trip() {
     // Le ménage de la réserve : l'ancien objet de cl_main.lua part, le reste suffit au manifeste.
     assert_eq!(reserve.cleanup(&m3), 1);
     assert!(reserve.missing(&m3).hashes.is_empty());
+    // Un objet qui descend encore garde son début ; celui d'un objet déjà là, ou que rien ne cite, part.
+    let (coming, here) = (missing.hashes[0], *m3.hashes().find(|h| **h != missing.hashes[0]).unwrap());
+    let parts = [coming, here, Hash([7; 32])].map(|h| reserve.partial(&m3, &h).unwrap());
+    std::fs::remove_file(parts[0].with_extension("")).unwrap();
+    parts.iter().for_each(|p| std::fs::write(p, b"le debut").unwrap());
+    assert_eq!((reserve.cleanup(&m3), parts.each_ref().map(|p| p.exists())), (2, [true, false, false]));
 
     // Le ménage du cache : les objets que plus rien ne cite partent (l'ancien cl_main.lua).
     assert_eq!(shipping.cleanup(&prep3), 1);
@@ -345,7 +351,7 @@ fn script_other_resource_is_joint_office() {
     let (lines, _) = make_run(data, source);
     assert!(lines.iter().any(|l| l == "[sp-a] client\toutil de la lib"), "{lines:#?}");
     // Aucun objet préparé ne porte le code d'un script serveur.
-    let keyring = Keyring::decode(&prep.keyring()).unwrap();
+    let keyring = Keyring::decode(&prep.keys()).unwrap();
     for (p, o) in files_of(&data.join("cache/send/objects")) {
         let plain = object::open(&o, &keyring, 1 << 20).unwrap();
         for s in SERVER_SECRETS {
@@ -502,14 +508,19 @@ fn this_is_refuse() {
         assert!(said.report.notes.iter().any(|n| n.contains(expected) && n.contains("Nobody can join")), "« {expected} » attendue : {:?}", said.report.notes);
     }
 
-    // Un trousseau sans la clé d'un objet : pas de source.
-    assert_eq!(reserve.source(m.clone(), Keyring::default()).err(), Some(Refusal::MissingKey));
+    // Sans clé, rien ne se lit, et aucune ressource ne se montre ; des clés qui se disent complètes et ne le sont pas sont refusées.
+    let locked = reserve.source(m.clone(), Keyring::default());
+    assert!(!locked.is_open() && locked.resources().is_empty() && locked.paths("sp-a").is_empty());
+    let mut nothing = vec![1];
+    nothing.extend_from_slice(&Keyring::default().encode());
+    assert_eq!(locked.unlock(&nothing), Err(Refusal::MissingKey.to_string()));
+    assert!(locked.unlock(&[]).is_err() && locked.unlock(&[2, 0, 0]).is_err());
 
     // Un objet abîmé sur le disque du joueur après réception : la lecture le refuse, le script ne tourne pas.
     for e in reserve.missing(&m).hashes {
         reserve.receive(&m, &e, &prep.object(&e).unwrap().unwrap()).unwrap();
     }
-    let source = reserve.source(m.clone(), Keyring::decode(&prep.keyring()).unwrap()).unwrap();
+    let source = reserve.source(m.clone(), Keyring::decode(&prep.keys()).unwrap());
     let target = files_of(j.path()).into_iter().find(|(p, _)| p.ends_with(e.hash.hex())).unwrap().0;
     let mut damaged = std::fs::read(&target).unwrap();
     damaged[70] ^= 1;
@@ -553,6 +564,7 @@ fn a_heavy_file_is_sent_and_said() {
 /// disent ; aucun script ne les voit.
 #[test]
 fn the_files_of_the_game_reach_the_player() {
+    use macca_resources::source::Files;
     let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
     let data = d.path();
     test_server(data);
@@ -582,15 +594,11 @@ fn the_files_of_the_game_reach_the_player() {
     // sp-lib a pris le nom le premier ; sans elle, celui de sp-a part.
     let alone = shipping.prepare(&catalog, &["sp-a".to_owned()]).unwrap();
     let reserve = Reserve::open(j.path(), Limits::default());
-    let (_, source) = connection(&reserve, &alone, &shipping.key().public());
-    use macca_resources::source::Files;
-    // Refusé à l'entrée, il a la liste et du chiffré : ni la clé d'un seul, ni de quoi savoir où il est rangé. Les clés viennent avec l'accueil.
-    let before = Keyring::decode(&alone.keyring()).unwrap();
-    let streamed: Vec<_> = alone.content.resources[0].files.iter().filter(|f| f.kind == Kind::Stream).collect();
-    assert!(streamed.len() == 2 && streamed.iter().all(|f| before.key(&f.key).is_none()), "aucune clé de stream/ dans le premier trousseau");
-    assert_eq!(source.stream("sp-a"), []);
-    assert!(source.unlock(&alone.keyring()).is_ok() && source.stream("sp-a").is_empty(), "les clés des scripts n'ouvrent pas les modèles");
-    source.unlock(&alone.stream_keys().expect("deux fichiers stream")).unwrap();
+    connection(&reserve, &alone, &shipping.key().public());
+    // Refusé à l'entrée, il a la liste et du chiffré : ni une clé, ni de quoi savoir où un modèle est rangé. Tout s'ouvre avec l'accueil.
+    let source = Arc::new(reserve.source(reserve.verify(&alone.manifest, &shipping.key().public()).unwrap(), Keyring::decode(&alone.door_keys()).unwrap()));
+    assert_eq!((source.stream("sp-a"), source.resources()), (vec![], vec![]));
+    assert!(alone.keys_in_pieces().iter().map(|piece| source.unlock(piece)).eq([Ok(true)]));
     let mut files = source.stream("sp-a");
     files.sort_by(|a, b| a.path.cmp(&b.path));
     assert_eq!(files.iter().map(|f| f.path.as_str()).collect::<Vec<_>>(), ["stream/coffre.ztyp", "stream/objets/Coffre.zdr"]);
@@ -620,6 +628,54 @@ fn the_files_of_the_game_reach_the_player() {
     assert_eq!((after.report.facts_objects, after.content.resources[0].version), (2, changed.content.resources[0].version + 1));
 }
 
+/// L'écran de chargement se montre avant l'acceptation : sa ressource s'ouvre à la porte, elle seule, et le serveur dit ce que cela découvre.
+#[test]
+fn only_the_loading_screen_opens_at_the_door() {
+    use macca_resources::source::Files;
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    test_server(data);
+    write(data, "resources/[jeu]/sp-load/fxmanifest.lua", "fx_version 'cerulean'\nloadscreen 'index.html'\nfiles { 'index.html' }\n");
+    write(data, "resources/[jeu]/sp-load/index.html", "<h1>Bienvenue</h1>");
+    let names = ["sp-lib", "sp-a", "sp-load"].map(str::to_owned);
+    let shipping = Shipping::open(data, SendSettings::default()).unwrap();
+    let prep = shipping.prepare(&Catalog::read(data), &names).unwrap();
+    assert!(!prep.report.notes.iter().any(|n| n.starts_with("sp-load")), "{:?}", prep.report.notes);
+    let reserve = Reserve::open(j.path(), Limits::default());
+    let (_, all) = connection(&reserve, &prep, &shipping.key().public());
+    let locked = reserve.source(all.manifest().clone(), Keyring::decode(&prep.door_keys()).unwrap());
+    assert_eq!((locked.resources(), locked.paths("sp-a")), (vec!["sp-load".to_owned()], vec![]));
+    assert_eq!(&*locked.read("sp-load", "index.html").unwrap().unwrap(), b"<h1>Bienvenue</h1>");
+    assert!(locked.read("sp-a", "client/cl_main.lua").is_err() && locked.stream("sp-a").is_empty());
+    for piece in prep.keys_in_pieces() {
+        locked.unlock(&piece).unwrap();
+    }
+    assert!(locked.is_open() && locked.resources().len() == 3);
+
+    // Une ressource qui devient l'écran de chargement : ce qu'elle garde change de clé. La porte n'ouvre pas ses scripts d'avant, qu'un joueur refusé a peut-être gardés chiffrés.
+    write(data, "resources/[jeu]/sp-new/fxmanifest.lua", "fx_version 'cerulean'\nfiles { 'index.html' }\nclient_script 'cl.lua'\n");
+    write(data, "resources/[jeu]/sp-new/index.html", "<h1>Bientôt</h1>");
+    write(data, "resources/[jeu]/sp-new/cl.lua", "print('d avant')\n");
+    let one = ["sp-new".to_owned()];
+    let before = shipping.prepare(&Catalog::read(data), &one).unwrap();
+    let script = before.content.resources[0].files.iter().find(|f| f.path == "cl.lua").unwrap().hash;
+    let script = before.object(&script).unwrap().unwrap();
+    assert!(object::open(&script, &Keyring::decode(&before.keys()).unwrap(), 1 << 20).is_ok());
+    write(data, "resources/[jeu]/sp-new/fxmanifest.lua", "fx_version 'cerulean'\nloadscreen 'index.html'\nfiles { 'index.html' }\n");
+    let after = shipping.prepare(&Catalog::read(data), &one).unwrap();
+    let door = Keyring::decode(&after.door_keys()).unwrap();
+    assert!(object::open(&script, &door, 1 << 20).is_err());
+    let page = after.content.resources[0].files.iter().find(|f| f.path == "index.html").unwrap().hash;
+    assert_eq!(&*object::open(&after.object(&page).unwrap().unwrap(), &door, 1 << 20).unwrap(), "<h1>Bientôt</h1>".as_bytes());
+    assert_eq!(shipping.prepare(&Catalog::read(data), &one).unwrap().report.facts_objects, 0, "une seule fois");
+
+    // Un script client dans la même ressource s'ouvrirait avec elle : dit à l'exploitant.
+    write(data, "resources/[jeu]/sp-load/fxmanifest.lua", "fx_version 'cerulean'\nloadscreen 'index.html'\nfiles { 'index.html' }\nclient_script 'cl.lua'\n");
+    write(data, "resources/[jeu]/sp-load/cl.lua", "print('secret')\n");
+    let prep = shipping.prepare(&Catalog::read(data), &names).unwrap();
+    assert!(prep.report.notes.iter().any(|n| n.starts_with("sp-load")), "{:?}", prep.report.notes);
+}
+
 #[test]
 fn objects_cache_carry_never_code_server() {
     let d = tempfile::tempdir().unwrap();
@@ -627,7 +683,7 @@ fn objects_cache_carry_never_code_server() {
     test_server(data);
     let shipping = Shipping::open(data, SendSettings::default()).unwrap();
     let prep = shipping.prepare(&Catalog::read(data), &names()).unwrap();
-    let keyring = Keyring::decode(&prep.keyring()).unwrap();
+    let keyring = Keyring::decode(&prep.keys()).unwrap();
     // Chaque objet préparé, ouvert avec le trousseau des joueurs : aucun ne porte le code d'un script serveur.
     let objects = files_of(&data.join("cache/send/objects"));
     assert_eq!(objects.len(), 8);

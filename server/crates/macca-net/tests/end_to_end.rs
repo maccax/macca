@@ -48,6 +48,24 @@ fn folder(data: &Path) {
     );
 }
 
+/// Sur le disque du joueur, rien ne se lit : ni un mot du code reçu, ni un nom de fichier ou de ressource. Rend le nombre de fichiers regardés.
+fn nothing_readable(folder: &Path) -> usize {
+    let mut seen = 0;
+    for f in std::fs::read_dir(folder).unwrap().flatten() {
+        let path = f.path();
+        if path.is_dir() {
+            seen += nothing_readable(&path);
+            continue;
+        }
+        let (name, bytes) = (path.display().to_string(), std::fs::read(&path).unwrap());
+        for word in ["TriggerServerEvent", "essai-", "client_script", ".lua", "loadscreen", "<h1>"] {
+            assert!(!name.contains(word) && !bytes.windows(word.len()).any(|w| w == word.as_bytes()), "« {word} » se lit dans {name}");
+        }
+        seen += 1;
+    }
+    seen
+}
+
 #[test]
 fn fake_game_plays_on_server_through_macca_net() {
     let d = tempfile::tempdir().unwrap();
@@ -91,6 +109,7 @@ fn fake_game_plays_on_server_through_macca_net() {
         assert!(start.elapsed() < Duration::from_secs(3), "macca-net est encore là");
         std::thread::sleep(Duration::from_millis(10));
     }
+    assert!(nothing_readable(&reserve) >= 5, "les fichiers reçus sont là");
 }
 
 /// Sur le vrai `macca-server.exe`, construit à côté de `macca-net.exe` (`cargo build --offline -p macca-server`) :
@@ -222,6 +241,10 @@ fn a_player_refused_at_the_door_is_told_so() {
     folder(&data);
     let refuses = b"AddEventHandler('playerConnecting', function(_, refuse) refuse('guests only, ' .. GetPlayerLanguage(source)) CancelEvent() end)\n";
     write(&data, "resources/[essais]/essai-contenu/sv.lua", refuses);
+    // L'écran de chargement du serveur se montre à la porte : lui seul.
+    write(&data, "server.cfg", b"ensure essai-lib\nensure essai-contenu\nensure essai-ecran\n");
+    write(&data, "resources/[essais]/essai-ecran/manifest.lua", b"loadscreen 'index.html'\nfiles { 'index.html' }\n");
+    write(&data, "resources/[essais]/essai-ecran/index.html", b"<h1>Bienvenue</h1>");
     let s = TestServer::launch(&data, "");
     let game = FakeGame::launch_with(&s.address.to_string(), &s.key.to_string(), &reserve, Some(back.clone()));
     let e = game.wait_step("la coupure", |e| matches!(e, Step::Cut { .. }));
@@ -229,6 +252,8 @@ fn a_player_refused_at_the_door_is_told_so() {
     let said = std::fs::read_to_string(&back).unwrap();
     assert!(said.contains(r#""next": "kicked""#) && said.contains(r#""kind": "refused""#), "{said}");
     assert!(!s.lines.all().iter().any(|l| l.contains("ping de")), "il n'a rien joué");
+    assert_eq!(game.given.lock().unwrap().clone(), ["essai-ecran"], "à la porte, le jeu n'a que l'écran de chargement");
+    assert!(nothing_readable(&reserve) >= 7, "tout est là, et rien ne se lit");
 }
 
 #[test]

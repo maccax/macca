@@ -216,6 +216,8 @@ pub struct FakeGame {
     pub layer: Arc<OnceLock<Arc<Layer>>>,
     pub lines: Lines,
     pub steps: Arc<Mutex<Vec<Step>>>,
+    /// Les ressources du premier contenu : ce qui se lit avant l'accueil du serveur.
+    pub given: Arc<Mutex<Vec<String>>>,
     stop: Arc<AtomicBool>,
     thread: Option<JoinHandle<()>>,
 }
@@ -244,8 +246,10 @@ impl FakeGame {
         let (output, lines) = Lines::new();
         let steps = Arc::new(Mutex::new(Vec::new()));
         let layer: Arc<OnceLock<Arc<Layer>>> = Arc::new(OnceLock::new());
-        let for_ready = layer.clone();
+        let given = Arc::new(Mutex::new(Vec::new()));
+        let (for_ready, first) = (layer.clone(), given.clone());
         let on_ready: OnReady = Box::new(move |catalog: Arc<Catalog>, transport: LinkTransport| {
+            first.lock().unwrap().extend(catalog.manifests.keys().cloned());
             let mut settings = macca_resources::Settings::for_data(&PathBuf::from(ROOT_MEMORY));
             settings.natives = None;
             settings.kvp = None;
@@ -289,7 +293,7 @@ impl FakeGame {
                 layer.stop();
             }
         });
-        FakeGame { link, layer, lines, steps, stop, thread: Some(thread) }
+        FakeGame { link, layer, lines, steps, given, stop, thread: Some(thread) }
     }
 
     pub fn wait_step(&self, what: &str, f: impl Fn(&Step) -> bool) -> Step {

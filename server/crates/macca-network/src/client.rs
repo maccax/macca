@@ -8,10 +8,11 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed, Ordering::SeqC
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
-use macca_content::Reserve;
+use macca_content::{Reserve, SourceMemory};
 use macca_resources::scriptings::Catalog;
 use macca_resources::frame::{self, Direction};
-use macca_resources::transport::{Target, Message, Origin, Wake, Transport};
+use macca_resources::source::Files;
+use macca_resources::transport::{KEYS_EVENT, Target, Message, Origin, Wake, Transport};
 use macca_sync::SendError;
 use quinn::{ConnectionError, RecvStream, SendStream, VarInt};
 use tokio::sync::{Notify, watch};
@@ -42,6 +43,8 @@ pub struct ClientEndpoint {
     /// Le numéro du contenu que la couche a pris (0 : le joueur a ses propres ressources). Tenu par le fil de la
     /// couche.
     applied: u64,
+    /// Le contenu pris avant l'acceptation du joueur, dont l'essentiel ne se lit pas encore.
+    locked: Option<Arc<SourceMemory>>,
 }
 
 /// De quoi suivre la liaison une fois le bout donné à la couche : son état, ses mesures.
@@ -360,7 +363,7 @@ impl ClientEndpoint {
             start_link(&shared, connection, control, scripts, files, Vec::new());
         }
         tracing::info!("réseau : connecté à {address}, joueur {player}");
-        Ok(ClientEndpoint { shared, runtime: Some(runtime), applied: 0 })
+        Ok(ClientEndpoint { shared, runtime: Some(runtime), applied: 0, locked: None })
     }
 
     /// Attend le premier contenu prêt (la connexion qui prend ses ressources au serveur) : son catalogue.
@@ -397,7 +400,24 @@ impl ClientEndpoint {
             }
         })?;
         self.applied = ready.number;
+        self.locked = Some(ready.source);
         Ok(ready.catalog)
+    }
+
+    /// Un morceau des clés, venu avec l'accueil ; avec le dernier, le catalogue de tout ce que le serveur envoie.
+    fn unlock(&mut self, piece: &[u8]) -> Option<Arc<Catalog>> {
+        let source = self.locked.clone()?;
+        match source.unlock(piece) {
+            Ok(true) => {
+                self.locked = None;
+                Some(Arc::new(Catalog::from_memory(source)))
+            }
+            Ok(false) => None,
+            Err(e) => {
+                self.shared.close_here(&self.shared.connection(), Closing::Protocol, &format!("the session keys were refused: {e}"));
+                None
+            }
+        }
     }
 
     /// Le numéro de ce joueur chez le serveur.
@@ -564,6 +584,11 @@ impl PlayerLane {
     }
 }
 
+/// Les clés que le serveur donne avec l'accueil.
+fn is_keys(m: &Message) -> bool {
+    matches!(m, Message::Event { name, .. } if &**name == KEYS_EVENT)
+}
+
 impl Transport for ClientEndpoint {
     fn send(&mut self, target: Target, message: Message) -> Result<(), String> {
         if target != Target::Server {
@@ -603,6 +628,8 @@ impl Transport for ClientEndpoint {
                     }
                     return None;
                 }
+                // [`Transport::catalog`] les prend, avant tout ce qui les suit.
+                Some((Arrive::Message(m), _)) if is_keys(m) => return None,
                 Some((Arrive::Message(_), _)) => {
                     let Some((Arrive::Message(message), weight)) = e.queue.pop_front() else { return None };
                     e.bytes -= weight;
@@ -620,27 +647,34 @@ impl Transport for ClientEndpoint {
         let _ = self.shared.wake.set(wake);
     }
 
-    /// Les marques en tête de la file : leur contenu, s'il est prêt, est rendu à la couche, qui le prend avant le
-    /// message suivant.
+    /// Ce qui est en tête de la file et change ce que la couche peut lire : une marque, dont le contenu est prêt ; les clés venues avec l'accueil. La couche prend le
+    /// catalogue rendu avant le message suivant.
     fn catalog(&mut self) -> Option<Arc<Catalog>> {
-        let content = self.shared.content.as_ref()?;
-        let mut e = self.shared.input();
+        let content = self.shared.content.clone()?;
         let mut new = None;
-        while let Some((Arrive::Content(n), _)) = e.queue.front() {
-            let n = *n;
-            if n > self.applied {
-                let ready = content.ready.borrow().clone();
-                match ready {
-                    Some(ready) if ready.number >= n => {
+        loop {
+            let mut e = self.shared.input();
+            match e.queue.front() {
+                Some((Arrive::Content(n), _)) => {
+                    let n = *n;
+                    if n > self.applied {
+                        let Some(ready) = content.ready.borrow().clone().filter(|r| r.number >= n) else { return new };
                         self.applied = ready.number;
                         new = Some(ready.catalog);
                     }
-                    _ => break,
+                    self.shared.pass_mark(&mut e);
                 }
+                Some((Arrive::Message(m), _)) if is_keys(m) => {
+                    let Some((Arrive::Message(Message::Event { payload, .. }), weight)) = e.queue.pop_front() else { return new };
+                    e.bytes -= weight;
+                    drop(e);
+                    self.shared.place.notify_one();
+                    // Lire et relire tous les manifestes des ressources prend du temps : la file reste ouverte au réseau.
+                    new = self.unlock(&payload).or(new);
+                }
+                _ => return new,
             }
-            self.shared.pass_mark(&mut e);
         }
-        new
     }
 }
 

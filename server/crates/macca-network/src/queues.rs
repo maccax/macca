@@ -19,7 +19,7 @@ pub(crate) enum OutgoingItem {
     Frame(Frame),
     /// Le contenu de cette demande (ou un plus récent) doit être remis au joueur avant la suite.
     Content(u64),
-    /// Les clés des fichiers `stream/` du contenu remis : le joueur est accepté.
+    /// Toutes les clés du contenu remis : le joueur est accepté.
     Keys,
 }
 

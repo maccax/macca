@@ -2,16 +2,16 @@
 //! (`%LOCALAPPDATA%\macca\objets\<serveur>\…`). Une connexion vérifie le manifeste, ne demande que ce qui manque,
 //! vérifie chaque objet reçu, puis lit en mémoire ([`Reserve::source`]) en revérifiant chaque objet à sa lecture.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex};
-use std::time::SystemTime;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, SystemTime};
 
 use macca_resources::source::{Plain, Files};
 use macca_resources::stream::StreamFile;
 
-use crate::keys::Keyring;
+use crate::keys::{KeyId, Keyring};
 use crate::content::{Hash, Kind, Limits, ContentManifest, CheckedManifest};
 use crate::identity::public_hash;
 use crate::object;
@@ -34,7 +34,15 @@ pub struct Reserve {
     /// Les objets que cette réserve a vérifiés ou reçus, avec la taille et la date de leur fichier alors (rien pour un
     /// reçu : prises à la liste suivante) : un fichier inchangé n'est pas relu.
     verifies: Arc<Mutex<HashMap<PathBuf, Option<(u64, SystemTime)>>>>,
+    /// Les rangements dont la mémoire des parties d'avant ([`MEMORY`]) est lue.
+    remembered: Arc<Mutex<HashSet<PathBuf>>>,
 }
+
+/// Dans le rangement d'un serveur, ce qu'on sait déjà de ses objets : un par ligne, son empreinte, sa taille et la date de son fichier quand il a été vérifié. Un joueur qui revient
+/// ne relit pas des Go pour apprendre qu'il a tout. Un fichier abîmé sans changer de date se voit à sa lecture : chaque objet y est vérifié de nouveau.
+const MEMORY: &str = "checked.txt";
+/// Ce qui suit le nom d'un objet qui descend encore.
+const PARTIAL: &str = ".part";
 
 /// La taille et la date de chaque objet d'un rangement, lues en listant ses dossiers : une demande au système par
 /// dossier, pas par objet (sous Windows, la liste d'un dossier donne les deux sans ouvrir les fichiers).
@@ -83,7 +91,7 @@ impl Reserve {
 
     /// La réserve rangée dans `root` (les essais en donnent une à eux), avec ces limites.
     pub fn open(root: &Path, limits: Limits) -> Reserve {
-        Reserve { root: root.to_path_buf(), limits, verifies: Arc::default() }
+        Reserve { root: root.to_path_buf(), limits, verifies: Arc::default(), remembered: Arc::default() }
     }
 
     pub fn limits(&self) -> &Limits {
@@ -104,9 +112,53 @@ impl Reserve {
         storage.join(&h[..2]).join(h)
     }
 
-    /// Les objets du manifeste que la réserve n'a pas, ou plus (absents, ou abîmés : leur empreinte est revérifiée).
+    /// Relit une fois la mémoire de ce rangement.
+    fn recall(&self, storage: &Path) {
+        if !self.remembered.lock().unwrap_or_else(|e| e.into_inner()).insert(storage.to_path_buf()) {
+            return;
+        }
+        let text = std::fs::read_to_string(storage.join(MEMORY)).unwrap_or_default();
+        let mut verifies = self.verifies.lock().unwrap_or_else(|e| e.into_inner());
+        for line in text.lines() {
+            let mut fields = line.split('\t');
+            let known = (|| {
+                let hash = fields.next().filter(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit()))?;
+                let (size, date) = (fields.next()?.parse().ok()?, Duration::from_nanos(fields.next()?.parse().ok()?));
+                Some((storage.join(&hash[..2]).join(hash), (size, SystemTime::UNIX_EPOCH.checked_add(date)?)))
+            })();
+            if let Some((path, signature)) = known {
+                verifies.entry(path).or_insert(Some(signature));
+            }
+        }
+    }
+
+    /// Écrit ce qu'on sait des objets de ce manifeste, pour la partie suivante. Sans dommage s'il ne s'écrit pas : ils seront relus.
+    pub fn remember(&self, m: &CheckedManifest) {
+        let storage = self.storage(&m.server);
+        let on_disk = signatures(&storage);
+        let mut text = String::new();
+        {
+            let verifies = self.verifies.lock().unwrap_or_else(|e| e.into_inner());
+            for hash in m.hashes().collect::<BTreeSet<_>>() {
+                let path = Self::path(&storage, hash);
+                let (Some(known), Some(now)) = (verifies.get(&path), on_disk.get(&path)) else { continue };
+                if known.is_none_or(|k| k == *now)
+                    && let Ok(date) = now.1.duration_since(SystemTime::UNIX_EPOCH)
+                {
+                    text.push_str(&format!("{}\t{}\t{}\n", hash.hex(), now.0, date.as_nanos()));
+                }
+            }
+        }
+        let new = storage.join(format!("{MEMORY}.{}.part", std::process::id()));
+        if std::fs::write(&new, text).and_then(|()| std::fs::rename(&new, storage.join(MEMORY))).is_err() {
+            let _ = std::fs::remove_file(&new);
+        }
+    }
+
+    /// Les objets du manifeste que la réserve n'a pas, ou plus (absents, ou abîmés : l'empreinte d'un fichier inconnu, ou changé, est revérifiée).
     pub fn missing(&self, m: &CheckedManifest) -> Missing {
         let storage = self.storage(&m.server);
+        self.recall(&storage);
         let mut missing = Missing::default();
         let mut seen = HashSet::new();
         let mut verifies = self.verifies.lock().unwrap_or_else(|e| e.into_inner());
@@ -187,15 +239,70 @@ impl Reserve {
         Ok(())
     }
 
-    /// Retire du rangement de ce serveur ce que son manifeste ne cite plus, une fois tout reçu, jamais pendant qu'une
-    /// source plus ancienne sert. Rend le nombre de fichiers retirés.
+    /// Où s'écrit un objet qui descend par morceaux, à côté de sa place : une coupure laisse ce qui est arrivé, et la suite se demande de là. Entier, il se rend par
+    /// [`Reserve::accept`]. Un reste que plus rien ne cite part au ménage.
+    pub fn partial(&self, m: &CheckedManifest, expected: &Hash) -> Result<PathBuf, Refusal> {
+        let mut path = Self::path(&self.storage(&m.server), expected).into_os_string();
+        path.push(PARTIAL);
+        let path = PathBuf::from(path);
+        let folder = path.parent().unwrap_or(&path);
+        std::fs::create_dir_all(folder).map_err(|e| Refusal::Disk(format!("{} : {e}", folder.display())))?;
+        Ok(path)
+    }
+
+    /// L'objet que [`Reserve::partial`] a reçu en entier : vérifié comme ceux de [`Reserve::receive`], sans le tenir en mémoire, puis gardé. Refusé, il s'efface : la suite
+    /// repart de zéro.
+    pub fn accept(&self, m: &CheckedManifest, expected: &Hash) -> Result<(), Refusal> {
+        let (_, input) = m.input(expected).ok_or(Refusal::OutsideManifest)?;
+        let (from, path) = (self.partial(m, expected)?, Self::path(&self.storage(&m.server), expected));
+        let disk = |e: std::io::Error| Refusal::Disk(format!("{} : {e}", from.display()));
+        let checked = (|| {
+            let mut file = std::fs::File::open(&from).map_err(disk)?;
+            let size = file.metadata().map_err(disk)?.len();
+            if size != input.object_size {
+                return Err(Refusal::InconsistentObject(macca_locales::say("content_other_size", &[&size, &input.object_size])));
+            }
+            let mut start = vec![0; usize::try_from(size).unwrap_or(usize::MAX).min(macca_sealed::HEADER)];
+            std::io::Read::read_exact(&mut file, &mut start).map_err(disk)?;
+            let mut hash = blake3::Hasher::new();
+            hash.update(&start);
+            hash.update_reader(&mut file).map_err(disk)?;
+            if hash.finalize().as_bytes() != &expected.0 {
+                return Err(Refusal::FakeHash);
+            }
+            let header = object::header(&start)?;
+            if header.key != input.key.0 || header.size != input.size {
+                return Err(Refusal::InconsistentObject(macca_locales::say("content_key_or_size", &[&input.path])));
+            }
+            Ok(())
+        })();
+        if let Err(refusal) = checked {
+            let _ = std::fs::remove_file(&from);
+            return Err(refusal);
+        }
+        // Un antivirus relit un gros fichier dès qu'il est écrit : Windows refuse de le renommer pendant ce temps.
+        let mut tries = 0;
+        while let Err(e) = std::fs::rename(&from, &path) {
+            tries += 1;
+            if tries > 20 {
+                return Err(disk(e));
+            }
+            std::thread::sleep(Duration::from_millis(100));
+        }
+        self.verifies.lock().unwrap_or_else(|e| e.into_inner()).insert(path, None);
+        Ok(())
+    }
+
+    /// Retire du rangement de ce serveur ce que son manifeste ne cite plus : une fois tout reçu, ou avant de télécharger ; jamais pendant qu'une
+    /// source plus ancienne sert. Un objet cité qui descend encore garde son début. Rend le nombre de fichiers retirés.
     pub fn cleanup(&self, m: &CheckedManifest) -> usize {
         let cites: HashSet<String> = m.hashes().map(Hash::hex).collect();
         let mut removed = 0;
         for d in std::fs::read_dir(self.storage(&m.server)).into_iter().flatten().flatten() {
+            let coming = |name: &str| name.strip_suffix(PARTIAL).is_some_and(|whole| cites.contains(whole) && !d.path().join(whole).exists());
             for f in std::fs::read_dir(d.path()).into_iter().flatten().flatten() {
                 let name = f.file_name().to_string_lossy().into_owned();
-                if !cites.contains(&name) && f.path().is_file() && std::fs::remove_file(f.path()).is_ok() {
+                if !cites.contains(&name) && !coming(&name) && f.path().is_file() && std::fs::remove_file(f.path()).is_ok() {
                     removed += 1;
                 }
             }
@@ -203,22 +310,28 @@ impl Reserve {
         removed
     }
 
-    /// La source en mémoire de ce manifeste, avec le trousseau de la session : chaque clé dont un objet a besoin doit y
-    /// être, sauf celles de `stream/`, qui viennent avec l'accueil ([`Files::unlock`]).
-    pub fn source(&self, m: CheckedManifest, keyring: Keyring) -> Result<SourceMemory, Refusal> {
+    /// Un seul programme télécharge à la fois dans le rangement de ce serveur : un second attend ici, puis trouve tout là. Rendu quand ce fichier se ferme, même si le programme tombe.
+    pub fn alone(&self, m: &CheckedManifest) -> Result<std::fs::File, Refusal> {
+        let storage = self.storage(&m.server);
+        let path = storage.join("fetch.lock");
+        let disk = |e: std::io::Error| Refusal::Disk(format!("{} : {e}", path.display()));
+        std::fs::create_dir_all(&storage).map_err(disk)?;
+        let file = std::fs::File::create(&path).map_err(disk)?;
+        file.lock().map_err(disk)?;
+        Ok(file)
+    }
+
+    /// La source en mémoire de ce manifeste, avec les clés déjà reçues. Avant l'acceptation du joueur, ce sont celles de l'écran de chargement ; les autres viennent
+    /// avec son accueil ([`Files::unlock`]).
+    pub fn source(&self, m: CheckedManifest, keyring: Keyring) -> SourceMemory {
         let mut index = HashMap::new();
         for (i, r) in m.resources.iter().enumerate() {
-            for (j, f) in r.files.iter().enumerate() {
-                if f.kind == Kind::Stream {
-                    continue;
-                }
-                if keyring.key(&f.key).is_none() {
-                    return Err(Refusal::MissingKey);
-                }
+            for (j, f) in r.files.iter().enumerate().filter(|(_, f)| f.kind != Kind::Stream) {
                 index.insert((r.name.clone(), f.path.to_lowercase()), (i, j));
             }
         }
-        Ok(SourceMemory { storage: self.storage(&m.server), manifest: m, keyring, stream_keys: Mutex::default(), index, limits: self.limits.clone() })
+        let cited = m.resources.iter().flat_map(|r| &r.files).map(|f| f.key).collect();
+        SourceMemory { storage: self.storage(&m.server), manifest: m, keyring: Mutex::new(keyring), cited, index, limits: self.limits.clone() }
     }
 }
 
@@ -227,9 +340,9 @@ impl Reserve {
 pub struct SourceMemory {
     storage: PathBuf,
     manifest: CheckedManifest,
-    keyring: Keyring,
-    /// Vide jusqu'à l'accueil.
-    stream_keys: Mutex<Keyring>,
+    keyring: Mutex<Keyring>,
+    /// Les clés que cite le manifeste.
+    cited: HashSet<KeyId>,
     /// (ressource, chemin en minuscules) → (rang de la ressource, rang du fichier).
     index: HashMap<(String, String), (usize, usize)>,
     limits: Limits,
@@ -239,16 +352,30 @@ impl SourceMemory {
     pub fn manifest(&self) -> &CheckedManifest {
         &self.manifest
     }
+
+    fn keyring(&self) -> MutexGuard<'_, Keyring> {
+        self.keyring.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// Chaque fichier a sa clé.
+    pub fn is_open(&self) -> bool {
+        let keyring = self.keyring();
+        self.manifest.resources.iter().flat_map(|r| &r.files).all(|f| keyring.key(&f.key).is_some())
+    }
 }
 
 impl Files for SourceMemory {
+    /// Celles qui se lisent : une ressource sans ses clés n'existe pas encore pour la couche.
     fn resources(&self) -> Vec<String> {
-        self.manifest.resources.iter().map(|r| r.name.clone()).collect()
+        let keyring = self.keyring();
+        let open = |r: &&crate::content::SentResource| r.files.iter().any(|f| f.kind == Kind::Manifest && keyring.key(&f.key).is_some());
+        self.manifest.resources.iter().filter(open).map(|r| r.name.clone()).collect()
     }
 
     fn paths(&self, resource: &str) -> Vec<String> {
+        let keyring = self.keyring();
         let r = self.manifest.resources.iter().find(|r| r.name == resource);
-        r.map(|r| r.files.iter().filter(|f| f.kind != Kind::Stream).map(|f| f.path.clone()).collect()).unwrap_or_default()
+        r.map(|r| r.files.iter().filter(|f| f.kind != Kind::Stream && keyring.key(&f.key).is_some()).map(|f| f.path.clone()).collect()).unwrap_or_default()
     }
 
     fn read(&self, resource: &str, path: &str) -> Result<Option<Plain>, String> {
@@ -259,7 +386,7 @@ impl Files for SourceMemory {
         if object.len() as u64 != input.object_size || Hash::of(&object) != input.hash {
             return Err(format!("{} : {}", input.path, Refusal::FakeHash));
         }
-        let plain = object::open(&object, &self.keyring, self.limits.file).map_err(|e| format!("{} : {e}", input.path))?;
+        let plain = object::open(&object, &self.keyring(), self.limits.file).map_err(|e| format!("{} : {e}", input.path))?;
         if plain.len() as u64 != input.size {
             return Err(format!("{} : {}", input.path, Refusal::Decompression));
         }
@@ -268,7 +395,7 @@ impl Files for SourceMemory {
 
     /// Où chacun est rangé, et de quoi l'ouvrir : le pont le fera quand le jeu le demandera. Aucun tant que le serveur n'a pas accueilli le joueur.
     fn stream(&self, resource: &str) -> Vec<StreamFile> {
-        let keys = self.stream_keys.lock().unwrap_or_else(|e| e.into_inner());
+        let keys = self.keyring();
         let files = self.manifest.resources.iter().filter(|r| r.name == resource).flat_map(|r| &r.files).filter(|f| f.kind == Kind::Stream);
         files
             .filter_map(|f| {
@@ -278,9 +405,15 @@ impl Files for SourceMemory {
             .collect()
     }
 
-    fn unlock(&self, keys: &[u8]) -> Result<(), String> {
-        *self.stream_keys.lock().unwrap_or_else(|e| e.into_inner()) = Keyring::decode(keys).map_err(|e| e.to_string())?;
-        Ok(())
+    /// Un morceau des clés de ce manifeste (`Preparation::keys_in_pieces`) ; vrai avec le dernier. Il en manque encore après lui : refusé.
+    fn unlock(&self, piece: &[u8]) -> Result<bool, String> {
+        let [last @ (0 | 1), keys @ ..] = piece else { return Err(Refusal::Malformed(macca_locales::say("content_not_keys", &[])).to_string()) };
+        let more = Keyring::decode(keys).map_err(|e| e.to_string())?;
+        self.keyring().join_cited(&more, &self.cited);
+        match *last == 1 {
+            true if !self.is_open() => Err(Refusal::MissingKey.to_string()),
+            last => Ok(last),
+        }
     }
 
     /// La taille en clair d'un fichier, celle du manifeste (sans rien lire).
