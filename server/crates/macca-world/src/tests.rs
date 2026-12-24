@@ -478,6 +478,9 @@ fn the_mirror_drives_a_copy_of_my_car() {
     assert_eq!(seat(&mut s).map(|(_, p)| p), Some(-3));
     s.command(Command::Drive { player: 1, vehicle: car, model: 0, seat: -1, pose: None });
     assert_eq!(seat(&mut s), Some((copy, -1)), "la même copie");
+    s.command(Command::Drive { player: 1, vehicle: NetId::NONE, model: 0, seat: -3, pose: None });
+    s.command(Command::Destroy { netid: car });
+    assert!(s.m.record(copy).is_none(), "elle part avec la mienne");
 }
 
 /// La place d'un autre joueur : à lui de dire s'il en est sorti. Sinon les deux croyaient conduire la même voiture.

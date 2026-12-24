@@ -2669,11 +2669,6 @@ impl World {
                 self.mirror_cars.insert((robot, netid), id);
                 self.create(id, kind, model, robot, instance, Some(pose), h);
             }
-            Command::Destroy { netid } => {
-                if let Some(id) = self.mirror_cars.remove(&(robot, netid)) {
-                    self.destroy(id);
-                }
-            }
             Command::NpcSeat { ped, vehicle, seat } => {
                 if let (Some(ped), vehicle) = (copy(&self.mirror_cars, ped), copy(&self.mirror_cars, vehicle).unwrap_or(NetId::NONE)) {
                     self.apply(Command::NpcSeat { ped, vehicle, seat }, h, out);
@@ -2711,6 +2706,12 @@ impl World {
                 let model = known.map_or(model, |f| f.1);
                 if seat == -3 || !id.is_none() {
                     self.drive(robot, id, model, seat, pose, h, out);
+                }
+            }
+            // La mienne supprimée, la sienne part aussi : sinon elles naissaient l'une dans l'autre d'un essai à l'autre, et une portière ne s'ouvrait plus.
+            Command::Destroy { netid } | Command::RetireVehicle { netid } | Command::Despawn { netid, .. } => {
+                if let Some(id) = self.mirror_cars.remove(&(robot, netid)) {
+                    self.destroy(id);
                 }
             }
             // Debout sur ma voiture, ou en train d'y monter : lui, sur la sienne.
