@@ -41,4 +41,6 @@ foreach ($part in $list.files) {
     Move-Item -LiteralPath $temp -Destination $path -Force
     $new++
 }
+# The next build takes the new lists: without them, it does not look for this folder (crates\macca-resources\build.rs).
+if ($new) { (Get-Item -LiteralPath (Join-Path $repo 'crates\macca-resources\build.rs')).LastWriteTime = Get-Date }
 Write-Host "Macca SDK $($list.version): ready ($($list.files.Count) files, $new new)."

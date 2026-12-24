@@ -9,7 +9,11 @@ fn main() {
     let here = env::var("CARGO_MANIFEST_DIR").expect("cargo sets it");
     println!("cargo::rustc-check-cfg=cfg(full_models)");
     let full = Path::new(&here).join("../../sdk/data");
-    println!("cargo:rerun-if-changed={}", full.display());
+    // Only once it is there: cargo runs a build script again at every command when a path it watches is missing. `tools/setup.ps1` marks this file as changed when it brings
+    // the lists.
+    if full.is_dir() {
+        println!("cargo:rerun-if-changed={}", full.display());
+    }
     let names = ["vehicles", "peds", "weapons", "clothes", "clothes-names", "outfits", "places"];
     let complete = names.iter().all(|n| full.join(format!("{n}.tsv")).is_file());
     let folder = if complete { full } else { Path::new(&here).join("data/sample") };
