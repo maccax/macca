@@ -77,6 +77,10 @@ with the file and the line. A file with an error does not prevent the next files
 
 When a resource stops, Macca removes what it left in the game: its blips, prompts, scripted cameras, volumes, ground marks (`AddDecal`) and
 looped particle effects, after `onResourceStop`. What it created for everyone leaves
+A native can also fail inside the game, on something it did not expect. The game stays open, and your script gets an error, with the name of the native: `it failed inside the game...`. Its answer means nothing, so you do not get it, and
+what it had to do may not be done: look at what you gave it (an entity far from the player, of another kind, already gone) rather than trying again. A native that
+Macca had to cut short 20 times is no longer called, and gives the same error.
+
 with it too. A vehicle, a ped or an object created for this player only stays: delete it yourself in `onResourceStop`.
 
 ## 2. Threads
@@ -105,6 +109,13 @@ file (which is not in a thread) and a function called by the Lua library (`table
 `__tostring`). There, the guard raises an ordinary error. The guard is meant for mistakes, not for a script that
 tries to escape it. It costs nothing until it acts. On a PC that is too busy, the clock moves on without the script: it
 is then stopped only once it has really computed for 2 seconds, or after 30 seconds, and the message says which.
+
+**A wrong name.** The game says nothing when it does not know a name, and shows nothing. Macca says it once in the F8 console, with the line of your script: an animation dictionary, an effect
+or a scenario the game does not have, an effect started the wrong way (looped or not), and the pieces of a weapon the game left out because they belong to another one.
+
+```
+[my-party] client.lua:12: StartParticleFxNonLoopedAtCoord: 'bulb_g_01' is a looped effect: start it with StartParticleFxLoopedAtCoord
+```
 
 **The budget.** A resource that takes more than 2 ms in one client tick (10 ms on the server) is reported on the
 console, at most once every 5 seconds, with what took the most: a thread and the line where it stopped (its `Wait`),
@@ -337,6 +348,8 @@ console.
 - A refusal is told to the player in their F8 console (`server: access denied for command 'restart' (no permission
   command.restart)`) and written to the server log, at most once every five seconds per player and command. An
   unknown command is told to the player the same way.
+- What a server command gives is told to the player who typed it: `server: garage stopped`, `server: garage started`, or why it
+  did not work. When a file of the resource fails, the player reads that it did; the error itself stays in the server log.
 - A player who has `command.add_ace` (or one of the three others that change the list) never changes a principal they carry, even by
   inheritance: they cannot give themselves anything at once. What they change is written to the server log. Giving
   them these rights still means trusting them with the list.
@@ -1079,6 +1092,20 @@ end
 local machine = nearest({ [GetHashKey('prop_am_atm_03a')] = true, [GetHashKey('prop_am_atm_lombank_01a')] = true }, 3.0)
 ```
 
+### A ped far away, or a parked car, is only a sketch (client)
+
+The game takes parts of the body away from a ped nobody sees closely, and gives them back when the player comes near: 34 parts beside the player, about 20 at thirty metres, a dozen past forty, and five for
+a spectator of a crowd. So a script cannot do everything with it:
+
+- an order (`TaskGoStraightToCoord`, `TaskCombatPed`...) does nothing: give it again when the ped is closer;
+- 64 natives that would read a missing part are left out, and the F8 console says it, for example `GetPedMoney`, `GetPedBoneCoords`, `SetPedMoney` or `TaskStartScenarioInPlaceHash`;
+- its place, its model, its visibility, freezing and deleting it work as usual.
+
+Ask what you need within about 25 metres of the player, and let the client of the nearest player do it when the others are far.
+
+A parked car nobody uses is a sketch too, even a few metres away: 7 to 12 parts, where a car on the road has about 20. Five natives are left out on it, and the F8 console says it:
+`ForceEntityAiAndAnimationUpdate`, `GetVehicleSteerBias`, `SetCanAdjustGroundClearance`, `SetVehicleHandbrake`, `SetVehicleSteerBias`.
+
 ### Removing an entity, and the density of the streets (client)
 
 - `DeleteEntity(entity)`: removes a vehicle, a ped or an object, whoever created it, within a frame or two; never your own ped.
@@ -1227,6 +1254,24 @@ Many natives take a name of the game. These lists come from its files, each name
 
 A script can also ask for some of them while the game runs: `GetModelCatalog` (vehicles, characters, weapons), `GetModelOutfits`, `GetClothesCatalog`, `GetPlaceCatalog`. `GetParkingSpots` gives the places where
 the game parks its vehicles around a point, with their heading: where a car comes out of a garage.
+
+### Doors
+
+The game has 3,570 doors: banks, police stations, houses, garages, barriers. One line on the server locks one for every player, those who join later too.
+
+```lua
+-- server
+SetDoorLocked(0x0001776E, true)  -- the vault of the bank of Ocean Beach
+SetDoorOpen(0x0001776E, 0.5)     -- half open; 0.0 closes it without locking it
+SetDoorLocked(0x0001776E, nil)   -- back to the game, as it was
+```
+
+- [doors.md](../reference/doors.md) has them all; `GetDoors(coords, radius)` gives those around a point, on both sides.
+- The two leaves of an entrance go together. `true` as a third argument sets one leaf alone.
+- A resource that stops gives its doors back.
+- The same functions on a client are for that player only: a mission, a house only that player can enter. They go before what the server says.
+- Each game sets the doors within 120 metres of its player. The game keeps a fixed number of places for doors, so do not ask it for the whole map with `GetDoorIdFromHash`.
+- To follow a change: `AddStateBagChangeHandler(nil, 'doors', function(_, door, locked) ... end)`. `door` is the hash in 8 hexadecimal digits.
 
 ### Pictures of the game (client)
 
@@ -1547,6 +1592,9 @@ resources received, the game, the session, the character, the world, the server'
 
 - The first resource by name that declares one is used.
 - It never takes the keyboard or the mouse. The other resources are not started yet: it shows the files of its own.
+- **Give it a resource of its own.** It shows while the player waits at the door, before
+  [`playerConnecting`](../reference/events/playerConnecting.md) has accepted them: someone you then refuse can read every file of that resource. Everything else (scripts, pages,
+  models) arrives encrypted, and opens only once the player is accepted. The server's console says when a loading screen shares its resource with client scripts.
 - **Macca closes it once the player has arrived**: when the game camera has joined the player, or 30 s after the
   client is ready. A resource can close it earlier with
   [ShutdownLoadingScreen](../reference/natives/SCRIPT/ShutdownLoadingScreen.md) (the optional `macca-spawn` does,
