@@ -225,6 +225,8 @@ struct State {
     styles: HashMap<NetId, (u32, f32)>,
     /// Personnages et voitures qu'un script a figés là où ils sont (`EntityMessage::Frozen`).
     frozen: HashSet<NetId>,
+    /// Rendus à la physique, et depuis quelle heure de la scène : leur copie attend d'être là où on les a lâchés ([`arrived`]).
+    thawed: HashMap<NetId, Option<u64>>,
     /// Posés par les scripts du serveur.
     objects: super::objects::Objects,
     /// Ma tenue et mon arme dites au serveur, et quand elles ont été relues ; le bit du tir tenu jusque-là.
@@ -337,6 +339,8 @@ const CAR_BLAST_M: f32 = 3.0;
 const AIM_STILL_MS: u64 = 1000;
 const AIM_MOVE_M: f32 = 0.25;
 const AIM_FRESH_MS: u64 = 1000;
+/// Son joueur ne dit plus rien d'elle : une copie rendue à la physique ne reste pas tenue plus longtemps.
+const THAW_MAX_MS: u64 = 1500;
 /// Le regard : lu toutes les GAZE_EVERY_MS, redit toutes les GAZE_STILL_MS s'il ne bouge pas, oublié chez les autres après
 /// GAZE_FRESH_MS.
 const GAZE_EVERY_MS: u64 = 250;
@@ -442,6 +446,7 @@ fn session(net: Box<dyn Network>) -> State {
         moistures: HashMap::new(),
         styles: HashMap::new(),
         frozen: HashSet::new(),
+        thawed: HashMap::new(),
         objects: Default::default(),
         clothes_sent: None,
         appearance_sent: Default::default(),
@@ -565,7 +570,7 @@ fn tick() {
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| (m.netid, m.epoch));
     let sender = s.me.filter(|_| !s.life.dead);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, styles, frozen, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, styles, frozen, thawed, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
     let me = game::player_ped();
     // Son conducteur (place −1) peut déjà donner son retard avant la création de sa marionnette ; un joueur, ou un passant.
     let drivers: HashMap<NetId, (Option<Ref>, Option<u64>, bool)> = seats
@@ -610,7 +615,6 @@ fn tick() {
             v.set_look(look);
         }
         v.set_opacity(opacities.get(&v.netid).copied().unwrap_or(u8::MAX));
-        v.set_frozen(frozen.contains(&v.netid));
         if let Some(wear) = car_wears.get(&v.netid) {
             v.set_wear(wear);
         }
@@ -627,6 +631,7 @@ fn tick() {
             ms.max(floor)
         });
         let (shown, rate) = v.display_time(scene, local_ms, by);
+        v.set_frozen(frozen.contains(&id), arrived(thawed, id, scene, shown, v.latest_ms()));
         v.update_at_rate(shown, driver, rate);
         // Un joueur au volant selon le serveur suffit, même avant sa marionnette (une copie arrivée en retard visait son volant).
         v.keep_seat(player && v.entity() != ride.taking(), here, local_ms, |s| held_seats.contains(&(id, s)));
@@ -691,7 +696,6 @@ fn tick() {
         r.puppet.set_opacity(opacities.get(&r.netid).copied().unwrap_or(u8::MAX));
         r.puppet.set_moisture(moistures.get(&r.netid).copied().unwrap_or_default());
         r.puppet.set_style(styles.get(&r.netid).copied().unwrap_or_default());
-        r.puppet.set_frozen(frozen.contains(&r.netid));
         let part = super::cost::section("· leurs poses");
         let seat = seats.get(&r.netid).copied();
         let requested = seat.filter(|&(_, slot)| person && slot == -1)
@@ -712,6 +716,7 @@ fn tick() {
             r.record_transit(now.ms().saturating_sub(p.time_ms));
         }
         let returned = r.advance(shown);
+        r.puppet.set_frozen(frozen.contains(&r.netid), arrived(thawed, r.netid, scene, shown, r.poses.back().map(|p| p.time_ms)));
         if let Some(carry) = held.get_mut(&r.netid) {
             carry.present(&mut r.puppet, r.last.map(|p| p.0), shown as u32, returned);
         }
@@ -1509,7 +1514,12 @@ impl State {
                 self.styles.insert(ped, (motion, f32::from(pace) / super::population::PACE_STEPS));
             }
             EntityMessage::Frozen { entity, on } => {
-                if on { self.frozen.insert(entity) } else { self.frozen.remove(&entity) };
+                if on {
+                    self.frozen.insert(entity);
+                    self.thawed.remove(&entity);
+                } else if self.frozen.remove(&entity) {
+                    self.thawed.insert(entity, None);
+                }
             }
             EntityMessage::Moisture { ped, wet, sweat } => {
                 tracing::info!(target: "macca_bridge", "synchro : {ped:?} : mouillure {wet}, sueur {sweat}");
@@ -1638,6 +1648,7 @@ impl State {
             self.opacities.remove(&netid);
             self.moistures.remove(&netid);
             self.frozen.remove(&netid);
+            self.thawed.remove(&netid);
             self.builds.remove(&netid);
             let e = r.puppet.hand_over();
             if let Some(e) = e {
@@ -1651,6 +1662,7 @@ impl State {
             self.car_wears.remove(&netid);
             self.opacities.remove(&netid);
             self.frozen.remove(&netid);
+            self.thawed.remove(&netid);
             (v.hand_over(), KIND_VEHICLE)
         } else {
             (None, KIND_PED)
@@ -1869,6 +1881,7 @@ impl State {
         self.moistures.remove(&netid);
         self.styles.remove(&netid);
         self.frozen.remove(&netid);
+        self.thawed.remove(&netid);
         self.held.remove(&netid);
         self.builds.remove(&netid);
         self.aims.remove(&netid);
@@ -2743,9 +2756,38 @@ pub(crate) fn moisture_moved(sent: (u8, u8), now: (u8, u8)) -> bool {
     moved(sent.0, now.0) || moved(sent.1, now.1)
 }
 
+/// Une copie rendue à la physique montre-t-elle enfin la place où on l'a lâchée ? Avant, elle tomberait de l'ancienne : un chien
+/// monté de sous la rue s'est perdu à −110 m.
+fn arrived(thawed: &mut HashMap<NetId, Option<u64>>, id: NetId, scene: u64, shown: u64, latest: Option<u64>) -> bool {
+    let Some(since) = thawed.get_mut(&id) else { return true };
+    let since = *since.get_or_insert(scene);
+    let there = shown >= since && (latest.is_some_and(|ms| ms >= since) || shown >= since + THAW_MAX_MS);
+    if there {
+        thawed.remove(&id);
+    }
+    there
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Rendue à la physique, une copie attend d'avoir montré la place où on l'a lâchée ; sans nouvelle de son joueur, une seconde et demie.
+    #[test]
+    fn a_freed_copy_waits_until_it_is_where_it_was_let_go() {
+        let id = NetId { index: 7, generation: 1 };
+        let mut thawed = HashMap::new();
+        assert!(arrived(&mut thawed, id, 5000, 4700, Some(4900)), "jamais figée");
+        thawed.insert(id, None);
+        assert!(!arrived(&mut thawed, id, 5000, 4700, Some(4900)), "sa nouvelle place n'est pas arrivée");
+        assert!(!arrived(&mut thawed, id, 5250, 4950, Some(5150)), "arrivée, pas encore montrée");
+        assert!(!arrived(&mut thawed, id, 5320, 5020, Some(4990)), "montrée jusque-là, mais rien de neuf");
+        assert!(arrived(&mut thawed, id, 5320, 5020, Some(5150)));
+        assert!(thawed.is_empty());
+        thawed.insert(id, None);
+        assert!(!arrived(&mut thawed, id, 9000, 8700, Some(8000)) && !arrived(&mut thawed, id, 10_700, 10_400, Some(8000)));
+        assert!(arrived(&mut thawed, id, 10_800, 10_500, Some(8000)), "son joueur ne dit plus rien");
+    }
 
     #[test]
     fn moisture_is_told_by_steps_and_when_it_ends() {

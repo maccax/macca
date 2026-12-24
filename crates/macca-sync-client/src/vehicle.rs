@@ -570,9 +570,10 @@ pub struct RemoteVehicle {
     /// Son opacité chez son conducteur, et celle déjà remise.
     opacity: u8,
     shown: u8,
-    /// Figée par un script chez celui qui la simule (`EntityMessage::Frozen`), et si elle l'est déjà ici.
+    /// Figée par un script chez celui qui la simule (`EntityMessage::Frozen`), si elle l'est ici, et si, libérée, elle est enfin où il l'a lâchée.
     pinned: bool,
     still: bool,
+    arrived: bool,
     /// J'y monte : ses portières sont celles de mon jeu (son simulateur redit, en retard, celles que j'ouvre).
     doors_mine: bool,
 }
@@ -656,6 +657,7 @@ impl RemoteVehicle {
             shown: u8::MAX,
             pinned: false,
             still: false,
+            arrived: true,
             doors_mine: false,
         }
     }
@@ -691,21 +693,28 @@ impl RemoteVehicle {
         self.opacity = alpha;
     }
 
-    /// Figée par un script chez celui qui la simule, ou rendue à la physique (`EntityMessage::Frozen`).
-    pub fn set_frozen(&mut self, frozen: bool) {
-        self.pinned = frozen;
+    /// Figée par un script chez celui qui la simule, ou rendue à la physique (`EntityMessage::Frozen`). `arrived` : la place montrée est celle où il l'a lâchée.
+    pub fn set_frozen(&mut self, frozen: bool, arrived: bool) {
+        (self.pinned, self.arrived) = (frozen, arrived);
+    }
+
+    /// L'heure de sa dernière pose reçue, sur l'horloge de scène.
+    pub fn latest_ms(&self) -> Option<u64> {
+        self.poses.back().map(|p| p.time_ms)
     }
 
     /// Figée ici aussi, à la place exacte de l'original : personne ne la pousse, et une plateforme qui la tourne la fait tourner. Faux : elle roule.
     fn stands_still(&mut self, v: Ref, current: [f32; 3], wanted: &Pose, driven: bool) -> bool {
-        if self.pinned != self.still {
+        // Libérée trop tôt, elle tomberait de l'ancienne place.
+        let still = self.pinned || self.still && !self.arrived;
+        if still != self.still {
             // Sans personne au volant, rendue sans être réveillée : en l'air, l'original y reste aussi tant que rien ne le touche.
-            if !self.pinned && driven {
+            if !still && driven {
                 game::wake_physics(v);
             } else {
-                game::freeze(v, self.pinned);
+                game::freeze(v, still);
             }
-            self.still = self.pinned;
+            self.still = still;
         }
         if !self.still {
             return false;

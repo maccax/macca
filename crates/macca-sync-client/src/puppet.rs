@@ -343,9 +343,10 @@ pub struct Puppet {
     /// Sa démarche (`EntityMessage::Style`), les essais qui lui restent (la façon de bouger se charge d'abord ; 0 : prise, ou laissée), et le prochain.
     style: ((u32, f32), u8),
     style_ms: u64,
-    /// Figée là où elle est par un script chez son joueur (`EntityMessage::Frozen`), et si elle l'est déjà ici.
+    /// Figée là où elle est par un script chez son joueur (`EntityMessage::Frozen`), si elle l'est ici, et si, libérée, elle est enfin où il l'a lâchée.
     frozen: bool,
     still: bool,
+    arrived: bool,
     aiming: bool,
     hurt: Hurt,
     /// Le point que vise son joueur, s'il est frais (`EntityMessage::Aim`) ; le dernier donné au jeu, et quand.
@@ -480,6 +481,7 @@ impl Puppet {
             style: ((0, 0.0), 0),
             style_ms: 0,
             frozen: false,
+            arrived: true,
             still: false,
             aiming: false,
             hurt: Hurt::default(),
@@ -1114,16 +1116,18 @@ impl Puppet {
         }
     }
 
-    /// Figée par un script chez son joueur, ou rendue à la physique (`EntityMessage::Frozen`).
-    pub fn set_frozen(&mut self, frozen: bool) {
-        self.frozen = frozen;
+    /// Figée par un script chez son joueur, ou rendue à la physique (`EntityMessage::Frozen`). `arrived` : la place montrée est celle où il l'a lâchée.
+    pub fn set_frozen(&mut self, frozen: bool, arrived: bool) {
+        (self.frozen, self.arrived) = (frozen, arrived);
     }
 
     /// Figée ici aussi : à la place exacte de l'original, que rien ne la porte ou non. Faux : elle vit comme les autres.
     fn stands_still(&mut self, e: Ref, current: [f32; 3], wanted: &Pose) -> bool {
-        if self.frozen != self.still {
-            game::freeze(e, self.frozen);
-            self.still = self.frozen;
+        // Libérée trop tôt, elle tomberait de l'ancienne place.
+        let still = self.frozen || self.still && !self.arrived;
+        if still != self.still {
+            game::freeze(e, still);
+            self.still = still;
         }
         if !self.still {
             return false;
