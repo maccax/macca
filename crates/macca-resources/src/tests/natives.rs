@@ -94,6 +94,29 @@ fn by_name_on_request() {
     assert_eq!(calls.len(), 9);
 }
 
+/// Un point absurde arrêterait le jeu : refusé avec sa raison, par les deux chemins et par les créations ; un décalage, lui, n'est pas un endroit.
+#[test]
+fn a_point_outside_the_world_never_reaches_the_game() {
+    let mut b = bench();
+    b.natives += "Essai_Place\t0x120\tposition:vecteur\trien\nEssai_Decalage\t0x121\toffset:vecteur\trien\n";
+    let code = r#"
+        Essai_Place(12000.0, -9000.0, 800.0) Essai_Place(vector3(1.0, 2.0, 49000.0)) Essai_Decalage(vector3(0.0, 0.0, 90000.0))
+        for _, wrong in ipairs({ vector3(0.0, 0.0, 3.4e38), vector3(0.0 / 0.0, 0.0, 0.0), vector3(60000.0, 0.0, 0.0) }) do print(pcall(Essai_Place, wrong)) end
+        print(pcall(Essai_Place, 0.0, 1.0 / 0.0, 0.0)) print(pcall(Essai_Decalage, vector3(0.0 / 0.0, 0.0, 0.0)))
+        CreateThread(function() print('created', CreatePed(4, 'player_story000_00', vector3(0.0, 0.0, 3.4e38), 0.0)) end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..4 {
+        b.round();
+    }
+    assert_eq!(b.host.calls().iter().filter(|c| matches!(c.id, 0x120 | 0x121)).count(), 3, "les trois bons seulement");
+    let l = b.lines();
+    let told = |t: &str| l.iter().filter(|l| l.contains(t)).count();
+    assert_eq!((told("(position): (0, 0, 3.4e38) is outside the world"), told("three finite numbers are expected"), told("is outside the world")), (1, 3, 3), "{l:#?}");
+    assert!(l.iter().any(|l| l == "[sp-a] created\t0"), "{l:#?}");
+}
+
 /// Un code de 64 bits se donne par son nom, sans égard aux majuscules, ou tel quel en texte.
 #[test]
 fn a_64_bit_code_goes_by_its_name() {

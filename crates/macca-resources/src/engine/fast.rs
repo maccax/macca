@@ -397,6 +397,10 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
                     c
                 };
                 let c = c.map(|x| arg.angle.to_game(f64::from(x)) as f32);
+                // Le chemin long le refuse, avec sa raison.
+                if crate::natives::vector_fault(c.map(f64::from), arg.place).is_some() {
+                    return Outcome::Long;
+                }
                 block.arguments[slot] = u64::from(c[0].to_bits()) | u64::from(c[1].to_bits()) << 32;
                 block.arguments[slot + 1] = u64::from(c[2].to_bits());
                 slot += 2;

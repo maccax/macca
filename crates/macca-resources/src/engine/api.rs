@@ -1063,6 +1063,9 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     let what = if ped { "a ped" } else { "a vehicle" };
                     return Ok((None, Some(format!("this model is not {what}"))));
                 }
+                if let Some(fault) = out_of_the_world([x, y, z]) {
+                    return Ok((None, Some(fault)));
+                }
                 let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
                 let request = if ped { host.ped_task(h, [x, y, z], cap) } else { host.vehicle_task(h, [x, y, z], cap, preparation) };
                 Ok(match request {
@@ -1115,6 +1118,9 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
         "create_object",
         links.direct(lua, |_, m, _, (model, x, y, z): (Value, f32, f32, f32)| {
             let Some(h) = model_hash(&model) else { return Ok((None, Some("invalid model".to_owned()))) };
+            if let Some(fault) = out_of_the_world([x, y, z]) {
+                return Ok((None, Some(fault)));
+            }
             let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
             Ok(match host.object_task(h, [x, y, z]) {
                 Ok(id) => (Some(id as i64), None),
@@ -1168,7 +1174,10 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     m.set(
         "create_weapon_object",
         links.direct(lua, |_, m, _, (weapon, x, y, z, components): (Value, f32, f32, f32, Value)| {
-            let asked = weapon_with(&weapon, &components).and_then(|(h, components)| m.host.as_deref().ok_or("no game host available")?.weapon_object_task(h, [x, y, z], &components));
+            let asked = weapon_with(&weapon, &components).and_then(|(h, components)| match out_of_the_world([x, y, z]) {
+                Some(fault) => Err(fault),
+                None => m.host.as_deref().ok_or("no game host available")?.weapon_object_task(h, [x, y, z], &components),
+            });
             Ok(asked.map_or_else(|e| (None, Some(e)), |id| (Some(id as i64), None)))
         })?,
     )?;
@@ -2383,6 +2392,11 @@ pub(super) fn model_hash(v: &Value) -> Option<u32> {
         Value::Number(x) if x.fract() == 0.0 => Some(*x as i64 as u32),
         _ => None,
     }
+}
+
+/// Un point où le jeu ne peut rien poser, et pourquoi.
+fn out_of_the_world(at: [f32; 3]) -> Option<String> {
+    crate::natives::vector_fault(at.map(f64::from), true)
 }
 
 /// Une arme du catalogue (son nom ou son empreinte) et ses pièces ; sans liste, aucune.

@@ -234,11 +234,31 @@ pub struct Argument {
     pub cache: bool,
     /// En degrés chez le script, en radians dans le jeu.
     pub angle: Angle,
+    /// Un endroit du monde, d'après son nom ; les autres vecteurs sont des décalages, des vitesses, des rotations.
+    pub place: bool,
     /// Les champs d'un bloc d'octets que le script peut donner par une table ; aucun : des octets seulement.
     pub fields: Arc<[Field]>,
 }
 
+/// La carte tient dans ±12 000 m : un point au-delà de 50 km ne vient que d'une erreur, et le jeu s'arrête net en le recevant (une hauteur de 3,4e38 lue dans une fiche vide).
+const WORLD_M: f64 = 50_000.0;
+
+/// Pourquoi le jeu ne doit pas recevoir ces trois nombres ; rien quand ils lui vont. Un `place` se trouve aussi dans le monde.
+pub(crate) fn vector_fault([x, y, z]: [f64; 3], place: bool) -> Option<String> {
+    let all = |fits: fn(f64) -> bool| [x, y, z].into_iter().all(fits);
+    let said = || [x, y, z].map(|v| if v.abs() < 1e7 { v.to_string() } else { format!("{v:.1e}") }).join(", ");
+    if !all(|v| v.is_finite() && v.abs() <= f64::from(f32::MAX)) {
+        return Some(format!("three finite numbers are expected, got ({})", said()));
+    }
+    (place && !all(|v| v.abs() <= WORLD_M)).then(|| format!("({}) is outside the world", said()))
+}
+
 impl Argument {
+    fn is_place(name: &str) -> bool {
+        let name = name.to_ascii_lowercase();
+        !name.contains("offset") && ["position", "point", "center", "corner", "destination", "origin", "start", "end", "coord"].iter().any(|w| name.contains(w))
+    }
+
     /// Les cases que l'argument prend dans le bloc : une seule, son adresse, quand il passe par adresse.
     pub(crate) fn slots(&self) -> usize {
         if self.passing == Passing::Value { self.kind.slots() } else { 1 }
@@ -347,7 +367,7 @@ impl Native {
                     ),
                     None => None,
                 };
-                arguments.push(Argument { name: name.to_owned(), kind, passing, default, cache: name.starts_with('_'), angle: Angle::of(c[0], name),
+                arguments.push(Argument { name: name.to_owned(), kind, passing, default, cache: name.starts_with('_'), angle: Angle::of(c[0], name), place: kind == Kind::Vector && Argument::is_place(name),
                     fields: if matches!(kind, Kind::Block(_) | Kind::Address(_)) { Field::of(c[0], name) } else { Arc::default() } });
             }
         }
@@ -1163,7 +1183,11 @@ impl Native {
                         c
                     }
                 };
-                block.arguments[slot..slot + 2].copy_from_slice(&vector_slots(c.map(|x| arg.angle.to_game(x))));
+                let c = c.map(|x| arg.angle.to_game(x));
+                if let Some(fault) = vector_fault(c, arg.place) {
+                    return Err(format!("{}: argument {} ({}): {fault}", self.name, rank + 1, arg.name));
+                }
+                block.arguments[slot..slot + 2].copy_from_slice(&vector_slots(c));
             }
             kind => {
                 let v = given.next().unwrap_or(Value::Nil);
