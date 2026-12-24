@@ -449,8 +449,8 @@ pub trait Host: Send + Sync {
         true
     }
 
-    /// Ce personnage a-t-il toutes ses parties ? Loin du joueur, le jeu lui en retire. (La garde `whole` ; vrai pour ce qui n'est pas un personnage.)
-    fn whole_ped(&self, _entity: [u64; 2]) -> bool {
+    /// Ce personnage a-t-il ces parties (un bit par case) ? Loin du joueur, le jeu lui en retire. (La garde `parts` ; vrai pour ce qui n'est pas un personnage.)
+    fn has_parts(&self, _ped: [u64; 2], _needed: u128) -> bool {
         true
     }
 
@@ -638,8 +638,8 @@ pub struct FakeHost {
     /// Les commandes se lisent même coupées ; les appels faits ainsi.
     disabled_reads: (AtomicBool, Mutex<Vec<u32>>),
     others: Mutex<Vec<(u32, [u64; 2])>>,
-    /// Les personnages simplifiés par la distance.
-    pub sketches: Mutex<Vec<[u64; 2]>>,
+    /// Les personnages simplifiés par la distance, et les parties qu'ils n'ont plus.
+    pub sketches: Mutex<HashMap<[u64; 2], u128>>,
     shared: Mutex<Vec<(i64, [u64; 2])>>,
     /// Les entités que les scripts ont voulu partager, et la réponse du serveur pour les suivantes ; les demandes de contrôle ; les copies et leur maître.
     pub asked_shares: Mutex<Vec<([u64; 2], u32)>>,
@@ -818,8 +818,8 @@ impl FakeHost {
 }
 
 impl Host for FakeHost {
-    fn whole_ped(&self, entity: [u64; 2]) -> bool {
-        !self.sketches.lock().unwrap_or_else(|e| e.into_inner()).contains(&entity)
+    fn has_parts(&self, ped: [u64; 2], needed: u128) -> bool {
+        self.sketches.lock().unwrap_or_else(|e| e.into_inner()).get(&ped).is_none_or(|lost| lost & needed == 0)
     }
 
     fn requires_signature(&self) -> bool {

@@ -33,7 +33,7 @@ No return value.
 
 ## Notes
 
-Client only. The duration is in milliseconds. The scenario is identified by a 32-bit hash. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. A scenario the game does not have is told once in the F8 console, with the line of the script.
+Client only. The duration is in milliseconds. The scenario is identified by a 32-bit hash. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians. A scenario the game does not have is told once in the F8 console, with the line of the script. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

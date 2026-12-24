@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Checked in game on 22/12/2026 with 0: the player gets up in about two seconds; the other players see it.
+Client only. Checked in game on 22/12/2026 with 0: the player gets up in about two seconds; the other players see it. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

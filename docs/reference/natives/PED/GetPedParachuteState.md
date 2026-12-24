@@ -24,7 +24,7 @@ The ped's parachute state code.
 
 ## Notes
 
-Client only. The meanings of all result codes have not been established.
+Client only. The meanings of all result codes have not been established. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

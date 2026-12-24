@@ -28,7 +28,7 @@ The weapon, now an object on the ground, or 0 when this place is empty.
 
 ## Notes
 
-Client only. Seen in game on 23/12/2026. It works on the weapons that belong to the ped too. DeleteEntity on the object makes it disappear at once.
+Client only. Seen in game on 23/12/2026. It works on the weapons that belong to the ped too. DeleteEntity on the object makes it disappear at once. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

@@ -947,9 +947,9 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     let first = integer_of(a.first());
                     let screen = (native.name == super::owned::SCREEN).then(|| first.zip(integer_of(a.get(2)))).flatten();
                     let given = native.call(lua, MultiValue::from_vec(a), &call).map(MultiValue::into_vec)?;
-                    if refused.get() && native.guards.iter().any(|g| matches!(g, crate::natives::Guard::Whole(_))) {
-                        m.rare_alert(&format!("whole:{}", native.name), || {
-                            format!("{} {}: nothing done, this ped is too far away: the game keeps only a sketch of it, without the parts this function needs", r.label, native.name)
+                    if refused.get() && native.guards.iter().any(|g| matches!(g, crate::natives::Guard::Parts(..))) {
+                        m.rare_alert(&format!("parts:{}", native.name), || {
+                            format!("{} {}: left out, this ped is far away and the game keeps only a sketch of it, without the parts this function needs", r.label, native.name)
                         });
                     }
                     if let Some((object, movie)) = screen

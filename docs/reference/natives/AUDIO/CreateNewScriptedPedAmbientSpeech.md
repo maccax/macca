@@ -36,7 +36,7 @@ The number of the speech request, to follow.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: returns a speech number (0 for the first); played by PlaySoundFromScriptedPedAmbientSpeech (12573), Lucia's line heard.
+Client only. Seen in game on 18/12/2026: returns a speech number (0 for the first); played by PlaySoundFromScriptedPedAmbientSpeech (12573), Lucia's line heard. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

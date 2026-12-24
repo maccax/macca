@@ -24,7 +24,7 @@ Target seat index, or -3 when unavailable.
 
 ## Notes
 
-Client only. Gives -3 for a ped that is not getting into a vehicle: Macca answers without calling the game, which would stop.
+Client only. Gives -3 for a ped that is not getting into a vehicle: Macca answers without calling the game, which would stop. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

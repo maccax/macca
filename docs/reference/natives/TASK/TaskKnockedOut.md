@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. Checked in game on 22/12/2026, on the player; the other players see them lying in the same pose. Health falls to 5: give it back with SetEntityHealth a moment later. With 8 seconds, the player was still down after 13: wake them with TaskKnockedOutSetDuration(ped, 0), or at once with ClearPedTasksImmediately.
+Client only. Checked in game on 22/12/2026, on the player; the other players see them lying in the same pose. Health falls to 5: give it back with SetEntityHealth a moment later. With 8 seconds, the player was still down after 13: wake them with TaskKnockedOutSetDuration(ped, 0), or at once with ClearPedTasksImmediately. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

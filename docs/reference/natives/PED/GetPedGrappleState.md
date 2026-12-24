@@ -24,7 +24,7 @@ Above 0 while the ped grabs or is grabbed; 0 or less otherwise.
 
 ## Notes
 
-Client only. Seen in game on 23/12/2026 with TaskGrapple. It can be 0 for one frame between two moves: wait half a second at 0 before you say the hold is over.
+Client only. Seen in game on 23/12/2026 with TaskGrapple. It can be 0 for one frame between two moves: wait half a second at 0 before you say the hold is over. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

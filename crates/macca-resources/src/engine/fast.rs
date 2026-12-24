@@ -14,7 +14,7 @@ use mlua::{Function, Lua};
 use super::{Engine, Resource};
 use crate::compat::{ANSWERS, ARGUMENTS, Call, Text, Word};
 use crate::host::NativeBlock;
-use crate::natives::{Angle, Kind, Native, Passing};
+use crate::natives::{Angle, Argument, Guard, Kind, Native, Passing};
 
 /// Les variables rendues au script, au plus (`out`) ; au-delà, le chemin long.
 const OUTS: usize = 6;
@@ -42,6 +42,8 @@ struct Short {
     /// Ce qu'elle crée, à retirer avec la ressource ; ce qu'elle retire.
     made: Option<super::owned::What>,
     gone: Option<super::owned::What>,
+    /// Où sont les personnages qui doivent avoir certaines parties, et lesquelles (la garde `parts`).
+    parts: Box<[(usize, u128)]>,
 }
 
 /// Les cases d'une native, remplies dans l'ordre de ses arguments.
@@ -249,11 +251,17 @@ fn knows(native: &Native) -> bool {
     let outs = native.arguments.iter().filter(|a| a.passing == Passing::Out).count();
     !native.vm
         && !native.reads_disabled
-        && native.guards.is_empty()
+        && native.guards.iter().all(|g| matches!(g, Guard::Parts(..)))
         && super::names::taken(&native.name).is_none()
         && outs <= OUTS
         && (native.return_kind == Kind::Nothing || simple(native.return_kind))
         && native.arguments.iter().all(|a| a.cache || simple(a.kind) && matches!(a.passing, Passing::Value | Passing::Out))
+}
+
+/// Où sont, parmi les cases de cette native, les personnages que garde `parts`.
+fn parts(native: &Native) -> Box<[(usize, u128)]> {
+    let place = |rank: usize| native.arguments[..rank].iter().map(Argument::slots).sum();
+    native.guards.iter().filter_map(|g| if let Guard::Parts(rank, needed) = g { Some((place(*rank), *needed)) } else { None }).collect()
 }
 
 /// La fonction de ce nom pour les scripts de `resource` : `direct` d'abord s'il y en a une, puis la native, par le chemin court s'il sait la faire,
@@ -271,7 +279,8 @@ pub(super) fn function(
     }
     let made = native.as_ref().and_then(|n| super::owned::what(&n.0.name));
     let gone = native.as_ref().and_then(|n| super::owned::removed(&n.0.name));
-    let short = Short { native, direct, engine: engine.clone(), resource: resource.clone(), owner: resource.upgrade().map_or(0, |r| r.number), made, gone };
+    let parts = native.as_ref().map(|n| parts(&n.0)).unwrap_or_default();
+    let short = Short { native, direct, engine: engine.clone(), resource: resource.clone(), owner: resource.upgrade().map_or(0, |r| r.number), made, gone, parts };
     // SAFETY : la fonction C et ses deux valeurs gardées, posées selon l'ordre de Luau ; la mémoire de `Short` est à Luau, qui la rend par `forget`.
     unsafe {
         lua.exec_raw(long, |state| {
@@ -451,6 +460,10 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
     block.argument_slots = slot as u32;
     block.return_slots = native.return_kind.slots() as u32;
     let first = block.arguments[0] as u32;
+    // Un personnage simplifié par la distance : le chemin long refuse, et le dit.
+    if short.parts.iter().any(|&(at, needed)| !host.has_parts([block.arguments[at], block.arguments[at + 1]], needed)) {
+        return Outcome::Long;
+    }
     if let Err(why) = host.call_native(native.id, &mut block) {
         return Outcome::Refused(format!("{}: {why}", native.name));
     }

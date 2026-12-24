@@ -312,6 +312,7 @@ macro_rules! contract {
             fn asked(e: u64) -> Option<(f32, f32)>;
             fn crouched() -> bool;
             fn fired(before: Option<u32>, now: Option<u32>) -> bool;
+            fn has_parts(r: Ref, needed: [u64; 2]) -> bool;
             fn identity() -> Option<(u64, u32)>;
             fn last_shot(e: u64) -> Option<u32>;
             fn motion_of(e: u64) -> Option<(u32, u32)>;
@@ -322,7 +323,6 @@ macro_rules! contract {
             fn takes_damage_of(r: Ref) -> bool;
             fn takes_orders(e: u64) -> bool;
             fn tasks_report(e: Ref) -> String;
-            fn whole(r: Ref) -> bool;
         }
         mod cameras {
             fn rendering() -> Option<i32>;

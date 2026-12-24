@@ -36,7 +36,7 @@ True if the line was taken.
 
 ## Notes
 
-Client only. Heard in game on 22/12/2026, from an object. The voice follows the entity. It comes with no subtitle: the guide shows how to play a line with its own, see Voices and their subtitles. The game refuses a line of the same group said again too soon. Nobody moves the lips: for a character that speaks, use PlayPedAmbientSpeechNative. Only this player hears it.
+Client only. Heard in game on 22/12/2026, from an object. The voice follows the entity. It comes with no subtitle: the guide shows how to play a line with its own, see Voices and their subtitles. The game refuses a line of the same group said again too soon. Nobody moves the lips: for a character that speaks, use PlayPedAmbientSpeechNative. Only this player hears it. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

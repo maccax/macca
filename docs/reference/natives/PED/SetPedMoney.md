@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. The relationship between this ped field and the protagonist's wallet or bank balance is unconfirmed.
+Client only. The relationship between this ped field and the protagonist's wallet or bank balance is unconfirmed. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

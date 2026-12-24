@@ -36,7 +36,7 @@ True if the line was taken.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: true and heard with the line code and voice pairs of the game's scripts (Jason 0xD9530DD7 / 0x257E5BAC, Lucia 0x4F245DC9 / 0x2FE5AF54), variant 1, mode 0; false and silent with greet_callout (0xDA68DAB1) and variant -1.
+Client only. Seen in game on 18/12/2026: true and heard with the line code and voice pairs of the game's scripts (Jason 0xD9530DD7 / 0x257E5BAC, Lucia 0x4F245DC9 / 0x2FE5AF54), variant 1, mode 0; false and silent with greet_callout (0xDA68DAB1) and variant -1. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

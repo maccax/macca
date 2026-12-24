@@ -33,7 +33,7 @@ true when the request was taken; the fall itself shows in IsPedRagdoll.
 
 ## Notes
 
-Client only. Seen in game on 20/12/2026. The game only does it near this player: up to about 30 metres when the ped is on the screen, about 5 metres when it is not. Further, it answers true and nothing happens (22/12/2026).
+Client only. Seen in game on 20/12/2026. The game only does it near this player: up to about 30 metres when the ped is on the screen, about 5 metres when it is not. Further, it answers true and nothing happens (22/12/2026). Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

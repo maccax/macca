@@ -339,8 +339,8 @@ impl Host for GameHost {
         crate::game::exists(entity)
     }
 
-    fn whole_ped(&self, entity: [u64; 2]) -> bool {
-        crate::game::body::whole(entity)
+    fn has_parts(&self, ped: [u64; 2], needed: u128) -> bool {
+        crate::game::body::has_parts(ped, [needed as u64, (needed >> 64) as u64])
     }
 
     // Les modèles : la demande se note tout de suite et avance à chaque image.

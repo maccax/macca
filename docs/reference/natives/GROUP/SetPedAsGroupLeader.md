@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only.
+Client only. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

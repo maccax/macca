@@ -1209,13 +1209,19 @@ fn a_sketch_of_a_ped_does_not_speak() {
     b.launch_client_alone();
     b.rounds(4);
     let speak = "return PlayPedAmbientSpeechNative(Passer, string.rep('\\0', 80))";
-    let id = crate::natives::TableNatives::builtin().find("PlayPedAmbientSpeechNative").unwrap().id;
-    let asked = |b: &Bench| b.host.calls().iter().filter(|c| c.id == id).count();
+    let number = |name: &str| crate::natives::TableNatives::builtin().find(name).unwrap().id;
+    let ids = [number("PlayPedAmbientSpeechNative"), number("IsPedMale")];
+    let asked = |b: &Bench| b.host.calls().iter().filter(|c| ids.contains(&c.id)).count();
     b.client_side::<bool>("sp-a", speak);
-    assert_eq!(asked(&b), 1, "entier, il parle");
-    b.host.sketches.lock().unwrap().push([0x7E40_0001, 1]);
-    assert!(!b.client_side::<bool>("sp-a", speak));
+    b.client_side::<bool>("sp-a", "return IsPedMale(Passer)");
+    assert_eq!(asked(&b), 2, "entier, le jeu répond");
+    // Une partie que ces natives ne lisent pas : rien ne change.
+    b.host.sketches.lock().unwrap().insert([0x7E40_0001, 1], 1 << 0x46);
+    b.client_side::<bool>("sp-a", "return IsPedMale(Passer)");
+    assert_eq!(asked(&b), 1);
+    b.host.sketches.lock().unwrap().insert([0x7E40_0001, 1], 1 << 0x12 | 1 << 0x14);
+    assert!(!b.client_side::<bool>("sp-a", speak) && !b.client_side::<bool>("sp-a", "return IsPedMale(Passer)"));
     let text = b.text();
     assert_eq!(asked(&b), 0, "{text}");
-    assert!(text.contains("PlayPedAmbientSpeechNative: nothing done, this ped is too far away"), "{text}");
+    assert!(["PlayPedAmbientSpeechNative", "IsPedMale"].iter().all(|n| text.contains(&format!("{n}: left out, this ped is far away"))), "{text}");
 }

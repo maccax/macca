@@ -104,8 +104,8 @@ pub enum Guard {
     Strict(usize, i64),
     /// De même, et -1 passe aussi : « aucun ».
     OrNone(usize, i64),
-    /// Le personnage de cet argument (son rang) doit avoir toutes ses parties : loin du joueur, le jeu lui en retire, et la native s'en sert sans vérifier.
-    Whole(usize),
+    /// Le personnage de cet argument (son rang) doit avoir ces parties du corps, un bit par case : loin du joueur, le jeu lui en retire, et la native les lit sans vérifier.
+    Parts(usize, u128),
     /// Une porte, par son empreinte ou par son numéro : demandée par un script, elle garde pour toujours une des 1 250 places du jeu, qui s'arrête à la dernière ([`DOORS_MOST`]).
     Doors,
 }
@@ -153,8 +153,11 @@ impl Guard {
         if text == "doors" {
             return native.arguments.first().is_some_and(|a| matches!(a.kind, Kind::Hash | Kind::Integer64)).then_some(Guard::Doors);
         }
-        if let Some(name) = text.strip_prefix("whole:") {
-            return native.arguments.iter().position(|a| a.name == name && a.kind == Kind::Entity && a.passing == Passing::Value).map(Guard::Whole);
+        if let Some(text) = text.strip_prefix("parts:") {
+            let (name, slots) = text.split_once('=')?;
+            let rank = native.arguments.iter().position(|a| a.name == name && a.kind == Kind::Entity && a.passing == Passing::Value)?;
+            let mask = slots.split(',').try_fold(0u128, |m, s| Some(m | 1u128.checked_shl(u32::from_str_radix(s, 16).ok()?)?))?;
+            return Some(Guard::Parts(rank, mask));
         }
         let (name, limit) = text.split_once('<')?;
         let (limit, strict) = limit.strip_suffix('!').map_or((limit, false), |l| (l, true));
@@ -1203,7 +1206,7 @@ impl Native {
                 Guard::UpTo(at, last) | Guard::Strict(at, last) => rank != *at || (0..=*last).contains(&(given as i64)),
                 // Le jeu lit un entier de 32 bits.
                 Guard::OrNone(at, last) => rank != *at || (-1..=*last).contains(&i64::from(given as i32)),
-                Guard::Whole(at) => rank != *at || host.whole_ped([given, block.arguments[slot + 1]]),
+                Guard::Parts(at, needed) => rank != *at || host.has_parts([given, block.arguments[slot + 1]], *needed),
                 Guard::Room | Guard::Doors => true,
             };
             if !good {
@@ -1624,10 +1627,10 @@ mod tests {
     fn every_guard_fits_its_native() {
         let mut t = TableNatives::default();
         t.add("essai", "Parole\t9\tped:entity, voix:int\tbool");
-        t.add_guards("9\tParole\twhole:ped\tr");
-        assert_eq!(t.find("Parole").unwrap().guards, [Guard::Whole(0)]);
-        t.add_guards("9\tParole\twhole:voix\tr");
-        assert_eq!(std::mem::take(&mut t.refusal).len(), 1, "voix n'est pas une entité");
+        t.add_guards("9\tParole\tparts:ped=14,2\tr");
+        assert_eq!(t.find("Parole").unwrap().guards, [Guard::Parts(0, 1 << 0x14 | 1 << 2)]);
+        t.add_guards("9\tParole\tparts:voix=14\tr\n9\tParole\tparts:ped=\tr\n9\tParole\tparts:ped=80\tr\n9\tParole\tparts:ped\tr");
+        assert_eq!(std::mem::take(&mut t.refusal).len(), 4, "voix n'est pas une entité ; aucune case ; une case de trop");
         t.add("essai", "Essai\t7\tqui:entity, place:int, force:float\tvoid");
         t.add_guards("7\tEssai\tentities\tr\n7\tEssai\tplace<13\tr\n7\tEssai\tplace<=12\tr\n7\tEssai\tplace<=0!\tr\n7\tEssai\tplace<8?\tr");
         assert_eq!(t.find("Essai").unwrap().guards, [Guard::Entities, Guard::UpTo(1, 12), Guard::UpTo(1, 12), Guard::Strict(1, 0), Guard::OrNone(1, 7)]);

@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game on 22/12/2026: alone, after ClearPedWetness, nothing shows and the amount stays 0.
+Client only. Called in game on 22/12/2026: alone, after ClearPedWetness, nothing shows and the amount stays 0. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

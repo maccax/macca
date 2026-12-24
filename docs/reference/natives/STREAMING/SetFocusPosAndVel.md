@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: with a camera far from the player, the scenery around it is sharper. Call ClearFocus when the camera comes back.
+Client only. Seen in game on 18/12/2026: with a camera far from the player, the scenery around it is sharper. Call ClearFocus when the camera comes back. The game fills its places of extras (passers-by, spectators) only within about sixty metres of the player, or of this point: moved from sixty to sixty metres, it filled a whole grandstand. About 120 people at most around the player, whatever the density a script asks for (seen in game on 24/12/2026).
 
 ## Example
 

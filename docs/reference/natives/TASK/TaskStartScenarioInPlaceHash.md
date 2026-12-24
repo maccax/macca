@@ -30,7 +30,7 @@ No return value.
 
 ## Notes
 
-Client only. The duration is expressed in milliseconds. A negative duration follows a separate path. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. A scenario the game does not have is told once in the F8 console, with the line of the script.
+Client only. The duration is expressed in milliseconds. A negative duration follows a separate path. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. A scenario the game does not have is told once in the F8 console, with the line of the script. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 
