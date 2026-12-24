@@ -1,5 +1,5 @@
-//! Les outils de la console F8. Un bouton chacun, en haut de la console ; son panneau, à droite, reste à l'écran la console
-//! fermée. Un outil fermé ne mesure rien et ne dessine rien.
+//! Les outils de la console F8. Un bouton chacun, en haut de la console ; son
+//! panneau, à droite, reste à l'écran la console fermée. Un outil fermé ne mesure rien et ne dessine rien.
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
@@ -103,6 +103,9 @@ pub fn show(t: Tool, on: bool) {
     }
     if on { SHOWN.fetch_or(1 << t as u8, Relaxed) } else { SHOWN.fetch_and(!(1 << t as u8), Relaxed) };
 }
+
+/// Une ligne d'un tableau, et si elle vaut un coup d'œil : elle est alors rose.
+pub type Line = (String, bool);
 
 /// Une courbe est grise ; seul ce qui cloche est rose. Rouge et rose se confondraient.
 const QUIET: Rgb = (0x7d, 0x78, 0x88);
@@ -237,8 +240,11 @@ fn cut(name: &str, width: usize) -> String {
 /// Les chiffres suivent ce temps.
 const EVENTS_OVER: Duration = Duration::from_secs(2);
 
+/// Au-delà de tant de fois par seconde, ou de tant de Ko par seconde, un échange se dit presque toujours autrement.
+const EVENTS_HEAVY: (f32, f32) = (30.0, 64.0);
+
 /// Les lignes du tableau : les plus lourds des deux dernières secondes, puis ceux qui se sont tus, du plus lourd au plus léger depuis l'ouverture.
-fn events(before: &Seen, now: &Seen, seconds: f32) -> Vec<String> {
+fn events(before: &Seen, now: &Seen, seconds: f32) -> Vec<Line> {
     let mut lines: Vec<(&(Way, String), Count, Count)> = now
         .iter()
         .map(|(key, all)| {
@@ -251,16 +257,20 @@ fn events(before: &Seen, now: &Seen, seconds: f32) -> Vec<String> {
     let way = |w: Way| text(["macca.console.way_received", "macca.console.way_sent", "macca.console.way_page"][w as usize]);
     let header = format!("{:NAME_WIDTH$}  {:8}  {:>7}  {:>9}  {:>10}", text("macca.console.event"), text("macca.console.way"), text("macca.console.per_second"), text("macca.console.kib_per_second"), text("macca.console.total"));
     let row = |(key, new, all): &(&(Way, String), Count, Count)| {
-        format!("{:NAME_WIDTH$}  {:8}  {:>7.1}  {:>9.1}  {:>10.1}", cut(&key.1, NAME_WIDTH), way(key.0), new.times as f32 / seconds, new.bytes as f32 / 1024.0 / seconds, all.bytes as f32 / 1024.0)
+        let (times, weight) = (new.times as f32 / seconds, new.bytes as f32 / 1024.0 / seconds);
+        let line = format!("{:NAME_WIDTH$}  {:8}  {times:>7.1}  {weight:>9.1}  {:>10.1}", cut(&key.1, NAME_WIDTH), way(key.0), all.bytes as f32 / 1024.0);
+        (line, times > EVENTS_HEAVY.0 || weight > EVENTS_HEAVY.1)
     };
-    std::iter::once(header).chain(lines.iter().take(EVENTS_SHOWN).map(row)).collect()
+    std::iter::once((header, false)).chain(lines.iter().take(EVENTS_SHOWN).map(row)).collect()
 }
 
 // --------------------------------------------------------- les pages
 
 /// Le dernier relevé des pages, prêt à montrer.
-static PAGES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static PAGES: Mutex<Vec<Line>> = Mutex::new(Vec::new());
 const PAGES_SHOWN: usize = 14;
+/// Une page qui prend plus de tant de millisecondes par seconde travaille sans arrêt, ou trop à la fois.
+const PAGE_HEAVY: f64 = 50.0;
 const PAGE_WIDTH: usize = 24;
 
 pub fn no_pages() {
@@ -276,20 +286,14 @@ pub fn pages(v: &ScriptValue) {
 
 /// `pages`, une liste par page (nom, millisecondes par seconde, animations, éléments, sa fonction la plus lourde) ; `rest`, le temps de mise en page et de dessin, que personne ne signe ;
 /// `painted`, les images peintes par seconde.
-fn page_lines(v: &ScriptValue) -> Option<Vec<String>> {
+fn page_lines(v: &ScriptValue) -> Option<Vec<Line>> {
     let number = |name: &str| v.field(name).and_then(ScriptValue::as_float).unwrap_or(0.0);
     let Some(ScriptValue::List(all)) = v.field("pages") else { return None };
     let row = |name: &str, ms: f64, animations: String, elements: String, top: &str| {
         format!("{:PAGE_WIDTH$}  {ms:>6.1}  {animations:>10}  {elements:>8}  {:NAME_WIDTH$}", cut(name, PAGE_WIDTH), cut(top, NAME_WIDTH))
     };
-    let mut lines = vec![format!(
-        "{:PAGE_WIDTH$}  {:>6}  {:>10}  {:>8}  {:NAME_WIDTH$}",
-        text("macca.console.page"),
-        text("macca.console.ms_per_second"),
-        text("macca.console.animations"),
-        text("macca.console.elements"),
-        text("macca.console.heaviest")
-    )];
+    let [page, time, animations, elements, heaviest] = ["page", "ms_per_second", "animations", "elements", "heaviest"].map(|k| macca_locales::format(&format!("macca.console.{k}"), &[]));
+    let mut lines = vec![(format!("{page:PAGE_WIDTH$}  {time:>6}  {animations:>10}  {elements:>8}  {heaviest:NAME_WIDTH$}"), false)];
     for p in all.iter().take(PAGES_SHOWN) {
         let ScriptValue::List(p) = p else { continue };
         let at = |i: usize| p.get(i);
@@ -297,9 +301,9 @@ fn page_lines(v: &ScriptValue) -> Option<Vec<String>> {
         let ms = at(1).and_then(ScriptValue::as_float).unwrap_or(0.0);
         // La nôtre porte le texte des scripts et la saisie : elle n'a rien à dire du reste.
         let count = |i: usize| if name.is_empty() { String::new() } else { at(i).and_then(ScriptValue::as_integer).unwrap_or(0).to_string() };
-        lines.push(row(if name.is_empty() { "Macca" } else { name }, ms, count(2), count(3), at(4).and_then(ScriptValue::as_text).unwrap_or("")));
+        lines.push((row(if name.is_empty() { "Macca" } else { name }, ms, count(2), count(3), at(4).and_then(ScriptValue::as_text).unwrap_or("")), ms > PAGE_HEAVY));
     }
-    lines.push(row(text("macca.console.pages_drawing"), number("rest"), String::new(), String::new(), &say("macca.console.pages_painted", &[&number("painted")])));
+    lines.push((row(text("macca.console.pages_drawing"), number("rest"), String::new(), String::new(), &say("macca.console.pages_painted", &[&number("painted")])), false));
     Some(lines)
 }
 
@@ -318,18 +322,18 @@ fn boxed(title: &str, inside: (i32, i32), scale: Scale) -> Option<(Canvas, i32, 
 }
 
 /// Un titre et un tableau, dans une boîte aussi large que son texte ; ce qui ne tient pas se compte.
-pub fn paint_table(title: &str, lines: &[String], max_width: u32, max_height: u32, scale: Scale) -> Option<Canvas> {
+pub fn paint_table(title: &str, lines: &[Line], max_width: u32, max_height: u32, scale: Scale) -> Option<Canvas> {
     let (font, margin) = (scale.font(13), scale.px(10) as i32);
     let measure = Canvas::new(1, 1)?;
     let row = measure.line_height(font) + scale.px(2) as i32;
     let room = ((max_height as i32 - 2 * margin) / row - 1).max(1) as usize;
     let (shown, rest) = if lines.len() > room { (&lines[..room - 1], lines.len() - (room - 1)) } else { (lines, 0) };
     let note = (rest > 0).then(|| say("macca.console.resmon_more", &[&rest]));
-    let wide = std::iter::once(title).chain(shown.iter().map(String::as_str)).chain(note.as_deref()).map(|t| measure.text_width(t, font)).max().unwrap_or(0);
+    let wide = std::iter::once(title).chain(shown.iter().map(|(l, _)| l.as_str())).chain(note.as_deref()).map(|t| measure.text_width(t, font)).max().unwrap_or(0);
     let rows = shown.len() + usize::from(note.is_some());
     let (mut c, row, mut y) = boxed(title, (wide.min(max_width as i32 - 2 * margin), rows as i32 * row), scale)?;
-    for (i, l) in shown.iter().enumerate() {
-        c.text(margin, y, l, font, if i == 0 { theme::MUTED } else { theme::TEXT });
+    for (i, (l, look)) in shown.iter().enumerate() {
+        c.text(margin, y, l, font, if i == 0 { theme::MUTED } else if *look { theme::ACCENT } else { theme::TEXT });
         y += row;
     }
     if let Some(n) = &note {
@@ -381,8 +385,8 @@ fn paint_graph(tool: Tool, lines: &[String; 2], bars: impl ExactSizeIterator<Ite
 pub struct Panels {
     boxes: [Option<Canvas>; 5],
     read: [Option<Instant>; 5],
-    resources: Vec<String>,
-    pages: Vec<String>,
+    resources: Vec<Line>,
+    pages: Vec<Line>,
     /// Les événements des dernières lectures : ce qui s'est passé entre la plus vieille et maintenant.
     events: VecDeque<(Instant, Seen)>,
     drawn: Option<(u8, Scale)>,
@@ -418,7 +422,7 @@ impl Panels {
             let (most_wide, most_high) = (width.min(scale.px(1400)).max(1), ((height as f32 * 0.85) as u32).max(1));
             self.boxes[i] = match t {
                 Tool::Resources => {
-                    let lines = macca_resources::text_resmon();
+                    let lines = macca_resources::marked_resmon();
                     if same && self.boxes[i].is_some() && lines == self.resources {
                         continue;
                     }
@@ -428,7 +432,7 @@ impl Panels {
                 Tool::Pages => {
                     let mut lines = lock(&PAGES).clone();
                     if lines.is_empty() {
-                        lines.push(text("macca.console.pages_none").to_owned());
+                        lines.push((text("macca.console.pages_none").to_owned(), false));
                     }
                     if same && self.boxes[i].is_some() && lines == self.pages {
                         continue;
@@ -528,7 +532,7 @@ pub(super) mod tests {
 
     /// Cinq secondes de jeu à 72 images par seconde, avec trois à-coups.
     pub fn frames() -> Vec<u32> {
-        (0..COLUMNS as u32).map(|i| if [80, 81, 190].contains(&i) { 41_000 } else { 13_900 + (i * 7919) % 1_800 }).collect()
+        (0..COLUMNS as u32).map(|i| if [80, 130, 190].contains(&i) { 41_000 } else { 13_900 + (i * 7919) % 1_800 }).collect()
     }
 
     pub fn network_minute() -> Vec<(Instant, NetStats)> {
@@ -550,14 +554,14 @@ pub(super) mod tests {
             line(Way::Received, "mon-garage:vehicles", 2, 18_400),
             line(Way::Page, "mon-hud", 30, 9_600),
             line(Way::Received, "macca:entities", 10, 4_100),
-            line(Way::Sent, "mon-metier:position-envoyee-beaucoup-trop-souvent", 20, 2_300),
+            line(Way::Sent, "mon-metier:position-envoyee-beaucoup-trop-souvent", 60, 6_900),
             line(Way::Sent, "mon-garage:open", 0, 0),
         ]
         .into()
     }
 
     /// Ce que dit le programme des pages (`apps/macca-nui/src/measure.rs`).
-    const MEASURES: &str = r#"{"event":"measures","painted":60,"rest":21.4,"pages":[["mon-hud",48.2,3,412,"updateHud (app.js:120)"],["mon-telephone",3.1,0,1290,"render (index-4f2a1.js:1)"],["",0.4,0,0,"post (root.html:61)"],["mon-garage",0.0,0,86,""]]}"#;
+    const MEASURES: &str = r#"{"event":"measures","painted":60,"rest":21.4,"pages":[["mon-hud",84.2,3,412,"updateHud (app.js:120)"],["mon-telephone",3.1,0,1290,"render (index-4f2a1.js:1)"],["",0.4,0,0,"post (root.html:61)"],["mon-garage",0.0,0,86,""]]}"#;
 
     /// L'ordre de [`Tool::ALL`], sans les ressources.
     pub fn paint(scale: Scale) -> [Option<Canvas>; 4] {
@@ -575,9 +579,10 @@ pub(super) mod tests {
     fn each_page_has_its_line() {
         let lines = page_lines(&macca_resources::json::decode(MEASURES.as_bytes()).unwrap()).unwrap();
         assert_eq!(lines.len(), 6, "{lines:#?}");
-        assert!(lines[1].starts_with("mon-hud ") && lines[1].contains("48.2") && lines[1].contains("412") && lines[1].contains("updateHud (app.js:120)"), "{lines:#?}");
-        assert!(lines[3].starts_with("Macca ") && !lines[3].contains(" 0 ") && lines[5].contains("21.4") && lines[5].contains("60"), "{lines:#?}");
-        let widths: Vec<usize> = lines.iter().map(|l| l.chars().count()).collect();
+        assert!(lines[1].0.starts_with("mon-hud ") && ["84.2", "412", "updateHud (app.js:120)"].iter().all(|t| lines[1].0.contains(t)), "{lines:#?}");
+        assert!(lines[3].0.starts_with("Macca ") && !lines[3].0.contains(" 0 ") && lines[5].0.contains("21.4") && lines[5].0.contains("60"), "{lines:#?}");
+        assert_eq!(lines.iter().filter(|(_, look)| *look).count(), 1, "la lourde, elle seule");
+        let widths: Vec<usize> = lines.iter().map(|(l, _)| l.chars().count()).collect();
         assert!(widths.iter().all(|w| *w == widths[0]), "{widths:?}");
         assert!(page_lines(&ScriptValue::Nil).is_none(), "un relevé illisible ne change rien");
     }
@@ -616,9 +621,9 @@ pub(super) mod tests {
     #[test]
     fn the_heaviest_events_come_first_and_keep_their_width() {
         let lines = events(&exchanged(1), &exchanged(3), 2.0);
-        assert!(lines[1].contains("mon-garage:vehicles") && lines[1].contains("18.0") && lines[1].contains("2.0"), "{lines:#?}");
-        assert!(lines[4].contains("beaucoup-trop…") || lines[4].contains('…'), "{lines:#?}");
-        let widths: Vec<usize> = lines.iter().map(|l| l.chars().count()).collect();
+        assert!(lines[1].0.contains("mon-garage:vehicles") && lines[1].0.contains("18.0") && lines[1].0.contains("2.0") && !lines[1].1, "{lines:#?}");
+        assert!(lines[3].0.contains('…') && lines[3].1, "soixante fois par seconde : rose {lines:#?}");
+        let widths: Vec<usize> = lines.iter().map(|(l, _)| l.chars().count()).collect();
         assert!(widths.iter().all(|w| *w == widths[0]), "{widths:?}");
         assert_eq!(events(&Seen::new(), &Seen::new(), 1.0).len(), 1);
     }

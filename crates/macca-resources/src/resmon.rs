@@ -70,6 +70,14 @@ pub struct ResmonLine {
 
 /// Le tableau de `resmon` : une ligne par ressource, le client puis le serveur.
 pub fn array(lines: &[ResmonLine]) -> Vec<String> {
+    marked(lines).into_iter().map(|(line, _)| line).collect()
+}
+
+/// Au-delà, une ressource vaut un coup d'œil : le quart du budget d'un tick en moyenne, ou le budget entier en une fois, en microsecondes ; chez le joueur, puis au serveur.
+const HEAVY: [(f32, u32); 2] = [(500.0, 2_000), (2_500.0, 10_000)];
+
+/// Le même, et si la ligne vaut un coup d'œil.
+pub fn marked(lines: &[ResmonLine]) -> Vec<(String, bool)> {
     // Une seule lecture des lignes, rangées par nom, plutôt qu'une recherche de chaque ressource dans toute la liste.
     let mut per_name: std::collections::BTreeMap<&str, [Option<&ResmonLine>; 2]> = std::collections::BTreeMap::new();
     for l in lines {
@@ -77,14 +85,16 @@ pub fn array(lines: &[ResmonLine]) -> Vec<String> {
     }
     let large = per_name.keys().map(|n| n.chars().count()).max().unwrap_or(9).max(10);
     let title = |key: &str| macca_locales::text(&format!("macca.console.resmon_{key}")).to_owned();
-    let mut output = vec![format!("{:large$}  {:>23}  {:>23}  {:>9}", title("resource"), title("client"), title("server"), title("memory"))];
+    let mut output = vec![(format!("{:large$}  {:>23}  {:>23}  {:>9}", title("resource"), title("client"), title("server"), title("memory")), false)];
+    let unit = title("unit");
+    let heavy = |l: Option<&ResmonLine>| l.is_some_and(|l| l.us_mean > HEAVY[usize::from(l.server)].0 || l.max_us > HEAVY[usize::from(l.server)].1);
     let side = |l: Option<&ResmonLine>| match l {
         Some(l) => format!("{:.3} / {:.3}", l.us_mean / 1000.0, l.max_us as f32 / 1000.0),
         None => "-".to_owned(),
     };
     for (name, [client, server]) in per_name {
         let memory: u64 = client.iter().chain(server.iter()).map(|l| l.memory).sum();
-        output.push(format!("{name:large$}  {:>23}  {:>23}  {:>6} KiB", side(client), side(server), memory / 1024));
+        output.push((format!("{name:large$}  {:>23}  {:>23}  {:>6} {unit:>2}", side(client), side(server), memory / 1024), heavy(client) || heavy(server)));
     }
     output
 }
@@ -92,6 +102,15 @@ pub fn array(lines: &[ResmonLine]) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_heavy_resource_is_marked_on_its_side() {
+        let line = |resource: &str, server, us_mean, max_us| ResmonLine { resource: resource.into(), server, us_mean, max_us, total_us: 0, memory: 0, us_cleanup: 0, threads: 0, handlers: 0 };
+        // 3 ms d'un coup : trop chez le joueur, rien au serveur.
+        let all = [line("a", false, 20.0, 3_000), line("b", true, 20.0, 3_000), line("c", false, 600.0, 900), line("d", true, 3_000.0, 9_000), line("e", false, 100.0, 1_000)];
+        let marks: Vec<bool> = marked(&all).into_iter().map(|(_, look)| look).collect();
+        assert_eq!(marks, [false, true, false, true, true, false]);
+    }
 
     #[test]
     fn sliding_window() {
@@ -133,6 +152,6 @@ mod tests {
         let t = array(&[l("sp-b", false, 120.0), l("sp-a", true, 30.0), l("sp-b", true, 1.0)]);
         assert_eq!(t.len(), 3);
         assert!(t[1].starts_with("sp-a") && t[1].contains("0.030 / 2.500") && t[1].contains('-'), "{}", t[1]);
-        assert!(t[2].contains("0.120 / 2.500") && t[2].contains("0.001 / 2.500") && t[2].contains("4 KiB"), "{}", t[2]);
+        assert!(t[2].contains("0.120 / 2.500") && t[2].contains("0.001 / 2.500") && t[2].contains("     4 K"), "{}", t[2]);
     }
 }

@@ -147,9 +147,9 @@ pub fn resmon() -> Vec<ResmonLine> {
     LAYER.get().map(Layer::resmon).unwrap_or_default()
 }
 
-/// Le tableau de `resmon`, pour le panneau en direct de la console F8 (`resmon 1`). De n'importe quel fil.
-pub fn text_resmon() -> Vec<String> {
-    resmon::array(&resmon())
+/// Le tableau de `resmon`, pour le panneau en direct de la console F8 (`resmon 1`) : chaque ligne, et si elle vaut un coup d'œil. De n'importe quel fil.
+pub fn marked_resmon() -> Vec<(String, bool)> {
+    resmon::marked(&resmon())
 }
 
 /// L'enregistreur tourne-t-il du côté du joueur ? De n'importe quel fil.
