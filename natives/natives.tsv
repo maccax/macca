@@ -470,7 +470,7 @@ DoesScriptRecordCounterExist	15861	recordId:uint, counterKey:hash	bool	verified	
 DoesScriptRecordCounterResetValueMeetTarget	15862	recordId:uint, counterKey:hash	bool	strong	open
 DoesScriptWithNameHashExist	10236	scriptHash:hash	bool	verified	open
 DoesSoundSetHaveSound	15525	soundSetId:int, soundNameHash:hash	bool	strong	open
-DoesStreamedTxdExist	10237	txdHash:int64	bool	strong	open
+DoesStreamedTxdExist	10237	dictionary:hash64	bool	strong	open
 DoesThreadOwnThisEntity	10238	entity:entity	bool	strong	experimental
 DoesVehicleHaveStuckVehicleCheck	15599	vehicle:entity	bool	strong	open
 DoesVehiclePresetMatchModel	14262	modelId:model, presetHash:hash	bool	verified	open
@@ -484,9 +484,9 @@ DoorSystemClearForcedOpenPlayer	10242	doorId:int64	void	strong	open
 DoorSystemGetIsPhysicsLoaded	10243	doorId:int64	bool	strong	open
 DrawLightWithRange	10244	position:vector3, red:int, green:int, blue:int, range:float, intensity:float	void	strong	open
 DrawRectRt	10245	renderTargetSlot:int, x:float, y:float, width:float, height:float, heading:float, red:int, green:int, blue:int, alphaByte:int	void	strong	open
-DrawSpriteAlphaModeUv	10246	textureHash:int64, txdHash:int64, x:float, y:float, width:float, height:float, heading:float, red:int, green:int, blue:int, alphaByte:int, alphaScaleMode:int, u1:float, v1:float, u2:float, v2:float	void	strong	open
-DrawSpriteHash64Uv	10247	textureHash:int64, txdHash:int64, x:float, y:float, width:float, height:float, heading:float, red:int, green:int, blue:int, alphaByte:int, u1:float, v1:float, u2:float, v2:float	void	strong	open
-DrawSpriteUv	10248	txdHash:int64, textureHash:uint, x:float, y:float, width:float, height:float, heading:float, red:int, green:int, blue:int, alphaByte:int, u1:float, v1:float, u2:float, v2:float	void	strong	open
+DrawSpriteAlphaModeUv	10246	textureHash:int64, dictionary:hash64, x:float, y:float, width:float, height:float, heading:float, red:int, green:int, blue:int, alphaByte:int, alphaScaleMode:int, u1:float, v1:float, u2:float, v2:float	void	strong	open
+DrawSpriteHash64Uv	10247	textureHash:int64, dictionary:hash64, x:float, y:float, width:float, height:float, heading:float, red:int, green:int, blue:int, alphaByte:int, u1:float, v1:float, u2:float, v2:float	void	strong	open
+DrawSpriteUv	10248	dictionary:hash64, texture:hash, x:float, y:float, width:float, height:float, heading:float, red:int, green:int, blue:int, alphaByte:int, u1:float, v1:float, u2:float, v2:float	void	strong	open
 EnableAmbientRoadPopulation	10249	-	void	strong	open
 EnableControlAction	10250	controlGroup:int, controlHash:hash	void	strong	open
 EnableDispatchLaw2	10251	playerPed:entity, enabled:bool	void	probable	open
@@ -1241,7 +1241,7 @@ HasScenarioTypeLoaded	10636	scenarioHash:hash	bool	strong	open
 HasScriptRecordCounterReachedTarget	15924	recordId:uint, counterKey:hash	bool	verified	open
 HasSelectedMetroRouteEntry	16161	-	bool	verified	open
 HasSoundSetLoaded	14641	soundSetId:int	bool	strong	open
-HasStreamedTxdLoaded	10637	txdHash:int64	bool	strong	open
+HasStreamedTxdLoaded	10637	dictionary:hash64	bool	strong	open
 HasTrainLoaded	10638	vehicle:entity	bool	strong	open
 HasVehicleAssetLoaded	10639	modelId:model	bool	strong	open
 HasVehicleLinkedEntity	15628	vehicle:entity	bool	verified	open
@@ -1582,7 +1582,7 @@ IsSpecialInventoryRegistered	14308	inventoryId:int	bool	strong	open
 IsSphereVisible	10870	position:vector3, radius:float	bool	strong	open
 IsTeleportPlayerSwitchReady	15948	-	bool	strong	experimental
 IsTextureDictionaryEntryReady	14618	recordValue:int64, selector:int	bool	strong	open
-IsTextureInDict	10871	txdHash:int64, textureHash:uint	bool	strong	open
+IsTextureInDict	10871	dictionary:hash64, texture:hash	bool	strong	open
 IsThisModelABicycle	10872	modelId:model	bool	verified	experimental
 IsThisModelABike	10873	modelId:model	bool	verified	open
 IsThisModelABoat	10874	modelId:model	bool	strong	open
@@ -2018,7 +2018,7 @@ RequestScreenFadeWithDefaultSettings	15973	requestId:int	void	strong	experimenta
 RequestScriptedDecalTextures	12660	decalType:hash	void	strong	open
 RequestScriptTimerDelay	14861	clock:int, duration:uint, context:int64, flags:int	int64	strong	experimental
 RequestSoundSet	14634	soundSetHash:hash, deferLoad:bool	int	strong	open
-RequestStreamedTxd	12661	txdHash:int64	void	strong	open
+RequestStreamedTxd	12661	dictionary:hash64	void	strong	open
 RequestThreadExit	12662	threadId:int	void	strong	open
 RequestVehicleAsset	12663	modelId:model, requestFlags:uint	void	strong	open
 RequestVehicleConfiguration	15747	snapshotId:int	uint	strong	experimental
@@ -2588,7 +2588,7 @@ SetSpeechEventOverride	15172	eventType:uint, value:int, enabled:bool	void	verifi
 SetStagedPedFlag	13016	ped:entity	void	strong	open
 SetStaminaDepletionMultiplier	13017	ped:entity, multiplier:float	void	verified	open
 SetStaminaRechargeMultiplier	13018	ped:entity, multiplier:float	void	verified	open
-SetStreamedTxdAsNoLongerNeeded	13019	txdHash:int64	void	strong	open
+SetStreamedTxdAsNoLongerNeeded	13019	dictionary:hash64	void	strong	open
 SetTaskVehicleChaseBehaviorFlag	13020	ped:entity, flags:uint, enabled:bool	void	strong	open
 SetTaskVehicleChaseIdealPursuitDistance	13021	ped:entity, distance:float	void	strong	open
 SetTemperCondition	13022	characterHash:hash, temperCondition:int	void	strong	open

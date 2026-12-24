@@ -132,6 +132,8 @@ pub enum Kind {
     Bool,
     Integer64,
     Hash,
+    /// Un nom que le jeu retient par son code de 64 bits (un dictionnaire d'images, une couche du monde) : le script donne ce nom, ou le code en texte.
+    Hash64,
     /// Un modèle. Le jeu veut son identité de 64 bits, qu'un nombre de Luau ne garde pas en entier : le script donne son nom ou son
     /// empreinte (`GetHashKey`), et la reçoit ; l'identité passe aussi en texte (`'0x…'`).
     Model,
@@ -162,6 +164,7 @@ impl Kind {
             "bool" => Kind::Bool,
             "int64" | "entier64" => Kind::Integer64,
             "hash" | "empreinte" => Kind::Hash,
+            "hash64" | "empreinte64" => Kind::Hash64,
             "model" | "modele" => Kind::Model,
             "entity" | "entite" => Kind::Entity,
             "entity&" | "entite&" => Kind::EntityRef,
@@ -709,7 +712,7 @@ pub(crate) fn mark(rank: usize) -> Value {
 fn mark_fits(mark: Kind, returned: Kind) -> bool {
     mark == returned
         || (mark == Kind::Integer && matches!(returned, Kind::Natural | Kind::Hash | Kind::Model))
-        || (mark == Kind::Integer64 && returned == Kind::Model)
+        || (mark == Kind::Integer64 && matches!(returned, Kind::Model | Kind::Hash64))
 }
 
 fn kind_mark(v: &Value) -> Option<Kind> {
@@ -726,6 +729,14 @@ fn wide(v: &Value) -> Option<u64> {
         return None;
     }
     u64::from_str_radix(digits, 16).ok()
+}
+
+/// Un code de 64 bits, donné par un nom ou par lui-même en texte.
+fn code_64(v: &Value) -> Option<u64> {
+    wide(v).or_else(|| match v {
+        Value::String(name) => Some(crate::hash::code64(&name.as_bytes().to_ascii_lowercase())),
+        _ => None,
+    })
 }
 
 /// Une empreinte, donnée par un nom ou par elle-même.
@@ -886,8 +897,8 @@ fn read_value(lua: &Lua, kind: Kind, r: [u64; 2], a: &Call) -> Result<Value, Str
         Kind::Integer | Kind::Hash => Value::Integer(i64::from(r[0] as u32 as i32)),
         Kind::Natural => Value::Integer(i64::from(r[0] as u32)),
         // Au-delà de 2^53 un nombre de Luau s'arrondit : en texte, comme il se donne.
-        Kind::Integer64 if (r[0] as i64).unsigned_abs() > 1 << 53 => wide_text(lua, r[0])?,
-        Kind::Integer64 => Value::Integer(r[0] as i64),
+        Kind::Integer64 | Kind::Hash64 if (r[0] as i64).unsigned_abs() > 1 << 53 => wide_text(lua, r[0])?,
+        Kind::Integer64 | Kind::Hash64 => Value::Integer(r[0] as i64),
         // L'empreinte, comme `GetHashKey` ; un modèle que rien ne nomme garde son identité, en texte.
         Kind::Model => model_value(lua, r[0], a.host.model_hash(r[0]))?,
         Kind::Float => Value::Number(f64::from(f32::from_bits(r[0] as u32))),
@@ -1204,6 +1215,7 @@ impl Native {
                         }
                     }
                     Kind::Hash => block.arguments[slot] = u64::from(hash_32(&v).ok_or_else(|| expected("a name or a hash", &v))?),
+                    Kind::Hash64 => block.arguments[slot] = code_64(&v).ok_or_else(|| expected("a name or its '0x…' text", &v))?,
                     Kind::List => {
                         let values = hashes(&v).ok_or_else(|| format!("{}: argument {} ({}): expected a list of names or hashes", self.name, rank + 1, arg.name))?;
                         block.arguments[slot] = list_address(&values, objects);

@@ -2491,11 +2491,11 @@ declare function DoesScriptWithNameHashExist(scriptHash: Hash): boolean;
  */
 declare function DoesSoundSetHaveSound(soundSetId: number, soundNameHash: Hash): boolean;
 /**
- * Checks whether a streamed texture dictionary exists.
- * @param txdHash 64-bit texture dictionary identifier. Preserve all bits when supplying it.
- * @returns True if a streamed texture dictionary exists.
+ * Tells whether the game has a dictionary of pictures of this name.
+ * @param dictionary Name of a dictionary of pictures, for example 'blips' (the icons of the map), or its number as a text. The names: pictures.md.
+ * @returns true when the game has this dictionary.
  */
-declare function DoesStreamedTxdExist(txdHash: number | string): boolean;
+declare function DoesStreamedTxdExist(dictionary: Hash): boolean;
 /**
  * Tells whether a text of the game exists.
  * @param label The text, by the name of its label or its hash.
@@ -2663,7 +2663,7 @@ declare function DrawSphere(x: number, y: number, z: number, radius: number, r: 
 /**
  * Draws a texture region with 64-bit identifiers and an explicit alpha scaling mode.
  * @param textureHash Identifier of the texture within its dictionary. Preserve the declared bit width.
- * @param txdHash 64-bit texture dictionary identifier. Preserve all bits when supplying it.
+ * @param dictionary Name of a dictionary of pictures, for example 'blips' (the icons of the map), or its number as a text. The names: pictures.md.
  * @param x Horizontal centre in target-relative coordinates, conventionally 0-1 from left to right.
  * @param y Vertical centre in target-relative coordinates, conventionally 0-1 from top to bottom.
  * @param width Horizontal size in target-relative units. A value of 1 spans the target width.
@@ -2679,11 +2679,11 @@ declare function DrawSphere(x: number, y: number, z: number, radius: number, r: 
  * @param u2 Horizontal texture coordinate at the opposite corner, normally 0-1.
  * @param v2 Vertical texture coordinate at the opposite corner, normally 0-1.
  */
-declare function DrawSpriteAlphaModeUv(textureHash: number | string, txdHash: number | string, x: number, y: number, width: number, height: number, heading: number, red: number, green: number, blue: number, alphaByte: number, alphaScaleMode: number, u1: number, v1: number, u2: number, v2: number): void;
+declare function DrawSpriteAlphaModeUv(textureHash: number | string, dictionary: Hash, x: number, y: number, width: number, height: number, heading: number, red: number, green: number, blue: number, alphaByte: number, alphaScaleMode: number, u1: number, v1: number, u2: number, v2: number): void;
 /**
  * Draws a texture region using 64-bit texture and dictionary identifiers.
  * @param textureHash Identifier of the texture within its dictionary. Preserve the declared bit width.
- * @param txdHash 64-bit texture dictionary identifier. Preserve all bits when supplying it.
+ * @param dictionary Name of a dictionary of pictures, for example 'blips' (the icons of the map), or its number as a text. The names: pictures.md.
  * @param x Horizontal centre in target-relative coordinates, conventionally 0-1 from left to right.
  * @param y Vertical centre in target-relative coordinates, conventionally 0-1 from top to bottom.
  * @param width Horizontal size in target-relative units. A value of 1 spans the target width.
@@ -2698,26 +2698,26 @@ declare function DrawSpriteAlphaModeUv(textureHash: number | string, txdHash: nu
  * @param u2 Horizontal texture coordinate at the opposite corner, normally 0-1.
  * @param v2 Vertical texture coordinate at the opposite corner, normally 0-1.
  */
-declare function DrawSpriteHash64Uv(textureHash: number | string, txdHash: number | string, x: number, y: number, width: number, height: number, heading: number, red: number, green: number, blue: number, alphaByte: number, u1: number, v1: number, u2: number, v2: number): void;
+declare function DrawSpriteHash64Uv(textureHash: number | string, dictionary: Hash, x: number, y: number, width: number, height: number, heading: number, red: number, green: number, blue: number, alphaByte: number, u1: number, v1: number, u2: number, v2: number): void;
 /**
- * Draws a region of a texture using explicit UV coordinates.
- * @param txdHash 64-bit texture dictionary identifier. Preserve all bits when supplying it.
- * @param textureHash Identifier of the texture within its dictionary. Preserve the declared bit width.
- * @param x Horizontal centre in target-relative coordinates, conventionally 0-1 from left to right.
- * @param y Vertical centre in target-relative coordinates, conventionally 0-1 from top to bottom.
- * @param width Horizontal size in target-relative units. A value of 1 spans the target width.
- * @param height Vertical size in target-relative units. A value of 1 spans the target height.
- * @param heading In-plane rotation angle in degrees.
- * @param red Red intensity in byte units, 0-255.
- * @param green Green intensity in byte units, 0-255.
- * @param blue Blue intensity in byte units, 0-255.
- * @param alphaByte Opacity in byte units, 0 transparent and 255 opaque.
- * @param u1 Horizontal texture coordinate at the first corner, normally 0-1.
- * @param v1 Vertical texture coordinate at the first corner, normally 0-1.
- * @param u2 Horizontal texture coordinate at the opposite corner, normally 0-1.
- * @param v2 Vertical texture coordinate at the opposite corner, normally 0-1.
+ * Draws a picture of the game on the screen, for one frame.
+ * @param dictionary Name of a dictionary of pictures, for example 'blips' (the icons of the map), or its number as a text. The names: pictures.md.
+ * @param texture Name of the picture, for example 'blip_car'.
+ * @param x Centre of the picture, from 0 (left) to 1 (right).
+ * @param y Centre of the picture, from 0 (top) to 1 (bottom).
+ * @param width Part of the width of the screen.
+ * @param height Part of the height of the screen.
+ * @param heading Turn, in degrees.
+ * @param red From 0 to 255. The colour multiplies the one of the picture: a white picture takes it.
+ * @param green From 0 to 255.
+ * @param blue From 0 to 255.
+ * @param alphaByte From 0 (cannot be seen) to 255.
+ * @param u1 Part of the picture to show, left edge: 0 for the whole picture.
+ * @param v1 Top edge: 0.
+ * @param u2 Right edge: 1.
+ * @param v2 Bottom edge: 1.
  */
-declare function DrawSpriteUv(txdHash: number | string, textureHash: number, x: number, y: number, width: number, height: number, heading: number, red: number, green: number, blue: number, alphaByte: number, u1: number, v1: number, u2: number, v2: number): void;
+declare function DrawSpriteUv(dictionary: Hash, texture: Hash, x: number, y: number, width: number, height: number, heading: number, red: number, green: number, blue: number, alphaByte: number, u1: number, v1: number, u2: number, v2: number): void;
 /**
  * The old name of EndTextCommandDisplayText.
  * @param x Across the screen, from 0 (left) to 1 (right).
@@ -7198,11 +7198,11 @@ declare function HasSelectedMetroRouteEntry(): boolean;
  */
 declare function HasSoundSetLoaded(soundSetId: number): boolean;
 /**
- * Checks whether a streamed texture dictionary is loaded.
- * @param txdHash 64-bit texture dictionary identifier. Preserve all bits when supplying it.
- * @returns True if a streamed texture dictionary is loaded.
+ * Tells whether a dictionary of pictures is loaded.
+ * @param dictionary Name of a dictionary of pictures, for example 'blips' (the icons of the map), or its number as a text. The names: pictures.md.
+ * @returns true once its pictures can be drawn.
  */
-declare function HasStreamedTxdLoaded(txdHash: number | string): boolean;
+declare function HasStreamedTxdLoaded(dictionary: Hash): boolean;
 /**
  * Checks whether the train is loaded.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
@@ -9182,12 +9182,12 @@ declare function IsSphereVisible(position: Place, radius: number): boolean;
  */
 declare function IsTextureDictionaryEntryReady(recordValue: number | string, selector: number): boolean;
 /**
- * Checks whether a texture is available in the specified dictionary.
- * @param txdHash 64-bit texture dictionary identifier. Preserve all bits when supplying it.
- * @param textureHash Identifier of the texture within its dictionary. Preserve the declared bit width.
- * @returns True if a texture is available in the specified dictionary.
+ * Tells whether a loaded dictionary has a picture of this name.
+ * @param dictionary Name of a dictionary of pictures, for example 'blips' (the icons of the map), or its number as a text. The names: pictures.md.
+ * @param texture Name of the picture, for example 'blip_car'.
+ * @returns true when the dictionary has this picture.
  */
-declare function IsTextureInDict(txdHash: number | string, textureHash: number): boolean;
+declare function IsTextureInDict(dictionary: Hash, texture: Hash): boolean;
 /**
  * Returns true for motorcycle and bicycle models. An unknown model or a different vehicle class gives false.
  * @param modelId Model name, or its hash (GetHashKey).
@@ -11257,10 +11257,10 @@ declare function RequestScriptedDecalTextures(decalType: Hash): void;
  */
 declare function RequestSoundSet(soundSetHash: Hash, deferLoad: boolean): number;
 /**
- * Requests a streamed texture dictionary. Check its loaded state before drawing.
- * @param txdHash 64-bit texture dictionary identifier. Preserve all bits when supplying it.
+ * Loads a dictionary of pictures of the game, to draw them with DrawSpriteUv.
+ * @param dictionary Name of a dictionary of pictures, for example 'blips' (the icons of the map), or its number as a text. The names: pictures.md.
  */
-declare function RequestStreamedTxd(txdHash: number | string): void;
+declare function RequestStreamedTxd(dictionary: Hash): void;
 /**
  * Asks the specified game script thread to exit.
  * @param threadId ID of a game script thread returned by the thread iterator.
@@ -14290,10 +14290,10 @@ declare function SetStaminaRechargeMultiplier(ped: Ped, multiplier: number): voi
  */
 declare function SetStateBagValue(stateName: string, key: string, value: any, replicated: boolean): void;
 /**
- * Releases the script's request for a streamed texture dictionary.
- * @param txdHash 64-bit texture dictionary identifier. Preserve all bits when supplying it.
+ * Gives back a dictionary of pictures loaded with RequestStreamedTxd.
+ * @param dictionary Name of a dictionary of pictures, for example 'blips' (the icons of the map), or its number as a text. The names: pictures.md.
  */
-declare function SetStreamedTxdAsNoLongerNeeded(txdHash: number | string): void;
+declare function SetStreamedTxdAsNoLongerNeeded(dictionary: Hash): void;
 /**
  * Sets or clears the selected bits on the current vehicle chase. Only the low 20 bits are used.
  * @param ped Character receiving the order or being queried. Use a live ped handle.

@@ -19,6 +19,7 @@ const TEST: &str = "Essai_Entier\t0x100\tn:entier\tentier\n\
                      Essai_Fiche\t0x10d\tqui:out(entity), fiche:out(bytes(24)), code:out(hash), grand:out(int64), cle:in(16)\trien\n\
                      Essai_Modele\t0x10e\tmodele:modele\tmodele\n\
                      Essai_Liste\t0x10f\tcle:hash, liste:inout(int64)\tbool\n\
+                     Essai_Nom64\t0x110\tdictionary:empreinte64\trien\n\
                      Essai_Vm\t0x10a\t-\tentier\tsûr\tvm\n";
 
 const PED: [u64; 2] = [0xaaaa_bbbb_cccc_dddd, 0x1111];
@@ -91,6 +92,18 @@ fn by_name_on_request() {
     assert_eq!(calls[6], note(10353, &[PED[0], PED[1]], 1));
     assert_eq!(calls[8], note(12791, &[PED[0], PED[1], float(1.0_f32.to_radians())], 0));
     assert_eq!(calls.len(), 9);
+}
+
+/// Un code de 64 bits se donne par son nom, sans égard aux majuscules, ou tel quel en texte.
+#[test]
+fn a_64_bit_code_goes_by_its_name() {
+    let mut b = bench();
+    b.simple("sp-a", "Essai_Nom64('blips') Essai_Nom64('BLIPS') Essai_Nom64('0x6d1cc0f2d54799bb') print(pcall(Essai_Nom64, true))", "");
+    b.launch_client_alone();
+    let given: Vec<u64> = b.host.calls().iter().map(|c| c.arguments[0]).collect();
+    assert_eq!(given, [0x6d1c_c0f2_d547_99bb; 3]);
+    let l = b.lines();
+    assert!(l.iter().any(|l| l.contains("argument 1 (dictionary): expected a name or its '0x…' text, got boolean")), "{l:#?}");
 }
 
 /// Un ancien nom, de native ou de fonction de la couche, marche comme le nouveau et le dit une fois, des deux côtés.
