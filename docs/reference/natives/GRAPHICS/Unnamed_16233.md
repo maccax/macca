@@ -26,6 +26,6 @@ Its number, 0 to 7, or -1.
 
 Experimental: called by its number, with exploration allowed. Read in the game, not tried yet.
 
-See also: DrawRectRt, SetDrawTargetEntryPercentage
+See also: DrawRectRt, SetBinkMovieTime
 
 Nobody knows its real name yet: `Unnamed_16233` is a placeholder. An idea? Open an issue.

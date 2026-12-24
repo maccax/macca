@@ -123,6 +123,7 @@ ArmourZoneMax	10059	ped:entity, zoneIndex:uint	float	verified	open
 AssistedMovementSetRouteProperties	10060	recordingId:int, routeFlags:uint	void	strong	open
 AssociatePedWithVolume	15565	volumeId:int, ped:entity, primary:bool	void	verified	experimental
 AttachAlternatePlayerActionCode	14791	actionId:int, actionKey:hash	void	strong	open
+AttachBinkAudioToEntity	16232	movie:int, entity:entity, speaker:hash	void	strong	experimental
 AttachCamToEntity	10061	camera:int, entity:entity, offset:vector3, relative:bool	void	strong	open
 AttachCamToPedBone	10062	camera:int, ped:entity, boneId:int, offset:vector3, relative:bool	void	strong	open
 AttachCombatBehaviourToEntity	15566	behaviourKey:hash, entity:entity	void	strong	open
@@ -566,6 +567,8 @@ GetBestPedWeaponGuidInGroup	15784	ped:entity, result:out(bytes(16)), group:hash,
 GetBestPedWeaponInGroup	10297	ped:entity, groupHash:hash, ignoreEmptyAmmo:bool, _selectionMode:bool=true	hash	strong	open
 GetBestPedWeaponInInventory	13397	ped:entity, ignoreEmptyAmmo:bool, outGuid:out(bytes(16)), selectionMode:bool	void	verified	open
 GetBinaryLogarithm	15869	positiveValue:float	float	verified	open
+GetBinkMovieState	15054	movie:int	int	verified	open
+GetBinkMovieTime	15878	movie:int	float	verified	open
 GetBlipCoords	10298	blip:int	vector3	strong	open
 GetBlipFromEntity	10299	entity:entity, groupHash:hash	int	strong	open
 GetBlockingOfNonTemporaryEvents	10300	ped:entity	bool	strong	open
@@ -653,7 +656,6 @@ GetDiscoverableNameHashFromModel	15100	modelId:model	hash	verified	open
 GetDoorEntityFromHash	13660	doorHash:hash	entity	strong	open
 GetDoorIdFromHash	14591	doorHash:hash	int64	strong	open
 GetDoorLinkedEntity	15877	doorId:int64	entity	strong	experimental
-GetDrawTargetEntryPercentage	15878	targetIndex:int	float	verified	experimental
 GetDriverOfVehicle	10337	vehicle:entity	entity	verified	open
 GetEntitiesFromGlobalLinkGroup	16147	linkedGroup:int, linksOut:inout(int64)	bool	strong	experimental
 GetEntitiesFromLinkGroup	16148	linkOwner:entity, linkedGroup:int, linksOut:inout(int64)	bool	strong	experimental
@@ -1788,6 +1790,7 @@ PlaceEntityOnGroundProperly	12568	entity:entity, groundOption:bool	bool	probable
 PlaceObjectOnGroundProperly	12569	object:entity, groundOption:bool, secondGroundOption:bool	bool	strong	open
 PlayAmbientSpeechFromPositionNative	13506	position:vector3, speech:address(80)	bool	strong	open
 PlayAmbientSpeechOnEntity	15737	entity:entity, speech:address(80)	bool	strong	open
+PlayBinkMovie	15343	movie:int	void	verified	open
 PlayEntityScriptedAnim	13507	entity:entity, anim:address(144)	void	verified	open
 PlayerPedId	12570	-	entity	probable	open
 PlayFacialAnim	12571	ped:entity, animationHash:hash, dictionaryHash:hash	void	strong	open
@@ -1849,6 +1852,7 @@ ReleaseAudioDepotSet	15743	audioSet:uint	void	strong	open
 ReleaseAudioHandle	14484	handle:inout(bytes(16)), option:bool	void	strong	experimental
 ReleaseAudioScene	15535	sceneIndex:uint	void	strong	experimental
 ReleaseAudioSceneSet	15532	sceneSetIndex:uint	void	strong	experimental
+ReleaseBinkMovie	15167	movie:int	void	verified	open
 ReleaseEntityLink	13874	identifier:in(16)	void	strong	experimental
 ReleaseEntityLinkWithKey	14245	identifier:in(16), key:int64	void	strong	experimental
 ReleaseEntityReference	13951	entity:entity&	void	strong	experimental
@@ -2134,6 +2138,9 @@ SetAudioDepotEntryFloat	15751	audioEntry:uint, parameterHash:hash, value:float	v
 SetAudioDepotEntryInt	15752	audioEntry:uint, parameterHash:hash, value:int	void	strong	open
 SetAudioFlagByIndex	14885	flagIndex:uint, enabled:bool	void	strong	open
 SetAudioSceneVariable	15534	sceneIndex:uint, variableHash:hash, value:float	void	strong	open
+SetBinkMovie	16231	movie:hash, ownCopy:bool=false, option:bool=false, variant:int=0, secondOption:bool=false, startSeconds:float=0.0	int	verified	open
+SetBinkMovieTime	13866	movie:int, percentage:float	void	verified	open
+SetBinkMovieVolume	14387	movie:int, volume:float	void	strong	experimental
 SetBlipBooleanOverride	14933	blipId:int, enabled:bool, value:bool	bool	strong	open
 SetBlipCoords	12711	blip:int, position:vector3	bool	strong	open
 SetBlipIntegerOverride	14534	blipId:int, enabled:bool, value:int	bool	strong	open
@@ -2201,7 +2208,6 @@ SetDontAllowPlayerToEnterVehicleIfLockedForPlayer	12762	vehicle:entity, enabled:
 SetDoorActionFlags	15089	doorId:int64, flags:int64, enabled:bool	void	strong	open
 SetDoorAllowedToBeBrokenOff	12763	vehicle:entity, doorIndex:int, enabled:bool	void	strong	open
 SetDrawTargetEntityOffset	14427	targetIndex:int, entity:entity, offset:float, replace:bool	void	strong	open
-SetDrawTargetEntryPercentage	13866	targetIndex:int, percentage:float	void	verified	open
 SetDriverAbility	12764	ped:entity, ability:float	void	strong	open
 SetDriverAggressiveness	12765	ped:entity, aggressiveness:float	void	strong	open
 SetDriverRacingModifier	12766	ped:entity, multiplier:float	void	strong	open
@@ -2770,6 +2776,7 @@ StopAllScriptedConversations	13143	finishLine:bool, stopOption2:bool=false, stop
 StopAnimPlayback	13144	ped:entity, _reserved2:int=0, stopOption:bool	void	strong	open
 StopAnimTask	13145	ped:entity, dictionaryHash:hash, animationHash:hash, blendOutSpeed:float	void	strong	open
 StopAudioScene	15398	sceneIndex:uint	void	verified	open
+StopBinkMovie	15322	movie:int	void	verified	open
 StopBringingVehicleToHalt	13146	vehicle:entity	void	strong	open
 StopCamPointing	13147	camera:int	void	strong	open
 StopCamShaking	13148	camera:int, immediate:bool	void	strong	open
@@ -3641,7 +3648,6 @@ Unnamed_14382	14382	mask:int	void	strong	experimental
 Unnamed_14383	14383	recordId:int, output:out(bytes(16))	bool	verified	experimental
 Unnamed_14384	14384	volumeId:int, enabled:bool	void	strong	experimental
 Unnamed_14385	14385	objectRef:in(16)	uint	strong	experimental
-Unnamed_14387	14387	effectId:int, value:float	void	guess	experimental
 Unnamed_14388	14388	reference:bytes(16), selector:int	bool	strong	experimental
 Unnamed_14389	14389	entryId:int	entity	strong	experimental
 Unnamed_14390	14390	ped:entity, vehicle:entity	bool	strong	experimental
@@ -4122,7 +4128,6 @@ Unnamed_15049	15049	ped:entity, entryValue:int64	void	strong	experimental
 Unnamed_15050	15050	recordId:uint, value:int	void	strong	experimental
 Unnamed_15052	15052	entity:entity, recordKey:int64, record:out(int64)	bool	strong	experimental
 Unnamed_15053	15053	volumeId:int	bool	strong	experimental
-Unnamed_15054	15054	targetId:int	int	strong	experimental
 Unnamed_15055	15055	entryId:int, selector:int, enabled:bool, amount:float, flags:int	void	strong	experimental
 Unnamed_15057	15057	vehicle:entity, ped:entity	bool	strong	experimental
 Unnamed_15059	15059	entity:in(16), enabled:bool	void	strong	experimental
@@ -4199,7 +4204,6 @@ Unnamed_15162	15162	enabled:bool	void	strong	experimental
 Unnamed_15163	15163	enabled:bool	void	strong	experimental
 Unnamed_15164	15164	mode:uint	void	strong	experimental
 Unnamed_15165	15165	keyHigh:int, keyLow:int	void	strong	experimental
-Unnamed_15167	15167	recordCode:uint	void	strong	experimental
 Unnamed_15168	15168	recordKey:uint, variant:out(bytes(8))	bool	strong	experimental
 Unnamed_15169	15169	entity:entity, position:vector3, firstValue:float, optionA:bool, optionB:bool, placementValue:float	void	strong	experimental
 Unnamed_15170	15170	firstKey:int, secondKey:int	void	strong	experimental
@@ -4305,7 +4309,6 @@ Unnamed_15318	15318	-	bool	verified	experimental
 Unnamed_15319	15319	ped:entity	void	strong	experimental
 Unnamed_15320	15320	entity:entity	void	strong	experimental
 Unnamed_15321	15321	ped:entity	int	strong	experimental
-Unnamed_15322	15322	recordId:int	void	strong	experimental
 Unnamed_15325	15325	ped:entity, selector:int	float	strong	experimental
 Unnamed_15327	15327	coordinates:bytes(8)	bool	strong	experimental
 Unnamed_15330	15330	groupCode:uint, entryCode:uint, value:int	void	strong	experimental
@@ -4321,7 +4324,6 @@ Unnamed_15339	15339	ped:entity, selector:int, enabled:bool	void	strong	experimen
 Unnamed_15340	15340	groupId:int	uint	strong	experimental
 Unnamed_15341	15341	-	int	strong	experimental
 Unnamed_15342	15342	vehicle:entity	bool	strong	experimental
-Unnamed_15343	15343	entryId:int	void	strong	experimental
 Unnamed_15344	15344	arg1:bytes(16), arg2:int	void	guess	experimental
 Unnamed_15346	15346	ped:entity, timeWindow:uint	bool	strong	experimental
 Unnamed_15348	15348	mode:int, recordKey:int	void	strong	experimental
@@ -4437,8 +4439,6 @@ Unnamed_15520	15520	a0:bool	void	strong	experimental
 Unnamed_15522	15522	a0:bool	void	strong	experimental
 Unnamed_15537	15537	sceneIndex:uint, entity:entity	void	strong	experimental
 Unnamed_15538	15538	sceneIndex:uint, variableHash:hash, valueBits:int	void	probable	experimental
-Unnamed_16231	16231	movie:hash, restart:bool, flag:bool, variant:int, secondFlag:bool, position:float	int	probable	experimental
-Unnamed_16232	16232	movieId:int, entity:entity, screen:hash	void	probable	experimental
 Unnamed_16233	16233	screen:hash	int	probable	experimental
 UnpinInterior	13335	interior:int	void	strong	open
 UnpinMapEntity	13336	pin:int	void	strong	open

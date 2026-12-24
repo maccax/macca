@@ -668,6 +668,45 @@ fn a_stopped_resource_takes_what_it_made() {
     assert_eq!(of("DestroyItemSet"), [vec![15]], "le second ensemble, lui seul");
 }
 
+/// Un film du jeu, numéro 0 compris, est arrêté puis rendu avec la ressource qui l'a ouvert ; tant qu'une autre a le même, il reste.
+#[test]
+fn a_movie_goes_back_to_the_game_with_its_last_resource() {
+    let mut b = Bench::new();
+    let table = crate::natives::TableNatives::builtin();
+    let id = |name: &str| table.find(name).unwrap_or_else(|| panic!("{name}")).id;
+    b.host.returns(id("SetBinkMovie"), [0, 0, 0, 0]);
+    b.host.returns(id("GetBinkMovieState"), [2, 0, 0, 0]);
+    for name in ["sp-a", "sp-b"] {
+        b.simple(name, "print(SetBinkMovie('TV/INFO_SWMP'))", "");
+    }
+    b.launch_client_alone();
+    b.round();
+    assert_eq!(b.lines(), ["[sp-a] 0", "[sp-b] 0"]);
+    let calls = b.host.calls();
+    let asked = calls.iter().find(|c| c.id == id("SetBinkMovie")).unwrap();
+    assert_eq!((asked.arguments[0] as u32, asked.arguments[3]), (0x364e_ca2e, 0), "{asked:x?}");
+    let of = |b: &Bench, command: &str| {
+        b.command(command);
+        b.round();
+        let ours = [id("StopBinkMovie"), id("ReleaseBinkMovie")];
+        b.host.calls().iter().filter(|c| ours.contains(&c.id)).map(|c| (c.id == ours[1], c.arguments[0])).collect::<Vec<_>>()
+    };
+    assert!(of(&b, "stop sp-a").is_empty(), "l'autre ressource le montre encore");
+    assert_eq!(of(&b, "stop sp-b"), [(false, 0), (true, 0)], "arrêté, puis rendu");
+}
+
+/// La valeur qui arrête le jeu est refusée avec sa raison, et une faute de numéro ne lui parvient pas.
+#[test]
+fn a_movie_refuses_what_stops_the_game() {
+    let mut b = Bench::new();
+    b.simple("sp-a", "print(pcall(SetBinkMovie, 'TV/INFO_SWMP', false, false, -1))\nprint(GetBinkMovieState(-1), GetBinkMovieState(8), PlayBinkMovie(-1))", "");
+    b.launch_client_alone();
+    let lines = b.lines();
+    assert!(lines[0].starts_with("[sp-a] false") && lines[0].contains("SetBinkMovie: variant can only be 0"), "{lines:?}");
+    assert_eq!(lines[1], "[sp-a] 0\t0", "{lines:?}");
+    assert!(b.host.calls().is_empty());
+}
+
 /// Une recherche s'arrête avec un message quand le jeu n'a plus la place de ce qu'elle trouverait.
 #[test]
 fn a_search_needs_room() {

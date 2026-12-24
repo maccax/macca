@@ -20,6 +20,29 @@
 | [walk-styles.md](walk-styles.md) | the ways of walking and running (drunk, limping, sneaking...), for `SetPedDesiredLocoMotionType` |
 | [camera-shakes.md](camera-shakes.md) | the shakes of the camera, for `ShakeGameplayCam` and `ShakeCam` |
 | [weapon-loadouts.md](weapon-loadouts.md) | what the characters of the game carry, for `GiveWeaponCollectionToPed` |
+| [particle-effects.md](particle-effects.md) | smoke, sparks, fire, water and dust, for `StartParticleFxLoopedAtCoord` and the like |
+| [scenarios.md](scenarios.md) | what a character can be set to do (lean, sit, smoke...), for `TaskStartScenarioInPlaceHash` |
+| [map-icons.md](map-icons.md) | the icons of the map, for `SetBlipSprite` |
+| [combat-profiles.md](combat-profiles.md) | how the characters of the game fight, for `SetPedCombatInfo` |
+| [interface-sounds.md](interface-sounds.md) | the sounds of the menus, the phone and the cash machines, for `CreateSound` |
+| [pictures.md](pictures.md) | the pictures that a script can draw, for `DrawSpriteUv` |
+| [vehicles.md](vehicles.md) | the vehicles, their speed and their marks, for `CreateVehicle` |
+| [weapons.md](weapons.md) | the weapons, for `GiveWeaponToPed` |
+| [characters.md](characters.md) | the characters and the animals, for `CreatePed` |
+| [map-layers.md](map-layers.md) | the layers of the world, for `RequestIpl` |
+| [world-states.md](world-states.md) | the places that change all at once, for `RequestWorldState` |
+| [doors.md](doors.md) | the doors of the map, for `GetDoorIdFromHash` |
+| [bones.md](bones.md) | the bones of a person, a car and a weapon: where to put an object in a hand |
+| [values.md](values.md) | moods, crimes, ways of shooting...: what sixteen functions choose from |
+| [numbers.md](numbers.md) | what a number means: settings of a character, fighting, driving, the doors of a car... |
+| [weather.md](weather.md) | the kinds of weather, for `SetWeatherType` |
+| [pickups.md](pickups.md) | what a player picks up by walking over it, for `CreatePickup` |
+| [interface-colours.md](interface-colours.md) | the colours of the menus and the display, for `GetColorFromName` |
+| [music.md](music.md) | the pieces of music, for `TriggerMusicEventWithHash` |
+| [materials.md](materials.md) | what the ground and the walls are made of, for `GetShapeTestResultIncludingMaterial` |
+| [movies.md](movies.md) | the movies: adverts, television, arcade games, for `SetBinkMovie` |
+| [interiors.md](interiors.md) | the flats, houses, shops and garages one can go in, for `GetInteriorAtCoords` |
+| [interior-sets.md](interior-sets.md) | what can be put in them: furniture, walls, things, for `ActivateInteriorEntitySet` |
 
 `status: stable` can be called today; `experimental` cannot yet. `confidence` says how sure we are of the page:
 `verified`, `strong`, `probable` or `guess`.

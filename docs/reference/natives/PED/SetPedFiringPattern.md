@@ -3,7 +3,7 @@ name: SetPedFiringPattern
 kind: native
 category: PED
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # SetPedFiringPattern
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026: in five seconds with a carbine, a man fires 7 rounds with FIRING_PATTERN_SINGLE_SHOT, 10 with FIRING_PATTERN_EXTRA_SLOW_SHOT, 15 without a pattern and 19 with FIRING_PATTERN_FULL_AUTO_LONGARM. An unknown name changes nothing.
 
 ## Example
 

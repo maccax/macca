@@ -25,7 +25,7 @@ Index of the bone, -1 when the entity does not have it.
 
 ## Notes
 
-Client only. Seen in game on 19/12/2026 in races. The index depends on the model.
+Client only. Seen in game on 19/12/2026 in races. Measured on 24/12/2026: a bone of a person has another number from one model to the next, so always go through its name; those of a vehicle keep theirs.
 
 ## Example
 

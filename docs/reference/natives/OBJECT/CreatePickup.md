@@ -3,7 +3,7 @@ name: CreatePickup
 kind: native
 category: OBJECT
 status: stable
-confidence: probable
+confidence: verified
 ---
 
 # CreatePickup
@@ -33,7 +33,7 @@ Pickup reference, or 0 if creation fails.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026: the game makes all 768 of them, and gives 0 for an unknown name. 109 have nothing to see on the ground.
 
 ## Example
 

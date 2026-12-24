@@ -25,13 +25,14 @@ True if the entity set is defined in the specified interior, otherwise false.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026. The only one that tells a set that does not exist.
 
 ## Example
 
 ```lua
-local interior = GetInteriorFromEntity(PlayerPedId())
-print(IsInteriorEntitySetValid(interior, setHash))
+-- does this flat have that set?
+local interior = GetInteriorAtCoords(vector3(-1114.2, -1669.4, 4.4))
+print(IsInteriorEntitySetValid(interior, 0xA5C5366C))
 ```
 
 See also: GetInteriorFromEntity, IsValidInterior, GetInteriorAtCoords, IsInteriorEntitySetActive

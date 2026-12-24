@@ -8,7 +8,7 @@ confidence: strong
 
 # BlipAddForStyle
 
-Creates a marker from a map style and returns its handle, or zero if the style is missing.
+Creates a marker from a map style and returns its handle.
 
 ```lua
 BlipAddForStyle(styleHash: Hash): integer
@@ -24,7 +24,7 @@ A handle for the new map marker.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026. An unknown name is accepted without a word: check yours in [values.md](../../values.md).
 
 ## Example
 

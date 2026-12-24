@@ -16,20 +16,21 @@ GetInteriorAtCoords(position: vector3): integer
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): A point inside the interior, a metre above its floor: [interiors.md](../../interiors.md) has the floor of each one.
 
 ## Returns
 
-The interior number found by the lookup.
+The number of the interior, for the other functions of interiors.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026.
 
 ## Example
 
 ```lua
-print(GetInteriorAtCoords(GetEntityCoords(PlayerPedId())))
+-- the flat of this building
+local interior = GetInteriorAtCoords(vector3(-1114.2, -1669.4, 4.4))
 ```
 
 See also: GetInteriorFromEntity, IsValidInterior, IsInteriorEntitySetActive, GetInteriorFromCollision

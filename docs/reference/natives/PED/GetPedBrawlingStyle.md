@@ -20,11 +20,11 @@ GetPedBrawlingStyle(ped: Ped): integer
 
 ## Returns
 
-Ped's brawling style identifier.
+The hash of the style that was given, even when the game has no such style: the value proves nothing.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026.
 
 ## Example
 

@@ -1,4 +1,4 @@
-//! Ce qu'une ressource crée dans le jeu et n'a pas supprimé : repères, invites, caméras, volumes, marques au sol, effets. Partis avec elle.
+//! Ce qu'une ressource crée dans le jeu et n'a pas supprimé : repères, invites, caméras, volumes, marques au sol, effets, films. Partis avec elle.
 //! Ses véhicules, personnages et objets restent, eux : ils sont au monde.
 
 use super::Engine;
@@ -22,6 +22,7 @@ const MAKERS: &[(&str, What)] = &[
     ("StartParticleFxLoopedAtCoord", What::Effect),
     ("StartParticleFxLoopedOnEntityWithOptions", What::Effect),
     ("StartParticleFxLoopedOnEntityBoneWithOptions", What::Effect),
+    ("SetBinkMovie", What::Movie),
 ];
 /// Au-delà, les plus anciens sont oubliés : une ressource qui pose des marques qui s'effacent seules n'en garde pas la liste sans fin.
 const MOST: usize = 4096;
@@ -35,6 +36,7 @@ pub(super) enum What {
     ItemSet,
     Decal,
     Effect,
+    Movie,
 }
 
 impl What {
@@ -48,7 +50,19 @@ impl What {
             What::ItemSet => (Some("IsItemSetValid"), "DestroyItemSet"),
             What::Decal => (None, "RemoveDecal"),
             What::Effect => (Some("DoesParticleFxLoopedExist"), "StopParticleFxLooped"),
+            // L'état : 0, plus de film.
+            What::Movie => (Some("GetBinkMovieState"), "ReleaseBinkMovie"),
         }
+    }
+
+    /// Ce qui s'appelle avant de supprimer.
+    fn first(self) -> Option<&'static str> {
+        (self == What::Movie).then_some("StopBinkMovie")
+    }
+
+    /// Les films se numérotent à partir de 0 ; pour le reste, 0 veut dire « rien ».
+    fn nothing(self, handle: u32) -> bool {
+        handle == u32::MAX || (handle == 0 && self != What::Movie)
     }
 }
 
@@ -63,7 +77,7 @@ pub(super) fn removed(native: &str) -> Option<What> {
 
 impl Engine {
     pub(super) fn note_made(&self, resource: u32, what: What, handle: u32) {
-        if matches!(handle, 0 | u32::MAX) {
+        if what.nothing(handle) {
             return;
         }
         let mut made = self.made.borrow_mut();
@@ -101,8 +115,15 @@ impl Engine {
             Some(block.returns[0] as u8 != 0)
         };
         for (what, handle) in mine.into_iter().rev() {
+            // Deux ressources qui demandent le même film ont le même numéro : la dernière le rend.
+            if what == What::Movie && self.made.borrow().values().flatten().any(|m| *m == (what, handle)) {
+                continue;
+            }
             let (there, remove) = what.natives();
             if there.is_none_or(|n| ask(n, handle) == Some(true)) {
+                if let Some(first) = what.first() {
+                    ask(first, handle);
+                }
                 ask(remove, handle);
             }
         }

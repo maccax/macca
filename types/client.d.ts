@@ -52,11 +52,11 @@ declare function AcquireRequestToken(): number;
  */
 declare function ActivateAudioSlowmoMode(modeHash: Hash): void;
 /**
- * Activates an interior entity set with a variant and an update option.
- * @param interior Identifier returned by an interior lookup.
- * @param setHash Name key of an entity set defined for this interior.
- * @param variant Integer option of the entity-set activation. Its mapping to variants is unconfirmed. Observed examples include 0.
- * @param updateOption Boolean forwarded with an interior entity-set change. Its timing effect is unconfirmed. Observed examples include true.
+ * Puts a set of furniture, walls or things in an interior: the same flat can be lived in, empty, being painted, or full of boxes. It is there on the same frame.
+ * @param interior Number of the interior, from GetInteriorAtCoords.
+ * @param setHash The set, by its name or its hash: interior-sets.md has the 5,127 of them.
+ * @param variant Role unknown: leave 0.
+ * @param updateOption Role unknown: leave true.
  */
 declare function ActivateInteriorEntitySet(interior: number, setHash: Hash, variant?: number, updateOption?: boolean): void;
 /**
@@ -271,9 +271,9 @@ declare function AddPointToGpsCustomRoute(x: number, y: number, z: number): void
  */
 declare function AddPointToGpsMultiRoute(x: number, y: number, z: number): void;
 /**
- * Requests a prop-set definition for this vehicle.
- * @param vehicle Handle of the vehicle that owns the prop-set slots.
- * @param propSetKey 32-bit identifier of a prop-set definition.
+ * Puts a load of the game in a vehicle: crates in the bed of a pickup, tools in a boot, a surfboard, a coffee on the dashboard. The things keep their place while it drives, and go with it.
+ * @param vehicle The vehicle to load.
+ * @param propSetKey The load, by its hash: the game made each one for some models.
  */
 declare function AddPropSetForVehicle(vehicle: Vehicle, propSetKey: Hash): void;
 /**
@@ -563,7 +563,7 @@ declare function ApplyInventoryItemToPed(ped: Ped, outfitRef: Uint8Array | strin
 /**
  * Applies a named damage appearance pack to the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param damagePackHash Identifier of a damage appearance pack. Observed values include 0x40149AAE, 0x4FD8E7BF, 0xE792CBAE, 0xD7D636E5.
+ * @param damagePackHash One of the four sets of marks of the game, by its number: 0x40149AAE, 0x4FD8E7BF, 0xE792CBAE or 0xD7D636E5. None has a known name.
  * @param damage Damage amount associated with this operation. The scale is unconfirmed. Observed values include 0.
  * @param multiplier Scaling factor for the quantity named by this function. 1 represents unit scale. Observed values include 1, 0.7.
  */
@@ -852,8 +852,8 @@ declare function BlipAddForEntity(styleHash: Hash, entity: Entity, groupHash?: H
  */
 declare function BlipAddForRadiusWithOptions(styleHash: Hash, position: Place, radius: number, option?: boolean): number;
 /**
- * Creates a marker from a map style and returns its handle, or zero if the style is missing.
- * @param styleHash Name key of a map marker style. Common examples include 0x21CC972F, 0xCD9E909B, 0xC8A4C90E, 0x98448C8D, 0xFA79D23F, 0xD5287ECC, 0x35FA3557, 0x00000000, 0x6CD4A9AF, 0x2B45265C, 0xDE4F6F5C, 0xF4FC8F9A.
+ * Creates a marker from a map style and returns its handle.
+ * @param styleHash The look, by its name or its hash: values.md has the 200 of them, for example "BLIP_STYLE_GARAGE" or "BLIP_STYLE_STORE_BAR".
  * @returns A handle for the new map marker.
  */
 declare function BlipAddForStyle(styleHash: Hash): number;
@@ -887,7 +887,7 @@ declare function BlipAddForVolumeWithOptions(styleHash: Hash, volumeId: number, 
 /**
  * Applies a visual modifier to a map marker. The result indicates that the marker was found.
  * @param blip Handle of a map marker, as returned when a marker is created.
- * @param modifierHash Name key of a map-marker modifier. Common examples include 0xB946AEF0, 0x9EA8A46C, 0x23380028, 0xFED1B8D0, 0xDA6ED3E2, 0x8D801BE2, 0x9573EE81, 0x291894AD, 0x52521B55, 0x5CB9A684, 0x589CBAB2, 0xC45132D4.
+ * @param modifierHash What it adds, by its name or its hash: values.md has the 117 of them, for example "BLIP_MODIFIER_LOCKED" (a padlock) or "BLIP_MODIFIER_COUNTER_7" (the number 7).
  * @returns True if the marker was found, including when it already had the modifier.
  */
 declare function BlipAddModifier(blip: number, modifierHash: Hash): boolean;
@@ -1690,7 +1690,7 @@ declare function CreatePed(pedType: number, model: Hash, x: number, y: number, z
 declare function CreatePersistentCharacter(characterHash: Hash): Perschar;
 /**
  * Creates a pickup at a world position and returns its reference.
- * @param pickupType 32-bit pickup definition identifier.
+ * @param pickupType What to pick up, by its name or its hash: pickups.md has the 768 of them, for example "PICKUP_HEALTH_STANDARD".
  * @param position World position in metres, ordered x, y, z.
  * @param pickupFlags Creation flags. The low bit is cleared before the request. Observed values (10).
  * @param quantity Nonnegative values enable the pickup's value setup branch. The unit depends on the pickup. Observed values (1).
@@ -1892,10 +1892,10 @@ declare function DatabindingWriteDataInt(entry: number, value: number): void;
  */
 declare function DeactivateAudioSlowmoMode(modeHash: Hash): void;
 /**
- * Deactivates the specified interior entity set.
- * @param interior Identifier returned by an interior lookup.
- * @param setHash Name key of an entity set defined for this interior.
- * @param updateOption Boolean forwarded with an interior entity-set change. Its timing effect is unconfirmed. Observed examples include true.
+ * Takes a set of furniture, walls or things out of an interior, on the same frame.
+ * @param interior Number of the interior, from GetInteriorAtCoords.
+ * @param setHash The set, by its name or its hash: interior-sets.md has the 5,127 of them.
+ * @param updateOption Role unknown: leave true.
  */
 declare function DeactivateInteriorEntitySet(interior: number, setHash: Hash, updateOption?: boolean): void;
 /**
@@ -2635,8 +2635,8 @@ declare function DrawMarker(type: Hash, posX: number, posY: number, posZ: number
  */
 declare function DrawPoly(x1: number, y1: number, z1: number, x2: number, y2: number, z2: number, x3: number, y3: number, z3: number, r: number, g: number, b: number, a: number, r2?: number, g2?: number, b2?: number, a2?: number, r3?: number, g3?: number, b3?: number, a3?: number): void;
 /**
- * Draws a coloured rectangle on the specified render target.
- * @param renderTargetSlot Use -1 for ordinary on-screen drawing or supply an existing render-target slot.
+ * Draws a rectangle on the screen: plain, or filled with a movie of the game, which DrawBinkMovie does in the previous game.
+ * @param renderTargetSlot -1 for a plain rectangle, or the number of a movie, from SetBinkMovie, to show it.
  * @param x Horizontal centre in target-relative coordinates, conventionally 0-1 from left to right.
  * @param y Vertical centre in target-relative coordinates, conventionally 0-1 from top to bottom.
  * @param width Horizontal size in target-relative units. A value of 1 spans the target width.
@@ -3032,7 +3032,7 @@ declare function ForcePedDeath(ped: Ped, killerPed: Ped, weaponHash?: Hash): voi
 /**
  * Puts a ped in a movement state of the game: lying down, crawling, crouched.
  * @param ped Ped to act on. Use a live ped handle.
- * @param motionHash The state to take, by its name: MotionState_Prone_Idle lies down, MotionState_Prone_Walk crawls, MotionState_Crouch_Idle crouches.
+ * @param motionHash The state to take, by its name: MotionState_Prone_Idle lies down, MotionState_Prone_Walk crawls, MotionState_Crouch_Idle crouches
  * @param motionMode Movement transition mode selector. 0 works.
  * @param motionOption Additional motion switch. false works
  * @returns true, even when the game has no such state: the value proves nothing.
@@ -3225,6 +3225,18 @@ declare function GetBestPedWeaponInInventory(ped: Ped, ignoreEmptyAmmo: boolean,
  * @returns Returns the base-two logarithm of a positive number.
  */
 declare function GetBinaryLogarithm(positiveValue: number): number;
+/**
+ * Says where a movie of the game is.
+ * @param movie Number of the movie, from SetBinkMovie.
+ * @returns 0: no movie. 1: loading. 2: ready, playing, or over.
+ */
+declare function GetBinkMovieState(movie: number): number;
+/**
+ * Says how far a movie of the game has played.
+ * @param movie Number of the movie, from SetBinkMovie.
+ * @returns The place, from 0.0, its beginning, to 100.0, its end, where it stays with its last image.
+ */
+declare function GetBinkMovieTime(movie: number): number;
 /**
  * Returns the world position associated with the map marker.
  * @param blip Handle of a map marker, as returned when a marker is created.
@@ -3558,14 +3570,14 @@ declare function GetCollisionIntensity(entity: Entity): number;
 declare function GetCollisionNormalOfLastHitForEntity(entity: Entity): Vector3;
 /**
  * Gets the red, green, blue and alpha components of a named color, each from 0 to 255.
- * @param colorHash 32-bit identifier of the named colour.
+ * @param colorHash The colour, by its name or its hash: interface-colours.md has the 322 of them, for example "color_wanted", the red of the wanted level.
  * @returns red (integer) - Red from 0 to 255. ; green (integer) - Green from 0 to 255. ; blue (integer) - Blue from 0 to 255. ; alphaByte (integer) - Opacity from 0 to 255.
  */
 declare function GetColorFromName(colorHash: Hash): [number, number, number, number];
 /**
  * Reads one floating-point combat parameter.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param combatIndex Combat parameter index, 0 through 84 inclusive.
+ * @param combatIndex What to read, by its number: numbers.md says what 55 of them are.
  * @returns One floating-point combat parameter.
  */
 declare function GetCombatFloat(ped: Ped, combatIndex: number): number;
@@ -3819,7 +3831,7 @@ declare function GetDiscoverableNameHashFromModel(modelId: Hash): number;
 declare function GetDoorEntityFromHash(doorHash: Hash): Entity;
 /**
  * Resolves a door key to the ID used to check its state.
- * @param doorHash Key of the door to look up in the registry.
+ * @param doorHash The door: doors.md has the 3,570 of the map, each with its number here, what it opens and its place.
  * @returns 64-bit property, or zero if the door record is absent.
  */
 declare function GetDoorIdFromHash(doorHash: Hash): number | string;
@@ -3886,7 +3898,7 @@ declare function GetEntityBoneIndexByHash(entity: Entity, boneKey: Hash): number
 /**
  * Finds a bone of an entity by its name.
  * @param entity The entity.
- * @param bone Name of the bone, or its hash.
+ * @param bone Name of the bone, or its hash: bones.md has those of a person, a car and a pistol, for example "PH_R_Hand", the right hand, made to hold something.
  * @returns Index of the bone, -1 when the entity does not have it.
  */
 declare function GetEntityBoneIndexByName(entity: Entity, bone: Hash): number;
@@ -4403,8 +4415,8 @@ declare function GetIncidentSearchDistance(incidentId: number): number;
 declare function GetIndexedItemInItemSet(memberIndex: number, itemSet: number): number;
 /**
  * Looks up the interior at a world position.
- * @param position World-space location as x, y and z in world distance units.
- * @returns The interior number found by the lookup.
+ * @param position A point inside the interior, a metre above its floor: interiors.md has the floor of each one.
+ * @returns The number of the interior, for the other functions of interiors.
  */
 declare function GetInteriorAtCoords(position: Place): number;
 /**
@@ -4857,9 +4869,9 @@ declare function GetNumCarsFromTrainConfig(configHash: Hash): number;
  */
 declare function GetNumFreeSlotsInPedPool(): number;
 /**
- * Counts the models in a population set. Returns zero when the set is unavailable.
- * @param populationSet Population set name or hash. Select a set containing the desired model type. Examples: 0xCCE2BF16, 527504153, 0xFC15F048, 0xC7C5AB45.
- * @returns Model count, from 0 through 65535.
+ * Says how many models a group of people has. The game puts such a group in each place: a crowd, a gang, the staff of a hotel.
+ * @param populationSet A group of people who go together, by its name or its hash, for example 0xA06EFE5F, the crowd of the Mud Club.
+ * @returns How many models it has, or 0 when the game has no such group.
  */
 declare function GetNumModelsInPopulationSet(populationSet: Hash): number;
 /**
@@ -5108,7 +5120,7 @@ declare function GetPedBoneIndex(ped: Ped, boneId: number): number;
 /**
  * Reads the ped's brawling style identifier.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @returns Ped's brawling style identifier.
+ * @returns The hash of the style that was given, even when the game has no such style: the value proves nothing.
  */
 declare function GetPedBrawlingStyle(ped: Ped): number;
 /**
@@ -5145,7 +5157,7 @@ declare function GetPedCombinedDirtLevel(ped: Ped): number;
 /**
  * Reads a configuration bit from either of the ped's two flag banks. An invalid index returns false.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param flagIndex Configuration bit index, 0 through 1115 inclusive. Index 540 controls unlimited stamina. Observed values include 6, 106, 133, 206, 280, 346, 513, 542, 766, 788, 807, 808, 830, 869, 871, 972, 1070, 1096.
+ * @param flagIndex The setting, by its number: numbers.md says what 282 of them do, for example 527 (no jumping).
  * @returns true if either configuration bank has the bit set. An invalid index or missing ped returns false.
  */
 declare function GetPedConfigFlag(ped: Ped, flagIndex: number): boolean;
@@ -5367,10 +5379,10 @@ declare function GetPedMaxHealth(ped: Ped): number;
  */
 declare function GetPedMaxStamina(ped: Ped): number;
 /**
- * Looks up a ped model in a population set by index. A missing set yields zero. The result is an opaque 64-bit model value.
- * @param populationSet Population set name or hash. Select a set containing the desired model type. Examples include 527504153, 0xFC15F048, 0xC7C5AB45.
- * @param modelIndex Zero-based index strictly below GetNumModelsInPopulationSet for this set.
- * @returns The hash of the model at that index, like GetHashKey, or 0 for a missing set.
+ * Gives one of the models of a group of people.
+ * @param populationSet A group of people who go together, by its name or its hash, for example 0xA06EFE5F, the crowd of the Mud Club.
+ * @param modelIndex From 0 to GetNumModelsInPopulationSet minus one.
+ * @returns The model, like GetHashKey: ready for CreatePed. 0 when the game has no such group.
  */
 declare function GetPedModelNameInPopulationSet(populationSet: Hash, modelIndex: number): number | string;
 /**
@@ -6158,7 +6170,7 @@ declare function GetShapeTestResult(testHandle: number, filterHit?: boolean): [n
 /**
  * Reads the result of a shape test, with the material that was hit: road, grass, wood...
  * @param testHandle The number given by the function that started the test.
- * @returns result (uint32) - 2 when the test is over: read the rest only then. ; hitFlag (integer) - 1 when something was hit. ; hitOut (vector3) - The point hit. ; normalOut (vector3) - The direction of the surface. ; materialOut (Hash) - The hash of the material. ; entityHit (Entity) - The entity hit, or 0.
+ * @returns result (uint32) - 2 when the test is over: read the rest only then. ; hitFlag (integer) - 1 when something was hit. ; hitOut (vector3) - The point hit. ; normalOut (vector3) - The direction of the surface. ; materialOut (Hash) - The hash of the material: materials.md has the 199 of them, for example "ROAD_TARMAC". ; entityHit (Entity) - The entity hit, or 0.
  */
 declare function GetShapeTestResultIncludingMaterial(testHandle: number): [number, number, Vector3, Vector3, number, Entity];
 /**
@@ -6320,7 +6332,7 @@ declare function GetTrainModelFromTrainConfigByCarIndex(configHash: Hash, carria
 /**
  * Reads a transport configuration bit. False is also returned for an invalid index or an unavailable transport.
  * @param transport Live transport entity whose seats or configuration are being used.
- * @param configFlag Index of the configuration bit, 0-96. The behaviour assigned to each bit is unconfirmed. Examples: 44, 66, 54, 77, 50, 79.
+ * @param configFlag The setting of the vehicle, by its number, from 0 to 96: numbers.md says what those we know do, for example 27 (the player cannot get in).
  * @returns True when the selected bit is set.
  */
 declare function GetTransportConfigFlag(transport: Entity, configFlag: number): boolean;
@@ -7146,7 +7158,7 @@ declare function HasPedShotRecently(ped: Ped, timeWindow: number): boolean;
  */
 declare function HasPlayerBeenFoundByLawActiveSearch(playerPed: Ped, incidentKey: number, includeFiltered: boolean): boolean;
 /**
- * Tests whether the requested prop-set definition has loaded.
+ * Says whether a load asked for with RequestPropSet2 is there.
  * @param propSetKey 32-bit identifier of a prop-set definition.
  * @returns True if the requested prop-set definition has loaded.
  */
@@ -8017,7 +8029,7 @@ declare function IsInteriorEntitySetBlocked(interiorId: number, setKey: Hash): b
  */
 declare function IsInteriorEntitySetValid(interior: number, setHash: Hash): boolean;
 /**
- * Checks whether the specified interior is ready for use.
+ * Says whether the game has loaded an interior: it does when the player comes near.
  * @param interior Identifier returned by an interior lookup.
  * @returns True if the specified interior is ready for use, otherwise false.
  */
@@ -8635,7 +8647,7 @@ declare function IsPedReloading(ped: Ped): boolean;
 /**
  * Tests whether the ped is responding to the event type.
  * @param ped Ped whose reaction, profile or event history is used.
- * @param eventOrdinal Internal event ordinal used by this operation.
+ * @param eventOrdinal What it reacts to, by its number: numbers.md has the 271 of them.
  * @returns True if the ped is responding.
  */
 declare function IsPedRespondingToEvent(ped: Ped, eventOrdinal: number): boolean;
@@ -10261,7 +10273,7 @@ declare function PedClearLocoMotion(ped: Ped): void;
 /**
  * Requests a locomotion preset with an optional target and expiry time.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param presetHash Identifier of the preset appropriate to this action. Observed values include 0x6E7A5CB7.
+ * @param presetHash The mood, by its name or its hash: values.md has the 62 of them, for example "default_scared" or "default_angry". Load it first with RequestPedEmotionalPreset.
  * @param targetPed Other ped involved in the operation.
  * @param durationMs Duration in milliseconds. -1 leaves the timed-expiry fields unset. Observed values include 10000, -1.
  * @param flags Bit mask for this operation. The accepted combinations are only partially known. Observed values include 4.
@@ -10344,6 +10356,11 @@ declare function PlayAmbientSpeechFromPositionNative(position: Place, speech: { 
  * @returns True if the line was taken.
  */
 declare function PlayAmbientSpeechOnEntity(entity: Entity, speech: { /** The line to say, by its name ('buddy_ch1_warning_reply') or its code. The code is not the one of GetHashKey: give the name. */ line: string; /** The voice: 'Jason', 'Lucia', or the hash of another. */ voice: Hash; /** Which recording of that line; -1: the game chooses. */ variant?: number; /** How it is said: 'SPEECH_PARAMS_STANDARD', 'SPEECH_PARAMS_FORCE', 'SPEECH_PARAMS_ALLOW_REPEAT', 'SPEECH_PARAMS_FORCE_FRONTEND' (heard everywhere, like a radio) or, without it, 'SPEECH_PARAMS_BEAT'. */ profile?: Hash; /** A setting of the game, 0. */ mode?: number; /** Who it is said to. */ entity?: Entity; }): boolean;
+/**
+ * Plays a movie of the game. Until GetBinkMovieState gives 2, call it on every frame; then the movie goes on by itself.
+ * @param movie Number of the movie, from SetBinkMovie.
+ */
+declare function PlayBinkMovie(movie: number): void;
 /**
  * Plays an animation clip on an entity, from an animation object. Load the dictionary first.
  * @param entity The ped or entity to animate.
@@ -10584,6 +10601,11 @@ declare function ReleaseAudioDepotEntry(audioEntry: number): void;
  * @param audioSet Reserved audio set index from 0 to 15.
  */
 declare function ReleaseAudioDepotSet(audioSet: number): void;
+/**
+ * Gives a movie back to the game, after StopBinkMovie: its number is free for another one.
+ * @param movie Number of the movie, from SetBinkMovie.
+ */
+declare function ReleaseBinkMovie(movie: number): void;
 /**
  * Cancels visibility tracking on a dynamic entity. An unresolved entity is ignored.
  * @param entity Handle of the target entity.
@@ -11229,7 +11251,7 @@ declare function RequestPlayerActionGroupRelease(groupId: number): void;
  */
 declare function RequestPlayerActionRelease(actionId: number): void;
 /**
- * Requests streaming of a prop-set definition.
+ * Asks for a load of the game, before AddPropSetForVehicle.
  * @param propSetKey 32-bit identifier of a prop-set definition.
  * @returns Boolean request result. Use HasPropSetLoaded2 to check readiness.
  */
@@ -11702,7 +11724,7 @@ declare function SetAnimalTuningFloatParam(animal: Ped, floatTuning: number, tun
 /**
  * Assigns an armour profile to the ped.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
- * @param profileHash Armour profile name or hash, for example "standard_player_armour".
+ * @param profileHash The armour, by its name or its hash: "STANDARD_PLAYER_ARMOUR", the usual one, or "LIGHT_ARMOUR". The game has no other.
  */
 declare function SetArmourProfile(ped: Ped, profileHash: Hash): void;
 /**
@@ -11758,6 +11780,23 @@ declare function SetAudioFlagByIndex(flagIndex: number, enabled: boolean): void;
  * @param value New floating-point value for the variable.
  */
 declare function SetAudioSceneVariable(sceneIndex: number, variableHash: Hash, value: number): void;
+/**
+ * Opens a movie of the game: an advert, a TV programme, the news, an arcade game, a video of the phone. It is ready half a second to a second later, when GetBinkMovieState gives 2.
+ * @param movie The movie, by its name or its hash: movies.md has the 796 of them, for example "TV/INFO_SWMP".
+ * @param ownCopy True opens it once more when it is open already
+ * @param option Role unknown: the game leaves it false.
+ * @param variant Role unknown: leave 0, Macca refuses the rest.
+ * @param secondOption Role unknown: the game leaves it false.
+ * @param startSeconds Where to start, in seconds
+ * @returns The number of the movie, 0 to 7, or -1 when the game does not open it: no movie of that name, or eight are open already.
+ */
+declare function SetBinkMovie(movie: Hash, ownCopy?: boolean, option?: boolean, variant?: number, secondOption?: boolean, startSeconds?: number): number;
+/**
+ * Moves a movie of the game to a place: 0.0 plays it again, or makes a loop.
+ * @param movie Number of the movie, from SetBinkMovie.
+ * @param percentage The place, from 0.0, its beginning, to 100.0, its end.
+ */
+declare function SetBinkMovieTime(movie: number, percentage: number): void;
 /**
  * Enables or clears a boolean override on a map blip. The third argument supplies the overridden state.
  * @param blipId Handle of the map blip to update.
@@ -12018,7 +12057,7 @@ declare function SetClockTimeFromDayPhase(dayPhase: number, advance: boolean): v
 /**
  * Writes one floating-point combat parameter on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param combatIndex Combat parameter index, 0 through 84 inclusive. Observed values include 30, 48, 49, 50, 51, 74.
+ * @param combatIndex What to set, by its number: numbers.md says what 55 of them are.
  * @param combatValue New value for this parameter. The unit depends on combatIndex. Observed values include 0.1, -1, 40, 30.
  */
 declare function SetCombatFloat(ped: Ped, combatIndex: number, combatValue: number): void;
@@ -12086,7 +12125,7 @@ declare function SetCustomLawDispatchResponse(playerPed: Ped, responseHash: Hash
 /**
  * Assigns the decision profile used for the ped's reactions.
  * @param ped Ped whose reaction, profile or event history is used.
- * @param profile Decision profile identifier. A nonzero identifier is required.
+ * @param profile How it answers what happens around it, by its name or its hash: values.md has the 26 of them, for example "timid", "aggressive", "law" (the police) or "empty" (nothing makes it react).
  */
 declare function SetDecisionMaker(ped: Ped, profile: Hash): void;
 /**
@@ -12178,12 +12217,6 @@ declare function SetDrawOrigin(x: number, y: number, z: number, unused?: number)
  */
 declare function SetDrawTargetEntityOffset(targetIndex: number, entity: Entity, offset: number, replace: boolean): void;
 /**
- * Sets the draw target's entry count from a percentage clamped between zero and one hundred. A nonempty target keeps at least one entry.
- * @param targetIndex Render target slot, 0 through 7. The sentinel -1 resolves to the empty identifier.
- * @param percentage Percentage clamped to the range from zero to one hundred.
- */
-declare function SetDrawTargetEntryPercentage(targetIndex: number, percentage: number): void;
-/**
  * Changes the cruise speed for the driver's current task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Observed values include 100.
@@ -12192,7 +12225,7 @@ declare function SetDriveTaskCruiseSpeed(ped: Ped, speed: number): void;
 /**
  * Changes how the ped drives during its current driving task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Observed values include 1, 1064983, 8519680.
+ * @param drivingStyle How to drive: add the numbers of numbers.md together, for example 1 (stops for cars) + 128 (stops at the lights).
  */
 declare function SetDriveTaskDrivingStyle(ped: Ped, drivingStyle: number): void;
 /**
@@ -12735,7 +12768,7 @@ declare function SetGpsRouteSetting(selector: number, value: number): void;
 /**
  * Selects the group's formation if the formation identifier resolves.
  * @param group Script group handle from CreateGroup or GetPedGroupIndex.
- * @param formationId Formation selection index, 0 through 16. Only entries that map to a usable formation take effect. Observed values include 0, 7, 9.
+ * @param formationId How the group walks, by its number: numbers.md has them, for example 0 (loose).
  */
 declare function SetGroupFormation(group: Group, formationId: number): void;
 /**
@@ -13282,7 +13315,7 @@ declare function SetPedBlackboardInt(ped: Ped, key: Hash, value: number, lifetim
 /**
  * Selects the ped's brawling style.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param styleHash Identifier of the requested style definition.
+ * @param styleHash How it fights with its fists, by its name or its hash: values.md has the 61 of them, for example "BS_BOUNCER" or "BS_GYM_BRO".
  */
 declare function SetPedBrawlingStyle(ped: Ped, styleHash: Hash): void;
 /**
@@ -13392,7 +13425,7 @@ declare function SetPedCombatAttributeHash(ped: Ped, attributeHash: Hash): void;
 /**
  * Enables or disables one combat behaviour for the ped.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
- * @param attributeIndex Combat attribute number, 0 through 162.
+ * @param attributeIndex What it does in a fight, by its number: numbers.md says what 92 of them do, for example 7 (always fights) or 8 (always runs away).
  * @param enabled true enables the stated behaviour, false disables it.
  */
 declare function SetPedCombatAttributes(ped: Ped, attributeIndex: number, enabled: boolean): void;
@@ -13411,7 +13444,7 @@ declare function SetPedCombatBehaviourOverride(ped: Ped, behaviourKey: Hash): vo
 /**
  * Applies a registered combat profile to the ped. Unknown profiles are ignored.
  * @param ped Character whose state or task is being inspected or changed.
- * @param combatProfile Registered combat profile name or hash. One known name is "aggressive".
+ * @param combatProfile How it fights, by its name or its hash: combat-profiles.md has the list, with their aim and their use of cover, for example "aggressive".
  */
 declare function SetPedCombatInfo(ped: Ped, combatProfile: Hash): void;
 /**
@@ -13429,7 +13462,7 @@ declare function SetPedCombatRange(ped: Ped, rangeMode: number): void;
 /**
  * Applies a combat style with a slot and duration.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param styleHash Identifier of the requested style definition. Observed values include 0x33938905, 0x51EBA42F, 0x93E7E443.
+ * @param styleHash One of the three of the game, by its number: 0x33938905, 0x51EBA42F or 0x93E7E443. None has a known name.
  * @param styleSlot Selector for the combat style. The slot meanings remain unconfirmed. Observed values include 1.
  * @param duration Duration in seconds, converted to milliseconds. Nonpositive values give a zero timer. Observed values include -1.
  */
@@ -13444,7 +13477,7 @@ declare function SetPedCombatStyleMod(ped: Ped, styleModHash: Hash, duration?: n
 /**
  * Sets a ped configuration bit.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param flagIndex Configuration bit index, 0 through 1115 inclusive. Index 540 controls unlimited stamina. Observed examples include 3, 4, 6, 7, 12, 14, 15, 38, 39, 57, 86, 88, 90, 91, 98, 106, 113, 115.
+ * @param flagIndex The setting, by its number: numbers.md says what 282 of them do, for example 527 (no jumping) or 6 (does not go through the windscreen).
  * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
  */
 declare function SetPedConfigFlag(ped: Ped, flagIndex: number, enabled: boolean): void;
@@ -13553,7 +13586,7 @@ declare function SetPedFallDamageScale(ped: Ped, damageScale: number): void;
 /**
  * Assigns a firing pattern to the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param patternHash Identifier of a firing-pattern definition. Observed values include 0xAB33510C.
+ * @param patternHash How it shoots, by its name or its hash: values.md has the 76 of them, for example "FIRING_PATTERN_FULL_AUTO_LONGARM" or "FIRING_PATTERN_SINGLE_SHOT".
  */
 declare function SetPedFiringPattern(ped: Ped, patternHash: Hash): void;
 /**
@@ -13582,9 +13615,9 @@ declare function SetPedGroupMemberPassengerIndex(ped: Ped, seatIndex: number): v
  */
 declare function SetPedHeadshotDamageMultiplier(ped: Ped, multiplier: number): void;
 /**
- * Assigns a health configuration to the ped.
+ * Sets how much a ped can take, and fills its health up at once.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param healthConfigHash Identifier of a health configuration.
+ * @param healthConfigHash How much it can take, by its name or its hash: values.md has the 63 of them, for example "HEALTH_GANG_COMPANION" (1,250 points) or "HEALTH_SP_PLAYER" (100).
  */
 declare function SetPedHealthConfig(ped: Ped, healthConfigHash: Hash): void;
 /**
@@ -13733,7 +13766,7 @@ declare function SetPedOutfit(ped: Ped, outfit?: Hash): void;
 /**
  * Assigns a personality definition to the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param personalityHash Identifier of the personality definition.
+ * @param personalityHash The personality, by its name or its hash: values.md has the 297 of them, for example "standard_ped", "military" or "gym_bro".
  */
 declare function SetPedPersonality(ped: Ped, personalityHash: Hash): void;
 /**
@@ -14044,7 +14077,7 @@ declare function SetRadioStationPlaybackTime(stationKey: Hash, targetTime: numbe
 /**
  * Sets selected ragdoll blocking bits.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param flags Bit mask for this operation. The accepted combinations are only partially known.
+ * @param flags What no longer makes it fall: add the numbers of numbers.md together, for example 1 (a bullet).
  */
 declare function SetRagdollBlockingFlags(ped: Ped, flags: number): void;
 /**
@@ -14074,7 +14107,7 @@ declare function SetRandomVehicleDensityMultiplierThisFrame(multiplier: number):
 declare function SetRandomWeatherType(filterWeather: boolean): void;
 /**
  * Sets one group's relationship toward another. Call again with the groups reversed for reciprocity.
- * @param relationship Directional relationship code, 0-5. Value 5 is hostile.
+ * @param relationship What the first group feels for the second, by its number: numbers.md has the 6 of them. 5 is hatred.
  * @param sourceGroup Relationship group whose attitude changes.
  * @param targetGroup Relationship group toward which the attitude applies.
  */
@@ -14297,7 +14330,7 @@ declare function SetStreamedTxdAsNoLongerNeeded(dictionary: Hash): void;
 /**
  * Sets or clears the selected bits on the current vehicle chase. Only the low 20 bits are used.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param flags The flags, added together (bits 0 to 19).
+ * @param flags What it must not do: add the numbers of numbers.md together, for example 1 (does not block the way).
  * @param enabled Enables the behaviour described here. Accepts true or false.
  */
 declare function SetTaskVehicleChaseBehaviorFlag(ped: Ped, flags: number, enabled: boolean): void;
@@ -14460,7 +14493,7 @@ declare function SetTransitionTimecycleModifier(modifierHash: Hash, transitionTi
 /**
  * Sets one configuration bit on a transport. Read the same flag to check the result.
  * @param transport Live transport entity whose seats or configuration are being used.
- * @param configFlag Index of the configuration bit, 0-96. The behaviour assigned to each bit is unconfirmed. Examples: 49, 48, 67, 60, 50, 56, 54, 77, 18, 57, 44, 0, 47, 51, 3, 27, 59, 72.
+ * @param configFlag The setting of the vehicle, by its number, from 0 to 96: numbers.md says what those we know do, for example 27 (the player cannot get in).
  * @param enabled True enables the named setting and false clears it.
  */
 declare function SetTransportConfigFlag(transport: Entity, configFlag: number, enabled: boolean): void;
@@ -14569,7 +14602,7 @@ declare function SetVehicleDoorLatched(vehicle: Vehicle, doorIndex: number, clos
 /**
  * Opens one of the vehicle's doors.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
- * @param doorIndex Door fitted on this model. Index 0 is the front left door. Indices 0-5 are commonly used.
+ * @param doorIndex The door, by its number: numbers.md has them all. 0 is the front left one
  * @param loose Loose-door option. false is used for normal opening. The effect of true remains unconfirmed.
  * @param instantly true requests an immediate change, false allows the normal transition.
  */
@@ -14966,7 +14999,7 @@ declare function SetWantedLevelForPed(playerPed: Ped, wantedLevel: number): void
 declare function SetWaypointOff(): void;
 /**
  * Changes the weather to the selected weather type.
- * @param weatherType Use a known weather type. Even an unknown key can reset pending settings.
+ * @param weatherType The weather, by its name or its hash: weather.md has the 60 of them, for example "AM_Clear" or "AM_Thunder_Storm". Even an unknown one can reset the pending settings.
  * @param optionA With optionB true and no transition: sets the weather at once. Alone: looks for this weather in the game's schedule, with no effect if it is not there. Both false: nothing changes.
  * @param optionB See optionA. Alone: keeps the requested weather in memory without changing the one you see.
  * @param transition true, with a duration: moves gradually to this weather
@@ -15039,7 +15072,7 @@ declare function ShakeCinematicCam(shakeHash: Hash, amplitude: number): void;
 /**
  * Shakes the gameplay camera.
  * @param shakeHash The shake: camera-shakes.md has the list, for example "MELEE_KNOCKOUT_SHAKE" or "DRUNK_SHAKE".
- * @param amplitude How strong: 1.0 for the shake as it is made, less to soften it.
+ * @param amplitude How strong: 1.0 for the shake as the game made it, 0.5 for half, 2.0 for twice.
  */
 declare function ShakeGameplayCam(shakeHash: Hash, amplitude: number): void;
 /**
@@ -15178,7 +15211,7 @@ declare function SkipToNextScriptedConversationLine(conversation: Hash): void;
 /**
  * Breaks a window of the vehicle.
  * @param vehicle Vehicle to inspect or change.
- * @param windowIndex Window index from 0 to 11. Use a window fitted to the model.
+ * @param windowIndex The window, by its number: numbers.md has them, for example 0 (the windscreen).
  */
 declare function SmashVehicleWindow(vehicle: Vehicle, windowIndex: number): void;
 /**
@@ -15374,7 +15407,7 @@ declare function StartParticleFxNonLoopedOnEntityBoneWithOptions(effectHash: Has
 declare function StartParticleFxNonLoopedOnEntityWithOptions(effectHash: Hash, entity: Entity, offset: Place, rotation: Place, scale: number, axisX: boolean, axisY: boolean, axisZ: boolean, option?: number): void;
 /**
  * Begins a sequence of petrol trail decals.
- * @param trailType What is spilled, by its name or its hash: 'petrol', 'oil', 'water', 'blood', 'mud', 'paint', 'beer', 'snow', 'sand', 'sugar', 'grain', 'acid', 'puddle', and eleven more whose name is not known. Any other value starts nothing.
+ * @param trailType What is spilled, by its name or its hash: 'petrol', 'petrol_can', 'oil', 'water', 'blood', 'mud', 'paint', 'beer', 'moonshine', 'snow', 'sand', 'sugar', 'grain', 'flour', 'gunpowder', 'acid', 'puddle', and seven more whose name is not known (values.md). Any other value starts nothing.
  * @param width One number kept for the whole trail
  */
 declare function StartPetrolTrailDecals(trailType: Hash, width: number): void;
@@ -15478,6 +15511,11 @@ declare function StopAnimTask(ped: Ped, dictionaryHash: Hash, animationHash: Has
  * @param sceneIndex Index returned by RequestAudioScene.
  */
 declare function StopAudioScene(sceneIndex: number): void;
+/**
+ * Stops a movie of the game. Its number stays taken until ReleaseBinkMovie.
+ * @param movie Number of the movie, from SetBinkMovie.
+ */
+declare function StopBinkMovie(movie: number): void;
 /**
  * Cancels BringVehicleToHalt: the vehicle can move again.
  * @param vehicle Number of the vehicle.
@@ -15617,7 +15655,7 @@ declare function SubtractFromGameTimestamp(timestamp: number, seconds: number, m
 /**
  * Configures crime suppression for the player in the current frame.
  * @param playerPed Current player character, normally PlayerPedId().
- * @param crimeKey Crime category lookup key.
+ * @param crimeKey The crime, by its name or its hash: values.md has the 120 of them, for example "CRIME_DANGEROUS_DRIVING" or "CRIME_THEFT_VEHICLE". Many have a second name in _LAW: the same thing, done to the police.
  * @param maxCount Suppression record capacity. The upper test is 8 and the value must be at least minCount. Zero is attested.
  * @param minCount Secondary suppression threshold at or below maxCount. Zero is attested.
  * @param suppressionOption Additional suppression setting stored with the record. -1 is attested. Examples include 0xFFFFFFFF.
@@ -15775,7 +15813,7 @@ declare function TaskDuck(ped: Ped, durationMs: number): void;
  * @param timeoutMs Time allowed to complete the action, in milliseconds. Observed values include -1, 20000.
  * @param seatIndex Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model.
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Observed values include 1.5.
- * @param enterFlags Option bits. 1 resumes an interrupted entry. 4 pulls the occupant out whatever their relationship to the ped (seen on the test bench: without it, the ped waits at the door). 0x4000 pulls no one out (read in the game code, not yet tried). The other bits are unconfirmed.
+ * @param enterFlags How to get in: add the numbers of numbers.md together. 1 resumes an interrupted entry. 4 pulls the occupant out whatever their relationship to the ped (seen in game: without it, the ped waits at the door).
  */
 declare function TaskEnterVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number, seatIndex: number, moveBlendRatio: number, enterFlags: number): void;
 /**
@@ -16514,7 +16552,7 @@ declare function TaskVehicleDriveToTargetWithDirection(driver: Ped, vehicle: Veh
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Common observed values include 16, 50, 90, 60, 100, 3.5, 10, 35.
- * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Common observed values include 1065091, 1065095, 1071239, 1048707, 1065093, 1196179, 1064967, 38.
+ * @param drivingStyle How to drive: add the numbers of numbers.md together, for example 1 (stops for cars) + 128 (stops at the lights).
  * @param driveOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  */
 declare function TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: number, driveOption?: boolean): void;

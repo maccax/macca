@@ -8,7 +8,7 @@ confidence: strong
 
 # IsInteriorReady
 
-Checks whether the specified interior is ready for use.
+Says whether the game has loaded an interior: it does when the player comes near.
 
 ```lua
 IsInteriorReady(interior: integer): boolean
@@ -24,12 +24,14 @@ True if the specified interior is ready for use, otherwise false.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026.
 
 ## Example
 
 ```lua
-print(IsInteriorReady(0))
+-- is the flat loaded?
+local interior = GetInteriorAtCoords(vector3(-1114.2, -1669.4, 4.4))
+print(interior ~= 0 and IsInteriorReady(interior))
 ```
 
 See also: GetInteriorFromEntity, IsValidInterior, GetInteriorAtCoords, IsInteriorEntitySetActive

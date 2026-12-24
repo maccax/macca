@@ -31,7 +31,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 19/12/2026: the barriers of five race tracks appear and disappear, with their collision.
+Client only. Seen in game on 19/12/2026: the barriers of five race tracks appear and disappear, with their collision. Tried on 24/12/2026 on twelve places, with priority 2: eight obeyed at once. Three others, which the game runs itself, obey while the player is far, in less than a tenth of a second, and go back to the state of the game when the player is there. One never does, whatever the priority: the loudspeakers of the beach (0xC07186ED).
 
 ## Example
 

@@ -100,6 +100,8 @@ pub enum Guard {
     Room,
     /// L'entier de cet argument (son rang) va de 0 à ce nombre.
     UpTo(usize, i64),
+    /// De même, mais une erreur le dit au script : le zéro d'une native refusée se prendrait pour une vraie réponse.
+    Strict(usize, i64),
 }
 
 /// Ce qu'une recherche peut trouver au plus (256), et une marge pour le jeu.
@@ -114,12 +116,13 @@ impl Guard {
             return Some(Guard::Room);
         }
         let (name, limit) = text.split_once('<')?;
+        let (limit, strict) = limit.strip_suffix('!').map_or((limit, false), |l| (l, true));
         let rank = native.arguments.iter().position(|a| a.name == name && a.passing == Passing::Value && a.kind.slots() == 1)?;
         let last = match limit.strip_prefix('=') {
             Some(n) => n.parse().ok()?,
             None => limit.parse::<i64>().ok()? - 1,
         };
-        (last >= 0).then_some(Guard::UpTo(rank, last))
+        (last >= 0).then_some(if strict { Guard::Strict(rank, last) } else { Guard::UpTo(rank, last) })
     }
 }
 
@@ -753,6 +756,9 @@ fn wide(v: &Value) -> Option<u64> {
 
 /// Un code de 64 bits, donné par un nom ou par lui-même en texte.
 fn code_64(v: &Value) -> Option<u64> {
+    if v.is_boolean() {
+        return None;
+    }
     wide(v).or_else(|| match v {
         Value::String(name) => Some(crate::hash::code64(&name.as_bytes().to_ascii_lowercase())),
         _ => None,
@@ -1032,7 +1038,7 @@ impl Native {
         if self.guards.contains(&Guard::Room) && a.host.entity_room() < FOUND {
             return Err(format!("{}: the game has no room left for found entities in this frame: wait for the next one, Wait(0), between two searches", self.name));
         }
-        if self.guards.iter().all(|g| self.passes(g, &block, a.host)) {
+        if self.allowed(&block, a.host)? {
             if self.reads_disabled {
                 a.host.read_disabled_controls(true);
             }
@@ -1115,10 +1121,18 @@ impl Native {
             slot += arg.slots();
         }
         (block.argument_slots, block.return_slots) = (slot as u32, return_slots(self.return_kind));
-        if self.guards.iter().all(|g| self.passes(g, &block, host)) {
+        if self.allowed(&block, host)? {
             host.call_native(self.id, &mut block).map_err(|e| format!("{}: {e}", self.name))?;
         }
         Ok(())
+    }
+
+    /// Faux : refusée sans bruit, elle rend zéro.
+    fn allowed(&self, block: &NativeBlock, host: &dyn Host) -> Result<bool, String> {
+        let Some(guard) = self.guards.iter().find(|g| !self.passes(g, block, host)) else { return Ok(true) };
+        let Guard::Strict(at, last) = guard else { return Ok(false) };
+        let range = if *last == 0 { "can only be 0".to_owned() } else { format!("goes from 0 to {last}") };
+        Err(format!("{}: {} {range}", self.name, self.arguments[*at].name))
     }
 
     fn passes(&self, guard: &Guard, block: &NativeBlock, host: &dyn Host) -> bool {
@@ -1129,7 +1143,7 @@ impl Native {
                 Guard::Entities => {
                     arg.kind != Kind::Entity || arg.passing != Passing::Value || host.entity_exists([given, block.arguments[slot + 1]])
                 }
-                Guard::UpTo(at, last) => rank != *at || (0..=*last).contains(&(given as i64)),
+                Guard::UpTo(at, last) | Guard::Strict(at, last) => rank != *at || (0..=*last).contains(&(given as i64)),
                 Guard::Room => true,
             };
             if !good {
@@ -1550,11 +1564,11 @@ mod tests {
     fn every_guard_fits_its_native() {
         let mut t = TableNatives::default();
         t.add("essai", "Essai\t7\tqui:entity, place:int, force:float\tvoid");
-        t.add_guards("7\tEssai\tentities\tr\n7\tEssai\tplace<13\tr\n7\tEssai\tplace<=12\tr");
-        assert_eq!(t.find("Essai").unwrap().guards, [Guard::Entities, Guard::UpTo(1, 12), Guard::UpTo(1, 12)]);
+        t.add_guards("7\tEssai\tentities\tr\n7\tEssai\tplace<13\tr\n7\tEssai\tplace<=12\tr\n7\tEssai\tplace<=0!\tr");
+        assert_eq!(t.find("Essai").unwrap().guards, [Guard::Entities, Guard::UpTo(1, 12), Guard::UpTo(1, 12), Guard::Strict(1, 0)]);
         assert!(t.refusal.is_empty(), "{:?}", t.refusal);
         t.add_guards("7\tAutre\tentities\tr\n8\tEssai\tentities\tr\n7\tEssai\tqui<3\tr\n7\tEssai\tplace<0\tr\n7\tEssai\tplace\tr");
-        assert_eq!((t.refusal.len(), t.find("Essai").unwrap().guards.len()), (5, 3));
+        assert_eq!((t.refusal.len(), t.find("Essai").unwrap().guards.len()), (5, 4));
     }
 
     #[test]
@@ -1720,7 +1734,7 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 2475);
+        assert_eq!(t.count(), 2481);
         // Le plancher de l'exploration suit les ouvertures.
         assert!(t.exploration.len() >= 1550, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.

@@ -8,7 +8,7 @@ confidence: verified
 
 # GetNumModelsInPopulationSet
 
-Counts the models in a population set. Returns zero when the set is unavailable.
+Says how many models a group of people has. The game puts such a group in each place: a crowd, a gang, the staff of a hotel.
 
 ```lua
 GetNumModelsInPopulationSet(populationSet: Hash): uint32
@@ -16,20 +16,24 @@ GetNumModelsInPopulationSet(populationSet: Hash): uint32
 
 ## Parameters
 
-- `populationSet` (Hash): Population set name or hash. Select a set containing the desired model type. Examples: 0xCCE2BF16, 527504153, 0xFC15F048, 0xC7C5AB45.
+- `populationSet` (Hash): A group of people who go together, by its name or its hash, for example 0xA06EFE5F, the crowd of the Mud Club.
 
 ## Returns
 
-Model count, from 0 through 65535.
+How many models it has, or 0 when the game has no such group.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 24/12/2026: the game has 3,557 groups of people and animals, with 6,599 models. The groups of vehicles are not in it.
 
 ## Example
 
 ```lua
-print(GetNumModelsInPopulationSet(populationSet))
+-- everyone the game puts at the Mud Club
+local crowd = 0xA06EFE5F
+for i = 0, GetNumModelsInPopulationSet(crowd) - 1 do
+    print(GetPedModelNameInPopulationSet(crowd, i))
+end
 ```
 
 See also: GetPedModelNameInPopulationSet
