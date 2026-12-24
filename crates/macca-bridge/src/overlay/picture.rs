@@ -60,6 +60,20 @@ impl Picture {
     }
 }
 
+/// Peint les lignes `rows` de l'image prêtée au moteur. D'une autre taille, une nouvelle la remplace, prêtée une fois peinte : le
+/// moteur la prenait vide, et ne montrait plus rien le temps de la peindre.
+pub fn paint_lent(lent: &mut Option<Picture>, (width, height): (u32, u32), rows: (u32, u32), lend: impl FnOnce((*const u8, usize)), paint: impl FnOnce(&mut [u8])) {
+    let new = lent.as_ref().is_none_or(|p| (p.width, p.height) != (width, height));
+    // Gardée jusqu'au prêt de la nouvelle : le moteur la lit encore.
+    let _old = if new { lent.replace(Picture::new(width, height)) } else { None };
+    if let Some(p) = lent {
+        p.write(if new { (0, height) } else { rows }, false, paint);
+        if new {
+            lend(p.memory());
+        }
+    }
+}
+
 fn bytemuck_bytes(words: &mut [u64]) -> &mut [u8] {
     // SAFETY: des octets vus dans des mots à nous, sans autre emprunt.
     unsafe { std::slice::from_raw_parts_mut(words.as_mut_ptr().cast(), words.len() * 8) }
@@ -68,6 +82,30 @@ fn bytemuck_bytes(words: &mut [u64]) -> &mut [u8] {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Une image prêtée est toujours peinte : son numéro est pair, elle n'est pas vide, et ses pixels sont là.
+    #[test]
+    fn a_picture_is_lent_once_painted() {
+        let (mut lent, mut times) = (None, 0);
+        for (height, lends) in [(2, true), (2, false), (3, true), (1, true)] {
+            let before = times;
+            paint_lent(
+                &mut lent,
+                (4, height),
+                (0, 1),
+                |(at, len)| {
+                    times += 1;
+                    // SAFETY : l'image de l'essai, prêtée le temps de l'appel.
+                    let b = unsafe { std::slice::from_raw_parts(at, len) };
+                    let word = |i: usize| u32::from_le_bytes([b[i], b[i + 1], b[i + 2], b[i + 3]]);
+                    assert_eq!((word(12), word(16), word(28), word(32), word(36)), (height, 2, 0, 0, height));
+                    assert!(b[64..].iter().all(|p| *p == 9), "tous ses pixels");
+                },
+                |pixels| pixels.fill(9),
+            );
+            assert_eq!(times - before, u32::from(lends), "{height}");
+        }
+    }
 
     #[test]
     fn header_and_numbers() {

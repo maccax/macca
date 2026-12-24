@@ -13,7 +13,7 @@ use std::sync::{Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use super::canvas::{Canvas, Rgb, Scale, theme};
-use super::picture::Picture;
+use super::picture::{Picture, paint_lent};
 use super::tools::{self, Tool};
 
 const LINES: usize = 2000;
@@ -817,27 +817,17 @@ pub(super) fn thread() {
         let changed = placed.iter().filter(|(bit, ..)| dirty & bit != 0).map(|(_, b, (_, y))| (*y, y + b.height));
         let rows = if whole { (0, total) } else { changed.reduce(|a, b| (a.0.min(b.0), a.1.max(b.1))).unwrap_or((0, 0)) };
         let console = if whole && open { paint(width, panel, scale) } else { None };
-        if picture.as_ref().is_none_or(|p| (p.width, p.height) != (width, total)) {
-            let new = Picture::new(width, total);
-            let old = picture.replace(new);
-            if let Some(p) = &picture {
-                crate::host_api::image(crate::host_api::OVER, Some(p.memory()));
+        let lend = |memory| crate::host_api::image(crate::host_api::OVER, Some(memory));
+        paint_lent(&mut picture, (width, total), rows, lend, |pixels| {
+            let line = width as usize * 4;
+            pixels[rows.0 as usize * line..rows.1 as usize * line].fill(0);
+            if let Some(c) = &console {
+                place(pixels, width, c, (0, 0));
             }
-            // Le moteur ne lit plus l'ancienne : elle peut partir.
-            drop(old);
-        }
-        if let Some(p) = picture.as_mut() {
-            p.write(rows, false, |pixels| {
-                let line = width as usize * 4;
-                pixels[rows.0 as usize * line..rows.1 as usize * line].fill(0);
-                if let Some(c) = &console {
-                    place(pixels, width, c, (0, 0));
-                }
-                for (_, b, at) in placed.iter().filter(|(_, b, (_, y))| *y < rows.1 && y + b.height > rows.0) {
-                    place(pixels, width, b, *at);
-                }
-            });
-        }
+            for (_, b, at) in placed.iter().filter(|(_, b, (_, y))| *y < rows.1 && y + b.height > rows.0) {
+                place(pixels, width, b, *at);
+            }
+        });
         dirty = 0;
         painted = Some(key);
         last_paint = Some(Instant::now());
