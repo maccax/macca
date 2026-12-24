@@ -157,6 +157,10 @@ fn welcome_functions_and_messages() {
     // L'accueil de son personnage arrive au client juste après son admission, avant ses ressources et tout événement.
     {
         let mut seen_set = seen_set.lock().unwrap();
+        // Un événement ordinaire ferme son arrivée, qui part au débit des fichiers (`macca-network`) : aucun avant sa première ressource, sauf l'envoi étalé, que le réseau connaît.
+        let first = seen_set.iter().position(|n| n.starts_with("ressource")).expect("une ressource");
+        let early: Vec<_> = seen_set[..first].iter().filter(|n| n.starts_with("evenement") && **n != format!("evenement {}", crate::latent::EVENT)).collect();
+        assert!(early.is_empty(), "{early:?}");
         // Sauf ce que la couche se dit à elle-même.
         seen_set.retain(|n| ![crate::latent::EVENT, crate::reserved::EVENT].iter().any(|e| n == &format!("evenement {e}")));
         assert_eq!(seen_set[..3], ["accueil", "session", "entite [1, 1]"], "{seen_set:?}");

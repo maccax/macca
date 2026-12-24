@@ -66,6 +66,50 @@ fn time_is_counted_per_resource_and_budget_watched() {
     assert!(array[0].starts_with("resource") && array[4].starts_with("sp-lib"), "{array:#?}");
 }
 
+/// `eventmon`, à la console du serveur : chaque envoi une fois par joueur, sous le nom de sa ressource. Fini, plus rien ne se compte ; et les mesures ouvertes, le total se tient tout le temps.
+#[test]
+fn the_server_tells_what_each_resource_sends() {
+    let mut b = Bench::new();
+    b.settings.measured = true;
+    let text = "('x'):rep(1000)";
+    b.simple("sp-garage", "", &format!("RegisterCommand('tous', function() TriggerClientEvent('garage:list', -1, {text}) end) RegisterCommand('un', function() TriggerClientEvent('garage:one', 1, {text}) end)"));
+    b.simple("sp-meteo", "", "RegisterCommand('temps', function() GlobalState.meteo = 'pluie' GlobalState.meteo = 'pluie' end)");
+    b.simple("sp-muette", "", "");
+    b.launch();
+    b.player_second();
+    b.rounds(4);
+    b.server_command("eventmon 0");
+    b.server_command("eventmon 1");
+    b.server_command("eventmon");
+    ["tous", "tous", "un", "temps"].iter().for_each(|c| b.server_command(c));
+    b.round();
+    let said = b.text();
+    assert!(said.contains("from 1 to 120") && said.contains("Counting for 1 s") && said.contains("already running"), "{said}");
+    (0..12).for_each(|_| b.advance(100));
+    let lines = b.lines();
+    let row = |name: &str| lines.iter().find(|l| l.contains(name)).unwrap_or_else(|| panic!("{name} manque : {lines:#?}")).split_whitespace().map(str::to_owned).collect::<Vec<_>>();
+    let (all, one, state) = (row("garage:list"), row("garage:one"), row("GlobalState.meteo"));
+    let number = |r: &[String], i: usize| r[i].parse::<f64>().unwrap();
+    // Deux envois à deux joueurs, un seul à un joueur : quatre fois plus d'octets.
+    assert!(all[0].contains("sp-garage") && number(&all, 3) == 2.0 && number(&one, 3) == 1.0, "{all:?} {one:?}");
+    assert!((number(&all, 5) / number(&one, 5) - 4.0).abs() < 0.2, "{all:?} {one:?}");
+    // La même valeur deux fois ne part qu'une.
+    assert!(state[0].contains("sp-meteo") && number(&state, 3) == 2.0, "{state:?}");
+    assert!(lines.iter().any(|l| l.contains("The resources sent")), "{lines:#?}");
+    b.server_command("tous");
+    b.rounds(2);
+    assert!(!b.text().contains("garage:list"), "le compte est fini");
+    // Un joueur entre pendant un compte : tous les états du serveur lui partent d'un coup, sous un nom à part.
+    b.server_command("eventmon 1");
+    b.round();
+    b.player_second();
+    (0..12).for_each(|_| b.advance(100));
+    let lines = b.lines();
+    assert!(lines.iter().any(|l| l.contains("(arrivals)") && l.contains("GlobalState, Player.state")), "{lines:#?}");
+    let sent = |name: &str| b.server_snapshot.lock().unwrap().lines.iter().find(|l| l.resource == name).unwrap().sent;
+    assert!(sent("sp-garage") > 7_000 && sent("sp-muette") == 0, "{}", sent("sp-garage"));
+}
+
 /// `profiler` : chaque passage, à sa place, avec son nom, celui d'un export dans celui qui l'appelle ; puis une page lisible, qu'aucun nom ne peut casser.
 #[test]
 fn the_profiler_writes_what_each_resource_did() {
@@ -581,4 +625,37 @@ fn profiler_measure() {
     // En tout, sous le plafond des passages gardés.
     let on = best(&b, "dix passages par tick, l'enregistreur en marche", 3_500);
     println!("  soit {:.0} ns de plus par passage", (on - off) / 10.0);
+}
+
+/// Ce que coûte le compte du réseau par ressource, envoi par envoi : personne ne regarde, les mesures ouvertes (`metrics_key`), puis `eventmon`.
+#[test]
+#[ignore = "mesure"]
+fn eventmon_measure() {
+    let each = |what: &str, measured: bool, watched: bool| {
+        let mut b = measure_bench(true);
+        b.settings.measured = measured;
+        b.simple("sp-envois", "", "CreateThread(function() while true do Wait(0) for i = 1, 10 do TriggerClientEvent('envoi', -1, i) end end end)");
+        b.launch();
+        if watched {
+            b.server_command("eventmon 120");
+        }
+        let (client, server) = (b.client.as_ref().unwrap(), b.server.as_ref().unwrap());
+        // La meilleure de sept passes ; le client vide sa file entre deux battements, hors du compte.
+        let pass = |_| {
+            let mut spent = Duration::ZERO;
+            for _ in 0..3_000 {
+                let start = Instant::now();
+                server.tick();
+                spent += start.elapsed();
+                client.tick();
+            }
+            spent.as_nanos() as f64 / 30_000.0
+        };
+        let best = (0..7).map(pass).fold(f64::MAX, f64::min);
+        println!("{what} : {best:.0} ns par envoi");
+        best
+    };
+    let off = each("personne ne regarde", false, false);
+    let (measured, watched) = (each("les mesures ouvertes", true, false), each("eventmon en marche", false, true));
+    println!("  soit {:.0} ns de plus avec les mesures, {:.0} ns avec eventmon", measured - off, watched - off);
 }

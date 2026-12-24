@@ -7,6 +7,7 @@ use std::collections::hash_map::Entry;
 use std::rc::Rc;
 
 use super::Engine;
+use super::flow::By;
 use crate::host::Host;
 use crate::models::{self, Door};
 use crate::natives;
@@ -95,7 +96,7 @@ fn near(here: Option<[f32; 3]>, at: [f32; 3], limit: f32) -> bool {
 
 impl Engine {
     /// Règle une porte, et l'autre battant de la même entrée, sauf si elle est demandée seule. `None` : elle revient au jeu.
-    pub(super) fn set_door(self: &Rc<Self>, resource: u32, door: u32, wish: Option<Wish>, alone: bool) -> Result<(), String> {
+    pub(super) fn set_door(self: &Rc<Self>, by: By, resource: u32, door: u32, wish: Option<Wish>, alone: bool) -> Result<(), String> {
         let first = known(door)?;
         if first.at.is_none() {
             return Err(format!("{door:#010x}: the place of this door is not known yet, so nobody can tell which players are near it"));
@@ -103,7 +104,7 @@ impl Engine {
         let other = first.pair.filter(|_| !alone).and_then(models::door);
         for (door, at) in std::iter::once(first).chain(other).filter_map(|d| Some((d.hash, d.at?))) {
             if self.server() {
-                self.write_bag(BAG, &key(door), wish.map_or(ScriptValue::Nil, Wish::value), true)?;
+                self.write_bag(by, BAG, &key(door), wish.map_or(ScriptValue::Nil, Wish::value), true)?;
             }
             let mut asked = self.doors.asked.borrow_mut();
             match wish {
@@ -152,7 +153,7 @@ impl Engine {
     pub(super) fn forget_doors(self: &Rc<Self>, resource: u32) {
         let hers: Vec<u32> = self.doors.asked.borrow().iter().filter(|(_, a)| a.by == resource).map(|(&door, _)| door).collect();
         for door in hers {
-            let _ = self.set_door(resource, door, None, true);
+            let _ = self.set_door(By::Macca, resource, door, None, true);
         }
     }
 

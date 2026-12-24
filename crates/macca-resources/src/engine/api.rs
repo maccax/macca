@@ -610,7 +610,7 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
             let key = text(&a, 0, "GlobalState key")?;
             let value = from_lua(a.get(1).unwrap_or(&Value::Nil), r.tools(), &Functions::Refuse)
                 .map_err(|e| format!("GlobalState.{key}: {e}"))?;
-            m.write_state(&key, value)?;
+            m.write_bag(super::flow::By::Resource(&r.name), super::bags::GLOBAL, &key, value, true)?;
             Ok(Vec::new())
         })?,
     )?;
@@ -632,7 +632,7 @@ fn primitives(lua: &Lua, links: &Links, engine: &Rc<Engine>, res: &Rc<Resource>)
             let (bag, key) = (text(&a, 0, "state name")?, text(&a, 1, "state key")?);
             let value = from_lua(a.get(2).unwrap_or(&Value::Nil), r.tools(), &Functions::Refuse).map_err(|e| format!("state.{key}: {e}"))?;
             let replicated = matches!(a.get(3), Some(Value::Boolean(true)));
-            m.write_bag(&bag, &key, value, replicated)?;
+            m.write_bag(super::flow::By::Resource(&r.name), &bag, &key, value, replicated)?;
             Ok(Vec::new())
         })?,
     )?;
@@ -1601,7 +1601,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 Some(Value::Integer(locked)) => Some(*locked != 0),
                 other => return Err(format!("argument 2 (locked): true, false or nil is expected, got {}", name_kind(other))),
             };
-            m.set_door(r.number, door(&a)?, wish.map(|locked| if locked { Wish::Locked } else { Wish::Unlocked }), a.get(2) == Some(&Value::Boolean(true)))?;
+            m.set_door(super::flow::By::Resource(&r.name), r.number, door(&a)?, wish.map(|locked| if locked { Wish::Locked } else { Wish::Unlocked }), a.get(2) == Some(&Value::Boolean(true)))?;
             Ok(vec![])
         })?,
     )?;
@@ -1617,7 +1617,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
             if ratio.is_some_and(|ratio| !(-1.0..=1.0).contains(&ratio)) {
                 return Err("argument 2 (ratio): from -1.0 to 1.0, 0.0 is closed".to_owned());
             }
-            m.set_door(r.number, door(&a)?, ratio.map(Wish::Open), a.get(2) == Some(&Value::Boolean(true)))?;
+            m.set_door(super::flow::By::Resource(&r.name), r.number, door(&a)?, ratio.map(Wish::Open), a.get(2) == Some(&Value::Boolean(true)))?;
             Ok(vec![])
         })?,
     )?;

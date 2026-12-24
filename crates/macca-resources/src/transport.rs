@@ -130,6 +130,11 @@ pub trait Transport: Send {
         0
     }
 
+    /// Côté serveur, tout ce qui est parti aux joueurs depuis le démarrage, en octets : les scripts, la synchronisation, les fichiers.
+    fn sent_bytes(&self) -> Option<u64> {
+        None
+    }
+
     /// Dernier battement de lot daté par le serveur, si la voie rapide le publie.
     fn world_tick(&self) -> Option<u32> {
         None

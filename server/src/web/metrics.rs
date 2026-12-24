@@ -109,6 +109,7 @@ pub fn page(n: &Numbers) -> String {
     let per_resource = |value: fn(&ResmonLine) -> f64| n.resources.iter().map(move |r| (format!("{{resource=\"{}\"}}", label(&r.resource)), value(r))).collect::<Vec<_>>();
     p.add("macca_resource_seconds_total", "counter", "Time each resource has taken on the scripts thread.", per_resource(|r| r.total_us as f64 / 1e6));
     p.add("macca_resource_memory_bytes", "gauge", "Memory of the scripts of each resource.", per_resource(|r| r.memory as f64));
+    p.add("macca_resource_sent_bytes_total", "counter", "Bytes the events and states of each resource sent to the players, once per player.", per_resource(|r| r.sent as f64));
 
     p.one("macca_database_queries_total", "counter", "Database requests finished.", n.database.done as f64);
     p.one("macca_database_seconds_total", "counter", "Time they took, without the wait.", n.database.took.as_secs_f64());
@@ -147,6 +148,7 @@ mod tests {
             max_us: 0,
             total_us,
             memory,
+            sent: total_us / 2,
             us_cleanup: 0,
             threads: 0,
             handlers: 0,
@@ -196,6 +198,7 @@ mod tests {
             "macca_tick_seconds_count 100",
             r#"macca_resource_seconds_total{resource="macca-world"} 2.5"#,
             r#"macca_resource_memory_bytes{resource="à \"moi\"\\"} 2"#,
+            r#"macca_resource_sent_bytes_total{resource="macca-world"} 1250000"#,
             r#"macca_network_bytes_total{way="received"} 20"#,
             r#"macca_network_round_trip_seconds{quantile="0.5"} 0.02"#,
             r#"macca_network_round_trip_seconds{quantile="0.95"} 0.03"#,

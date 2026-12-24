@@ -775,10 +775,16 @@ impl ServerMonitor {
     }
 
     pub fn traffic(&self) -> Traffic {
+        self.0.traffic()
+    }
+}
+
+impl Shared {
+    fn traffic(&self) -> Traffic {
         // Tant que ce verrou est tenu, aucune connexion ne passe des présentes aux finies : rien ne se compte deux fois, ni ne manque.
-        let past = self.0.past();
-        let mut all = Traffic { web: self.0.web.load(Relaxed), ..*past };
-        let players: Vec<Arc<Player>> = self.0.players().values().cloned().collect();
+        let past = self.past();
+        let mut all = Traffic { web: self.web.load(Relaxed), ..*past };
+        let players: Vec<Arc<Player>> = self.players().values().cloned().collect();
         for p in players {
             let link = p.link();
             if !link.counted {
@@ -787,9 +793,7 @@ impl ServerMonitor {
         }
         all
     }
-}
 
-impl Shared {
     /// Le message d'un ban encore actif de cette IP.
     fn banned_message(&self, ip: std::net::IpAddr) -> Option<String> {
         let banned = self.banned.lock().unwrap_or_else(|e| e.into_inner());
@@ -846,6 +850,11 @@ impl Transport for ServerEndpoint {
 
     fn waiting(&self, player: u32) -> usize {
         self.shared.player(player).map_or(0, |p| p.output.bytes())
+    }
+
+    fn sent_bytes(&self) -> Option<u64> {
+        let t = self.shared.traffic();
+        Some(t.sent + t.web)
     }
 
     fn banned_addresses(&mut self, list: Vec<(std::net::IpAddr, u64, String)>) {

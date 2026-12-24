@@ -7,6 +7,7 @@ mod bags;
 mod entities;
 mod fast;
 mod fixes;
+mod flow;
 mod format;
 mod js;
 mod lent;
@@ -495,6 +496,9 @@ pub(crate) struct Engine {
     /// L'enregistreur ([`profile`]) : en marche, et ce qu'il a gardé.
     profiled: Cell<bool>,
     recording: RefCell<Option<profile::Recording>>,
+    /// Ce que les ressources envoient aux joueurs ([`flow`]) : quelqu'un regarde, et ce qui est compté.
+    flowing: Cell<bool>,
+    flow: RefCell<flow::Flow>,
     /// Le passage qui vient de finir : son début, sa durée avec ce qu'il a appelé, sa profondeur.
     passage: Cell<(u64, u64, u32)>,
 }
@@ -599,6 +603,7 @@ impl Engine {
         if let Some(note) = note {
             tracing::warn!("{}", macca_locales::say("bans_note", &[&note]));
         }
+        let measured = n.settings.measured;
         Rc::new(Engine {
             kvp,
             us_origin: n.clock.micros(),
@@ -680,6 +685,8 @@ impl Engine {
             interrupted_reception: Cell::new(false),
             profiled: Cell::new(false),
             recording: RefCell::new(None),
+            flowing: Cell::new(measured),
+            flow: RefCell::new(flow::Flow::new(measured)),
             passage: Cell::new((0, 0, 0)),
         })
     }
@@ -2130,7 +2137,7 @@ impl Engine {
 
     /// Une ligne tapée ou donnée par `ExecuteCommand` : ici si on la connaît, sinon chez le serveur.
     pub(crate) fn command_line(self: &Rc<Self>, text: &str) {
-        if self.profiler_command(text) {
+        if self.profiler_command(text) || self.eventmon_command(text) {
             return;
         }
         if self.command(text, 0) {
@@ -2222,9 +2229,9 @@ impl Engine {
         self.global_state.borrow().get(key).map(|g| g.value.clone())
     }
 
-    /// Pose une clé de l'état global, côté serveur : elle part chez tous les clients. `nil` la retire.
+    /// Pose une clé de l'état global pour la plateforme elle-même, côté serveur : elle part chez tous les clients. `nil` la retire.
     pub(crate) fn write_state(self: &Rc<Self>, key: &str, value: ScriptValue) -> Result<(), String> {
-        self.write_bag(bags::GLOBAL, key, value, true)
+        self.write_bag(flow::By::Macca, bags::GLOBAL, key, value, true)
     }
 
     // -----------------------------------------------------------------------------------------------------------
@@ -2658,6 +2665,7 @@ impl Engine {
                 max = self.settings.max_latent;
                 if weight <= max {
                     traffic::note(traffic::Way::Sent, name, weight);
+                    self.flows(flow::By::Resource(&res.name), name, weight, &target);
                     return self.send_slowly(target, readers, name, payload, rate);
                 }
             }
@@ -2669,6 +2677,7 @@ impl Engine {
             return;
         }
         traffic::note(traffic::Way::Sent, name, weight);
+        self.flows(flow::By::Resource(&res.name), name, weight, &target);
         self.send(target, Message::Event { name: name.into(), payload: payload.into() });
     }
 
@@ -3060,7 +3069,6 @@ impl Engine {
         if latent {
             self.send(Target::Player(player), Message::Event { name: crate::latent::EVENT.into(), payload: Arc::from([]) });
         }
-        self.tell_tools(player);
         if let Some(s) = self.ticks.borrow().as_ref() {
             self.send(Target::Player(player), Message::Session { number: s.session });
         }
@@ -3080,6 +3088,10 @@ impl Engine {
         // (La forme envoyée de chaque clé est gardée : rien n'est recodé à chaque arrivée.)
         let state: Vec<(Arc<str>, Arc<[u8]>)> =
             self.global_state.borrow().values().filter(|g| g.replicated && !self.comes_with_its_entity(&g.key)).map(|g| (g.key.clone(), g.payload.clone())).collect();
+        if self.flowing.get() {
+            let weight = state.iter().map(|(key, payload)| key.len() + payload.len()).sum();
+            self.flows(flow::By::Arrivals, "GlobalState, Player.state", weight, &Target::Player(player));
+        }
         for (key, payload) in state {
             self.send(Target::Player(player), Message::State { key, payload });
         }
@@ -3090,6 +3102,8 @@ impl Engine {
                 self.send(Target::Player(player), Message::Resource { name: res.name.to_string(), start: true });
             }
         }
+        // Après tout le reste : un événement ferme son arrivée, qui part au débit des fichiers.
+        self.tell_tools(player);
         self.trigger("playerJoining", &[player.to_string().into()], Source::Player(player));
     }
 
@@ -3204,6 +3218,9 @@ impl Engine {
         self.tick_number.set(self.tick_number.get() + 1);
         if self.profiled.get() {
             self.profiler_tick();
+        }
+        if self.flowing.get() {
+            self.eventmon_tick();
         }
         self.receive_messages();
         self.expel_floods();
@@ -3344,7 +3361,7 @@ impl Engine {
     }
 
     pub(crate) fn snapshot(&self) -> Vec<ResmonLine> {
-        let tick = self.tick_number.get();
+        let (tick, flow) = (self.tick_number.get(), self.flow.borrow());
         self.active_resources
             .borrow()
             .iter()
@@ -3358,6 +3375,7 @@ impl Engine {
                     max_us,
                     total_us: measure.total_micros,
                     memory: (res.lua.used_memory() + res.js.get().map_or(0, |js| js.memory())) as u64,
+                    sent: flow.total(&res.name),
                     us_cleanup: res.tracked.get().map_or(0, |s| s.micros.get()),
                     threads: (res.threads.borrow().len() + res.parked.borrow().len()) as u32,
                     handlers: res.handlers.borrow().values().map(|g| g.list.len() as u32).sum(),

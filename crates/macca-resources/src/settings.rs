@@ -56,6 +56,8 @@ pub struct Settings {
     pub kvp: Option<PathBuf>,
     /// Où l'enregistreur (`profiler`) écrit ses pages ; `None` : il ne tourne pas.
     pub profiles: Option<PathBuf>,
+    /// Côté serveur, les mesures sont ouvertes (`metrics_key`) : ce que chaque ressource envoie se compte tout le temps.
+    pub measured: bool,
     /// Côté client, le fichier des touches que le joueur a choisies pour ce serveur (`keys.rs`) ; `None` : pas gardées (les essais).
     pub keys: Option<PathBuf>,
     /// Côté client, le joueur arrive les mains vides : l'arme de sa partie de départ s'en va avant la première ressource. Faux pour les essais.
@@ -104,6 +106,7 @@ impl Default for Settings {
             max_depth: 24,
             kvp: None,
             profiles: None,
+            measured: false,
             keys: None,
             bare_hands: false,
             max_players: usize::MAX,

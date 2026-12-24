@@ -61,6 +61,8 @@ pub struct ResmonLine {
     pub total_us: u64,
     /// La mémoire de son état Lua, en octets.
     pub memory: u64,
+    /// Ce qu'elle a envoyé aux joueurs, en octets, un compte par destinataire ; 0 tant que les mesures sont fermées.
+    pub sent: u64,
     /// Le temps passé à nettoyer sa mémoire (piloté par la couche), depuis sa naissance, en microsecondes.
     pub us_cleanup: u64,
     /// Ses fils en attente, ses gestionnaires d'événements.
@@ -105,7 +107,7 @@ mod tests {
 
     #[test]
     fn a_heavy_resource_is_marked_on_its_side() {
-        let line = |resource: &str, server, us_mean, max_us| ResmonLine { resource: resource.into(), server, us_mean, max_us, total_us: 0, memory: 0, us_cleanup: 0, threads: 0, handlers: 0 };
+        let line = |resource: &str, server, us_mean, max_us| ResmonLine { resource: resource.into(), server, us_mean, max_us, total_us: 0, memory: 0, sent: 0, us_cleanup: 0, threads: 0, handlers: 0 };
         // 3 ms d'un coup : trop chez le joueur, rien au serveur.
         let all = [line("a", false, 20.0, 3_000), line("b", true, 20.0, 3_000), line("c", false, 600.0, 900), line("d", true, 3_000.0, 9_000), line("e", false, 100.0, 1_000)];
         let marks: Vec<bool> = marked(&all).into_iter().map(|(_, look)| look).collect();
@@ -145,6 +147,7 @@ mod tests {
             max_us: 2500,
             total_us: 0,
             memory: 2048,
+            sent: 0,
             us_cleanup: 0,
             threads: 0,
             handlers: 0,

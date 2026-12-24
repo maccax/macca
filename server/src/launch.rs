@@ -490,6 +490,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         server: true,
         kvp: Some(data.join("kvp")),
         profiles: Some(data.join("profiles")),
+        measured: secrets.value(web::KEY).is_some_and(|k| k.chars().count() >= web::KEY_MIN),
         // Les bannissements décidés par un admin ou un script (`kick`, `ban`, `unban`, `bans`).
         bans: Some(data.join("bans.json")),
         max_players: max_players(&convars),

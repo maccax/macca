@@ -6,6 +6,7 @@ use std::collections::{BTreeSet, HashMap, HashSet, VecDeque};
 use std::rc::Rc;
 use std::sync::Arc;
 
+use super::flow::By;
 use super::{Engine, Global, Side};
 use crate::transport::{Message, Target};
 use crate::value::ScriptValue;
@@ -75,7 +76,7 @@ impl Engine {
     }
 
     /// Écrit une clé ; `nil` la retire. `replicated` : chez tous, sinon de ce côté seulement.
-    pub(crate) fn write_bag(self: &Rc<Self>, bag: &str, key: &str, value: ScriptValue, replicated: bool) -> Result<(), String> {
+    pub(crate) fn write_bag(self: &Rc<Self>, by: By, bag: &str, key: &str, value: ScriptValue, replicated: bool) -> Result<(), String> {
         if bag == GLOBAL && !self.server() {
             return Err("GlobalState can only be written on the server".to_owned());
         }
@@ -98,7 +99,7 @@ impl Engine {
         self.state_has_room(&full, &value, payload.len()).map_err(|why| format!("{}.{key}: {why}", label(bag)))?;
         let replicated = replicated && self.server();
         if self.set_state(&full, value, &payload, replicated, 0) && replicated {
-            self.send_state(bag, &full, payload);
+            self.send_state(by, bag, &full, payload);
         }
         Ok(())
     }
@@ -116,7 +117,7 @@ impl Engine {
     }
 
     /// Chez tous ; pour une entité, chez ceux qui la connaissent. Suivie depuis cet instant, ils la reçoivent avec le prochain relevé.
-    fn send_state(&self, bag: &str, full: &str, payload: Arc<[u8]>) {
+    fn send_state(&self, by: By, bag: &str, full: &str, payload: Arc<[u8]>) {
         let scoped = entity_id(bag).zip(self.sync().filter(|s| s.tells_witnesses()));
         let target = match scoped {
             None => Target::All,
@@ -133,6 +134,15 @@ impl Engine {
                 }
             }
         };
+        if self.flowing.get() {
+            // Sans le numéro du joueur ou de l'entité : la même clé chez cent joueurs est une seule dépense.
+            let of = match bag.split_once(':') {
+                None => "GlobalState",
+                Some(("player", _)) => "Player.state",
+                Some(_) => "Entity.state",
+            };
+            self.flows(by, &format!("{of}.{}", split(full).1.unwrap_or_default()), full.len() + payload.len(), &target);
+        }
         self.send(target, Message::State { key: full.into(), payload });
     }
 
@@ -313,7 +323,7 @@ impl Engine {
         }
         let encoded: Arc<[u8]> = encoded.into();
         if self.set_state(&full, value, &encoded, true, player) {
-            self.send_state(bag, &full, encoded);
+            self.send_state(By::Players, bag, &full, encoded);
         }
         Ok(None)
     }
