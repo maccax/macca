@@ -243,6 +243,9 @@ pub(crate) struct Resource {
     budget_alert: Cell<(u64, u32)>,
     /// Les anciens noms déjà signalés à la console.
     old_names_told: RefCell<std::collections::HashSet<String>>,
+    /// Le dernier nom global que le script a demandé et qui n'existe pas, et ce que F8 en a déjà dit (`names.rs`).
+    missing: RefCell<String>,
+    hints: RefCell<HashMap<String, String>>,
     /// Les noms du jeu déjà regardés (`names.rs`).
     names_seen: RefCell<std::collections::HashSet<(names::Name, u32)>>,
     /// Le suivi du nettoyage de sa mémoire (`cleanup.rs`).
@@ -821,7 +824,10 @@ impl Engine {
 
     fn error(&self, res: &Resource, what: &dyn fmt::Display, message: &str) {
         let message = crate::output::without_colors(message);
-        self.output.alert(&format!("{} error in {what}: {message}", res.label));
+        let (first, rest) = message.split_once('\n').map_or((&*message, ""), |(a, b)| (a, b));
+        let hint = self.missing_function(res, first);
+        let line = if rest.is_empty() { "" } else { "\n" };
+        self.output.alert(&format!("{} error in {what}: {first}{hint}{line}{rest}", res.label));
     }
 
     /// Le nom d'aujourd'hui d'un ancien nom que `res` emploie ; dit une fois à la console.

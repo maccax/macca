@@ -1,4 +1,5 @@
-//! Un geste, un effet ou un scénario que le jeu n'a pas : il n'en dit rien, et l'écran ne montre rien. La console F8 le dit, une fois par nom et par ressource, avec la ligne du script.
+//! Un geste, un effet ou un scénario que le jeu n'a pas : il n'en dit rien, et l'écran ne montre rien. La console F8 le dit, une fois par nom et par ressource, avec la ligne du script. De même une fonction
+//! qui n'existe pas : son nom, et le plus proche.
 
 use mlua::{Lua, Value};
 
@@ -82,5 +83,91 @@ impl Engine {
         let mut block = NativeBlock::default();
         (block.arguments[0], block.argument_slots, block.return_slots) = (dictionary.into(), 1, 1);
         host.call_native(exists.id, &mut block).is_err() || block.returns[0] as u8 != 0
+    }
+}
+
+/// Combien de lettres séparent ces deux noms, jusqu'à `most` ; `None` : davantage.
+fn distance(a: &[u8], b: &[u8], most: usize) -> Option<usize> {
+    if a.len().abs_diff(b.len()) > most {
+        return None;
+    }
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.iter().enumerate() {
+        let mut corner = std::mem::replace(&mut row[0], i + 1);
+        for (j, y) in b.iter().enumerate() {
+            let next = (corner + usize::from(x != y)).min(row[j] + 1).min(row[j + 1] + 1);
+            corner = std::mem::replace(&mut row[j + 1], next);
+        }
+        if row.iter().min().is_some_and(|m| *m > most) {
+            return None;
+        }
+    }
+    row.last().copied().filter(|d| *d <= most)
+}
+
+/// Le nom le plus proche : celui qui commence pareil d'abord, puis le moins de lettres d'écart.
+fn nearest(name: &str, all: impl Iterator<Item = String>) -> Option<String> {
+    let low = name.to_ascii_lowercase();
+    let most = (low.len() / 4).clamp(1, 4);
+    let far = |n: String| {
+        let other = n.to_ascii_lowercase();
+        let d = distance(low.as_bytes(), other.as_bytes(), most)?;
+        Some((!(other.starts_with(&low) || low.starts_with(&other)), d, n))
+    };
+    all.filter_map(far).min().map(|x| x.2)
+}
+
+impl Engine {
+    /// Ce que F8 ajoute à l'erreur d'un appel dans le vide, quand la ligne du script appelle un nom global que personne n'a.
+    pub(super) fn missing_function(&self, res: &Resource, error: &str) -> String {
+        if !error.contains("attempt to call a nil value") {
+            return String::new();
+        }
+        let name = res.missing.borrow().clone();
+        let known = || {
+            let (place, _) = error.split_once(": attempt to call")?;
+            let (file, line) = place.rsplit_once(' ').map_or(place, |p| p.1).rsplit_once(':')?;
+            let path = file.strip_prefix(&*res.name)?.strip_prefix('/')?;
+            let bytes = self.catalog().source.read(&res.name, &res.manifest.folder, path, 4 << 20).ok()??;
+            let text = String::from_utf8_lossy(&bytes);
+            let line = text.lines().nth(line.parse::<usize>().ok()?.checked_sub(1)?)?;
+            // Le nom entier, suivi d'une parenthèse, et pas le champ d'une table.
+            line.match_indices(&name).any(|(i, _)| {
+                let before = line[..i].chars().next_back().is_none_or(|c| !(c.is_alphanumeric() || matches!(c, '_' | '.' | ':')));
+                before && line[i + name.len()..].trim_start().starts_with(['(', '{', '\'', '"'])
+            }).then_some(())
+        };
+        if name.is_empty() || known().is_none() {
+            return String::new();
+        }
+        if let Some(said) = res.hints.borrow().get(&name) {
+            return said.clone();
+        }
+        let globals = res.lua.globals();
+        let ours = globals.pairs::<String, Value>().flatten().filter(|(_, v)| matches!(v, Value::Function(_))).map(|(n, _)| n);
+        let close = nearest(&name, self.natives.names().map(str::to_owned).chain(ours));
+        let said = match close {
+            Some(close) => format!(" (there is no function called '{name}': did you mean {close}?)"),
+            None => format!(" (there is no function called '{name}')"),
+        };
+        res.hints.borrow_mut().insert(name, said.clone());
+        said
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::nearest;
+
+    #[test]
+    fn the_nearest_name_is_the_one_a_creator_meant() {
+        let all = ["DrawRectRt", "DrawText3d", "GetEntityCoords", "SetEntityCoords", "GetPlayerPed", "Wait"];
+        let near = |n: &str| nearest(n, all.iter().map(|n| (*n).to_owned()));
+        assert_eq!(near("DrawRect").as_deref(), Some("DrawRectRt"));
+        assert_eq!(near("getentitycoords").as_deref(), Some("GetEntityCoords"));
+        assert_eq!(near("GetEntityCoord").as_deref(), Some("GetEntityCoords"));
+        assert_eq!(near("GetPlayerPeds").as_deref(), Some("GetPlayerPed"));
+        assert_eq!(near("CompletelyDifferent"), None);
+        assert_eq!(near("Wit").as_deref(), Some("Wait"));
     }
 }

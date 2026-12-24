@@ -207,6 +207,8 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         measure: RefCell::new(Measure::default()),
         budget_alert: Cell::new((0, 0)),
         old_names_told: RefCell::default(),
+        missing: RefCell::default(),
+        hints: RefCell::default(),
         names_seen: RefCell::default(),
         tracked: OnceCell::new(),
     });
@@ -994,7 +996,17 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             })?,
         )?;
     }
-    m.set("renamed", links.direct(lua, |_, m, r, name: mlua::LuaString| Ok(m.renamed(r, &name.to_string_lossy())))?)?;
+    m.set(
+        "renamed",
+        links.direct(lua, |_, m, r, name: mlua::LuaString| {
+            let name = name.to_string_lossy();
+            let current = m.renamed(r, &name);
+            if current.is_none() {
+                *r.missing.borrow_mut() = name;
+            }
+            Ok(current)
+        })?,
+    )?;
     if server {
         return Ok(());
     }

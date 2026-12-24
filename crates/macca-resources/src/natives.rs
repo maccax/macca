@@ -585,6 +585,10 @@ impl TableNatives {
         self.exploration_ids.get(name).copied()
     }
 
+    pub(crate) fn names(&self) -> impl Iterator<Item = &str> {
+        self.per_name.keys().map(String::as_str)
+    }
+
     pub fn count(&self) -> usize {
         self.per_name.len()
     }

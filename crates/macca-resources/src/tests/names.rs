@@ -2,6 +2,27 @@
 
 use super::Bench;
 
+/// Une fonction qui n'existe pas : son nom, et le plus proche ; un champ vide d'une table, rien de plus.
+#[test]
+fn a_missing_function_is_named_with_the_nearest_one() {
+    let mut b = Bench::new();
+    let code = r#"CreateThread(function() DrawRect(0.5, 0.5, 0.1, 0.1) end)
+CreateThread(function() local t = {} if NotThere then end t.nothing() end)
+CreateThread(function()
+    Citizen.CreateThread(function()
+        SetEntityCoord(PlayerPedId(), 1.0, 2.0, 3.0)
+    end)
+end)"#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    b.rounds(3);
+    let lines: Vec<String> = b.lines().into_iter().filter(|l| l.contains("nil value")).collect();
+    assert_eq!(lines.len(), 3, "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("cl.lua:1: attempt to call a nil value (there is no function called 'DrawRect': did you mean DrawRectRt?)")), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("cl.lua:2: attempt to call a nil value") && !l.contains("no function called")), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("cl.lua:5: attempt to call a nil value (there is no function called 'SetEntityCoord': did you mean SetEntityCoords?)")), "{lines:?}");
+}
+
 fn told(b: &Bench) -> Vec<String> {
     b.lines().into_iter().filter(|l| l.contains("the game has no") || l.contains("looped effect")).collect()
 }
