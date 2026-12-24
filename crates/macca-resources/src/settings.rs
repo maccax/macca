@@ -27,6 +27,9 @@ pub struct Settings {
     /// En octets ; zéro : sans limite.
     pub memory_max: usize,
     pub max_event: usize,
+    /// Un envoi étalé (`latent.rs`) : ce qu'un même bout peut avoir en route vers nous, en octets, et ce que tous prennent ensemble vers un même bout, en octets par seconde.
+    pub max_latent: usize,
+    pub latent_per_second: f64,
     pub events_per_second: f64,
     pub events_burst: f64,
     pub bytes_per_second: f64,
@@ -76,6 +79,9 @@ impl Default for Settings {
             guard: Duration::from_millis(5000),
             memory_max: 512 << 20,
             max_event: 128 << 10,
+            max_latent: 8 << 20,
+            // La moitié du budget d'un joueur (`network_playerBytesPerSecond`) : le reste du jeu garde l'autre.
+            latent_per_second: 32_000.0,
             events_per_second: 50.0,
             events_burst: 200.0,
             bytes_per_second: (128 << 10) as f64,

@@ -23,6 +23,7 @@ mod engine;
 mod game_events;
 pub mod game_version;
 pub mod player_language;
+pub mod latent;
 pub mod msgpack;
 pub mod natives;
 pub mod settings;

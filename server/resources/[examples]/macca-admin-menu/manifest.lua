@@ -1,9 +1,9 @@
 name 'macca-admin-menu'
 author 'Macca'
-version '0.5.8'
-description "Le menu admin de Macca : joueur, personnage, armes, véhicules, personnes, monde, police, téléportation, caméra, joueurs, ressources ; au clavier ou à la manette"
+version '0.6.2'
+description "The admin menu of Macca: player, character, weapons, vehicles, people, world, police, teleport, camera, players, resources; with a keyboard or a gamepad"
 
--- La page construite depuis interface/ (npm run build) : web/ est ce que Chromium sert.
+-- The page, built from interface/ (npm run build): web/ is what the game shows.
 ui_page 'web/index.html'
 
 files {
@@ -13,6 +13,7 @@ files {
 
 shared_scripts {
     'bootstrap/sh_main.lua',
+    'locales/*.lua',
 }
 
 client_scripts {

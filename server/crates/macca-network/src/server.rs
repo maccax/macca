@@ -503,6 +503,7 @@ impl Player {
         identifiers.push(format!("ip:{}", address.ip().to_canonical()));
         // Sa langue passe à la couche, qui la range à part.
         identifiers.extend(macca_resources::player_language::declared(declared));
+        identifiers.extend(macca_resources::latent::declared(declared));
         identifiers
     }
 
@@ -731,6 +732,10 @@ impl Transport for ServerEndpoint {
         }
         let connection = player.connection();
         connection.close_reason().is_none().then(|| connection.rtt())
+    }
+
+    fn waiting(&self, player: u32) -> usize {
+        self.shared.player(player).map_or(0, |p| p.output.bytes())
     }
 
     fn banned_addresses(&mut self, list: Vec<(std::net::IpAddr, u64, String)>) {

@@ -299,6 +299,8 @@ pub(crate) struct Player {
     pub identifiers: Vec<String>,
     /// La langue de son lanceur ([`crate::player_language`]).
     pub language: String,
+    /// Son jeu sait lire un envoi étalé ([`crate::latent`]).
+    latent: bool,
     /// Ce qu'il lui reste à envoyer tout de suite : événements, octets ; et l'heure du dernier calcul.
     tokens: f64,
     bytes: f64,
@@ -345,6 +347,7 @@ pub(crate) struct Engine {
     estimation: RefCell<Option<crate::time::Client>>,
     /// L'estimation publiée pour les autres fils du jeu.
     pub(crate) server_clock: crate::time::ServerClock,
+    latent: RefCell<crate::latent::Latent>,
     probe_next: Cell<u64>,
     pub side: Side,
     pub settings: Settings,
@@ -546,6 +549,7 @@ impl Engine {
             ticks: RefCell::new(ticks),
             estimation: RefCell::new(None),
             server_clock: crate::time::ServerClock::new(n.clock.clone()),
+            latent: RefCell::default(),
             probe_next: Cell::new(0),
             side: n.side,
             budget: budget.as_micros() as u64,
@@ -2429,8 +2433,8 @@ impl Engine {
         }
     }
 
-    /// Envoie un événement réseau, s'il tient dans la taille permise.
-    pub(crate) fn send_event(&self, res: &Resource, target: Target, name: &str, arguments: &[ScriptValue]) {
+    /// Envoie un événement réseau, s'il tient dans la taille permise. `rate` : étalé, à tant d'octets par seconde (zéro : autant que la liaison le permet).
+    pub(crate) fn send_event(&self, res: &Resource, target: Target, name: &str, arguments: &[ScriptValue], rate: Option<f64>) {
         if !self.connected() {
             self.rare_alert(&format!("seul:{name}"), || {
                 format!("{} event '{name}' dropped: no remote endpoint is connected", res.label)
@@ -2445,19 +2449,92 @@ impl Engine {
             }
         };
         let weight = name.len() + payload.len();
-        if weight > self.settings.max_event {
-            self.rare_alert(&format!("gros:{name}"), || {
-                format!(
-                    "{} event '{name}' not sent: {weight} bytes, maximum {}",
-                    res.label, self.settings.max_event
-                )
-            });
-            return;
-        }
         let target = if target == Target::All && self.server() {
             Target::Group(self.players_numbers())
         } else { target };
+        let mut max = self.settings.max_event;
+        if let Some(rate) = rate.filter(|_| weight > crate::latent::WHOLE) {
+            let readers = self.latent_readers(&target);
+            if !readers.is_empty() {
+                max = self.settings.max_latent;
+                if weight <= max {
+                    return self.send_slowly(target, readers, name, payload, rate);
+                }
+            }
+        }
+        if weight > max {
+            self.rare_alert(&format!("gros:{name}"), || {
+                format!("{} event '{name}' not sent: {weight} bytes, maximum {max}", res.label)
+            });
+            return;
+        }
         self.send(target, Message::Event { name: name.into(), payload: payload.into() });
+    }
+
+    /// Ceux de `target` qui savent lire un envoi étalé ; le serveur est le 0.
+    fn latent_readers(&self, target: &Target) -> Vec<u32> {
+        let players = self.players.borrow();
+        let reads = |id: &u32| players.get(id).is_some_and(|p| p.latent);
+        match target {
+            Target::Server => if self.latent.borrow().server_reads { vec![0] } else { Vec::new() },
+            Target::Player(id) => Some(*id).filter(reads).into_iter().collect(),
+            Target::Group(ids) => ids.iter().copied().filter(reads).collect(),
+            Target::All => Vec::new(),
+        }
+    }
+
+    /// En file, morceau par morceau ([`Engine::latent_turn`]). Un jeu qui ne sait pas les lire le reçoit d'un coup, s'il tient dans un événement.
+    fn send_slowly(&self, target: Target, readers: Vec<u32>, name: &str, payload: Vec<u8>, rate: f64) {
+        if let Target::Group(ids) = &target {
+            let others: Vec<u32> = ids.iter().copied().filter(|id| !readers.contains(id)).collect();
+            if !others.is_empty() && name.len() + payload.len() <= self.settings.max_event {
+                self.send(Target::Group(others.into()), Message::Event { name: name.into(), payload: payload.as_slice().into() });
+            } else if !others.is_empty() {
+                self.rare_alert(&format!("gros:{name}"), || format!("event '{name}' not sent to {} players: their Macca is too old for one this big", others.len()));
+            }
+        }
+        let (body, now) = (crate::latent::body(name, &payload), self.clock.micros());
+        let mut latent = self.latent.borrow_mut();
+        for to in readers {
+            latent.push(to, body.clone(), rate, now);
+        }
+    }
+
+    /// Les morceaux dus partent. Ne coûte rien sans envoi étalé.
+    fn latent_turn(&self, now: u64) {
+        if self.latent.borrow().idle() {
+            return;
+        }
+        let due = {
+            let transport = self.transport.borrow();
+            let waiting = |player: u32| transport.as_ref().map_or(0, |t| t.waiting(player));
+            self.latent.borrow_mut().due(now, self.settings.latent_per_second, waiting)
+        };
+        for (to, payload) in due {
+            let target = if to == 0 { Target::Server } else { Target::Player(to) };
+            self.send(target, Message::Event { name: crate::latent::EVENT.into(), payload });
+        }
+    }
+
+    /// Un morceau ; l'événement se déclenche avec le dernier. Vide, du serveur : il sait les lire.
+    fn latent_piece(self: &Rc<Self>, payload: &[u8], from: u32) {
+        if payload.is_empty() && !self.server() {
+            self.latent.borrow_mut().server_reads = true;
+            return;
+        }
+        // Un joueur peut en avoir moins en route que le serveur : sa mémoire est celle de tous.
+        let max = if self.server() { self.settings.max_latent / 4 } else { self.settings.max_latent };
+        let received = self.latent.borrow_mut().receive(from, payload, max, self.clock.micros());
+        match received {
+            Ok(None) => {}
+            Ok(Some(body)) => match crate::latent::open(&body) {
+                Some((name, arguments)) => {
+                    self.distribute(name, Arguments::MessagePack(arguments), Source::Network(from));
+                }
+                None => self.refuse_event(crate::latent::EVENT, from, "unreadable"),
+            },
+            Err(reason) => self.refuse_event(crate::latent::EVENT, from, &reason),
+        }
     }
 
     /// Traite les messages arrivés. Rend leur nombre. Côté serveur, rend la main au-delà de [`RECEPTION_MAX_US`]
@@ -2553,6 +2630,7 @@ impl Engine {
             Message::Event { name, payload } if &*name == connecting::WAITING_EVENT => self.told_to_wait(&payload),
             Message::Event { name, payload } if &*name == entities::DELETE_EVENT => self.told_to_delete(&payload),
             Message::Event { name, payload } if &*name == remote::EVENT => self.asked_native(&payload),
+            Message::Event { name, payload } if &*name == crate::latent::EVENT => self.latent_piece(&payload, SERVER_SOURCE),
             Message::Event { name, payload } => self.received_event(&name, &payload, SERVER_SOURCE),
             Message::Convar { name, value } => {
                 self.convars.borrow_mut().insert(name, Convar { value, replicated: true });
@@ -2604,6 +2682,7 @@ impl Engine {
         let mut identifiers = vec!["license:solo".to_owned()];
         identifiers.extend(self.settings.game_version.as_deref().map(crate::game_version::declaration));
         identifiers.extend(self.settings.language.as_deref().map(crate::player_language::declaration));
+        identifiers.push(crate::latent::READS.to_owned());
         self.send(Target::Server, Message::Arrival { name, identifiers });
     }
 
@@ -2622,6 +2701,7 @@ impl Engine {
                 let admitted = self.admit(player, name.len() + payload.len());
                 match admitted {
                     Ok(()) if &*name == bags::WRITE_EVENT => self.player_state(player, &payload),
+                    Ok(()) if &*name == crate::latent::EVENT => self.latent_piece(&payload, player),
                     Ok(()) => self.received_event(&name, &payload, player),
                     Err(reason) => self.refuse_event(&name, player, reason),
                 }
@@ -2712,6 +2792,7 @@ impl Engine {
         let r = &self.settings;
         if self.players.borrow().contains_key(&player) || self.connecting(player).is_some() { return; }
         let language = crate::player_language::take(&mut identifiers);
+        let latent = crate::latent::take(&mut identifiers);
         // Un joueur banni n'entre pas : il lit la raison, sans que rien ne se déclenche chez les ressources.
         if self.server() {
             let refused = self.bans.borrow().find(&identifiers, crate::bans::now()).map(|b| (b.number, b.message()));
@@ -2727,6 +2808,7 @@ impl Engine {
             name: if name.is_empty() { format!("Player {player}") } else { name },
             identifiers: identifiers.into_iter().take(16).collect(),
             language,
+            latent,
             tokens: r.events_burst,
             bytes: r.bytes_burst,
             time: self.clock.micros(),
@@ -2743,11 +2825,14 @@ impl Engine {
         // Son identifiant Macca vérifié dans la ligne d'arrivée.
         let macca = record.identifiers.iter().find(|i| i.starts_with("macca:")).map_or(macca_locales::text("macca.server.scripts_no_identity"), |i| i.as_str());
         tracing::info!("{}", macca_locales::say("scripts_arrives", &[&player, &record.name, &macca]));
-        let name = record.name.clone();
+        let (name, latent) = (record.name.clone(), record.latent);
         self.players.borrow_mut().insert(player, record);
         self.numbers.replace(None);
         self.groups.borrow_mut().enter(crate::world::Player(player,incarnation),0);
         self.send(Target::Player(player), Message::Welcome { id: player });
+        if latent {
+            self.send(Target::Player(player), Message::Event { name: crate::latent::EVENT.into(), payload: Arc::from([]) });
+        }
         if let Some(s) = self.ticks.borrow().as_ref() {
             self.send(Target::Player(player), Message::Session { number: s.session });
         }
@@ -2796,6 +2881,7 @@ impl Engine {
         let _ = self.write_state(&name_key(player), ScriptValue::Nil);
         self.drop_bag(&format!("player:{player}"));
         self.forget_witness(player);
+        self.latent.borrow_mut().forget(player);
         // Son personnage part après `playerDropped`, qui peut encore le lire.
         if let Some(s) = self.sync() {
             s.departure(player);
@@ -2898,6 +2984,7 @@ impl Engine {
             self.advance_threads(now);
         }
         self.show_drawn();
+        self.latent_turn(now);
         if self.work.replace(false) {
             self.cleanup(now);
         }

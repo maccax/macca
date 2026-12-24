@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. The server registers it like any event, with RegisterNetEvent, and source is the player. Check what you receive: a player can send anything. Under 4 KiB, or to a server older than 0.6.1, it is sent as an ordinary event.
+Client only. The server registers it like any event, with RegisterNetEvent, and source is the player. Check what you receive: a player can send anything. Under 4 KiB, or to a server older than 0.6.2, it is sent as an ordinary event.
 
 ## Example
 

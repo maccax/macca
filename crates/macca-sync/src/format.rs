@@ -489,7 +489,7 @@ pub enum EntityMessage {
     /// sienne). De celui qui le simule au serveur, puis à ceux qui le voient.
     Style { ped: NetId, motion: u32, pace: u8 },
     /// Un personnage ou une voiture figés là où ils sont par un script, même en l'air ou sous le sol ; `false` : ils bougent de nouveau. Joueur → serveur
-    /// (`NetId::NONE` : son personnage), serveur → les autres. Un serveur d'avant la 0.6.1 l'ignore.
+    /// (`NetId::NONE` : son personnage), serveur → les autres. Un serveur d'avant la 0.6.2 l'ignore.
     Frozen { entity: NetId, on: bool },
     /// Serveur → ceux qui la voient : un autre joueur la simule maintenant (0 : personne).
     Owner { netid: NetId, owner: u32 },

@@ -123,6 +123,11 @@ pub trait Transport: Send {
         None
     }
 
+    /// Côté serveur, les octets qui attendent encore de partir vers ce joueur : un envoi étalé leur laisse la place.
+    fn waiting(&self, _player: u32) -> usize {
+        0
+    }
+
     /// Dernier battement de lot daté par le serveur, si la voie rapide le publie.
     fn world_tick(&self) -> Option<u32> {
         None

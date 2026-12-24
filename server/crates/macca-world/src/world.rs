@@ -1485,8 +1485,11 @@ impl World {
                 let Some(ped) = self.players.get(&player).map(|v| v.ped) else { return };
                 if entity.is_none() {
                     self.show(ped, EntityMessage::Frozen { entity: ped, on }, out);
-                } else if self.drives(player, entity) && if on { self.vehicles_frozen.insert(entity) } else { self.vehicles_frozen.remove(&entity) } {
-                    self.tell_viewers(entity, EntityMessage::Frozen { entity, on }, out);
+                } else if self.drives(player, entity) {
+                    let changed = if on { self.vehicles_frozen.insert(entity) } else { self.vehicles_frozen.remove(&entity) };
+                    if changed {
+                        self.tell_viewers(entity, EntityMessage::Frozen { entity, on }, out);
+                    }
                 }
             }
             Command::Moisture { player, wet, sweat } => {

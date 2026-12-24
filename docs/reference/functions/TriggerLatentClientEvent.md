@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Server only. The client registers it like any event, with RegisterNetEvent. It may arrive after events sent later. Under 4 KiB, or to a player whose Macca is older than 0.6.1, it is sent as an ordinary event.
+Server only. The client registers it like any event, with RegisterNetEvent. It may arrive after events sent later. Under 4 KiB, or to a player whose Macca is older than 0.6.2, it is sent as an ordinary event.
 
 ## Example
 

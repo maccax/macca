@@ -114,6 +114,102 @@ fn at_player_at_all_at_nobody() {
     assert!(l[5].contains("message not sent: player 9 is not connected"), "{}", l[5]);
 }
 
+/// Trois cents lignes de cent caractères : trop pour l'événement permis dans ces essais.
+const ROWS: &str = "local rows = {} for i = 1, 300 do rows[i] = ('ligne %03d '):format(i):rep(10) end\n";
+
+/// Ce qu'un événement ne peut pas porter part par morceaux, dans les deux sens, et les autres passent entre eux.
+#[test]
+fn a_latent_event_carries_what_an_event_cannot() {
+    let mut b = Bench::new();
+    b.settings.max_event = 20_000;
+    b.simple(
+        "sp-a",
+        r#"
+        RegisterNetEvent('sp-a:client:big', function(rows, tag)
+            print('client', #rows, rows[300]:sub(1, 9), tag, source)
+            TriggerLatentServerEvent('sp-a:server:big', 0, rows)
+        end)
+        RegisterNetEvent('sp-a:client:small', function() print('petit') end)
+        "#,
+        &format!(
+            r#"
+            RegisterNetEvent('sp-a:server:big', function(rows) print('serveur', #rows, rows[300]:sub(1, 9), source) end)
+            RegisterCommand('envoyer', function()
+                {ROWS}
+                TriggerLatentClientEvent('sp-a:client:big', -1, 100000, rows, 'fin')
+                TriggerClientEvent('sp-a:client:small', -1)
+            end)
+            RegisterCommand('gros', function()
+                {ROWS}
+                TriggerClientEvent('sp-a:client:big', -1, rows)
+                print(pcall(TriggerLatentClientEvent, 'sp-a:client:big', -1, 'vite', rows))
+            end)
+            "#
+        ),
+    );
+    b.launch();
+    b.server_command("gros");
+    b.rounds(2);
+    let l = b.lines();
+    assert!(l[0].contains("event 'sp-a:client:big' not sent: 30") && l[0].contains("maximum 20000"), "{l:?}");
+    assert!(l[1].contains("argument 3 (bytes per second): an integer is expected, got string"), "{l:?}");
+    b.server_command("envoyer");
+    // Environ 30 Ko à 32 000 octets par seconde, la moitié du budget du joueur : une seconde.
+    for _ in 0..40 {
+        b.advance(20);
+    }
+    assert_eq!(b.lines(), ["[sp-a] petit"]);
+    for _ in 0..15 {
+        b.advance(20);
+    }
+    assert_eq!(b.lines(), ["[sp-a] client\t300\tligne 300\tfin\t65535"]);
+    for _ in 0..60 {
+        b.advance(20);
+    }
+    assert_eq!(b.lines(), ["[sp-a/server] serveur\t300\tligne 300\t1"]);
+}
+
+/// Un jeu d'avant la 0.6.2 : il ne dit pas qu'il sait lire un envoi étalé.
+struct Older(crate::transport::ClientEndpoint);
+
+impl crate::transport::Transport for Older {
+    fn send(&mut self, target: crate::transport::Target, message: crate::transport::Message) -> Result<(), String> {
+        let message = match message {
+            crate::transport::Message::Arrival { name, mut identifiers } => {
+                identifiers.retain(|i| i != crate::latent::READS);
+                crate::transport::Message::Arrival { name, identifiers }
+            }
+            other => other,
+        };
+        self.0.send(target, message)
+    }
+
+    fn receive(&mut self) -> Option<(crate::transport::Origin, crate::transport::Message)> {
+        self.0.receive()
+    }
+}
+
+#[test]
+fn an_older_game_receives_it_as_an_event() {
+    let mut b = Bench::new();
+    b.settings.max_event = 20_000;
+    b.simple(
+        "sp-a",
+        "RegisterNetEvent('sp-a:client:big', function(text) print('client', #text) TriggerLatentServerEvent('sp-a:server:big', 0, text) end)",
+        "RegisterNetEvent('sp-a:server:big', function(text) print('serveur', #text) end)\n\
+         RegisterCommand('envoyer', function(_, args) TriggerLatentClientEvent('sp-a:client:big', -1, 100000, ('x'):rep(tonumber(args[1]))) end)",
+    );
+    let catalog = b.catalog();
+    b.launch_envelope(catalog.clone(), catalog, |endpoint| Box::new(Older(endpoint)));
+    b.server_command("envoyer 10000");
+    b.rounds(3);
+    assert_eq!(b.lines(), ["[sp-a] client\t10000", "[sp-a/server] serveur\t10000"], "tout de suite, d'un coup, dans les deux sens");
+    b.server_command("envoyer 30000");
+    b.rounds(3);
+    let l = b.lines();
+    assert!(l.len() == 1 && l[0].contains("not sent: 300") && l[0].contains("maximum 20000"), "{l:?}");
+}
+
 #[test]
 fn limits_size_and_rate() {
     let mut b = Bench::new();

@@ -200,16 +200,16 @@ if IS_SERVER then
     function TriggerClientEvent(name, target, ...)
         return report(M.to_client(name, target, ...))
     end
-    -- Les événements « latents » (envoi étalé d'une grosse charge) prennent ici le chemin ordinaire.
-    function TriggerLatentClientEvent(name, target, _rate, ...)
-        return report(M.to_client(name, target, ...))
+    -- Une grosse charge part par morceaux, à `rate` octets par seconde ; son événement se déclenche quand tout est arrivé.
+    function TriggerLatentClientEvent(name, target, rate, ...)
+        return report(M.to_client_slowly(name, target, rate, ...))
     end
 else
     function TriggerServerEvent(name, ...)
         return report(M.to_server(name, ...))
     end
-    function TriggerLatentServerEvent(name, _rate, ...)
-        return report(M.to_server(name, ...))
+    function TriggerLatentServerEvent(name, rate, ...)
+        return report(M.to_server_slowly(name, rate, ...))
     end
 end
 

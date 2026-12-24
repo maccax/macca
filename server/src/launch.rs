@@ -278,6 +278,14 @@ fn open_web(
     }
 }
 
+/// Ce que les envois étalés prennent ensemble vers un joueur : la moitié de son budget, le reste du jeu garde l'autre.
+fn latent_per_second(convars: &[(String, String, bool)]) -> f64 {
+    match count::<u32>(convars, "network_playerBytesPerSecond").ok().flatten() {
+        Some(0) => f64::INFINITY,
+        budget => f64::from(budget.unwrap_or(NetworkSettings::default().bytes_per_second)) / 2.0,
+    }
+}
+
 fn max_players(convars: &[(String, String, bool)]) -> usize {
     count::<usize>(convars, "network_maxPlayers").ok().flatten().unwrap_or(NetworkSettings::default().max_players).max(1)
 }
@@ -407,6 +415,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         // Les bannissements décidés par un admin ou un script (`kick`, `ban`, `unban`, `bans`).
         bans: Some(data.join("bans.json")),
         max_players: max_players(&convars),
+        latent_per_second: latent_per_second(&convars),
         // Les joueurs n'ont que les droits que permissions.cfg leur donne (en solo, dans le jeu, le joueur a tout).
         all_rights: false,
         version: env!("CARGO_PKG_VERSION"),
@@ -638,6 +647,9 @@ mod tests {
         assert_eq!(a, "0.0.0.0:30131".parse().unwrap());
         assert_eq!((r.congestion, r.max_players, r.max_waiting), (Congestion::Bbr, 8, 0));
         assert_eq!(network_settings(&c(&[])).unwrap().1.max_waiting, 64, "une file marche sans rien régler");
+        // Les envois étalés : la moitié du budget de chaque joueur.
+        let half = |v: &[(&str, &str)]| latent_per_second(&c(v));
+        assert_eq!((half(&[]), half(&[("network_playerBytesPerSecond", "200000")]), half(&[("network_playerBytesPerSecond", "0")])), (32_000.0, 100_000.0, f64::INFINITY));
         // Le budget des fichiers de chaque joueur : 8 Mio/s par défaut, réglable.
         assert_eq!(network_settings(&c(&[])).unwrap().1.files_per_second, 8 << 20);
         let (_, r) = network_settings(&c(&[("network_playerFileBytesPerSecond", "1000000")])).unwrap();
