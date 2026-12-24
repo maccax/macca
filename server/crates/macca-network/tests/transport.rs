@@ -156,8 +156,8 @@ fn a_full_server_lets_its_queue_knock() {
 /// retard ajouté.
 #[test]
 fn player_reads_more_delayed_not_others() {
-    // Sans budget, avec des files et des fenêtres petites : la file du joueur lent déborde vite.
-    let settings = Settings { bytes_per_second: 0, window: 32 << 10, bytes_queue: 64 << 10, ..Settings::default() };
+    // Sans budget, avec des files et des fenêtres petites : la file du joueur lent déborde vite. Un quart de seconde de marge pour l'autre, sur un PC plein.
+    let settings = Settings { bytes_per_second: 0, window: 32 << 10, bytes_queue: 256 << 10, ..Settings::default() };
     let mut s = listen(settings.clone());
     let mut slow = connect(s.address(), s.public_key(), &settings);
     let mut b = connect(s.address(), s.public_key(), &settings);

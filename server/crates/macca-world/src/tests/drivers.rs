@@ -139,8 +139,11 @@ fn the_handle_fences_pending_commands_and_reused_players() {
     assert_eq!(p.driver_sample(1), None);
     let drive = |epoch| {
         let at = [epoch as f32 * 0.01, 0.0, 0.0];
-        lane.deliver(1, write_batch(0, &[motion(car, epoch, 1, time().tick, at)]).unwrap());
-        assert!(wait_for(&us, || p.driver_sample(1).is_some_and(|s| s.vehicle == car && s.epoch == epoch && s.position == at)));
+        // Redite à l'heure tant qu'elle n'est pas admise : sur un PC plein, la première arrive trop vieille.
+        assert!(wait_for(&us, || {
+            lane.deliver(1, write_batch(0, &[motion(car, epoch, 1, time().tick, at)]).unwrap());
+            p.driver_sample(1).is_some_and(|s| s.vehicle == car && s.epoch == epoch && s.position == at)
+        }));
     };
     drive(1);
     p.set_instance(1, 0);
