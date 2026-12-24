@@ -23,6 +23,7 @@
     "macca.server.content_many_files": "too many files",
     "macca.server.content_manifest_size": "manifest of {0} bytes",
     "macca.server.content_not_manifest": "this is not a content manifest",
+    "macca.server.content_mirror": "a backup address for the files that is not one",
     "macca.server.content_kind_manifest": "content manifest",
     "macca.server.content_resources_over": "{0} resources (at most {1})",
     "macca.server.content_resource_name": "resource name '{0}'",

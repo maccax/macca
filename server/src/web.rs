@@ -119,8 +119,9 @@ fn answer(seat: Seat, mut stream: TcpStream) {
     let Some(request) = read_request(&mut stream, IO_TIMEOUT) else { return };
     let ip = stream.peer_addr().map(|a| a.ip()).ok();
     let shared = seat.0.clone();
+    let host = shared.content.as_ref().is_some_and(|c| c.hosted() && content::ours(&request.path));
     let allowed =
-        ip.is_none_or(|ip| shared.limiter.lock().unwrap_or_else(|e| e.into_inner()).allow(ip, Instant::now()));
+        host || ip.is_none_or(|ip| shared.limiter.lock().unwrap_or_else(|e| e.into_inner()).allow(ip, Instant::now()));
     if allowed
         && let Some(content) = shared.content.as_ref().filter(|_| content::ours(&request.path))
     {

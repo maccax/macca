@@ -27,6 +27,8 @@ const KNOWN_MAX: usize = 1 << 17;
 pub struct Content {
     server: Arc<ServerContent>,
     budget: FilesBudget,
+    /// `web_contentMirrors` est réglé : un hébergeur se sert ici, de quelques adresses, pour tous les joueurs. Une seule peut prendre toutes les places : les joueurs, eux, passent par lui.
+    hosted: bool,
     /// Les connexions de chaque adresse, et le débit qu'elles se partagent.
     places: Mutex<HashMap<IpAddr, (usize, FilesSender)>>,
     /// Les objets déjà relus et vérifiés : une reprise en leur milieu ne les relit pas en entier.
@@ -81,16 +83,21 @@ fn hash_of(rest: &str) -> Option<Hash> {
 }
 
 impl Content {
-    pub fn new(server: Arc<ServerContent>, budget: FilesBudget) -> Content {
-        Content { server, budget, places: Mutex::default(), known: Mutex::default() }
+    pub fn new(server: Arc<ServerContent>, budget: FilesBudget, hosted: bool) -> Content {
+        Content { server, budget, hosted, places: Mutex::default(), known: Mutex::default() }
+    }
+
+    /// Les demandes d'un hébergeur ne se comptent pas comme celles d'un passant.
+    pub(super) fn hosted(&self) -> bool {
+        self.hosted
     }
 
     fn place(&self, ip: IpAddr) -> Option<Place<'_>> {
         let mut places = lock(&self.places);
-        if places.values().map(|(n, _)| n).sum::<usize>() >= TRANSFERS_MAX || places.get(&ip).is_some_and(|(n, _)| *n >= PER_ADDRESS) {
+        if places.values().map(|(n, _)| n).sum::<usize>() >= TRANSFERS_MAX || places.get(&ip).is_some_and(|(n, _)| !self.hosted && *n >= PER_ADDRESS) {
             return None;
         }
-        let (n, sender) = places.entry(ip).or_insert_with(|| (0, self.budget.sender()));
+        let (n, sender) = places.entry(ip).or_insert_with(|| (0, self.budget.sender(self.hosted)));
         *n += 1;
         Some(Place { content: self, ip, sender: sender.clone() })
     }
@@ -244,6 +251,10 @@ mod tests {
 
     /// Un serveur avec une ressource, et son port web.
     fn bench(settings: Settings) -> Bench {
+        bench_with(settings, false)
+    }
+
+    fn bench_with(settings: Settings, hosted: bool) -> Bench {
         let folder = tempfile::tempdir().unwrap();
         let write = |path: &str, bytes: &[u8]| {
             let p = folder.path().join("resources/sp-a").join(path);
@@ -264,7 +275,7 @@ mod tests {
         let endpoint = ServerEndpoint::listen_with("127.0.0.1:0".parse().unwrap(), &Identity::from_bytes(&[5; 32]).unwrap(), settings, Some(content.clone())).unwrap();
         let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
-        serve(listener, WebSettings::default(), Arc::new(Public::default), Some(Content::new(content.clone(), endpoint.files_budget()))).unwrap();
+        serve(listener, WebSettings::default(), Arc::new(Public::default), Some(Content::new(content.clone(), endpoint.files_budget(), hosted))).unwrap();
         let key = content.public_key();
         Bench { folder, _endpoint: endpoint, address, key, content }
     }
@@ -395,6 +406,21 @@ mod tests {
             std::thread::sleep(Duration::from_millis(100));
         }
         assert!(since.elapsed() < Duration::from_secs(8), "un client au goutte à goutte tient sa place");
+    }
+
+    /// Un hébergeur prend toutes les places d'une même adresse, au débit du serveur entier.
+    #[test]
+    fn a_host_may_take_them_all() {
+        let b = bench_with(Settings { files_per_second: 1000, burst_files: 1000, ..Settings::default() }, true);
+        b.ready();
+        let list = ContentManifest::verify(&ask(&mut b.open(), "GET /content HTTP/1.1\r\n\r\n").2, &b.key, &Limits::default()).unwrap();
+        let sound = list.resources[0].files.iter().find(|f| f.path == "son.bin").unwrap().hash;
+        let mut held: Vec<TcpStream> = (0..TRANSFERS_MAX - 1).map(|_| b.open()).collect();
+        held.iter_mut().for_each(|s| assert!(ask(s, "HEAD /content HTTP/1.1\r\n\r\n").0.contains("200")));
+        let since = Instant::now();
+        let sizes: Vec<usize> = (0..2).map(|i| ask(&mut held[i], &format!("GET {} HTTP/1.1\r\n\r\n", path(&sound))).2.len()).collect();
+        assert!(sizes[0] >= 300_000 && sizes[0] == sizes[1], "{sizes:?}");
+        assert!(since.elapsed() < Duration::from_secs(5), "à mille octets par seconde, il y serait encore");
     }
 
     /// Le web paie au budget de tous les fichiers du serveur, et les connexions d'un joueur se partagent le sien.

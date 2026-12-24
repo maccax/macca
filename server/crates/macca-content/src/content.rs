@@ -24,12 +24,25 @@ pub(crate) fn is_streamed(path: &str) -> bool {
 }
 
 const MAGIC: [u8; 4] = *b"MCMC";
-const FORMAT: u8 = 1;
+/// 2 : les adresses de secours (24/12/2026).
+const FORMAT: u8 = 2;
 const CONTEXT_SIGNATURE: &[u8] = b"Macca envoi 2026-12-09 manifeste du contenu, format 1";
 /// La longueur d'un nom de ressource, au plus.
 const MAX_NAME: usize = 128;
 /// La longueur d'un chemin, au plus.
 const MAX_PATH: usize = 512;
+/// Les adresses de secours, au plus, et la longueur d'une.
+pub const MAX_MIRRORS: usize = 4;
+const MAX_MIRROR: usize = 256;
+
+/// Une adresse où se trouvent aussi les objets, rangés comme dans le cache du serveur (`<deux chiffres>/<empreinte>`). En https seulement, sauf dans nos essais ; ni compte ni `?` dedans.
+pub fn valid_mirror(url: &str) -> bool {
+    let host = url.strip_prefix("https://").or_else(|| url.strip_prefix("http://").filter(|_| cfg!(debug_assertions)));
+    host.is_some_and(|h| h.starts_with(|c: char| c.is_ascii_alphanumeric() || c == '['))
+        && url.len() <= MAX_MIRROR
+        && url.bytes().all(|b| b.is_ascii_graphic())
+        && !url.contains(['@', '?', '#', '"', '\\', '<', '>'])
+}
 
 /// L'empreinte BLAKE3 d'un objet.
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -141,6 +154,8 @@ pub struct ContentManifest {
     /// La clé publique du serveur qui l'a signé.
     pub server: [u8; 32],
     pub number: u64,
+    /// Où les objets se trouvent aussi, dans l'ordre où les demander.
+    pub mirrors: Vec<String>,
     pub resources: Vec<SentResource>,
 }
 
@@ -170,6 +185,10 @@ impl ContentManifest {
         e.all(&[FORMAT, 0, 0, 0]);
         e.all(&self.server);
         e.u64(self.number);
+        e.u8(self.mirrors.len() as u8);
+        for m in &self.mirrors {
+            e.text(m)?;
+        }
         e.u32(u32::try_from(self.resources.len()).map_err(|_| macca_locales::say("content_many_resources", &[]))?);
         for r in &self.resources {
             e.text(&r.name)?;
@@ -221,6 +240,13 @@ impl ContentManifest {
             return Err(Refusal::ServerOther);
         }
         let number = l.u64()?;
+        let mut mirrors = Vec::new();
+        for _ in 0..l.u8()? {
+            mirrors.push(l.text(MAX_MIRROR)?.to_owned());
+        }
+        if mirrors.len() > MAX_MIRRORS || !mirrors.iter().all(|m| valid_mirror(m)) {
+            return Err(Refusal::Malformed(macca_locales::say("content_mirror", &[])));
+        }
         let n = l.u32()? as usize;
         if n > limits.resources {
             return Err(Refusal::BigTooMany(macca_locales::say("content_resources_over", &[&n, &limits.resources])));
@@ -292,7 +318,7 @@ impl ContentManifest {
             resources.push(SentResource { name, version, files });
         }
         l.finished()?;
-        let content = ContentManifest { server: *server, number, resources };
+        let content = ContentManifest { server: *server, number, mirrors, resources };
         let mut per_hash = HashMap::new();
         for (i, r) in content.resources.iter().enumerate() {
             for (j, f) in r.files.iter().enumerate() {
@@ -345,6 +371,7 @@ pub(crate) mod tests {
         ContentManifest {
             server: key.public(),
             number: 7,
+            mirrors: vec!["https://fichiers.exemple.fr/macca".to_owned()],
             resources: vec![SentResource {
                 name: "sp-a".to_owned(),
                 version: 2,
@@ -363,6 +390,22 @@ pub(crate) mod tests {
         let (r, e) = v.input(&Hash([2; 32])).unwrap();
         assert_eq!((r.name.as_str(), e.path.as_str()), ("sp-a", "client/cl_main.lua"));
         assert_eq!(v.hashes().count(), 2);
+    }
+
+    /// Une adresse où envoyer les joueurs : la forme d'abord, chez celui qui signe comme chez celui qui lit.
+    #[test]
+    fn a_mirror_is_a_plain_https_address() {
+        for good in ["https://fichiers.exemple.fr", "https://a.b/c/d-e_f~1", "https://[2001:db8::1]:8443/x"] {
+            assert!(valid_mirror(good), "{good}");
+        }
+        for bad in ["", "ftp://a.b", "https://", "https:///x", "https://moi:secret@a.b", "https://a.b/?q=1", "https://a.b/#x", "https://a.b/un deux", "https://é.fr", "file:///C:/x"] {
+            assert!(!valid_mirror(bad), "{bad}");
+        }
+        let key = ServerKey::from_seed(&[9; 32]);
+        for mirrors in [vec!["ftp://a.b".to_owned()], vec!["https://a.b".to_owned(); MAX_MIRRORS + 1]] {
+            let m = ContentManifest { mirrors, ..example(&key) };
+            assert!(matches!(ContentManifest::verify(&m.signer(&key).unwrap(), &key.public(), &Limits::default()), Err(Refusal::Malformed(_))));
+        }
     }
 
     /// Un fichier du jeu voyage avec son début, à sa place seulement ; ce qu'il pèse ne prend rien aux scripts.

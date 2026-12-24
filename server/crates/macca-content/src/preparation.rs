@@ -29,12 +29,14 @@ pub struct SendSettings {
     pub level: i32,
     /// Les fils qui scellent les objets en même temps.
     pub threads: usize,
+    /// `web_contentMirrors` : où les joueurs trouvent aussi les objets.
+    pub mirrors: Vec<String>,
 }
 
 impl Default for SendSettings {
     fn default() -> SendSettings {
         let cores = std::thread::available_parallelism().map_or(1, usize::from);
-        SendSettings { lighten: false, level: 12, threads: (cores / 2).clamp(1, 4) }
+        SendSettings { lighten: false, level: 12, threads: (cores / 2).clamp(1, 4), mirrors: Vec::new() }
     }
 }
 
@@ -527,7 +529,9 @@ impl Shipping {
                 report.notes.push(macca_locales::say("content_door_scripts", &[&name]));
             }
             let previous = old.resources.get(&name);
-            let settings_same = previous.is_some_and(|r| r.made == made || r.made == index.settings && self.ours(&name, r));
+            // L'écran de chargement s'ouvre avant l'accueil : ses clés n'ouvrent rien de ce que la ressource était avant de l'être.
+            let made = if shows_loading { format!("{made} door") } else { made.clone() };
+            let settings_same = previous.is_some_and(|r| r.made == made || !shows_loading && r.made == index.settings && self.ours(&name, r));
             let mut change = previous.is_none() || !settings_same;
             let mut files = Vec::new();
             for f in list {
@@ -649,7 +653,7 @@ impl Shipping {
                 });
                 indexes.insert(f.path, indexed);
             }
-            index.resources.insert(name.clone(), ResourceIndex { version, made: made.clone(), files: indexes });
+            index.resources.insert(name.clone(), ResourceIndex { version, made, files: indexes });
             // Ce que la réserve d'un joueur refuserait (ses limites par défaut) se dit ici, au serveur.
             let sum: u64 = inputs.iter().filter(|e| e.kind != Kind::Stream).map(|e| e.size.max(e.object_size)).sum();
             if sum > self.limits.resource {
@@ -675,7 +679,7 @@ impl Shipping {
         // Le numéro : croissant, même d'un lancement à l'autre (l'heure, en millisecondes).
         let now = SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
         *last = (*last + 1).max(now);
-        let content = ContentManifest { server: self.key.public(), number: *last, resources };
+        let content = ContentManifest { server: self.key.public(), number: *last, mirrors: self.settings.mirrors.clone(), resources };
         let manifest: Arc<[u8]> = content.signer(&self.key)?.into();
         report.duration = start.elapsed();
         Ok(Preparation { manifest, content, door, inside, objects, report })

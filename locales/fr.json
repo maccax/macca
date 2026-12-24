@@ -26,6 +26,7 @@
     "macca.server.content_many_files": "trop de fichiers",
     "macca.server.content_manifest_size": "manifeste de {0} octets",
     "macca.server.content_not_manifest": "ce n'est pas un manifeste du contenu",
+    "macca.server.content_mirror": "une adresse de secours des fichiers qui n’en est pas une",
     "macca.server.content_kind_manifest": "manifeste du contenu",
     "macca.server.content_resources_over": "{0} ressources (au plus {1})",
     "macca.server.content_resource_name": "nom de ressource « {0} »",

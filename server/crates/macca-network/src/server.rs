@@ -747,10 +747,11 @@ impl Shared {
 pub struct FilesBudget(Arc<Shared>);
 
 impl FilesBudget {
-    /// Un joueur de plus, à son débit (`network_playerFileBytesPerSecond`), et tous ensemble à celui du serveur (`network_fileBytesPerSecond`).
-    pub fn sender(&self) -> FilesSender {
+    /// Un joueur de plus, à son débit (`network_playerFileBytesPerSecond`), et tous ensemble à celui du serveur (`network_fileBytesPerSecond`). `host` : un hébergeur, au seul débit du
+    /// serveur.
+    pub fn sender(&self, host: bool) -> FilesSender {
         let r = &self.0.settings;
-        FilesSender { own: Arc::new(Mutex::new(Bucket::new(r.files_per_second, r.burst_files))), shared: self.0.clone() }
+        FilesSender { own: Arc::new(Mutex::new(Bucket::new(if host { 0 } else { r.files_per_second }, r.burst_files))), shared: self.0.clone() }
     }
 }
 

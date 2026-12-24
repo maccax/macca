@@ -30,6 +30,8 @@ macca-sync = { path = "../../../crates/macca-sync" }
 # L'empreinte de chaque fichier passé au jeu : au `restart` d'une ressource, seuls les fichiers changés repassent (la
 # même version que l'envoi du code : rien de nouveau dans le Cargo.lock).
 blake3 = "1.8.7"
+# Les fichiers d'un serveur pris chez son hébergeur, en https, chiffrés par ring comme le réseau.
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "rustls-webpki-roots"] }
 
 [dev-dependencies]
 tempfile = "3.27.0"

@@ -116,13 +116,21 @@ fn open_network(
     let succession = crate::keys::succession(data, &key, address.ip().is_loopback());
     let settings = NetworkSettings { succession: succession.clone(), ..settings };
     let lighten = convar(convars, CONVAR_LIGHTEN).is_some_and(is_true);
-    let send = SendSettings { lighten, ..SendSettings::default() };
+    let send = SendSettings { lighten, mirrors: mirrors(convars)?, ..SendSettings::default() };
     macca_content::rename_old_folder(&data.join("cache").join("envoi"), &data.join("cache").join("send"));
     let shipping = Shipping::new(key, &data.join("cache").join("send"), send);
     let impossible = |e: String| texts::tf("network_failed", &[&address, &e]);
     let content = ServerContent::launch(Arc::new(shipping), catalog).map_err(impossible)?;
     let endpoint = ServerEndpoint::listen_with(address, &identity, settings, Some(content.clone())).map_err(impossible)?;
     Ok((endpoint, content, succession))
+}
+
+/// `web_contentMirrors` : les adresses où les joueurs trouvent aussi les fichiers, séparées par des espaces, dans l'ordre où les demander.
+fn mirrors(convars: &[(String, String, bool)]) -> Result<Vec<String>, String> {
+    const NAME: &str = "web_contentMirrors";
+    let all: Vec<String> = convar(convars, NAME).unwrap_or_default().split_whitespace().map(|m| m.trim_end_matches('/').to_owned()).collect();
+    let wrong = if all.len() > macca_content::MAX_MIRRORS { Some(all.join(" ")) } else { all.iter().find(|m| !macca_content::valid_mirror(m)).cloned() };
+    wrong.map_or(Ok(all), |w| Err(texts::tf("invalid_convar", &[&NAME, &w])))
 }
 
 /// Le texte de configuration du lancement : les `+set` et `+exec` de la ligne de commande dans leur ordre ; sans
@@ -276,7 +284,7 @@ fn open_web(
     });
     let address = endpoint.address();
     // Ce qui se télécharge avant d'entrer ; sans lui, tout passe par la connexion du jeu.
-    let content = convar(convars, "web_content").is_none_or(is_true).then(|| web::Content::new(content.clone(), endpoint.files_budget()));
+    let content = convar(convars, "web_content").is_none_or(is_true).then(|| web::Content::new(content.clone(), endpoint.files_budget(), convar(convars, "web_contentMirrors").is_some_and(|m| !m.trim().is_empty())));
     match std::net::TcpListener::bind(address).and_then(|l| web::serve(l, settings, source, content)) {
         Ok(()) => tracing::info!("{}", texts::tf("web_listening", &[&address])),
         Err(e) => tracing::warn!("{}", texts::tf("web_failed", &[&address, &e])),
