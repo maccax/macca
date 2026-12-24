@@ -146,6 +146,26 @@ fn a_player_writes_for_everyone_only_its_own_state() {
     assert_eq!(b.server_side::<String>("sp-a", "return Player(1).state.mood"), "happy");
 }
 
+/// Ce qu'un joueur pose pour tous sur un état est borné en tout : chaque nouveau venu le reçoit. Les valeurs du serveur n'y comptent pas, et une valeur retirée rend sa place.
+#[test]
+fn what_a_player_writes_on_a_state_has_a_total() {
+    let mut b = bench();
+    b.launch();
+    b.server_side::<()>("sp-a", "Player(1).state.table = ('s'):rep(100000)");
+    b.client_side::<()>("sp-a", "for _, k in ipairs({ 'a', 'b', 'c' }) do LocalPlayer.state:set(k, k:rep(60000), true) end");
+    b.rounds(2);
+    let held = "local t = {} for _, k in ipairs({ 'a', 'b', 'c' }) do t[#t + 1] = #(Player(1).state[k] or '') end return table.concat(t, ' ')";
+    assert_eq!(b.server_side::<String>("sp-a", held), "60000 60000 0");
+    // Dit une fois, avec le nom de la clé, même s'il recommence.
+    b.client_side::<()>("sp-a", "LocalPlayer.state:set('c', ('d'):rep(60000), true)");
+    b.rounds(2);
+    let told = b.text();
+    assert_eq!(told.matches("'c' is not written on 'player:1', what players write on one state holds 131072 bytes at most (scripting_playerStateBytes)").count(), 1, "{told}");
+    b.client_side::<()>("sp-a", "LocalPlayer.state:set('a', nil, true) LocalPlayer.state:set('c', ('c'):rep(60000), true)");
+    b.rounds(2);
+    assert_eq!(b.server_side::<String>("sp-a", held), "0 60000 60000");
+}
+
 #[test]
 fn quick_writes_never_come_back_to_an_older_value() {
     let mut b = bench();

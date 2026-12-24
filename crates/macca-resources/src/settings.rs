@@ -34,6 +34,9 @@ pub struct Settings {
     pub events_burst: f64,
     pub bytes_per_second: f64,
     pub bytes_burst: f64,
+    /// Côté serveur, en octets : ce que pèsent ensemble les valeurs que des joueurs écrivent sur un même état, et tous les états du serveur, que chaque joueur reçoit en arrivant.
+    pub player_state_max: usize,
+    pub state_max: usize,
     /// Un joueur dont les événements dépassent ces débits sans répit part après ce temps ; zéro : jamais, ils sont seulement refusés.
     pub flood_kick: Duration,
     pub natives_vm: bool,
@@ -88,6 +91,8 @@ impl Default for Settings {
             events_burst: 200.0,
             bytes_per_second: (128 << 10) as f64,
             bytes_burst: (384 << 10) as f64,
+            player_state_max: 128 << 10,
+            state_max: 32 << 20,
             flood_kick: Duration::ZERO,
             natives_vm: false,
             natives_exploration: false,

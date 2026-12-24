@@ -1443,7 +1443,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
                 address: connection.remote_address(),
                 tasks: Vec::new(),
             }),
-            output: OutgoingQueue::new(r.messages_queue, r.bytes_queue),
+            output: OutgoingQueue::new(r.messages_queue, r.bytes_queue).arriving_with(r.arrival_bytes),
             input: Mutex::new(Incoming {
                 queue: VecDeque::new(),
                 bytes: 0,

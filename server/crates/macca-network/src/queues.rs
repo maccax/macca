@@ -32,10 +32,6 @@ pub(crate) enum Moment {
     After,
 }
 
-/// Une arrivée a sa borne aussi, pour la mémoire du serveur : de quoi dire deux cents valeurs de chacun à mille joueurs.
-const ARRIVAL_MESSAGES: usize = 1 << 18;
-const ARRIVAL_BYTES: usize = 64 << 20;
-
 /// Comment une liaison se termine, dit à son écrivain.
 #[derive(Clone, Debug)]
 pub(crate) struct End {
@@ -60,6 +56,8 @@ pub(crate) struct OutgoingQueue {
     signal: Notify,
     messages_max: usize,
     max_bytes: usize,
+    /// Ce que l'arrivée d'un joueur peut poser, en octets.
+    arrival_max: usize,
 }
 
 struct OutgoingEntry {
@@ -74,9 +72,11 @@ struct OutgoingEntry {
 
 impl OutgoingEntry {
     /// Y a-t-il la place pour `messages` de plus, qui pèsent `bytes` ?
-    fn room(&self, messages: usize, bytes: usize, messages_max: usize, max_bytes: usize) -> bool {
-        let (most, weight) = if self.arriving { (ARRIVAL_MESSAGES, ARRIVAL_BYTES) } else { (messages_max + self.arrival.0, max_bytes + self.arrival.1) };
-        self.queue.len() + messages <= most && self.bytes + bytes <= weight
+    fn room(&self, messages: usize, bytes: usize, of: &OutgoingQueue) -> bool {
+        if self.arriving {
+            return self.bytes.saturating_add(bytes) <= of.arrival_max;
+        }
+        self.queue.len() + messages <= of.messages_max + self.arrival.0 && self.bytes + bytes <= of.max_bytes + self.arrival.1
     }
 
     fn add(&mut self, messages: usize, bytes: usize) {
@@ -102,7 +102,12 @@ impl OutgoingQueue {
             signal: Notify::new(),
             messages_max: messages_max.max(1),
             max_bytes,
+            arrival_max: max_bytes,
         }
+    }
+
+    pub(crate) fn arriving_with(self, arrival_max: usize) -> OutgoingQueue {
+        OutgoingQueue { arrival_max, ..self }
     }
 
     fn state(&self) -> MutexGuard<'_, OutgoingEntry> {
@@ -123,7 +128,7 @@ impl OutgoingQueue {
     pub(crate) fn try_frames(&self, frames: &mut Vec<Arc<[u8]>>) -> bool {
         let bytes: usize = frames.iter().map(|f| f.len()).sum();
         let mut e = self.state();
-        if e.end.is_some() || !e.room(frames.len(), bytes, self.messages_max, self.max_bytes) {
+        if e.end.is_some() || !e.room(frames.len(), bytes, self) {
             return false;
         }
         e.add(frames.len(), bytes);
@@ -157,7 +162,7 @@ impl OutgoingQueue {
             Moment::Within => {}
             Moment::After => e.arriving = false,
         }
-        if !e.queue.is_empty() && !e.room(1, bytes, self.messages_max, self.max_bytes) {
+        if !e.queue.is_empty() && !e.room(1, bytes, self) {
             return Err(QueueRefusal::Full);
         }
         e.add(1, bytes);
@@ -337,13 +342,14 @@ mod tests {
     #[test]
     fn an_arrival_does_not_count_as_lateness() {
         let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
-        let f = OutgoingQueue::new(3, 100);
+        let f = OutgoingQueue::new(3, 100).arriving_with(20_900);
         let put = |bytes: usize, moment: Moment| f.push_frame(Frame::Plain(frame(bytes)), moment);
         put(10, Moment::Begin).unwrap();
         for _ in 0..500 {
             put(40, Moment::Within).unwrap();
         }
         assert!(f.try_frames(&mut vec![frame(40); 20]), "un lot aussi");
+        assert_eq!(put(91, Moment::Within), Err(QueueRefusal::Full), "elle a sa borne");
         // Le premier message ordinaire ferme l'arrivée ; la borne ne compte que ce qui la suit.
         assert_eq!((put(40, Moment::After), put(40, Moment::Within), put(40, Moment::Within)), (Ok(()), Ok(()), Err(QueueRefusal::Full)));
         rt.block_on(async {

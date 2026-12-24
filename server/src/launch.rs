@@ -83,6 +83,8 @@ fn network_settings(convars: &[(String, String, bool)]) -> Result<(SocketAddr, N
     if let Some(n) = count::<u32>(convars, "network_fileBytesPerSecond")? {
         r.files_total_per_second = n;
     }
+    // L'arrivée d'un joueur porte tous les états, les réglages et son personnage.
+    r.arrival_bytes = state_bytes(convars)?.saturating_add(16 << 20);
     if let Some(n) = count::<u64>(convars, "network_resumeSeconds")? {
         r.resume_delay = std::time::Duration::from_secs(n.min(3600));
     }
@@ -302,7 +304,20 @@ fn event_limits(convars: &[(String, String, bool)], r: &mut Settings) -> Result<
     if let Some(n) = count::<u32>(convars, "scripting_floodKickSeconds")? {
         r.flood_kick = std::time::Duration::from_secs(n.into());
     }
+    if let Some(n) = count::<usize>(convars, "scripting_playerStateBytes")? {
+        r.player_state_max = if n == 0 { usize::MAX } else { n };
+    }
+    r.state_max = state_bytes(convars)?;
     Ok(())
+}
+
+/// Ce que pèsent tous les états du serveur, au plus ; 0 : sans limite.
+fn state_bytes(convars: &[(String, String, bool)]) -> Result<usize, String> {
+    Ok(match count::<usize>(convars, "scripting_stateBytes")? {
+        Some(0) => usize::MAX,
+        Some(n) => n,
+        None => Settings::default().state_max,
+    })
 }
 
 fn max_players(convars: &[(String, String, bool)]) -> usize {
@@ -649,6 +664,20 @@ mod tests {
         let all = [("scripting_playerEventsPerSecond", "80"), ("scripting_playerEventsBurst", "0"), ("scripting_playerEventBytesPerSecond", "1000"), ("scripting_playerEventBytesBurst", "2000"), ("scripting_floodKickSeconds", "20")];
         assert_eq!(read(&all).unwrap(), (80.0, 1.0e12, 1000.0, 2000.0, 20));
         assert!(read(&[("scripting_floodKickSeconds", "souvent")]).is_err());
+    }
+
+    /// Relevés par l'exploitant, les deux totaux des états suivent, et l'arrivée d'un joueur avec eux ; 0 : sans limite.
+    #[test]
+    fn the_states_have_their_settings() {
+        let read = |pairs: &[(&str, &str)]| {
+            let convars: Vec<_> = pairs.iter().map(|(n, x)| ((*n).to_owned(), (*x).to_owned(), false)).collect();
+            let mut r = Settings::default();
+            event_limits(&convars, &mut r).unwrap();
+            (r.player_state_max, r.state_max, network_settings(&convars).unwrap().1.arrival_bytes)
+        };
+        assert_eq!(read(&[]), (128 << 10, 32 << 20, 48 << 20));
+        assert_eq!(read(&[("scripting_playerStateBytes", "1000"), ("scripting_stateBytes", "104857600")]), (1000, 100 << 20, 116 << 20));
+        assert_eq!(read(&[("scripting_playerStateBytes", "0"), ("scripting_stateBytes", "0")]), (usize::MAX, usize::MAX, usize::MAX));
     }
 
     #[test]

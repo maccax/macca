@@ -760,15 +760,14 @@ fn restarts_in_loop_from_thread() {
 // ---------------------------------------------------------------------------------------------------------------
 // Ce qui vit hors de l'état Lua d'une ressource, donc hors de sa limite de mémoire.
 
-/// The total size of the global state.
+/// L'état global vit en Rust, hors de la limite de mémoire de l'état qui l'écrit, et chaque joueur qui arrive reçoit tout : il a un plafond, dit au script qui le dépasse.
 #[test]
-#[ignore = "planned: a limit for the scripts of the server itself"]
 fn bounded_global_state() {
     if !in_child("bounded_global_state", Duration::from_secs(60), 1 << 30) {
         return;
     }
     let mut b = Bench::new();
-    b.settings.memory_max = 8 << 20;
+    b.settings.state_max = 8 << 20;
     b.simple(
         "sp-etat",
         "",
@@ -786,9 +785,9 @@ fn bounded_global_state() {
     );
     b.launch();
     b.server_command("remplir");
-    // 200 fois 100 Ko : 20 Mo hors de l'état Lua, plus que sa limite de 8 Mo.
+    // 200 fois 100 Ko : 20 Mo, plus que la limite de 8 Mo.
     let l = b.text();
-    assert!(l.contains("ecrites") && !l.contains("ecrites\t200"), "{l}");
+    assert!(l.contains("ecrites\t83"), "{l}");
 }
 
 /// Une convar répliquée part chez chaque joueur, et chez chaque nouveau venu. Trop longue, elle n'arrive chez personne : une erreur pour le script qui la pose, et le nom de

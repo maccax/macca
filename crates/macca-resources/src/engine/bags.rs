@@ -34,6 +34,10 @@ pub(super) struct Bags {
     /// Les états d'entités suivis, et les joueurs qui les ont. Vide quand la synchronisation ne dit pas qui connaît quoi.
     witnesses: RefCell<HashMap<String, BTreeSet<u32>>>,
     sweep_next: Cell<u64>,
+    /// Ce que pèse tout l'état global, clés comprises.
+    bytes: Cell<usize>,
+    /// Les joueurs dont une écriture n'a pas tenu : dit une fois.
+    told: RefCell<HashSet<u32>>,
 }
 
 fn full_key(bag: &str, key: &str) -> String {
@@ -91,9 +95,22 @@ impl Engine {
             self.bags.pending.borrow_mut().entry(full.clone()).or_default().push_back(payload.clone());
             self.send(Target::Server, Message::Event { name: WRITE_EVENT.into(), payload: arguments.into() });
         }
+        self.state_has_room(&full, &value, payload.len()).map_err(|why| format!("{}.{key}: {why}", label(bag)))?;
         let replicated = replicated && self.server();
         if self.set_state(&full, value, &payload, replicated, 0) && replicated {
             self.send_state(bag, &full, payload);
+        }
+        Ok(())
+    }
+
+    /// Côté serveur : l'état entier a-t-il la place pour cette valeur, à la place de la sienne ?
+    fn state_has_room(&self, full: &str, value: &ScriptValue, payload: usize) -> Result<(), String> {
+        if !self.server() || matches!(value, ScriptValue::Nil) {
+            return Ok(());
+        }
+        let (most, known) = (self.settings.state_max, self.global_state.borrow().get(full).map_or(0, Global::weight));
+        if self.bags.bytes.get() - known + full.len() + payload > most {
+            return Err(format!("all the states of the server hold {most} bytes at most (scripting_stateBytes), each player who joins receives them"));
         }
         Ok(())
     }
@@ -156,6 +173,7 @@ impl Engine {
         for all in self.bags.witnesses.borrow_mut().values_mut() {
             all.remove(&player);
         }
+        self.bags.told.borrow_mut().remove(&player);
     }
 
     /// Un joueur qui arrive ne reçoit pas cette clé d'avance : c'est l'état d'une entité, qu'il aura en la voyant.
@@ -192,14 +210,13 @@ impl Engine {
             self.trigger(CHANGE_EVENT, &said, super::Source::Locale);
         }
         let mut state = self.global_state.borrow_mut();
-        match value {
-            ScriptValue::Nil => {
-                state.remove(full);
-            }
-            value => {
-                state.insert(full.to_owned(), Global { value, key: full.into(), payload: payload.clone(), replicated });
-            }
-        }
+        let new = (!matches!(value, ScriptValue::Nil)).then(|| Global { value, key: full.into(), payload: payload.clone(), replicated, by_player: from != 0 });
+        let added = new.as_ref().map_or(0, Global::weight);
+        let before = match new {
+            Some(new) => state.insert(full.to_owned(), new),
+            None => state.remove(full),
+        };
+        self.bags.bytes.set(self.bags.bytes.get() + added - before.map_or(0, |g| g.weight()));
         true
     }
 
@@ -235,12 +252,20 @@ impl Engine {
 
     /// Côté serveur : un joueur écrit un état pour tous.
     pub(super) fn player_state(self: &Rc<Self>, player: u32, payload: &[u8]) {
-        if let Err(reason) = self.accept_state(player, payload) {
-            self.rare_alert(&format!("etat:{player}"), || format!("state written by player {player} rejected: {reason}"));
+        match self.accept_state(player, payload) {
+            Ok(None) => {}
+            // Il n'y a pas la place : ce joueur n'y peut souvent rien, un script l'écrit pour lui. Dit une fois, sans autre suite.
+            Ok(Some(why)) => {
+                if self.bags.told.borrow_mut().insert(player) {
+                    self.output.alert(&format!("player {player} ({}): {why}. Said once for this player", self.player_name(player)));
+                }
+            }
+            Err(reason) => self.rare_alert(&format!("etat:{player}"), || format!("state written by player {player} rejected: {reason}")),
         }
     }
 
-    fn accept_state(self: &Rc<Self>, player: u32, payload: &[u8]) -> Result<(), String> {
+    /// Range la valeur ; rend pourquoi elle n'a pas tenu, avec le nom de sa clé.
+    fn accept_state(self: &Rc<Self>, player: u32, payload: &[u8]) -> Result<Option<String>, String> {
         if payload.len() > self.settings.max_event {
             return Err("too large".to_owned());
         }
@@ -270,11 +295,24 @@ impl Engine {
         }
         let mut encoded = Vec::new();
         crate::msgpack::encode(&value, &mut encoded)?;
+        // Retirer une valeur se fait toujours ; celles des scripts du serveur ne comptent pas.
+        if !matches!(value, ScriptValue::Nil) {
+            let prefix = full_key(bag, "");
+            let state = self.global_state.borrow();
+            let others = state.range(prefix.clone()..).take_while(|(k, _)| k.starts_with(&prefix)).filter(|(k, g)| g.by_player && **k != full);
+            let most = self.settings.player_state_max;
+            if others.map(|(_, g)| g.weight()).sum::<usize>().saturating_add(full.len() + encoded.len()) > most {
+                return Ok(Some(format!("'{key}' is not written on '{bag}', what players write on one state holds {most} bytes at most (scripting_playerStateBytes)")));
+            }
+        }
+        if let Err(why) = self.state_has_room(&full, &value, encoded.len()) {
+            return Ok(Some(format!("'{key}' is not written on '{bag}', {why}")));
+        }
         let encoded: Arc<[u8]> = encoded.into();
         if self.set_state(&full, value, &encoded, true, player) {
             self.send_state(bag, &full, encoded);
         }
-        Ok(())
+        Ok(None)
     }
 
     /// L'état d'un joueur parti ou d'une entité disparue, retiré partout.
@@ -305,7 +343,8 @@ impl Engine {
         let keys = self.bag_keys(bag);
         let mut state = self.global_state.borrow_mut();
         for key in keys {
-            state.remove(&full_key(bag, &key));
+            let gone = state.remove(&full_key(bag, &key)).map_or(0, |g| g.weight());
+            self.bags.bytes.set(self.bags.bytes.get() - gone);
         }
     }
 

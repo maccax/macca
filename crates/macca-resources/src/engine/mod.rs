@@ -345,6 +345,14 @@ struct Global {
     payload: Arc<[u8]>,
     /// Dite à tous les joueurs ; sinon, elle reste de ce côté.
     replicated: bool,
+    /// Écrite par un joueur, pas par un script du serveur.
+    by_player: bool,
+}
+
+impl Global {
+    fn weight(&self) -> usize {
+        self.key.len() + self.payload.len()
+    }
 }
 
 /// Les clés de l'état global où le serveur range les noms des joueurs.

@@ -60,6 +60,8 @@ pub struct Settings {
     pub messages_queue: usize,
     /// La même, en octets.
     pub bytes_queue: usize,
+    /// Ce que l'arrivée d'un joueur peut poser d'un coup dans sa file, en octets : les états du serveur, que les réglages bornent. Elle ne compte pas contre la borne d'avant.
+    pub arrival_bytes: usize,
     /// Les tailles des trames.
     pub limits: Limits,
     /// Les places pour jouer (serveur).
@@ -125,6 +127,7 @@ impl Default for Settings {
             burst: 128 << 10,
             messages_queue: 8192,
             bytes_queue: 2 << 20,
+            arrival_bytes: 48 << 20,
             limits: Limits::DEFAULT,
             max_players: 64,
             max_waiting: 64,
