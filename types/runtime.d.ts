@@ -94,7 +94,7 @@ interface ModelEntry { hash: number; model: string; label: string; category: str
 declare function GetModelCatalog(kind: 'vehicles' | 'peds' | 'weapons', language?: string): ModelEntry[];
 interface PlaceEntry { name: string; label: string; category: string; coords: Vector3; spots: Vector3[]; }
 /** The named places of the map, all or those of a category; `language` as above. */
-declare function GetPlaceCatalog(category?: 'cars' | 'food' | 'homes' | 'leisure' | 'others' | 'public' | 'regions' | 'shops' | 'streets' | 'work', language?: string): PlaceEntry[];
+declare function GetPlaceCatalog(category?: 'boats' | 'cars' | 'food' | 'homes' | 'jumps' | 'leisure' | 'nature' | 'others' | 'public' | 'regions' | 'shops' | 'streets' | 'travel' | 'work', language?: string): PlaceEntry[];
 /** The functions kept under `Macca` in Lua (`Macca.InvokeNative`...); `Citizen` is the same. */
 declare const Macca: { readonly [name: string]: any };
 declare const Citizen: typeof Macca;

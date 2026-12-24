@@ -8,7 +8,7 @@ confidence: strong
 
 # TaskSetBlockingOfNonTemporaryEvents
 
-Assigns a task that changes ambient-event blocking for the ped.
+Gives the ped a task that blocks ambient events. It is a task like any other: the next task replaces it, and the block goes with it. To keep a ped on its script, use SetBlockingOfNonTemporaryEvents.
 
 ```lua
 TaskSetBlockingOfNonTemporaryEvents(ped: Ped, enabled: boolean): void
@@ -16,8 +16,8 @@ TaskSetBlockingOfNonTemporaryEvents(ped: Ped, enabled: boolean): void
 
 ## Parameters
 
-- `ped` (Ped): Ped whose reaction, profile or event history is used.
-- `enabled` (boolean): True enables the described behavior, false clears it.
+- `ped` (Ped): Ped that receives the task.
+- `enabled` (boolean): true ignores ambient events while the task runs, false lets them through.
 
 ## Returns
 
@@ -25,10 +25,12 @@ No return value.
 
 ## Notes
 
-Client only. True blocks non-temporary events. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in game on 24/12/2026: once another task is given, GetBlockingOfNonTemporaryEvents returns false.
 
 ## Example
 
 ```lua
 TaskSetBlockingOfNonTemporaryEvents(PlayerPedId(), true)
 ```
+
+See also: SetBlockingOfNonTemporaryEvents, GetBlockingOfNonTemporaryEvents

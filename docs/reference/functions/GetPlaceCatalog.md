@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPlaceCatalog
 
-Lists the named places of the map: shops, banks, garages, restaurants, homes, regions.
+Lists the named places of the map: shops, banks, garages, restaurants, homes, streets, stunt jumps, regions.
 
 ```lua
 GetPlaceCatalog(category?: string, language?: string): PlaceEntry[]
@@ -16,7 +16,7 @@ GetPlaceCatalog(category?: string, language?: string): PlaceEntry[]
 
 ## Parameters
 
-- `category` (string): Only the places of this category: cars, food, homes, leisure, others, public, regions, shops, streets or work. Without it: all.
+- `category` (string): Only the places of this category: boats, cars, food, homes, jumps, leisure, nature, others, public, regions, shops, streets, travel or work. Without it: all.
 - `language` (string): The language of the labels: "en" or "fr"; another one gives English. Without it: the language of the player on the client, English on the server.
 
 ## Returns
