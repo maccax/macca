@@ -14,7 +14,6 @@ pub use process::read as read_process;
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -57,8 +56,9 @@ const CACHE: Duration = Duration::from_secs(2);
 const REQUEST_MAX: usize = 4096;
 /// Une requête arrive en entier dans ce temps, même octet par octet ; une réponse, écrite de même.
 const IO_TIMEOUT: Duration = Duration::from_secs(2);
-/// Les connexions en cours au plus ; au-delà, refusées tout de suite.
+/// Les connexions en cours au plus, et celles d'une même adresse ; au-delà, refusées tout de suite. Une adresse qui les ouvre toutes sans rien demander ne tient pas les autres dehors.
 const CONNECTIONS_MAX: usize = 32;
+const PER_ADDRESS: usize = 8;
 /// Par adresse : RATE requêtes par seconde, BURST d'un coup (un bot lit toutes les 10 à 60 s).
 const RATE: f64 = 5.0;
 const BURST: f64 = 20.0;
@@ -79,7 +79,8 @@ struct Shared {
     source: Source,
     pages: Mutex<Option<Pages>>,
     limiter: Mutex<Limiter>,
-    active: AtomicUsize,
+    /// L'adresse de chaque connexion en cours.
+    seats: Mutex<Vec<IpAddr>>,
     /// `web_content 0` : rien ne se télécharge par ici.
     content: Option<Content>,
     /// Sans `metrics_key` : cette page n'existe pas.
@@ -87,11 +88,32 @@ struct Shared {
 }
 
 /// Une des [`CONNECTIONS_MAX`] connexions, rendue avec elle.
-struct Seat(Arc<Shared>);
+struct Seat {
+    shared: Arc<Shared>,
+    /// L'abonné derrière l'adresse.
+    ip: IpAddr,
+}
+
+impl Seat {
+    fn take(shared: &Arc<Shared>, ip: IpAddr) -> Option<Seat> {
+        let ip = macca_network::subscriber(ip);
+        // Un hébergeur demande pour tous les joueurs, de quelques adresses seulement.
+        let most = if shared.content.as_ref().is_some_and(Content::hosted) { 2 * PER_ADDRESS } else { PER_ADDRESS };
+        let mut seats = shared.seats.lock().unwrap_or_else(|e| e.into_inner());
+        if seats.len() >= CONNECTIONS_MAX || seats.iter().filter(|s| **s == ip).count() >= most {
+            return None;
+        }
+        seats.push(ip);
+        Some(Seat { shared: shared.clone(), ip })
+    }
+}
 
 impl Drop for Seat {
     fn drop(&mut self) {
-        self.0.active.fetch_sub(1, Ordering::AcqRel);
+        let mut seats = self.shared.seats.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(at) = seats.iter().position(|s| *s == self.ip) {
+            seats.swap_remove(at);
+        }
     }
 }
 
@@ -102,18 +124,14 @@ pub fn serve(listener: TcpListener, settings: WebSettings, source: Source, conte
         source,
         pages: Mutex::new(None),
         limiter: Mutex::new(Limiter::default()),
-        active: AtomicUsize::new(0),
+        seats: Mutex::default(),
         content,
         metrics,
     });
     std::thread::Builder::new().name("web".to_owned()).spawn(move || {
         for stream in listener.incoming() {
             let Ok(stream) = stream else { continue };
-            if shared.active.fetch_add(1, Ordering::AcqRel) >= CONNECTIONS_MAX {
-                shared.active.fetch_sub(1, Ordering::AcqRel);
-                continue;
-            }
-            let seat = Seat(shared.clone());
+            let Some(seat) = stream.peer_addr().ok().and_then(|a| Seat::take(&shared, a.ip())) else { continue };
             // Si le fil ne démarre pas, la place se rend avec lui.
             let _ = std::thread::Builder::new().name("web-request".to_owned()).spawn(move || answer(seat, stream));
         }
@@ -124,11 +142,9 @@ pub fn serve(listener: TcpListener, settings: WebSettings, source: Source, conte
 fn answer(seat: Seat, mut stream: TcpStream) {
     let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
     let Some(request) = read_request(&mut stream, IO_TIMEOUT) else { return };
-    let ip = stream.peer_addr().map(|a| a.ip()).ok();
-    let shared = seat.0.clone();
+    let (shared, ip) = (seat.shared.clone(), seat.ip);
     let host = shared.content.as_ref().is_some_and(|c| c.hosted() && content::ours(&request.path));
-    let allowed =
-        host || ip.is_none_or(|ip| shared.limiter.lock().unwrap_or_else(|e| e.into_inner()).allow(ip, Instant::now()));
+    let allowed = host || shared.limiter.lock().unwrap_or_else(|e| e.into_inner()).allow(ip, Instant::now());
     if allowed
         && let Some(content) = shared.content.as_ref().filter(|_| content::ours(&request.path))
     {
@@ -480,16 +496,37 @@ mod tests {
         assert!(l.allow(a, t0 + Duration::from_millis(250)), "5 par seconde : un jeton après 200 ms");
     }
 
+    /// Une adresse qui ouvre des connexions sans rien demander ne prend que sa part ; elles finissent, et sa place revient.
+    #[test]
+    fn one_address_never_holds_the_door() {
+        let shared = Arc::new(Shared { settings: WebSettings::default(), source: Arc::new(public), pages: Mutex::default(), limiter: Mutex::default(), seats: Mutex::default(), content: None, metrics: None });
+        let address = |n: usize| -> IpAddr { format!("198.51.100.{n}").parse().unwrap() };
+        let mut held: Vec<Seat> = (0..50).filter_map(|_| Seat::take(&shared, address(1))).collect();
+        assert_eq!(held.len(), PER_ADDRESS);
+        assert!(Seat::take(&shared, address(2)).is_some(), "une autre adresse entre");
+        held.pop();
+        held.extend(Seat::take(&shared, address(1)));
+        assert_eq!(held.len(), PER_ADDRESS, "une finie, une de plus");
+        held.extend((2..20).flat_map(|n| [n; 4]).filter_map(|n| Seat::take(&shared, address(n))));
+        assert_eq!(held.len(), CONNECTIONS_MAX);
+        drop(held);
+        assert!(shared.seats.lock().unwrap().is_empty());
+        // Une IPv6 compte par son bloc.
+        let box_of = |n: usize| -> IpAddr { format!("2001:db8::{n}").parse().unwrap() };
+        let held: Vec<Seat> = (1..50).filter_map(|n| Seat::take(&shared, box_of(n))).collect();
+        assert_eq!(held.len(), PER_ADDRESS);
+    }
+
     /// Le serveur en vrai, sur une adresse de ce PC : les trois chemins, une page inconnue, une méthode refusée.
     #[test]
     fn answers_over_tcp() {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let address = listener.local_addr().unwrap();
-        let built = Arc::new(AtomicUsize::new(0));
+        let built = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let source: Source = {
             let built = built.clone();
             Arc::new(move || {
-                built.fetch_add(1, Ordering::SeqCst);
+                built.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 public()
             })
         };
@@ -509,7 +546,7 @@ mod tests {
         assert!(get("GET /info.json HTTP/1.1\r\n\r\n").contains(r#""maxPlayers":64"#));
         assert!(get("GET /info.json HTTP/1.1\r\n\r\n").contains(r#""gameVersion":"dev""#));
         assert!(get("GET /dynamic.json HTTP/1.1\r\n\r\n").contains(r#""clients":1"#));
-        assert_eq!(built.load(Ordering::SeqCst), 1, "trois lectures, une seule construction (2 s de cache)");
+        assert_eq!(built.load(std::sync::atomic::Ordering::SeqCst), 1, "trois lectures, une seule construction (2 s de cache)");
         assert!(get("GET /secrets.cfg HTTP/1.1\r\n\r\n").starts_with("HTTP/1.1 404"));
         // Les mesures : à qui a la clé, et à aucune page d'un autre site.
         let measures = get("GET /metrics HTTP/1.1\r\nAuthorization: Bearer une clé assez longue\r\n\r\n");

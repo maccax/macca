@@ -3,7 +3,7 @@
 //! les clés ne viennent que de la connexion du jeu, une fois le joueur accepté.
 use std::collections::{HashMap, HashSet};
 use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
-use std::net::{IpAddr, Ipv4Addr, TcpStream};
+use std::net::{IpAddr, TcpStream};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -108,9 +108,8 @@ impl Content {
     }
 
     /// Répond à cette demande, puis à celles qui la suivent sur la même connexion.
-    pub(super) fn serve(&self, stream: &mut TcpStream, ip: Option<IpAddr>, mut request: Request) {
-        // Une IPv6 compte par son bloc, comme pour les autres pages.
-        let Some(place) = self.place(macca_network::subscriber(ip.unwrap_or(IpAddr::V4(Ipv4Addr::UNSPECIFIED)))) else {
+    pub(super) fn serve(&self, stream: &mut TcpStream, ip: IpAddr, mut request: Request) {
+        let Some(place) = self.place(ip) else {
             let _ = stream.write_all(&Response::busy().bytes(request.head));
             return;
         };
