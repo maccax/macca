@@ -56,7 +56,7 @@ fn a_digit_key_moves_to_that_seat_if_it_exists() {
     b.host.set_time(10_000);
     key(&b, 0x39);
     assert!(!b.host.calls().iter().any(|c| c.id == into));
-    assert_eq!(b.lines(), ["[macca-seats] This vehicle has no seat 9."]);
+    assert_eq!(b.lines(), ["[macca-seats] Ce véhicule n'a pas de place 9."]);
     // Tenue, la touche ne refait rien avant Config.EveryMs.
     key(&b, 0x32);
     assert!(!b.host.calls().iter().any(|c| c.id == into));

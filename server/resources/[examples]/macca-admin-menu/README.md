@@ -1,7 +1,7 @@
 # macca-admin-menu
 
 The admin menu of Macca: a list, driven with the keyboard, the mouse or a gamepad. It is a Lua resource with a web page in Svelte, given as an example: use it as it is, or
-read it to make your own. Its texts are in French.
+read it to make your own. It speaks English and French: each player reads it in the language of their launcher.
 
 ## Using it
 
@@ -13,7 +13,7 @@ read it to make your own. Its texts are in French.
 | Enter | A | opens a level, runs an action |
 | Backspace | B | the level before; closes on the first one |
 | Tab | | searches in the list: the letters you type filter it |
-| F | Y | adds the line to the favorites, or takes it out (vehicles, characters, weapons) |
+| F | Y | adds the line to the favorites, or takes it out (vehicles, characters, weapons, places) |
 | Esc | | closes |
 | Alt (short) | | gives the mouse to the menu, or takes it back |
 
@@ -23,8 +23,6 @@ You keep walking, driving and looking around while it is open. The player change
 
 | Section | |
 |---|---|
-| Players | go to one, bring them, heal, freeze, kick, ban with a reason and a duration |
-| Resources | those of the server: start, stop, restart, read the folder again |
 | Player | heal, get up; invincible; invisible |
 | Character | become any character of the game, Jason or Lucia, and come back; clothes, haircuts, jewels, make-up, tattoos; body shape |
 | Weapons | any weapon; the same ones, dressed as in the game; endless rounds, no reloading; give them all back |
@@ -32,8 +30,10 @@ You keep walking, driving and looking around while it is open. The player change
 | People | a bodyguard, an ally, an enemy, with the character and the weapon you choose |
 | World | the time and the weather **of the whole server**; the population |
 | Police | your stars; never wanted; the most stars allowed on the server |
-| Teleport | forward, up; ten places the server remembers |
+| Teleport | forward, up; the named places of the map, by category or as favorites, with every address; ten places the server remembers |
 | Camera and interface | free camera; hide the display of the game |
+| Players | go to one, bring them, heal, freeze, kick, ban with a reason and a duration |
+| Resources | those of the server: start, stop, restart, read the folder again |
 | Developer | your position, what you look at (model, numbers, place); turn scripts of the game off |
 
 The time, the weather and the police go through `macca-world`, which tells every player: without it, these lines do nothing.
@@ -93,6 +93,14 @@ A level opens with `submenu = 'garage'`, or `'garage:argument'`. A section of th
 
 The level is built again after each action. `Refresh(ms)` reads it again a little later, `Announce(text)` tells what ends afterwards, and `Keep(name, function)` sets
 something again every second, when the game loses it.
+
+## Its texts
+
+English is written in the code, inside `T('...')`. The other languages are in `locales/`, a file each: `fr.lua` has every text of the menu and of its page. To add one, copy that file
+under the two letters of the language (`de.lua`), change those two letters inside, and translate the right-hand side. A text without its translation shows in English. The log of
+the server follows [`server_locale`](https://github.com/maccax/macca/blob/main/docs/reference/convars/server_locale.md).
+
+The names of the vehicles, characters and weapons come from the game, in English or in French: `GetModelCatalog`.
 
 ## Change the page
 

@@ -1,11 +1,11 @@
 -- Authors : Macca
 -- Date    : 2026-12-23
--- Desc    : le joueur : soigner, invincible, invisible
+-- Desc    : the player: heal, invincible, invisible
 
 State.invincible = false
 State.invisible = false
 
--- Debout, la santé pleine, propre et sec. À terre, le jeu le relève d'abord.
+-- On their feet, full health, clean and dry. On the ground, the game gets them up first.
 function Heal()
     local ped = PlayerPedId()
     if IsEntityDead(ped) then ResurrectPed(ped) end
@@ -13,40 +13,40 @@ function Heal()
     SetEntityHealth(ped, GetEntityMaxHealth(ped))
     ClearPedBloodDamage(ped)
     ClearPedWetness(ped)
-    return 'Vous êtes en pleine santé.'
+    return T('You are in full health.')
 end
 
 Levels.player = function()
     return {
-        title = 'Joueur',
+        title = T('Player'),
         items = {
             {
-                label = 'Soigner',
-                description = 'Votre santé revient au maximum, le sang et l’eau s’en vont. À terre, vous vous relevez.',
+                label = T('Heal'),
+                description = T('Your health is back to full, blood and water go away. Down, you get up.'),
                 action = Heal,
             },
             {
                 type = 'checkbox',
-                label = 'Invincible',
-                description = 'Plus rien ne vous blesse.',
+                label = T('Invincible'),
+                description = T('Nothing hurts you anymore.'),
                 value = State.invincible,
                 change = function(enabled)
                     State.invincible = enabled == true
                     SetEntityCanBeDamaged(PlayerPedId(), not State.invincible)
                     Keep('invincible', State.invincible and function(ped) SetEntityCanBeDamaged(ped, false) end or nil)
-                    return State.invincible and 'Plus rien ne vous blesse.' or 'Vous pouvez de nouveau être blessé.'
+                    return State.invincible and T('Nothing hurts you anymore.') or T('You can be hurt again.')
                 end,
             },
             {
                 type = 'checkbox',
-                label = 'Invisible',
-                description = 'Votre personnage disparaît, pour vous et pour les autres joueurs.',
+                label = T('Invisible'),
+                description = T('Your character disappears, for you and for the other players.'),
                 value = State.invisible,
                 change = function(enabled)
                     State.invisible = enabled == true
                     SetEntityVisible(PlayerPedId(), not State.invisible)
                     Keep('invisible', State.invisible and function(ped) SetEntityVisible(ped, false) end or nil)
-                    return State.invisible and 'Vous êtes invisible.' or 'On vous voit de nouveau.'
+                    return State.invisible and T('You are invisible.') or T('You can be seen again.')
                 end,
             },
         },

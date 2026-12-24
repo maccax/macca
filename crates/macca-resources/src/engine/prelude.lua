@@ -226,12 +226,14 @@ function ExecuteCommand(text)
 end
 
 -- ---------------------------------------------------------------------------------------------------------------
--- Le catalogue des modèles du jeu : GetModelCatalog('vehicles' | 'peds' | 'weapons') rend la liste des
--- modèles, chacun { hash, model, label, category } (model ou label vides quand on ne les connaît pas : label est le
--- nom affiché en français). GetAllVehicleModels : les noms des véhicules.
+-- Le catalogue des modèles du jeu : GetModelCatalog('vehicles' | 'peds' | 'weapons'[, langue]) rend la liste des modèles, chacun
+-- { hash, model, label, category, family }. label : son nom affiché dans cette langue, à défaut celle du joueur (l'anglais au serveur) ;
+-- category et family : des mots fixes ('sedan', 'cars'), que chaque ressource dit comme elle veut. model ou label vides quand on ne les
+-- connaît pas. GetAllVehicleModels : les noms des véhicules.
 
-function GetModelCatalog(kind)
-    return M.catalog(expect_text(kind, 'GetModelCatalog (vehicles, peds, or weapons)'))
+function GetModelCatalog(kind, language)
+    if language ~= nil then expect_text(language, 'GetModelCatalog (language)') end
+    return M.catalog(expect_text(kind, 'GetModelCatalog (vehicles, peds, or weapons)'), language)
 end
 
 function GetAllVehicleModels()

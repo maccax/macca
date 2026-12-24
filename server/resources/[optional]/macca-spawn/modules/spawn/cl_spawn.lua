@@ -25,12 +25,12 @@ local function takeModel(model, position, heading)
     if GetEntityModel(old) == hash then return old end
     local ped = CreatePed(4, hash, position.x, position.y, position.z, heading, false, false)
     if ped == 0 then
-        print(('macca-spawn: the character %s could not be created'):format(tostring(model)))
+        print(T('macca-spawn: the character %s could not be made'):format(tostring(model)))
         return old
     end
     SetPedOutfit(ped)
     if not ChangePlayerPed(0, ped, false, false) then
-        print(('macca-spawn: the character %s could not be taken'):format(tostring(model)))
+        print(T('macca-spawn: the character %s cannot be taken'):format(tostring(model)))
         DeleteEntity(ped)
         return old
     end
@@ -61,7 +61,7 @@ local function spawnPlayer(spawn, cb)
         place()
         FreezeEntityPosition(ped, false)
         local at = GetEntityCoords(PlayerPedId())
-        print(('macca-spawn: spawned at %.1f, %.1f, %.1f (read again: %.1f, %.1f, %.1f)'):format(spawn.x, spawn.y, spawn.z, at.x, at.y, at.z))
+        print(T('macca-spawn: spawned at %.1f, %.1f, %.1f (read again: %.1f, %.1f, %.1f)'):format(spawn.x, spawn.y, spawn.z, at.x, at.y, at.z))
         -- The game can bring the player back to where they were: sent to the point again during the first seconds.
         -- The camera stayed where the save left it: placed again every second until it follows.
         local camera_until, camera_at, recalled = GetGameTimer() + Config.CameraWaitMs, 0, 0
@@ -79,9 +79,9 @@ local function spawnPlayer(spawn, cb)
                 camera_at, recalled = GetGameTimer() + 1000, recalled + 1
             end
         end
-        if back > 0 then print(('macca-spawn: sent back to the point %d times'):format(back)) end
+        if back > 0 then print(T('macca-spawn: sent back to the point %d times'):format(back)) end
         if recalled > 0 then
-            print(('macca-spawn: placed again %d times for the camera (%s)'):format(recalled, camera_far() and 'still far' or 'it follows'))
+            print(T('macca-spawn: placed again %d times for the camera (%s)'):format(recalled, camera_far() and T('still far away') or T('it follows')))
         end
         -- The start is over: the game lifts its black, and the loading screen closes (the server decides, not Macca).
         SetLoadingScreenDone()
@@ -104,6 +104,6 @@ CreateThread(function()
     -- Gives the other resources time to turn the automatic spawn off.
     Wait(1000)
     if autoSpawn == nil then autoSpawn = GetConvar('spawn_auto', '0') == '1' end
-    print(('macca-spawn: automatic spawn %s'):format(autoSpawn and 'on' or 'off'))
+    print(T('macca-spawn: automatic spawn: %s'):format(autoSpawn and T('yes') or T('no')))
     if autoSpawn then spawnPlayer() end
 end)

@@ -2,6 +2,17 @@
 -- Date    : 2026-12-15
 -- Desc    : settings of the spawn (read on both sides)
 
+-- The texts: English is in the code, another language in locales/. A player reads that of their launcher; the console of the server, that of server_locale.
+Locales = {}
+local words
+function T(text)
+    if not words then
+        local language = IsDuplicityVersion() and GetConvar('server_locale', 'en') or GetPlayerLanguage and GetPlayerLanguage() or 'en'
+        words = Locales[language:sub(1, 2)] or {}
+    end
+    return words[text] or text
+end
+
 Config = {}
 
 -- Spawning on arrival: the convar spawn_auto (set with setr: 1 yes; 0 no, the default), read on the side of the player; a resource

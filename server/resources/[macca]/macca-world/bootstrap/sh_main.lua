@@ -2,6 +2,17 @@
 -- Date    : 2026-12-11
 -- Desc    : settings of the shared world (read on both sides); the convars of config_sv.cfg replace them at the start
 
+-- The texts: English is in the code, another language in locales/. A player reads that of their launcher; the console of the server, that of server_locale.
+Locales = {}
+local words
+function T(text)
+    if not words then
+        local language = IsDuplicityVersion() and GetConvar('server_locale', 'en') or GetPlayerLanguage and GetPlayerLanguage() or 'en'
+        words = Locales[language:sub(1, 2)] or {}
+    end
+    return words[text] or text
+end
+
 Config = {}
 
 -- The time of the game when the server starts (convar world_hour: 12 or 12:30).

@@ -11,11 +11,12 @@ declare const LocalPlayer: { readonly state: State };
 declare function SendNUIMessage(message: any): void;
 /** Answers `fetch('https://<resource>/<name>')` of the page: `cb` sends the answer, once. */
 declare function RegisterNUICallback(name: string, f: (data: any, cb: (answer: any) => void) => void): EventHandler;
-/** The pieces a ped wears: kit, state, name of the slot. */
-type ClothesPiece = [kit: number, state: number, slot?: string];
+/** The pieces a ped wears: kit, state, name of the slot, name of the piece. */
+type ClothesPiece = [kit: number, state: number, slot?: string, name?: string];
 declare function GetPedClothes(ped: Ped): ClothesPiece[];
 declare function GetPedBodyParts(ped: Ped): ClothesPiece[];
-declare function SetPedClothes(ped: Ped, pieces: ClothesPiece[]): void;
+/** Each piece by its name ("tie_front_shrug_black_crochet") or its codes. */
+declare function SetPedClothes(ped: Ped, pieces: string | (string | ClothesPiece)[]): void;
 interface ClothesEntry {
   /** Its name in the game; empty when it has none. */
   model: string;
@@ -27,6 +28,8 @@ interface ClothesEntry {
   state: number;
   /** The first code: one per colour, pattern or level. */
   kits: number[];
+  /** The name of each kit, for SetPedClothes; empty when it has none. */
+  names: string[];
 }
 /** The pieces of a slot, by a name of GetClothesSlots. */
 declare function GetClothesCatalog(slot: string): ClothesEntry[];
@@ -5679,6 +5682,12 @@ declare function GetPlayerIndex(): number;
  */
 declare function GetPlayerInteractionTargetEntity(player: number, targetOptionA?: boolean, targetOptionB?: boolean): [boolean, Entity];
 /**
+ * Gives the language a player chose in the launcher.
+ * @param serverId On the server: the ID of the player, a decimal string works too. On the client: nothing, it is about this player.
+ * @returns A short code: "en", "fr", "pt", "zh-Hans"... "en" when the player says nothing or is not there.
+ */
+declare function GetPlayerLanguage(serverId?: number | string): string;
+/**
  * Reads the local player name on the client or a connected player name on the server.
  * @param player On the client, a player index, from GetActivePlayers(). On the server, their number, as a number or text.
  * @returns Name string, or nil if the player is unknown.
@@ -10348,7 +10357,7 @@ declare function PlayAmbientSpeechOnEntity(entity: Entity, speech: { /** The lin
  * @param entity The ped or entity to animate.
  * @param anim What to play, and how. Its fields are below. Bytes made with string.pack still work.
  */
-declare function PlayEntityScriptedAnim(entity: Entity, anim: { /** The dictionary. Load it first (RequestAnimDict). */ dict: Hash; /** The clip in that dictionary. */ clip: Hash; /** Where it starts, from 0.0 to 1.0. */ start?: number; /** Its speed: 2.0 is twice as fast. */ rate?: number; /** How much it counts against the movement under it, from 0.0 to 1.0. */ weight?: number; /** The bones it moves; 0x35B1D869 for the upper body, 0 for all. */ filter?: Hash; /** How long it takes to come in, in seconds. */ blendIn?: number; /** How long it takes to leave, in seconds. */ blendOut?: number; /** Stops after that many milliseconds; -1: at its end. */ duration?: number; /** true: it starts again at its end, until StopEntityAnim. */ loop?: boolean; /** true: it keeps its last image, until StopEntityAnim. */ hold?: boolean; /** true: over what the body does, walking included. With filter for the upper body. */ overlay?: boolean; }): void;
+declare function PlayEntityScriptedAnim(entity: Entity, anim: { /** The dictionary. Load it first (RequestAnimDict). */ dict: Hash; /** The clip in that dictionary. */ clip: Hash; /** Where it starts, from 0.0 to 1.0. */ start?: number; /** Its speed: 2.0 is twice as fast. */ rate?: number; /** How much it counts against the movement under it, from 0.0 to 1.0. */ weight?: number; /** The bones it moves; 0x35B1D869 for the upper body, 0 for all. */ filter?: Hash; /** How long it takes to come in, in seconds. */ blendIn?: number; /** How long it takes to leave, in seconds. */ blendOut?: number; /** Stops after that many milliseconds; -1: at its end. */ duration?: number; /** true: it starts again at its end, until StopEntityAnim. */ loop?: boolean; /** true: it keeps its last image, until StopEntityAnim. */ hold?: boolean; /** true: over what the body does, walking included. With filter for the upper body. */ overlay?: boolean; /** The place around which clips made to be played together were recorded: the same for each. The game puts the entity where its clip says. */ origin?: Place; /** With origin: which way the whole scene faces, in degrees. */ heading?: number; }): void;
 /**
  * Requests a facial animation from the specified dictionary.
  * @param ped Ped being examined or modified. Use a live ped handle.

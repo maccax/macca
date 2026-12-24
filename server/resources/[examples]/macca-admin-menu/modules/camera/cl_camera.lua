@@ -1,16 +1,16 @@
 -- Authors : Macca
 -- Date    : 2026-12-23
--- Desc    : la caméra et l'interface : caméra libre, cacher l'affichage du jeu
+-- Desc    : the camera and the interface: free camera, hide the display of the game
 
 State.hidden_hud = false
 State.free_speed = 3
 
--- La racine de l'affichage du jeu : la cacher cache tout ce qu'elle contient.
+-- The root of the display of the game: hiding it hides everything inside.
 local HUD = 0
 
--- ── La caméra libre ──────────────────────────────────────────────────────────
+-- ── The free camera ──────────────────────────────────────────────────────────
 
--- Elle part de ce qu'on voit. On la déplace et on la tourne comme on marche et on regarde ; sauter monte, s'accroupir descend, courir accélère.
+-- It starts from what you see. It moves and turns as you walk and look; jump goes up, crouch goes down, run goes faster.
 local camera
 local CUT = { 'input_move_lr', 'input_move_ud', 'input_look_lr', 'input_look_ud', 'input_sprint', 'input_jump', 'input_duck', 'input_attack', 'input_aim' }
 local METRES, TURN = { 2, 5, 10, 25, 60, 150 }, 220.0
@@ -49,53 +49,53 @@ local function start_camera()
             at = at + (side * GetDisabledControlNormal(0, 'input_move_lr') - ahead * GetDisabledControlNormal(0, 'input_move_ud') + vector3(0.0, 0.0, lift)) * pace
             SetCamCoord(cam, at)
             SetCamRot(cam, vector3(pitch, 0.0, heading), 2)
-            -- Le monde se charge autour d'elle, pas autour du joueur.
+            -- The world loads around it, not around the player.
             SetFocusPosAndVel(at, vector3(0.0, 0.0, 0.0))
         end
     end)
 end
 
--- Le sol sous la caméra ; passée sous la carte, elle le cherche d'en haut. Sans sol chargé, le joueur ne bouge pas.
+-- The ground below the camera; under the map, it is looked for from above. Without a loaded ground, the player does not move.
 local ABOVE = 300.0
 local function come_here()
     local at = GetFinalRenderedCamCoord()
     local found, ground = GetGroundZAndNormalFor3dCoord(at)
     if not found then found, ground = GetGroundZAndNormalFor3dCoord(vector3(at.x, at.y, at.z + ABOVE)) end
-    if not found then return 'Aucun sol par ici : approchez la caméra du sol.' end
+    if not found then return T('No ground here: bring the camera closer to it.') end
     stop_camera()
     SetEntityCoords(PlayerPedId(), at.x, at.y, ground)
-    return 'Vous y êtes.'
+    return T('Here you are.')
 end
 
 Levels.camera = function()
     local speeds = {}
     for i, metres in ipairs(METRES) do speeds[i] = { label = ('%d m/s'):format(metres) } end
     return {
-        title = 'Caméra et interface',
+        title = T('Camera and interface'),
         items = {
             {
                 type = 'checkbox',
-                label = 'Caméra libre',
-                description = 'Elle se déplace comme vous marchez et regardez : sauter monte, s’accroupir descend, courir accélère. Votre personnage attend.',
+                label = T('Free camera'),
+                description = T('It moves the way you walk and look: jump goes up, crouch goes down, sprint goes faster. Your character waits.'),
                 value = camera ~= nil,
                 change = function(enabled)
                     if enabled then start_camera() else stop_camera() end
-                    return enabled and 'La caméra est à vous.' or 'De retour derrière votre personnage.'
+                    return enabled and T('The camera is yours.') or T('Back behind your character.')
                 end,
             },
             {
                 type = 'list',
-                label = 'Sa vitesse',
+                label = T('Its speed'),
                 options = speeds,
                 value = State.free_speed,
                 change = function(choice) State.free_speed = math.max(1, math.min(#METRES, math.floor(tonumber(choice) or 1))) end,
             },
-            { label = 'M’amener ici', description = 'Votre personnage rejoint la caméra, au sol.', disabled = camera == nil, action = come_here },
-            { type = 'separator', label = 'Interface' },
+            { label = T('Bring me here'), description = T('Your character joins the camera, on the ground.'), disabled = camera == nil, action = come_here },
+            { type = 'separator', label = T('Interface') },
             {
                 type = 'checkbox',
-                label = 'Cacher l’affichage du jeu',
-                description = 'La mini-carte, les étoiles, l’argent, les messages : une image propre.',
+                label = T('Hide the display of the game'),
+                description = T('The minimap, the stars, the money, the messages: a clean picture.'),
                 value = State.hidden_hud,
                 change = function(enabled)
                     State.hidden_hud = enabled == true

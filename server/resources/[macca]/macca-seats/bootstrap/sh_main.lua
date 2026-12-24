@@ -4,8 +4,8 @@
 
 Config = {}
 
--- The language of the texts (locales/<language>.lua): 'en' or 'fr'.
-Config.Locale = 'en'
+-- The language of the texts (locales/<language>.lua). nil: each player in that of their launcher; 'fr' or 'en': the same for everyone.
+Config.Locale = nil
 
 -- The keys, from seat 1 (the wheel) to seat 9: seat1 ... seat9, each one on its number key by default.
 -- A key set to nil is not bound (the command stays, in the F8 console).

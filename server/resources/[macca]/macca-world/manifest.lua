@@ -1,10 +1,11 @@
 name 'macca-world'
 author 'Macca'
 version '1.0.0'
-description "The shared world: the same time, weather and police for every player; the density of the population (population_*Density)"
+description "The shared world: the time, the weather and the police, the same for every player; how many people and cars (population_*Density)"
 
 shared_scripts {
     'bootstrap/sh_main.lua',
+    'locales/*.lua',
 }
 
 client_scripts {

@@ -1,8 +1,8 @@
 -- Authors : Macca
 -- Date    : 2026-12-23
--- Desc    : les ressources du serveur, pour qui a le droit d'y toucher : leur nom, leur version, leur état
+-- Desc    : the resources of the server, for those who may touch them: their name, their version, their state
 
--- Démarrer, arrêter et redémarrer passent par les commandes du serveur : lui seul juge ces droits.
+-- Starting, stopping and restarting go through the commands of the server: it alone judges these rights.
 RegisterNetEvent('macca-admin-menu:resources:request', function()
     local player = source
     local rights, any = CommandRights(player, { 'start', 'stop', 'restart', 'refresh' })

@@ -21,16 +21,27 @@ fn copy_tree(from: &Path, to: &Path) {
     }
 }
 
+fn repository() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../../server/resources/[examples]/macca-admin-menu")
+}
+
+/// Un banc avec ce menu, chez un joueur qui parle cette langue.
+fn bench_in(language: &str, data: &Path) -> Bench {
+    let mut b = Bench::on(data, Clock::manual());
+    b.settings.language = Some(language.to_owned());
+    b
+}
+
 /// Le menu du dépôt posé dans un dossier d'essai (sans son interface/ : le Lua et la page construite), avec ce
 /// `server.cfg`. Rend le dossier temporaire (à garder), `data` et le dossier du menu.
 fn place_menu(server_cfg: &str) -> (tempfile::TempDir, PathBuf, PathBuf) {
-    let repo = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../server/resources/[examples]/macca-admin-menu");
+    let repo = repository();
     let copy = tempfile::tempdir().unwrap();
     let data = copy.path().join("data");
     let menu = data.join("resources").join("[examples]").join("macca-admin-menu");
     std::fs::create_dir_all(&menu).unwrap();
     std::fs::copy(repo.join("manifest.lua"), menu.join("manifest.lua")).unwrap();
-    for folder in ["bootstrap", "modules", "web"] {
+    for folder in ["bootstrap", "locales", "modules", "web"] {
         copy_tree(&repo.join(folder), &menu.join(folder));
     }
     std::fs::write(data.join("server.cfg"), server_cfg).unwrap();
@@ -52,7 +63,7 @@ fn listed_admin_menu() {
     // Le banc a tous les droits, comme le solo : le serveur dit oui à F6.
     let (_copy, data, menu) = place_menu("ensure macca-admin-menu\n");
 
-    let mut b = Bench::on(&data, Clock::manual());
+    let mut b = bench_in("fr", &data);
     b.launch();
     let l = b.lines();
     assert!(!l.iter().any(|x| x.contains("error")), "{l:#?}");
@@ -246,7 +257,7 @@ fn listed_admin_menu() {
 fn menu_admin_request_right() {
     let (_copy, data, menu) = place_menu("ensure macca-admin-menu\n");
     std::fs::write(menu.join("lieux.json"), r#"{"1":{"nom":"Garage","x":1.0,"y":2.0,"z":3.0,"cap":0.0}}"#).unwrap();
-    let mut b = Bench::on(&data, Clock::manual());
+    let mut b = bench_in("fr", &data);
     b.settings.all_rights = false;
     b.launch();
     b.rounds(3);
@@ -269,7 +280,7 @@ fn menu_admin_request_right() {
     assert!(!open(&pages), "{pages:?}");
     let l = b.lines();
     assert!(l.iter().any(|x| x.contains("menu admin : refusé par le serveur (droit command.adminmenu)")), "{l:#?}");
-    assert!(l.iter().any(|x| x.contains("demande le menu admin : refusé, sans le droit command.adminmenu")), "{l:#?}");
+    assert!(l.iter().any(|x| x.contains("asks for the admin menu: refused, without the right command.adminmenu")), "{l:#?}");
     assert_eq!(b.client_side::<i64>("macca-admin-menu", "return #Places"), 0, "les lieux ne partent qu'avec le droit");
 
     // Les actions du menu, envoyées sans lui : le serveur les refuse.
@@ -293,7 +304,7 @@ fn menu_admin_request_right() {
     assert!(open(&pages), "{pages:?}");
     assert_eq!(b.client_side::<String>("macca-admin-menu", "return Places[1].name"), "Garage");
     let l = b.lines();
-    assert!(!l.iter().any(|x| x.contains("error") || x.contains("refusé")), "{l:#?}");
+    assert!(!l.iter().any(|x| x.contains("error") || x.contains("refus")), "{l:#?}");
 }
 
 /// Les joueurs et les ressources : les listes viennent du serveur, ce qu'on fait à un joueur se fait dans son jeu, et le serveur seul juge les droits.
@@ -301,7 +312,7 @@ fn menu_admin_request_right() {
 fn players_and_resources_go_through_the_server() {
     const MENU: &str = "macca-admin-menu";
     let (_copy, data, _menu) = place_menu("ensure macca-admin-menu\n");
-    let mut b = Bench::on(&data, Clock::manual());
+    let mut b = bench_in("fr", &data);
     b.settings.all_rights = false;
     b.launch();
     b.player_second();
@@ -392,9 +403,16 @@ fn players_and_resources_go_through_the_server() {
 /// peintures sont d'essai.
 #[test]
 fn every_level_of_the_menu_opens() {
+    for (language, title) in [("en", "Admin menu"), ("fr", "Menu admin"), ("de", "Admin menu")] {
+        every_level_opens_in(language, title);
+    }
+}
+
+fn every_level_opens_in(language: &str, title: &str) {
     let (_copy, data, _menu) = place_menu("ensure macca-admin-menu\n");
-    let mut b = Bench::on(&data, Clock::manual());
+    let mut b = bench_in(language, &data);
     b.launch();
+    assert_eq!(b.client_side::<String>("macca-admin-menu", "return Levels.root().title"), title);
     b.client_side::<()>("macca-admin-menu", "TriggerServerEvent('macca-admin-menu:players:request') TriggerServerEvent('macca-admin-menu:resources:request')");
     b.rounds(4);
     let said = b.client_side::<String>(
@@ -434,7 +452,80 @@ fn every_level_of_the_menu_opens() {
         return #wrong > 0 and table.concat(wrong, '\n') or ('%d niveaux'):format(count)
         "##,
     );
-    // Avec les listes entières du jeu (le SDK), des centaines de niveaux ; avec les petites listes d'exemple, quelques dizaines.
-    let least = if cfg!(full_models) { 250 } else { 30 };
-    assert!(said.ends_with(" niveaux") && said.trim_end_matches(" niveaux").parse::<u32>().is_ok_and(|n| n > least), "{said}");
+    assert!(said.ends_with(" niveaux") && said.trim_end_matches(" niveaux").parse::<u32>().is_ok_and(|n| n > 250), "{language} : {said}");
+}
+
+/// Les textes donnés à `name` (`T('…')`, `t(x ? '…' : '…')`) dans ce code.
+fn given_to<'a>(code: &'a str, name: &str) -> Vec<&'a str> {
+    let mut found = Vec::new();
+    for (at, _) in code.match_indices(&format!("{name}(")) {
+        if code[..at].ends_with(|c: char| c.is_alphanumeric() || matches!(c, '_' | '.')) {
+            continue;
+        }
+        let (mut depth, mut text, mut escaped) = (0, None, false);
+        for (i, c) in code[at + name.len()..].char_indices() {
+            let i = at + name.len() + i;
+            match (text, c) {
+                (Some(_), _) if escaped => escaped = false,
+                (Some(_), '\\') => escaped = true,
+                (Some(from), '\'') => {
+                    found.push(&code[from..i]);
+                    text = None;
+                }
+                (Some(_), _) => {}
+                (None, '\'') => text = Some(i + 1),
+                (None, '(') => depth += 1,
+                (None, ')') => {
+                    depth -= 1;
+                    if depth == 0 {
+                        break;
+                    }
+                }
+                (None, _) => {}
+            }
+        }
+    }
+    found.retain(|t| !t.is_empty());
+    found
+}
+
+fn sources(folder: &Path, kinds: &[&str], found: &mut Vec<(PathBuf, String)>) {
+    for path in std::fs::read_dir(folder).unwrap().map(|e| e.unwrap().path()) {
+        if path.is_dir() {
+            sources(&path, kinds, found);
+        } else if path.extension().is_some_and(|e| kinds.iter().any(|k| e == *k)) {
+            let text = std::fs::read_to_string(&path).unwrap();
+            found.push((path, text));
+        }
+    }
+}
+
+/// Nos ressources sont écrites en anglais, et leur `locales/fr.lua` a chacun de leurs textes, même ceux qui se disent pareil : qui les traduit vers une autre langue y trouve tout.
+#[test]
+fn every_text_of_our_resources_is_translated() {
+    let resources = repository().join("../..");
+    for (name, least) in [("[examples]/macca-admin-menu", 550), ("[macca]/macca-world", 15), ("[optional]/macca-spawn", 8)] {
+        let folder = resources.join(name);
+        let (mut lua, mut page) = (Vec::new(), Vec::new());
+        for part in ["bootstrap", "modules"] {
+            sources(&folder.join(part), &["lua"], &mut lua);
+        }
+        if folder.join("interface/src").is_dir() {
+            sources(&folder.join("interface/src"), &["svelte", "ts"], &mut page);
+        }
+        let said: std::collections::BTreeSet<&str> =
+            lua.iter().flat_map(|(_, code)| given_to(code, "T")).chain(page.iter().flat_map(|(_, code)| given_to(code, "t"))).collect();
+        let french = std::fs::read_to_string(folder.join("locales/fr.lua")).unwrap();
+        let translated: std::collections::BTreeSet<&str> = french.lines().filter_map(|l| l.strip_prefix("    ['")?.split_once("'] = '").map(|l| l.0)).collect();
+        assert!(said.len() >= least, "{name} : {}", said.len());
+        let (missing, unused) = (said.difference(&translated).collect::<Vec<_>>(), translated.difference(&said).collect::<Vec<_>>());
+        assert!(missing.is_empty() && unused.is_empty(), "{name}, sans français : {missing:?} ; que rien ne dit : {unused:?}");
+        // Un texte resté en français dans le code ne se verrait dans aucune langue.
+        for (path, code) in &lua {
+            for line in code.lines() {
+                let spoken = line.split_once("--").map_or(line, |l| l.0);
+                assert!(!spoken.contains(['à', 'â', 'é', 'è', 'ê', 'î', 'ô', 'û', 'ç', 'É', 'À']), "{} : {line}", path.display());
+            }
+        }
+    }
 }

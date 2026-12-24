@@ -1,13 +1,13 @@
 -- Authors : Macca
 -- Date    : 2026-12-09
--- Desc    : le droit du menu admin : le serveur seul décide qui l'ouvre et qui s'en sert
+-- Desc    : the right of the admin menu: only the server decides who opens it and who uses it
 
--- Ce joueur a-t-il le droit du menu (Config.right, la liste de droits du serveur : permissions.cfg) ?
+-- Does this player have the right of the menu (Config.right, in the rights of the server: permissions.cfg)?
 function IsAllowed(player)
     return player ~= nil and player ~= '' and IsPlayerAceAllowed(player, Config.right) == true
 end
 
--- Les commandes du serveur que ce joueur peut lancer, parmi `names`. Le menu ne montre que celles-là ; le serveur juge encore quand il les reçoit.
+-- The commands of the server this player may run, among `names`. The menu shows only those; the server judges again when it gets them.
 function CommandRights(player, names)
     local rights, any = {}, false
     for _, name in ipairs(names) do
@@ -17,13 +17,13 @@ function CommandRights(player, names)
     return rights, any
 end
 
--- F6 : le joueur demande à ouvrir le menu ; le serveur répond oui ou non, à chaque fois (un droit retiré en cours de
--- partie vaut dès l'ouverture suivante).
+-- F6: the player asks to open the menu; the server says yes or no, each time (a right taken away during
+-- the game counts from the next opening).
 RegisterNetEvent('macca-admin-menu:open', function()
     local player = source
     local allowed = IsAllowed(player)
     if not allowed then
-        print(('le joueur %s (%s) demande le menu admin : refusé, sans le droit %s'):format(
+        print(T('player %s (%s) asks for the admin menu: refused, without the right %s'):format(
             player, GetPlayerName(player) or '?', Config.right))
     end
     local _, resources = CommandRights(player, { 'start', 'stop', 'restart' })

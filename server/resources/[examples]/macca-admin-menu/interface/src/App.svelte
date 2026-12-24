@@ -3,6 +3,7 @@
   import type { Pad } from './lib/glyphs';
   import { nuiCall, onMessage } from './lib/nui';
   import { menu, type StateDto } from './lib/menu.svelte';
+  import { setWords } from './lib/words.svelte';
   import Menu from './Menu.svelte';
   import Sheet, { type Block } from './Sheet.svelte';
 
@@ -14,6 +15,7 @@
   $effect(() =>
     onMessage((m) => {
       if (m.action === 'state') menu.apply(m as unknown as StateDto);
+      else if (m.action === 'words') setWords(m.words);
       else if (m.action === 'close') {
         menu.clear();
         result = '';

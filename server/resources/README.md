@@ -13,9 +13,10 @@ my-resource/
   manifest.lua
   bootstrap/   sh_main.lua  cl_main.lua  sv_main.lua
   modules/     <feature>/cl_<feature>.lua  <feature>/sv_<feature>.lua
+  stream/      your own models, textures and animations
 ```
 
-`cl_` runs on the client, `sv_` on the server, `sh_` on both. Folders in brackets (`[scripts]`) are categories.
+`cl_` runs on the client, `sv_` on the server, `sh_` on both. Folders in brackets (`[scripts]`) are categories. What goes in `stream/`: [stream.md](../../docs/scripting/stream.md).
 
 The resources that come with the server: `[macca]` (`macca-world`, `macca-seats`); `[examples]`, the admin menu and
 examples to read and copy; `[optional]` (`macca-spawn`). The installer installs none of them unless you choose it. Once
@@ -50,7 +51,7 @@ files { 'data/*.json' }   -- what the client may read
 | `macca-example-natives` | calling natives of the game | `position` |
 | `macca-example-page` | a web page over the game | `page` |
 | `macca-example-javascript` | the same in JavaScript: an `async` command, `await CreateVehicle`, a timer, an exchange with the server | `car akane`, `follow` (twice) |
-| `macca-example-queue` | a queue at the door of a full server: order of arrival, priorities by right, a place kept for a minute after a lost connection | nothing to type: fill the server |
+| `macca-example-queue` | a queue at the door of a full server: order of arrival, priorities by right, a place kept for a minute after a lost connection | `queue`, in the console of the server: who is waiting |
 | `macca-example-typescript` | a garage in TypeScript with its page in Svelte; its `README.md` says how to build it | `garage` |
 | `macca-admin-menu` | a complete resource: rights, an interface, the keyboard and the gamepad | F6, or RB then D-pad left |
 

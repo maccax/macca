@@ -10,7 +10,8 @@ local DRIVER_LEAVES_UNDER = 2.0
 local lastMs = nil
 
 local function text(key)
-    local texts = Locales[Config.Locale] or Locales.en or {}
+    local language = Config.Locale or GetPlayerLanguage and GetPlayerLanguage() or 'en'
+    local texts = Locales[language:sub(1, 2)] or Locales.en or {}
     return texts[key] or key
 end
 

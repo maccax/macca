@@ -14,6 +14,8 @@ PlayEntityScriptedAnim	anim	duration	40	int	-1		Stops after that many millisecon
 PlayEntityScriptedAnim	anim	loop	56	flag0			true: it starts again at its end, until StopEntityAnim.	true : elle recommence à sa fin, jusqu’à StopEntityAnim.
 PlayEntityScriptedAnim	anim	hold	56	flag1			true: it keeps its last image, until StopEntityAnim.	true : elle garde sa dernière image, jusqu’à StopEntityAnim.
 PlayEntityScriptedAnim	anim	overlay	64	flag0			true: over what the body does, walking included. With filter for the upper body.	true : par-dessus ce que fait le corps, la marche comprise. Avec filter pour le haut du corps.
+PlayEntityScriptedAnim	anim	origin	88	vector		56=2048	The place around which clips made to be played together were recorded: the same for each. The game puts the entity where its clip says.	Le point autour duquel des clips faits pour se jouer ensemble ont été enregistrés : le même pour chacun. Le jeu met l’entité où le dit son clip.
+PlayEntityScriptedAnim	anim	heading	112	float			With origin: which way the whole scene faces, in degrees.	Avec origin : de quel côté regarde toute la scène, en degrés.
 PlayEntityScriptedAnim	anim	-	80	float	-1			
 CreateSound	creation	entity	8	entity			An entity the sound belongs to.	Une entité à qui le son appartient.
 CreateSound	creation	policy	24	uint	2		0 reuses a sound already made, 1 replaces it, 2 takes a new one.	0 reprend un son déjà créé, 1 le remplace, 2 en prend un neuf.

@@ -19,3 +19,6 @@ The density of the population is one family of settings in `config_cl.cfg`: `pop
 `population_vehicleDensity` and `population_parkedVehicleDensity`, from 0 to 1, set by each player's bridge (0: none at all).
 The `population` command and the `SetDensity` export write them, in percent; parked vehicles only change when the third number is given. The older
 `world_pedDensity` and `world_vehicleDensity` are still read and written as `population_*Density`.
+
+Its texts are in English and French (`locales/`, one file for each language): a player reads the language of their launcher, the console of the server
+follows [`server_locale`](https://github.com/maccax/macca/blob/main/docs/reference/convars/server_locale.md).

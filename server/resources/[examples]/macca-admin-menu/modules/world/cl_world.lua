@@ -1,16 +1,16 @@
 -- Authors : Macca
 -- Date    : 2026-12-06
--- Desc    : le monde de tout le serveur : l'heure, la météo et la population
+-- Desc    : the world of the whole server: the time, the weather and the population
 
--- Les météos du jeu.
+-- The weathers of the game.
 local WEATHERS = {
-    { name = 'am_sunny', label = 'Soleil' },
-    { name = 'am_clear', label = 'Dégagé' },
-    { name = 'am_overcast', label = 'Couvert' },
-    { name = 'am_fog', label = 'Brouillard' },
-    { name = 'am_heavyrain', label = 'Pluie' },
-    { name = 'thunderstorm', label = 'Orage' },
-    { name = 'am_hurricane', label = 'Ouragan' },
+    { name = 'am_sunny', label = T('Sunny') },
+    { name = 'am_clear', label = T('Clear') },
+    { name = 'am_overcast', label = T('Overcast') },
+    { name = 'am_fog', label = T('Fog') },
+    { name = 'am_heavyrain', label = T('Rain') },
+    { name = 'thunderstorm', label = T('Thunderstorm') },
+    { name = 'am_hurricane', label = T('Hurricane') },
 }
 
 local OPTIONS = {}
@@ -18,7 +18,7 @@ for i, m in ipairs(WEATHERS) do
     OPTIONS[i] = { label = m.label }
 end
 
--- Le temps qu'il fait ; celui qu'on vient de demander, le temps qu'il arrive ; 0 : un autre que ceux de la liste.
+-- The current weather; the one just asked for, until it comes; 0: one that is not in the list.
 local WEATHER_FADE_MS = 20000
 local asked, asked_at = 0, -WEATHER_FADE_MS
 local function weather_now()
@@ -28,15 +28,15 @@ local function weather_now()
     return 0
 end
 
--- La population : trois réglages du serveur (config_cl.cfg). Le menu les change par lui (sv_world.lua), pour tous, jusqu'à son prochain lancement.
+-- The population: three settings of the server (config_cl.cfg). The menu changes them through it (sv_world.lua), for everyone, until it starts again.
 local POPULATION = {
-    { convar = 'population_vehicleDensity', label = 'Circulation', description = 'Les voitures qui roulent autour de vous.' },
-    { convar = 'population_parkedVehicleDensity', label = 'Voitures garées', description = 'Les voitures garées le long des rues.' },
-    { convar = 'population_pedDensity', label = 'Passants', description = 'Les personnes dans les rues.' },
+    { convar = 'population_vehicleDensity', label = T('Traffic'), description = T('The cars that drive around you.') },
+    { convar = 'population_parkedVehicleDensity', label = T('Parked cars'), description = T('The cars parked along the streets.') },
+    { convar = 'population_pedDensity', label = T('Passers-by'), description = T('The people in the streets.') },
 }
 
--- La valeur en pourcentage (0 à 100) : celle choisie dans le menu (la convar suit un peu plus tard, par le serveur),
--- sinon celle de la convar ; absente ou illisible : 100 (le jeu sans réglage).
+-- The value in percent (0 to 100): the one chosen in the menu (the convar follows a little later, through the server),
+-- else the one of the convar; missing or unreadable: 100 (the game on its own).
 State.population = {}
 local function percent(convar)
     if State.population[convar] then return State.population[convar] end
@@ -44,7 +44,7 @@ local function percent(convar)
     return math.floor(math.max(0.0, math.min(1.0, v)) * 100 + 0.5)
 end
 
--- Les policiers valent pour tout le serveur ; les trains et les bateaux, pour votre jeu.
+-- The police officers count for the whole server; the trains and the boats, for your game.
 State.police, State.trains, State.boats = true, true, true
 
 Levels.population = function()
@@ -53,7 +53,7 @@ Levels.population = function()
         items[#items + 1] = {
             type = 'slider',
             label = p.label,
-            description = p.description .. ' En % de ce que le jeu met de lui-même : ← → par pas de 10.',
+            description = p.description .. T(' In % of what the game puts by itself: ← → in steps of 10.'),
             min = 0,
             max = 100,
             step = 10,
@@ -66,51 +66,51 @@ Levels.population = function()
             end,
         }
     end
-    items[#items + 1] = { type = 'separator', label = 'Ce qui apparaît' }
+    items[#items + 1] = { type = 'separator', label = T('What appears') }
     items[#items + 1] = {
         type = 'checkbox',
-        label = 'Policiers',
-        description = 'Des policiers dans les rues, pour tout le serveur.',
+        label = T('Police officers'),
+        description = T('Police officers in the streets, for the whole server.'),
         value = State.police,
         change = function(enabled)
             State.police = enabled == true
             TriggerServerEvent('macca-admin-menu:world', 'cops', State.police)
-            return State.police and 'Des policiers apparaissent.' or 'Plus de nouveaux policiers.'
+            return State.police and T('Police officers appear.') or T('No new police officers.')
         end,
     }
     items[#items + 1] = {
         type = 'checkbox',
-        label = 'Trains',
-        description = 'Les trains qui circulent, dans votre jeu.',
+        label = T('Trains'),
+        description = T('The trains that run, in your game.'),
         value = State.trains,
         change = function(enabled)
             State.trains = enabled == true
             SetRandomTrains(State.trains)
-            return State.trains and 'Les trains circulent.' or 'Plus de nouveaux trains.'
+            return State.trains and T('The trains run.') or T('No new trains.')
         end,
     }
     items[#items + 1] = {
         type = 'checkbox',
-        label = 'Bateaux',
-        description = 'Les bateaux sur l’eau, dans votre jeu.',
+        label = T('Boats'),
+        description = T('The boats on the water, in your game.'),
         value = State.boats,
         change = function(enabled)
             State.boats = enabled == true
             SetRandomBoats(State.boats)
-            return State.boats and 'Les bateaux naviguent.' or 'Plus de nouveaux bateaux.'
+            return State.boats and T('The boats sail.') or T('No new boats.')
         end,
     }
-    return { title = 'Population', subtitle = 'Monde', items = items }
+    return { title = T('Population'), subtitle = T('World'), items = items }
 end
 
 Levels.world = function()
     return {
-        title = 'Monde',
+        title = T('World'),
         items = {
             {
                 type = 'slider',
-                label = 'Heure',
-                description = 'L’heure de tout le serveur : ← → pour l’avancer ou la reculer.',
+                label = T('Time'),
+                description = T('The time of the whole server: ← → moves it forward or back.'),
                 min = 0,
                 max = 23,
                 step = 1,
@@ -119,26 +119,26 @@ Levels.world = function()
                     local h = math.floor(tonumber(value) or 12) % 24
                     TriggerServerEvent('macca-admin-menu:world', 'hour', h)
                     Refresh(400)
-                    return ('Il est %d h pour tout le monde.'):format(h)
+                    return T('It is %d:00 for everyone.'):format(h)
                 end,
             },
             {
                 type = 'list',
-                label = 'Météo',
-                description = 'Le temps de tout le serveur ; il change en une quinzaine de secondes.',
+                label = T('Weather'),
+                description = T('The weather of the whole server; it changes in about fifteen seconds.'),
                 options = OPTIONS,
                 value = weather_now(),
                 change = function(slot)
                     local m = WEATHERS[tonumber(slot) or 0]
-                    if not m then error(('météo inconnue : %s'):format(tostring(slot))) end
+                    if not m then error(T('unknown weather: %s'):format(tostring(slot))) end
                     TriggerServerEvent('macca-admin-menu:world', 'weather', m.name)
                     asked, asked_at = tonumber(slot), GetGameTimer()
-                    return ('Météo : %s.'):format(m.label)
+                    return T('Weather: %s.'):format(m.label)
                 end,
             },
             {
-                label = 'Population',
-                description = 'La circulation, les voitures garées, les passants ; les policiers, les trains, les bateaux.',
+                label = T('Population'),
+                description = T('The traffic, the parked cars, the passers-by; the police, the trains, the boats.'),
                 submenu = 'population',
             },
         },

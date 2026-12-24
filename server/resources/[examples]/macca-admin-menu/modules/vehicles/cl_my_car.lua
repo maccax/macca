@@ -1,16 +1,16 @@
 -- Authors : Macca
 -- Date    : 2026-12-23
--- Desc    : « Ma voiture » : celle où l'on est assis, sinon la dernière apparue ; la réparer, la retourner, l'ouvrir, la peindre
+-- Desc    : "My car": the one you sit in, else the last one spawned; repair it, flip it, open it, paint it
 
--- Les véhicules que ce menu a fait apparaître, du plus ancien au plus récent.
+-- The vehicles this menu spawned, from the oldest to the latest.
 Spawned = {}
 
 State.indestructible = false
--- Les phares choisis, par voiture : le jeu ne dit pas ce qu'on lui a demandé.
+-- The headlights chosen, by car: the game does not tell what it was asked.
 State.lights = {}
 
 local NEAR = 150.0
-local NONE = 'Montez dans un véhicule, ou faites-en apparaître un.'
+local NONE = T('Get into a vehicle, or spawn one.')
 
 function MyCar()
     local ped = PlayerPedId()
@@ -23,7 +23,7 @@ function MyCar()
     end
 end
 
--- Une ligne qui agit sur la voiture : `act(car, value)` rend le message.
+-- A line that acts on the car: `act(car, value)` returns the message.
 local function on_car(act)
     return function(value)
         local car = MyCar()
@@ -32,7 +32,7 @@ local function on_car(act)
     end
 end
 
--- Plus rien ne l'abîme ni ne la casse ; décoché, le jeu reprend la main.
+-- Nothing scratches it or breaks it any more; unticked, the game takes over again.
 function SetIndestructible(car, enabled)
     SetEntityCanBeDamaged(car, not enabled)
     SetVehicleCanBeVisiblyDamaged(car, not enabled)
@@ -44,97 +44,97 @@ function SetIndestructible(car, enabled)
 end
 
 local function repair(car)
-    -- Une épave ne se répare qu'à moitié : la même, neuve, prend sa place.
+    -- A wreck can only be half repaired: a new one of the same kind takes its place.
     if IsEntityDead(car) or GetVehicleEngineHealth(car) <= 0.0 then
         for _, m in ipairs(Catalog('vehicles')) do
             if m.hash % 4294967296 == GetEntityModel(car) % 4294967296 then
                 CreateThread(function() Spawn(m, car) end)
-                return 'C’était une épave : une neuve la remplace.'
+                return T('It was a wreck: a new one takes its place.')
             end
         end
     end
     ExtinguishEntityFire(car)
     SetVehicleFixed(car)
-    -- L'état du moteur et de la carrosserie va de 0 à 1.
+    -- The state of the engine and of the body goes from 0 to 1.
     SetVehicleEngineHealth(car, 1.0)
     SetVehicleBodyHealth(car, 1.0)
     SetVehicleDirtLevel(car, 0.0)
-    return 'Comme neuve.'
+    return T('As good as new.')
 end
 
 local BOOST = 25.0
-local LIGHTS = { { label = 'Selon l’heure' }, { label = 'Éteints' }, { label = 'Allumés' } }
+local LIGHTS = { { label = T('Depending on the time') }, { label = T('Off') }, { label = T('On') } }
 
 Levels.my_car = function()
     local car = MyCar()
     if not car then
-        return { title = 'Ma voiture', subtitle = 'Véhicules', items = { { label = 'Aucune voiture', description = NONE, disabled = true } } }
+        return { title = T('My car'), subtitle = T('Vehicles'), items = { { label = T('No car'), description = NONE, disabled = true } } }
     end
     local seated = GetVehiclePedIsUsing(PlayerPedId()) == car
     return {
-        title = 'Ma voiture',
-        subtitle = seated and 'Celle où vous êtes assis' or 'La dernière apparue',
+        title = T('My car'),
+        subtitle = seated and T('The one you sit in') or T('The last one spawned'),
         items = {
-            { label = 'Réparer', description = 'Remise à neuf, et lavée.', action = on_car(repair) },
+            { label = T('Repair'), description = T('As good as new, and washed.'), action = on_car(repair) },
             {
                 type = 'checkbox',
-                label = 'Indestructible',
-                description = 'Vitres, roues, phares, moteur : plus rien ne l’abîme. Vaut aussi pour celles que vous ferez apparaître.',
+                label = T('Indestructible'),
+                description = T('Windows, wheels, lights, engine: nothing damages it. Goes for those you will spawn too.'),
                 value = State.indestructible,
                 change = on_car(function(v, enabled)
                     State.indestructible = enabled == true
                     SetIndestructible(v, State.indestructible)
-                    return State.indestructible and 'Plus rien ne l’abîme.' or 'Elle peut de nouveau s’abîmer.'
+                    return State.indestructible and T('Nothing damages it anymore.') or T('It can be damaged again.')
                 end),
             },
             {
-                label = 'Retourner',
-                description = 'La remettre sur ses roues.',
+                label = T('Flip over'),
+                description = T('Put it back on its wheels.'),
                 action = on_car(function(v)
                     SetVehicleOnGroundProperly(v)
-                    return 'Sur ses roues.'
+                    return T('On its wheels.')
                 end),
             },
             {
-                label = 'Booster',
-                description = 'Un élan vers l’avant : 90 km/h de plus.',
+                label = T('Boost'),
+                description = T('A push forward: 90 km/h more.'),
                 action = on_car(function(v)
                     SetVehicleForwardSpeed(v, GetEntitySpeed(v) + BOOST)
-                    return 'Accrochez-vous.'
+                    return T('Hold on tight.')
                 end),
             },
             {
                 type = 'checkbox',
-                label = 'Moteur',
-                description = 'L’allumer ou l’éteindre.',
+                label = T('Engine'),
+                description = T('Turn it on or off.'),
                 value = GetIsVehicleEngineRunning(car),
                 change = on_car(function(v, enabled)
-                    -- Éteint à la main, il ne repart pas tout seul.
+                    -- Turned off by hand, it does not start again on its own.
                     SetVehicleEngineOn(v, enabled == true, true, enabled ~= true)
                     Refresh(400)
-                    return enabled and 'Moteur allumé.' or 'Moteur éteint.'
+                    return enabled and T('Engine on.') or T('Engine off.')
                 end),
             },
             {
                 type = 'list',
-                label = 'Phares',
-                description = 'Laisser le jeu choisir, les éteindre ou les allumer.',
+                label = T('Headlights'),
+                description = T('Let the game choose, turn them off or on.'),
                 options = LIGHTS,
                 value = State.lights[car] or 1,
                 change = on_car(function(v, choice)
                     choice = math.max(1, math.min(#LIGHTS, math.floor(tonumber(choice) or 1)))
                     State.lights[v] = choice
                     SetVehicleLights(v, choice - 1)
-                    return ('Phares : %s.'):format(LIGHTS[choice].label:lower())
+                    return T('Headlights: %s.'):format(LIGHTS[choice].label:lower())
                 end),
             },
-            { label = 'Portes', description = 'Les ouvrir et les fermer, une par une ou toutes.', submenu = 'doors' },
-            { label = 'Peinture', description = 'Ses couleurs et sa finition.', submenu = 'paint' },
+            { label = T('Doors'), description = T('Open and close them, one by one or all.'), submenu = 'doors' },
+            { label = T('Paint'), description = T('Its colors and its finish.'), submenu = 'paint' },
         },
     }
 end
 
-local DOORS = { [0] = 'Avant gauche', 'Avant droite', 'Arrière gauche', 'Arrière droite', 'Capot', 'Coffre' }
+local DOORS = { [0] = T('Front left'), T('Front right'), T('Rear left'), T('Rear right'), T('Hood'), T('Trunk') }
 local DOOR_MS = 900
 
 Levels.doors = function()
@@ -142,22 +142,22 @@ Levels.doors = function()
     if not car then return Levels.my_car() end
     local items = {
         {
-            label = 'Tout ouvrir',
+            label = T('Open all'),
             action = on_car(function(v)
                 for door = 0, 5 do if GetIsDoorValid(v, door) then SetVehicleDoorOpen(v, door, false, false) end end
                 Refresh(DOOR_MS)
-                return 'Tout s’ouvre.'
+                return T('Everything opens.')
             end),
         },
         {
-            label = 'Tout fermer',
+            label = T('Close all'),
             action = on_car(function(v)
                 SetVehicleDoorsShut(v, false)
                 Refresh(DOOR_MS)
-                return 'Tout se ferme.'
+                return T('Everything closes.')
             end),
         },
-        { type = 'separator', label = 'Une par une' },
+        { type = 'separator', label = T('One by one') },
     }
     for door = 0, 5 do
         if GetIsDoorValid(car, door) then
@@ -165,9 +165,9 @@ Levels.doors = function()
             local open = not broken and GetVehicleDoorAngleRatio(car, door) > 0.05
             items[#items + 1] = {
                 label = DOORS[door],
-                trailing = broken and 'arrachée' or open and 'ouverte' or 'fermée',
+                trailing = broken and T('torn off') or open and T('open') or T('closed'),
                 disabled = broken,
-                description = broken and 'Réparez la voiture pour la retrouver.' or open and 'Entrée pour la fermer.' or 'Entrée pour l’ouvrir.',
+                description = broken and T('Repair the car to get it back.') or open and T('Enter closes it.') or T('Enter opens it.'),
                 action = on_car(function(v)
                     if open then SetVehicleDoorShut(v, door, false) else SetVehicleDoorOpen(v, door, false, false) end
                     Refresh(DOOR_MS)
@@ -175,49 +175,49 @@ Levels.doors = function()
             }
         end
     end
-    return { title = 'Portes', subtitle = 'Ma voiture', items = items }
+    return { title = T('Doors'), subtitle = T('My car'), items = items }
 end
 
--- ── La peinture ──────────────────────────────────────────────────────────────
+-- ── The paint ────────────────────────────────────────────────────────────────
 
--- Une couche de peinture est une pièce de la voiture : sa catégorie, par le nom que lui donne le jeu.
+-- A coat of paint is a part of the car: its category, by the name the game gives it.
 local LAYERS = {
-    { category = 'paint1_colour', label = 'Couleur principale' },
-    { category = 'paint2_colour', label = 'Couleur secondaire' },
-    -- Les jantes : le jeu ne nomme pas cette catégorie.
-    { category = 0x8AC08784, label = 'Jantes' },
+    { category = 'paint1_colour', label = T('Main color') },
+    { category = 'paint2_colour', label = T('Second color') },
+    -- The rims: the game has no name for this category.
+    { category = 0x8AC08784, label = T('Rims') },
 }
 local FINISHES = {
-    { mod = 0x11682522, label = 'Métallisée' },
-    { mod = 0xFB76CEB1, label = 'Simple' },
-    { mod = 0x630AF3E6, label = 'Mate' },
-    { mod = 0xE3F888F4, label = 'Usée' },
-    { mod = 0xCF8F7112, label = 'Métal brossé' },
-    { mod = 0xD7D4FABA, label = 'Chrome' },
+    { mod = 0x11682522, label = T('Metallic') },
+    { mod = 0xFB76CEB1, label = T('Plain') },
+    { mod = 0x630AF3E6, label = T('Matte') },
+    { mod = 0xE3F888F4, label = T('Worn') },
+    { mod = 0xCF8F7112, label = T('Brushed metal') },
+    { mod = 0xD7D4FABA, label = T('Chrome') },
 }
-local TINTS = { 'Blanc', 'Gris', 'Noir', 'Rouge', 'Orange', 'Jaune', 'Vert', 'Bleu', 'Violet', 'Rose', 'Marron' }
+local TINTS = { T('White'), T('Gray'), T('Black'), T('Red'), T('Orange'), T('Yellow'), T('Green'), T('Blue'), T('Purple'), T('Pink'), T('Brown') }
 
--- La teinte d'une couleur, et sa clarté de 0 à 1.
+-- The hue of a colour, and how light it is, from 0 to 1.
 local function tint_of(r, g, b)
     r, g, b = r / 255, g / 255, b / 255
     local high, low = math.max(r, g, b), math.min(r, g, b)
     local light, spread = (high + low) / 2, high - low
     if spread < 0.07 or light > 0.93 or light < 0.06 then
-        return light > 0.75 and 'Blanc' or light < 0.17 and 'Noir' or 'Gris', light
+        return light > 0.75 and T('White') or light < 0.17 and T('Black') or T('Gray'), light
     end
     local hue
     if high == r then hue = ((g - b) / spread) % 6 elseif high == g then hue = (b - r) / spread + 2 else hue = (r - g) / spread + 4 end
     hue = hue * 60
-    if hue < 14 or hue >= 345 then return 'Rouge', light end
-    if hue < 45 then return (light < 0.38 or spread < 0.3) and 'Marron' or 'Orange', light end
-    if hue < 68 then return 'Jaune', light end
-    if hue < 170 then return 'Vert', light end
-    if hue < 252 then return 'Bleu', light end
-    if hue < 290 then return 'Violet', light end
-    return 'Rose', light
+    if hue < 14 or hue >= 345 then return T('Red'), light end
+    if hue < 45 then return (light < 0.38 or spread < 0.3) and T('Brown') or T('Orange'), light end
+    if hue < 68 then return T('Yellow'), light end
+    if hue < 170 then return T('Green'), light end
+    if hue < 252 then return T('Blue'), light end
+    if hue < 290 then return T('Purple'), light end
+    return T('Pink'), light
 end
 
--- Les couleurs d'une couche, par teinte, de la plus claire à la plus foncée ; lues une fois par modèle.
+-- The colours of a coat, by hue, from the lightest to the darkest; read once per model.
 local palettes = {}
 local function palette(car, category)
     local key = GetEntityModel(car) .. ':' .. category
@@ -243,7 +243,7 @@ Levels.paint = function()
     local car = MyCar()
     if not car then return Levels.my_car() end
     if not IsVehicleModdable(car) then
-        return { title = 'Peinture', subtitle = 'Ma voiture', items = { { label = 'Sa peinture ne se change pas', disabled = true } } }
+        return { title = T('Paint'), subtitle = T('My car'), items = { { label = T('Its paint cannot be changed'), disabled = true } } }
     end
     local items = {}
     for i, layer in ipairs(LAYERS) do
@@ -251,7 +251,7 @@ Levels.paint = function()
         items[#items + 1] = {
             label = layer.label,
             swatch = ok and ('#%02x%02x%02x'):format(r, g, b) or nil,
-            description = 'Entrée pour voir les teintes.',
+            description = T('Enter shows the shades.'),
             submenu = 'paint_layer:' .. i,
         }
     end
@@ -267,8 +267,8 @@ Levels.paint = function()
     if #finishes > 0 then
         items[#items + 1] = {
             type = 'list',
-            label = 'Finition',
-            description = 'Celle de la couleur principale.',
+            label = T('Finish'),
+            description = T('That of the main color.'),
             options = finishes,
             value = current,
             change = on_car(function(v, choice)
@@ -278,10 +278,10 @@ Levels.paint = function()
             end),
         }
     end
-    return { title = 'Peinture', subtitle = 'Ma voiture', items = items }
+    return { title = T('Paint'), subtitle = T('My car'), items = items }
 end
 
--- Une ligne par teinte : gauche et droite parcourent ses nuances, sur la voiture.
+-- A line per hue: left and right go through its shades, on the car.
 Levels.paint_layer = function(argument)
     local car, layer = MyCar(), LAYERS[tonumber(argument) or 0]
     if not car or not layer then return Levels.my_car() end
@@ -298,7 +298,7 @@ Levels.paint_layer = function(argument)
             items[#items + 1] = {
                 type = 'list',
                 label = tint,
-                description = '← → pour passer d’une nuance à l’autre, de la plus claire à la plus foncée.',
+                description = T('← → goes from one shade to the next, from the lightest to the darkest.'),
                 options = options,
                 value = current,
                 swatch = (shades[current] or shades[(#shades + 1) // 2]).swatch,
@@ -310,6 +310,6 @@ Levels.paint_layer = function(argument)
             }
         end
     end
-    if #items == 0 then items[1] = { label = 'Aucune couleur pour cette voiture', disabled = true } end
-    return { title = layer.label, subtitle = 'Peinture', items = items }
+    if #items == 0 then items[1] = { label = T('No color for this car'), disabled = true } end
+    return { title = layer.label, subtitle = T('Paint'), items = items }
 end

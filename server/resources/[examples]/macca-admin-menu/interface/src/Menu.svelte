@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { t } from './lib/words.svelte';
   // Le menu en liste : l'en-tête et son
   // compteur, dix lignes, la visée en voile blanc, les cases, les listes et les curseurs à dix crans, le détail de la
   // ligne visée dessous, les commandes en bas à droite.
@@ -50,24 +51,24 @@
     const long = (menu.level?.items.length ?? 0) > 10;
     if (menu.pad) {
       return [
-        { key: 'A', action: checkboxTargeted ? (targeted.value ? 'Décocher' : 'Cocher') : 'Valider' },
-        ...(variable ? [{ key: '◀ ▶', action: 'Changer' }] : []),
-        ...(targeted && targeted.favorite !== undefined ? [{ key: 'Y', action: targeted.favorite ? 'Retirer des favoris' : 'Favori' }] : []),
-        { key: 'B', action: deep ? 'Retour' : 'Fermer' },
+        { key: 'A', action: checkboxTargeted ? t(targeted.value ? 'Untick' : 'Tick') : t('Confirm') },
+        ...(variable ? [{ key: '◀ ▶', action: t('Change') }] : []),
+        ...(targeted && targeted.favorite !== undefined ? [{ key: 'Y', action: t(targeted.favorite ? 'Remove from favorites' : 'Favorite') }] : []),
+        { key: 'B', action: t(deep ? 'Go back' : 'Close') },
       ];
     }
     return [
-      { key: 'Entrée', action: checkboxTargeted ? (targeted.value ? 'Décocher' : 'Cocher') : 'Valider' },
-      ...(variable ? [{ key: '← →', action: 'Changer' }] : []),
-      ...(targeted && targeted.favorite !== undefined ? [{ key: 'F', action: targeted.favorite ? 'Retirer des favoris' : 'Favori' }] : []),
+      { key: 'Enter', action: checkboxTargeted ? t(targeted.value ? 'Untick' : 'Tick') : t('Confirm') },
+      ...(variable ? [{ key: '← →', action: t('Change') }] : []),
+      ...(targeted && targeted.favorite !== undefined ? [{ key: 'F', action: t(targeted.favorite ? 'Remove from favorites' : 'Favorite') }] : []),
       ...(menu.searching
-        ? [{ key: 'Retour arrière', action: 'Effacer' }]
+        ? [{ key: 'Backspace', action: t('Erase') }]
         : [
-            ...(long ? [{ key: 'Tab', action: 'Rechercher' }] : []),
-            ...(deep ? [{ key: 'Retour arrière', action: 'Retour' }] : []),
+            ...(long ? [{ key: 'Tab', action: t('Search') }] : []),
+            ...(deep ? [{ key: 'Backspace', action: t('Go back') }] : []),
           ]),
-      { key: 'Alt', action: menu.mouse ? 'Clavier' : 'Souris' },
-      ...(menu.mouse && menu.scrollable ? [{ key: 'Molette', action: 'Faire défiler' }] : []),
+      { key: 'Alt', action: t(menu.mouse ? 'Keyboard' : 'Mouse') },
+      ...(menu.mouse && menu.scrollable ? [{ key: 'Wheel', action: t('Scroll') }] : []),
     ];
   });
 </script>
@@ -81,7 +82,7 @@
           {#if parent}<p class="fil">{parent} &rsaquo;</p>{/if}
           <h1 class="titre">{menu.level.title}</h1>
           {#if menu.searching}
-            <p class="soustitre recherche">Recherche : <span class="tape">{menu.query}</span><span class="caret"></span></p>
+            <p class="soustitre recherche">{t('Searching:')} <span class="tape">{menu.query}</span><span class="caret"></span></p>
           {:else if menu.level.subtitle}
             <p class="soustitre">{menu.level.subtitle}</p>
           {/if}
@@ -93,7 +94,7 @@
 
       <ul class="liste verre" role="menu">
         {#if menu.searching && menu.indices.length === 0}
-          <li class="aucun" role="none">Aucun résultat pour « {menu.query} »</li>
+          <li class="aucun" role="none">{t('No result for "%s"').replace('%s', () => menu.query ?? '')}</li>
         {/if}
         {#each menu.rows as { item, position } (position)}
           {#if item.type === 'separator'}
@@ -114,7 +115,7 @@
                 onclick={(event) => onItemClick(event, position)}
               >
                 {#if item.favorite}
-                  <svg class="etoile" viewBox="0 0 16 16" aria-label="Favori">
+                  <svg class="etoile" viewBox="0 0 16 16" aria-label={t('Favorite')}>
                     <path d="M8 1.6l1.9 4 4.3.5-3.2 3 .9 4.3L8 11.2l-3.9 2.2.9-4.3-3.2-3 4.3-.5z" />
                   </svg>
                 {/if}
@@ -124,7 +125,7 @@
                 {#if item.type === 'button'}
                   {#if item.trailing}<span class="droite chiffres">{item.trailing}</span>{/if}
                   {#if item.submenu}
-                    {#if targeted}<span class="ouvrir">Ouvrir</span>{/if}
+                    {#if targeted}<span class="ouvrir">{t('Open')}</span>{/if}
                     <span class="chevron" aria-hidden="true">
                       <svg viewBox="0 0 10 10"><path d="M3.6 2.2 6.4 5 3.6 7.8" /></svg>
                     </span>
@@ -168,7 +169,7 @@
   </div>
 
   <!-- Échap (fermer) est ajouté par la barre elle-même, en dernier. -->
-  <Controls {controls} pad={menu.pad} closable={!menu.pad} closeLabel={menu.searching ? 'Fin de la recherche' : 'Fermer'} />
+  <Controls {controls} pad={menu.pad} closable={!menu.pad} closeLabel={t(menu.searching ? 'End the search' : 'Close')} />
 {/if}
 
 <style>

@@ -35,6 +35,8 @@ PlayEntityScriptedAnim(entity: Entity, anim: table): void
 | `loop` | true or false |  | true: it starts again at its end, until StopEntityAnim. |
 | `hold` | true or false |  | true: it keeps its last image, until StopEntityAnim. |
 | `overlay` | true or false |  | true: over what the body does, walking included. With filter for the upper body. |
+| `origin` | vector3 |  | The place around which clips made to be played together were recorded: the same for each. The game puts the entity where its clip says. |
+| `heading` | number |  | With origin: which way the whole scene faces, in degrees. |
 
 ## Returns
 
@@ -42,7 +44,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: Jason's and Lucia's gestures play; with filter = 0x35B1D869 and overlay = true, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. A ped that gets out of a vehicle is not done when GetVehiclePedIsUsing returns 0. Seen in game on 23/12/2026: its tasks cleared and its place changed at that moment, the game cancels its animations on their first frame for about two seconds. Wait until GetIsTaskActive(ped, 2) is false first. An animation played over the body (overlay) is cut when TaskGoToEntity reaches its target: play it again (seen in game on 23/12/2026).
+Client only. Seen in game on 18/12/2026: Jason's and Lucia's gestures play; with filter = 0x35B1D869 and overlay = true, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. A ped that gets out of a vehicle is not done when GetVehiclePedIsUsing returns 0. Seen in game on 23/12/2026: its tasks cleared and its place changed at that moment, the game cancels its animations on their first frame for about two seconds. Wait until GetIsTaskActive(ped, 2) is false first. An animation played over the body (overlay) is cut when TaskGoToEntity reaches its target: play it again (seen in game on 23/12/2026). Clips made to be played together (a handshake, a haircut) share an origin: start them in the same frame with the same origin and heading, and the game puts each one where it belongs.
 
 ## Example
 

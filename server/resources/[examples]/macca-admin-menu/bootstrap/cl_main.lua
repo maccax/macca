@@ -1,49 +1,49 @@
 -- Authors : Macca
 -- Date    : 2026-12-06
--- Desc    : le menu admin en liste : la pile des niveaux, les gestes
+-- Desc    : the admin menu, a list: the stack of its levels, and what the player does
 
--- Les niveaux du menu, par nom : function(argument) -> { title, subtitle, items }. Un item :
---   type        'button' (par défaut), 'checkbox', 'list', 'slider' ou 'separator'
---   label, description, trailing (texte à droite d'un bouton), disabled, swatch (une couleur, '#rrggbb')
---   value       checkbox : booléen ; list : rang à partir de 1 ; slider : la valeur
---   options     list : { { label = '…' }, … } ; min, max, step : slider
---   submenu     le niveau qu'ouvre le bouton : 'nom' ou 'nom:argument'
---   action      function(value) -> message, au choix (Entrée)
---   change      function(value) -> message, au changement (checkbox, list, slider)
---   favorite    la clé du favori de la ligne ('vehicle:<empreinte>') : F l'ajoute ou la retire (Favorites)
---   keywords    des mots en plus pour la recherche (Tab) : le nom technique d'un modèle
--- Le message s'affiche sous le menu ; une erreur est attrapée et dite.
+-- The levels of the menu, by name: function(argument) -> { title, subtitle, items }. An item:
+--   type        'button' (default), 'checkbox', 'list', 'slider' or 'separator'
+--   label, description, trailing (a text on the right of a button), disabled, swatch (a colour, '#rrggbb')
+--   value       checkbox: a boolean; list: the rank, from 1; slider: the value
+--   options     list: { { label = '…' }, … }; min, max, step: slider
+--   submenu     the level this button opens: 'name' or 'name:argument'
+--   action      function(value) -> message, when it is chosen (Enter)
+--   change      function(value) -> message, when it changes (checkbox, list, slider)
+--   favorite    the key of this line among the favorites ('vehicle:<hash>'): F adds it or takes it out (Favorites)
+--   keywords    more words for the search (Tab): the technical name of a model
+-- The message shows below the menu; an error is caught and told.
 Levels = {}
--- L'état que les modules tiennent (interrupteurs, météo choisie).
+-- What the modules keep (switches, the weather chosen).
 State = {}
--- Les lieux mémorisés, gardés par le serveur : une table par case, ou false.
+-- The saved places, kept by the server: a table per slot, or false.
 Places = {}
 
--- Les sections du premier niveau, dans cet ordre. Une section sans niveau ne se montre pas, ni celle dont le serveur ne donne pas le droit (`right`).
+-- The sections of the first level, in this order. One without a level does not show, nor one whose right the server does not give (`right`).
 local rights = {}
 local SECTIONS = {
-    { id = 'player', label = 'Joueur', description = 'Votre santé, et ce qui peut vous atteindre.' },
-    { id = 'ped', label = 'Personnage', description = 'Devenir quelqu’un d’autre, vos vêtements, votre corps.' },
-    { id = 'weapons', label = 'Armes', description = 'Une arme au choix, par catégorie ; les munitions.' },
-    { id = 'vehicles', label = 'Véhicules', description = 'Faire apparaître, et tout ce qui touche à votre voiture.' },
-    { id = 'people', label = 'Personnes', description = 'Faire apparaître des alliés, des ennemis, des gardes du corps.' },
-    { id = 'world', label = 'Monde', description = 'L’heure, le temps qu’il fait, la population.' },
-    { id = 'police', label = 'Police', description = 'Le niveau de recherche.' },
-    { id = 'teleport', label = 'Téléportation', description = 'Se déplacer d’un coup, et retrouver ses lieux.' },
-    { id = 'camera', label = 'Caméra et interface', description = 'Caméra libre, cacher l’interface.' },
-    { id = 'players', label = 'Joueurs', description = 'Ceux du serveur : les rejoindre, les aider, les expulser.' },
-    { id = 'resources', label = 'Ressources', description = 'Celles du serveur : les démarrer, les arrêter, les redémarrer.', right = 'resources' },
-    { id = 'developer', label = 'Développeur', description = 'Vos coordonnées, ce que vous regardez, les scripts du jeu.' },
+    { id = 'player', label = T('Player'), description = T('Your health, and what can harm you.') },
+    { id = 'ped', label = T('Character'), description = T('Become someone else, your clothes, your body.') },
+    { id = 'weapons', label = T('Weapons'), description = T('Any weapon, by category; the ammo.') },
+    { id = 'vehicles', label = T('Vehicles'), description = T('Spawn one, and everything about your car.') },
+    { id = 'people', label = T('People'), description = T('Bring in allies, enemies, bodyguards.') },
+    { id = 'world', label = T('World'), description = T('The time, the weather, the population.') },
+    { id = 'police', label = T('Police'), description = T('The wanted level.') },
+    { id = 'teleport', label = T('Teleport'), description = T('Move at once, and find your places again.') },
+    { id = 'camera', label = T('Camera and interface'), description = T('Free camera, hide the interface.') },
+    { id = 'players', label = T('Players'), description = T('Those of the server: join them, help them, kick them.') },
+    { id = 'resources', label = T('Resources'), description = T('Those of the server: start, stop and restart them.'), right = 'resources' },
+    { id = 'developer', label = T('Developer'), description = T('Your position, what you look at, the scripts of the game.') },
 }
 
--- Le catalogue des modèles du jeu (GetModelCatalog), lu une fois par genre : 'vehicles', 'peds', 'weapons'.
+-- The models of the game (GetModelCatalog), read once per kind: 'vehicles', 'peds', 'weapons'.
 local catalogs = {}
 function Catalog(kind)
     catalogs[kind] = catalogs[kind] or GetModelCatalog(kind)
     return catalogs[kind]
 end
 
--- Les favoris et les récents rangés sous les anciens noms : relus une fois, sous les nouveaux.
+-- Favorites and recent ones kept under old names: read once, and kept under the new ones.
 local OLD_KINDS = { vehicule = 'vehicle', arme = 'weapon', personnage = 'ped' }
 local function migrate_old_kvp()
     local old, h = {}, StartFindKvp('favori:')
@@ -68,8 +68,8 @@ local function migrate_old_kvp()
 end
 migrate_old_kvp()
 
--- Les favoris (F) : une clé par ligne ('vehicle:<empreinte>'), gardée d'une partie à l'autre (SetResourceKvp),
--- lue une fois en mémoire (une liste de 2 714 personnages ne fait pas 2 714 lectures).
+-- The favorites (F): a key per line ('vehicle:<hash>'), kept from one game to the next (SetResourceKvp),
+-- read once into memory (a list of 2,714 characters does not make 2,714 reads).
 Favorites = {}
 local favorites
 local function favorites_map()
@@ -89,7 +89,7 @@ function Favorites.set(key, enabled)
     favorites_map()[key] = enabled or nil
     if enabled then SetResourceKvp('favorite:' .. key, '1') else DeleteResourceKvp('favorite:' .. key) end
 end
--- Les clés des favoris qui commencent par `prefix` ('vehicle:').
+-- The keys of the favorites that start with `prefix` ('vehicle:').
 function Favorites.list(prefix)
     local keys = {}
     for key in pairs(favorites_map()) do
@@ -98,7 +98,7 @@ function Favorites.list(prefix)
     return keys
 end
 
--- Les derniers choisis d'un genre ('vehicule'), le plus récent d'abord, gardés d'une partie à l'autre.
+-- The last ones chosen of a kind ('vehicle'), the latest first, kept from one game to the next.
 Recents = { MAX = 12 }
 function Recents.list(kind)
     local t = {}
@@ -118,10 +118,10 @@ Levels.root = function()
     for _, s in ipairs(SECTIONS) do
         if Levels[s.id] and (not s.right or rights[s.right]) then items[#items + 1] = { label = s.label, description = s.description, submenu = s.id } end
     end
-    return { title = 'Menu admin', subtitle = 'Macca Games', items = items }
+    return { title = T('Admin menu'), subtitle = 'Macca Games', items = items }
 end
 
--- Ce qu'une case cochée tient en place, par nom : reposé chaque seconde, le jeu donnant parfois un autre personnage au joueur. Sans fonction, plus rien ne tient.
+-- What a ticked box holds, by name: set again every second, because the game sometimes gives the player another ped. Without a function, nothing holds any more.
 local kept, keeping = {}, false
 function Keep(name, apply)
     kept[name] = apply
@@ -139,18 +139,18 @@ function Keep(name, apply)
 end
 
 local is_open, mouse, searching = false, false, false
--- La pile : les noms des niveaux ouverts, du premier à celui qu'on voit ; et ce niveau, construit (ses fonctions).
+-- The stack: the names of the open levels, from the first to the one on screen; and that level, built (its functions).
 local stack = {}
 local current = nil
 
--- Le niveau `id` ('nom' ou 'nom:argument'), construit par son module.
+-- The level `id` ('name' or 'name:argument'), built by its module.
 local function build_level(id)
     local name, argument = id:match('^([^:]+):?(.*)$')
     local level = Levels[name] and Levels[name](argument ~= '' and argument or nil)
     return level or { title = id, items = {} }
 end
 
--- Envoie à la page l'état complet : la pile, et le niveau visible sans ses fonctions.
+-- Sends the page everything: the stack, and the level on screen without its functions.
 local function send_state()
     local id = stack[#stack]
     current = build_level(id)
@@ -173,7 +173,7 @@ local function send_state()
             favorite = item.favorite and Favorites.has(item.favorite) or nil,
             keywords = item.keywords,
         }
-        -- Une ligne qui peut être un favori le dit même quand elle ne l'est pas : la page propose alors F.
+        -- A line that can be a favorite says so even when it is not: the page then offers F.
         if item.favorite and items[i].favorite == nil then items[i].favorite = false end
     end
     SendNUIMessage({
@@ -189,29 +189,29 @@ local function notify(text, failed)
     end
 end
 
--- Le résultat d'une action qui arrive plus tard (une création, dans un fil) : la même note que celle d'une action. Le niveau suit.
+-- The result of an action that ends later (something created, in a thread): the same note as an action. The level follows.
 function Announce(text, failed)
     notify(text, failed)
     if is_open then send_state() end
 end
 
--- Le niveau visible, relu dans un instant : une portière met une seconde à s'ouvrir, une peinture une image à se poser.
+-- The level on screen, read again in a moment: a door takes a second to open, a paint a frame to show.
 function Refresh(ms)
     SetTimeout(ms or 0, function() if is_open then send_state() end end)
 end
 
--- Menu ouvert, le jeu garde ses entrées : on marche, on conduit, on regarde. Les touches du menu (flèches, Entrée, Retour arrière, Tab, F, Échap, F6, Alt)
--- restent à la page. La recherche (Tab) et la souris (Alt) reprennent tout le clavier : les lettres tapées ne font pas marcher le personnage.
+-- While the menu is open the game keeps its input: you walk, drive and look around. The keys of the menu (arrows, Enter, Backspace, Tab, F, Esc, F6, Alt)
+-- stay with the page. The search (Tab) and the mouse (Alt) take the whole keyboard: the letters you type do not make the character walk.
 local function sync_inputs()
     SetNuiFocusKeepInput(is_open and not mouse and not searching)
 end
 
--- À la manette, le jeu reçoit aussi les boutons. Ceux du menu ne servent qu'à lui tant qu'il est ouvert : ni téléphone, ni radio, ni changement de personnage.
+-- With a gamepad the game gets the buttons too. Those of the menu work for it only while it is open: no phone, no radio, no change of character.
 local PAD_CONTROLS = {
     'input_frontend_nav_up', 'input_frontend_nav_down', 'input_frontend_nav_left', 'input_frontend_nav_right',
     'input_frontend_accept', 'input_frontend_cancel', 'input_frontend_y',
 }
--- En voiture, trois actions passent quand même : la croix droite (le choix du personnage), la croix gauche tenue (la radio) et Y (descendre).
+-- In a car three actions still go through: D-pad right (the choice of the character), D-pad left held (the radio) and Y (get out).
 local ALSO_CUT = {
     'input_character_wheel', 'input_show_switch_character', 'input_switch_character', 'input_veh_exit', 'input_enter',
     'input_veh_next_radio', 'input_veh_prev_radio', 'input_veh_next_radio_track', 'input_veh_prev_radio_track',
@@ -227,24 +227,26 @@ local function keep_buttons()
     end)
 end
 
+local worded = false
 local function set_open(enabled)
     is_open = enabled
     if enabled and pad then keep_buttons() end
     if enabled then
         stack, mouse, searching = { 'root' }, false, false
+        if not worded then worded = true SendNUIMessage({ action = 'words', words = Words() }) end
         if pad then SendNUIMessage({ action = 'pad' }) end
         send_state()
     else
         stack, current = {}, nil
         SendNUIMessage({ action = 'close' })
     end
-    -- Ouvert, le menu prend le clavier (flèches, Entrée, Retour arrière) ; Alt lui donne aussi la souris.
+    -- Open, the menu takes the keyboard (arrows, Enter, Backspace); Alt gives it the mouse too.
     SetNuiFocus(enabled, false)
     sync_inputs()
 end
 
--- F6 demande l'ouverture au serveur, qui seul juge le droit (Config.right, bootstrap\sv_main.lua) ; le menu ne s'ouvre que sur son oui. Fermer ne demande
--- rien. Une demande sans réponse (le serveur redémarre) n'empêche pas d'en refaire une 5 s plus tard.
+-- F6 asks the server, the only judge of the right (Config.right, bootstrap/sv_main.lua); the menu opens on its yes only. Closing asks
+-- nothing. A question left without an answer (the server restarts) can be asked again 5 seconds later.
 local requested_at = nil
 
 local function toggle()
@@ -260,9 +262,9 @@ RegisterCommand('adminmenu', function()
     pad = false
     toggle()
 end, false)
-RegisterKeyMapping('adminmenu', 'Ouvrir ou fermer le menu admin', 'keyboard', Config.key)
+RegisterKeyMapping('adminmenu', T('Open or close the admin menu'), 'keyboard', Config.key)
 
--- À la manette, deux boutons : chacun, seul, sert déjà au jeu, à pied ou en voiture.
+-- With a gamepad, two buttons: each of them, alone, is already used by the game, on foot or in a car.
 local holding = false
 RegisterCommand('+adminmenu_hold', function() holding = true end, false)
 RegisterCommand('-adminmenu_hold', function() holding = false end, false)
@@ -272,19 +274,19 @@ RegisterCommand('+adminmenu_pad', function()
     toggle()
 end, false)
 RegisterCommand('-adminmenu_pad', function() end, false)
-RegisterKeyMapping('+adminmenu_hold', 'Menu admin à la manette : tenir', 'pad_digitalbutton', Config.pad_hold)
-RegisterKeyMapping('+adminmenu_pad', 'Menu admin à la manette : puis appuyer', 'pad_digitalbutton', Config.pad_open)
+RegisterKeyMapping('+adminmenu_hold', T('Admin menu on a gamepad: hold'), 'pad_digitalbutton', Config.pad_hold)
+RegisterKeyMapping('+adminmenu_pad', T('Admin menu on a gamepad: then press'), 'pad_digitalbutton', Config.pad_open)
 
 RegisterNetEvent('macca-admin-menu:open', function(allowed, given)
     requested_at, rights = nil, given or {}
     if allowed ~= true then
-        print(('menu admin : refusé par le serveur (droit %s)'):format(Config.right))
-        UiFeedPostToast('Menu admin', ('Réservé à ceux qui ont le droit %s : l’administrateur du serveur le donne.'):format(Config.right), 6)
+        print(T('admin menu: refused by the server (right %s)'):format(Config.right))
+        UiFeedPostToast(T('Admin menu'), T('Only for those who have the right %s: the owner of the server gives it.'):format(Config.right), 6)
         return
     end
     if not is_open then
         set_open(true)
-        -- Les lieux mémorisés, à jour (ils ne partent qu'aux joueurs qui ont le droit).
+        -- The saved places, up to date (they only go to the players who have the right).
         TriggerServerEvent('macca-admin-menu:places:request')
     end
 end)
@@ -294,7 +296,7 @@ RegisterNUICallback('close', function(_, cb)
     cb('ok')
 end)
 
--- La page dit si le dernier geste vient de la manette.
+-- The page says whether the last input came from the gamepad.
 RegisterNUICallback('pad', function(data, cb)
     local active = type(data) == 'table' and data.active == true
     if active and not pad and is_open then
@@ -315,14 +317,14 @@ RegisterNUICallback('mouse', function(_, cb)
     cb('ok')
 end)
 
--- La page dit quand sa recherche s'ouvre ou se ferme.
+-- The page says when its search opens or closes.
 RegisterNUICallback('search', function(data, cb)
     searching = type(data) == 'table' and data.active == true
     if is_open then sync_inputs() end
     cb('ok')
 end)
 
--- Un geste de la page : choisir, changer, revenir. Un geste d'un niveau qui n'est plus visible est ignoré.
+-- What the player does in the page: choose, change, go back. It is ignored when its level is no longer on screen.
 RegisterNUICallback('gesture', function(data, cb)
     cb('ok')
     if not is_open or not current or type(data) ~= 'table' or data.level ~= stack[#stack] then return end
@@ -334,7 +336,7 @@ RegisterNUICallback('gesture', function(data, cb)
         return
     end
     local item = current.items[tonumber(data.index) or 0]
-    -- F : la ligne entre dans les favoris, ou en sort ; le niveau est reconstruit (une liste de favoris aussi).
+    -- F: the line joins the favorites, or leaves them; the level is built again (a list of favorites too).
     if data.action == 'favorite' then
         if item and item.favorite then
             Favorites.set(item.favorite, data.value == true)
@@ -352,16 +354,16 @@ RegisterNUICallback('gesture', function(data, cb)
     if type(handler) ~= 'function' then return end
     local ok, message = pcall(handler, data.value)
     if not ok then
-        print(('erreur de « %s » : %s'):format(tostring(item.label), tostring(message)))
-        notify('Échec : le détail est dans la console F8.', true)
+        print(T('error in "%s": %s'):format(tostring(item.label), tostring(message)))
+        notify(T('Failed: the details are in the F8 console.'), true)
     else
         notify(message)
     end
-    -- Le niveau est reconstruit : ses valeurs et ses textes suivent l'action.
+    -- The level is built again: its values and its texts follow the action.
     send_state()
 end)
 
--- Le serveur envoie les lieux mémorisés (au démarrage, puis à chaque changement).
+-- The server sends the saved places (at the start, then at each change).
 RegisterNetEvent('macca-admin-menu:places', function(places)
     Places = type(places) == 'table' and places or {}
     if is_open then send_state() end
@@ -370,10 +372,10 @@ end)
 AddEventHandler('onClientResourceStart', function(resource)
     if resource ~= GetCurrentResourceName() then return end
     TriggerServerEvent('macca-admin-menu:places:request')
-    print(('prêt : %s ouvre le menu admin'):format(Config.key))
+    print(T('ready: %s opens the admin menu'):format(Config.key))
 end)
 
--- La ressource arrêtée menu ouvert rend la main au jeu.
+-- Stopped with the menu open, the resource gives the input back to the game.
 AddEventHandler('onClientResourceStop', function(resource)
     if resource == GetCurrentResourceName() and is_open then
         SetNuiFocusKeepInput(false)

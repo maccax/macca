@@ -1,8 +1,8 @@
 -- Authors : Macca
 -- Date    : 2026-12-06
--- Desc    : les lieux mémorisés du menu admin, gardés dans places.json (ils survivent au redémarrage)
+-- Desc    : the saved places of the admin menu, kept in places.json (they are still there after a restart)
 
--- Les lieux ne se lisent et ne s'écrivent qu'avec le droit du menu (IsAllowed, bootstrap\sv_main.lua).
+-- Reading and writing the places both ask for the right of the menu (IsAllowed, bootstrap/sv_main.lua).
 local FILE = 'places.json'
 local resource = GetCurrentResourceName()
 local places = {}
@@ -10,7 +10,7 @@ local places = {}
 local function load_places()
     local text = LoadResourceFile(resource, FILE)
     local data = text and json.decode(text)
-    -- L'ancien fichier (lieux.json, champs nom et cap) : relu une fois, puis gardé sous le nouveau nom.
+    -- The old file (lieux.json, with the fields nom and cap): read once, then kept under the new name.
     if type(data) ~= 'table' then
         local old = LoadResourceFile(resource, 'lieux.json')
         data = old and json.decode(old)
@@ -26,7 +26,7 @@ local function load_places()
     places = type(data) == 'table' and data or {}
 end
 
--- Rangés par le numéro de case en texte : un objet JSON, jamais un tableau à trous.
+-- Kept by the number of the slot, as a text: a JSON object, never an array with holes.
 local function list()
     local l = {}
     for i = 1, Config.places do
@@ -57,7 +57,7 @@ RegisterNetEvent('macca-admin-menu:places:save', function(slot, place)
         return
     end
     places[tostring(slot)] = {
-        name = tostring(place.name or ('Lieu ' .. slot)):sub(1, 32),
+        name = tostring(place.name or (T('Place ') .. slot)):sub(1, 32),
         x = x,
         y = y,
         z = z,

@@ -1,43 +1,43 @@
 -- Authors : Macca
 -- Date    : 2026-12-23
--- Desc    : les vêtements, les cheveux, les tatouages et la silhouette, pièce par pièce, sur le personnage
+-- Desc    : clothes, hair, tattoos and body shape, piece by piece, on the character
 
--- Les places du vestiaire (GetClothesSlots) qu'on montre, par famille, avec leur nom.
+-- The slots shown (GetClothesSlots), by family, with their names.
 local GROUPS = {
-    { id = 'clothes', label = 'Vêtements', slots = {
-        tShirts = 'T-shirts', shirts = 'Chemises', tankTops = 'Débardeurs', baseTops = 'Hauts simples', hoodies = 'Sweats à capuche', sweatshirts = 'Sweats',
-        jackets = 'Vestes', gilets = 'Gilets', vests = 'Gilets de sécurité', bodice = 'Bustiers', dress = 'Robes', skirts = 'Jupes', pants = 'Pantalons',
-        shorts = 'Shorts', baseBottoms = 'Bas simples', fullbody = 'Combinaisons', swimsuit = 'Maillots de bain', aprons = 'Tabliers', cape = 'Capes', wraps = 'Paréos',
-        shoes = 'Chaussures', boots = 'Bottes', socks = 'Chaussettes', gloves = 'Gants',
+    { id = 'clothes', label = T('Clothes'), slots = {
+        tShirts = T('T-shirts'), shirts = T('Shirts'), tankTops = T('Tank tops'), baseTops = T('Basic tops'), hoodies = T('Hoodies'), sweatshirts = T('Sweatshirts'),
+        jackets = T('Jackets'), gilets = T('Gilets'), vests = T('Safety vests'), bodice = T('Bodices'), dress = T('Dresses'), skirts = T('Skirts'), pants = T('Pants'),
+        shorts = T('Shorts'), baseBottoms = T('Basic bottoms'), fullbody = T('Full body suits'), swimsuit = T('Swimsuits'), aprons = T('Aprons'), cape = T('Capes'), wraps = T('Wraps'),
+        shoes = T('Shoes'), boots = T('Boots'), socks = T('Socks'), gloves = T('Gloves'),
     } },
-    { id = 'accessories', label = 'Accessoires', slots = {
-        hats = 'Chapeaux', helmets = 'Casques', bandanas = 'Bandanas', masks = 'Masques', shades = 'Lunettes de soleil', specs = 'Lunettes de vue', goggles = 'Lunettes de protection',
-        headphones = 'Casques audio', hairAccs = 'Accessoires de cheveux', neckwear = 'Autour du cou', bags = 'Sacs', backpacks = 'Sacs à dos', beltAttachments = 'À la ceinture',
-        armorTorso = 'Gilets pare-balles', armorArm = 'Protections des bras', armorLeg = 'Protections des jambes', holstersLeg = 'Étuis de jambe', gunStraps = 'Bretelles d’arme',
-        medical = 'Pansements', tags = 'Badges',
+    { id = 'accessories', label = T('Accessories'), slots = {
+        hats = T('Hats'), helmets = T('Helmets'), bandanas = T('Bandanas'), masks = T('Masks'), shades = T('Sunglasses'), specs = T('Glasses'), goggles = T('Goggles'),
+        headphones = T('Headphones'), hairAccs = T('Hair accessories'), neckwear = T('Around the neck'), bags = T('Bags'), backpacks = T('Backpacks'), beltAttachments = T('On the belt'),
+        armorTorso = T('Body armor'), armorArm = T('Arm guards'), armorLeg = T('Leg guards'), holstersLeg = T('Leg holsters'), gunStraps = T('Gun straps'),
+        medical = T('Bandages'), tags = T('Badges'),
     } },
-    { id = 'jewels', label = 'Bijoux', slots = {
-        necklaces = 'Colliers', bracelets = 'Bracelets', braceletLeft = 'Bracelets, à gauche', rings = 'Bagues', watches = 'Montres', anklets = 'Chevillères', piercings = 'Piercings',
-        bodyChains = 'Chaînes de corps', teethAccs = 'Dents',
+    { id = 'jewels', label = T('Jewelry'), slots = {
+        necklaces = T('Necklaces'), bracelets = T('Bracelets'), braceletLeft = T('Bracelets, left'), rings = T('Rings'), watches = T('Watches'), anklets = T('Anklets'), piercings = T('Piercings'),
+        bodyChains = T('Body chains'), teethAccs = T('Teeth'),
     } },
-    { id = 'hair', label = 'Cheveux, barbe et visage', slots = {
-        hair = 'Coiffures', hairColor = 'Couleur des cheveux', wigs = 'Perruques', beard = 'Barbes', beardColor = 'Couleur de la barbe', mustache = 'Moustaches', chops = 'Favoris',
-        chin = 'Boucs', stubble = 'Barbe de trois jours', brows = 'Sourcils', eyes = 'Yeux', skinTone = 'Teint', makeupLipstick = 'Rouge à lèvres', makeupEyeShadow = 'Fard à paupières',
-        makeupEyeLiner = 'Eye-liner', makeupBlush = 'Blush', makeupLashes = 'Mascara', makeupFaceFull = 'Maquillage complet', fingernails = 'Ongles',
+    { id = 'hair', label = T('Hair, beard and face'), slots = {
+        hair = T('Haircuts'), hairColor = T('Hair color'), wigs = T('Wigs'), beard = T('Beards'), beardColor = T('Beard color'), mustache = T('Mustaches'), chops = T('Sideburns'),
+        chin = T('Goatees'), stubble = T('Stubble'), brows = T('Eyebrows'), eyes = T('Eyes'), skinTone = T('Skin tone'), makeupLipstick = T('Lipstick'), makeupEyeShadow = T('Eye shadow'),
+        makeupEyeLiner = T('Eyeliner'), makeupBlush = T('Blush'), makeupLashes = T('Mascara'), makeupFaceFull = T('Full makeup'), fingernails = T('Nails'),
     } },
-    { id = 'tattoos', label = 'Tatouages', prefix = 'tattoo' },
+    { id = 'tattoos', label = T('Tattoos'), prefix = 'tattoo' },
 }
 local group_of = {}
 for _, g in ipairs(GROUPS) do group_of[g.id] = g end
 
--- Un tatouage se nomme par sa place : tattooArmSleeveLt, le bras gauche entier.
+-- A tattoo is named after its slot: tattooArmSleeveLt, the whole left arm.
 local PARTS = {
-    { 'Arm', 'Bras' }, { 'Leg', 'Jambe' }, { 'Back', 'Dos' }, { 'Chest', 'Poitrine' }, { 'Stomach', 'Ventre' }, { 'Torso', 'Torse' }, { 'Ribs', 'Côtes' }, { 'Neck', 'Cou' },
-    { 'Hand', 'Main' }, { 'Wrist', 'Poignet' }, { 'Ankle', 'Cheville' }, { 'Feet', 'Pied' }, { 'Hip', 'Hanche' }, { 'Collar', 'Clavicule' }, { 'Head', 'Crâne' }, { 'Face', 'Visage' },
+    { 'Arm', T('Arm') }, { 'Leg', T('Leg') }, { 'Back', T('Back') }, { 'Chest', T('Chest') }, { 'Stomach', T('Stomach') }, { 'Torso', T('Torso') }, { 'Ribs', T('Ribs') }, { 'Neck', T('Neck') },
+    { 'Hand', T('Hand') }, { 'Wrist', T('Wrist') }, { 'Ankle', T('Ankle') }, { 'Feet', T('Foot') }, { 'Hip', T('Hip') }, { 'Collar', T('Collarbone') }, { 'Head', T('Head') }, { 'Face', T('Face') },
 }
 local DETAILS = {
-    { 'Sleeve', 'entier' }, { 'Full', 'entier' }, { 'Shoulder', 'épaule' }, { 'Elbow', 'coude' }, { 'Knee', 'genou' }, { 'Upr', 'haut' }, { 'Lwr', 'bas' }, { 'Mid', 'milieu' },
-    { 'Fingers', 'doigts' }, { 'Forehead', 'front' }, { 'Temple', 'tempe' }, { 'Brow', 'sourcil' }, { 'Ear', 'oreille' }, { 'Bck', 'derrière' }, { 'Out', 'extérieur' },
+    { 'Sleeve', T('full') }, { 'Full', T('full') }, { 'Shoulder', T('shoulder') }, { 'Elbow', T('elbow') }, { 'Knee', T('knee') }, { 'Upr', T('upper') }, { 'Lwr', T('lower') }, { 'Mid', T('middle') },
+    { 'Fingers', T('fingers') }, { 'Forehead', T('forehead') }, { 'Temple', T('temple') }, { 'Brow', T('brow') }, { 'Ear', T('ear') }, { 'Bck', T('back') }, { 'Out', T('outer') },
 }
 local function tattoo_name(slot)
     local rest, words = slot:sub(#'tattoo' + 1), {}
@@ -45,7 +45,7 @@ local function tattoo_name(slot)
         if rest:sub(1, #part[1]) == part[1] then words[1], rest = part[2], rest:sub(#part[1] + 1) break end
     end
     for _, detail in ipairs(DETAILS) do if rest:find(detail[1], 1, true) then words[#words + 1] = detail[2] end end
-    if rest:find('Lt', 1, true) then words[#words + 1] = 'à gauche' elseif rest:find('Rt', 1, true) then words[#words + 1] = 'à droite' end
+    if rest:find('Lt', 1, true) then words[#words + 1] = T('left') elseif rest:find('Rt', 1, true) then words[#words + 1] = T('right') end
     return #words > 0 and table.concat(words, ', ') or slot
 end
 
@@ -54,16 +54,16 @@ local function slot_name(slot)
     return slot:sub(1, 6) == 'tattoo' and tattoo_name(slot) or slot
 end
 
--- Ce que porte le personnage à cette place : { kit, state, slot }.
+-- What the character wears in this slot: { kit, state, slot }.
 local function worn(ped, slot)
     for _, list in ipairs({ GetPedClothes(ped), GetPedBodyParts(ped) }) do
         for _, piece in ipairs(list) do if piece[3] == slot then return piece end end
     end
 end
 
--- Le nom d'une pièce, tiré de son modèle : « beardbandholz_mr1_000_straight_l05_n » devient « Bandholz, straight l05 n ». Un tatouage n'a pas de nom : son rang.
+-- The name of a piece, from its model: "beardbandholz_mr1_000_straight_l05_n" becomes "Bandholz, straight l05 n". A tattoo has no name: its rank.
 local function piece_name(piece, rank)
-    if piece.model == '' then return ('Motif %d'):format(rank) end
+    if piece.model == '' then return T('Pattern %d'):format(rank) end
     local name, rest = piece.model:match('(%w+)_[mfu]%a%d_%d+_?(.*)$')
     if not name then return piece.model end
     local slot = piece.slot_key
@@ -75,7 +75,7 @@ local function piece_name(piece, rank)
     return rest ~= '' and ('%s, %s'):format(name, rest) or name
 end
 
--- Les pièces d'une place, pour un homme ou une femme ; lues une fois.
+-- The pieces of a slot, for a man or a woman; read once.
 local catalogs = {}
 local function pieces_of(slot, gender)
     local key = slot .. gender
@@ -96,7 +96,7 @@ end
 
 local function gender_of(ped) return IsPedMale(ped) and 'male' or 'female' end
 
--- Ce que chaque personnage portait avant qu'on y touche, pour le lui rendre.
+-- What each character wore before any change, to give it back.
 local first = {}
 local function remember(ped)
     if first[ped] then return end
@@ -111,7 +111,7 @@ local function put(ped, kit, state)
     SetPedClothes(ped, { { kit, state } })
 end
 
--- Ce qui a changé revient ; ce qui a été ajouté s'en va.
+-- What has changed comes back; what was added goes away.
 local function undress(ped)
     local was, back = first[ped], {}
     if not was then return end
@@ -130,16 +130,16 @@ Levels.clothes = function()
     for _, g in ipairs(GROUPS) do items[#items + 1] = { label = g.label, submenu = 'clothes_group:' .. g.id } end
     items[#items + 1] = { type = 'separator', label = '' }
     items[#items + 1] = {
-        label = 'Tenue d’origine',
-        description = 'Tout ce que vous avez ajouté s’en va.',
+        label = T('First outfit'),
+        description = T('Everything you added goes away.'),
         disabled = first[PlayerPedId()] == nil,
         action = function()
             undress(PlayerPedId())
             Refresh(1500)
-            return 'Vous revoilà comme au départ.'
+            return T('You are back as you were at first.')
         end,
     }
-    return { title = 'Vêtements', subtitle = 'Personnage', items = items }
+    return { title = T('Clothes'), subtitle = T('Character'), items = items }
 end
 
 Levels.clothes_group = function(id)
@@ -154,18 +154,18 @@ Levels.clothes_group = function(id)
         end
     end
     table.sort(items, function(a, b) return a.label < b.label end)
-    if #items == 0 then items[1] = { label = 'Rien pour ce personnage', disabled = true } end
-    return { title = group.label, subtitle = 'Vêtements', items = items }
+    if #items == 0 then items[1] = { label = T('Nothing for this character'), disabled = true } end
+    return { title = group.label, subtitle = T('Clothes'), items = items }
 end
 
--- Une ligne par pièce : gauche et droite passent d'un coloris à l'autre, sur le personnage ; Entrée la met.
+-- A line per piece: left and right go from one colour to the next, on the character; Enter puts it on.
 Levels.clothes_slot = function(slot)
     local ped = PlayerPedId()
     local now, items = worn(ped, slot), {}
     items[1] = {
-        label = 'Retirer',
+        label = T('Take off'),
         disabled = not now,
-        description = now and 'Enlever ce que vous portez là.' or 'Vous ne portez rien là.',
+        description = now and T('Take off what you wear there.') or T('You wear nothing there.'),
         action = function()
             local me = PlayerPedId()
             local piece = worn(me, slot)
@@ -198,14 +198,14 @@ Levels.clothes_slot = function(slot)
             action = wear,
         }
     end
-    return { title = slot_name(slot), subtitle = 'Vêtements', items = items }
+    return { title = slot_name(slot), subtitle = T('Clothes'), items = items }
 end
 
--- ── La silhouette ────────────────────────────────────────────────────────────
+-- ── The body shape ───────────────────────────────────────────────────────────
 
 local SHAPES = {
-    { slot = 'bodyShapeWeight', label = 'Corpulence', description = 'De la plus fine à la plus forte ; 11, celle du départ.' },
-    { slot = 'bodyShapeMuscle', label = 'Muscles', description = 'De 1, au départ, à 11.' },
+    { slot = 'bodyShapeWeight', label = T('Build'), description = T('From the thinnest to the heaviest; 11 is the first one.') },
+    { slot = 'bodyShapeMuscle', label = T('Muscles'), description = T('From 1, the first one, to 11.') },
 }
 
 Levels.body = function()
@@ -229,5 +229,5 @@ Levels.body = function()
             end,
         }
     end
-    return { title = 'Silhouette', subtitle = 'Personnage', items = items }
+    return { title = T('Body shape'), subtitle = T('Character'), items = items }
 end

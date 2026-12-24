@@ -9,5 +9,5 @@ refused, and the player goes back to their own). Each server keeps, changes or r
 
 | | |
 |---|---|
-| `bootstrap/sh_main.lua` | `Config.Locale` (`en` or `fr`: `locales/`), `Config.Keys` (the key of each seat, 1 to 9; `nil`: no key, the command stays), `Config.EveryMs` (one change every 500 ms at most) |
+| `bootstrap/sh_main.lua` | `Config.Locale` (`nil`, as delivered: each player reads the language of their launcher; `'en'` or `'fr'`: the same for everyone; `locales/`), `Config.Keys` (the key of each seat, 1 to 9; `nil`: no key, the command stays), `Config.EveryMs` (one change every 500 ms at most) |
 | Commands (F8 console) | `seat1` ... `seat9`: the seat with this number (1 is the wheel). The keys run them. |

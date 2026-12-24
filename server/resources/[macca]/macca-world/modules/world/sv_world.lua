@@ -168,65 +168,65 @@ end)
 RegisterCommand('time', function(_, args)
     local dayMs = parseHour(args[1] or '')
     if not dayMs then
-        print('time <hour> or time <hour:minute>')
+        print(T('time <hour> or time <hour:minute>'))
         return
     end
     setDay(dayMs)
     send(-1)
-    print(('time of the game: %s'):format(args[1]))
+    print(T('time of the game: %s'):format(args[1]))
 end, true)
 
 RegisterCommand('timescale', function(_, args)
     local minuteMs = tonumber(args[1])
     if not minuteMs or minuteMs < 0 then
-        print('timescale <real ms for a minute of the game> (2000 as in the game, 0 stops the clock)')
+        print(T('timescale <real ms per game minute> (2000 like the game, 0 stops the time)'))
         return
     end
     setDay(nowMs())
     world.minuteMs = math.floor(minuteMs)
     send(-1)
-    print(('a minute of the game: %d ms'):format(world.minuteMs))
+    print(T('one game minute: %d ms'):format(world.minuteMs))
 end, true)
 
 RegisterCommand('weather', function(_, args)
     if not args[1] then
-        print(('weather <name> (%s...)'):format(table.concat(Config.Weathers, ', ')))
+        print(T('weather <name> (%s…)'):format(table.concat(Config.Weathers, ', ')))
         return
     end
     world.weather = args[1]
     send(-1)
-    print(('weather: %s'):format(world.weather))
+    print(T('weather: %s'):format(world.weather))
 end, true)
 
 RegisterCommand('population', function(_, args)
     if not args[1] then
-        print('population <people in %> [vehicles in %] [parked in %] (100: the population of the game, 0: none)')
+        print(T('population <pedestrians %> [vehicles %] [parked %] (100: the population of the game, 0: none)'))
         return
     end
     local peds, vehicles, parked = setDensity(args[1], args[2], args[3])
-    print(('density: people %d %%, vehicles %d %%, parked %s (population_*Density)'):format(peds, vehicles,
-        parked and parked .. ' %' or 'unchanged'))
+    print(T('density: pedestrians %d%%, vehicles %d%%, parked %s (population_*Density)'):format(peds, vehicles,
+        parked and parked .. ' %' or T('unchanged')))
 end, true)
 
 RegisterCommand('wanted', function(_, args)
     if not tonumber(args[1]) then
-        print('wanted <most stars> (0: the police chase nobody, -1: as in the game)')
+        print(T('wanted <most stars> (0: the police chase nobody, -1: like the game alone)'))
         return
     end
     world.wanted = clampWanted(args[1])
     send(-1)
-    print(('most wanted stars: %d'):format(world.wanted))
+    print(T('highest wanted level: %d'):format(world.wanted))
 end, true)
 
 RegisterCommand('police', function(_, args)
     if args[1] ~= '0' and args[1] ~= '1' then
-        print('police <0|1> (0: no police at all; 1: as world_maxWantedLevel, world_policeReports, world_policeDispatch and world_randomCops say)')
+        print(T('police <0|1> (0: no police at all; 1: after world_maxWantedLevel, world_policeReports, world_policeDispatch, world_randomCops)'))
         return
     end
     world.police = tonumber(args[1])
     send(-1)
     local p = police()
-    print(('police: most stars %d, radio %s, backup %s, officers in the streets %s'):format(p.wanted, tostring(p.reports), tostring(p.dispatch), tostring(p.cops)))
+    print(T('police: most stars %d, radio %s, backup %s, officers in the streets %s'):format(p.wanted, tostring(p.reports), tostring(p.dispatch), tostring(p.cops)))
 end, true)
 
 -- A player who arrives, or whose resource restarts, gets the world at once.
@@ -244,7 +244,7 @@ CreateThread(function()
     -- An older setting (world_pedDensity, world_vehicleDensity): told once as population_*Density.
     if Config.PedDensity or Config.VehicleDensity then
         local peds, vehicles = setDensity(Config.PedDensity or 100, Config.VehicleDensity or Config.PedDensity or 100)
-        print(('world_pedDensity, world_vehicleDensity: told as population_*Density (people %d %%, vehicles %d %%)'):format(peds, vehicles))
+        print(T('world_pedDensity, world_vehicleDensity: now population_*Density (pedestrians %d%%, vehicles %d%%)'):format(peds, vehicles))
     end
     world.wanted = clampWanted(Config.MaxWantedLevel)
     world.reports, world.dispatch = switch(Config.PoliceReports), switch(Config.PoliceDispatch)
@@ -252,12 +252,12 @@ CreateThread(function()
     world.police = Config.Police == 0 and 0 or 1
     local dayMs = parseHour(Config.Hour)
     if not dayMs then
-        print(('world_hour cannot be read ("%s"): noon'):format(Config.Hour))
+        print(T('world_hour cannot be read ("%s"): noon'):format(Config.Hour))
         dayMs = 12 * 3600000
     end
     setDay(dayMs)
     local p = police()
-    print(('shared world: %s, a minute of the game in %d ms, %s, %d stars at most, radio %s, backup %s, officers in the streets %s'):format(
+    print(T('shared world: %s, one game minute every %d ms, %s, most stars %d, radio %s, backup %s, officers in the streets %s'):format(
         Config.Hour, world.minuteMs, world.weather, p.wanted, tostring(p.reports), tostring(p.dispatch), tostring(p.cops)))
     while true do
         Wait(Config.ResendMs)

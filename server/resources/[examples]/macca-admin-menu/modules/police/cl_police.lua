@@ -1,6 +1,6 @@
 -- Authors : Macca
 -- Date    : 2026-12-23
--- Desc    : la police : vos étoiles, et le plus d'étoiles permis à tout le serveur
+-- Desc    : the police: your stars, and the most stars allowed on the whole server
 
 local MOST = 6
 
@@ -11,8 +11,8 @@ Levels.police = function()
     local items = {
         {
             type = 'slider',
-            label = 'Vos étoiles',
-            description = most > 0 and 'Le niveau de recherche, tout de suite.' or 'Le serveur ne laisse pas la police poursuivre : montez d’abord son plafond, plus bas.',
+            label = T('Your stars'),
+            description = most > 0 and T('The wanted level, right away.') or T('The server does not let the police chase: raise its limit first, below.'),
             disabled = most <= 0 or State.never_wanted,
             min = 0,
             max = math.max(1, most),
@@ -22,26 +22,26 @@ Levels.police = function()
                 local stars = math.floor(tonumber(value) or 0)
                 if stars <= 0 then ClearPlayerWantedLevel(PlayerPedId()) else SetWantedLevelForPed(PlayerPedId(), stars) end
                 Refresh(500)
-                return stars <= 0 and 'La police vous oublie.' or ('%d étoile%s.'):format(stars, stars > 1 and 's' or '')
+                return stars <= 0 and T('The police forget you.') or T('%d star%s.'):format(stars, stars > 1 and 's' or '')
             end,
         },
         {
             type = 'checkbox',
-            label = 'Jamais recherché',
-            description = 'La police ne vous poursuit plus, quoi que vous fassiez.',
+            label = T('Never wanted'),
+            description = T('The police no longer chase you, whatever you do.'),
             value = State.never_wanted,
             change = function(enabled)
                 State.never_wanted = enabled == true
                 SetDisablePlayerWantedLevel(PlayerPedId(), State.never_wanted)
                 Keep('never_wanted', State.never_wanted and function(me) SetDisablePlayerWantedLevel(me, true) end or nil)
-                return State.never_wanted and 'La police vous ignore.' or 'La police peut de nouveau vous poursuivre.'
+                return State.never_wanted and T('The police ignore you.') or T('The police can chase you again.')
             end,
         },
-        { type = 'separator', label = 'Tout le serveur' },
+        { type = 'separator', label = T('The whole server') },
         {
             type = 'slider',
-            label = 'Étoiles au plus',
-            description = 'Pour tous les joueurs, jusqu’au prochain lancement du serveur. 0 : la police ne poursuit personne.',
+            label = T('Most stars'),
+            description = T('For every player, until the server starts again. 0: the police chase nobody.'),
             min = 0,
             max = MOST,
             step = 1,
@@ -52,5 +52,5 @@ Levels.police = function()
             end,
         },
     }
-    return { title = 'Police', items = items }
+    return { title = T('Police'), items = items }
 end

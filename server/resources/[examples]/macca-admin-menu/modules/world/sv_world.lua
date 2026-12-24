@@ -1,16 +1,16 @@
 -- Authors : Macca
 -- Date    : 2026-12-06
--- Desc    : le monde de tout le serveur : la population, l'heure, la météo et la police, pour qui a le droit du menu
+-- Desc    : the world of the whole server: the population, the time, the weather and the police, for those who have the right of the menu
 
--- Ces réglages valent pour tout le serveur : seul un joueur qui a le droit du menu les change (IsAllowed,
--- bootstrap\sv_main.lua).
+-- These settings count for the whole server: only a player with the right of the menu changes them (IsAllowed,
+-- bootstrap/sv_main.lua).
 local SETTINGS = {
     population_vehicleDensity = true,
     population_parkedVehicleDensity = true,
     population_pedDensity = true,
 }
 
--- Une valeur de 0 à 1 ; la convar répliquée arrive aux joueurs, et leur pont la relit toutes les secondes.
+-- A value from 0 to 1; the replicated convar reaches the players, and Macca reads it again every second.
 RegisterNetEvent('macca-admin-menu:population', function(convar, value)
     if not IsAllowed(source) then
         return
@@ -22,7 +22,7 @@ RegisterNetEvent('macca-admin-menu:population', function(convar, value)
     SetConvarReplicated(convar, ('%.2f'):format(value))
 end)
 
--- L'heure, la météo et la police sont à macca-world, qui les redit à chaque joueur. Chaque demande est vérifiée ici : ce qui vient d'un joueur ne se croit pas.
+-- The time, the weather and the police belong to macca-world, which tells every player. Each request is checked here: what comes from a player is not trusted.
 local WORLD = {
     hour = function(world, value)
         value = tonumber(value)
@@ -41,7 +41,7 @@ local WORLD = {
 RegisterNetEvent('macca-admin-menu:world', function(what, value)
     if not IsAllowed(source) or not WORLD[what] then return end
     if GetResourceState('macca-world') ~= 'started' then
-        return print('le monde ne se règle pas : macca-world n’est pas démarrée')
+        return print(T('the world cannot be set: macca-world is not started'))
     end
     WORLD[what](exports['macca-world'], value)
 end)

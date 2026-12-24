@@ -1,16 +1,22 @@
 -- Authors : Macca
 -- Date    : 2026-12-06
--- Desc    : les armes : une à la fois, nue ou habillée ; les munitions
+-- Desc    : the weapons: one at a time, bare or dressed; the ammo
 
--- L'ordre des catégories du catalogue (GetModelCatalog) dans le menu ; une catégorie qui n'y est pas vient à la fin.
+-- The order of the categories (GetModelCatalog) in the menu, then their names; one that is not here comes at the end.
 local ORDER = {
-    'Pistolets', 'Revolvers', 'Pistolets spéciaux', 'Mitraillettes', 'Fusils d’assaut', 'Fusils tactiques',
-    'Fusils à pompe et de chasse', 'Fusils de précision', 'Armes lourdes', 'Armes de jet', 'Armes blanches', 'Outils',
-    'Matériel de sport', 'Fusils sous-marins',
+    'pistols', 'revolvers', 'special_pistols', 'submachine_guns', 'assault_rifles', 'tactical_rifles',
+    'shotgun', 'sniper_rifles', 'heavy_weapons', 'throwables', 'melee_weapons', 'tools',
+    'sports_equipment', 'spearguns',
 }
-local TITLES = { all = 'Toutes les armes', favorites = 'Favoris', recents = 'Récentes' }
+local KINDS = {
+    pistols = T('Pistols'), revolvers = T('Revolvers'), special_pistols = T('Special pistols'), submachine_guns = T('Submachine guns'), assault_rifles = T('Assault rifles'),
+    tactical_rifles = T('Tactical rifles'), shotgun = T('Shotguns'), sniper_rifles = T('Sniper rifles'), heavy_weapons = T('Heavy weapons'), throwables = T('Throwables'),
+    melee_weapons = T('Melee weapons'), tools = T('Tools'), sports_equipment = T('Sports equipment'), spearguns = T('Spearguns'),
+}
+local function kind(id) return KINDS[id] or id end
+local TITLES = { all = T('All weapons'), favorites = T('Favorites'), recents = T('Recent') }
 
--- Le nom technique sans son préfixe commun.
+-- The technical name without the prefix they all share.
 local function technical_name(m)
     return (m.model:gsub('^weaponspec_', ''))
 end
@@ -39,10 +45,10 @@ end
 
 local ROUNDS = 250
 
--- Une arme à la fois, en main ; `pieces` : son habillage. Toutes d'un coup, le personnage ne sait plus laquelle porter.
+-- One weapon at a time, in hand; `pieces`: what it wears. With all of them at once, the character no longer knows which one to hold.
 local function give(weapon, pieces)
     local ped = PlayerPedId()
-    -- Nue, elle remplace aussi celle qu'il a peut-être habillée.
+    -- Bare, it also replaces the one that may have been dressed.
     if not pieces then RemoveWeaponFromPed(ped, weapon) end
     GiveWeaponToPed(ped, weapon, ROUNDS, false, true, pieces)
     Recents.add('weapon', weapon)
@@ -57,48 +63,48 @@ end
 
 Levels.weapons = function()
     return {
-        title = 'Armes',
+        title = T('Weapons'),
         items = {
             {
-                label = 'Choisir une arme',
-                description = 'Par catégorie, avec son nom. Tab pour chercher, F pour vos favoris.',
+                label = T('Choose a weapon'),
+                description = T('By category, with its name. Tab to search, F for your favorites.'),
                 submenu = 'weapon_categories',
             },
             {
-                label = 'Armes habillées',
-                description = 'Comme les portent les personnages, les gangs et la police du jeu : viseur, crosse, finition…',
+                label = T('Dressed weapons'),
+                description = T('As the characters, the gangs and the police of the game carry them: sight, stock, finish…'),
                 submenu = 'dressed_weapons',
             },
             {
                 type = 'checkbox',
-                label = 'Munitions infinies',
-                description = 'Vous ne manquez jamais de munitions.',
+                label = T('Endless ammo'),
+                description = T('You never run out of ammo.'),
                 value = State.infinite_ammo,
                 change = function(enabled)
                     State.infinite_ammo = enabled == true
                     SetPedInfiniteAmmoAllWeapons(PlayerPedId(), State.infinite_ammo)
                     Keep('infinite_ammo', State.infinite_ammo and function(ped) SetPedInfiniteAmmoAllWeapons(ped, true) end or nil)
-                    return State.infinite_ammo and 'Munitions infinies.' or 'Vos munitions se comptent de nouveau.'
+                    return State.infinite_ammo and T('Endless ammo.') or T('Your ammo counts again.')
                 end,
             },
             {
                 type = 'checkbox',
-                label = 'Sans rechargement',
-                description = 'Le chargeur ne se vide pas.',
+                label = T('No reload'),
+                description = T('The magazine does not run dry.'),
                 value = State.no_reload,
                 change = function(enabled)
                     State.no_reload = enabled == true
                     SetPedInfiniteAmmoClip(PlayerPedId(), State.no_reload)
                     Keep('no_reload', State.no_reload and function(ped) SetPedInfiniteAmmoClip(ped, true) end or nil)
-                    return State.no_reload and 'Plus besoin de recharger.' or 'Il faut de nouveau recharger.'
+                    return State.no_reload and T('No need to reload anymore.') or T('You have to reload again.')
                 end,
             },
             {
-                label = 'Rendre vos armes',
-                description = 'Toutes, en main ou rangées. Les munitions restent.',
+                label = T('Give your weapons back'),
+                description = T('All of them, in hand or put away. The ammo stays.'),
                 action = function()
                     RemoveAllPedWeapons(PlayerPedId())
-                    return 'Vous n’avez plus d’arme.'
+                    return T('You have no weapon anymore.')
                 end,
             },
         },
@@ -110,36 +116,36 @@ Levels.weapon_categories = function()
     for _, m in ipairs(Catalog('weapons')) do counts[m.category] = (counts[m.category] or 0) + 1 end
     local items = {
         {
-            label = 'Favoris',
+            label = T('Favorites'),
             trailing = tostring(#Favorites.list('weapon:')),
-            description = 'Les armes marquées d’une étoile (F sur une arme).',
+            description = T('The weapons marked with a star (F on a weapon).'),
             submenu = 'weapon_list:favorites',
         },
         {
-            label = 'Récentes',
+            label = T('Recent'),
             trailing = tostring(#Recents.list('weapon')),
-            description = 'Les dernières que vous avez prises.',
+            description = T('The last ones you took.'),
             submenu = 'weapon_list:recents',
         },
         {
-            label = 'Toutes',
+            label = T('All'),
             trailing = tostring(#Catalog('weapons')),
-            description = 'La liste entière : Tab pour chercher par nom.',
+            description = T('The whole list: Tab to search by name.'),
             submenu = 'weapon_list:all',
         },
-        { type = 'separator', label = 'Par catégorie' },
+        { type = 'separator', label = T('By category') },
     }
     local seen = {}
     for _, c in ipairs(ORDER) do
         if counts[c] then
-            items[#items + 1] = { label = c, trailing = tostring(counts[c]), submenu = 'weapon_list:' .. c }
+            items[#items + 1] = { label = kind(c), trailing = tostring(counts[c]), submenu = 'weapon_list:' .. c }
             seen[c] = true
         end
     end
     for c, n in pairs(counts) do
         if not seen[c] then items[#items + 1] = { label = c, trailing = tostring(n), submenu = 'weapon_list:' .. c } end
     end
-    return { title = 'Choisir une arme', subtitle = 'Armes', items = items }
+    return { title = T('Choose a weapon'), subtitle = T('Weapons'), items = items }
 end
 
 Levels.weapon_list = function(what)
@@ -148,30 +154,30 @@ Levels.weapon_list = function(what)
         items[#items + 1] = {
             label = weapon_name(m),
             trailing = technical_name(m),
-            keywords = m.category,
+            keywords = kind(m.category),
             favorite = 'weapon:' .. m.hash,
-            description = ('%s · %s'):format(m.category, m.model),
+            description = ('%s · %s'):format(kind(m.category), m.model),
             action = function()
                 give(m.hash)
-                return ('« %s » arrive.'):format(weapon_name(m))
+                return T('"%s" is coming.'):format(weapon_name(m))
             end,
         }
     end
     if #items == 0 then
-        local empty_label = what == 'favorites' and 'Aucun favori : F sur une arme pour l’ajouter' or 'Rien pour l’instant'
+        local empty_label = what == 'favorites' and T('No favorite: F on a weapon adds it') or T('Nothing yet')
         items[1] = { label = empty_label, disabled = true }
     end
-    return { title = TITLES[what] or what, subtitle = 'Armes', items = items }
+    return { title = TITLES[what] or kind(what), subtitle = T('Weapons'), items = items }
 end
 
--- ── Les armes habillées ──────────────────────────────────────────────────────
+-- ── The dressed weapons ──────────────────────────────────────────────────────
 
--- D'où vient un habillage, d'après son nom ; ce qui n'est pas ici se montre tel quel.
+-- Where a set of parts comes from, after its name; what is not here shows as it is.
 local ORIGINS = {
-    { '_character_', 'Personnage' }, { '_ambient_', 'Rue' }, { '_mission_', 'Mission' }, { '_shop_', 'Boutique' }, { '_brand_', 'Marque' },
+    { '_character_', T('Character') }, { '_ambient_', T('Street') }, { '_mission_', T('Mission') }, { '_shop_', T('Shop') }, { '_brand_', T('Brand') },
 }
 local WHO = {
-    law = 'Police', dirtycop = 'Policier véreux', military = 'Armée', cashcity = 'Cash City', generic = 'Passant', prisontower = 'Mirador', pawn = 'Prêteur sur gages',
+    law = T('Police'), dirtycop = T('Dirty cop'), military = T('Army'), cashcity = 'Cash City', generic = T('Passer-by'), prisontower = T('Prison tower'), pawn = T('Pawnbroker'),
 }
 
 local function preset_name(preset)
@@ -184,7 +190,7 @@ local function preset_name(preset)
             return number and ('%s %d'):format(who, tonumber(number)) or who, origin[2]
         end
     end
-    return preset:find('standard', 1, true) and 'Série' or (preset:gsub('_', ' ')), 'Jeu'
+    return preset:find('standard', 1, true) and T('Standard') or (preset:gsub('_', ' ')), T('Game')
 end
 
 Levels.dressed_weapons = function()
@@ -192,10 +198,10 @@ Levels.dressed_weapons = function()
     for _, m in ipairs(weapons('all')) do
         local presets = Presets[m.model]
         if presets then
-            items[#items + 1] = { label = weapon_name(m), trailing = tostring(#presets), description = m.category, keywords = m.model, submenu = 'dressed_weapon:' .. m.model }
+            items[#items + 1] = { label = weapon_name(m), trailing = tostring(#presets), description = kind(m.category), keywords = m.model, submenu = 'dressed_weapon:' .. m.model }
         end
     end
-    return { title = 'Armes habillées', subtitle = 'Armes', items = items }
+    return { title = T('Dressed weapons'), subtitle = T('Weapons'), items = items }
 end
 
 Levels.dressed_weapon = function(model)
@@ -210,9 +216,9 @@ Levels.dressed_weapon = function(model)
             description = 'weaponpreset_' .. preset,
             action = function()
                 give(hash, GetWeaponPresetComponents('weaponpreset_' .. preset))
-                return ('« %s » arrive.'):format(title)
+                return T('"%s" is coming.'):format(title)
             end,
         }
     end
-    return { title = title, subtitle = 'Armes habillées', items = items }
+    return { title = title, subtitle = T('Dressed weapons'), items = items }
 end

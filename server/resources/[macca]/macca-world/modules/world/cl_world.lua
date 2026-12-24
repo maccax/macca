@@ -73,7 +73,7 @@ end
 RegisterNetEvent('macca-world:client:state', function(state)
     if not world then
         local ms = state.dayMs
-        print(('shared world received: %02d:%02d, %s'):format(ms // 3600000, (ms // 60000) % 60, state.weather))
+        print(T('shared world received: %02d:%02d, %s'):format(ms // 3600000, (ms // 60000) % 60, state.weather))
     end
     world = {
         anchor = GetGameTimer(),

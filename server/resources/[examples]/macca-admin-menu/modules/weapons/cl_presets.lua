@@ -1,8 +1,8 @@
 -- Authors : Macca
 -- Date    : 2026-12-23
--- Desc    : les armes telles que le jeu les habille : ses personnages, ses gangs, ses missions, ses boutiques
+-- Desc    : the weapons as the game dresses them: its characters, its gangs, its missions, its shops
 
--- Par arme, ses préréglages sans « weaponpreset_ » (GetWeaponPresetComponents en donne les pièces).
+-- By weapon, its presets without "weaponpreset_" (GetWeaponPresetComponents gives their parts).
 Presets = {
     weaponspec_autorifle_assault_default = {
         'autorifle_assault_ambient_generic_02', 'autorifle_assault_ambient_generic_06', 'autorifle_assault_character_able_01',

@@ -20,3 +20,6 @@ exports['macca-spawn']:spawnPlayer({ x = -2149.97, y = -5650.77, z = 5.84, headi
 end)
 AddEventHandler('playerSpawned', function(spawn) end)
 ```
+
+Its texts are in English and French (`locales/`, one file for each language): a player reads the language of their launcher, the console of the server
+follows [`server_locale`](https://github.com/maccax/macca/blob/main/docs/reference/convars/server_locale.md).

@@ -56,7 +56,7 @@ for (let i = 0; i <= 9; i++) KEYBOARD[`pavé ${i}`] = `pave_${i}`;
 /** La souris ne dépend pas du périphérique courant : c'est toujours la souris. */
 const MOUSE: Record<string, string> = {
   'clic': 'gauche', 'clic gauche': 'gauche', 'clic droit': 'droite',
-  'double clic': 'gauche', 'molette': 'molette',
+  'double clic': 'gauche', 'molette': 'molette', 'wheel': 'molette',
   'molette haut': 'molette_haut', 'molette bas': 'molette_bas',
   'souris': 'souris', 'glisser': 'souris', 'clic milieu': 'milieu',
 };
