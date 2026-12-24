@@ -478,6 +478,13 @@ pub fn reply(id: u64, status: u16, body: &str) {
     }
 }
 
+/// Le rappel `id` est arrivé à son script, qui n'a pas encore répondu : son délai part maintenant.
+pub fn heard(id: u64) {
+    if RUNNING.load(Ordering::Acquire) {
+        send(line(vec![("command", text("heard")), ("id", int(id as i64))]));
+    }
+}
+
 /// `SetNuiFocus` : la page la plus récente à le demander l'a ; quand elle le rend, la précédente.
 pub fn focus(resource: &str, keyboard: bool, mouse: bool) {
     {

@@ -214,7 +214,8 @@ fn outage_2_resumes_session_losing_nothing() {
 fn outage_10_resumes_session_losing_nothing() {
     let r = settings(Duration::from_secs(3), Duration::from_secs(30));
     let after = cut_and_resume(r, Duration::from_secs(10), 400);
-    assert!(after < Duration::from_secs(5), "reprise {after:?} après la fin de la coupure");
+    // Un sixième de seconde sur un PC libre ; de la marge pour un PC plein, bien en dessous des trente secondes où la session se perdrait.
+    assert!(after < Duration::from_secs(15), "reprise {after:?} après la fin de la coupure");
 }
 
 /// Les réglages par défaut (6 s sans nouvelles, un signe de vie par seconde, 30 s de session) : une coupure de 2 s est

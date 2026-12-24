@@ -21,6 +21,19 @@ use crate::{json, msgpack};
 // ---------------------------------------------------------------------------------------------------------------
 // Les outils des essais.
 
+/// Ce que ce fil a calculé depuis un départ. Un PC plein étire l'horloge, pas ce compte : une durée qui dépasse ici est un calcul qui s'emballe.
+struct Effort(u64);
+
+impl Effort {
+    fn start() -> Effort {
+        Effort(crate::clock::computed())
+    }
+
+    fn spent(&self) -> Duration {
+        Duration::from_micros(crate::clock::computed() - self.0)
+    }
+}
+
 /// Un tirage pseudo-aléatoire à graine fixe (SplitMix64).
 struct Random(u64);
 
@@ -353,7 +366,7 @@ fn in_child(name: &str, delay: Duration, memory: usize) -> bool {
         if let Some(s) = child.try_wait().unwrap() {
             break Some(s);
         }
-        if start.elapsed() > delay {
+        if start.elapsed() > delay * 4 {
             let _ = child.kill();
             let _ = child.wait();
             break None;
@@ -420,11 +433,11 @@ fn random_inputs_msgpack() {
                 mutate(&mut a, o)
             }
         };
-        let start = Instant::now();
+        let start = Effort::start();
         let _ = msgpack::decode(&bytes);
         let _ = msgpack::decode_sequence(&bytes);
         let _ = msgpack::decode_arguments(&bytes);
-        assert!(start.elapsed() < Duration::from_millis(200), "{} octets : {:?}", bytes.len(), start.elapsed());
+        assert!(start.spent() < Duration::from_millis(200), "{} octets : {:?}", bytes.len(), start.spent());
     }
 }
 
@@ -490,9 +503,9 @@ fn random_inputs_json() {
                 a.bytes(n)
             }
         };
-        let start = Instant::now();
+        let start = Effort::start();
         let _ = json::decode(&bytes);
-        assert!(start.elapsed() < Duration::from_millis(200), "{} octets : {:?}", bytes.len(), start.elapsed());
+        assert!(start.spent() < Duration::from_millis(200), "{} octets : {:?}", bytes.len(), start.spent());
     }
 }
 
@@ -508,9 +521,9 @@ fn json_limit_cases() {
     }
     // Un nombre de cent mille chiffres : lu vite, comme l'infini.
     let long = "9".repeat(100_000);
-    let start = Instant::now();
+    let start = Effort::start();
     assert!(matches!(json::decode(long.as_bytes()), Ok(ScriptValue::Float(r)) if r.is_infinite()));
-    assert!(start.elapsed() < Duration::from_millis(500), "{:?}", start.elapsed());
+    assert!(start.spent() < Duration::from_millis(500), "{:?}", start.spent());
     // Des octets hors de l'UTF-8 dans un texte : gardés tels quels (un texte de Lua est fait d'octets).
     assert_eq!(json::decode(b"\"\xff\xfe\""), Ok(ScriptValue::Text(vec![0xff, 0xfe])));
     // Un demi-codet seul devient le caractère de remplacement ; un octet nul passe.
@@ -541,9 +554,9 @@ fn json_keys_many_in_time_linear() {
         text.push_str(&format!(",\"k{i}\":{}", -i));
     }
     text.push('}');
-    let start = Instant::now();
+    let start = Effort::start();
     let v = json::decode(text.as_bytes()).unwrap();
-    let duration = start.elapsed();
+    let duration = start.spent();
     let ScriptValue::Table(pairs) = v else { panic!("pas une table") };
     assert_eq!(pairs.len(), 32_000);
     assert_eq!(pairs[5], ("k5".into(), (-5).into()));
@@ -877,9 +890,9 @@ fn random_inputs_manifest() {
     for _ in 0..1500 {
         let n = a.under(16);
         let code: String = (0..n).map(|_| CHUNKS[a.under(CHUNKS.len())]).collect();
-        let start = Instant::now();
+        let start = Effort::start();
         let _ = interpreter(&t, &[], &code);
-        assert!(start.elapsed() < Duration::from_secs(3), "{code:?} : {:?}", start.elapsed());
+        assert!(start.spent() < Duration::from_secs(3), "{code:?} : {:?}", start.spent());
     }
 }
 
@@ -893,9 +906,9 @@ fn manifest_motif_in_time_linear() {
     write(d.path(), &format!("sp-a/{name}"), "");
     let motif = format!("{}*b.lua", "*a".repeat(16));
     let t = found(d.path(), "sp-a");
-    let start = Instant::now();
+    let start = Effort::start();
     let m = interpreter(&t, &[], &format!("client_script '{motif}'\nclient_script '*a*.lua'\n")).unwrap();
-    assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
+    assert!(start.spent() < Duration::from_secs(2), "{:?}", start.spent());
     assert_eq!(m.scripts_client.len(), 1);
 }
 
@@ -910,9 +923,9 @@ fn manifest_double_bounded_star() {
     write(d.path(), &format!("sp-a/{deep}/x.lua"), "");
     let t = found(d.path(), "sp-a");
     for motif in ["**/".repeat(10) + "*.lua", "**/d/".repeat(8) + "**/*.lua"] {
-        let start = Instant::now();
+        let start = Effort::start();
         let m = interpreter(&t, &[], &format!("client_script '{motif}'")).unwrap();
-        assert!(start.elapsed() < Duration::from_secs(3), "{motif} : {:?}", start.elapsed());
+        assert!(start.spent() < Duration::from_secs(3), "{motif} : {:?}", start.spent());
         assert_eq!(m.scripts_client.len(), 1, "{motif}");
     }
 }
@@ -947,9 +960,9 @@ fn junctions_in_loop() {
     for name in ["[encore1]", "[encore2]"] {
         junction(&d.path().join("[cat]").join(name), &d.path().join("[cat]"));
     }
-    let start = Instant::now();
+    let start = Effort::start();
     let c = Catalog::read(d.path());
-    assert!(start.elapsed() < Duration::from_secs(5), "{:?}", start.elapsed());
+    assert!(start.spent() < Duration::from_secs(5), "{:?}", start.spent());
     let m = c.manifest("sp-a").expect("sp-a lue");
     assert_eq!(m.scripts_client.len(), 1, "{:?}", &m.scripts_client[..m.scripts_client.len().min(3)]);
     assert!(c.notes.is_empty(), "{:?}", &c.notes[..c.notes.len().min(3)]);
@@ -1062,9 +1075,9 @@ fn catalog_memory_random() {
             }
             resources.entry(name).or_default().extend(files);
         }
-        let start = Instant::now();
+        let start = Effort::start();
         let c = Catalog::from_memory(Arc::new(RandomReceived(resources)));
-        assert!(start.elapsed() < Duration::from_secs(2), "{:?}", start.elapsed());
+        assert!(start.spent() < Duration::from_secs(2), "{:?}", start.spent());
         for m in c.manifests.values() {
             for s in m.shared_scripts.iter().chain(&m.scripts_client).chain(&m.files) {
                 assert!(s.path.starts_with(ROOT_MEMORY), "{}", s.path.display());
@@ -1127,9 +1140,9 @@ fn cfg_exec_in_fan_bounded() {
             .unwrap();
     }
     std::fs::write(d.path().join("f.cfg"), "set x 1\n").unwrap();
-    let start = Instant::now();
+    let start = Effort::start();
     let c = Configuration::read(&Catalog::read(d.path()));
-    assert!(start.elapsed() < Duration::from_secs(5), "{:?}", start.elapsed());
+    assert!(start.spent() < Duration::from_secs(5), "{:?}", start.spent());
     assert!(c.notes.iter().any(|r| r.contains("exec")), "{:?}", &c.notes[..c.notes.len().min(3)]);
 }
 

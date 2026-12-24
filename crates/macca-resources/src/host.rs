@@ -99,6 +99,8 @@ pub enum PageCall {
     Message(String, String),
     /// Le rappel, son statut, son corps.
     Response(u64, u16, String),
+    /// Un rappel remis à ses gestionnaires, encore sans réponse.
+    Heard(u64),
     /// La ressource, le clavier, la souris (`SetNuiFocus`).
     Focus(String, bool, bool),
     /// La ressource, le jeu garde ses entrées ou non (`SetNuiFocusKeepInput`).
@@ -299,6 +301,9 @@ pub trait Host: Send + Sync {
 
     /// La réponse à un rappel de la page (le `cb` d'un `RegisterNUICallback`) : son statut et son corps.
     fn page_response(&self, _id: u64, _status: u16, _body: &str) {}
+
+    /// Un rappel est arrivé à ses gestionnaires, et aucun n'a encore répondu : son délai part de là, pas du clic. Un jeu qui charge met parfois des secondes à le remettre.
+    fn page_heard(&self, _id: u64) {}
 
     /// `SetNuiFocus` : la page de la ressource prend (ou rend) le clavier et la souris.
     fn page_focus(&self, _resource: &str, _keyboard: bool, _mouse: bool) {}
@@ -843,6 +848,10 @@ impl Host for FakeHost {
 
     fn page_response(&self, id: u64, status: u16, body: &str) {
         self.record_page(PageCall::Response(id, status, body.to_owned()));
+    }
+
+    fn page_heard(&self, id: u64) {
+        self.record_page(PageCall::Heard(id));
     }
 
     fn keys(&self, lines: Vec<crate::keys::KeyLine>) {

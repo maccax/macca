@@ -64,8 +64,12 @@ impl Credit {
 
     /// Remplis jusqu'à maintenant.
     fn buckets(&self) -> MutexGuard<'_, Buckets> {
+        self.buckets_at(Instant::now())
+    }
+
+    /// Remplis jusqu'à cette heure : les essais donnent la leur, un PC plein n'y change rien.
+    fn buckets_at(&self, now: Instant) -> MutexGuard<'_, Buckets> {
         let mut s = self.buckets.lock().unwrap_or_else(|e| e.into_inner());
-        let now = Instant::now();
         let elapsed = now.saturating_duration_since(s.since).as_secs_f64();
         s.since = now;
         s.shared = (s.shared + elapsed * self.rate).min(self.capacity);
@@ -76,10 +80,14 @@ impl Credit {
 
     /// Rend la dette à rembourser avant d'écrire la suite ; zéro s'il y avait de quoi.
     pub(crate) fn pay_scripts(&self, n: usize) -> Duration {
+        self.pay_scripts_at(n, Instant::now())
+    }
+
+    fn pay_scripts_at(&self, n: usize, now: Instant) -> Duration {
         if self.unlimited() {
             return Duration::ZERO;
         }
-        let mut s = self.buckets();
+        let mut s = self.buckets_at(now);
         s.shared -= n as f64;
         if s.shared < 0.0 { Duration::from_secs_f64(-s.shared / self.rate) } else { Duration::ZERO }
     }
@@ -109,11 +117,15 @@ impl Credit {
 
     /// Tout de suite ou pas du tout.
     pub(crate) fn take_fast(&self, n: usize) -> bool {
+        self.take_fast_at(n, Instant::now())
+    }
+
+    fn take_fast_at(&self, n: usize, now: Instant) -> bool {
         if self.unlimited() {
             return true;
         }
         let n = n as f64;
-        let mut s = self.buckets();
+        let mut s = self.buckets_at(now);
         if s.fast_lane < n {
             return false;
         }
@@ -133,10 +145,14 @@ impl Credit {
 
     /// `usize::MAX` sans limite.
     pub(crate) fn fast_available(&self) -> usize {
+        self.fast_available_at(Instant::now())
+    }
+
+    fn fast_available_at(&self, now: Instant) -> usize {
         if self.unlimited() {
             return usize::MAX;
         }
-        let s = self.buckets();
+        let s = self.buckets_at(now);
         let allowed = (s.shared - self.reserve).max(s.share).min(s.fast_lane);
         allowed.max(0.0) as usize
     }
@@ -158,10 +174,13 @@ impl RateCap {
     }
 
     pub(crate) fn take(&mut self, n: usize) -> bool {
+        self.take_at(n, Instant::now())
+    }
+
+    fn take_at(&mut self, n: usize, now: Instant) -> bool {
         if self.rate == 0.0 {
             return true;
         }
-        let now = Instant::now();
         let elapsed = now.saturating_duration_since(self.since).as_secs_f64();
         self.since = now;
         self.tokens = (self.tokens + elapsed * self.rate).min(self.capacity);
@@ -180,13 +199,13 @@ mod tests {
     #[test]
     fn poses_do_not_burst() {
         let c = Credit::new(32_000, 128 << 10);
-        let mut taken = 0;
-        while c.take_fast(500) {
+        let (mut taken, now) = (0, Instant::now());
+        while c.take_fast_at(500, now) {
             taken += 500;
             assert!(taken < 10_000, "aucune rafale de poses");
         }
         assert!((2_000..=2_402).contains(&taken), "{taken}");
-        assert!(c.fast_available() < 500);
+        assert!(c.fast_available_at(now) < 500);
         assert!(Credit::new(0, 1).take_fast(1 << 20), "sans limite");
         assert_eq!(Credit::new(32_000, 128 << 10).chunk(), 1200);
         assert!(Credit::new(0, 1).unlimited());
@@ -195,17 +214,18 @@ mod tests {
     #[test]
     fn big_event_leaves_poses_their_share() {
         let c = Credit::new(32_000, 16 << 10);
-        let wait = c.pay_scripts(48 << 10);
+        let start = Instant::now();
+        let wait = c.pay_scripts_at(48 << 10, start);
         assert!(wait > Duration::from_millis(900), "{wait:?}");
-        assert!(c.take_fast(1_200), "la part garantie des poses");
-        assert!(c.take_fast(1_200));
-        assert!(!c.take_fast(1_200), "la part est vide");
+        assert!(c.take_fast_at(1_200, start), "la part garantie des poses");
+        assert!(c.take_fast_at(1_200, start));
+        assert!(!c.take_fast_at(1_200, start), "la part est vide");
         // Les poses ont payé au seau commun aussi : l'attente des scripts s'allonge d'autant.
-        assert!(c.buckets().shared < -32_768.0 - 2_000.0);
-        // La part se remplit au quart du budget (8 000 octets/s), le plafond au budget entier.
-        std::thread::sleep(Duration::from_millis(60));
-        assert!(!c.take_fast(1_500), "la part, pas le plafond");
-        assert!(c.take_fast(400));
+        assert!(c.buckets_at(start).shared < -32_768.0 - 2_000.0);
+        // La part se remplit à la moitié du budget (16 000 octets/s), le plafond au budget entier.
+        let later = start + Duration::from_millis(60);
+        assert!(!c.take_fast_at(1_500, later), "la part, pas le plafond");
+        assert!(c.take_fast_at(400, later));
     }
 
     /// Les poses n'y touchent pas tant qu'elles ont autre chose.
@@ -213,31 +233,31 @@ mod tests {
     fn scripts_reserve() {
         let c = Credit::new(32_000, 9_000);
         // Le seau commun à 9 000, la réserve à 8 000 : 1 000 au-dessus, puis la part.
-        assert!(c.take_fast(900));
-        assert!(c.take_fast(900), "dans la part");
-        assert_eq!(c.pay_scripts(7_000), Duration::ZERO, "les scripts ont encore leur réserve");
+        let now = Instant::now();
+        assert!(c.take_fast_at(900, now));
+        assert!(c.take_fast_at(900, now), "dans la part");
+        assert_eq!(c.pay_scripts_at(7_000, now), Duration::ZERO, "les scripts ont encore leur réserve");
     }
 
     #[test]
     fn sharing_when_both_lanes_want_everything() {
         let c = Credit::new(32_000, 128 << 10);
-        // Le seau commun vidé par un gros message (sa rafale) : on part de zéro.
-        let _ = c.pay_scripts(128 << 10);
+        // Une seconde et demie de l'heure qu'on lui donne, une milliseconde à la fois. Le seau commun vidé par un gros message (sa rafale) : on part de zéro.
         let start = Instant::now();
+        let _ = c.pay_scripts_at(128 << 10, start);
         let (mut poses, mut scripts) = (0usize, 0usize);
-        let mut scripts_debt = Instant::now();
-        while start.elapsed() < Duration::from_millis(1500) {
-            if c.take_fast(400) {
+        let mut scripts_debt = start;
+        for now in (0..1500).map(|ms| start + Duration::from_millis(ms)) {
+            if c.take_fast_at(400, now) {
                 poses += 400;
             }
-            if Instant::now() >= scripts_debt {
-                let wait = c.pay_scripts(1_200);
+            if now >= scripts_debt {
+                let wait = c.pay_scripts_at(1_200, now);
                 scripts += 1_200;
-                scripts_debt = Instant::now() + wait;
+                scripts_debt = now + wait;
             }
-            std::thread::sleep(Duration::from_millis(1));
         }
-        let duration = start.elapsed().as_secs_f64();
+        let duration = 1.5;
         let (poses, scripts) = (poses as f64 / duration, scripts as f64 / duration);
         // Les poses : leur moitié (16 000 octets/s), plus leur rafale ; les scripts : le reste, à la dette près.
         assert!((14_000.0..20_000.0).contains(&poses), "poses {poses:.0} o/s, scripts {scripts:.0} o/s");
@@ -246,11 +266,10 @@ mod tests {
 
     #[test]
     fn rate_cap_test() {
-        let mut p = RateCap::new(10_000, 1_000);
-        assert!(p.take(600));
-        assert!(!p.take(600));
-        std::thread::sleep(Duration::from_millis(60));
-        assert!(p.take(600));
+        let (mut p, now) = (RateCap::new(10_000, 1_000), Instant::now());
+        assert!(p.take_at(600, now));
+        assert!(!p.take_at(600, now));
+        assert!(p.take_at(600, now + Duration::from_millis(60)));
         assert!(RateCap::new(0, 1).take(1 << 20));
     }
 }

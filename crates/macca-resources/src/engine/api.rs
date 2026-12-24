@@ -200,6 +200,7 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         exports: RefCell::new(HashMap::new()),
         deadline: Rc::new(Cell::new(u64::MAX)),
         outage: Rc::new(RefCell::new(None)),
+        late: Rc::default(),
         micros_tick: Cell::new(0),
         longest: RefCell::default(),
         measure: RefCell::new(Measure::default()),
@@ -211,7 +212,7 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
     if let Some(watch) = &engine.watch {
         let (clock, deadline, guard) = (engine.clock.clone(), res.deadline.clone(), engine.guard);
         let step = super::watch::step(guard);
-        let outage = res.outage.clone();
+        let (outage, late) = (res.outage.clone(), res.late.clone());
         let same_it: Rc<OnceCell<mlua::InterruptHandle>> = Rc::new(OnceCell::new());
         let rearm = same_it.clone();
         // La coupure de Luau, armée par le fil de surveillance quand l'échéance du script est passée
@@ -221,28 +222,28 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
             if clock.guard_follows() {
                 clock.advance(step);
             }
-            let now = clock.micros();
-            if now <= deadline.get() {
-                return Ok(VmState::Continue);
-            }
+            let Some(cut) = late.verdict(&clock, deadline.get(), guard) else { return Ok(VmState::Continue) };
             // Le script est coupé en lui retirant la main, ce qu'un `pcall` ne rattrape pas. Là où c'est impossible (le
             // corps d'un fichier, une fonction de la bibliothèque comme `table.sort`), une demande sur quatre est une
             // erreur ordinaire, qui passe partout.
             let mut outage = outage.borrow_mut();
             let (message, requests) = outage.get_or_insert_with(|| {
-                let or = lua
-                    .inspect_stack(0, |stack| match (stack.source().short_src, stack.current_line()) {
-                        (Some(file), Some(line)) => format!("{file}:{line}: "),
-                        _ => String::new(),
+                // Coupé dans notre partie (`prelude.lua`, un export) : la ligne du script est au-dessus.
+                let or = (0..8)
+                    .find_map(|level| {
+                        lua.inspect_stack(level, |stack| match (stack.source().short_src, stack.current_line()) {
+                            (Some(file), Some(line)) if file != "prelude" => Some(format!("{file}:{line}: ")),
+                            _ => None,
+                        })
+                        .flatten()
                     })
                     .unwrap_or_default();
-                let ms = guard / 1000;
-                (format!("{or}script interrupted: did not yield within {ms} ms (loop without Wait?)"), 0)
+                (format!("{or}{}", cut.told(guard, "Wait")), 0)
             });
             *requests += 1;
             // Une seconde garde passée, chaque point d'arrêt est une erreur jusqu'au retour au moteur : une coroutine
             // reprise ou un `pcall` ne rattrapent plus la coupure. Jusque-là, un script coupé peut finir ce qu'il fait.
-            if now > deadline.get().saturating_add(guard) {
+            if late.clings(&clock, guard) {
                 if let Some(p) = rearm.get() {
                     p.arm();
                 }

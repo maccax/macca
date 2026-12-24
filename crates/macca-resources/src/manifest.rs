@@ -2,7 +2,7 @@
 //! déclaration (`key 'value'`, `keys { … }`), avec des jokers et `@other/path` dans les listes. En plus :
 //! `data_scripts`, reconnus et non exécutés. Les écarts aux règles de Macca sont des remarques, jamais un refus.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
@@ -181,18 +181,40 @@ impl Read {
     }
 }
 
+/// Un manifeste n'a rien à calculer : une seconde de calcul, et c'est une boucle sans fin. Sur un PC plein, le temps passe sans qu'il calcule : il attend jusque-là, en
+/// µs, puis il est refait une fois.
+const COMPUTED: u64 = 1_000_000;
+const PASSED: u64 = 20_000_000;
+
 /// Exécute le code d'un manifeste et rend ses déclarations.
 fn declarations(name: &str, file: &str, code: &str) -> Result<Vec<(String, String)>, String> {
+    let start = std::time::Instant::now();
+    declarations_by(name, file, code, move || (start.elapsed().as_micros() as u64, crate::clock::computed()))
+}
+
+/// Pareil, avec cette mesure : le temps passé et le temps de calcul, en µs depuis des départs quelconques.
+fn declarations_by(name: &str, file: &str, code: &str, measure: impl Fn() -> (u64, u64) + Clone + 'static) -> Result<Vec<(String, String)>, String> {
+    let slow = Rc::new(Cell::new(false));
+    let first = declarations_once(name, file, code, measure.clone(), slow.clone());
+    if slow.replace(false) { declarations_once(name, file, code, measure, slow) } else { first }
+}
+
+fn declarations_once(name: &str, file: &str, code: &str, measure: impl Fn() -> (u64, u64) + 'static, slow: Rc<Cell<bool>>) -> Result<Vec<(String, String)>, String> {
     let err = |e: mlua::Error| format!("{name}/{file}: {e}");
     let libraries = StdLib::STRING | StdLib::TABLE | StdLib::MATH | StdLib::UTF8;
     // (Les blocs du code natif à la taille du manifeste : le plus petit.)
     let lua = crate::engine::luau::state_new(libraries, Some(code.len() as u64)).map_err(err)?;
     lua.set_memory_limit(64 << 20).map_err(err)?;
-    // Un manifeste n'a rien à calculer : au-delà d'une seconde, c'est une boucle sans fin.
-    let start = std::time::Instant::now();
+    let start = measure();
     lua.set_interrupt(move |_| {
-        if start.elapsed() > std::time::Duration::from_secs(1) {
-            return Err(mlua::Error::RuntimeError("manifest execution timed out (infinite loop?)".to_owned()));
+        let now = measure();
+        let (passed, computed) = (now.0.saturating_sub(start.0), now.1.saturating_sub(start.1));
+        if computed >= COMPUTED {
+            return Err(mlua::Error::RuntimeError(format!("manifest interrupted: {} ms of computing without an end (an infinite loop?)", computed / 1000)));
+        }
+        if passed >= PASSED {
+            slow.set(true);
+            return Err(mlua::Error::RuntimeError(format!("manifest interrupted: this PC is too busy, it gave it {} ms of computing in {} s", computed / 1000, passed / 1_000_000)));
         }
         Ok(VmState::Continue)
     });
@@ -495,6 +517,31 @@ pub(crate) mod tests {
         let p = root.join(path);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, text).unwrap();
+    }
+
+    /// Une boucle sans fin se reconnaît à ce qu'elle calcule. Sur un PC plein, un manifeste sain passe, et ce qui a trop duré est refait une fois.
+    #[test]
+    fn a_busy_pc_does_not_refuse_a_manifest() {
+        const LOOPS: &str = "for i = 1, 100 do local x = i end name 'sp-a'";
+        // Ce qui passe et ce qui se calcule entre deux regards, en ms ; `rests` : au-delà de tant de regards, le PC respire.
+        let read = |code: &str, passed: u64, computed: u64, rests: u64| {
+            let looks = Rc::new(Cell::new((0u64, 0u64, 0u64)));
+            let l = looks.clone();
+            let measure = move || {
+                let (n, p, c) = l.get();
+                let (p, c) = if n < rests { (p + passed * 1000, c + computed * 1000) } else { (p + 10, c + 10) };
+                l.set((n + 1, p, c));
+                (p, c)
+            };
+            (declarations_by("sp-a", "manifest.lua", code, measure), looks.get().0)
+        };
+        let named = Ok(vec![("name".to_owned(), "sp-a".to_owned())]);
+        assert_eq!(read(LOOPS, 150, 1, u64::MAX).0, named, "quinze secondes passées, un dixième de seconde de calcul");
+        let (endless, looks) = read("while true do end", 10, 10, u64::MAX);
+        assert!(endless.as_ref().is_err_and(|e| e.contains("1000 ms of computing without an end")) && looks < 110, "{endless:?}, {looks} regards : une boucle ne se refait pas");
+        let (slow, looks) = read(LOOPS, 1000, 1, u64::MAX);
+        assert!(slow.as_ref().is_err_and(|e| e.contains("this PC is too busy")) && looks > 40, "{slow:?}, {looks} regards : essayé deux fois");
+        assert_eq!(read(LOOPS, 1000, 1, 25).0, named, "la seconde fois passe");
     }
 
     fn found(root: &Path, name: &str) -> Found {

@@ -77,6 +77,10 @@ impl Host for GameHost {
         crate::overlay::pages::reply(id, status, body);
     }
 
+    fn page_heard(&self, id: u64) {
+        crate::overlay::pages::heard(id);
+    }
+
     fn page_focus(&self, resource: &str, keyboard: bool, mouse: bool) {
         crate::overlay::pages::focus(resource, keyboard, mouse);
     }

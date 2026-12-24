@@ -260,10 +260,11 @@ fn guard_cut_loop_without_wait() {
         "",
     );
     b.simple("sp-b", "CreateThread(function() print('b tourne') end)", "");
-    let start = std::time::Instant::now();
+    let start = crate::clock::computed();
     b.launch_client_alone();
     let l = b.lines();
-    let cut = "[sp-a] error in a thread: sp-a/cl.lua:1: script interrupted: did not yield within 50 ms";
+    // L'horloge réelle : sur un PC plein, la même coupure dit que c'est lui (`watch::tests` tient les deux messages).
+    let cut = "[sp-a] error in a thread: sp-a/cl.lua:1: script interrupted: ";
     assert!(l[0].starts_with(cut), "{l:?}");
     // Un `pcall` ne rattrape pas la coupure : la main est retirée au fil, qui est jeté.
     assert!(l[1].starts_with("[sp-a] error in a thread: sp-a/cl.lua:4: script interrupted"), "{l:?}");
@@ -273,12 +274,29 @@ fn guard_cut_loop_without_wait() {
     assert_eq!(&l[4..], ["[sp-b] b tourne"]);
     b.round();
     assert_eq!(b.lines(), ["[sp-a] le suivant tourne"]);
-    // Un gestionnaire d'événement aussi, et le jeu a repris la main en moins d'une seconde à chaque fois.
+    // Un gestionnaire d'événement aussi, et le jeu a repris la main après moins d'une seconde de calcul à chaque fois.
     b.orders.as_ref().unwrap().send(crate::client::Order::Event("essai".to_owned(), vec![])).unwrap();
     b.round();
     let t = b.text();
     assert!(t.contains("error in a handler for 'essai': sp-a/cl.lua:3: script interrupted"), "{t}");
-    assert!(start.elapsed() < Duration::from_secs(2));
+    assert!(crate::clock::computed() - start < 2_000_000);
+}
+
+/// Sur un PC plein, l'heure avance sans le script : un script sain passe son échéance et finit. Une boucle sans fin est coupée quand même, et le message dit pourquoi si tard.
+#[test]
+fn a_busy_pc_does_not_cut_a_sound_script() {
+    let mut b = Bench::with_clock(Clock::from_busy_pc());
+    b.settings.guard = Duration::from_millis(50);
+    b.settings.client_budget = Duration::ZERO;
+    // Au serveur, `GetGameTimer` suit l'horloge de la garde.
+    b.resource("sp-js", "server_script 'sv.js'", &[("sv.js", "const until = GetGameTimer() + 150; while (GetGameTimer() < until) {} console.log('fini')")]);
+    b.simple("sp-lua", "", "local limit = GetGameTimer() + 150 while GetGameTimer() < limit do end print('fini')");
+    b.simple("sp-sans-fin", "", "while true do end");
+    b.launch();
+    let l = b.lines();
+    assert!(l.contains(&"[sp-js/server] fini".to_owned()) && l.contains(&"[sp-lua/server] fini".to_owned()), "{l:?}");
+    assert!(l.iter().any(|l| l.contains("sp-sans-fin/sv.lua:1: script interrupted: this PC is too busy")), "{l:?}");
+    assert_eq!(l.iter().filter(|l| l.contains("interrupted")).count(), 1, "{l:?}");
 }
 
 /// Sur l'horloge de la garde, le temps se compte en demandes de la garde : le même résultat sur un PC chargé.
@@ -340,6 +358,33 @@ fn guard_cut_export_loop_not_resource_calls() {
     let cut = "error in export 'boucler' from sp-lib: sp-lib/cl.lua:1: script interrupted";
     assert!(l[0].starts_with("[sp-a] false") && l[0].contains(cut), "{}", l[0]);
     assert_eq!(l[1], "[sp-a] sp-a continue\t20000100000");
+}
+
+/// Une boucle sans fin qui appelle une autre ressource à chaque tour est coupée à son heure : ce que l'autre prend recule son échéance, sans remettre son compte à zéro.
+#[test]
+fn a_loop_of_calls_is_cut_on_time() {
+    // L'horloge réelle, seule à avancer chez l'autre ressource : sur un PC plein, le script peut être coupé pour lenteur ; trois essais.
+    let once = || {
+        let mut b = Bench::with_clock(Clock::real());
+        b.settings.guard = Duration::from_millis(50);
+        b.settings.client_budget = Duration::ZERO;
+        b.simple("sp-lib", "exports('rien', function(f) if f then f() end end)", "");
+        b.simple("sp-a", "CreateThread(function() while true do exports['sp-lib']:rien() end end)", "");
+        // Rappelée par l'autre à chaque tour.
+        b.simple("sp-b", "CreateThread(function() while true do exports['sp-lib']:rien(function() end) end end)", "");
+        b.launch_client_alone();
+        b.lines()
+    };
+    let cut = |l: &[String]| ["sp-a", "sp-b"].iter().all(|r| l.iter().any(|l| l.contains(&format!("{r}/cl.lua:1: script interrupted: did not yield within 50 ms"))));
+    // Jamais coupée, la boucle tournerait sans fin : à part, pour que l'essai échoue au lieu d'attendre.
+    let (done, told) = std::sync::mpsc::channel();
+    std::thread::spawn(move || {
+        let mut seen = Vec::new();
+        let good = (0..3).any(|_| { seen = once(); cut(&seen) });
+        let _ = done.send((good, seen));
+    });
+    let (good, seen) = told.recv_timeout(Duration::from_secs(60)).expect("la boucle n'est jamais coupée");
+    assert!(good, "{seen:?}");
 }
 
 #[test]

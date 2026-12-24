@@ -230,6 +230,8 @@ pub(crate) struct Resource {
     deadline: Rc<Cell<u64>>,
     /// La garde a coupé le script en cours : son message, et combien de fois elle a demandé la main.
     outage: Rc<RefCell<Option<(String, u32)>>>,
+    /// Ce qu'il a vraiment calculé, une fois son échéance passée.
+    late: Rc<watch::Late>,
     /// Le temps passé dans ce tick, en microsecondes.
     micros_tick: Cell<u64>,
     /// Son passage le plus long de ce tick, et ce que c'était : pour l'alerte de budget.
@@ -295,6 +297,9 @@ struct Frame {
     /// Le temps passé chez les ressources appelées depuis celle-ci.
     children: u64,
     previous_deadline: u64,
+    previous_effort: watch::Effort,
+    /// Le calcul du fil à l'entrée, si celle qui l'appelle est regardée par la garde.
+    computed: Option<u64>,
 }
 
 /// Un joueur, vu du serveur.
@@ -842,7 +847,10 @@ impl Engine {
         let t = self.clock.micros();
         let deadline = if self.guard == 0 { u64::MAX } else { t + self.guard };
         let previous_deadline = res.deadline.replace(deadline);
-        self.stack.borrow_mut().push(Frame { resource: res.clone(), start: t, children: 0, previous_deadline });
+        let mut stack = self.stack.borrow_mut();
+        let computed = stack.last().is_some_and(|parent| parent.resource.late.watched()).then(|| self.clock.computed());
+        stack.push(Frame { resource: res.clone(), start: t, children: 0, previous_deadline, previous_effort: res.late.begin(), computed });
+        drop(stack);
         if let Some(s) = &self.watch {
             s.place(res.number, deadline);
         }
@@ -856,6 +864,7 @@ impl Engine {
         if let Some(c) = stack.pop() {
             let total = t.saturating_sub(c.start);
             c.resource.deadline.set(c.previous_deadline);
+            c.resource.late.resume(c.previous_effort);
             self.own.set(total.saturating_sub(c.children));
             c.resource.micros_tick.set(c.resource.micros_tick.get() + self.own.get());
             if let Some(parent) = stack.last_mut() {
@@ -863,6 +872,9 @@ impl Engine {
                 // Le temps passé chez une autre ressource ne compte pas pour la garde de celle qui l'a appelée.
                 let deadline = &parent.resource.deadline;
                 deadline.set(deadline.get().saturating_add(total));
+                if let Some(before) = c.computed {
+                    parent.resource.late.skip(total, self.clock.computed().saturating_sub(before));
+                }
                 if let Some(s) = &self.watch {
                     s.place(parent.resource.number, deadline.get());
                 }
@@ -1258,6 +1270,7 @@ impl Engine {
         };
         let already = Rc::new(Cell::new(false));
         let (engine, r, h) = (Rc::downgrade(self), Rc::downgrade(&res), host.clone());
+        let answered = already.clone();
         let response = res.lua.create_function(move |_, v: Value| {
             if already.replace(true) {
                 return Ok(());
@@ -1289,6 +1302,9 @@ impl Engine {
             let what = What::Handler(key.clone());
             let issue = self.launch(&res, f, what.clone(), MultiValue::from_vec(arguments.clone()));
             self.conclude(&res, &what, issue);
+        }
+        if !answered.get() {
+            host.page_heard(id);
         }
     }
 

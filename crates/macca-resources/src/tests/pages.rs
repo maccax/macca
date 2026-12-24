@@ -98,10 +98,11 @@ fn callback_reaches_only_its_resource_handlers_and_answers_once() {
             PageCall::Response(8, 200, "ok".into()),
             PageCall::Response(9, 404, "{}".into()),
             PageCall::Response(10, 404, "{}".into()),
+            PageCall::Heard(11),
             PageCall::Response(12, 200, "ancien nom".into()),
         ]
     );
-    // Un gestionnaire peut attendre avant de répondre.
+    // Un gestionnaire peut attendre avant de répondre : le délai de la page part du moment où il l'a reçu.
     b.advance(150);
     assert_eq!(b.host.pages(), [PageCall::Response(11, 200, "[]".into())]);
 }

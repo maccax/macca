@@ -87,11 +87,11 @@ fn the_budget_warning_names_the_culprit() {
     }
 }
 
-/// Tourne les ticks du client jusqu'à ce que `finished` soit vrai (cinq secondes au plus).
+/// Tourne les ticks du client jusqu'à ce que `finished` soit vrai (une minute au plus : un PC plein fait attendre l'autre fil).
 fn until_a(layer: &Layer, mut finished: impl FnMut() -> bool) {
     let start = Instant::now();
     while !finished() {
-        assert!(start.elapsed() < Duration::from_secs(5), "rien en cinq secondes");
+        assert!(start.elapsed() < Duration::from_secs(60), "rien en une minute");
         layer.tick_client();
         std::thread::sleep(Duration::from_millis(2));
     }

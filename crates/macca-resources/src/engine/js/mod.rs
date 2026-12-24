@@ -15,6 +15,7 @@ use std::rc::{Rc, Weak};
 use mlua::ffi::{self, lua_State};
 use rquickjs_sys as q;
 
+use super::watch::{Cut, Late};
 use super::{Engine, Resource};
 use crate::clock::Clock;
 use values::{FULL, Why};
@@ -76,6 +77,9 @@ pub(super) struct Js {
     guard: u64,
     deadline: Rc<Cell<u64>>,
     outage: Rc<RefCell<Option<(String, u32)>>>,
+    late: Rc<Late>,
+    /// Pourquoi la garde vient de le couper.
+    cut: Cell<Option<Cut>>,
     engine: Weak<Engine>,
     resource: Weak<Resource>,
 }
@@ -337,7 +341,11 @@ unsafe extern "C" fn interrupt(_: *mut q::JSContext, js: *mut c_void) -> c_int {
     if js.clock.guard_follows() {
         js.clock.advance(super::watch::step(js.guard));
     }
-    c_int::from(js.clock.micros() > js.deadline.get())
+    let cut = js.late.verdict(&js.clock, js.deadline.get(), js.guard);
+    if cut.is_some() {
+        js.cut.set(cut);
+    }
+    c_int::from(cut.is_some())
 }
 
 /// Une promesse est rejetée sans que personne l'attrape, ou quelqu'un vient de l'attraper.
@@ -437,6 +445,8 @@ impl Js {
             guard: engine.guard,
             deadline: res.deadline.clone(),
             outage: res.outage.clone(),
+            late: res.late.clone(),
+            cut: Cell::new(None),
             engine: Rc::downgrade(engine),
             resource: Rc::downgrade(res),
         });
@@ -685,9 +695,13 @@ impl Js {
                 if self.clock.guard_follows() {
                     self.clock.advance(super::watch::step(self.guard));
                 }
-                if self.clock.micros() > self.deadline.get() {
+                if let Some(cut) = self.late.verdict(&self.clock, self.deadline.get(), self.guard) {
                     self.dead.set(true);
-                    self.report(&format!("its promises never stop ({} ms): a loop of `await` that waits for nothing? The JavaScript of this resource is stopped", self.guard / 1000));
+                    let why = match cut {
+                        Cut::Loop(done) => format!("its promises never stop ({} ms spent computing): a loop of `await` that waits for nothing?", done / 1000),
+                        Cut::Slow(..) => cut.told(self.guard, "await"),
+                    };
+                    self.report(&format!("{why} The JavaScript of this resource is stopped"));
                     break;
                 }
                 if q::JS_ExecutePendingJob(self.rt, &raw mut ctx) < 0 {
@@ -736,7 +750,7 @@ impl Js {
             // Aucune erreur du moteur lui-même ne se rattrape, la mémoire pleine comprise (QuickJS-ng 0.18) : la garde a ses mots à elle.
             if last && why.contains("InternalError: interrupted") {
                 let place = why.split_once(": ").map_or("", |p| p.0);
-                why = format!("{place}: script interrupted: did not yield within {} ms (a loop without await?)", self.guard / 1000);
+                why = format!("{place}: {}", self.cut.take().unwrap_or(Cut::Loop(self.guard)).told(self.guard, "await"));
                 *self.outage.borrow_mut() = Some((why.clone(), 0));
             }
             why
