@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPlayerHealthRechargeMultiplier(0, 1.0)
+SetPlayerHealthRechargeMultiplier(PlayerId(), 1.0)
 ```
 
 See also: GetPlayerIndex

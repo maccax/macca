@@ -49,7 +49,6 @@ declare function AcquireRequestToken(): number;
 /**
  * Activates the named slow-motion audio mode.
  * @param modeHash Name key of a slow-motion audio mode.
- * @returns No direct return value.
  */
 declare function ActivateAudioSlowmoMode(modeHash: Hash): void;
 /**
@@ -58,7 +57,6 @@ declare function ActivateAudioSlowmoMode(modeHash: Hash): void;
  * @param setHash Name key of an entity set defined for this interior.
  * @param variant Integer option of the entity-set activation. Its mapping to variants is unconfirmed. Observed examples include 0.
  * @param updateOption Boolean forwarded with an interior entity-set change. Its timing effect is unconfirmed. Observed examples include true.
- * @returns No direct return value.
  */
 declare function ActivateInteriorEntitySet(interior: number, setHash: Hash, variant?: number, updateOption?: boolean): void;
 /**
@@ -81,7 +79,6 @@ declare function AddAmbientAvoidanceRestriction(volumeId: number, includeFlags: 
  * Adds a volume's bounds to a composite volume.
  * @param aggregate Handle of the destination composite volume.
  * @param volume Handle of a world volume, as returned by a volume creation call.
- * @returns No direct return value.
  */
 declare function AddBoundsToAggregateVolume(aggregate: number, volume: number): void;
 /**
@@ -129,7 +126,6 @@ declare function AddEntityTag(entity: Entity, tagHash: Hash): void;
  * @param entity Live world entity whose state is queried or changed.
  * @param mixGroupHash Name key for an audio mixing group.
  * @param fadeIn Fade duration for the mixing change. Zero requests an immediate transition. Time unit is unconfirmed. Observed examples include 0.
- * @returns No direct return value.
  */
 declare function AddEntityToAudioMixGroup(entity: Entity, mixGroupHash: Hash, fadeIn: number): void;
 /**
@@ -287,7 +283,6 @@ declare function AddPropSetForVehicle(vehicle: Vehicle, propSetKey: Hash): void;
  * @param worldY Horizontal world coordinate in distance units along the indicated axis.
  * @param rotationAngle Orientation angle. The angular unit and positive direction are unconfirmed. Observed examples include 0.
  * @param mapLayer Selector forwarded with the minimap prop. Its layer mapping is unconfirmed.
- * @returns No direct return value.
  */
 declare function AddPropToMinimap(propId: number | string, worldX: number, worldY: number, rotationAngle: number, mapLayer: number): void;
 /**
@@ -373,7 +368,6 @@ declare function AddTextEntry(key: string, text: string): void;
  * @param hours Signed interval in the indicated time unit to add to the game clock. Observed examples include 0.
  * @param minutes Signed interval in the indicated time unit to add to the game clock. Observed examples include 15, 0.
  * @param seconds Signed interval in the indicated time unit to add to the game clock. Observed examples include 0.
- * @returns No direct return value.
  */
 declare function AddToClockTime(hours: number, minutes: number, seconds: number): void;
 /**
@@ -430,7 +424,6 @@ declare function AddWorldEventGroupCode(groupId: number, code: number): boolean;
  * @param hour Target hour of day, 0-23.
  * @param minute Target minute of day, 0-59.
  * @param second Target second of day, 0-59.
- * @returns No direct return value.
  */
 declare function AdvanceClockTimeTo(hour: number, minute: number, second: number): void;
 /**
@@ -1054,7 +1047,6 @@ declare function CanSpawnTrainConsist(consistHash: Hash): boolean;
 declare function CanVehicleEngineStart(vehicle: Vehicle): boolean;
 /**
  * Cancels pending police radio reports.
- * @returns No direct return value.
  */
 declare function CancelAllPoliceReports(): void;
 /**
@@ -1135,7 +1127,6 @@ declare function ClearAmbientVehicleDensityLimit(): void;
  * @param center World-space location as x, y and z in world distance units.
  * @param radius Search or effect radius in world distance units, measured from the center. Observed examples include 5, 300, 10, 20, 15, 99999, 1.0, 25, 3, 6, 1.5.
  * @param clearMask 64-bit selection mask for clearing. Individual object-class bits are not fully mapped. Common examples include 190580099, 5242889, 8, 1074004024, 56446395, 17408, 19456, 0x80004400, 391384825, 40, 190580107, 1.
- * @returns No direct return value.
  */
 declare function ClearArea(center: Place, radius: number, clearMask: number | string): void;
 /**
@@ -1157,7 +1148,6 @@ declare function ClearBlipName(blip: number): void;
 declare function ClearControlBindingState(controlGroup: number, controlHash: Hash): void;
 /**
  * Clears the recorded conversation history.
- * @returns No direct return value.
  */
 declare function ClearConversationHistory(): void;
 /**
@@ -1192,7 +1182,6 @@ declare function ClearFacialIdleAnimOverride(ped: Ped): void;
 declare function ClearFlowFlag(flagHash: Hash): boolean;
 /**
  * Clears the script's explicit streaming focus.
- * @returns No direct return value.
  */
 declare function ClearFocus(): void;
 /**
@@ -1211,7 +1200,6 @@ declare function ClearGpsCustomRoute(): void;
 declare function ClearGpsMultiRoute(): void;
 /**
  * Releases the region selected for high-detail streaming.
- * @returns No direct return value.
  */
 declare function ClearHdArea(): void;
 /**
@@ -1221,7 +1209,6 @@ declare function ClearHdArea(): void;
 declare function ClearItemSet(itemSet: number): void;
 /**
  * Removes the weather override and restores the controller's selected weather.
- * @returns No direct return value.
  */
 declare function ClearOverrideWeather(): void;
 /**
@@ -1230,7 +1217,6 @@ declare function ClearOverrideWeather(): void;
 declare function ClearParkedVehicleDensityLimit(): void;
 /**
  * Clears the script-defined pause map center.
- * @returns No direct return value.
  */
 declare function ClearPausemapCoords(): void;
 /**
@@ -1358,7 +1344,6 @@ declare function ClearRelationshipUpperBound(): void;
 /**
  * Clears the entity's room assignment.
  * @param entity Live world entity whose state is queried or changed.
- * @returns No direct return value.
  */
 declare function ClearRoomForEntity(entity: Entity): void;
 /**
@@ -1371,10 +1356,10 @@ declare function ClearScriptRecordPoints(recordId: number): void;
  */
 declare function ClearSelectedStatReference(): void;
 /**
- * Releases a sequence and clears the caller's sequence ID.
- * @param sequenceRef Variable containing a sequence ID. The call can clear it.
+ * Releases a sequence. Its number is worth nothing afterwards.
+ * @param sequenceId The number OpenSequenceTask gave.
  */
-declare function ClearSequenceTask(sequenceRef: Entity): void;
+declare function ClearSequenceTask(sequenceId: number): void;
 /**
  * Removes the setting for the given speech event type in the current context.
  * @param eventType Speech event type to remove, from one through ninety-six.
@@ -1416,7 +1401,6 @@ declare function ClearVehicleWaypointPlaybackOffset(vehicle: Vehicle): void;
  * Clears the selected classes of objects inside a volume.
  * @param volume Handle of a world volume, as returned by a volume creation call.
  * @param clearMask 64-bit selection mask for clearing. Individual object-class bits are not fully mapped. Observed examples include 190580107, 459015555, 56, 190579083, 0x81040008, 190580099, 1074004024, 0x81040000, 2.
- * @returns No direct return value.
  */
 declare function ClearVolumeArea(volume: number, clearMask: number | string): void;
 /**
@@ -1426,7 +1410,6 @@ declare function ClearVolumeArea(volume: number, clearMask: number | string): vo
 declare function ClearVolumeEntries(volumeId: number): void;
 /**
  * Releases persistent weather selection so the weather controller can advance.
- * @returns No direct return value.
  */
 declare function ClearWeatherTypePersist(): void;
 /**
@@ -1895,7 +1878,6 @@ declare function DatabindingWriteDataInt(entry: number, value: number): void;
 /**
  * Deactivates the named slow-motion audio mode.
  * @param modeHash Name key of a slow-motion audio mode.
- * @returns No direct return value.
  */
 declare function DeactivateAudioSlowmoMode(modeHash: Hash): void;
 /**
@@ -1903,7 +1885,6 @@ declare function DeactivateAudioSlowmoMode(modeHash: Hash): void;
  * @param interior Identifier returned by an interior lookup.
  * @param setHash Name key of an entity set defined for this interior.
  * @param updateOption Boolean forwarded with an interior entity-set change. Its timing effect is unconfirmed. Observed examples include true.
- * @returns No direct return value.
  */
 declare function DeactivateInteriorEntitySet(interior: number, setHash: Hash, updateOption?: boolean): void;
 /**
@@ -2029,7 +2010,6 @@ declare function DeleteEntity2(entity: Entity): void;
 /**
  * Releases the indicated incident.
  * @param incident Identifier of an existing game incident.
- * @returns No direct return value.
  */
 declare function DeleteIncident(incident: number): void;
 /**
@@ -2071,7 +2051,6 @@ declare function DeleteVehicle(vehicle: Vehicle): void;
 /**
  * Releases the specified volume from the script's volume registry.
  * @param volume Handle of a world volume, as returned by a volume creation call.
- * @returns No direct return value.
  */
 declare function DeleteVolume(volume: number): void;
 /**
@@ -2175,7 +2154,6 @@ declare function DisablePedInjuredOnGroundBehaviour(ped: Ped): void;
  * Enables or suppresses the ped's pain sounds.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
  * @param disabled True applies the named audio suppression. False lifts it. Observed examples include false, true.
- * @returns No direct return value.
  */
 declare function DisablePedPainAudio(ped: Ped, disabled: boolean): void;
 /**
@@ -2770,7 +2748,6 @@ declare function EnablePedHealthRecharge(ped: Ped): void;
  * Switches aircraft stall warning sounds on or off for the vehicle.
  * @param vehicle Handle of the vehicle whose audio behavior is affected.
  * @param enabled True enables the named behavior. False disables it.
- * @returns No direct return value.
  */
 declare function EnableStallWarningSounds(vehicle: Vehicle, enabled: boolean): void;
 /**
@@ -3020,13 +2997,11 @@ declare function ForceInstantLegIkSetup(ped: Ped): void;
 declare function ForceLawOnLocalPlayerImmediately(playerPed: Ped, lawKey: number, responseKey: number): number;
 /**
  * Queues a lightning flash in the weather system.
- * @returns No direct return value.
  */
 declare function ForceLightningFlash(): void;
 /**
  * Makes a lightning bolt fall at a place.
  * @param position World-space location as x, y and z in world distance units.
- * @returns No direct return value.
  */
 declare function ForceLightningFlashAtCoords(position: Place): void;
 /**
@@ -3061,7 +3036,6 @@ declare function ForcePedToOpenParachute(ped: Ped): void;
  * Forces the entity's room assignment in the specified interior.
  * @param entity Live world entity whose state is queried or changed.
  * @param interior Identifier returned by an interior lookup.
- * @returns No direct return value.
  */
 declare function ForceRoomForEntity(entity: Entity, interior: number): void;
 /**
@@ -3493,64 +3467,64 @@ declare function GetClosestVehicleNodeWithHeading(position: Place, nodeFlags?: n
  */
 declare function GetClothesSlots(): string[];
 /**
- * Copies a sixteen-byte collectable item property if present.
+ * Reads a sixteen-byte property of a collectable item.
  * @param itemKey Collectable item key.
  * @param propertyKey Property key to look up.
- * @returns result (boolean) - result ; result (bytes[16]) - result
+ * @returns found (boolean) - True when the game found it. ; value (bytes[16]) - The property.
  */
 declare function GetCollectableBlockProperty(itemKey: Hash, propertyKey: Hash): [boolean, string];
 /**
- * Writes a one-byte collectable property selected by two codes. The boolean is separate from the output byte.
+ * Reads a true or false property of a collectable item.
  * @param itemKey Collectable item key.
  * @param property Property key to look up.
- * @returns result (boolean) - result ; result (boolean) - result
+ * @returns found (boolean) - True when the game found it. ; value (boolean) - The property.
  */
 declare function GetCollectableBoolProperty(itemKey: Hash, property: Hash): [boolean, boolean];
 /**
- * Looks up three codes and writes a one-byte property when the record is found. The boolean reports lookup success.
+ * Reads a true or false property of a collectable, by category and subcategory.
  * @param category Collectable category.
  * @param subcategory Collectable subcategory.
  * @param property Property key to look up.
- * @returns result (boolean) - result ; result (boolean) - result
+ * @returns found (boolean) - True when the game found it. ; value (boolean) - The property.
  */
 declare function GetCollectableCategoryBoolProperty(category: Hash, subcategory: Hash, property: Hash): [boolean, boolean];
 /**
- * Reads a floating-point property selected by three codes into caller-owned storage. Returns lookup success.
+ * Reads a number of a collectable, by category and subcategory.
  * @param category Collectable category.
  * @param subcategory Collectable subcategory.
  * @param property Property key to look up.
- * @returns result (boolean) - result ; result (number) - result
+ * @returns found (boolean) - True when the game found it. ; value (number) - The property.
  */
 declare function GetCollectableCategoryFloatProperty(category: Hash, subcategory: Hash, property: Hash): [boolean, number];
 /**
- * Looks up a collectable property by category and subcategory. If present, writes four bytes and returns true.
+ * Reads a whole number of a collectable, by category and subcategory.
  * @param category Collectable category.
  * @param subcategory Collectable subcategory.
  * @param property Property key.
- * @returns result (boolean) - result ; result (integer) - result
+ * @returns found (boolean) - True when the game found it. ; value (integer) - The property.
  */
 declare function GetCollectableCategoryIntProperty(category: number, subcategory: number, property: number): [boolean, number];
 /**
- * Reads an indexed property of a collectible record into the supplied output.
+ * Reads an indexed property of a collectable record.
  * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
  * @param group 32-bit integer. The valid domain is unresolved.
  * @param selector Selects a variant or field for this operation.
  * @param index Index into the selected sequence. The upper bound depends on the sequence.
- * @returns result (boolean) - result ; output (uint32) - output
+ * @returns found (boolean) - True when the game found it. ; value (uint32) - The property.
  */
 declare function GetCollectableCategoryPropertyAtIndex(key: number, group: number, selector: number, index: number): [boolean, number];
 /**
- * Writes a floating-point collectable property only when the two-code lookup succeeds.
+ * Reads a number of a collectable item.
  * @param itemKey Collectable item key.
  * @param property Property key to look up.
- * @returns result (boolean) - result ; result (number) - result
+ * @returns found (boolean) - True when the game found it. ; value (number) - The property.
  */
 declare function GetCollectableFloatProperty(itemKey: Hash, property: Hash): [boolean, number];
 /**
- * Looks up a collectable property by two codes, writes its value and reports lookup success separately.
+ * Reads a whole number of a collectable item.
  * @param itemCode Collectable key.
  * @param property Property key.
- * @returns result (boolean) - result ; result (integer) - result
+ * @returns found (boolean) - True when the game found it. ; value (integer) - The property.
  */
 declare function GetCollectableIntProperty(itemCode: number, property: number): [boolean, number];
 /**
@@ -3815,9 +3789,9 @@ declare function GetDisabledControlNormal(group: number, control: Hash): number;
  */
 declare function GetDisabledControlUnboundNormal(group: number, control: Hash): number;
 /**
- * Looks up an entity's discoverable name and writes its type to an output argument.
+ * Returns the name the player can discover for an entity, and its type.
  * @param entity World entity used as the target or attachment reference.
- * @returns nameHash (Hash) - Discovered name hash, or 0 on failure. The separate output receives its category. ; nameType (integer) - Name type, 4 as a fallback.
+ * @returns nameHash (Hash) - The name, or 0. ; nameType (integer) - Its type; 4 when there is none.
  */
 declare function GetDiscoverableNameHashAndTypeForEntity(entity: Entity): [number, number];
 /**
@@ -3935,9 +3909,9 @@ declare function GetEntityCanBeDamaged(entity: Entity): boolean;
  */
 declare function GetEntityCarryingFlag(entity: Entity, carryMask: number | string): boolean;
 /**
- * Looks up a contact entity and its associated data. Clears both outputs on failure.
+ * Returns an entity that touches this one.
  * @param entity Dynamic entity whose contacts are scanned.
- * @returns result (boolean) - result ; contact (Entity) - contact ; detail (int64) - detail
+ * @returns found (boolean) - True when the game found it. ; contact (Entity) - The entity it touches. ; detail (int64) - A value whose meaning is unconfirmed.
  */
 declare function GetEntityCollisionContact(entity: Entity): [boolean, Entity, number | string];
 /**
@@ -4092,7 +4066,7 @@ declare function GetEntityRotation(entity: Entity, rotationOrder?: number): Vect
  * @param entity A ped, a vehicle or an object.
  * @returns The name of the resource, or nil.
  */
-declare function GetEntityScript(entity: Entity): string;
+declare function GetEntityScript(entity: Entity): string | null;
 /**
  * Returns the magnitude of the entity's velocity in metres per second.
  * @param entity World entity to inspect or modify.
@@ -4170,7 +4144,7 @@ declare function GetEventGroupEntryPointPosition(entryKey: number, pointIndex: n
  * @param mask Mask of attributes to compare.
  * @param expected Expected masked value.
  * @param filter Additional selection criterion.
- * @returns result (boolean) - result ; points (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
+ * @returns any (boolean) - True when the list is not empty. ; points (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
  */
 declare function GetEventGroupPointsInRadiusByMask(center: Place, radius: number, groupKey: number, mask: number, expected: number, filter: number): [boolean, any];
 /**
@@ -4251,13 +4225,13 @@ declare function GetGameTimer(): number;
  */
 declare function GetGameTimerNonScaledClipped(): number;
 /**
- * Decomposes the absolute difference between a current clock value and the input into six outputs.
+ * Splits the time between the clock of the game and a timestamp into six parts.
  * @param timestamp Timestamp compared with the current clock, in seconds.
- * @returns seconds (integer) - seconds ; minutes (integer) - minutes ; hours (integer) - hours ; dayOffset (integer) - dayOffset ; month (integer) - month ; yearOffset (integer) - yearOffset
+ * @returns seconds (integer) - The seconds. ; minutes (integer) - The minutes. ; hours (integer) - The hours. ; dayOffset (integer) - The days. ; month (integer) - The months. ; yearOffset (integer) - The years.
  */
 declare function GetGameTimestampDifferenceParts(timestamp: number): [number, number, number, number, number, number];
 /**
- * Decomposes a timestamp into six caller-owned calendar fields. The day is reduced by one and the year by 1970.
+ * Splits a timestamp into six parts. The day is reduced by one and the year by 1970.
  * @param timestamp Game timestamp to split.
  * @returns seconds (integer) - Seconds. ; minutes (integer) - Minutes. ; hours (integer) - Hours. ; dayOffset (integer) - Day of month minus one. ; month (integer) - Internal month value. ; yearOffset (integer) - Year minus 1970.
  */
@@ -4468,9 +4442,9 @@ declare function GetInventoryCategoryItemGuid(inventoryId: number, categoryIndex
  */
 declare function GetInventoryChildEntryKeyAtIndex(inventoryId: number, entryKey: number, index: number): number;
 /**
- * Copies the selected inventory's current item identifier into an output buffer.
+ * Returns the identifier of the current item of an inventory.
  * @param inventoryId Identifier of the inventory supplying the selected entry.
- * @returns output (bytes[16]) - output
+ * @returns guid (bytes[16]) - The identifier of the item.
  */
 declare function GetInventoryCurrentItemGuid(inventoryId: number): string;
 /**
@@ -4499,19 +4473,19 @@ declare function GetInventoryIdFromCollection(inventoryCollection: number): numb
  */
 declare function GetInventoryIdFromKey(inventoryKey: Hash): number;
 /**
- * Looks up items directly by definition and writes the list of instance identifiers.
+ * Looks up the instances of an item by its definition.
  * @param inventoryId Identifier of the inventory to search.
  * @param itemKey Definition key for the requested item.
  * @param selector 32-bit integer. Its domain is unconfirmed.
- * @returns result (boolean) - result ; result (int64) - result
+ * @returns found (boolean) - True when the game found it. ; guids (int64) - The list of identifiers, as the game keeps it.
  */
 declare function GetInventoryItemGuidsByItemKey(inventoryId: number, itemKey: number, selector: number): [boolean, number | string];
 /**
- * Performs a filtered item lookup and writes the list of instance identifiers.
+ * Looks up the instances of an item with a filter.
  * @param inventoryId Identifier of the inventory to search.
  * @param itemKey Definition key for the requested item.
  * @param selector 32-bit integer. Its domain is unconfirmed.
- * @returns result (boolean) - result ; result (int64) - result
+ * @returns found (boolean) - True when the game found it. ; guids (int64) - The list of identifiers, as the game keeps it.
  */
 declare function GetInventoryItemGuidsByPath(inventoryId: number, itemKey: number, selector: number): [boolean, number | string];
 /**
@@ -4520,7 +4494,7 @@ declare function GetInventoryItemGuidsByPath(inventoryId: number, itemKey: numbe
  * @param arg2 32-bit integer. Its domain is unconfirmed.
  * @param itemKey Item definition key.
  * @param arg4 32-bit integer. Its domain is unconfirmed.
- * @returns result (boolean) - result ; result (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
+ * @returns any (boolean) - True when the list is not empty. ; list (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
  */
 declare function GetInventoryItemPathData(inventoryId: number, arg2: number, itemKey: number, arg4: number): [boolean, any];
 /**
@@ -4794,6 +4768,12 @@ declare function GetMillisecondsPerGameMinute(): number;
  */
 declare function GetModelDimensions(modelHash: Hash): [Vector3, Vector3];
 /**
+ * Lists the outfits a character can wear. Give any of them to SetPedOutfit.
+ * @param model A character or animal model, its name or its hash.
+ * @returns Array starting at 1, in the order of the game: the name of each outfit ("outfit_01"), or its hash (signed 32-bit) when the name is unknown. Empty for a model the list does not know.
+ */
+declare function GetModelOutfits(model: Hash): (number | string)[];
+/**
  * Returns the zero-based month of a nonnegative timestamp in seconds since 1 January 1970. January is 0 and December is 11.
  * @param timestamp Whole seconds since 1 January 1970. Calendar component queries are established for nonnegative values.
  * @returns Signed 32-bit integer. Returns the zero-based month of a nonnegative timestamp in seconds since 1 January 1970.
@@ -4815,7 +4795,7 @@ declare function GetNameOfZone(x: number, y: number, z: number): string;
 /**
  * Gets the remaining route distance and whether the route is ready.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @returns status (uint32) - A route status code. The distance and readiness have separate output parameters. ; distanceOut (number) - Remaining route distance. ; readyOut (integer) - 32-bit route readiness flag.
+ * @returns status (uint32) - The state of the route, as a code. ; distance (number) - The distance left. ; ready (integer) - 1 when the route is ready, otherwise 0.
  */
 declare function GetNavmeshRouteDistanceRemaining(ped: Ped): [number, number, number];
 /**
@@ -5679,11 +5659,11 @@ declare function GetPlayerFromStateBagName(stateName: string): number;
  */
 declare function GetPlayerIndex(): number;
 /**
- * Finds the player's interaction target and writes its entity reference to the output.
+ * Returns what the player can interact with right now.
  * @param player Local player index returned by GetPlayerIndex().
  * @param targetOptionA Additional target a switch. The effect of each state is unresolved.
  * @param targetOptionB Additional target b switch. The effect of each state is unresolved.
- * @returns found (boolean) - True if the lookup succeeds. Read the separate output only for a successful lookup. ; outEntity (Entity) - Entity selected by the query.
+ * @returns found (boolean) - True when the game found it. ; target (Entity) - The entity.
  */
 declare function GetPlayerInteractionTargetEntity(player: number, targetOptionA?: boolean, targetOptionB?: boolean): [boolean, Entity];
 /**
@@ -5787,9 +5767,9 @@ declare function GetPrevWeatherTypeHashName(): number;
  */
 declare function GetPropForScenarioPoint(pointId: number | string, linkKey: number | string): Entity;
 /**
- * Copies the information associated with a radio station key.
+ * Returns the information of a radio station.
  * @param stationKey Station name key.
- * @returns info (bytes[24]) - info
+ * @returns info (bytes[24]) - The information, as the game keeps it.
  */
 declare function GetRadioStationInfoByName(stationKey: Hash): string;
 /**
@@ -5814,11 +5794,11 @@ declare function GetRainLevel(): number;
  */
 declare function GetRandomVehicleNode(position: Place, radius: number, optionA?: boolean, filter?: boolean, optionC?: boolean): [boolean, Vector3, number];
 /**
- * Looks for a random road node in the given radius using a filter. Writes its position and identifier to separate outputs.
+ * Looks for a random road node in the given radius, with a filter.
  * @param origin Origin supplied to the spatial operation. Three single-precision components. Units and coordinate frame are unresolved.
  * @param radius Spatial search radius. Single-precision input. Units and limits are unresolved.
  * @param filter Filter passed to the node search.
- * @returns result (boolean) - result ; position (vector3) - position ; nodeId (integer) - nodeId
+ * @returns found (boolean) - True when the game found it. ; position (vector3) - Where the node is. ; nodeId (integer) - Its number.
  */
 declare function GetRandomVehicleNodeWithFilter(origin: Place, radius: number, filter: boolean): [boolean, Vector3, number];
 /**
@@ -6050,9 +6030,9 @@ declare function GetScriptRecordIntBySelector(recordId: number, selector: number
  */
 declare function GetScriptRecordPointCount(recordId: number): number;
 /**
- * Looks up a record by key and writes its sequence of words into a caller-owned collection.
+ * Looks up a record by key and returns its values.
  * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
- * @returns output (int64) - output
+ * @returns values (int64) - The values of the record.
  */
 declare function GetScriptRecordValues(key: number): number | string;
 /**
@@ -6277,8 +6257,8 @@ declare function GetTemperValue(characterHash: Hash): number;
  */
 declare function GetTimeDifference(startTime: number, endTime: number): number;
 /**
- * Copies twenty-four bytes of time limit settings to the output and returns true. Their units are unknown.
- * @returns result (boolean) - result ; result (bytes[24]) - result
+ * Returns the settings the game uses as time limits.
+ * @returns done (boolean) - Always true. ; settings (bytes[24]) - The settings, whose units are unknown.
  */
 declare function GetTimeLimitSettings(): [boolean, string];
 /**
@@ -6460,9 +6440,9 @@ declare function GetVehicleInstalledMods(vehicle: Vehicle): any;
  */
 declare function GetVehicleInventoryId(vehicle: Vehicle): number;
 /**
- * Tries to obtain a related entity from the vehicle and writes its reference to the output on success.
+ * Returns an entity linked to the vehicle.
  * @param vehicle Vehicle whose component is accessed.
- * @returns result (boolean) - result ; linkedEntity (Entity) - linkedEntity
+ * @returns found (boolean) - True when the game found it. ; linkedEntity (Entity) - The entity.
  */
 declare function GetVehicleLinkedEntity(vehicle: Vehicle): [boolean, Entity];
 /**
@@ -6505,14 +6485,14 @@ declare function GetVehicleModColorComponents(modHash: Hash): [boolean, number, 
 /**
  * Copies the vehicle modification entries for the given key and checks whether the collection contains any items.
  * @param recordKey Key used to look up the record. Unsigned integer input. Its valid application range is unresolved.
- * @returns result (boolean) - result ; record (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
+ * @returns any (boolean) - True when the list is not empty. ; list (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
  */
 declare function GetVehicleModEntriesByKey(recordKey: number): [boolean, any];
 /**
  * Retrieves two collections for a vehicle modification. Returns true if either collection contains data.
  * @param vehicle Vehicle whose component is accessed.
  * @param modKey Key in the vehicle modification registry.
- * @returns result (boolean) - result ; firstOut (int64) - firstOut ; secondOut (int64) - secondOut
+ * @returns any (boolean) - True when either collection holds something. ; first (int64) - The first collection. ; second (int64) - The second one.
  */
 declare function GetVehicleModEntryCollections(vehicle: Vehicle, modKey: number): [boolean, number | string, number | string];
 /**
@@ -6566,9 +6546,9 @@ declare function GetVehicleMountOccupant(carrier: Entity, mountIndex: number): E
  */
 declare function GetVehicleMudLevel(vehicle: Vehicle): number;
 /**
- * Reads a vehicle node classification code and reports success. The class meanings are unconfirmed.
+ * Reads the class of a road node. The meaning of each class is unconfirmed.
  * @param nodeId Valid vehicle node ID.
- * @returns result (boolean) - result ; nodeClass (uint32) - nodeClass
+ * @returns found (boolean) - True when the game found it. ; nodeClass (uint32) - The class of the node, whose meaning is unconfirmed.
  */
 declare function GetVehicleNodeClass(nodeId: number): [boolean, number];
 /**
@@ -6600,7 +6580,7 @@ declare function GetVehiclePartGroupDamage(vehicle: Vehicle, partGroupHash: Hash
  * Collects vehicle part-group data into a managed output for the supplied part-group hash.
  * @param vehicle Vehicle whose component is accessed.
  * @param partGroupHash 32-bit name hash.
- * @returns result (boolean) - result ; result (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
+ * @returns any (boolean) - True when the list is not empty. ; list (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
  */
 declare function GetVehiclePartGroupDamageEntries(vehicle: Vehicle, partGroupHash: Hash): [boolean, any];
 /**
@@ -6703,7 +6683,7 @@ declare function GetVehicleWaypointTargetPoint(vehicle: Vehicle): number;
  * Fills a collection of keys based on the seat occupied by the ped in the vehicle.
  * @param vehicle Vehicle whose component is accessed.
  * @param ped Ped whose component is accessed.
- * @returns result (boolean) - result ; result (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
+ * @returns any (boolean) - True when the list is not empty. ; list (table) - The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
  */
 declare function GetVehicleWeaponsForPed(vehicle: Vehicle, ped: Ped): [boolean, any];
 /**
@@ -6827,10 +6807,10 @@ declare function GetWeaponPresetComponents(preset: Hash): number[];
  */
 declare function GetWeapontypeGroup(weaponHash: Hash): number;
 /**
- * Samples two weather records and their blend. It writes two temperatures and can convert Celsius to Fahrenheit when the display setting calls for it.
+ * Reads the two weathers of a moment, how they blend, and their temperatures: in Celsius, or in the unit the player chose.
  * @param sampleTime Time passed to the weather sampler. Samples include 0 and 24.
  * @param useDisplayUnits False leaves Celsius values in place. True allows the unit setting to select Fahrenheit.
- * @returns firstWeatherKey (Hash) - firstWeatherKey ; secondWeatherKey (Hash) - secondWeatherKey ; blend (number) - blend ; firstTemperature (number) - firstTemperature ; secondTemperature (number) - secondTemperature
+ * @returns firstWeatherKey (Hash) - The first weather. ; secondWeatherKey (Hash) - The second one. ; blend (number) - How far it has gone from the first to the second. ; firstTemperature (number) - The temperature of the first. ; secondTemperature (number) - The temperature of the second.
  */
 declare function GetWeatherBlendAndTemperaturesAtTime(sampleTime: number, useDisplayUnits: boolean): [number, number, number, number, number];
 /**
@@ -7317,16 +7297,16 @@ declare function InventoryGetInventoryIdFromPed(ped: Ped): number;
 /**
  * Reads an inventory instance by its unique identifier.
  * @param inventoryId ID of the inventory to use.
- * @param itemGuid Unique identifier of the existing inventory instance, supplied by reference as four ordered 32-bit words.
- * @returns found (boolean) - True on successful lookup. Read the output only after success. ; outInstance (bytes[64]) - Item instance, optional parent, slot, quantity and child count.
+ * @param itemGuid Unique identifier of the existing inventory instance, sixteen bytes.
+ * @returns found (boolean) - True on successful lookup. Otherwise the record is empty. ; outInstance (bytes[64]) - Item instance, optional parent, slot, quantity and child count.
  */
 declare function InventoryGetInventoryItem(inventoryId: number, itemGuid: Uint8Array | string): [boolean, string];
 /**
  * Reads a direct child of an inventory instance by index.
  * @param inventoryId ID of the inventory to use.
- * @param parentGuid Unique instance ID of the parent container, supplied by reference as four 32-bit words.
+ * @param parentGuid Unique instance ID of the parent container, sixteen bytes.
  * @param childIndex Zero-based index in the parent's complete list of direct children.
- * @returns found (boolean) - True on successful lookup. Read the output only after success. ; outInstance (bytes[64]) - Item instance, optional parent, slot, quantity and child count.
+ * @returns found (boolean) - True on successful lookup. Otherwise the record is empty. ; outInstance (bytes[64]) - Item instance, optional parent, slot, quantity and child count.
  */
 declare function InventoryGetInventoryItemChild(inventoryId: number, parentGuid: Uint8Array | string, childIndex: number): [boolean, string];
 /**
@@ -8863,7 +8843,7 @@ declare function IsPlayerNearRecentCrimeDispatchEntry(playerPed: Ped): boolean;
 /**
  * Checks a law enforcement flag for the player ped. Its precise role is unknown.
  * @param playerPed Current player character, normally PlayerPedId().
- * @returns Boolean value of the ped's train-related law flag.
+ * @returns True when the flag is set.
  */
 declare function IsPlayerPedLawFlagSet(playerPed: Ped): boolean;
 /**
@@ -9934,7 +9914,6 @@ declare function LoadSceneStart(position: Place, direction: Place, radius: numbe
 declare function LoadSceneStartSphere(center: Place, radius: number, loadFlags: number): boolean;
 /**
  * Stops the current scene loading request.
- * @returns No direct return value.
  */
 declare function LoadSceneStop(): void;
 /**
@@ -10003,7 +9982,6 @@ declare function ModifyVehicleTopSpeed(vehicle: Vehicle, speedAdjustment: number
  * Changes the location associated with a volume lock.
  * @param lockRequest Identifier returned for a request to lock a volume.
  * @param position World-space location as x, y and z in world distance units.
- * @returns No direct return value.
  */
 declare function ModifyVolumeLockLocation(lockRequest: number, position: Place): void;
 /**
@@ -10202,16 +10180,16 @@ declare function ObjToNet(object: Prop): number;
  */
 declare function OnlyCleanUpObjectWhenOutOfRange(object: Prop): void;
 /**
- * Begins recording a sequence and writes its ID to the supplied output.
- * @returns sequenceOut (integer) - ID of the new sequence.
+ * Starts recording a sequence of tasks and returns its number.
+ * @returns sequence (integer) - The number of the new sequence.
  */
 declare function OpenSequenceTask(): number;
 /**
- * Finds a field in parsed data for the selected record and writes its index on success.
+ * Finds a field in the parsed data of a record and returns its index.
  * @param recordId Loaded data ID.
  * @param fieldCode Code of the field whose index is needed.
  * @param selector Additional lookup selector, scope unconfirmed.
- * @returns result (boolean) - result ; fieldIndex (integer) - fieldIndex
+ * @returns found (boolean) - True when the game found it. ; fieldIndex (integer) - The index of the field.
  */
 declare function ParsedDataFindFieldIndex(recordId: number, fieldCode: number, selector: number): [boolean, number];
 /**
@@ -10241,7 +10219,6 @@ declare function ParsedDataUnloadFile(fileId: number): void;
 /**
  * Pauses or resumes progression of the game clock.
  * @param paused True requests a paused state. False requests resumed operation.
- * @returns No direct return value.
  */
 declare function PauseClock(paused: boolean): void;
 /**
@@ -10256,7 +10233,6 @@ declare function PauseScriptTimer(timerId: number): void;
  * @param pauseOption2 Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include true.
  * @param pauseOption3 Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include false.
  * @param pauseOption4 Independent pause switch at this position. Its playback effect remains unresolved. Observed examples include true.
- * @returns No direct return value.
  */
 declare function PauseScriptedConversation(conversation: Hash, pauseOption1?: boolean, pauseOption2?: boolean, pauseOption3?: boolean, pauseOption4?: boolean): void;
 /**
@@ -10376,7 +10352,6 @@ declare function PlayFacialAnim(ped: Ped, animationHash: Hash, dictionaryHash: H
  * @param reason Pain reason selector, 0 through 13 inclusive. The names of the fourteen reasons are unresolved.
  * @param intensity Floating-point strength of the specified effect. Clamping and absolute units are unconfirmed.
  * @param painOption Additional pain playback switch. Its effect is unconfirmed.
- * @returns No direct return value.
  */
 declare function PlayPain(ped: Ped, reason: number, intensity: number, painOption?: boolean): void;
 /**
@@ -10623,7 +10598,6 @@ declare function ReleaseInventoryRequestSlot(slot: number): void;
  * Releases a volume lock request with the specified release mode.
  * @param lockRequest Identifier returned for a request to lock a volume.
  * @param releaseMode Release mode word. The meanings of the individual mode values remain unconfirmed. Observed examples include 0, 1.
- * @returns No direct return value.
  */
 declare function ReleaseLockVolume(lockRequest: number, releaseMode: number): void;
 /**
@@ -10702,7 +10676,6 @@ declare function RemoveAmbientAvoidanceRestriction(volumeId: number): void;
 /**
  * Releases a streaming request for the animation dictionary.
  * @param dictHash Name key of an animation dictionary.
- * @returns No direct return value.
  */
 declare function RemoveAnimDict(dictHash: Hash): void;
 /**
@@ -10720,7 +10693,6 @@ declare function RemoveCircularZone(x: number, y: number, radius: number): void;
 /**
  * Releases the script's streaming request for a clip set.
  * @param clipHash Name key of a movement clip set.
- * @returns No direct return value.
  */
 declare function RemoveClipSet(clipHash: Hash): void;
 /**
@@ -10752,7 +10724,6 @@ declare function RemoveDecalsInRange(position: Place, radius: number): void;
 /**
  * Removes the specified dispatch spawn exclusion.
  * @param blockingArea Exclusion slot from 0 through 15. Other indices are ignored.
- * @returns No direct return value.
  */
 declare function RemoveDispatchSpawnBlockingArea(blockingArea: number): void;
 /**
@@ -10765,7 +10736,6 @@ declare function RemoveEntityFromAssociation(packedId: number | string, entity: 
  * Removes the entity from its audio mixing group with the specified fade.
  * @param entity Live world entity whose state is queried or changed.
  * @param fadeOut Fade duration for the mixing change. Zero requests an immediate transition. Time unit is unconfirmed. Observed examples include 0.
- * @returns No direct return value.
  */
 declare function RemoveEntityFromAudioMixGroup(entity: Entity, fadeOut: number): void;
 /**
@@ -10837,7 +10807,6 @@ declare function RemoveMotionTypeAsset(motionHash: Hash, ped: Ped): void;
 /**
  * Releases a named particle effect asset requested by the script.
  * @param assetHash Name key of a particle effect asset.
- * @returns No direct return value.
  */
 declare function RemoveNamedPtfxAsset(assetHash: Hash): void;
 /**
@@ -10848,7 +10817,6 @@ declare function RemoveNavmeshBlockingObject(obstacle: number): void;
 /**
  * Removes the navigation obstruction registered for the volume.
  * @param volume Handle of a world volume, as returned by a volume creation call.
- * @returns No direct return value.
  */
 declare function RemoveNavmeshBlockingVolume(volume: number): void;
 /**
@@ -10960,7 +10928,6 @@ declare function RemovePickup(pickup: Entity): void;
 /**
  * Removes a prop representation from the minimap.
  * @param propId 64-bit identifier of a minimap prop.
- * @returns No direct return value.
  */
 declare function RemovePropFromMinimap(propId: number | string): void;
 /**
@@ -11141,7 +11108,6 @@ declare function RequestAmbientPopulationRestrictionForVolume(volumeId: number, 
 /**
  * Requests asynchronous loading of an animation dictionary.
  * @param dictHash Name key of an animation dictionary.
- * @returns No direct return value.
  */
 declare function RequestAnimDict(dictHash: Hash): void;
 /**
@@ -11166,7 +11132,6 @@ declare function RequestCarriableConfig(configHash: Hash, entity: Entity): void;
 /**
  * Requests streaming of a movement clip set.
  * @param clipHash Name key of a movement clip set.
- * @returns No direct return value.
  */
 declare function RequestClipSet(clipHash: Hash): void;
 /**
@@ -11203,7 +11168,6 @@ declare function RequestModel(model: Hash): void;
 /**
  * Requests a model for asynchronous streaming. Poll its loading state before using it.
  * @param modelId Model name, or its hash (GetHashKey).
- * @returns No direct return value.
  */
 declare function RequestModel(modelId: Hash): void;
 /**
@@ -11398,7 +11362,6 @@ declare function ResetMillisecondsPerGameMinute(): void;
 /**
  * Resets the exploration mask for the specified minimap layer.
  * @param layerHash Name key selecting a minimap exploration layer. Observed examples include 0x36548962.
- * @returns No direct return value.
  */
 declare function ResetMinimapFow(layerHash: Hash): void;
 /**
@@ -11546,7 +11509,6 @@ declare function ResurrectPed(ped: Ped): void;
  * Associates the entity with the specified interior for retention.
  * @param entity Live world entity whose state is queried or changed.
  * @param interior Identifier returned by an interior lookup.
- * @returns No direct return value.
  */
 declare function RetainEntityInInterior(entity: Entity, interior: number): void;
 /**
@@ -11689,7 +11651,6 @@ declare function SetAmbientVehicleDensityLimit(maximum: number): void;
  * @param zoneHash Name key of the zone to configure or display.
  * @param enabled True enables the named behavior. False disables it.
  * @param forceUpdate Candidate switch for forcing an immediate audio-zone update.
- * @returns No direct return value.
  */
 declare function SetAmbientZoneState(zoneHash: Hash, enabled: boolean, forceUpdate: boolean): void;
 /**
@@ -11826,7 +11787,6 @@ declare function SetBlipNameFromTextFile(blip: number, textKey: Hash): void;
  * Uses the designated player's display name as the marker label.
  * @param blip Handle of a map marker, as returned when a marker is created.
  * @param playerIndex Player number used for the displayed name. Only the low byte is consumed.
- * @returns No direct return value.
  */
 declare function SetBlipNameToPlayerName(blip: number, playerIndex: number): void;
 /**
@@ -12028,7 +11988,6 @@ declare function SetCinematicCamShakeAmplitude(amplitude: number): void;
  * @param day Day of the month, starting at 1. Use a valid day for the chosen month and year.
  * @param month Zero-based month, 0 for January through 11 for December.
  * @param year Calendar year from 1970 through 2499 inclusive.
- * @returns No direct return value.
  */
 declare function SetClockDate(day: number, month: number, year: number): void;
 /**
@@ -12084,7 +12043,6 @@ declare function SetCreateRandomCops(enabled: boolean): void;
  * @param toWeather The weather it goes to.
  * @param blend How far the change is, from 0.0 (the first) to 1.0 (the second).
  * @param frozen True holds the weather progression. False releases it.
- * @returns No direct return value.
  */
 declare function SetCurrWeatherState(fromWeather: Hash, toWeather: Hash, blend: number, frozen: boolean): void;
 /**
@@ -12197,8 +12155,9 @@ declare function SetDoorAllowedToBeBrokenOff(vehicle: Vehicle, doorIndex: number
  * @param x X world coordinate.
  * @param y Y world coordinate.
  * @param z Z world coordinate.
+ * @param unused The previous game had a fourth argument: it does nothing.
  */
-declare function SetDrawOrigin(x: number, y: number, z: number): void;
+declare function SetDrawOrigin(x: number, y: number, z: number, unused?: number): void;
 /**
  * Clamps an input scalar to -100 through 100 for an entity on a render target. The flag selects replacement or addition to the previous value. The stored value is clamped again to -100 through 0.
  * @param targetIndex Render target slot, 0 through 7. The sentinel -1 resolves to the empty identifier.
@@ -12428,7 +12387,6 @@ declare function SetEntityFlagsFromMask(entity: Entity, mask: number | string, e
  * @param conversation The conversation, by its name or its hash.
  * @param role Who speaks: a role of the conversation.
  * @param entity The vehicle, object or character the voice comes from.
- * @returns No direct return value.
  */
 declare function SetEntityForNullConvPed(conversation: Hash, role: Hash, entity: Entity): void;
 /**
@@ -12642,14 +12600,12 @@ declare function SetFishingBait(ped: Ped, baitSlot: number, baitId64: number | s
 /**
  * Moves the streaming focus onto a world entity.
  * @param entity Live world entity whose state is queried or changed.
- * @returns No direct return value.
  */
 declare function SetFocusEntity(entity: Entity): void;
 /**
  * Moves the streaming focus to a position with an expected velocity.
  * @param position World-space location as x, y and z in world distance units.
  * @param velocity Velocity vector used to anticipate streaming around the focus. The time base is unconfirmed.
- * @returns No direct return value.
  */
 declare function SetFocusPosAndVel(position: Place, velocity: Place): void;
 /**
@@ -12796,7 +12752,6 @@ declare function SetGroupSeparationRange(group: Group, separationRange: number):
  * Specifies a region to receive high-detail streaming.
  * @param center World-space location as x, y and z in world distance units.
  * @param radius Search or effect radius in world distance units, measured from the center. Observed examples include 0.5.
- * @returns No direct return value.
  */
 declare function SetHdArea(center: Place, radius: number): void;
 /**
@@ -12809,7 +12764,6 @@ declare function SetHealthRechargeMultiplier(ped: Ped, multiplier: number): void
  * Enables or disables the vehicle's horn.
  * @param vehicle Handle of the vehicle whose audio behavior is affected.
  * @param enabled True enables the named behavior. False disables it.
- * @returns No direct return value.
  */
 declare function SetHornEnabled(vehicle: Vehicle, enabled: boolean): void;
 /**
@@ -12858,7 +12812,6 @@ declare function SetInteriorDirtLevel(vehicle: Vehicle, dirtFraction: number): v
  * Switches scripted speech suppression for the ped.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
  * @param disabled True applies the named audio suppression. False lifts it. Observed examples include false, true.
- * @returns No direct return value.
  */
 declare function SetIsScriptedSpeechDisabled(ped: Ped, disabled: boolean): void;
 /**
@@ -12894,27 +12847,23 @@ declare function SetMaxWantedLevel(wantedLevel: number): void;
 /**
  * Sets the real-time duration of one game minute in milliseconds. Zero leaves the duration unchanged.
  * @param milliseconds Real milliseconds per in-game minute. Use a positive duration. Zero is ignored.
- * @returns No direct return value.
  */
 declare function SetMillisecondsPerGameMinute(milliseconds: number): void;
 /**
  * Marks a position for reveal in the minimap exploration mask.
  * @param position World-space location as x, y and z in world distance units.
  * @param layerHash Name key selecting a minimap exploration layer.
- * @returns No direct return value.
  */
 declare function SetMinimapFowRevealCoordinate(position: Place, layerHash: Hash): void;
 /**
  * Toggles updates to the minimap exploration mask for a map layer.
  * @param enabled True enables the named behavior. False disables it. Observed examples include false, true.
  * @param layerHash Name key selecting a minimap exploration layer. Observed examples include 0x36548962, 0x00000000.
- * @returns No direct return value.
  */
 declare function SetMinimapFowShouldUpdate(enabled: boolean, layerHash: Hash): void;
 /**
  * Selects the zone displayed on the minimap.
  * @param zoneHash Name key of the zone to configure or display.
- * @returns No direct return value.
  */
 declare function SetMinimapZone(zoneHash: Hash): void;
 /**
@@ -12925,7 +12874,6 @@ declare function SetModelAsNoLongerNeeded(model: Hash): void;
 /**
  * Releases the calling script's claim on a streaming model. Other users can keep it resident.
  * @param modelId Model name, or its hash (GetHashKey).
- * @returns No direct return value.
  */
 declare function SetModelAsNoLongerNeeded(modelId: Hash): void;
 /**
@@ -13238,7 +13186,6 @@ declare function SetPauseMenuDisabled(disabled: boolean): void;
  * @param center World-space location as x, y and z in world distance units.
  * @param radius Search or effect radius in world distance units, measured from the center. Observed examples include 1500.
  * @param mapOption Switch forwarded to the marker or map operation. Its visual effect remains unconfirmed. Observed examples include true.
- * @returns No direct return value.
  */
 declare function SetPausemapCoordsWithRadius(center: Place, radius: number, mapOption?: boolean): void;
 /**
@@ -14048,7 +13995,7 @@ declare function SetPlayerModel(player: number, model: Hash): Promise<boolean>;
 /**
  * Changes a law enforcement flag for the player ped. Its effect on investigations is unknown.
  * @param playerPed Current player character, normally PlayerPedId().
- * @param enabled True enables the named setting and false clears it.
+ * @param enabled True sets the flag, false clears it.
  */
 declare function SetPlayerPedLawFlag23(playerPed: Ped, enabled: boolean): void;
 /**
@@ -14074,7 +14021,6 @@ declare function SetPositionAboveGround(groundCoords: Place): [boolean, Vector3]
  * @param conversation The conversation, by its name or its hash.
  * @param role Who speaks: a role of the conversation.
  * @param position Where the voice comes from.
- * @returns No direct return value.
  */
 declare function SetPositionForNullConvPed(conversation: Hash, role: Hash, position: Place): void;
 /**
@@ -14093,7 +14039,6 @@ declare function SetRagdollBlockingFlags(ped: Ped, flags: number): void;
 /**
  * Sets the rain intensity override.
  * @param intensity Floating-point strength of the specified effect. Clamping and absolute units are unconfirmed. Observed examples include 0.
- * @returns No direct return value.
  */
 declare function SetRain(intensity: number): void;
 /**
@@ -14114,7 +14059,6 @@ declare function SetRandomVehicleDensityMultiplierThisFrame(multiplier: number):
 /**
  * Selects a random weather type and optionally applies the weather eligibility filter.
  * @param filterWeather True scans for an eligible weather entry. False accepts the initial random selection.
- * @returns No direct return value.
  */
 declare function SetRandomWeatherType(filterWeather: boolean): void;
 /**
@@ -14286,7 +14230,6 @@ declare function SetShowInfoCard(player: number, enabled: boolean): void;
  * Controls whether a vehicle can use its siren without a driver.
  * @param vehicle Handle of the vehicle whose audio behavior is affected.
  * @param enabled True enables the named behavior. False disables it. Observed examples include false, true.
- * @returns No direct return value.
  */
 declare function SetSirenWithNoDriver(vehicle: Vehicle, enabled: boolean): void;
 /**
@@ -14390,7 +14333,7 @@ declare function SetTextDropshadow(distance: number): void;
 /**
  * Does nothing, as in the previous game: kept for the scripts that call it.
  */
-declare function SetTextEdge(): void;
+declare function SetTextEdge(...args: any[]): void;
 /**
  * The old name of BeginTextCommandDisplayText.
  * @param label STRING for a free text, or a key given to AddTextEntry.
@@ -14413,7 +14356,7 @@ declare function SetTextOutline(): void;
 /**
  * Does nothing, as in the previous game: kept for the scripts that call it.
  */
-declare function SetTextProportional(): void;
+declare function SetTextProportional(...args: any[]): void;
 /**
  * Selects the render target for subsequent text draws.
  * @param renderId Identifier of the render surface for subsequent text.
@@ -14439,13 +14382,11 @@ declare function SetTextWrap(left: number, right: number): void;
 /**
  * Sets whether the current script may be paused.
  * @param enabled True enables the named behavior. False disables it. Observed examples include false.
- * @returns No direct return value.
  */
 declare function SetThisScriptCanBePaused(enabled: boolean): void;
 /**
  * Sets the simulation time multiplier. A value of 1 selects normal speed.
  * @param timeScale Unitless speed multiplier. Values 0.1 and 0.5 slow time. A value of 1 selects normal speed. Observed examples include 1.0, 0.1, 0.5.
- * @returns No direct return value.
  */
 declare function SetTimeScale(timeScale: number): void;
 /**
@@ -14572,7 +14513,6 @@ declare function SetVehicleComponentDamageThreshold(vehicle: Vehicle, componentK
  * @param persist Switch for preserving a vehicle conversation. The circumstances covered are unconfirmed.
  * @param filterA Independent filtering switch at this position. Its selection rule is unconfirmed.
  * @param filterB Independent filtering switch at this position. Its selection rule is unconfirmed.
- * @returns No direct return value.
  */
 declare function SetVehicleConversationsPersist(persist: boolean, filterA: boolean, filterB: boolean): void;
 /**
@@ -15011,7 +14951,6 @@ declare function SetVolumeShapePosition(volumeId: number, position: Place): void
 declare function SetWantedLevelForPed(playerPed: Ped, wantedLevel: number): void;
 /**
  * Clears the current map waypoint.
- * @returns No direct return value.
  */
 declare function SetWaypointOff(): void;
 /**
@@ -15028,7 +14967,6 @@ declare function SetWeatherType(weatherType: Hash, optionA: boolean | null, opti
 /**
  * Freezes or resumes weather progression.
  * @param frozen True holds the weather progression. False releases it.
- * @returns No direct return value.
  */
 declare function SetWeatherTypeFrozen(frozen: boolean): void;
 /**
@@ -15036,13 +14974,11 @@ declare function SetWeatherTypeFrozen(frozen: boolean): void;
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
  * @param configHash Name key of the whistle parameter to adjust.
  * @param value Floating-point whistle parameter. Its units depend on the configuration key.
- * @returns No direct return value.
  */
 declare function SetWhistleConfigForPed(ped: Ped, configHash: Hash, value: number): void;
 /**
  * Sets wind speed. A negative value clears the override.
  * @param windSpeed Wind speed override. A negative value releases it. Physical speed units are unconfirmed.
- * @returns No direct return value.
  */
 declare function SetWindSpeed(windSpeed: number): void;
 /**
@@ -15112,7 +15048,6 @@ declare function ShakeScriptGlobal(shakeHash: Hash, amplitude: number): void;
  * @param audible Candidate switch for audible projectile effects.
  * @param speed Simulated projectile speed. Its physical unit and accepted bounds are unconfirmed.
  * @param shotFlag Additional simulated shot switch. Its effect is unresolved.
- * @returns No direct return value.
  */
 declare function ShootSingleBulletBetweenCoords(start: Place, destination: Place, damage: number, shotOption: boolean, weaponHash: Hash, owner: Entity, audible: boolean, speed: number, shotFlag: boolean): void;
 /**
@@ -15128,7 +15063,6 @@ declare function ShootSingleBulletBetweenCoords(start: Place, destination: Place
  * @param shotFlag Additional simulated shot switch. Its effect is unresolved.
  * @param ignoreEntity Entity reference to exclude from the query or simulation, subject to confirmation for this variant.
  * @param secondaryEntity Second entity resolved while processing the shot. It likely provides an extra filter.
- * @returns No direct return value.
  */
 declare function ShootSingleBulletBetweenCoordsIgnoreEntity(start: Place, destination: Place, damage: number, shotOption: boolean, weaponHash: Hash, owner: Entity, audible: boolean, speed: number, shotFlag: boolean, ignoreEntity: Entity, secondaryEntity: Entity): void;
 /**
@@ -15146,7 +15080,6 @@ declare function ShootSingleBulletBetweenCoordsIgnoreEntity(start: Place, destin
  * @param filterB Independent filtering switch at this position. Its selection rule is unconfirmed.
  * @param filterC Independent filtering switch at this position. Its selection rule is unconfirmed.
  * @param secondaryEntity Second entity resolved while processing the shot. It likely provides an extra filter.
- * @returns No direct return value.
  */
 declare function ShootSingleBulletBetweenCoordsIgnoreEntityNew(start: Place, destination: Place, damage: number, shotOption: boolean, weaponHash: Hash, owner: Entity, audible: boolean, speed: number, ignoreEntity: Entity, filterA: boolean, filterB: boolean, filterC: boolean, secondaryEntity: Entity): void;
 /**
@@ -15208,7 +15141,6 @@ declare function SimulatedRouteCreate(start: Place, destination: Place): number;
 /**
  * Deletes the specified simulated route.
  * @param route Identifier returned by SimulatedRouteCreate.
- * @returns No direct return value.
  */
 declare function SimulatedRouteDelete(route: number): void;
 /**
@@ -15225,13 +15157,11 @@ declare function SimulatedRouteExists(route: number): boolean;
 declare function SimulatedRouteIsLoaded(route: number): boolean;
 /**
  * Advances radio playback.
- * @returns No direct return value.
  */
 declare function SkipRadioForward(): void;
 /**
  * Advances the specified conversation to its next line.
  * @param conversation The conversation, by its name or its number in the game data.
- * @returns No direct return value.
  */
 declare function SkipToNextScriptedConversationLine(conversation: Hash): void;
 /**
@@ -15516,7 +15446,6 @@ declare function StateBagHasKey(stateName: string, key: string): boolean;
  * @param finishLine Candidate switch for waiting until the current line ends. Timing requires confirmation. Observed examples include true, false.
  * @param stopOption2 Playback stop switch. Its individual effect is unresolved. Observed examples include false.
  * @param stopOption3 Playback stop switch. Its individual effect is unresolved. Observed examples include false.
- * @returns No direct return value.
  */
 declare function StopAllScriptedConversations(finishLine: boolean, stopOption2?: boolean, stopOption3?: boolean): void;
 /**
@@ -15568,14 +15497,12 @@ declare function StopControlShake(controlGroup: number): void;
  * Interrupts the ped's current ambient speech.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
  * @param stopMode Speech interruption mode. The effect of other modes is unconfirmed. Observed examples include 0.
- * @returns No direct return value.
  */
 declare function StopCurrentPlayingAmbientSpeech(ped: Ped, stopMode: number): void;
 /**
  * Interrupts the speech currently playing on the specified ped.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
  * @param stopMode Speech interruption mode. The effect of other modes is unconfirmed. Observed examples include 0.
- * @returns No direct return value.
  */
 declare function StopCurrentPlayingSpeech(ped: Ped, stopMode: number): void;
 /**
@@ -15617,7 +15544,6 @@ declare function StopParticleFxLooped(effect: number): void;
  * Switches the ped's speech suppression on or off.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
  * @param disabled True applies the named audio suppression. False lifts it. Observed examples include false, true.
- * @returns No direct return value.
  */
 declare function StopPedSpeaking(ped: Ped, disabled: boolean): void;
 /**
@@ -16823,7 +16749,6 @@ declare function TriggerSonarBlip(): void;
 /**
  * Requests a sonar marker for an entity. A visible effect remains unconfirmed.
  * @param entity Live world entity whose state is queried or changed.
- * @returns No direct return value.
  */
 declare function TriggerSonarBlipOnEntity(entity: Entity): void;
 /**
@@ -16843,50 +16768,50 @@ declare function TriggerTrainWhistle(vehicle: Vehicle, whistleId: number, option
  */
 declare function TryClaimPerscharOwnership(character: Entity, contextId: number, ownerTag: number): boolean;
 /**
- * Looks up spatial data by bone key. Two sixteen-byte blocks and a flag are available on success. The exact meaning of the bounds remains uncertain.
+ * Looks up spatial data by bone key. The exact meaning of the bounds remains uncertain.
  * @param entity World entity to resolve.
  * @param boneKey Key used for the bone transform.
- * @returns result (boolean) - result ; firstOut (bytes[16]) - firstOut ; secondOut (bytes[16]) - secondOut ; flag (boolean) - flag
+ * @returns found (boolean) - True when the game found it. ; first (bytes[16]) - The first bound. ; second (bytes[16]) - The second one. ; flag (boolean) - A flag whose meaning is unconfirmed.
  */
 declare function TryGetEntityBoneBounds(entity: Entity, boneKey: number): [boolean, string, string, boolean];
 /**
- * Looks up a spatial entry on the entity by key. On success it writes two 16-byte outputs containing position and a rotation derived from the bone transform.
+ * Reads where a bone of the entity is, and how it is turned.
  * @param entity Handle of the target entity.
  * @param boneKey 32-bit key for the spatial entry to look up.
  * @param mode Processing mode. The full mapping is unconfirmed.
- * @returns result (boolean) - result ; positionOut (vector3) - positionOut ; rotationOut (vector3) - rotationOut
+ * @returns found (boolean) - True when the game found it. ; position (vector3) - Where the bone is. ; rotation (vector3) - Its rotation.
  */
 declare function TryGetEntityBoneTransform(entity: Entity, boneKey: number, mode: boolean): [boolean, Vector3, Vector3];
 /**
- * Looks up a group entry and copies its code to a one-byte output. Returns whether the entry exists.
+ * Looks up a group entry and returns its code.
  * @param entryId Identifier of the registry entry.
- * @returns result (boolean) - result ; displayCode (uint32) - displayCode
+ * @returns found (boolean) - True when the game found it. ; displayCode (uint32) - The code of the entry.
  */
 declare function TryGetGroupDisplayCode(entryId: number): [boolean, number];
 /**
- * Looks up a group registry record and its associated entries. Failure clears the output.
+ * Looks up a group record and its entries.
  * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
- * @returns result (boolean) - result ; output (bytes[16]) - output
+ * @returns found (boolean) - True when the game found it. ; entries (bytes[16]) - The entries.
  */
 declare function TryGetGroupDisplayEntries(key: number): [boolean, string];
 /**
  * Looks up a record variant in the group registry. Zero selects the base record.
  * @param key Lookup key for the selected registry. Its accepted keys are unresolved.
  * @param variant One-byte variant code or zero for the base record.
- * @returns result (boolean) - result ; output (bytes[24]) - output
+ * @returns found (boolean) - True when the game found it. ; data (bytes[24]) - The variant.
  */
 declare function TryGetGroupDisplayVariantData(key: number, variant: number): [boolean, string];
 /**
- * Looks up a group parameter by two keys and copies its integer on success.
+ * Looks up a whole number of a group by two keys.
  * @param groupKey Parameter group key.
  * @param entryKey Parameter key within that group.
- * @returns result (boolean) - result ; result (integer) - result
+ * @returns found (boolean) - True when the game found it. ; value (integer) - The parameter.
  */
 declare function TryGetGroupParameterInt(groupKey: number, entryKey: number): [boolean, number];
 /**
- * Looks up a managed value and writes a separate success byte. The returned value and the flag belong to the same lookup.
+ * Looks up a managed value by key.
  * @param recordKey Key used to look up the record. Signed 32-bit input. Its valid application range is unresolved.
- * @returns result (int64) - result ; found (boolean) - found
+ * @returns value (int64) - The value. ; found (boolean) - True when the game found it.
  */
 declare function TryGetManagedValueByKey(recordKey: number): [number | string, boolean];
 /**
@@ -16898,11 +16823,11 @@ declare function TryGetManagedValueByKey(recordKey: number): [number | string, b
  */
 declare function TryGetRecordBool(recordKey: number, fieldKey: number, selector: number): [boolean, boolean];
 /**
- * Reads an integer field, or converts a supported floating-point field to a signed integer, into the caller's output word.
+ * Reads a whole number in a record.
  * @param recordId Key of the record to read.
  * @param fieldKey Key of the requested field.
  * @param selector Lookup selector, range unconfirmed.
- * @returns found (boolean) - True if the field could be read as the requested type. ; integerOutput (integer) - Integer read directly or obtained by truncation.
+ * @returns found (boolean) - True when the game found it. ; value (integer) - The number; a decimal one loses its decimals.
  */
 declare function TryGetRecordInt(recordId: number, fieldKey: number, selector: number): [boolean, number];
 /**
@@ -16914,15 +16839,15 @@ declare function TryGetRecordInt(recordId: number, fieldKey: number, selector: n
  */
 declare function TryGetRecordTriple(recordKey: number, fieldKey: number, selector: number): [boolean, string];
 /**
- * Looks up an eight-byte value by key in the current registry. Writes the output on success.
+ * Looks up an eight-byte value by key in the current registry.
  * @param recordKey Key used to look up the record. Unsigned integer input. Its valid application range is unresolved.
- * @returns result (boolean) - result ; value (int64) - value
+ * @returns found (boolean) - True when the game found it. ; value (int64) - The value.
  */
 declare function TryGetScriptRegistryValue(recordKey: number): [boolean, number | string];
 /**
- * Reads a saved deadline for an event identifier. The output is written on success and the boolean reports the lookup result.
+ * Reads the saved deadline of an event.
  * @param eventId Event key to look up.
- * @returns result (boolean) - result ; deadline (integer) - deadline
+ * @returns found (boolean) - True when the game found it. ; deadline (integer) - The deadline.
  */
 declare function TryGetWorldEventDeadline(eventId: number): [boolean, number];
 /**
@@ -17303,13 +17228,11 @@ declare function UnlockIsUnlocked(unlockHash: Hash, reserved?: number): boolean;
 declare function UnlockIsVisible(unlockHash: Hash, reserved?: number): boolean;
 /**
  * Releases the minimap's fixed orientation.
- * @returns No direct return value.
  */
 declare function UnlockMinimapAngle(): void;
 /**
  * Unlocks a mission news story for broadcast.
  * @param newsStory Identifier of the mission news story to inspect or unlock.
- * @returns No direct return value.
  */
 declare function UnlockMissionNewsStory(newsStory: number): void;
 /**
@@ -17322,7 +17245,6 @@ declare function UnlockSetNew(unlockHash: Hash, isNew: boolean, reserved?: numbe
 /**
  * Releases a script's interior streaming pin.
  * @param interior Identifier returned by an interior lookup.
- * @returns No direct return value.
  */
 declare function UnpinInterior(interior: number): void;
 /**
@@ -17350,7 +17272,6 @@ declare function UpdateInventoryEntryFromDescriptor(inventoryId: number, entryId
  * @param dimensions Size on the three local axes of the navigation obstruction.
  * @param heading Orientation angle. The angular unit and positive direction are unconfirmed.
  * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
- * @returns No direct return value.
  */
 declare function UpdateNavmeshBlockingObject(obstacle: number, position: Place, dimensions: Place, heading: number, nodeFlags: number): void;
 /**

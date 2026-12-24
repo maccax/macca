@@ -21,7 +21,7 @@ SetBlipNameToPlayerName(blip: integer, playerIndex: uint32): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
@@ -30,5 +30,6 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-SetBlipNameToPlayerName(0, 0)
+local blip = BlipAddForCoords('blip_style_race_checkpoint', GetEntityCoords(PlayerPedId()))
+SetBlipNameToPlayerName(blip, PlayerId())
 ```

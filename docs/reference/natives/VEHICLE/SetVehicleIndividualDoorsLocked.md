@@ -31,7 +31,7 @@ Client only. Door indices 0, 1, 2, 3 and 5 are used. Lock states 1, 2, 5 and 7 a
 ## Example
 
 ```lua
-SetVehicleIndividualDoorsLocked(GetVehiclePedIsUsing(PlayerPedId()), 0, 0)
+SetVehicleIndividualDoorsLocked(GetVehiclePedIsUsing(PlayerPedId()), 0, 2)
 ```
 
 See also: SetVehicleDoorsLocked

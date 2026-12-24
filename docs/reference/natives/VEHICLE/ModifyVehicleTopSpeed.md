@@ -30,7 +30,7 @@ Client only. The adjustment is clamped to -99 through 100. Zero is observed. The
 ## Example
 
 ```lua
-ModifyVehicleTopSpeed(GetVehiclePedIsUsing(PlayerPedId()), 1.0)
+ModifyVehicleTopSpeed(GetVehiclePedIsUsing(PlayerPedId()), 60.0)
 ```
 
 See also: GetVehicleEstimatedMaxSpeed

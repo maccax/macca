@@ -31,7 +31,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetEntitiesInVolume(0, 0, 0))
+-- zone: the number CreateVolumeByHash gave.
+local set = CreateItemSet(true)
+print(GetEntitiesInVolume(zone, set, 0))
 ```
 
 See also: GetEntitiesNearPoint, GetMatchingEntities

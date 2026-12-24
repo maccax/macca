@@ -31,5 +31,6 @@ Client only. The current result markers cannot retrieve this unsigned result. Th
 ## Example
 
 ```lua
-print(RequestVolumeChannel(0, 0, true))
+-- zone: the number CreateVolumeByHash gave.
+print(RequestVolumeChannel(zone, 0, true))
 ```

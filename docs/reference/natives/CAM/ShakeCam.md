@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-ShakeCam(cam, shakeHash, 1.0)
+ShakeCam(cam, shakeHash, 0.05)
 ```
 
 See also: StopGameplayCamShaking, ShakeGameplayCam, IsCamShaking, IsGameplayCamShaking

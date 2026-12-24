@@ -28,7 +28,7 @@ ShootSingleBulletBetweenCoords(start: vector3, destination: vector3, damage: int
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

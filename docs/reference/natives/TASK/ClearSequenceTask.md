@@ -8,15 +8,15 @@ confidence: verified
 
 # ClearSequenceTask
 
-Releases a sequence and clears the caller's sequence ID.
+Releases a sequence. Its number is worth nothing afterwards.
 
 ```lua
-ClearSequenceTask(sequenceRef: Entity): void
+ClearSequenceTask(sequenceId: integer): void
 ```
 
 ## Parameters
 
-- `sequenceRef` (Entity): Variable containing a sequence ID. The call can clear it.
+- `sequenceId` (integer): The number OpenSequenceTask gave.
 
 ## Returns
 
@@ -29,5 +29,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-ClearSequenceTask(PlayerPedId())
+local sequence = OpenSequenceTask()
+-- The orders of the sequence go here, one after the other.
+CloseSequenceTask(sequence)
+TaskPerformSequence(PlayerPedId(), sequence)
+ClearSequenceTask(sequence)
 ```

@@ -27,4 +27,4 @@ No return value.
 
 Client only.
 
-See also: NetworkHasControlOfNetworkId, NetworkRequestControlOfNetworkId, NetworkGetEntityIsNetworked, NetworkGetPlayerOwnerOfNetworkId, NetworkUnregisterNetworkedEntity
+See also: NetworkHasControlOfNetworkId, NetworkRequestControlOfNetworkId, NetworkGetEntityIsNetworked, NetworkGetEntityOwner, NetworkUnregisterNetworkedEntity

@@ -31,7 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-UiPromptSetRotateMode(0, 1.0, 0)
+-- prompt: the number UiPromptRegisterBegin gave.
+UiPromptSetRotateMode(prompt, 1.0, 0)
 ```
 
 See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetEntity

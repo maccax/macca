@@ -30,6 +30,10 @@ Client only. An absent or unreadable integer yields 0. Use DecorExistOn to disti
 ## Example
 
 ```lua
+-- 3: a whole number; 2: true or false. Only this player sees it: for everyone, Entity(ped).state.
+local key = 'my_counter'
+DecorRegister(key, 3)
+DecorSetInt(PlayerPedId(), key, 12)
 print(DecorGetInt(PlayerPedId(), key))
 ```
 

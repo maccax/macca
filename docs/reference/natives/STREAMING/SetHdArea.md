@@ -21,7 +21,7 @@ SetHdArea(center: vector3, radius: number): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
@@ -30,5 +30,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetHdArea(GetEntityCoords(PlayerPedId()), 1.0)
+SetHdArea(GetEntityCoords(PlayerPedId()), 0.5)
 ```

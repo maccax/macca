@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-BlockPickupObjectLight(PlayerPedId(), true)
+-- pickup: what CreatePickup gave.
+BlockPickupObjectLight(pickup, true)
 ```
 
 See also: DrawLightWithRange, DisableFarArtificialLights, SetLightsColorForEntity, SetLightsIntensityForEntity

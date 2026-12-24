@@ -8,7 +8,7 @@ confidence: verified
 
 # GetRadioStationInfoByName
 
-Copies the information associated with a radio station key.
+Returns the information of a radio station.
 
 ```lua
 GetRadioStationInfoByName(stationKey: Hash): bytes[24]
@@ -20,7 +20,7 @@ GetRadioStationInfoByName(stationKey: Hash): bytes[24]
 
 ## Returns
 
-- `info` (bytes[24]): info
+- `info` (bytes[24]): The information, as the game keeps it.
 
 ## Notes
 

@@ -35,5 +35,6 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-BringVehicleToHaltWithPed(GetVehiclePedIsUsing(PlayerPedId()), PlayerPedId(), 1.0, 0, true, true, 0)
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then BringVehicleToHaltWithPed(car, PlayerPedId(), 5.0, 3000, false, false, 0) end
 ```

@@ -31,5 +31,6 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskVehicleTempActionWithoutDriver(GetVehiclePedIsUsing(PlayerPedId()), 0, 0)
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then TaskVehicleTempActionWithoutDriver(car, 3, 2000) end
 ```

@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-BlockInteriorEntitySet(0, setKey)
+local interior = GetInteriorFromEntity(PlayerPedId())
+BlockInteriorEntitySet(interior, setKey)
 ```
 
 See also: IsInteriorEntitySetActive, DeactivateInteriorEntitySet

@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetExplosiveAmmo(0, true)
+SetExplosiveAmmo(PlayerId(), true)
 ```
 
 See also: SetFireAmmo

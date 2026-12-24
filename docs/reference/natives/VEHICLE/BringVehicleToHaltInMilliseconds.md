@@ -33,5 +33,6 @@ Client only. Checked in game on 21/12/2026: a moving car stops within the time a
 ## Example
 
 ```lua
-BringVehicleToHaltInMilliseconds(GetVehiclePedIsUsing(PlayerPedId()), 1.0, 0, true, true)
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then BringVehicleToHaltInMilliseconds(car, 5.0, 3000, false) end
 ```

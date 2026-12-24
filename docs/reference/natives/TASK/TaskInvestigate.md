@@ -31,5 +31,5 @@ Client only. The investigation target can be a world position. The apparent dura
 ## Example
 
 ```lua
-TaskInvestigate(PlayerPedId(), GetEntityCoords(PlayerPedId()), 0)
+TaskInvestigate(PlayerPedId(), GetEntityCoords(PlayerPedId()), 72)
 ```

@@ -30,5 +30,5 @@ Client only. Checked in game on 21/12/2026: the forced aim stops and the player 
 ## Example
 
 ```lua
-ClearPlayerForcedAimPosition(0, true)
+ClearPlayerForcedAimPosition(PlayerId(), true)
 ```

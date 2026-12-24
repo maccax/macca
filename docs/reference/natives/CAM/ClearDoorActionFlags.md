@@ -29,5 +29,7 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-ClearDoorActionFlags(0)
+-- doorHash: the key of a door of the game.
+local door = GetDoorIdFromHash(doorHash)
+ClearDoorActionFlags(door)
 ```

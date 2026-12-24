@@ -8,7 +8,7 @@ confidence: strong
 
 # GetTimeLimitSettings
 
-Copies twenty-four bytes of time limit settings to the output and returns true. Their units are unknown.
+Returns the settings the game uses as time limits.
 
 ```lua
 GetTimeLimitSettings(): (boolean, bytes[24])
@@ -16,8 +16,8 @@ GetTimeLimitSettings(): (boolean, bytes[24])
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (bytes[24]): result
+- `done` (boolean): Always true.
+- `settings` (bytes[24]): The settings, whose units are unknown.
 
 ## Notes
 
@@ -26,6 +26,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetTimeLimitSettings()
-print(result, result)
+local done, settings = GetTimeLimitSettings()
+print(done, settings)
 ```

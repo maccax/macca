@@ -22,7 +22,7 @@ SetVehicleConversationsPersist(persist: boolean, filterA: boolean, filterB: bool
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

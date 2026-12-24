@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetParticleFxLoopedScale(0, 1.0)
+-- effect: the number StartParticleFxLoopedAtCoord gave.
+SetParticleFxLoopedScale(effect, 1.0)
 ```
 
 See also: UseParticleFxAsset, DoesParticleFxLoopedExist, StopParticleFxLooped, RemoveParticleFx

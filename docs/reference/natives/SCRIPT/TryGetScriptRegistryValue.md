@@ -8,7 +8,7 @@ confidence: strong
 
 # TryGetScriptRegistryValue
 
-Looks up an eight-byte value by key in the current registry. Writes the output on success.
+Looks up an eight-byte value by key in the current registry.
 
 ```lua
 TryGetScriptRegistryValue(recordKey: uint32): (boolean, int64)
@@ -20,8 +20,8 @@ TryGetScriptRegistryValue(recordKey: uint32): (boolean, int64)
 
 ## Returns
 
-- `result` (boolean): result
-- `value` (int64): value
+- `found` (boolean): True when the game found it.
+- `value` (int64): The value.
 
 ## Notes
 
@@ -30,6 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, value = TryGetScriptRegistryValue(0)
-print(result, value)
+local found, value = TryGetScriptRegistryValue(0)
+print(found, value)
 ```

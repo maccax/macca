@@ -31,5 +31,6 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsAnyTrackedPointInVolume(0, true, true))
+-- zone: the number CreateVolumeByHash gave.
+print(IsAnyTrackedPointInVolume(zone, true, true))
 ```

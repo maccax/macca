@@ -17,11 +17,11 @@ InventoryGetInventoryItem(inventoryId: integer, itemGuid: bytes[16]): (boolean, 
 ## Parameters
 
 - `inventoryId` (integer): ID of the inventory to use.
-- `itemGuid` (bytes[16]): Unique identifier of the existing inventory instance, supplied by reference as four ordered 32-bit words.
+- `itemGuid` (bytes[16]): Unique identifier of the existing inventory instance, sixteen bytes.
 
 ## Returns
 
-- `found` (boolean): True on successful lookup. Read the output only after success.
+- `found` (boolean): True on successful lookup. Otherwise the record is empty.
 - `outInstance` (bytes[64]): Item instance, optional parent, slot, quantity and child count.
 
 ## Notes

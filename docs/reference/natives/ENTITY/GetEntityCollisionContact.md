@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntityCollisionContact
 
-Looks up a contact entity and its associated data. Clears both outputs on failure.
+Returns an entity that touches this one.
 
 ```lua
 GetEntityCollisionContact(entity: Entity): (boolean, Entity, int64)
@@ -20,9 +20,9 @@ GetEntityCollisionContact(entity: Entity): (boolean, Entity, int64)
 
 ## Returns
 
-- `result` (boolean): result
-- `contact` (Entity): contact
-- `detail` (int64): detail
+- `found` (boolean): True when the game found it.
+- `contact` (Entity): The entity it touches.
+- `detail` (int64): A value whose meaning is unconfirmed.
 
 ## Notes
 
@@ -31,6 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, contact, detail = GetEntityCollisionContact(PlayerPedId())
-print(result, contact, detail)
+local found, contact, detail = GetEntityCollisionContact(PlayerPedId())
+print(found, contact, detail)
 ```

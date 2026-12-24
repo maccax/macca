@@ -8,7 +8,7 @@ confidence: verified
 
 # GetPlayerInteractionTargetEntity
 
-Finds the player's interaction target and writes its entity reference to the output.
+Returns what the player can interact with right now.
 
 ```lua
 GetPlayerInteractionTargetEntity(player: uint32, targetOptionA: boolean = false, targetOptionB: boolean = false): (boolean, Entity)
@@ -22,8 +22,8 @@ GetPlayerInteractionTargetEntity(player: uint32, targetOptionA: boolean = false,
 
 ## Returns
 
-- `found` (boolean): True if the lookup succeeds. Read the separate output only for a successful lookup.
-- `outEntity` (Entity): Entity selected by the query.
+- `found` (boolean): True when the game found it.
+- `target` (Entity): The entity.
 
 ## Notes
 
@@ -32,8 +32,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local found, outEntity = GetPlayerInteractionTargetEntity(0)
-print(found, outEntity)
+local found, target = GetPlayerInteractionTargetEntity(0)
+print(found, target)
 ```
 
 See also: GetEntityPlayerIsFreeAimingAt, IsPlayerFreeAimingAtEntity, GetPlayerFreeAimClosestEntity, GetPlayerTargetEntity, IsPlayerFreeAiming

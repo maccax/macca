@@ -32,5 +32,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetVehicleTintRgb(GetVehiclePedIsUsing(PlayerPedId()), 0, 0, 0)
+SetVehicleTintRgb(GetVehiclePedIsUsing(PlayerPedId()), 247, 86, 145)
 ```

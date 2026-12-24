@@ -21,7 +21,7 @@ ModifyVolumeLockLocation(lockRequest: integer, position: vector3): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

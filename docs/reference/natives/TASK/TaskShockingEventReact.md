@@ -30,5 +30,6 @@ Client only. The observed operation uses a ped and an event instance. Called in 
 ## Example
 
 ```lua
-TaskShockingEventReact(PlayerPedId(), 0)
+-- event: the number AddShockingEventForEntity gave.
+TaskShockingEventReact(PlayerPedId(), event)
 ```

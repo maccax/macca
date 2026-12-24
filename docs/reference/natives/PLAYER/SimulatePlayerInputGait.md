@@ -34,7 +34,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SimulatePlayerInputGait(0, 1.0, 0, 1.0, true)
+SimulatePlayerInputGait(PlayerId(), 1.0, 2000, 1.0, true)
 ```
 
 See also: GetPlayerIndex

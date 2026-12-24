@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-RemoveFromItemSet(0, 0)
+local set = CreateItemSet(true)
+RemoveFromItemSet(0, set)
 ```
 
 See also: ClearItemSet, GetItemSetSize, IsItemSetValid

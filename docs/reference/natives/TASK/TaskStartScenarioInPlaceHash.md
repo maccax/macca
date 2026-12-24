@@ -35,5 +35,5 @@ Client only. The duration is expressed in milliseconds. A negative duration foll
 ## Example
 
 ```lua
-TaskStartScenarioInPlaceHash(PlayerPedId(), scenarioHash, 0, true, 0, 1.0, true)
+TaskStartScenarioInPlaceHash(PlayerPedId(), scenarioHash, 2000, true, 0, 1.0, true)
 ```

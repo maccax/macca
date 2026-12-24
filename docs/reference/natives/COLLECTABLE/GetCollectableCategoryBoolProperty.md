@@ -8,7 +8,7 @@ confidence: strong
 
 # GetCollectableCategoryBoolProperty
 
-Looks up three codes and writes a one-byte property when the record is found. The boolean reports lookup success.
+Reads a true or false property of a collectable, by category and subcategory.
 
 ```lua
 GetCollectableCategoryBoolProperty(category: Hash, subcategory: Hash, property: Hash): (boolean, boolean)
@@ -22,8 +22,8 @@ GetCollectableCategoryBoolProperty(category: Hash, subcategory: Hash, property: 
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (boolean): result
+- `found` (boolean): True when the game found it.
+- `value` (boolean): The property.
 
 ## Notes
 
@@ -32,6 +32,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetCollectableCategoryBoolProperty(category, subcategory, property)
-print(result, result)
+local found, value = GetCollectableCategoryBoolProperty(category, subcategory, property)
+print(found, value)
 ```

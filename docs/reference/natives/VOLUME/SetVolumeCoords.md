@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(SetVolumeCoords(0, GetEntityCoords(PlayerPedId())))
+-- zone: the number CreateVolumeByHash gave.
+print(SetVolumeCoords(zone, GetEntityCoords(PlayerPedId())))
 ```
 
 See also: DoesVolumeExist, DeleteVolume, CreateVolumeByHash, IsPointInVolume

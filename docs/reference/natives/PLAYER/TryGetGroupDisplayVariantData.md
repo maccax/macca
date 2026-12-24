@@ -21,8 +21,8 @@ TryGetGroupDisplayVariantData(key: integer, variant: uint32): (boolean, bytes[24
 
 ## Returns
 
-- `result` (boolean): result
-- `output` (bytes[24]): output
+- `found` (boolean): True when the game found it.
+- `data` (bytes[24]): The variant.
 
 ## Notes
 
@@ -31,6 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, output = TryGetGroupDisplayVariantData(0, 0)
-print(result, output)
+local found, data = TryGetGroupDisplayVariantData(0, 0)
+print(found, data)
 ```

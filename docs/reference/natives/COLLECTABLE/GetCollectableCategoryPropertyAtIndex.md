@@ -8,7 +8,7 @@ confidence: strong
 
 # GetCollectableCategoryPropertyAtIndex
 
-Reads an indexed property of a collectible record into the supplied output.
+Reads an indexed property of a collectable record.
 
 ```lua
 GetCollectableCategoryPropertyAtIndex(key: integer, group: integer, selector: integer, index: integer): (boolean, uint32)
@@ -23,8 +23,8 @@ GetCollectableCategoryPropertyAtIndex(key: integer, group: integer, selector: in
 
 ## Returns
 
-- `result` (boolean): result
-- `output` (uint32): output
+- `found` (boolean): True when the game found it.
+- `value` (uint32): The property.
 
 ## Notes
 
@@ -33,6 +33,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, output = GetCollectableCategoryPropertyAtIndex(0, 0, 0, 0)
-print(result, output)
+local found, value = GetCollectableCategoryPropertyAtIndex(0, 0, 0, 0)
+print(found, value)
 ```

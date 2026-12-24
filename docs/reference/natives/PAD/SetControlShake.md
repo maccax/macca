@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetControlShake(0, 0, 0)
+SetControlShake(0, 2000, 0)
 ```
 
 See also: IsLookInverted, IsControlReleased, IsControlJustReleased

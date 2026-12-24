@@ -29,5 +29,8 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetSequenceTaskCount(0))
+local sequence = OpenSequenceTask()
+-- The orders of the sequence go here, one after the other.
+CloseSequenceTask(sequence)
+print(('%d orders in this sequence'):format(GetSequenceTaskCount(sequence)))
 ```

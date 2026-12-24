@@ -36,7 +36,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SpawnpointsStartSearch(GetEntityCoords(PlayerPedId()), 1.0, 1.0, 0, 1.0, 0, 1.0, 1.0)
+SpawnpointsStartSearch(GetEntityCoords(PlayerPedId()), 1.0, 1.0, 0, 1.0, 2000, 1.0, 1.0)
 ```
 
 See also: SpawnpointsIsSearchActive, SpawnpointsIsSearchComplete, SpawnpointsIsSearchFailed, SpawnpointsGetSearchResult, SpawnpointsCancelSearch

@@ -30,5 +30,5 @@ Client only. Index 4 is used when resetting. The meaning of each timer index is 
 ## Example
 
 ```lua
-ResetVehicleStuckTimer(GetVehiclePedIsUsing(PlayerPedId()), 0)
+ResetVehicleStuckTimer(GetVehiclePedIsUsing(PlayerPedId()), 4)
 ```

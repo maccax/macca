@@ -8,7 +8,7 @@ confidence: strong
 
 # GetCollectableIntProperty
 
-Looks up a collectable property by two codes, writes its value and reports lookup success separately.
+Reads a whole number of a collectable item.
 
 ```lua
 GetCollectableIntProperty(itemCode: integer, property: integer): (boolean, integer)
@@ -21,8 +21,8 @@ GetCollectableIntProperty(itemCode: integer, property: integer): (boolean, integ
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (integer): result
+- `found` (boolean): True when the game found it.
+- `value` (integer): The property.
 
 ## Notes
 
@@ -31,6 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetCollectableIntProperty(0, 0)
-print(result, result)
+local found, value = GetCollectableIntProperty(0, 0)
+print(found, value)
 ```

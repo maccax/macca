@@ -31,5 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetItemRoleMaxLevelCount(0, itemHash))
+local inventory = InventoryGetInventoryIdFromPed(PlayerPedId())
+print(GetItemRoleMaxLevelCount(inventory, itemHash))
 ```

@@ -34,8 +34,17 @@ Client only. Status 0 means invalid or discarded, 1 pending and 2 completed. Rea
 ## Example
 
 ```lua
-local status, hit, point, normal, entityHit = GetShapeTestResult(0)
-print(status, hit, point, normal, entityHit)
+-- what is straight ahead, up to twenty metres? (-1: everything)
+local me = PlayerPedId()
+local test = StartShapeTestLosProbe(GetEntityCoords(me), GetOffsetFromEntityInWorldCoords(me, vector3(0.0, 20.0, 0.0)), -1, me)
+CreateThread(function()
+    local status, hit, at, normal, entity = GetShapeTestResult(test)
+    while status == 1 do
+        Wait(0)
+        status, hit, at, normal, entity = GetShapeTestResult(test)
+    end
+    print(hit, at, entity)
+end)
 ```
 
 See also: StartShapeTestLosProbe, StartExpensiveSynchronousShapeTestLosProbe, StartShapeTestBox, GetWorldCoordFromScreenCoord

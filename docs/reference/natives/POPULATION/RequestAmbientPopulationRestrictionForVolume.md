@@ -35,5 +35,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-RequestAmbientPopulationRestrictionForVolume(0, 0, 0, 0, 0, 0, 0)
+-- zone: the number CreateVolumeByHash gave.
+RequestAmbientPopulationRestrictionForVolume(zone, 0, 0, 0, 0, 0, 0)
 ```

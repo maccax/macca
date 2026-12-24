@@ -30,5 +30,7 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(HasIncidentEntryByCode(0, 0))
+-- entryCode: the key of an entry, never 0.
+local incident = GetPedIncidentId(PlayerPedId(), entryCode)
+print(HasIncidentEntryByCode(incident, entryCode))
 ```

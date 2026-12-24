@@ -30,7 +30,10 @@ Client only. Registration can be closed. Check DecorIsRegisteredAsType after reg
 ## Example
 
 ```lua
-DecorRegister(key, 0)
+-- 3: a whole number; 2: true or false. Only this player sees it: for everyone, Entity(ped).state.
+local key = 'my_counter'
+DecorRegister(key, 3)
+print(DecorIsRegisteredAsType(key, 3))
 ```
 
 See also: DecorIsRegisteredAsType, DecorExistOn, DecorGetInt

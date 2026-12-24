@@ -20,7 +20,7 @@ PauseClock(paused: boolean): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

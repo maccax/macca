@@ -17,7 +17,7 @@ SetPlayerPedLawFlag23(playerPed: Ped, enabled: boolean): void
 ## Parameters
 
 - `playerPed` (Ped): Current player character, normally PlayerPedId().
-- `enabled` (boolean): True enables the named setting and false clears it.
+- `enabled` (boolean): True sets the flag, false clears it.
 
 ## Returns
 
@@ -33,4 +33,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 SetPlayerPedLawFlag23(PlayerPedId(), true)
 ```
 
-See also: AreLawPedsEnabledForTrain, IsGuardPedInvestigating
+See also: IsPlayerPedLawFlagSet, IsGuardPedInvestigating

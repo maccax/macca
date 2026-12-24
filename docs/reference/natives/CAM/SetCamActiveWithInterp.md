@@ -33,7 +33,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetCamActiveWithInterp(cam, cam, 0, 0, 0)
+-- from one camera to the other, in two seconds
+local function goTo(first, second)
+    SetCamActiveWithInterp(second, first, 2000, 4, 21)
+end
 ```
 
 See also: CreateCameraWithParams, SetCamParams, DetachCam, DestroyCam

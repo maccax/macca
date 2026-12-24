@@ -30,5 +30,6 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-UiPromptSetHoldMode(0, 0)
+-- prompt: the number UiPromptRegisterBegin gave.
+UiPromptSetHoldMode(prompt, 1000)
 ```

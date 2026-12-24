@@ -30,5 +30,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-UpdateTaskHandsUpDuration(PlayerPedId(), 0)
+UpdateTaskHandsUpDuration(PlayerPedId(), 2000)
 ```

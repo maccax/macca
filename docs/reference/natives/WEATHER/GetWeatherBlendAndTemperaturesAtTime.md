@@ -8,7 +8,7 @@ confidence: verified
 
 # GetWeatherBlendAndTemperaturesAtTime
 
-Samples two weather records and their blend. It writes two temperatures and can convert Celsius to Fahrenheit when the display setting calls for it.
+Reads the two weathers of a moment, how they blend, and their temperatures: in Celsius, or in the unit the player chose.
 
 ```lua
 GetWeatherBlendAndTemperaturesAtTime(sampleTime: number, useDisplayUnits: boolean): (Hash, Hash, number, number, number)
@@ -21,11 +21,11 @@ GetWeatherBlendAndTemperaturesAtTime(sampleTime: number, useDisplayUnits: boolea
 
 ## Returns
 
-- `firstWeatherKey` (Hash): firstWeatherKey
-- `secondWeatherKey` (Hash): secondWeatherKey
-- `blend` (number): blend
-- `firstTemperature` (number): firstTemperature
-- `secondTemperature` (number): secondTemperature
+- `firstWeatherKey` (Hash): The first weather.
+- `secondWeatherKey` (Hash): The second one.
+- `blend` (number): How far it has gone from the first to the second.
+- `firstTemperature` (number): The temperature of the first.
+- `secondTemperature` (number): The temperature of the second.
 
 ## Notes
 

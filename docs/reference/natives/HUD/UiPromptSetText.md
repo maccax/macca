@@ -30,7 +30,8 @@ Client only. Read in the game's code, not yet seen in game. Called in game witho
 ## Example
 
 ```lua
-UiPromptSetText(0, labelHash)
+-- prompt: the number UiPromptRegisterBegin gave.
+UiPromptSetText(prompt, labelHash)
 ```
 
 See also: UiPromptRegisterBegin, UiPromptSetControlAction, UiPromptRegisterEnd

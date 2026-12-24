@@ -32,5 +32,8 @@ Client only. Requires the owning script VM and access to VM calls. Use a sequenc
 ## Example
 
 ```lua
-TaskPerformSequence2(PlayerPedId(), 0, 1.0, 1.0)
+local sequence = OpenSequenceTask()
+-- The orders of the sequence go here, one after the other.
+CloseSequenceTask(sequence)
+TaskPerformSequence2(PlayerPedId(), sequence, 0.1, 0.7)
 ```

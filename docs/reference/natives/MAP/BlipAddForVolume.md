@@ -31,5 +31,6 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-print(BlipAddForVolume(styleHash, 0, true))
+-- zone: the number CreateVolumeByHash gave.
+print(BlipAddForVolume(styleHash, zone, true))
 ```

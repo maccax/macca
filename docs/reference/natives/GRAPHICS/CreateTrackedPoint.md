@@ -25,7 +25,11 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(CreateTrackedPoint())
+local point = CreateTrackedPoint()
+SetTrackedPointInfo(point, GetEntityCoords(PlayerPedId()), 5.0)
+Wait(500)
+print(IsTrackedPointVisible(point))
+DestroyTrackedPoint(point)
 ```
 
 See also: DestroyTrackedPoint, IsTrackedPointVisible, SetTrackedPointInfo, NumPixelsVisibleAtTrackedPoint

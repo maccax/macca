@@ -32,4 +32,4 @@ Client only. The digits also need a script object of the game that cannot be mad
 SetModularHudCountdownVisible(true)
 ```
 
-See also: StartModularHudScript, StartModularHudScript
+See also: StartModularHudScript

@@ -32,4 +32,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 print(GetWantedLevelThreshold(0))
 ```
 
-See also: IsPlayerWantedLevelGreater, SetMaxWantedLevel2
+See also: IsPlayerWantedLevelGreater, SetMaxWantedLevel

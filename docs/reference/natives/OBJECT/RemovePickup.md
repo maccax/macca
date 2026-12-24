@@ -29,7 +29,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-RemovePickup(PlayerPedId())
+-- pickup: what CreatePickup gave.
+RemovePickup(pickup)
 ```
 
 See also: CreatePickup, DoesPickupExist, DoesPickupObjectExist

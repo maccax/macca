@@ -30,5 +30,8 @@ Client only. Requires the owning script VM and access to VM calls. The current o
 ## Example
 
 ```lua
-SetSequenceToRepeat(0, 0)
+local sequence = OpenSequenceTask()
+SetSequenceToRepeat(sequence, 1)
+-- The orders of the sequence go here, one after the other.
+CloseSequenceTask(sequence)
 ```

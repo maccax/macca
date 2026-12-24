@@ -8,7 +8,7 @@ confidence: strong
 
 # TryGetGroupDisplayCode
 
-Looks up a group entry and copies its code to a one-byte output. Returns whether the entry exists.
+Looks up a group entry and returns its code.
 
 ```lua
 TryGetGroupDisplayCode(entryId: integer): (boolean, uint32)
@@ -20,8 +20,8 @@ TryGetGroupDisplayCode(entryId: integer): (boolean, uint32)
 
 ## Returns
 
-- `result` (boolean): result
-- `displayCode` (uint32): displayCode
+- `found` (boolean): True when the game found it.
+- `displayCode` (uint32): The code of the entry.
 
 ## Notes
 
@@ -30,6 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, displayCode = TryGetGroupDisplayCode(0)
-print(result, displayCode)
+local found, displayCode = TryGetGroupDisplayCode(0)
+print(found, displayCode)
 ```

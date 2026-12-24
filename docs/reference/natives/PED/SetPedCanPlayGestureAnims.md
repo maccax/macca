@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedCanPlayGestureAnims(PlayerPedId(), true, 0)
+SetPedCanPlayGestureAnims(PlayerPedId(), false, 1)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

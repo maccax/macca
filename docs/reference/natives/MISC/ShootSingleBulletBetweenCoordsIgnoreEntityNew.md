@@ -32,7 +32,7 @@ ShootSingleBulletBetweenCoordsIgnoreEntityNew(start: vector3, destination: vecto
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

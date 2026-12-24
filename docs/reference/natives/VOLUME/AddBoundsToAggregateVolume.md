@@ -21,7 +21,7 @@ AddBoundsToAggregateVolume(aggregate: integer, volume: integer): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AddBoundsToAggregateVolume(0, 0)
+-- ten metres by ten, four metres high, around the player
+local zone = CreateVolumeByHash('volBox', GetEntityCoords(PlayerPedId()), vector3(0.0, 0.0, 0.0), vector3(10.0, 10.0, 4.0))
+local both = CreateVolumeAggregate()
+AddBoundsToAggregateVolume(both, zone)
 ```
 
 See also: DoesVolumeExist, DeleteVolume, CreateVolumeByHash, IsPointInVolume

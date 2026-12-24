@@ -31,7 +31,7 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-print(LoadSceneStartSphere(GetEntityCoords(PlayerPedId()), 1.0, 0))
+print(LoadSceneStartSphere(GetEntityCoords(PlayerPedId()), 20.0, 0))
 ```
 
 See also: LoadSceneStart, LoadSceneStop

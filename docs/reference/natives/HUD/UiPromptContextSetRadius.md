@@ -30,7 +30,8 @@ Client only, between UiPromptRegisterBegin and UiPromptRegisterEnd. Seen in game
 ## Example
 
 ```lua
-UiPromptContextSetRadius(0, 1.0)
+-- prompt: the number UiPromptRegisterBegin gave.
+UiPromptContextSetRadius(prompt, 1.0)
 ```
 
 See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetEntity, UiPromptSetAllowedAction

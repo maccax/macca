@@ -8,7 +8,7 @@ confidence: verified
 
 # GetDiscoverableNameHashAndTypeForEntity
 
-Looks up an entity's discoverable name and writes its type to an output argument.
+Returns the name the player can discover for an entity, and its type.
 
 ```lua
 GetDiscoverableNameHashAndTypeForEntity(entity: Entity): (Hash, integer)
@@ -20,8 +20,8 @@ GetDiscoverableNameHashAndTypeForEntity(entity: Entity): (Hash, integer)
 
 ## Returns
 
-- `nameHash` (Hash): Discovered name hash, or 0 on failure. The separate output receives its category.
-- `nameType` (integer): Name type, 4 as a fallback.
+- `nameHash` (Hash): The name, or 0.
+- `nameType` (integer): Its type; 4 when there is none.
 
 ## Notes
 

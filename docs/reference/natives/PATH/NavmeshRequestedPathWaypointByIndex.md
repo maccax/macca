@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(NavmeshRequestedPathWaypointByIndex(0, 0))
+-- path: the number NavmeshRequestPath gave.
+print(NavmeshRequestedPathWaypointByIndex(path, 0))
 ```
 
 See also: NavmeshClearRequestedPath, NavmeshRequestPath, NavmeshRequestedPathQueryStatus, NavmeshRequestedPathNumWaypoints

@@ -8,7 +8,7 @@ confidence: verified
 
 # GetCollectableBlockProperty
 
-Copies a sixteen-byte collectable item property if present.
+Reads a sixteen-byte property of a collectable item.
 
 ```lua
 GetCollectableBlockProperty(itemKey: Hash, propertyKey: Hash): (boolean, bytes[16])
@@ -21,8 +21,8 @@ GetCollectableBlockProperty(itemKey: Hash, propertyKey: Hash): (boolean, bytes[1
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (bytes[16]): result
+- `found` (boolean): True when the game found it.
+- `value` (bytes[16]): The property.
 
 ## Notes
 
@@ -31,6 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetCollectableBlockProperty(itemKey, propertyKey)
-print(result, result)
+local found, value = GetCollectableBlockProperty(itemKey, propertyKey)
+print(found, value)
 ```

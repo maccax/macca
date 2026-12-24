@@ -29,5 +29,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetEntityFromScenarioPointLink(0))
+-- linkId: the key of a point, never 0.
+local entity = GetEntityFromScenarioPointLink(linkId)
+if entity ~= 0 then print(GetEntityCoords(entity)) end
 ```

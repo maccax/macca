@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetAirDragMultiplierForPlayersVehicle(0, 1.0)
+SetAirDragMultiplierForPlayersVehicle(PlayerId(), 1.0)
 ```
 
 See also: GetPlayerIndex

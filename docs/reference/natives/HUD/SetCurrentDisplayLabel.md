@@ -25,9 +25,3 @@ No return value.
 ## Notes
 
 Client only. Closed: it needs an object that the game manages itself, which a script cannot make. A number in its place stops the game.
-
-## Example
-
-```lua
-SetCurrentDisplayLabel(0)
-```

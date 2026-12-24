@@ -8,7 +8,7 @@ confidence: strong
 
 # TryGetGroupDisplayEntries
 
-Looks up a group registry record and its associated entries. Failure clears the output.
+Looks up a group record and its entries.
 
 ```lua
 TryGetGroupDisplayEntries(key: integer): (boolean, bytes[16])
@@ -20,8 +20,8 @@ TryGetGroupDisplayEntries(key: integer): (boolean, bytes[16])
 
 ## Returns
 
-- `result` (boolean): result
-- `output` (bytes[16]): output
+- `found` (boolean): True when the game found it.
+- `entries` (bytes[16]): The entries.
 
 ## Notes
 
@@ -30,6 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, output = TryGetGroupDisplayEntries(0)
-print(result, output)
+local found, entries = TryGetGroupDisplayEntries(0)
+print(found, entries)
 ```

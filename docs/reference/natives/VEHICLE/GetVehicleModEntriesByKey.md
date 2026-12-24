@@ -20,8 +20,8 @@ GetVehicleModEntriesByKey(recordKey: uint32): (boolean, table)
 
 ## Returns
 
-- `result` (boolean): result
-- `record` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
+- `any` (boolean): True when the list is not empty.
+- `list` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 

@@ -32,5 +32,6 @@ Client only. Action codes 3, 22, 33, 34 and 38 occur with timed manoeuvres. Thei
 ## Example
 
 ```lua
-TaskVehicleTempAction(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), 0, 0)
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 then TaskVehicleTempAction(PlayerPedId(), car, 3, 2000) end
 ```

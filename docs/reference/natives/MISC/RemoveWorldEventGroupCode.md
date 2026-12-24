@@ -30,5 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(RemoveWorldEventGroupCode(0, 0))
+-- groupId: a world event group; 12: a code it holds.
+if RemoveWorldEventGroupCode(groupId, 12) then print('done') end
 ```

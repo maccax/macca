@@ -31,5 +31,6 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-ExtendPedEventDeadline(PlayerPedId(), 0, 0)
+-- bank: a series the ped already has.
+ExtendPedEventDeadline(PlayerPedId(), bank, 1000)
 ```

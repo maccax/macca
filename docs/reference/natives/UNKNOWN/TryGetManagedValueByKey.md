@@ -8,7 +8,7 @@ confidence: strong
 
 # TryGetManagedValueByKey
 
-Looks up a managed value and writes a separate success byte. The returned value and the flag belong to the same lookup.
+Looks up a managed value by key.
 
 ```lua
 TryGetManagedValueByKey(recordKey: integer): (int64, boolean)
@@ -20,8 +20,8 @@ TryGetManagedValueByKey(recordKey: integer): (int64, boolean)
 
 ## Returns
 
-- `result` (int64): result
-- `found` (boolean): found
+- `value` (int64): The value.
+- `found` (boolean): True when the game found it.
 
 ## Notes
 
@@ -30,6 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, found = TryGetManagedValueByKey(0)
-print(result, found)
+local value, found = TryGetManagedValueByKey(0)
+print(value, found)
 ```

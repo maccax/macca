@@ -33,7 +33,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-ModifyPlayerUiPromptForPed(0, PlayerPedId(), 0, 0, true)
+ModifyPlayerUiPromptForPed(PlayerId(), PlayerPedId(), 0, 0, true)
 ```
 
 See also: ModifyPlayerUiPrompt

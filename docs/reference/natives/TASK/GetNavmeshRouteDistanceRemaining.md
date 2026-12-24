@@ -20,9 +20,9 @@ GetNavmeshRouteDistanceRemaining(ped: Ped): (uint32, number, integer)
 
 ## Returns
 
-- `status` (uint32): A route status code. The distance and readiness have separate output parameters.
-- `distanceOut` (number): Remaining route distance.
-- `readyOut` (integer): 32-bit route readiness flag.
+- `status` (uint32): The state of the route, as a code.
+- `distance` (number): The distance left.
+- `ready` (integer): 1 when the route is ready, otherwise 0.
 
 ## Notes
 
@@ -31,6 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local status, distanceOut, readyOut = GetNavmeshRouteDistanceRemaining(PlayerPedId())
-print(status, distanceOut, readyOut)
+local status, distance, ready = GetNavmeshRouteDistanceRemaining(PlayerPedId())
+print(status, distance, ready)
 ```

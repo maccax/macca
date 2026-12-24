@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetCombatFloat(PlayerPedId(), 0, 1.0)
+SetCombatFloat(PlayerPedId(), 30, 0.1)
 ```
 
 See also: GetCombatFloat

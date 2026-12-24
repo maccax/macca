@@ -38,7 +38,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(CreatePickup(pickupType, GetEntityCoords(PlayerPedId()), 0, 0, true, 'akane', 0, 1.0, PlayerPedId(), 0))
+print(CreatePickup(pickupType, GetEntityCoords(PlayerPedId()), 10, 1, true, 'akane', 0, 1.0, PlayerPedId(), 0))
 ```
 
 See also: DoesPickupExist, DoesPickupObjectExist, GetPickupObject

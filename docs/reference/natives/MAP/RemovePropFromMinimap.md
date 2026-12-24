@@ -20,7 +20,7 @@ RemovePropFromMinimap(propId: int64): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

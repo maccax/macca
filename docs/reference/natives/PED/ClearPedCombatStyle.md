@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-ClearPedCombatStyle(PlayerPedId(), 0)
+ClearPedCombatStyle(PlayerPedId(), 1)
 ```
 
 See also: SetPedCombatStyleMod, ClearPedCombatStyleMod, SetPedCombatStyle

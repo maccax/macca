@@ -31,7 +31,11 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(DecorSetBool(PlayerPedId(), key, true))
+-- 3: a whole number; 2: true or false. Only this player sees it: for everyone, Entity(ped).state.
+local key = 'my_flag'
+DecorRegister(key, 2)
+DecorSetBool(PlayerPedId(), key, true)
+print(DecorGetBool(PlayerPedId(), key))
 ```
 
 See also: DecorIsRegisteredAsType, DecorExistOn, DecorGetInt

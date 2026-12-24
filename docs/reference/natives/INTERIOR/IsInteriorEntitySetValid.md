@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsInteriorEntitySetValid(0, setHash))
+local interior = GetInteriorFromEntity(PlayerPedId())
+print(IsInteriorEntitySetValid(interior, setHash))
 ```
 
 See also: GetInteriorFromEntity, IsValidInterior, GetInteriorAtCoords, IsInteriorEntitySetActive

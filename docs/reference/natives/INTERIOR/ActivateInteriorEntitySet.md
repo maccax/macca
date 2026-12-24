@@ -23,7 +23,7 @@ ActivateInteriorEntitySet(interior: integer, setHash: Hash, variant: integer = 0
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
@@ -32,5 +32,6 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-ActivateInteriorEntitySet(0, setHash)
+local interior = GetInteriorFromEntity(PlayerPedId())
+ActivateInteriorEntitySet(interior, setHash)
 ```

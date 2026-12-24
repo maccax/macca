@@ -33,5 +33,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskFlyingCircle(PlayerPedId(), 1.0, GetEntityCoords(PlayerPedId()), 1.0, 1.0)
+TaskFlyingCircle(PlayerPedId(), 0.5, GetEntityCoords(PlayerPedId()), 1.0, 1.0)
 ```

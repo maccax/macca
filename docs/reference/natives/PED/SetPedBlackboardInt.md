@@ -32,7 +32,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedBlackboardInt(PlayerPedId(), key, 0, 0)
+SetPedBlackboardInt(PlayerPedId(), key, 0, -1)
 ```
 
 See also: GetPedBlackboardScriptInt, RemovePedBlackboardInt

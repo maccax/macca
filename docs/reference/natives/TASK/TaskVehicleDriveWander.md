@@ -33,5 +33,8 @@ Client and server. The driving style is a combination of flags. The last argumen
 ## Example
 
 ```lua
-TaskVehicleDriveWander(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), 1.0, 0, true)
+-- 'driver' drives around the city
+local function driveAround(driver, car)
+    TaskVehicleDriveWander(driver, car, 16.0, 1065091)
+end
 ```

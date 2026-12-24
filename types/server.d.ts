@@ -320,7 +320,7 @@ declare function GetEntityRotation(entity: Entity, rotationOrder?: number): Vect
  * @param entity A ped, a vehicle or an object.
  * @returns The name of the resource, or nil.
  */
-declare function GetEntityScript(entity: Entity): string;
+declare function GetEntityScript(entity: Entity): string | null;
 /**
  * Returns the entity class code, with 0 for unresolved or unsupported, 1 for a ped and 2 for a vehicle.
  * @param entity World entity to inspect or modify.
@@ -354,6 +354,12 @@ declare function GetInvokingResource(): string | null;
  * @returns The version of Macca on this side, such as '0.4.1'.
  */
 declare function GetMaccaVersion(): string;
+/**
+ * Lists the outfits a character can wear. Give any of them to SetPedOutfit.
+ * @param model A character or animal model, its name or its hash.
+ * @returns Array starting at 1, in the order of the game: the name of each outfit ("outfit_01"), or its hash (signed 32-bit) when the name is unknown. Empty for a model the list does not know.
+ */
+declare function GetModelOutfits(model: Hash): (number | string)[];
 /**
  * Reads the synchronized network clock when available.
  * @returns Network time in milliseconds, or nil.

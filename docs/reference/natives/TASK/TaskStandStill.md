@@ -30,7 +30,8 @@ Client and server. Use a positive number of milliseconds, or -1 for an indefinit
 ## Example
 
 ```lua
-TaskStandStill(PlayerPedId(), 0)
+-- For two seconds.
+TaskStandStill(PlayerPedId(), 2000)
 ```
 
 See also: GetScriptTaskStatus, IsPedStill

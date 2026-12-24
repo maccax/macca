@@ -29,7 +29,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsValidInterior(0))
+local interior = GetInteriorFromEntity(PlayerPedId())
+if IsValidInterior(interior) then print('inside', interior) end
 ```
 
 See also: GetInteriorFromEntity, GetInteriorAtCoords, IsInteriorEntitySetActive, GetInteriorFromCollision

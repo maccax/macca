@@ -22,7 +22,7 @@ SetClockDate(day: integer, month: integer, year: integer): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
@@ -31,7 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetClockDate(0, 0, 0)
+-- 24 December 2026: January is month 0.
+SetClockDate(24, 11, 2026)
 ```
 
 See also: AddToClockTime, PauseClock, AdvanceClockTimeTo, SetMillisecondsPerGameMinute

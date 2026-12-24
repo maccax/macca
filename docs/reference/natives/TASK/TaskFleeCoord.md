@@ -32,5 +32,5 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskFleeCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()), 0, 0)
+TaskFleeCoord(PlayerPedId(), GetEntityCoords(PlayerPedId()), 7, 0)
 ```

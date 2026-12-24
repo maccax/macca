@@ -31,5 +31,6 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(SetBlipScale2D(0, 1.0, 1.0))
+local blip = BlipAddForCoords('blip_style_race_checkpoint', GetEntityCoords(PlayerPedId()))
+print(SetBlipScale2D(blip, 1.0, 1.0))
 ```

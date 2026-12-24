@@ -31,5 +31,6 @@ Client only. A ScenarioPoint is an opaque reference returned by a scenario looku
 ## Example
 
 ```lua
-SetScenarioPointFlag(PlayerPedId(), 0, true)
+-- point: what FindScenarioOfTypeHash gave.
+SetScenarioPointFlag(point, 24, true)
 ```

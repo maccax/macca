@@ -21,7 +21,7 @@ ForceRoomForEntity(entity: Entity, interior: integer): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
@@ -30,5 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-ForceRoomForEntity(PlayerPedId(), 0)
+local interior = GetInteriorFromEntity(PlayerPedId())
+ForceRoomForEntity(PlayerPedId(), interior)
 ```

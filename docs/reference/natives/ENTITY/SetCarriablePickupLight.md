@@ -30,5 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetCarriablePickupLight(PlayerPedId(), true)
+-- object: something that can be carried.
+SetCarriablePickupLight(object, true)
 ```

@@ -30,7 +30,9 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-UiPromptSetMashMode(0, 0)
+-- prompt: the number UiPromptRegisterBegin gave.
+-- Ten presses to finish.
+UiPromptSetMashMode(prompt, 10)
 ```
 
 See also: UiPromptSetHoldAutoFillMode, UiPromptSetHoldIndefinitelyMode, UiPromptSetMashAutoFillMode, UiPromptSetMashIndefinitelyMode

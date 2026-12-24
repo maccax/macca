@@ -22,7 +22,7 @@ AdvanceClockTimeTo(hour: integer, minute: integer, second: integer): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

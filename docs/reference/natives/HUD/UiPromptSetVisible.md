@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-UiPromptSetVisible(0, true)
+-- prompt: the number UiPromptRegisterBegin gave.
+UiPromptSetVisible(prompt, true)
 ```
 
 See also: UiPromptSetEnabled, UiPromptHasHoldModeCompleted, UiPromptIsEnabled, UiPromptIsJustPressed

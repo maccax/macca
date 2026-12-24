@@ -30,7 +30,8 @@ Client only. Code 4 is returned if the prompt cannot be resolved. For a prompt s
 ## Example
 
 ```lua
-print(UiPromptSetControlAction(0, actionHash))
+-- prompt: the number UiPromptRegisterBegin gave.
+print(UiPromptSetControlAction(prompt, actionHash))
 ```
 
 See also: UiPromptSetAttribute, UiPromptContextSetPoint, UiPromptContextSetRadius, UiPromptContextSetEntity

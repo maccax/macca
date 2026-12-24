@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedShootRate(PlayerPedId(), 0)
+-- 100 is the normal rate: this guard fires half as fast.
+SetPedShootRate(guard, 50)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

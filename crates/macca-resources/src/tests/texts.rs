@@ -55,10 +55,20 @@ fn a_wrong_message_says_what_is_expected() {
         ("UiFeedPostTicker()", "UiFeedPostTicker: argument 1 (text): a string is expected"),
         ("UiFeedPostTicker('a', 0)", "argument 2 (seconds): more than 0"),
         ("UiFeedPostToast('a', 'b', 'c')", "argument 3 (seconds): a number is expected"),
+        ("UiFeedPostMission('a', 5, {})", "argument 3 (style): a name or its hash is expected"),
     ] {
         let said = b.client_side::<String>("affichage", &format!("local ok, e = pcall(function() {code} end) return tostring(e)"));
         assert!(said.contains(why), "{code} : {said}");
     }
+}
+
+/// La page dit « un nom ou son empreinte » : le nom était refusé (24/12/2026).
+#[test]
+fn the_style_of_a_message_is_a_name_or_its_hash() {
+    let b = bench();
+    b.client_side::<()>("affichage", "UiFeedPostMission('a', 5, 'some_style') UiFeedPostMission('b', 5, joaat('some_style')) UiFeedPostMission('c')");
+    let style = crate::hash::joaat(b"some_style");
+    assert_eq!(shown(&b), [format!("fil 6, 5 s, style {style:x} : a |  | "), format!("fil 6, 5 s, style {style:x} : b |  | "), "fil 6, 5 s, style 0 : c |  | ".to_owned()]);
 }
 
 /// Le jeu répond toujours « manette » : la couche dit ce que le joueur a touché en dernier.

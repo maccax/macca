@@ -8,7 +8,7 @@ confidence: verified
 
 # TryGetEntityBoneTransform
 
-Looks up a spatial entry on the entity by key. On success it writes two 16-byte outputs containing position and a rotation derived from the bone transform.
+Reads where a bone of the entity is, and how it is turned.
 
 ```lua
 TryGetEntityBoneTransform(entity: Entity, boneKey: integer, mode: boolean): (boolean, vector3, vector3)
@@ -22,9 +22,9 @@ TryGetEntityBoneTransform(entity: Entity, boneKey: integer, mode: boolean): (boo
 
 ## Returns
 
-- `result` (boolean): result
-- `positionOut` (vector3): positionOut
-- `rotationOut` (vector3): rotationOut
+- `found` (boolean): True when the game found it.
+- `position` (vector3): Where the bone is.
+- `rotation` (vector3): Its rotation.
 
 ## Notes
 
@@ -33,8 +33,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, positionOut, rotationOut = TryGetEntityBoneTransform(PlayerPedId(), 0, true)
-print(result, positionOut, rotationOut)
+local found, position, rotation = TryGetEntityBoneTransform(PlayerPedId(), 0, true)
+print(found, position, rotation)
 ```
 
 See also: GetEntitySpeed

@@ -32,5 +32,6 @@ Client only. Wait for a verified binding before invoking it. Called in game with
 ## Example
 
 ```lua
-AttachPlayerActionTextWithFlags(0, 0, 0, 0)
+-- actionId and textObject come from the game; the third value cannot be 0.
+AttachPlayerActionTextWithFlags(actionId, textObject, 1, 0)
 ```

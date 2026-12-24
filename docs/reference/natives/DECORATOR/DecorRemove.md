@@ -30,7 +30,12 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(DecorRemove(PlayerPedId(), key))
+-- 3: a whole number; 2: true or false. Only this player sees it: for everyone, Entity(ped).state.
+local key = 'my_counter'
+DecorRegister(key, 3)
+DecorSetInt(PlayerPedId(), key, 12)
+DecorRemove(PlayerPedId(), key)
+print(DecorExistOn(PlayerPedId(), key))
 ```
 
 See also: DecorIsRegisteredAsType, DecorExistOn, DecorGetInt

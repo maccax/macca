@@ -38,7 +38,7 @@ Client only. Repeat on every frame while the effect is required. Turned and chec
 ## Example
 
 ```lua
-DrawRectRt(0, 1.0, 1.0, 1.0, 1.0, 1.0, 0, 0, 0, 0)
+DrawRectRt(0, 1.0, 1.0, 1.0, 1.0, 1.0, 247, 86, 145, 255)
 ```
 
 See also: GetColorFromName, SetLightsColorForEntity, DrawSpriteUv, SetTextRenderId

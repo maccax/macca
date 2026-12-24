@@ -8,7 +8,7 @@ confidence: verified
 
 # GetCollectableCategoryFloatProperty
 
-Reads a floating-point property selected by three codes into caller-owned storage. Returns lookup success.
+Reads a number of a collectable, by category and subcategory.
 
 ```lua
 GetCollectableCategoryFloatProperty(category: Hash, subcategory: Hash, property: Hash): (boolean, number)
@@ -22,8 +22,8 @@ GetCollectableCategoryFloatProperty(category: Hash, subcategory: Hash, property:
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (number): result
+- `found` (boolean): True when the game found it.
+- `value` (number): The property.
 
 ## Notes
 
@@ -32,6 +32,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetCollectableCategoryFloatProperty(category, subcategory, property)
-print(result, result)
+local found, value = GetCollectableCategoryFloatProperty(category, subcategory, property)
+print(found, value)
 ```

@@ -30,5 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsDoorFullyOpenWithinTolerance(0, 1.0))
+-- doorHash: the key of a door of the game.
+local door = GetDoorIdFromHash(doorHash)
+print(IsDoorFullyOpenWithinTolerance(door, 1.0))
 ```

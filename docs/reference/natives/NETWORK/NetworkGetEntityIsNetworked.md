@@ -28,4 +28,4 @@ Always false in single-player.
 
 Client only.
 
-See also: NetworkHasControlOfNetworkId, NetworkRequestControlOfNetworkId, NetworkGetPlayerOwnerOfNetworkId, SetNetworkIdExistsOnAllMachines, NetworkUnregisterNetworkedEntity
+See also: NetworkHasControlOfNetworkId, NetworkRequestControlOfNetworkId, NetworkGetEntityOwner, SetNetworkIdExistsOnAllMachines, NetworkUnregisterNetworkedEntity

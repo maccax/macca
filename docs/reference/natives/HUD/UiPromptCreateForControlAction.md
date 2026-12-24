@@ -33,4 +33,4 @@ Client only. Read in the game's code, not yet seen in game. Called in game witho
 print(UiPromptCreateForControlAction(0, actionHash))
 ```
 
-See also: UiPromptRegisterBegin, UiPromptSetControlAction, Unnamed_15531, UiPromptDelete
+See also: UiPromptRegisterBegin, UiPromptSetControlAction, UiPromptSetText, UiPromptDelete

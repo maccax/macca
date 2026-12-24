@@ -30,5 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetClosestPointOnVolume(0, GetEntityCoords(PlayerPedId())))
+-- zone: the number CreateVolumeByHash gave.
+print(GetClosestPointOnVolume(zone, GetEntityCoords(PlayerPedId())))
 ```

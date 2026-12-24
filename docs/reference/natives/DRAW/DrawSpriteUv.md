@@ -43,7 +43,7 @@ Client only. Use an exactly representable numeric value for each 64-bit identifi
 ## Example
 
 ```lua
-DrawSpriteUv(0, 0, 1.0, 1.0, 1.0, 1.0, 1.0, 0, 0, 0, 0, 1.0, 1.0, 1.0, 1.0)
+DrawSpriteUv(0, 0, 1.0, 1.0, 1.0, 1.0, 1.0, 247, 86, 145, 255, 1.0, 1.0, 1.0, 1.0)
 ```
 
 See also: DrawRectRt, SetTextRenderId, DrawSpriteAlphaModeUv, DrawSpriteHash64Uv

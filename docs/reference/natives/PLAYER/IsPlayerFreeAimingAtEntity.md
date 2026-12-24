@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsPlayerFreeAimingAtEntity(0, PlayerPedId()))
+print(IsPlayerFreeAimingAtEntity(PlayerId(), PlayerPedId()))
 ```
 
 See also: GetPlayerInteractionTargetEntity, GetEntityPlayerIsFreeAimingAt, GetPlayerFreeAimClosestEntity, GetPlayerTargetEntity, IsPlayerFreeAiming

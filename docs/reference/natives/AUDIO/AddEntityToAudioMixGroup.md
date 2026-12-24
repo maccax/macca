@@ -22,7 +22,7 @@ AddEntityToAudioMixGroup(entity: Entity, mixGroupHash: Hash, fadeIn: number): vo
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

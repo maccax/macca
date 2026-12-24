@@ -22,7 +22,7 @@ StopAllScriptedConversations(finishLine: boolean, stopOption2: boolean = false, 
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

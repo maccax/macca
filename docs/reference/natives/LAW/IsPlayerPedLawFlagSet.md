@@ -20,7 +20,7 @@ IsPlayerPedLawFlagSet(playerPed: Ped): boolean
 
 ## Returns
 
-Boolean value of the ped's train-related law flag.
+True when the flag is set.
 
 ## Notes
 
@@ -32,4 +32,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 print(IsPlayerPedLawFlagSet(PlayerPedId()))
 ```
 
-See also: AreAnyLawPedsInvestigating, IsGuardPedInvestigating
+See also: SetPlayerPedLawFlag23, IsGuardPedInvestigating

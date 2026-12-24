@@ -33,5 +33,5 @@ Client only. The area can be specified by a world position. Called in game witho
 ## Example
 
 ```lua
-TaskGuardAssignedDefensiveArea(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, 1.0)
+TaskGuardAssignedDefensiveArea(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, 5.0)
 ```

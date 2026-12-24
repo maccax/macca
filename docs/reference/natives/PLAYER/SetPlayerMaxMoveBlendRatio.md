@@ -30,5 +30,5 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPlayerMaxMoveBlendRatio(0, 1.0)
+SetPlayerMaxMoveBlendRatio(PlayerId(), 1.0)
 ```

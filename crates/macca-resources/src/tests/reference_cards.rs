@@ -71,11 +71,10 @@ fn every_open_function_has_its_type() {
     assert!(missing.is_empty(), "sans type TypeScript : {missing:?}");
 }
 
-/// Chaque exemple des fiches et des guides se compile, et n'appelle que des fonctions qui existent : deux fiches appelaient `GetVehiclePedIsIn` (24/12/2026).
-#[test]
-fn every_example_compiles_and_calls_what_exists() {
+/// Les pages de ces dossiers de `docs`, par nom.
+fn pages(folders: &[&str]) -> Vec<(String, String)> {
     let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
-    let (mut folders, mut pages) = (vec![docs.join("reference"), docs.join("scripting")], Vec::new());
+    let (mut folders, mut pages): (Vec<_>, Vec<_>) = (folders.iter().map(|f| docs.join(f)).collect(), Vec::new());
     while let Some(folder) = folders.pop() {
         for path in std::fs::read_dir(folder).unwrap().flatten().map(|e| e.path()) {
             if path.is_dir() {
@@ -86,6 +85,28 @@ fn every_example_compiles_and_calls_what_exists() {
             }
         }
     }
+    pages
+}
+
+/// Une native change de nom, ses voisines la montrent encore sous l'ancien : onze fiches renvoyaient à rien (24/12/2026).
+#[test]
+fn every_see_also_leads_to_a_page() {
+    let pages = pages(&["reference"]);
+    let known: std::collections::HashSet<&str> = pages.iter().map(|(n, _)| n.as_str()).collect();
+    let shown = |text: &str| -> Vec<String> {
+        let line = text.lines().find_map(|l| l.strip_prefix("See also: ")).unwrap_or_default();
+        line.split(", ").filter_map(|n| n.split(" (").next()).filter(|n| !n.is_empty()).map(|n| n.replace(':', ".")).collect()
+    };
+    let all: Vec<(&str, String)> = pages.iter().flat_map(|(n, t)| shown(t).into_iter().map(move |s| (n.as_str(), s))).collect();
+    assert!(all.len() > 1000, "{} renvois seulement : l'essai ne lit plus les pages", all.len());
+    let lost: Vec<_> = all.iter().filter(|(_, s)| !known.contains(s.as_str())).collect();
+    assert!(lost.is_empty(), "{lost:#?}");
+}
+
+/// Chaque exemple des fiches et des guides se compile, et n'appelle que des fonctions qui existent : deux fiches appelaient `GetVehiclePedIsIn` (24/12/2026).
+#[test]
+fn every_example_compiles_and_calls_what_exists() {
+    let pages = pages(&["reference", "scripting"]);
     // Une fiche commence par « --- » et dit son statut ; `Player` se lit sur la page des états.
     let open = |t: &str| t.starts_with("---") && !t.contains("\nstatus: experimental");
     let known: std::collections::HashSet<&str> = pages.iter().filter(|(_, t)| open(t)).map(|(n, _)| n.as_str()).chain(["Player"]).collect();
@@ -101,6 +122,14 @@ fn every_example_compiles_and_calls_what_exists() {
             // Écrit à la chaîne, et trompeur à copier : quelqu'un attaché à lui-même, une position donnée comme force ou comme décalage (139 fiches, le 24/12/2026).
             if code.contains("PlayerPedId(), PlayerPedId()") || code.lines().any(|l| l.matches("GetEntityCoords(PlayerPedId())").count() > 1) {
                 wrong.push(format!("{name} : un exemple qui ne montre rien"));
+            }
+            // `local result, result = …` : la seconde valeur efface la première (treize fiches, le 24/12/2026).
+            let twice = |l: &str| {
+                let names: Vec<&str> = l.trim_start().strip_prefix("local ").and_then(|l| l.split(" = ").next()).unwrap_or_default().split(", ").filter(|n| *n != "_").collect();
+                names.iter().enumerate().any(|(i, n)| names[..i].contains(n))
+            };
+            if code.lines().any(twice) {
+                wrong.push(format!("{name} : deux valeurs du même nom"));
             }
             for (at, _) in code.match_indices('(') {
                 let before = &code[..at];

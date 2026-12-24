@@ -31,5 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(UpdateInventoryEntryFromDescriptor(0, 0, 0))
+local inventory = InventoryGetInventoryIdFromPed(PlayerPedId())
+print(UpdateInventoryEntryFromDescriptor(inventory, 0, 0))
 ```

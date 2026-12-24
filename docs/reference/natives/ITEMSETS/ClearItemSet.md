@@ -29,7 +29,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-ClearItemSet(0)
+local set = CreateItemSet(true)
+ClearItemSet(set)
 ```
 
 See also: GetItemSetSize, IsItemSetValid, GetIndexedItemInItemSet

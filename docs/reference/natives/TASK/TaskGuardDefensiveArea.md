@@ -34,5 +34,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-TaskGuardDefensiveArea(PlayerPedId(), 0, GetEntityCoords(PlayerPedId()), 1.0)
+-- zone: the number CreateVolumeByHash gave.
+TaskGuardDefensiveArea(PlayerPedId(), zone, GetEntityCoords(PlayerPedId()), 1.0)
 ```

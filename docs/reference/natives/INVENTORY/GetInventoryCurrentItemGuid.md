@@ -8,7 +8,7 @@ confidence: strong
 
 # GetInventoryCurrentItemGuid
 
-Copies the selected inventory's current item identifier into an output buffer.
+Returns the identifier of the current item of an inventory.
 
 ```lua
 GetInventoryCurrentItemGuid(inventoryId: integer): bytes[16]
@@ -20,7 +20,7 @@ GetInventoryCurrentItemGuid(inventoryId: integer): bytes[16]
 
 ## Returns
 
-- `output` (bytes[16]): output
+- `guid` (bytes[16]): The identifier of the item.
 
 ## Notes
 
@@ -29,6 +29,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local output = GetInventoryCurrentItemGuid(0)
-print(output)
+local guid = GetInventoryCurrentItemGuid(0)
+print(guid)
 ```

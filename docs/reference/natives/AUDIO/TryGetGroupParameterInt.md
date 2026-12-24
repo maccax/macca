@@ -8,7 +8,7 @@ confidence: verified
 
 # TryGetGroupParameterInt
 
-Looks up a group parameter by two keys and copies its integer on success.
+Looks up a whole number of a group by two keys.
 
 ```lua
 TryGetGroupParameterInt(groupKey: integer, entryKey: integer): (boolean, integer)
@@ -21,8 +21,8 @@ TryGetGroupParameterInt(groupKey: integer, entryKey: integer): (boolean, integer
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (integer): result
+- `found` (boolean): True when the game found it.
+- `value` (integer): The parameter.
 
 ## Notes
 
@@ -31,6 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = TryGetGroupParameterInt(0, 0)
-print(result, result)
+local found, value = TryGetGroupParameterInt(0, 0)
+print(found, value)
 ```

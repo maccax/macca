@@ -35,5 +35,5 @@ Client only. A following distance of -1 occurs. Use a separate lead vehicle and 
 ## Example
 
 ```lua
-TaskVehicleEscort(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetVehiclePedIsUsing(PlayerPedId()), 0, 1.0, 0, 1.0)
+TaskVehicleEscort(PlayerPedId(), GetVehiclePedIsUsing(PlayerPedId()), GetVehiclePedIsUsing(PlayerPedId()), 3, 1.0, 0, 1.0)
 ```

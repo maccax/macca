@@ -17,12 +17,12 @@ InventoryGetInventoryItemChild(inventoryId: integer, parentGuid: bytes[16], chil
 ## Parameters
 
 - `inventoryId` (integer): ID of the inventory to use.
-- `parentGuid` (bytes[16]): Unique instance ID of the parent container, supplied by reference as four 32-bit words.
+- `parentGuid` (bytes[16]): Unique instance ID of the parent container, sixteen bytes.
 - `childIndex` (integer): Zero-based index in the parent's complete list of direct children.
 
 ## Returns
 
-- `found` (boolean): True on successful lookup. Read the output only after success.
+- `found` (boolean): True on successful lookup. Otherwise the record is empty.
 - `outInstance` (bytes[64]): Item instance, optional parent, slot, quantity and child count.
 
 ## Notes

@@ -29,7 +29,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-UiPromptSetMashIndefinitelyMode(0)
+-- prompt: the number UiPromptRegisterBegin gave.
+UiPromptSetMashIndefinitelyMode(prompt)
 ```
 
 See also: UiPromptSetHoldAutoFillMode, UiPromptSetHoldIndefinitelyMode, UiPromptSetMashAutoFillMode, UiPromptSetMashManualMode

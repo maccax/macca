@@ -29,7 +29,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-RemoveParticleFx(0)
+-- effect: the number StartParticleFxLoopedAtCoord gave.
+RemoveParticleFx(effect)
 ```
 
 See also: UseParticleFxAsset, DoesParticleFxLoopedExist, StopParticleFxLooped, SetParticleFxLoopedEvolution

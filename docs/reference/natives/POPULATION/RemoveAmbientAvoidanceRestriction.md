@@ -29,7 +29,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-RemoveAmbientAvoidanceRestriction(0)
+-- zone: the number CreateVolumeByHash gave.
+RemoveAmbientAvoidanceRestriction(zone)
 ```
 
 See also: AddAmbientAvoidanceRestriction, SetPedShouldIgnoreAvoidanceVolumes

@@ -34,7 +34,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPlayerForcedAim(0, true, PlayerPedId(), 0, true, true)
+SetPlayerForcedAim(PlayerId(), true, PlayerPedId(), 0, true, true)
 ```
 
 See also: GetPlayerIndex

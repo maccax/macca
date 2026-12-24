@@ -20,7 +20,7 @@ SetMillisecondsPerGameMinute(milliseconds: integer): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
@@ -29,7 +29,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetMillisecondsPerGameMinute(0)
+-- Two seconds for a minute of the game: a whole day lasts 48 minutes.
+SetMillisecondsPerGameMinute(2000)
 ```
 
 See also: AddToClockTime, SetClockDate, PauseClock, AdvanceClockTimeTo

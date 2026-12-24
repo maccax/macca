@@ -20,7 +20,7 @@ RemoveNavmeshBlockingVolume(volume: integer): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
@@ -29,5 +29,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-RemoveNavmeshBlockingVolume(0)
+-- zone: the number CreateVolumeByHash gave.
+RemoveNavmeshBlockingVolume(zone)
 ```

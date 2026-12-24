@@ -21,7 +21,7 @@ RemoveEntityFromAudioMixGroup(entity: Entity, fadeOut: number): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

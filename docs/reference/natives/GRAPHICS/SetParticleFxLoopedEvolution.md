@@ -31,7 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetParticleFxLoopedEvolution(0, evolutionHash, 1.0)
+-- effect: the number StartParticleFxLoopedAtCoord gave.
+SetParticleFxLoopedEvolution(effect, evolutionHash, 1.0)
 ```
 
 See also: UseParticleFxAsset, DoesParticleFxLoopedExist, StopParticleFxLooped, RemoveParticleFx

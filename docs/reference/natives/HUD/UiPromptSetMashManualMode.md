@@ -33,7 +33,8 @@ Client only. The first three settings correspond to the individual gain, decay a
 ## Example
 
 ```lua
-UiPromptSetMashManualMode(0, 1.0, 1.0, 1.0, 1.0)
+-- prompt: the number UiPromptRegisterBegin gave.
+UiPromptSetMashManualMode(prompt, 1.0, 1.0, 1.0, 1.0)
 ```
 
 See also: UiPromptSetHoldAutoFillMode, UiPromptSetHoldIndefinitelyMode, UiPromptSetMashAutoFillMode, UiPromptSetMashIndefinitelyMode

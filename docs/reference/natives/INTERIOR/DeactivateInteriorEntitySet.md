@@ -22,7 +22,7 @@ DeactivateInteriorEntitySet(interior: integer, setHash: Hash, updateOption: bool
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
@@ -31,5 +31,6 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-DeactivateInteriorEntitySet(0, setHash)
+local interior = GetInteriorFromEntity(PlayerPedId())
+DeactivateInteriorEntitySet(interior, setHash)
 ```

@@ -8,7 +8,7 @@ confidence: strong
 
 # GetInventoryItemGuidsByItemKey
 
-Looks up items directly by definition and writes the list of instance identifiers.
+Looks up the instances of an item by its definition.
 
 ```lua
 GetInventoryItemGuidsByItemKey(inventoryId: integer, itemKey: integer, selector: integer): (boolean, int64)
@@ -22,8 +22,8 @@ GetInventoryItemGuidsByItemKey(inventoryId: integer, itemKey: integer, selector:
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (int64): result
+- `found` (boolean): True when the game found it.
+- `guids` (int64): The list of identifiers, as the game keeps it.
 
 ## Notes
 
@@ -32,6 +32,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetInventoryItemGuidsByItemKey(0, 0, 0)
-print(result, result)
+local found, guids = GetInventoryItemGuidsByItemKey(0, 0, 0)
+print(found, guids)
 ```

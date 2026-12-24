@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(SetBlipCoords(0, GetEntityCoords(PlayerPedId())))
+local blip = BlipAddForCoords('blip_style_race_checkpoint', GetEntityCoords(PlayerPedId()))
+print(SetBlipCoords(blip, GetEntityCoords(PlayerPedId())))
 ```
 
 See also: DoesBlipExist, RemoveBlip, BlipAddModifier, SetBlipSprite

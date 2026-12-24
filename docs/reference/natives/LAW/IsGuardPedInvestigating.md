@@ -33,4 +33,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 print(IsGuardPedInvestigating(PlayerPedId(), true))
 ```
 
-See also: AreAnyLawPedsInvestigating, AreLawPedsEnabledForTrain
+See also: SetPlayerPedLawFlag23, IsPlayerPedLawFlagSet

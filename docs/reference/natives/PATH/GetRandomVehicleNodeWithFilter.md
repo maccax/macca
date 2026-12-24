@@ -8,7 +8,7 @@ confidence: verified
 
 # GetRandomVehicleNodeWithFilter
 
-Looks for a random road node in the given radius using a filter. Writes its position and identifier to separate outputs.
+Looks for a random road node in the given radius, with a filter.
 
 ```lua
 GetRandomVehicleNodeWithFilter(origin: vector3, radius: number, filter: boolean): (boolean, vector3, integer)
@@ -22,9 +22,9 @@ GetRandomVehicleNodeWithFilter(origin: vector3, radius: number, filter: boolean)
 
 ## Returns
 
-- `result` (boolean): result
-- `position` (vector3): position
-- `nodeId` (integer): nodeId
+- `found` (boolean): True when the game found it.
+- `position` (vector3): Where the node is.
+- `nodeId` (integer): Its number.
 
 ## Notes
 
@@ -33,6 +33,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, position, nodeId = GetRandomVehicleNodeWithFilter(GetEntityCoords(PlayerPedId()), 1.0, true)
-print(result, position, nodeId)
+local found, position, nodeId = GetRandomVehicleNodeWithFilter(GetEntityCoords(PlayerPedId()), 1.0, true)
+print(found, position, nodeId)
 ```

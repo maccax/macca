@@ -11,7 +11,7 @@ confidence: verified
 Gives the resource whose script created an entity for every player.
 
 ```lua
-GetEntityScript(entity: Entity): string
+GetEntityScript(entity: Entity): string?
 ```
 
 ## Parameters

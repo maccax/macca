@@ -33,7 +33,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPlayerHasDiscoveredCharacterNameSp(0, 0, discoveryHash)
+SetPlayerHasDiscoveredCharacterNameSp(PlayerId(), 0, discoveryHash)
 ```
 
 See also: GetPlayerIndex

@@ -36,7 +36,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-StartPlayerTeleport(0, GetEntityCoords(PlayerPedId()), 1.0, true, true, true, true, true)
+StartPlayerTeleport(PlayerId(), GetEntityCoords(PlayerPedId()), 1.0, true, true, true, true, true)
 ```
 
 See also: IsPlayerTeleportActive, UpdatePlayerTeleport, StopPlayerTeleport

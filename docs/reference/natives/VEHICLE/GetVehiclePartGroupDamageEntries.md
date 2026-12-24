@@ -21,8 +21,8 @@ GetVehiclePartGroupDamageEntries(vehicle: Vehicle, partGroupHash: Hash): (boolea
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
+- `any` (boolean): True when the list is not empty.
+- `list` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes
 

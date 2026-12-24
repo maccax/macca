@@ -22,16 +22,9 @@ GetItemDefinitionEntries(itemKey: Hash, result: int64, selector: integer): (bool
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (int64): result
+- `found` (boolean): True when the record exists.
+- `entries` (int64): The collection, as the game keeps it.
 
 ## Notes
 
 Client only. Closed: it needs an object that the game manages itself, which a script cannot make. A number in its place stops the game.
-
-## Example
-
-```lua
-local result, result = GetItemDefinitionEntries(itemKey, 0, 0)
-print(result, result)
-```

@@ -33,4 +33,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 print(IsPlayerWantedLevelGreater(PlayerPedId(), 0))
 ```
 
-See also: GetWantedLevelThreshold, SetMaxWantedLevel2
+See also: GetWantedLevelThreshold, SetMaxWantedLevel

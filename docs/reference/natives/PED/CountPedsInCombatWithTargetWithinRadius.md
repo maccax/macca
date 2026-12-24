@@ -32,7 +32,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(CountPedsInCombatWithTargetWithinRadius(PlayerPedId(), GetEntityCoords(PlayerPedId()), 1.0, 0))
+print(CountPedsInCombatWithTargetWithinRadius(PlayerPedId(), GetEntityCoords(PlayerPedId()), 20.0, 0))
 ```
 
 See also: CountPedsInCombatWithTarget

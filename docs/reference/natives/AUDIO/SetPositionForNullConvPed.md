@@ -22,7 +22,7 @@ SetPositionForNullConvPed(conversation: Hash, role: Hash, position: vector3): vo
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

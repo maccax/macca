@@ -8,7 +8,7 @@ confidence: strong
 
 # GetCollectableBoolProperty
 
-Writes a one-byte collectable property selected by two codes. The boolean is separate from the output byte.
+Reads a true or false property of a collectable item.
 
 ```lua
 GetCollectableBoolProperty(itemKey: Hash, property: Hash): (boolean, boolean)
@@ -21,8 +21,8 @@ GetCollectableBoolProperty(itemKey: Hash, property: Hash): (boolean, boolean)
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (boolean): result
+- `found` (boolean): True when the game found it.
+- `value` (boolean): The property.
 
 ## Notes
 
@@ -31,6 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetCollectableBoolProperty(itemKey, property)
-print(result, result)
+local found, value = GetCollectableBoolProperty(itemKey, property)
+print(found, value)
 ```

@@ -31,7 +31,7 @@ Client and server. Called in game without error on 19/12/2026; what it does was 
 ## Example
 
 ```lua
-SetPedFleeAttributes(PlayerPedId(), 0, true)
+SetPedFleeAttributes(PlayerPedId(), 1, true)
 ```
 
 See also: IsPedFleeing

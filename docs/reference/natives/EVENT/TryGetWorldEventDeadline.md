@@ -8,7 +8,7 @@ confidence: verified
 
 # TryGetWorldEventDeadline
 
-Reads a saved deadline for an event identifier. The output is written on success and the boolean reports the lookup result.
+Reads the saved deadline of an event.
 
 ```lua
 TryGetWorldEventDeadline(eventId: integer): (boolean, integer)
@@ -20,8 +20,8 @@ TryGetWorldEventDeadline(eventId: integer): (boolean, integer)
 
 ## Returns
 
-- `result` (boolean): result
-- `deadline` (integer): deadline
+- `found` (boolean): True when the game found it.
+- `deadline` (integer): The deadline.
 
 ## Notes
 
@@ -30,6 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, deadline = TryGetWorldEventDeadline(0)
-print(result, deadline)
+local found, deadline = TryGetWorldEventDeadline(0)
+print(found, deadline)
 ```

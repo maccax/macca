@@ -11,7 +11,7 @@ confidence: verified
 Does nothing, as in the previous game: kept for the scripts that call it.
 
 ```lua
-SetTextEdge(): void
+SetTextEdge(...: any): void
 ```
 
 ## Returns
@@ -25,7 +25,7 @@ Client only. From macca-compat.dll, for converted scripts: the game has nothing 
 ## Example
 
 ```lua
-SetTextEdge(1)
+SetTextEdge(1, 0, 0, 0, 255)
 ```
 
 See also: SetTextOutline

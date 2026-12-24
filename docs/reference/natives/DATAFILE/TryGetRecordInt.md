@@ -8,7 +8,7 @@ confidence: verified
 
 # TryGetRecordInt
 
-Reads an integer field, or converts a supported floating-point field to a signed integer, into the caller's output word.
+Reads a whole number in a record.
 
 ```lua
 TryGetRecordInt(recordId: uint32, fieldKey: uint32, selector: uint32): (boolean, integer)
@@ -22,8 +22,8 @@ TryGetRecordInt(recordId: uint32, fieldKey: uint32, selector: uint32): (boolean,
 
 ## Returns
 
-- `found` (boolean): True if the field could be read as the requested type.
-- `integerOutput` (integer): Integer read directly or obtained by truncation.
+- `found` (boolean): True when the game found it.
+- `value` (integer): The number; a decimal one loses its decimals.
 
 ## Notes
 
@@ -32,6 +32,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local found, integerOutput = TryGetRecordInt(0, 0, 0)
-print(found, integerOutput)
+local found, value = TryGetRecordInt(0, 0, 0)
+print(found, value)
 ```

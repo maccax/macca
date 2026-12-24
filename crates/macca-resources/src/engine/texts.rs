@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use mlua::{Lua, Table, Value};
 
-use super::api::{Links, Returned, integer, text};
+use super::api::{Links, Returned, integer, model_hash, text};
 use super::{Engine, Resource};
 use crate::host::{Host, NativeBlock};
 
@@ -92,7 +92,7 @@ impl Post {
         let after = self.texts.len();
         let seconds = seconds(a, after)?;
         let style = match (self.style, a.get(after + 1)) {
-            (Some(_), Some(v)) if !v.is_nil() => integer(a, after + 1, "style")? as u32,
+            (Some(_), Some(v)) if !v.is_nil() => model_hash(v).ok_or_else(|| format!("argument {} (style): a name or its hash is expected, got {}", after + 2, v.type_name()))?,
             (own, _) => own.unwrap_or(0),
         };
         let id = host.feed_post(self.channel, seconds, style, [&texts[0], &texts[1], &texts[2]]).unwrap_or(0);

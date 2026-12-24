@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-AddEntityToEntityMask(PlayerPedId(), 0)
+AddEntityToEntityMask(PlayerPedId(), 4)
 ```
 
 See also: DisableEntitymask, RemoveEntityFromEntityMask, EnableEntitymask, AddEntityToEntityMaskWithIntensity

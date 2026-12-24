@@ -31,7 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-UiPromptSetHoldAutoFillMode(0, 0, 0)
+-- prompt: the number UiPromptRegisterBegin gave.
+UiPromptSetHoldAutoFillMode(prompt, 0, 0)
 ```
 
 See also: UiPromptSetHoldIndefinitelyMode, UiPromptSetMashAutoFillMode, UiPromptSetMashIndefinitelyMode, UiPromptSetMashManualMode

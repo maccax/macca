@@ -25,7 +25,7 @@ GetEventGroupPointsInRadiusByMask(center: vector3, radius: number, groupKey: int
 
 ## Returns
 
-- `result` (boolean): result
+- `any` (boolean): True when the list is not empty.
 - `points` (table): The list: numbers, or one table per entry when an entry holds several. Empty when the game has none.
 
 ## Notes

@@ -30,6 +30,10 @@ Client only. An absent or unreadable boolean yields false. Check DecorExistOn wh
 ## Example
 
 ```lua
+-- 3: a whole number; 2: true or false. Only this player sees it: for everyone, Entity(ped).state.
+local key = 'my_flag'
+DecorRegister(key, 2)
+DecorSetBool(PlayerPedId(), key, true)
 print(DecorGetBool(PlayerPedId(), key))
 ```
 

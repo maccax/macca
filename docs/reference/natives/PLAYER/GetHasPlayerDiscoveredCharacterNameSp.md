@@ -31,7 +31,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetHasPlayerDiscoveredCharacterNameSp(0, 0, discoveryHash))
+print(GetHasPlayerDiscoveredCharacterNameSp(PlayerId(), 0, discoveryHash))
 ```
 
 See also: GetPlayerIndex

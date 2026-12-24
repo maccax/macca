@@ -34,7 +34,13 @@ Client only. Repeat on every frame while the effect is required. Seen in game on
 ## Example
 
 ```lua
-DrawLightWithRange(GetEntityCoords(PlayerPedId()), 0, 0, 0, 1.0, 1.0)
+-- a pink light on the player, drawn at every frame
+CreateThread(function()
+    while true do
+        DrawLightWithRange(GetEntityCoords(PlayerPedId()), 247, 86, 145, 8.0, 5.0)
+        Wait(0)
+    end
+end)
 ```
 
 See also: BlockPickupObjectLight, DisableFarArtificialLights, SetLightsColorForEntity, SetLightsIntensityForEntity

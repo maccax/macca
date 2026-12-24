@@ -32,5 +32,5 @@ Client only. Both animation identifiers are 32-bit codes. The last argument is a
 ## Example
 
 ```lua
-StopAnimTask(PlayerPedId(), dictionaryHash, animationHash, 1.0)
+StopAnimTask(PlayerPedId(), dictionaryHash, animationHash, 0.125)
 ```

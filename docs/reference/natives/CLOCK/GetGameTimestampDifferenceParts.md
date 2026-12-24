@@ -8,7 +8,7 @@ confidence: verified
 
 # GetGameTimestampDifferenceParts
 
-Decomposes the absolute difference between a current clock value and the input into six outputs.
+Splits the time between the clock of the game and a timestamp into six parts.
 
 ```lua
 GetGameTimestampDifferenceParts(timestamp: integer): (integer, integer, integer, integer, integer, integer)
@@ -20,12 +20,12 @@ GetGameTimestampDifferenceParts(timestamp: integer): (integer, integer, integer,
 
 ## Returns
 
-- `seconds` (integer): seconds
-- `minutes` (integer): minutes
-- `hours` (integer): hours
-- `dayOffset` (integer): dayOffset
-- `month` (integer): month
-- `yearOffset` (integer): yearOffset
+- `seconds` (integer): The seconds.
+- `minutes` (integer): The minutes.
+- `hours` (integer): The hours.
+- `dayOffset` (integer): The days.
+- `month` (integer): The months.
+- `yearOffset` (integer): The years.
 
 ## Notes
 

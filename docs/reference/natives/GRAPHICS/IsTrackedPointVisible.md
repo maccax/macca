@@ -29,7 +29,11 @@ Client only. Visibility requires more than ten visible pixels. Called in game wi
 ## Example
 
 ```lua
-print(IsTrackedPointVisible(0))
+local point = CreateTrackedPoint()
+SetTrackedPointInfo(point, GetEntityCoords(PlayerPedId()), 5.0)
+Wait(500)
+print(IsTrackedPointVisible(point))
+DestroyTrackedPoint(point)
 ```
 
 See also: DestroyTrackedPoint, CreateTrackedPoint, SetTrackedPointInfo, NumPixelsVisibleAtTrackedPoint

@@ -22,7 +22,7 @@ AddToClockTime(hours: integer, minutes: integer, seconds: integer): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

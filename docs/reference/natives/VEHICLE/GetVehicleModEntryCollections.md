@@ -21,9 +21,9 @@ GetVehicleModEntryCollections(vehicle: Vehicle, modKey: integer): (boolean, int6
 
 ## Returns
 
-- `result` (boolean): result
-- `firstOut` (int64): firstOut
-- `secondOut` (int64): secondOut
+- `any` (boolean): True when either collection holds something.
+- `first` (int64): The first collection.
+- `second` (int64): The second one.
 
 ## Notes
 
@@ -32,6 +32,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, firstOut, secondOut = GetVehicleModEntryCollections(GetVehiclePedIsUsing(PlayerPedId()), 0)
-print(result, firstOut, secondOut)
+local any, first, second = GetVehicleModEntryCollections(GetVehiclePedIsUsing(PlayerPedId()), 0)
+print(any, first, second)
 ```

@@ -8,7 +8,7 @@ confidence: strong
 
 # TryGetEntityBoneBounds
 
-Looks up spatial data by bone key. Two sixteen-byte blocks and a flag are available on success. The exact meaning of the bounds remains uncertain.
+Looks up spatial data by bone key. The exact meaning of the bounds remains uncertain.
 
 ```lua
 TryGetEntityBoneBounds(entity: Entity, boneKey: integer): (boolean, bytes[16], bytes[16], boolean)
@@ -21,10 +21,10 @@ TryGetEntityBoneBounds(entity: Entity, boneKey: integer): (boolean, bytes[16], b
 
 ## Returns
 
-- `result` (boolean): result
-- `firstOut` (bytes[16]): firstOut
-- `secondOut` (bytes[16]): secondOut
-- `flag` (boolean): flag
+- `found` (boolean): True when the game found it.
+- `first` (bytes[16]): The first bound.
+- `second` (bytes[16]): The second one.
+- `flag` (boolean): A flag whose meaning is unconfirmed.
 
 ## Notes
 
@@ -33,6 +33,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, firstOut, secondOut, flag = TryGetEntityBoneBounds(PlayerPedId(), 0)
-print(result, firstOut, secondOut, flag)
+local found, first, second, flag = TryGetEntityBoneBounds(PlayerPedId(), 0)
+print(found, first, second, flag)
 ```

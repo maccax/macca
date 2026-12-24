@@ -31,5 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(SetVolumeEntryValue(0, entryKey, 0))
+-- zone: the number CreateVolumeByHash gave.
+print(SetVolumeEntryValue(zone, entryKey, 0))
 ```

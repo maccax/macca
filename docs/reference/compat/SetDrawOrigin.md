@@ -11,7 +11,7 @@ confidence: verified
 Draws the next texts from a place in the world.
 
 ```lua
-SetDrawOrigin(x: number, y: number, z: number): void
+SetDrawOrigin(x: number, y: number, z: number, unused?: integer): void
 ```
 
 ## Parameters
@@ -19,6 +19,7 @@ SetDrawOrigin(x: number, y: number, z: number): void
 - `x` (number): X world coordinate.
 - `y` (number): Y world coordinate.
 - `z` (number): Z world coordinate.
+- `unused` (integer): The previous game had a fourth argument: it does nothing.
 
 ## Returns
 

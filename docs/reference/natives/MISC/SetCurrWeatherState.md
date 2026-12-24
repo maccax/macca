@@ -23,7 +23,7 @@ SetCurrWeatherState(fromWeather: Hash, toWeather: Hash, blend: number, frozen: b
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

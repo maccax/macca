@@ -30,7 +30,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-DatabindingWriteDataInt(0, 0)
+DatabindingWriteDataInt(0, 1)
 ```
 
 See also: DatabindingAddDataIntByHash, DatabindingReadInt, DatabindingRemoveDataEntry

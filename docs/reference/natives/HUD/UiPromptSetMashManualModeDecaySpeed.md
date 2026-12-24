@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-UiPromptSetMashManualModeDecaySpeed(0, 1.0)
+-- prompt: the number UiPromptRegisterBegin gave.
+UiPromptSetMashManualModeDecaySpeed(prompt, 1.0)
 ```
 
 See also: UiPromptSetHoldAutoFillMode, UiPromptSetHoldIndefinitelyMode, UiPromptSetMashAutoFillMode, UiPromptSetMashIndefinitelyMode

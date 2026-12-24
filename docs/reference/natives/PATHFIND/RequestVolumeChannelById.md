@@ -31,5 +31,6 @@ Client only. The client has no matching result marker for this type. Called in g
 ## Example
 
 ```lua
-print(RequestVolumeChannelById(0, 0, true))
+-- zone: the number CreateVolumeByHash gave.
+print(RequestVolumeChannelById(zone, 0, true))
 ```

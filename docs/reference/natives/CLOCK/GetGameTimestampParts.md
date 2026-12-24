@@ -8,7 +8,7 @@ confidence: verified
 
 # GetGameTimestampParts
 
-Decomposes a timestamp into six caller-owned calendar fields. The day is reduced by one and the year by 1970.
+Splits a timestamp into six parts. The day is reduced by one and the year by 1970.
 
 ```lua
 GetGameTimestampParts(timestamp: integer): (integer, integer, integer, integer, integer, integer)

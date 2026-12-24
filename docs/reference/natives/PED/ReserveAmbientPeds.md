@@ -29,7 +29,7 @@ Client only. Requires an active game script VM and its owning program. Called in
 ## Example
 
 ```lua
-ReserveAmbientPeds(0)
+ReserveAmbientPeds(1)
 ```
 
 See also: UnreserveAmbientPeds, GetNumReservedAmbientPedsDesired, ReserveAmbientPedsTotal, AreAllAmbientPedReservationsReady, GetNumReservedAmbientPedsReady

@@ -8,7 +8,7 @@ confidence: verified
 
 # GetCollectableFloatProperty
 
-Writes a floating-point collectable property only when the two-code lookup succeeds.
+Reads a number of a collectable item.
 
 ```lua
 GetCollectableFloatProperty(itemKey: Hash, property: Hash): (boolean, number)
@@ -21,8 +21,8 @@ GetCollectableFloatProperty(itemKey: Hash, property: Hash): (boolean, number)
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (number): result
+- `found` (boolean): True when the game found it.
+- `value` (number): The property.
 
 ## Notes
 
@@ -31,6 +31,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetCollectableFloatProperty(itemKey, property)
-print(result, result)
+local found, value = GetCollectableFloatProperty(itemKey, property)
+print(found, value)
 ```

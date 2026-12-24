@@ -21,7 +21,7 @@ SetFocusPosAndVel(position: vector3, velocity: vector3): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

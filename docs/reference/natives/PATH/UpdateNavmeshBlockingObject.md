@@ -24,7 +24,7 @@ UpdateNavmeshBlockingObject(obstacle: integer, position: vector3, dimensions: ve
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

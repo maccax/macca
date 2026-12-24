@@ -8,7 +8,7 @@ confidence: strong
 
 # GetCollectableCategoryIntProperty
 
-Looks up a collectable property by category and subcategory. If present, writes four bytes and returns true.
+Reads a whole number of a collectable, by category and subcategory.
 
 ```lua
 GetCollectableCategoryIntProperty(category: integer, subcategory: integer, property: integer): (boolean, integer)
@@ -22,8 +22,8 @@ GetCollectableCategoryIntProperty(category: integer, subcategory: integer, prope
 
 ## Returns
 
-- `result` (boolean): result
-- `result` (integer): result
+- `found` (boolean): True when the game found it.
+- `value` (integer): The property.
 
 ## Notes
 
@@ -32,6 +32,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, result = GetCollectableCategoryIntProperty(0, 0, 0)
-print(result, result)
+local found, value = GetCollectableCategoryIntProperty(0, 0, 0)
+print(found, value)
 ```

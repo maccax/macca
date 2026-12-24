@@ -26,4 +26,4 @@ Always true in single-player.
 
 Client only.
 
-See also: NetworkRequestControlOfNetworkId, NetworkGetEntityIsNetworked, NetworkGetPlayerOwnerOfNetworkId, SetNetworkIdExistsOnAllMachines, NetworkUnregisterNetworkedEntity
+See also: NetworkRequestControlOfNetworkId, NetworkGetEntityIsNetworked, NetworkGetEntityOwner, SetNetworkIdExistsOnAllMachines, NetworkUnregisterNetworkedEntity

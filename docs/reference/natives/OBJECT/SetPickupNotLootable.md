@@ -30,5 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPickupNotLootable(PlayerPedId(), true)
+-- pickup: what CreatePickup gave.
+SetPickupNotLootable(pickup, true)
 ```

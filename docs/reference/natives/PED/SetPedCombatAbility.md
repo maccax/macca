@@ -30,7 +30,7 @@ Client and server. Called in game without error on 19/12/2026; what it does was 
 ## Example
 
 ```lua
-SetPedCombatAbility(PlayerPedId(), 0)
+SetPedCombatAbility(PlayerPedId(), 2)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

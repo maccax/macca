@@ -29,5 +29,6 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-CreateVehicleMountsForCompatibleModel(PlayerPedId())
+local car = GetVehiclePedIsUsing(PlayerPedId())
+CreateVehicleMountsForCompatibleModel(car)
 ```

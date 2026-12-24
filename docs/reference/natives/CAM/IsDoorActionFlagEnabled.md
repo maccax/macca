@@ -30,5 +30,7 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsDoorActionFlagEnabled(0, 0))
+-- doorHash: the key of a door of the game.
+local door = GetDoorIdFromHash(doorHash)
+print(IsDoorActionFlagEnabled(door, 0))
 ```

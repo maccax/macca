@@ -11,7 +11,7 @@ confidence: verified
 Does nothing, as in the previous game: kept for the scripts that call it.
 
 ```lua
-SetTextProportional(): void
+SetTextProportional(...: any): void
 ```
 
 ## Returns
@@ -25,7 +25,7 @@ Client only. From macca-compat.dll, for converted scripts: the game has nothing 
 ## Example
 
 ```lua
-SetTextProportional(1)
+SetTextProportional(true)
 ```
 
 See also: SetTextOutline

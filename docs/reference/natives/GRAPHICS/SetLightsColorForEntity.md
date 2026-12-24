@@ -32,7 +32,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetLightsColorForEntity(PlayerPedId(), 0, 0, 0)
+SetLightsColorForEntity(PlayerPedId(), 247, 86, 145)
 ```
 
 See also: GetColorFromName, DrawRectRt, DrawLightWithRange, BlockPickupObjectLight

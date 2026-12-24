@@ -24,7 +24,7 @@ AddPropToMinimap(propId: int64, worldX: number, worldY: number, rotationAngle: i
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

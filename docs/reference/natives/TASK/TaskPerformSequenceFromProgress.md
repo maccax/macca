@@ -32,5 +32,8 @@ Client only. Requires the owning script VM and access to VM calls. The internal 
 ## Example
 
 ```lua
-TaskPerformSequenceFromProgress(PlayerPedId(), 0, 0, 0)
+local sequence = OpenSequenceTask()
+-- The orders of the sequence go here, one after the other.
+CloseSequenceTask(sequence)
+TaskPerformSequenceFromProgress(PlayerPedId(), sequence, 1, -1)
 ```

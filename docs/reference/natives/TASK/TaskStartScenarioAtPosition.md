@@ -38,5 +38,5 @@ Client only. The duration is in milliseconds. The scenario is identified by a 32
 ## Example
 
 ```lua
-TaskStartScenarioAtPosition(PlayerPedId(), scenarioHash, GetEntityCoords(PlayerPedId()), 1.0, 0, true, true, 0, 1.0)
+TaskStartScenarioAtPosition(PlayerPedId(), scenarioHash, GetEntityCoords(PlayerPedId()), 1.0, 0, true, true, 0, 0.5)
 ```

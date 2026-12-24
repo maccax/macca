@@ -31,9 +31,8 @@ Client only. The target class of the last reference remains provisional. An empt
 ## Example
 
 ```lua
-local function isInScene(ped, scene)
-    return IsEntityPlayingAnimScene(ped, 0, scene)
-end
+-- 31: the five checks. 0: any scene.
+if IsEntityPlayingAnimScene(PlayerPedId(), 31, 0) then print('in a scene') end
 ```
 
 See also: SetBreakoutArchetype

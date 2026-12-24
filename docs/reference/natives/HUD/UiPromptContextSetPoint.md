@@ -30,7 +30,8 @@ Client only, between UiPromptRegisterBegin and UiPromptRegisterEnd. Seen in game
 ## Example
 
 ```lua
-UiPromptContextSetPoint(0, GetEntityCoords(PlayerPedId()))
+-- prompt: the number UiPromptRegisterBegin gave.
+UiPromptContextSetPoint(prompt, GetEntityCoords(PlayerPedId()))
 ```
 
 See also: UiPromptSetAttribute, UiPromptContextSetRadius, UiPromptContextSetEntity, UiPromptSetAllowedAction

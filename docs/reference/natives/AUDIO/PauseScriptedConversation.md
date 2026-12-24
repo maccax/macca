@@ -24,7 +24,7 @@ PauseScriptedConversation(conversation: Hash, pauseOption1: boolean = false, pau
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

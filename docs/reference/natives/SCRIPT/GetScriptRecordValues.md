@@ -8,7 +8,7 @@ confidence: strong
 
 # GetScriptRecordValues
 
-Looks up a record by key and writes its sequence of words into a caller-owned collection.
+Looks up a record by key and returns its values.
 
 ```lua
 GetScriptRecordValues(key: integer): int64
@@ -20,7 +20,7 @@ GetScriptRecordValues(key: integer): int64
 
 ## Returns
 
-- `output` (int64): output
+- `values` (int64): The values of the record.
 
 ## Notes
 
@@ -29,6 +29,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local output = GetScriptRecordValues(0)
-print(output)
+local values = GetScriptRecordValues(0)
+print(values)
 ```

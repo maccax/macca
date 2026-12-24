@@ -30,7 +30,10 @@ Client only. 2 selects booleans and 3 selects integers. Called in game without e
 ## Example
 
 ```lua
-print(DecorIsRegisteredAsType(key, 0))
+-- 3: a whole number; 2: true or false. Only this player sees it: for everyone, Entity(ped).state.
+local key = 'my_counter'
+DecorRegister(key, 3)
+print(DecorIsRegisteredAsType(key, 3))
 ```
 
 See also: DecorExistOn, DecorGetInt, DecorGetBool

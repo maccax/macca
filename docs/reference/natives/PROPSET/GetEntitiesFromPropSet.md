@@ -33,5 +33,7 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetEntitiesFromPropSet(PlayerPedId(), 0, 'akane', true, true))
+-- propSet: what GetVehiclePropSet gave.
+local set = CreateItemSet(true)
+print(GetEntitiesFromPropSet(propSet, set, 'akane', true, true))
 ```

@@ -30,5 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(AddNavmeshBlockingVolume(0, 0))
+-- zone: the number CreateVolumeByHash gave.
+print(AddNavmeshBlockingVolume(zone, 0))
 ```

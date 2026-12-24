@@ -22,7 +22,7 @@ SetWhistleConfigForPed(ped: Ped, configHash: Hash, value: number): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

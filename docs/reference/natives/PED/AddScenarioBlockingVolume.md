@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(AddScenarioBlockingVolume(0, 0))
+-- zone: the number CreateVolumeByHash gave.
+print(AddScenarioBlockingVolume(zone, 0))
 ```
 
 See also: RemoveScenarioBlockingArea, IsScenarioBlockingAreaValid

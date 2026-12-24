@@ -30,5 +30,6 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsVehicleNodeFlagSet(0, 0))
+local node = GetNthClosestVehicleNodeIdWithHeading(GetEntityCoords(PlayerPedId()), 1)
+print(IsVehicleNodeFlagSet(node, 0))
 ```

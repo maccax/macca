@@ -30,7 +30,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-FindAllAttachedCarriableEntities(PlayerPedId(), 0)
+local set = CreateItemSet(true)
+FindAllAttachedCarriableEntities(PlayerPedId(), set)
 ```
 
 See also: DoesEntityExist, IsEntityAPed

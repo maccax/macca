@@ -33,5 +33,6 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(BlipAddForVolumeAtCoords(styleHash, 0, GetEntityCoords(PlayerPedId()), true, true))
+-- zone: the number CreateVolumeByHash gave.
+print(BlipAddForVolumeAtCoords(styleHash, zone, GetEntityCoords(PlayerPedId()), true, true))
 ```

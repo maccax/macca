@@ -22,7 +22,7 @@ ClearArea(center: vector3, radius: number, clearMask: int64): void
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

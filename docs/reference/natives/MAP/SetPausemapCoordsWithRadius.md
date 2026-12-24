@@ -22,7 +22,7 @@ SetPausemapCoordsWithRadius(center: vector3, radius: number, mapOption: boolean 
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 
@@ -31,5 +31,5 @@ Client only. Parameter behavior still requires confirmation. Called in game with
 ## Example
 
 ```lua
-SetPausemapCoordsWithRadius(GetEntityCoords(PlayerPedId()), 1.0)
+SetPausemapCoordsWithRadius(GetEntityCoords(PlayerPedId()), 1500.0)
 ```

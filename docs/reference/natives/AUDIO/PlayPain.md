@@ -23,7 +23,7 @@ PlayPain(ped: Ped, reason: integer, intensity: number, painOption: boolean = fal
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

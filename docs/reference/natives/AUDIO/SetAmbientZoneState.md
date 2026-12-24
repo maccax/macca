@@ -22,7 +22,7 @@ SetAmbientZoneState(zoneHash: Hash, enabled: boolean, forceUpdate: boolean): voi
 
 ## Returns
 
-No direct return value.
+No return value.
 
 ## Notes
 

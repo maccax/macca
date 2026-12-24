@@ -31,7 +31,8 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-SetPedConfigFlag(PlayerPedId(), 0, true)
+-- 540: this ped never gets tired.
+SetPedConfigFlag(PlayerPedId(), 540, true)
 ```
 
 See also: GetPedConfigFlag

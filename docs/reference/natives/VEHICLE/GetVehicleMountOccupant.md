@@ -30,5 +30,6 @@ Client only. Called in game without error on 21/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(GetVehicleMountOccupant(PlayerPedId(), 0))
+local car = GetVehiclePedIsUsing(PlayerPedId())
+print(GetVehicleMountOccupant(car, 0))
 ```

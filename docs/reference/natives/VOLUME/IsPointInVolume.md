@@ -30,7 +30,10 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-print(IsPointInVolume(0, GetEntityCoords(PlayerPedId())))
+-- ten metres by ten, four metres high, around the player
+local zone = CreateVolumeByHash('volBox', GetEntityCoords(PlayerPedId()), vector3(0.0, 0.0, 0.0), vector3(10.0, 10.0, 4.0))
+print(IsPointInVolume(zone, GetEntityCoords(PlayerPedId())))
+DeleteVolume(zone)
 ```
 
 See also: DoesVolumeExist, DeleteVolume, CreateVolumeByHash, GetVolumeCoords

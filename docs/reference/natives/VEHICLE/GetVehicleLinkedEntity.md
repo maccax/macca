@@ -8,7 +8,7 @@ confidence: strong
 
 # GetVehicleLinkedEntity
 
-Tries to obtain a related entity from the vehicle and writes its reference to the output on success.
+Returns an entity linked to the vehicle.
 
 ```lua
 GetVehicleLinkedEntity(vehicle: Vehicle): (boolean, Entity)
@@ -20,8 +20,8 @@ GetVehicleLinkedEntity(vehicle: Vehicle): (boolean, Entity)
 
 ## Returns
 
-- `result` (boolean): result
-- `linkedEntity` (Entity): linkedEntity
+- `found` (boolean): True when the game found it.
+- `linkedEntity` (Entity): The entity.
 
 ## Notes
 
@@ -30,6 +30,6 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 ## Example
 
 ```lua
-local result, linkedEntity = GetVehicleLinkedEntity(GetVehiclePedIsUsing(PlayerPedId()))
-print(result, linkedEntity)
+local found, linkedEntity = GetVehicleLinkedEntity(GetVehiclePedIsUsing(PlayerPedId()))
+print(found, linkedEntity)
 ```
