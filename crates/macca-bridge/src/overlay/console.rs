@@ -368,6 +368,45 @@ enum Order {
     Show(Tool, bool),
 }
 
+/// Ce que demande cette ligne ; ce que la console en dit aussitôt s'ajoute à `lines`.
+fn entered(text: &str, lines: &mut VecDeque<String>) -> Order {
+    let words: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
+    let (note, order) = match words.as_slice() {
+        [] => return Order::None,
+        [w] if w == "quit" => (None, Order::Quit),
+        [w] if w == "disconnect" => (None, Order::Disconnect),
+        [w, ..] if !tools::allowed(w) && macca_resources::reserved::COMMANDS.contains(&w.as_str()) => (Some(macca_locales::format("macca.console.tool_reserved", &[w])), Order::None),
+        // Seul, `resmon` écrit son tableau dans la console ; les autres changent d'état.
+        [w, ..] if words.len() <= 2 && let Some((tool, on)) = tool_order(w, words.get(1).map(String::as_str)) => {
+            let note = if on { "macca.console.tool_opened" } else { "macca.console.tool_closed" };
+            (Some(macca_locales::format(note, &[&tool.name(), &tool.command()])), Order::Show(tool, on))
+        }
+        [w, _] | [w, _, _] if w == "nuidev" => {
+            let mut words = text.split_whitespace().skip(1).map(str::to_owned);
+            (None, Order::Page(words.next().unwrap_or_default(), words.next()))
+        }
+        [w, ..] if w == "nuidev" => (Some(macca_locales::text("macca.console.nuidev_usage").to_owned()), Order::None),
+        // La couche écrit « > texte » au journal, puis l'exécute.
+        _ => return Order::Send(text.to_owned()),
+    };
+    lines.push_back(format!("> {text}"));
+    lines.extend(note);
+    order
+}
+
+impl Order {
+    fn act(self) {
+        match self {
+            Order::Send(text) => macca_resources::console::capture(&text),
+            Order::Quit => crate::host_api::quit_game(),
+            Order::Disconnect => crate::multiplayer::disconnect(),
+            Order::Page(resource, url) => macca_resources::console::add(&super::pages::dev(&resource, url.as_deref())),
+            Order::Show(tool, on) => tools::show(tool, on),
+            Order::None => {}
+        }
+    }
+}
+
 /// Une touche enfoncée, console ouverte. Elle les prend toutes.
 pub fn key(vk: u16, ctrl: bool) -> bool {
     let known = if vk == VK_TAB { Some(completions()) } else { None };
@@ -405,39 +444,7 @@ pub fn key(vk: u16, ctrl: bool) -> bool {
                         e.history.pop_front();
                     }
                 }
-                let words: Vec<String> = text.split_whitespace().map(str::to_lowercase).collect();
-                match words.as_slice() {
-                    [w] if w == "quit" => {
-                        e.lines.push_back(format!("> {text}"));
-                        order = Order::Quit;
-                    }
-                    [w] if w == "disconnect" => {
-                        e.lines.push_back(format!("> {text}"));
-                        order = Order::Disconnect;
-                    }
-                    [w, ..] if !tools::allowed(w) && macca_resources::reserved::COMMANDS.contains(&w.as_str()) => {
-                        e.lines.push_back(format!("> {text}"));
-                        e.lines.push_back(macca_locales::format("macca.console.tool_reserved", &[w]));
-                    }
-                    // Seul, `resmon` écrit son tableau dans la console ; les autres changent d'état.
-                    [w, ..] if words.len() <= 2 && let Some((tool, on)) = tool_order(w, words.get(1).map(String::as_str)) => {
-                        e.lines.push_back(format!("> {text}"));
-                        let note = if on { "macca.console.tool_opened" } else { "macca.console.tool_closed" };
-                        e.lines.push_back(macca_locales::format(note, &[&tool.name(), &tool.command()]));
-                        order = Order::Show(tool, on);
-                    }
-                    [w, _] | [w, _, _] if w == "nuidev" => {
-                        e.lines.push_back(format!("> {text}"));
-                        let mut words = text.split_whitespace().skip(1).map(str::to_owned);
-                        order = Order::Page(words.next().unwrap_or_default(), words.next());
-                    }
-                    [w, ..] if w == "nuidev" => {
-                        e.lines.push_back(format!("> {text}"));
-                        e.lines.push_back(macca_locales::text("macca.console.nuidev_usage").to_owned());
-                    }
-                    _ if !text.is_empty() => order = Order::Send(text),
-                    _ => {}
-                }
+                order = entered(&text, &mut e.lines);
             }
             VK_TAB => {
                 if let Some((commands, resources)) = &known {
@@ -490,15 +497,7 @@ pub fn key(vk: u16, ctrl: bool) -> bool {
         e.version += 1;
     }
     wake();
-    match order {
-        // La couche écrit « > texte » au journal, puis l'exécute.
-        Order::Send(text) => macca_resources::console::capture(&text),
-        Order::Quit => crate::host_api::quit_game(),
-        Order::Disconnect => crate::multiplayer::disconnect(),
-        Order::Page(resource, url) => macca_resources::console::add(&super::pages::dev(&resource, url.as_deref())),
-        Order::Show(tool, on) => tools::show(tool, on),
-        Order::None => {}
-    }
+    order.act();
     if let Some(text) = copy
         && !clipboard(&text)
     {
@@ -962,6 +961,10 @@ mod tests {
 
     #[test]
     fn a_tool_opens_by_its_command() {
+        let mut lines = VecDeque::new();
+        assert!(matches!(entered("netgraph 1", &mut lines), Order::Show(Tool::Network, true)) && matches!(entered("Quit", &mut lines), Order::Quit));
+        assert!(matches!(entered("ensure a", &mut lines), Order::Send(t) if t == "ensure a") && matches!(entered("  ", &mut lines), Order::None));
+        assert_eq!(lines.len(), 3, "les deux premières, et ce que la console en dit : {lines:?}");
         assert_eq!(tool_order("resmon", Some("1")), Some((Tool::Resources, true)));
         assert_eq!((tool_order("resmon", None), tool_order("framegraph", Some("x")), tool_order("autre", Some("1"))), (None, None, None));
         assert_eq!(tool_order("netgraph", Some("off")), Some((Tool::Network, false)));

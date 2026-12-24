@@ -94,9 +94,9 @@ fn message(line: &str) -> &str {
 /// Une ligne du tableau de `resmon` : la ressource, et sa colonne du serveur (moyenne et max, en ms).
 fn resmon_line(text: &str) -> Option<(String, f64, f64)> {
     let words: Vec<&str> = message(text).split_whitespace().collect();
-    // Nom, client (« - »), moyenne, « / », max, mémoire, « KiB »
+    // Nom, client (« - »), moyenne, « / », max, mémoire, son unité
     match words.as_slice() {
-        [name, "-", mean, "/", max, _, "KiB"] => Some(((*name).to_owned(), mean.parse().ok()?, max.parse().ok()?)),
+        [name, "-", mean, "/", max, _, "Ko" | "KB"] => Some(((*name).to_owned(), mean.parse().ok()?, max.parse().ok()?)),
         _ => None,
     }
 }
@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn array_resmon_reads() {
-        let l = "2026-12-09 04:00:00  INFO bench-0001                           -          0.012 / 0.050     421 KiB";
+        let l = "2026-12-09 04:00:00  INFO bench-0001                           -          0.012 / 0.050     421 Ko";
         assert_eq!(resmon_line(l), Some(("bench-0001".to_owned(), 0.012, 0.050)));
         assert_eq!(resmon_line("2026-12-09 04:00:00  INFO resource  client (avg / max ms)"), None);
         assert_eq!(message("2026-12-09 04:00:00  WARN lua : x"), "lua : x");
