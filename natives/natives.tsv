@@ -4437,6 +4437,9 @@ Unnamed_15520	15520	a0:bool	void	strong	experimental
 Unnamed_15522	15522	a0:bool	void	strong	experimental
 Unnamed_15537	15537	sceneIndex:uint, entity:entity	void	strong	experimental
 Unnamed_15538	15538	sceneIndex:uint, variableHash:hash, valueBits:int	void	probable	experimental
+Unnamed_16231	16231	movie:hash, restart:bool, flag:bool, variant:int, secondFlag:bool, position:float	int	probable	experimental
+Unnamed_16232	16232	movieId:int, entity:entity, screen:hash	void	probable	experimental
+Unnamed_16233	16233	screen:hash	int	probable	experimental
 UnpinInterior	13335	interior:int	void	strong	open
 UnpinMapEntity	13336	pin:int	void	strong	open
 UnregisterMusicListener	15769	listenerId:int	void	strong	experimental

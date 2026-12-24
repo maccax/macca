@@ -3,7 +3,7 @@ name: DoesSoundSetHaveSound
 kind: native
 category: AUDIO
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # DoesSoundSetHaveSound
@@ -25,7 +25,7 @@ True if the set holds this sound.
 
 ## Notes
 
-Client only. Opened with the menu sounds on 18/12/2026; not tried on its own.
+Client only. Load the set first. The only one that proves a set or a sound exists: the other functions say yes to invented names. Tried in game on 24/12/2026 on 54,751 sounds of 11,638 sets: always right. A few sounds are there but empty, and never play (SET_DESTINATION in MAP_MENU_SOUNDSET).
 
 ## Example
 

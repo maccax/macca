@@ -3,12 +3,12 @@ name: GiveWeaponCollectionToPed
 kind: native
 category: WEAPON
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # GiveWeaponCollectionToPed
 
-Requests an equipment collection for the character's inventory.
+Gives a ped one of the loadouts of the game: its weapons, with their pieces and their ammunition.
 
 ```lua
 GiveWeaponCollectionToPed(ped: Ped, collectionHash: Hash, loadoutHash: Hash): void
@@ -16,9 +16,9 @@ GiveWeaponCollectionToPed(ped: Ped, collectionHash: Hash, loadoutHash: Hash): vo
 
 ## Parameters
 
-- `ped` (Ped): Character whose equipment or state is being inspected or changed.
-- `collectionHash` (Hash): Equipment collection selector. Observed values are 0, LOADOUT_DEFAULT (0xAFEF2A99) and PISTOL_CHANCE_FOR_KNIFE (0x9311DED4). Zero selects the default collection identifier on the inventory path.
-- `loadoutHash` (Hash): Inventory context accompanying the collection. Use the name loadout (107295453). Other contexts are unverified.
+- `ped` (Ped): Handle of the target ped.
+- `collectionHash` (Hash): The loadout: weapon-loadouts.md has the list and what each one gives, for example "LO_AMBIENT_AGGRESSIVE".
+- `loadoutHash` (Hash): Always "loadout".
 
 ## Returns
 
@@ -26,12 +26,12 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. 532 loadouts tried in game on 24/12/2026, each gives the weapon it says. Some draw one weapon among several: call it again on another ped, it may get another one.
 
 ## Example
 
 ```lua
-GiveWeaponCollectionToPed(PlayerPedId(), collectionHash, loadoutHash)
+GiveWeaponCollectionToPed(PlayerPedId(), 'LO_AMBIENT_AGGRESSIVE', 'loadout')
 ```
 
-See also: HasPedGotWeapon, IsPedCarryingWeapon
+See also: GiveWeaponToPed, GetCurrentPedWeapon, RemoveAllPedWeapons

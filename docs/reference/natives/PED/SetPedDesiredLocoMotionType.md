@@ -17,7 +17,7 @@ SetPedDesiredLocoMotionType(ped: Ped, motionHash: Hash): void
 ## Parameters
 
 - `ped` (Ped): Handle of the target ped.
-- `motionHash` (Hash): Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth", "combat" or "downed" (wounded on the ground). One the model does not have never loads.
+- `motionHash` (Hash): Way of moving, by its name or its hash: walk-styles.md has the 109 of them, for example "casual", "generic_med_drunk" (drunk), "injured_left_leg" (limping), "arrested", "pushing_vehicle", "stealth" or "heavy". One the model does not have never loads.
 
 ## Returns
 
@@ -31,9 +31,9 @@ Client only. Load the way of moving first (RequestMotionTypeAsset). On the playe
 
 ```lua
 local ped = PlayerPedId()
-RequestMotionTypeAsset("dazed", ped)
-while not HasMotionTypeAssetLoaded("dazed", ped) do Wait(0) end
-SetPedDesiredLocoMotionType(ped, "dazed")
+RequestMotionTypeAsset("generic_med_drunk", ped)
+while not HasMotionTypeAssetLoaded("generic_med_drunk", ped) do Wait(0) end
+SetPedDesiredLocoMotionType(ped, "generic_med_drunk")
 ```
 
 See also: RequestMotionTypeAsset, HasMotionTypeAssetLoaded, ClearPedDesiredLocoMotionType, SetPedMaxMoveBlendRatio

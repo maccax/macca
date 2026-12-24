@@ -25,7 +25,7 @@ Handler token usable with RemoveEventHandler.
 
 ## Notes
 
-Client only.
+Client only. When the page sends no body, the data is an empty table. The page may send up to 16 MB of text, not a file. It receives the whole answer, whatever its length, and gives up after 2 seconds (504).
 
 ## Example
 

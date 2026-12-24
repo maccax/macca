@@ -8,7 +8,7 @@ confidence: strong
 
 # ShakeCam
 
-Applies a named shake pattern to a scripted camera.
+Shakes a camera made by a script.
 
 ```lua
 ShakeCam(camera: Cam, shakeHash: Hash, amplitude: number): void
@@ -16,9 +16,9 @@ ShakeCam(camera: Cam, shakeHash: Hash, amplitude: number): void
 
 ## Parameters
 
-- `camera` (Cam): Live scripted camera handle obtained from camera creation.
-- `shakeHash` (Hash): 32-bit shake pattern identifier. One pattern used on a scripted camera is 0xEC6AA82D.
-- `amplitude` (number): Relative shake amplitude. Examples include 0.05, 0.1 and 0.2.
+- `camera` (Cam): A camera made by a script.
+- `shakeHash` (Hash): The shake: camera-shakes.md has the list, for example "HAND_SHAKE".
+- `amplitude` (number): How strong: 1.0 for the shake as it is made, less to soften it.
 
 ## Returns
 

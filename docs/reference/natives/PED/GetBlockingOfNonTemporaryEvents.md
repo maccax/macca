@@ -8,7 +8,7 @@ confidence: strong
 
 # GetBlockingOfNonTemporaryEvents
 
-Reads the ped's non-temporary event blocking state.
+Tells whether ambient events are blocked for the ped, by the setting or by the task it runs.
 
 ```lua
 GetBlockingOfNonTemporaryEvents(ped: Ped): boolean
@@ -16,7 +16,7 @@ GetBlockingOfNonTemporaryEvents(ped: Ped): boolean
 
 ## Parameters
 
-- `ped` (Ped): Ped whose reaction, profile or event history is used.
+- `ped` (Ped): Ped to inspect.
 
 ## Returns
 
@@ -24,10 +24,12 @@ True when blocking is enabled.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in game on 24/12/2026: true after SetBlockingOfNonTemporaryEvents; back to false when the block came from a task and another task replaced it.
 
 ## Example
 
 ```lua
 print(GetBlockingOfNonTemporaryEvents(PlayerPedId()))
 ```
+
+See also: SetBlockingOfNonTemporaryEvents, TaskSetBlockingOfNonTemporaryEvents

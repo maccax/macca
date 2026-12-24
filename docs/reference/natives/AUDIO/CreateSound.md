@@ -29,7 +29,7 @@ CreateSound(soundSetId: integer, soundNameHash: Hash, creation: table = nil): in
 
 ## Returns
 
-The sound's index, 0 to 99, or -1.
+The sound's index, 0 to 99, or -1. A name the set does not have gives an index too: DoesSoundSetHaveSound tells.
 
 ## Notes
 

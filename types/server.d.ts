@@ -696,7 +696,7 @@ declare function ResurrectPed(ped: Ped): void;
  */
 declare function SaveResourceFile(resourceName: string, fileName: string, data: string, length?: number): boolean;
 /**
- * Controls whether ambient events can interrupt the ped's assigned task.
+ * Keeps a ped on the task given by the script: ambient events no longer interrupt it. The setting stays through the next tasks, until it is set to false.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
  * @param enabled true blocks reactions to ambient events, false allows them.
  */

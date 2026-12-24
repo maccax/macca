@@ -149,7 +149,7 @@ declare function AddEntityTrackingTrails(entity: Entity): void;
 /**
  * Creates an explosion at a world position.
  * @param position The place in the world.
- * @param explosionType What explodes, from 0. Seen from 38 metres: 6 a tall burst, 7, 11, 15 and 17 large ones, 8, 12, 18 and 34 a ball of fire that rises, 22 a red and green firework
+ * @param explosionType What explodes, from 0 to 67: explosions.md has the list, with their damage and their radius. Seen from 38 metres: 6 a tall burst, 7, 11, 15 and 17 large ones, 8, 12, 18 and 34 a ball of fire that rises, 22 a red and green firework
  * @param damageScale How much it hurts, 1.0 for the normal damage.
  * @param audible true to hear it.
  * @param invisible false to see it.
@@ -1751,7 +1751,7 @@ declare function CreateScriptedConversationWithVariant(conversationId: number, v
  * @param soundSetId Index returned by RequestSoundSet.
  * @param soundNameHash The sound's name in the set, or its hash.
  * @param creation Optional. Its fields are below. Bytes made with string.pack still work.
- * @returns The sound's index, 0 to 99, or -1.
+ * @returns The sound's index, 0 to 99, or -1. A name the set does not have gives an index too: DoesSoundSetHaveSound tells.
  */
 declare function CreateSound(soundSetId: number, soundNameHash: Hash, creation?: { /** An entity the sound belongs to. */ entity?: Entity; /** 0 reuses a sound already made, 1 replaces it, 2 takes a new one. */ policy?: number; }): number;
 /**
@@ -3228,8 +3228,8 @@ declare function GetBlipCoords(blip: number): Vector3;
  */
 declare function GetBlipFromEntity(entity: Entity, groupHash: Hash): number;
 /**
- * Reads the ped's non-temporary event blocking state.
- * @param ped Ped whose reaction, profile or event history is used.
+ * Tells whether ambient events are blocked for the ped, by the setting or by the task it runs.
+ * @param ped Ped to inspect.
  * @returns True when blocking is enabled.
  */
 declare function GetBlockingOfNonTemporaryEvents(ped: Ped): boolean;
@@ -6873,10 +6873,10 @@ declare function GetWorldState(zone: Hash): number;
  */
 declare function GetYearFromTimestamp(timestamp: number): number;
 /**
- * Requests an equipment collection for the character's inventory.
- * @param ped Character whose equipment or state is being inspected or changed.
- * @param collectionHash Equipment collection selector. Observed values are 0, LOADOUT_DEFAULT (0xAFEF2A99) and PISTOL_CHANCE_FOR_KNIFE (0x9311DED4). Zero selects the default collection identifier on the inventory path.
- * @param loadoutHash Inventory context accompanying the collection. Use the name loadout (107295453). Other contexts are unverified.
+ * Gives a ped one of the loadouts of the game: its weapons, with their pieces and their ammunition.
+ * @param ped Handle of the target ped.
+ * @param collectionHash The loadout: weapon-loadouts.md has the list and what each one gives, for example "LO_AMBIENT_AGGRESSIVE".
+ * @param loadoutHash Always "loadout".
  */
 declare function GiveWeaponCollectionToPed(ped: Ped, collectionHash: Hash, loadoutHash: Hash): void;
 /**
@@ -7181,9 +7181,9 @@ declare function HasScriptRecordCounterReachedTarget(recordId: number, counterKe
  */
 declare function HasSelectedMetroRouteEntry(): boolean;
 /**
- * Tells whether a reserved sound set is loaded.
+ * Tells whether a reserved sound set is loaded. It does not prove that the set exists: DoesSoundSetHaveSound does.
  * @param soundSetId Index returned by RequestSoundSet.
- * @returns True once the sound set is loaded.
+ * @returns True once the sound set is loaded, and for a name the game does not have too.
  */
 declare function HasSoundSetLoaded(soundSetId: number): boolean;
 /**
@@ -10531,7 +10531,7 @@ declare function RegisterHatedTargetsInArea(ped: Ped, position: Place, radius: n
 /**
  * Binds a key, a mouse button or a pad button to a command. A command that starts with + also has a counterpart that starts with -, run on release.
  * @param commandName Command name as one word.
- * @param description What the command does, as the player reads it in the Settings menu.
+ * @param description What the command does, as the player reads it in the Settings menu, in 80 characters at most.
  * @param device 'keyboard', 'mouse_button', 'mouse_wheel' or 'pad_digitalbutton'.
  * @param keyName The default key: 'F6', 'E', 'LMENU' on the keyboard
  */
@@ -11242,7 +11242,7 @@ declare function RequestScriptedDecalTextures(decalType: Hash): void;
  * Reserves a sound set of the game for this script; a set already reserved is shared.
  * @param soundSetHash Hash of a sound set of the game, in lower case (MAP_MENU_SOUNDSET: 0xB08A516C).
  * @param deferLoad false: start loading now.
- * @returns The sound set's index, 0 to 39, or -1.
+ * @returns The sound set's index, 0 to 39, or -1. A name the game does not have gives an index too: DoesSoundSetHaveSound tells.
  */
 declare function RequestSoundSet(soundSetHash: Hash, deferLoad: boolean): number;
 /**
@@ -11826,7 +11826,7 @@ declare function SetBlipScale2D(blip: number, xScale: number, yScale: number): b
  */
 declare function SetBlipSprite(blip: number, spriteHash: Hash, spriteOption?: boolean): void;
 /**
- * Controls whether ambient events can interrupt the ped's assigned task.
+ * Keeps a ped on the task given by the script: ambient events no longer interrupt it. The setting stays through the next tasks, until it is set to false.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
  * @param enabled true blocks reactions to ambient events, false allows them.
  */
@@ -13498,7 +13498,7 @@ declare function SetPedDesiredHeading(ped: Ped, heading: number): void;
 /**
  * Gives a ped another way of walking and running. It stays until ClearPedDesiredLocoMotionType.
  * @param ped Handle of the target ped.
- * @param motionHash Way of moving, by its name or its hash: "normal", "casual", "jogger", "brave", "heavy", "agitated", "nervous", "angry", "furious", "scared", "panic", "dazed", "on_fire", "stealth", "combat" or "downed" (wounded on the ground). One the model does not have never loads.
+ * @param motionHash Way of moving, by its name or its hash: walk-styles.md has the 109 of them, for example "casual", "generic_med_drunk" (drunk), "injured_left_leg" (limping), "arrested", "pushing_vehicle", "stealth" or "heavy". One the model does not have never loads.
  */
 declare function SetPedDesiredLocoMotionType(ped: Ped, motionHash: Hash): void;
 /**
@@ -15013,10 +15013,10 @@ declare function SetWorldEventInstanceDeadline(eventKey: number, selector: numbe
  */
 declare function SetWorldEventInstanceDelays(groupKey: number, ruleKey: number, firstDelay: number, secondDelay: number, thirdDelay: number): void;
 /**
- * Applies a named shake pattern to a scripted camera.
- * @param camera Live scripted camera handle obtained from camera creation.
- * @param shakeHash 32-bit shake pattern identifier. One pattern used on a scripted camera is 0xEC6AA82D.
- * @param amplitude Relative shake amplitude. Examples include 0.05, 0.1 and 0.2.
+ * Shakes a camera made by a script.
+ * @param camera A camera made by a script.
+ * @param shakeHash The shake: camera-shakes.md has the list, for example "HAND_SHAKE".
+ * @param amplitude How strong: 1.0 for the shake as it is made, less to soften it.
  */
 declare function ShakeCam(camera: Cam, shakeHash: Hash, amplitude: number): void;
 /**
@@ -15026,9 +15026,9 @@ declare function ShakeCam(camera: Cam, shakeHash: Hash, amplitude: number): void
  */
 declare function ShakeCinematicCam(shakeHash: Hash, amplitude: number): void;
 /**
- * Starts a shake pattern on the gameplay camera.
- * @param shakeHash 32-bit name hash of the camera shake pattern.
- * @param amplitude Relative shake amplitude, without a distance unit. A maximum is unconfirmed. Observed values 0.2, 1.
+ * Shakes the gameplay camera.
+ * @param shakeHash The shake: camera-shakes.md has the list, for example "MELEE_KNOCKOUT_SHAKE" or "DRUNK_SHAKE".
+ * @param amplitude How strong: 1.0 for the shake as it is made, less to soften it.
  */
 declare function ShakeGameplayCam(shakeHash: Hash, amplitude: number): void;
 /**
@@ -15701,7 +15701,7 @@ declare function TaskClearLookAt(ped: Ped): void;
  */
 declare function TaskClimb(ped: Ped): void;
 /**
- * Directs an animal to charge another ped.
+ * Makes an animal charge another ped and stay on it.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetPed Other character serving as the target.
  */
@@ -16234,9 +16234,9 @@ declare function TaskReloadWeapon(ped: Ped): void;
  */
 declare function TaskSeekClearLosToEntity(ped: Ped, targetEntity: Entity, distance: number, moveBlendRatio: number, searchTuning: number): void;
 /**
- * Assigns a task that changes ambient-event blocking for the ped.
- * @param ped Ped whose reaction, profile or event history is used.
- * @param enabled True enables the described behavior, false clears it.
+ * Gives the ped a task that blocks ambient events. It is a task like any other: the next task replaces it, and the block goes with it. To keep a ped on its script, use SetBlockingOfNonTemporaryEvents.
+ * @param ped Ped that receives the task.
+ * @param enabled true ignores ambient events while the task runs, false lets them through.
  */
 declare function TaskSetBlockingOfNonTemporaryEvents(ped: Ped, enabled: boolean): void;
 /**

@@ -17,7 +17,7 @@ RegisterKeyMapping(commandName: string, description: string, device: string, key
 ## Parameters
 
 - `commandName` (string): Command name as one word.
-- `description` (string): What the command does, as the player reads it in the Settings menu.
+- `description` (string): What the command does, as the player reads it in the Settings menu, in 80 characters at most.
 - `device` (string): 'keyboard', 'mouse_button', 'mouse_wheel' or 'pad_digitalbutton'.
 - `keyName` (string): The default key: 'F6', 'E', 'LMENU' on the keyboard; 'MOUSE_LEFT', 'MOUSE_RIGHT', 'MOUSE_MIDDLE', 'MOUSE_EXTRABTN1', 'MOUSE_EXTRABTN2'; 'IOM_WHEEL_UP', 'IOM_WHEEL_DOWN'; 'DPAD_UP', 'A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'LS', 'RS', 'MENU', 'VIEW' on the pad.
 

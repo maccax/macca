@@ -14,6 +14,12 @@
 | [screen-filters.md](screen-filters.md) | the filters of the whole picture (night vision, security camera, drunk...), for `SetTimecycleModifier` |
 | [weapon-presets.md](weapon-presets.md) | the weapons as the characters of the game carry them: their pieces, for `GiveWeaponToPed` |
 | [vehicle-parts.md](vehicle-parts.md) | the parts of a vehicle: the names of the categories, for `GetVehicleModsByCategory` |
+| [explosions.md](explosions.md) | the kinds of explosion, their damage and their radius, for `AddExplosion` |
+| [relationship-groups.md](relationship-groups.md) | the groups of characters and how they see each other, for `SetPedRelationshipGroupHash` |
+| [radio-stations.md](radio-stations.md) | the radio stations, by name |
+| [walk-styles.md](walk-styles.md) | the ways of walking and running (drunk, limping, sneaking...), for `SetPedDesiredLocoMotionType` |
+| [camera-shakes.md](camera-shakes.md) | the shakes of the camera, for `ShakeGameplayCam` and `ShakeCam` |
+| [weapon-loadouts.md](weapon-loadouts.md) | what the characters of the game carry, for `GiveWeaponCollectionToPed` |
 
 `status: stable` can be called today; `experimental` cannot yet. `confidence` says how sure we are of the page:
 `verified`, `strong`, `probable` or `guess`.
