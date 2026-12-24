@@ -66,6 +66,58 @@ fn time_is_counted_per_resource_and_budget_watched() {
     assert!(array[0].starts_with("resource") && array[4].starts_with("sp-lib"), "{array:#?}");
 }
 
+/// `profiler` : chaque passage, à sa place, avec son nom, celui d'un export dans celui qui l'appelle ; puis une page lisible, qu'aucun nom ne peut casser.
+#[test]
+fn the_profiler_writes_what_each_resource_did() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut b = Bench::new();
+    b.settings.profiles = Some(folder.path().join("profils"));
+    let clock = b.clock.clone();
+    b.host.at_each_call(move |_| clock.advance(Duration::from_micros(300)));
+    b.simple("sp-lib", "exports('travailler', function() GetClockHours() GetClockHours() end)", "");
+    b.simple("sp-appelante", "CreateThread(function() while true do Wait(100) GetClockHours() exports['sp-lib']:travailler() end end)", "");
+    b.simple("sp-piege", "RegisterCommand('</script><b>', function() GetClockHours() end)", "");
+    b.launch_client_alone();
+    b.command("profiler 0");
+    b.round();
+    assert!(b.text().contains("from 1 to 120"), "{}", b.text());
+    b.command("profiler 1");
+    b.command("profiler");
+    b.command("</script><b>");
+    b.round();
+    let said = b.text();
+    assert!(said.contains("Recording for 1 s") && said.contains("already running"), "{said}");
+    (0..12).for_each(|_| b.advance(100));
+    let since = Instant::now();
+    let file = loop {
+        let found = std::fs::read_dir(folder.path().join("profils")).ok().and_then(|d| d.flatten().map(|e| e.path()).find(|p| p.extension().is_some_and(|x| x == "html")));
+        if let Some(f) = found {
+            break f;
+        }
+        assert!(since.elapsed() < Duration::from_secs(10), "pas de page : {}", b.text());
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    let page = std::fs::read_to_string(&file).unwrap();
+    let data = page.split("id=\"data\">").nth(1).unwrap().split("</script>").next().unwrap();
+    let data = crate::json::decode(data.as_bytes()).expect("des données lisibles");
+    let list = |key: &str| -> Vec<String> {
+        let Some(crate::value::ScriptValue::List(all)) = data.field(key) else { panic!("{key} n'est pas une liste") };
+        all.iter().map(|v| v.as_text().map(str::to_owned).or_else(|| v.as_integer().map(|n| n.to_string())).unwrap()).collect()
+    };
+    let names = list("names");
+    assert!(names.iter().any(|n| n.contains("thread")) && names.iter().any(|n| n.contains("travailler")) && names.iter().any(|n| n.contains("</script><b>")), "{names:?}");
+    let resources = list("resources");
+    let spans: Vec<u64> = list("spans").iter().map(|n| n.parse().unwrap()).collect();
+    let of = |name: &str| spans.chunks(6).filter(|s| resources[s[3] as usize] == name).map(<[u64]>::to_vec).collect::<Vec<_>>();
+    let (caller, lib) = (of("sp-appelante"), of("sp-lib"));
+    // Une seconde, un passage tous les cent millièmes : 300 µs à elle, 600 chez l'autre, appelée au milieu.
+    assert!((8..=11).contains(&caller.len()) && lib.len() == caller.len(), "{} et {}", caller.len(), lib.len());
+    assert!(caller.iter().all(|s| (s[1], s[2], s[5]) == (900, 300, 0)) && lib.iter().all(|s| (s[1], s[2], s[5]) == (600, 600, 1)), "{caller:?} {lib:?}");
+    assert_eq!(lib[0][0], caller[0][0] + 300);
+    let ticks = list("ticks");
+    assert!(ticks.len() >= 10 && ticks[0] == "0");
+}
+
 /// L'alerte dit où est passé le temps : le fil et la ligne où il s'est arrêté, l'événement, ou le fichier qui se charge.
 #[test]
 fn the_budget_warning_names_the_culprit() {
@@ -511,4 +563,22 @@ fn native_calls_measure() {
         println!("{:>8.0} ns  {name}", best - if code.is_empty() { 0.0 } else { floor });
     }
     verify(&b);
+}
+
+/// Ce que coûte l'enregistreur : le même tick, éteint puis en marche.
+#[test]
+#[ignore = "mesure"]
+fn profiler_measure() {
+    let folder = tempfile::tempdir().unwrap();
+    let mut b = measure_bench(true);
+    b.settings.profiles = Some(folder.path().to_path_buf());
+    ten_resources(&mut b, "while true do Wait(0) end");
+    b.launch_client_alone();
+    // La meilleure de sept passes : les autres programmes du PC ne comptent pas.
+    let best = |b: &Bench, what: &str, rounds: u32| (0..7).map(|_| measure(what, rounds, || b.client.as_ref().unwrap().tick())).fold(f64::MAX, f64::min);
+    let off = best(&b, "dix passages par tick, l'enregistreur éteint", 20_000);
+    b.command("profiler 120");
+    // En tout, sous le plafond des passages gardés.
+    let on = best(&b, "dix passages par tick, l'enregistreur en marche", 3_500);
+    println!("  soit {:.0} ns de plus par passage", (on - off) / 10.0);
 }

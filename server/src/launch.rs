@@ -489,6 +489,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         natives: None,
         server: true,
         kvp: Some(data.join("kvp")),
+        profiles: Some(data.join("profiles")),
         // Les bannissements décidés par un admin ou un script (`kick`, `ban`, `unban`, `bans`).
         bans: Some(data.join("bans.json")),
         max_players: max_players(&convars),

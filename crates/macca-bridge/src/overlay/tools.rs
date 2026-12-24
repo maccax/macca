@@ -396,12 +396,14 @@ pub fn paint_bar(c: &mut Canvas, scale: Scale) -> i32 {
     let y = top + (bottom - top - c.line_height(font)) / 2;
     let mut x = margin;
     let mut places = Vec::new();
-    for t in Tool::ALL {
-        let right = x + c.text_width(t.name(), font) + 2 * inside;
+    // Le dernier ne montre pas de panneau : il enregistre dix secondes, et la console dit où est la page.
+    let profile = (text("macca.console.tool_profile"), macca_resources::profiling());
+    for (name, on) in Tool::ALL.map(|t| (t.name(), shown(t))).into_iter().chain([profile]) {
+        let right = x + c.text_width(name, font) + 2 * inside;
         // Noir sur rose quand il est ouvert ; rien ne change de place.
-        let (fill, colour) = if shown(t) { (theme::ACCENT, theme::BG) } else { (theme::SELECTION, theme::TEXT) };
+        let (fill, colour) = if on { (theme::ACCENT, theme::BG) } else { (theme::SELECTION, theme::TEXT) };
         c.fill_rect(x as u32, top as u32, right as u32, bottom as u32, fill);
-        c.text(x + inside, y, t.name(), font, colour);
+        c.text(x + inside, y, name, font, colour);
         places.push((x, right));
         x = right + gap;
     }
@@ -418,8 +420,10 @@ pub fn click(x: i32, y: i32) -> bool {
         }
         bar.1.iter().position(|(left, right)| (*left..*right).contains(&x))
     };
-    if let Some(t) = hit.map(|i| Tool::ALL[i]) {
-        show(t, !shown(t));
+    match hit.map(|i| Tool::ALL.get(i)) {
+        Some(Some(&t)) => show(t, !shown(t)),
+        Some(None) if !macca_resources::profiling() => macca_resources::console::capture("profiler"),
+        _ => {}
     }
     true
 }
@@ -517,5 +521,32 @@ pub(super) mod tests {
         let p = Panels { boxes: [canvas(300, 400), canvas(200, 400), None, canvas(100, 300)], ..Panels::default() };
         let at: Vec<(u8, (u32, u32))> = p.placed(1000, 1000, 50, 10).iter().map(|(bit, _, at)| (*bit, *at)).collect();
         assert_eq!(at, [(1, (690, 50)), (2, (790, 460)), (8, (580, 50))]);
+    }
+
+    /// Ce que coûtent les outils, sur le fil du jeu puis sur celui de la console : `cargo test --profile fast -p macca-bridge what_the_tools_cost -- --ignored --nocapture --test-threads=1`.
+    #[test]
+    #[ignore = "mesure"]
+    fn what_the_tools_cost() {
+        let ns = |times: u32, f: &dyn Fn()| {
+            let since = Instant::now();
+            (0..times).for_each(|_| f());
+            since.elapsed().as_nanos() as f64 / f64::from(times)
+        };
+        let event = || traffic::note(Way::Sent, "mon-garage:open", 400);
+        println!("fermés : {:.1} ns par image du jeu, {:.1} ns par événement", ns(5_000_000, &frame), ns(5_000_000, &event));
+        show(Tool::Frames, true);
+        show(Tool::Events, true);
+        println!("ouverts : {:.0} ns par image du jeu, {:.0} ns par événement", ns(500_000, &frame), ns(500_000, &event));
+        show(Tool::Frames, false);
+        show(Tool::Events, false);
+        let (scale, times, minute) = (Scale::for_picture(1080), frames(), network_minute());
+        let table = events(&exchanged(1), &exchanged(3), 2.0);
+        let ms = |f: &dyn Fn()| ns(200, f) / 1e6;
+        println!(
+            "un dessin, sur le fil de la console : Images {:.2} ms (10 par s), Réseau {:.2} ms (5 par s), Événements {:.2} ms (2 par s)",
+            ms(&|| drop(paint_frames(&times, scale))),
+            ms(&|| drop(paint_network(&minute, scale))),
+            ms(&|| drop(paint_table("Événements", &table, 1920, 900, scale))),
+        );
     }
 }

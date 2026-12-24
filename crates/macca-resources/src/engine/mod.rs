@@ -15,6 +15,8 @@ mod names;
 mod owned;
 mod connecting;
 mod plates;
+mod profile;
+pub(crate) use profile::profiling;
 mod remote;
 mod database;
 mod doors;
@@ -490,6 +492,11 @@ pub(crate) struct Engine {
     generation: Cell<u64>,
     /// La dernière réception a rendu la main avant d'avoir tout lu ([`RECEPTION_MAX_US`]).
     interrupted_reception: Cell<bool>,
+    /// L'enregistreur ([`profile`]) : en marche, et ce qu'il a gardé.
+    profiled: Cell<bool>,
+    recording: RefCell<Option<profile::Recording>>,
+    /// Le passage qui vient de finir : son début, sa durée avec ce qu'il a appelé, sa profondeur.
+    passage: Cell<(u64, u64, u32)>,
 }
 
 /// Les démarrages de ressources imbriqués (une ressource qui en démarre une autre pendant son démarrage), au plus.
@@ -671,6 +678,9 @@ impl Engine {
             bans: RefCell::new(bans),
             generation: Cell::new(0),
             interrupted_reception: Cell::new(false),
+            profiled: Cell::new(false),
+            recording: RefCell::new(None),
+            passage: Cell::new((0, 0, 0)),
         })
     }
 
@@ -907,6 +917,7 @@ impl Engine {
             c.resource.deadline.set(c.previous_deadline);
             c.resource.late.resume(c.previous_effort);
             self.own.set(total.saturating_sub(c.children));
+            self.passage.set((c.start, total, stack.len() as u32));
             c.resource.micros_tick.set(c.resource.micros_tick.get() + self.own.get());
             if let Some(parent) = stack.last_mut() {
                 parent.children += total;
@@ -926,11 +937,19 @@ impl Engine {
         t
     }
 
-    /// Le passage qui vient de finir, s'il compte dans le budget et s'il est le plus long de ce tick ; `what` ne se dit qu'alors.
+    /// Le passage qui vient de finir, s'il compte dans le budget et s'il est le plus long de ce tick, ou si l'enregistreur tourne ; `what` ne se dit qu'alors.
     fn note_long(&self, res: &Resource, what: impl FnOnce() -> String) {
         let own = self.own.get();
-        if self.budget != 0 && own > self.budget / 4 && res.longest.borrow().as_ref().is_none_or(|l| own > l.0) {
-            res.longest.replace(Some((own, what())));
+        let long = self.budget != 0 && own > self.budget / 4 && res.longest.borrow().as_ref().is_none_or(|l| own > l.0);
+        if !long && !self.profiled.get() {
+            return;
+        }
+        let what = what();
+        if self.profiled.get() {
+            self.profile(res, &what);
+        }
+        if long {
+            res.longest.replace(Some((own, what)));
         }
     }
 
@@ -2096,6 +2115,9 @@ impl Engine {
 
     /// Une ligne tapée ou donnée par `ExecuteCommand` : ici si on la connaît, sinon chez le serveur.
     pub(crate) fn command_line(self: &Rc<Self>, text: &str) {
+        if self.profiler_command(text) {
+            return;
+        }
         if self.command(text, 0) {
             return;
         }
@@ -3162,6 +3184,9 @@ impl Engine {
     /// Rend l'heure du tick.
     pub(crate) fn tick(self: &Rc<Self>) -> u64 {
         self.tick_number.set(self.tick_number.get() + 1);
+        if self.profiled.get() {
+            self.profiler_tick();
+        }
         self.receive_messages();
         self.expel_floods();
         if !self.server() && self.server_id.get() != 0 {

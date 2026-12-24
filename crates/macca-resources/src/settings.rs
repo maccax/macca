@@ -54,6 +54,8 @@ pub struct Settings {
     /// Où les ressources gardent leurs valeurs (`SetResourceKvp`), un sous-dossier par côté ;
     /// `None` : en mémoire seulement (les essais).
     pub kvp: Option<PathBuf>,
+    /// Où l'enregistreur (`profiler`) écrit ses pages ; `None` : il ne tourne pas.
+    pub profiles: Option<PathBuf>,
     /// Côté client, le fichier des touches que le joueur a choisies pour ce serveur (`keys.rs`) ; `None` : pas gardées (les essais).
     pub keys: Option<PathBuf>,
     /// Côté client, le joueur arrive les mains vides : l'arme de sa partie de départ s'en va avant la première ressource. Faux pour les essais.
@@ -101,6 +103,7 @@ impl Default for Settings {
             language: None,
             max_depth: 24,
             kvp: None,
+            profiles: None,
             keys: None,
             bare_hands: false,
             max_players: usize::MAX,

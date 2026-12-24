@@ -151,6 +151,11 @@ pub fn text_resmon() -> Vec<String> {
     resmon::array(&resmon())
 }
 
+/// L'enregistreur tourne-t-il du côté du joueur ? De n'importe quel fil.
+pub fn profiling() -> bool {
+    engine::profiling()
+}
+
 /// Les mots que la console F8 complète par Tab : les commandes, puis les ressources du dossier. De n'importe quel fil.
 pub fn completions() -> (Vec<String>, Vec<String>) {
     LAYER.get().map(Layer::completions).unwrap_or_default()

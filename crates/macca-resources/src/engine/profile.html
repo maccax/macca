@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Macca profile</title>
+<style>
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f4f2f7, #0e0d12); --plate: light-dark(#ffffff, #16151b); --edge: light-dark(#e2dee8, #27252e); --line: light-dark(#e8e4ed, #27252e);
+  --raised: light-dark(#f3f1f6, #201e27); --sunken: light-dark(#f6f4f8, #111015); --ink: light-dark(#17161c, #f3f1f6); --soft: light-dark(#3c3945, #d4d0da); --dim: light-dark(#625d6d, #a19cab);
+  --quiet: light-dark(#8f899c, #7d7888); --quiet-over: light-dark(#6d6779, #a19cab); --loud: light-dark(#c2296a, #fd8ab4); --picked: light-dark(rgb(23 22 28 / 0.07), rgb(243 241 246 / 0.08));
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--page); color: var(--ink); font: 15px/1.5 Poppins, "Segoe UI", system-ui, sans-serif; padding: 28px clamp(16px, 4vw, 56px) 56px; }
+main { max-width: 1400px; margin: 0 auto; display: grid; gap: 16px; }
+h1, h2 { font-family: "Barlow Condensed", "Arial Narrow", "Segoe UI", sans-serif; text-transform: uppercase; font-weight: 700; line-height: 1.1; }
+h1 { font-size: 32px; }
+h2 { font-size: 20px; }
+header p, .hint { color: var(--dim); font-size: 14px; }
+.plate { background: var(--plate); border: 1px solid var(--edge); border-radius: 12px; padding: 20px 24px; min-width: 0; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px; }
+.tiles dt { color: var(--dim); font-size: 14px; }
+.tiles dd { font-size: 32px; font-weight: 600; line-height: 1.25; }
+.tiles small { display: block; color: var(--dim); font-size: 14px; font-weight: 400; min-height: 1.5em; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.row label { color: var(--dim); font-size: 14px; }
+input, select { font: inherit; color: var(--ink); background: var(--sunken); border: 1px solid var(--edge); border-radius: 10px; height: 42px; padding: 0 14px; min-width: 260px; }
+:focus-visible { outline: 2px solid var(--loud); outline-offset: 2px; }
+.legend { display: flex; gap: 18px; color: var(--soft); font-size: 14px; }
+.legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+.head { display: flex; flex-wrap: wrap; gap: 6px 24px; justify-content: space-between; align-items: baseline; margin-bottom: 14px; }
+canvas { display: block; width: 100%; touch-action: pan-y; cursor: pointer; }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: right; font-weight: 500; color: var(--dim); padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; cursor: pointer; background: none; }
+th[aria-sort] { color: var(--ink); }
+td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+th:first-child, td:first-child, th.text, td.text { text-align: left; }
+td.code { font: 13px "IBM Plex Mono", Consolas, monospace; white-space: normal; overflow-wrap: anywhere; min-width: 220px; }
+tr:last-child td { border-bottom: 0; }
+tbody tr:hover { background: var(--picked); }
+.share { display: inline-grid; grid-template-columns: 90px 58px; align-items: center; gap: 8px; }
+.share i { height: 8px; border-radius: 0 4px 4px 0; background: var(--quiet); justify-self: start; min-width: 1px; }
+#tip { position: fixed; z-index: 2; pointer-events: none; max-width: 460px; background: var(--plate); border: 1px solid var(--edge); border-radius: 10px; box-shadow: 0 8px 30px light-dark(rgb(24 18 32 / 0.2), rgb(0 0 0 / 0.6)); padding: 10px 14px; font-size: 14px; }
+#tip b { font-size: 16px; } #tip div { color: var(--dim); overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+</style>
+<main>
+  <header class="row" style="justify-content: space-between">
+    <div><h1 id="title"></h1><p id="when"></p></div>
+    <div class="row"><label for="only" data-t="only"></label><select id="only"></select></div>
+  </header>
+  <dl class="tiles" id="tiles"></dl>
+  <section class="plate">
+    <div class="head"><div><h2 data-t="ticks"></h2><p class="hint" data-t="ticks_hint"></p></div>
+      <p class="legend"><span><i style="background: var(--quiet)"></i><span data-t="within"></span></span><span><i style="background: var(--loud)"></i><span data-t="over"></span></span></p></div>
+    <canvas id="ticks" height="190" tabindex="0" role="img"></canvas>
+  </section>
+  <section class="plate">
+    <div class="head"><div><h2 id="chosen"></h2><p class="hint" data-t="lanes_hint"></p></div></div>
+    <canvas id="lanes" height="60" tabindex="0" role="img"></canvas>
+  </section>
+  <section class="plate"><div class="head"><h2 data-t="resources"></h2></div><div class="scroll"><table id="resources"></table></div></section>
+  <section class="plate"><div class="head"><div><h2 data-t="passages"></h2><p class="hint" data-t="passages_hint"></p></div></div><div class="scroll"><table id="passages"></table></div></section>
+</main>
+<div id="tip" hidden></div>
+<script type="application/json" id="data">/*DATA*/</script>
+<script>
+const TEXTS = {
+  fr: { server: 'Profil du serveur', client: 'Profil du jeu', only: 'Ressource', all: 'Toutes', ticks: 'Battement par battement', ticks_hint: 'Une colonne : le travail des scripts entre deux battements. Cliquez-en une, ou utilisez les flèches.',
+    within: 'dans le budget', over: 'au-dessus du budget', lanes_hint: 'Chaque barre est un passage d’une ressource, à sa place dans le temps. Le plus long est en rose.', resources: 'Par ressource', passages: 'Ce qui a pris le temps',
+    passages_hint: 'Chaque fil, événement ou export, et la ligne où il s’est arrêté.', busy: 'Fil des scripts occupé', busy_note: 'à 100 %, tout prend du retard', longest: 'Battement le plus long', at: 'à {0} s',
+    late: 'Battements au-dessus du budget', of: 'sur {0}', length: 'Durée enregistrée', spans: '{0} passages', dropped: '{0} passages de trop, non gardés', chosen: 'Battement {0}, à {1} s : {2} ms', budget: 'budget {0} ms',
+    resource: 'Ressource', total: 'Total', share: 'Part du fil', times: 'Passages', mean: 'Moyenne', max: 'Le plus long', what: 'Quoi', nothing: 'Aucun script n’a travaillé pendant ce battement.', ms: 'ms', s: 's', start: 'depuis le début du battement', own: 'dont {0} ms à elle', more: 'et {0} de plus' },
+  en: { server: 'Server profile', client: 'Game profile', only: 'Resource', all: 'All', ticks: 'Tick by tick', ticks_hint: 'One column: the work of the scripts between two ticks. Click one, or use the arrow keys.',
+    within: 'within budget', over: 'over budget', lanes_hint: 'Each bar is one run of a resource, at its place in time. The longest one is pink.', resources: 'Per resource', passages: 'What took the time',
+    passages_hint: 'Each thread, event or export, and the line where it stopped.', busy: 'Scripts thread in use', busy_note: 'at 100%, everything runs late', longest: 'Longest tick', at: 'at {0} s',
+    late: 'Ticks over budget', of: 'out of {0}', length: 'Recorded', spans: '{0} runs', dropped: '{0} more runs, not kept', chosen: 'Tick {0}, at {1} s: {2} ms', budget: 'budget {0} ms',
+    resource: 'Resource', total: 'Total', share: 'Share of the thread', times: 'Runs', mean: 'Average', max: 'Longest', what: 'What', nothing: 'No script worked during this tick.', ms: 'ms', s: 's', start: 'after the start of the tick', own: '{0} ms of its own', more: 'and {0} more' },
+};
+const d = JSON.parse(document.getElementById('data').textContent);
+const T = TEXTS[d.language] || TEXTS.en, $ = id => document.getElementById(id);
+const say = (key, ...v) => T[key].replace(/\{(\d)\}/g, (_, i) => v[i]);
+const number = (n, digits = 0) => n.toLocaleString(d.language, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const percent = n => n.toLocaleString(d.language, { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const ms = us => number(us / 1000, us < 9995 ? 2 : 1);
+const node = (tag, text, cls) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (cls) e.className = cls; return e; };
+document.documentElement.lang = d.language;
+document.querySelectorAll('[data-t]').forEach(e => { e.textContent = T[e.dataset.t]; });
+
+// Un passage : début, durée, durée à lui, ressource, quoi, profondeur. Une tranche va d'un battement au suivant.
+const spans = [];
+for (let i = 0; i < d.spans.length; i += 6) spans.push({ start: d.spans[i], total: d.spans[i + 1], own: d.spans[i + 2], resource: d.spans[i + 3], what: d.spans[i + 4], depth: d.spans[i + 5] });
+const slices = d.ticks.map((start, i) => ({ start, end: i + 1 < d.ticks.length ? d.ticks[i + 1] : d.length_us, spans: [], work: 0 }));
+for (const s of spans) {
+  let low = 0, high = slices.length - 1;
+  while (low < high) { const mid = (low + high + 1) >> 1; if (slices[mid].start <= s.start) low = mid; else high = mid - 1; }
+  slices[low]?.spans.push(s);
+}
+let only = -1, chosen = 0, first = 0;
+const kept = s => only < 0 || s.resource === only;
+
+function measure() {
+  for (const t of slices) t.work = t.spans.reduce((sum, s) => sum + (kept(s) ? s.own : 0), 0);
+  let best = 0;
+  slices.forEach((t, i) => { if (t.work > slices[best].work) best = i; });
+  chosen = best;
+  // La même hauteur pour tous les battements : rien ne bouge sous le tableau quand on en choisit un autre.
+  rows = Math.max(1, Math.min(LANES, ...[Math.max(0, ...slices.map(t => new Set(t.spans.filter(kept).map(s => s.resource)).size))]));
+}
+
+function tiles() {
+  const worked = slices.reduce((sum, t) => sum + t.work, 0), over = slices.filter(t => t.work > d.budget_us).length, longest = slices[chosen] || { work: 0, start: 0 };
+  const all = [[T.busy, percent(worked / d.length_us), T.busy_note], [T.longest, ms(longest.work) + ' ms', say('at', number(longest.start / 1e6, 2))], [T.late, number(over), say('of', number(slices.length))],
+    [T.length, number(d.length_us / 1e6, 1) + ' s', d.dropped ? say('dropped', number(d.dropped)) : say('spans', number(spans.length))]];
+  $('tiles').replaceChildren(...all.map(([name, value, note]) => { const e = node('div', undefined, 'plate'), v = node('dd', value); v.append(node('small', note)); e.append(node('dt', name), v); return e; }));
+}
+
+const colour = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const resolved = {};
+function colours() {
+  const probe = node('span'); document.body.append(probe);
+  for (const name of ['--quiet', '--quiet-over', '--loud', '--dim', '--soft', '--line', '--picked', '--plate', '--ink']) { probe.style.color = `var(${name})`; resolved[name] = getComputedStyle(probe).color; }
+  probe.remove();
+}
+function canvas(id, height) {
+  const c = $(id), ratio = devicePixelRatio || 1, width = c.clientWidth;
+  if (height) c.style.height = height + 'px'; else height = c.clientHeight || +c.getAttribute('height');
+  c.width = Math.round(width * ratio); c.height = Math.round(height * ratio);
+  const g = c.getContext('2d'); g.scale(ratio, ratio); g.font = '13px "Segoe UI", system-ui, sans-serif';
+  return [g, width, height];
+}
+const top_of = most => { let step = 10 ** Math.floor(Math.log10(Math.max(most, 1))); for (const k of [1, 2, 5, 10]) if (step * k >= most) return step * k; return step * 10; };
+function bar(g, x, y, w, h, side) {
+  const r = Math.min(4, side === 'top' ? w / 2 : h / 2, side === 'top' ? h : w);
+  g.beginPath(); g.roundRect(x, y, w, h, side === 'top' ? [r, r, 0, 0] : [0, r, r, 0]); g.fill();
+}
+
+const LEFT = 56, RIGHT = 96, FOOT = 24, HEAD = 8;
+let columns = null;
+function ticks(over = -1) {
+  const [g, width, height] = canvas('ticks', 190), room = width - LEFT - RIGHT;
+  // Trop de battements pour la largeur : ceux qui se suivent se regroupent, et la colonne montre le plus long.
+  const group = Math.max(1, Math.ceil(slices.length * 3 / room)), n = Math.ceil(slices.length / group), step = Math.min(24, room / n), top = top_of(Math.max(d.budget_us, ...slices.map(t => t.work)));
+  const high = height - FOOT - HEAD, y = v => HEAD + high * (1 - v / top);
+  columns = { group, step, n };
+  g.textBaseline = 'middle'; g.textAlign = 'right';
+  for (const k of [0, 0.5, 1]) { g.fillStyle = resolved['--line']; g.fillRect(LEFT, Math.round(y(top * k)), room, 1); g.fillStyle = resolved['--dim']; g.fillText(number(top * k / 1000, top < 4000 ? 1 : 0) + ' ms', LEFT - 8, y(top * k)); }
+  for (let i = 0; i < n; i++) {
+    const part = slices.slice(i * group, (i + 1) * group), most = Math.max(...part.map(t => t.work)), x = LEFT + i * step, here = chosen >= i * group && chosen < (i + 1) * group;
+    if (here) { g.fillStyle = resolved['--picked']; g.fillRect(x - 1, HEAD, step + 1, high); }
+    g.fillStyle = most > d.budget_us ? resolved['--loud'] : resolved[i === over || here ? '--quiet-over' : '--quiet'];
+    const tall = Math.max(most > 0 ? 1 : 0, high * most / top);
+    if (tall) bar(g, x, HEAD + high - tall, Math.max(1, step - (step > 4 ? 2 : 1)), tall, 'top');
+  }
+  g.strokeStyle = resolved['--dim']; g.lineWidth = 1.5; g.setLineDash([6, 4]); g.beginPath(); g.moveTo(LEFT, y(d.budget_us)); g.lineTo(LEFT + room, y(d.budget_us)); g.stroke(); g.setLineDash([]);
+  g.textAlign = 'left'; g.fillStyle = resolved['--soft']; g.fillText(say('budget', number(d.budget_us / 1000)), LEFT + room + 8, y(d.budget_us));
+  g.fillStyle = resolved['--dim']; g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+  const seconds = d.length_us / 1e6, every = [0.1, 0.2, 0.5, 1, 2, 5, 10, 30, 60].find(e => seconds / e <= 12) || 120, used = Math.min(room, n * step);
+  for (let s = 0; s <= seconds + 1e-6; s += every) g.fillText(number(s, every < 1 ? 1 : 0) + ' s', Math.min(LEFT + used * s / seconds, LEFT + room - 28), height - 6);
+  $('ticks').setAttribute('aria-label', T.ticks);
+}
+
+const ROW = 30, NAMES = 210, LANES = 14;
+let shown = [], rows = 1;
+function lanes(over = null) {
+  const t = slices[chosen], list = (t?.spans || []).filter(kept);
+  $('chosen').textContent = t ? say('chosen', number(chosen + 1), number(t.start / 1e6, 2), ms(t.work)) : '';
+  const every = [...new Set(list.map(s => s.resource))].sort((a, b) => sum(list, b) - sum(list, a)), names = every.slice(0, every.length > LANES ? LANES - 1 : LANES), names_room = Math.min(NAMES, $('lanes').clientWidth * 0.32);
+  const [g, width] = canvas('lanes', rows * ROW + FOOT + 4), bottom = rows * ROW;
+  g.textBaseline = 'middle'; shown = [];
+  if (!list.length) { g.fillStyle = resolved['--dim']; g.fillText(T.nothing, 0, ROW / 2); return; }
+  const start = Math.min(...list.map(s => s.start)), end = Math.max(...list.map(s => s.start + s.total)), length = Math.max(end - start, 1), room = width - names_room, longest = list.reduce((a, b) => b.own > a.own ? b : a);
+  names.forEach((r, i) => {
+    g.fillStyle = resolved['--line']; g.fillRect(0, (i + 1) * ROW, width, 1); g.fillStyle = resolved['--ink'];
+    let name = d.resources[r]; while (name.length > 3 && g.measureText(name).width > names_room - 16) name = name.slice(0, -2).trimEnd() + '…'; g.fillText(name, 0, i * ROW + ROW / 2);
+  });
+  if (every.length > LANES) { g.fillStyle = resolved['--dim']; g.fillText(say('more', every.length - names.length), 0, (LANES - 0.5) * ROW); }
+  for (const s of list) {
+    if (!names.includes(s.resource)) continue;
+    const x = names_room + room * (s.start - start) / length, w = Math.max(2, room * s.total / length - 2), y = names.indexOf(s.resource) * ROW + 6;
+    g.fillStyle = resolved[s === longest ? '--loud' : s === over ? '--quiet-over' : '--quiet']; bar(g, x, y, w, ROW - 12, 'right');
+    shown.push({ s, x: x - 3, y: y - 6, w: Math.max(w + 6, 12), h: ROW, from: s.start - t.start });
+  }
+  g.fillStyle = resolved['--dim']; g.textBaseline = 'alphabetic';
+  for (const k of [0, 0.25, 0.5, 0.75, 1]) { g.textAlign = k === 1 ? 'right' : k ? 'center' : 'left'; g.fillText((k ? ms(length * k) : '0') + ' ms', names_room + room * k, bottom + 20); }
+  g.textAlign = 'left'; $('lanes').setAttribute('aria-label', $('chosen').textContent);
+}
+const sum = (list, r) => list.reduce((n, s) => n + (s.resource === r ? s.own : 0), 0);
+
+function tip(event, lines) {
+  const e = $('tip'); if (!lines) { e.hidden = true; return; }
+  e.replaceChildren(node('b', lines[0]), ...lines.slice(1).filter(Boolean).map(l => node('div', l))); e.hidden = false;
+  const r = e.getBoundingClientRect(); e.style.left = Math.min(event.clientX + 16, innerWidth - r.width - 8) + 'px'; e.style.top = (event.clientY + 18 + r.height > innerHeight ? event.clientY - r.height - 12 : event.clientY + 18) + 'px';
+}
+const column = event => { const x = event.offsetX - LEFT; return columns && x >= 0 ? Math.min(columns.n - 1, Math.floor(x / columns.step)) : -1; };
+const heaviest = i => { const from = i * columns.group; let best = from; for (let k = from; k < Math.min(slices.length, from + columns.group); k++) if (slices[k].work > slices[best].work) best = k; return best; };
+$('ticks').addEventListener('pointermove', e => {
+  const i = column(e); ticks(i); if (i < 0) return tip();
+  const k = heaviest(i), t = slices[k], list = t.spans.filter(kept), names = [...new Set(list.map(s => s.resource))].sort((a, b) => sum(list, b) - sum(list, a)).slice(0, 3);
+  tip(e, [ms(t.work) + ' ms', say('chosen', number(k + 1), number(t.start / 1e6, 2), ms(t.work)), ...names.map(r => `${d.resources[r]} · ${ms(sum(list, r))} ms`)]);
+});
+$('ticks').addEventListener('pointerleave', () => { ticks(); tip(); });
+$('ticks').addEventListener('click', e => { const i = column(e); if (i >= 0) choose(heaviest(i)); });
+$('ticks').addEventListener('keydown', e => { const by = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (by) { e.preventDefault(); choose(Math.max(0, Math.min(slices.length - 1, chosen + by))); } });
+$('lanes').addEventListener('pointermove', e => {
+  const hit = shown.filter(b => e.offsetX >= b.x && e.offsetX <= b.x + b.w && e.offsetY >= b.y && e.offsetY < b.y + b.h).pop(); lanes(hit?.s);
+  tip(e, hit && [ms(hit.s.total) + ' ms', d.names[hit.s.what], `${d.resources[hit.s.resource]} · +${ms(hit.from)} ms`, hit.s.own < hit.s.total && say('own', ms(hit.s.own))]);
+});
+$('lanes').addEventListener('pointerleave', () => { lanes(); tip(); });
+function choose(i) { chosen = i; ticks(); lanes(); }
+
+const sorting = { resources: 1, passages: 2 };
+function table(id, heads, rows, limit = 1e9) {
+  const by = sorting[id], sorted = [...rows].sort((a, b) => typeof a[by] === 'number' ? b[by] - a[by] : String(a[by]).localeCompare(String(b[by]))).slice(0, limit), head = node('tr');
+  heads.forEach(([name, , cls], i) => { const th = node('th', name, cls && 'text'); th.tabIndex = 0; if (i === by) th.ariaSort = 'descending'; const go = () => { sorting[id] = i; tables(); }; th.onclick = go; th.onkeydown = e => { if (e.key === 'Enter') go(); }; head.append(th); });
+  const body = node('tbody'); body.append(...sorted.map(row => { const tr = node('tr'); heads.forEach(([, show, cls], i) => { const td = node('td', undefined, cls); const v = show ? show(row[i]) : row[i]; td.append(v); tr.append(td); }); return tr; }));
+  const thead = node('thead'); thead.append(head); $(id).replaceChildren(thead, body);
+}
+function tables() {
+  const per = new Map(), what = new Map(), add = (map, key, s) => { const e = map.get(key) || { s, total: 0, times: 0, max: 0 }; e.total += s.own; e.times++; e.max = Math.max(e.max, s.own); map.set(key, e); };
+  for (const s of spans) if (kept(s)) { add(per, s.resource, s); add(what, s.resource + '|' + s.what, s); }
+  // La barre compare les ressources entre elles ; le nombre, au fil entier.
+  const most = Math.max(...[...per.values()].map(e => e.total), 1) / d.length_us;
+  const part = v => { const e = node('span', undefined, 'share'), i = node('i'); i.style.width = 100 * v / most + '%'; e.append(i, node('span', percent(v))); return e; }, time = v => ms(v) + ' ms';
+  table('resources', [[T.resource], [T.total, time], [T.share, part], [T.times, number], [T.mean, time], [T.max, time]], [...per].map(([r, e]) => [d.resources[r], e.total, e.total / d.length_us, e.times, e.total / e.times, e.max]));
+  table('passages', [[T.what, null, 'code'], [T.resource, null, 'text'], [T.total, time], [T.times, number], [T.mean, time], [T.max, time]], [...what].map(([, e]) => [d.names[e.s.what], d.resources[e.s.resource], e.total, e.times, e.total / e.times, e.max]), 60);
+}
+
+function all() { measure(); tiles(); colours(); ticks(); lanes(); tables(); }
+$('title').textContent = d.side === 'server' ? T.server : T.client;
+$('when').textContent = [d.name, new Date(d.started).toLocaleString(d.language), 'Macca ' + d.version].filter(Boolean).join(' · ');
+document.title = `${$('title').textContent} · ${$('when').textContent}`;
+$('only').append(new Option(T.all, -1), ...d.resources.map((r, i) => [r, i]).sort((a, b) => a[0].localeCompare(b[0])).map(([r, i]) => new Option(r, i)));
+$('only').onchange = e => { only = +e.target.value; all(); };
+addEventListener('resize', () => { ticks(); lanes(); });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { colours(); ticks(); lanes(); });
+all();
+</script>
+</html>
