@@ -51,6 +51,7 @@ A program says what it can read (its reading level); these messages need level 9
 | 61 | `ObjectAt` | both | where an object is: its place, its rotation, its opacity |
 | 62 | `ObjectOn` | both | what an object is attached to: the carrier, the bone, the offset, the rotation |
 | 63 | `Style` | both | the way of moving and the fastest pace a script gives to a player or to one of these peds (level 10) |
+| 64 | `Frozen` | both | whether a script froze a player, one of these peds or a vehicle in place (level 11) |
 
 - A ped or a vehicle is simulated by one player at a time. An object is not simulated: a player holds it and says what changes, 10 times a
   second at most.
@@ -59,6 +60,26 @@ A program says what it can read (its reading level); these messages need level 9
 - Since 0.5.0, what a script puts on one of these peds is told too: the clothes, the opacity, the moisture and the animations go in the same
   messages as for a player, with the number of the ped. The server keeps them for those who arrive later. An older program ignores them.
 - An older server does not answer: after 5 seconds, the entity stays with the player who created it.
+
+## Big events, piece by piece
+
+`TriggerLatentClientEvent` and `TriggerLatentServerEvent` (0.6.2) use an ordinary event, `macca:latent`, for each piece: the number of the sending, its whole length and
+where the piece starts (three 32-bit integers, little-endian), then 16,384 bytes at most, enough for 50 ms at the speed asked. End to end, the pieces give the length of the
+name of the event (16 bits), this name, then its arguments in msgpack. The code is in `crates/macca-resources/src/latent.rs`.
+
+- The game says that it reads them with `reads:latent`, among the identifiers it gives when it arrives; the server, with an empty `macca:latent` right after its welcome.
+- To an older program, the event goes in one block when it fits in an ordinary one. Otherwise it is not sent, and the console says so.
+- On their way at the same time: 8 MiB to a player, 2 MiB from each player, 16 sendings from one side. When a piece is missing, or nothing new comes for a minute, the
+  sending is forgotten.
+
+## The files of a `stream/` folder
+
+- The signed manifest of the content gives them their own kind (3), with their first 16 bytes: the game can list them without opening them. They have their own limits:
+  256 MiB for one, 32 GiB for all.
+- They are encrypted with a key of their own, `<resource>/stream`, which is not in the keys of the scripts. The server sends it right before `Welcome`, in the event
+  `macca:streamKeys`, and again with each new content for a player who is already in. `macca-net` keeps this event for itself and tells the game where each file is
+  ([link](link.md)).
+- A program older than 0.6.2 refuses a manifest with this kind: a server with a `stream/` folder asks its players for 0.6.2.
 
 ## Two lanes
 

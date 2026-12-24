@@ -10,6 +10,8 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 | The mouse wheel and the shapes in the world (`DrawLine`, `DrawSphere`... of `macca-compat.dll`) with `Macca.exe` | they need more from the [launcher](../contracts/bridge-host.md#version-7); nothing happens, without an error |
 | Remote web pages (`https://...` in `ui_page`) | a page [reads the Internet](lua-api.md#reading-the-internet), and shows a site in a frame |
 | Functions that only the previous game had | [convert the script](lua-api.md#scripts-written-for-the-previous-game); a few are in `macca-compat.dll` |
+| `package`, `package.loaded` | [`require`](lua-api.md#a-script-in-several-files) loads the files of a resource, not the libraries of the machine |
+| A Scaleform movie | this game has no native for scripts to show one: a [page](lua-api.md#11-web-interface-nui) of your own does it |
 | Other languages (C#) | Lua and [JavaScript](javascript.md) only. In JavaScript: no `import` or `require` between files (bundle them), no `fetch` on the client, no Node modules |
 
 ## Different from what you may expect
@@ -18,6 +20,5 @@ Calling one of these gives Lua's ordinary error, never a fake result.
 |---|---|
 | Natives with an output parameter | their values come after the result: `local found, z = ...` |
 | `CreateVehicle`, `CreatePed`, `CreateObject` | `network` shows it to every player since Macca 0.4.9, `mission` has no effect |
-| `TriggerLatentClientEvent`, `TriggerLatentServerEvent` | sent like ordinary events |
 | A function given to a network event | arrives as `nil` |
 | `data_scripts` in a manifest | read, not run |

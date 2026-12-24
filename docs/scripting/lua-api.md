@@ -34,7 +34,8 @@ Lua run in a sandbox, where each word is a declaration.
 - A list (`keys { 'a', 'b' }`) is stored under the singular key, item by item; `key 'value' { ... }` also stores
   `key_extra` (the table, as JSON).
 - Wildcards in file lists: `*`, `?`, and `**` for any depth (`'modules/**/cl_*.lua'`). The files of a pattern are
-  taken in name order; a file named twice is loaded once.
+  taken in name order; a file named twice is loaded once. A wildcard never takes a name that starts with a dot (`.git`, `.env`, a draft), nor what is inside such
+  a folder: `files { '**/*' }` would give them to every player. Write the dot to take one: `'.well-known/*'`.
 - `'@other-resource/path.lua'` loads a file of another resource into this one.
 - A path never leaves the resource folder: `..`, absolute paths and drive letters are refused.
 
@@ -148,7 +149,8 @@ resource, not a crash.
 | `RegisterServerEvent(name[, f])` | server | the same, under its older name |
 | `TriggerServerEvent(name, ...)` | client | sends the event to the server |
 | `TriggerClientEvent(name, target, ...)` | server | sends it to one player (their number, as a number or a string), or to all (`-1`) |
-| `TriggerLatentServerEvent(name, rate, ...)`, `TriggerLatentClientEvent(name, target, rate, ...)` | none | accepted; **same path as the others**, the rate is ignored |
+| `TriggerLatentServerEvent(name, rate, ...)` | client | the same, for a big load: it leaves in pieces, at `rate` bytes per second, and the event fires once everything has arrived |
+| `TriggerLatentClientEvent(name, target, rate, ...)` | server | the same, to one player or to all (`-1`) |
 
 - **An event from the other side is only delivered to resources that declared it with `RegisterNetEvent`.**
   Otherwise it is refused and logged (at most one line every 5 seconds per event).
@@ -156,7 +158,12 @@ resource, not a crash.
 - Arguments cross the network as msgpack.
 - The server never trusts the client: check the type and the size of what you receive.
 - A **function** does not cross the network: it arrives as `nil`, and the sender's log says so.
-- An event (name and arguments) larger than 128 KiB is not sent, and the log says so.
+- An event (name and arguments) larger than 128 KiB is not sent, and the log says so. Beyond that, use a latent event.
+- **Latent events** carry up to 8 MiB to a player and 2 MiB to the server. The other events pass between their pieces,
+  so nothing waits behind them, and they may arrive after events sent later. All those on their way to one player
+  share half of that player's budget (`network_playerBytesPerSecond`: 32,000 bytes per second by default), whatever
+  the rate asked; a rate of 0 takes that whole half. One load is dropped if nothing more of it arrives for a minute.
+  Under 4 KiB, or to a player whose Macca is older than 0.6.2, it is sent as an ordinary event.
 - Rate limit per player: 50 events per second with a burst of 200, and 128 KiB per second with a burst of 384 KiB.
   Beyond that the event is refused and logged; **the player is not kicked**.
 
@@ -303,6 +310,8 @@ console.
 | `remove_ace <principal> <object> allow` (or `deny`) | removes the entry |
 | `add_principal <child> <parent>` | the child has everything the parent has |
 | `remove_principal <child> <parent>` | removes the link |
+| `test_ace <player number or principal> <object>` | tells whether they have it, and which lines decide |
+| `list_aces [word]`, `list_principals [word]` | the list itself, or only the lines with that word |
 
 - An object inherits from its parent: `command.restart` from `command`, then from the root, the empty object
   (`""`). Object names are case-insensitive; principal names are not.
@@ -315,7 +324,7 @@ console.
   identifier rather than to the address, which can change or be shared.
 - `exec permissions.cfg`, typed in the server console, reads the file again while the server runs: new lines are given, and what
   the file no longer gives is taken back at once.
-- A server command (`start`, `ensure`, `stop`, `restart`, `refresh`, `set`, `setr`, `sets`, `exec`, the four rights
+- A server command (`start`, `ensure`, `stop`, `restart`, `refresh`, `set`, `setr`, `sets`, `exec`, the seven rights
   commands, `kick`, `ban`, `unban` and `bans`) or a restricted resource command needs `command.<name>`; an open command passes unless denied
   (`add_ace identifier.ip:... command.me deny` closes it to that player).
 - The server console has every right, and so does `ExecuteCommand` in a server script. `ExecuteCommand` in a client
@@ -323,7 +332,7 @@ console.
 - A refusal is told to the player in their F8 console (`server: access denied for command 'restart' (no permission
   command.restart)`) and written to the server log, at most once every five seconds per player and command. An
   unknown command is told to the player the same way.
-- A player who has `command.add_ace` (or the three others) never changes a principal they carry, even by
+- A player who has `command.add_ace` (or one of the three others that change the list) never changes a principal they carry, even by
   inheritance: they cannot give themselves anything at once. What they change is written to the server log. Giving
   them these rights still means trusting them with the list.
 - Limits: 65,536 ACEs and as many links, names of at most 256 bytes; a check walks at most 1,024 principals (beyond
@@ -522,6 +531,8 @@ SetVehicleFixed(GetVehiclePedIsUsing(ped))
   example. `sync_opacity 0` turns that off, when none of your scripts hides players.
 - Wet or sweaty (`SetPedWetnessAmount`, `SetPedSweat`, `ClearPedWetness`), a player is so for the others too, a few tenths of a second later: a
   shower, a gym. Water and rain already wet the copy of a swimming player by themselves. `sync_moisture 0` turns that off.
+- Frozen in place (`FreezeEntityPosition`), a player or the vehicle they drive stays exactly there for the others too, even in the air or under the ground: a
+  stage, a lift, the starting grid of a race. Turn or move a frozen vehicle a little at each frame (`SetEntityHeading`) and the others see it turn: a showroom.
 - A wrong argument is an error in your script, on the server.
 - The game of the player makes the call: a modified game can ignore it. Do not build a protection on it.
 
@@ -556,6 +567,30 @@ On the server the two numbers are the same. `VehToNet`, `NetToVeh`, `PedToNet` a
 `LoadResourceFile` is the **only** way to read a file. The client only reads what the manifest gives it (`files { }`
 and its scripts); the server reads any file of a resource. No path leaves the folder (`..`, absolute path, a link to
 the outside: `nil`, and the log says so). 64 MiB at most per file.
+
+### A script in several files
+
+The files of the manifest share their global variables. To cut a script without globals, let each file return what it offers, and ask for it with `require`:
+
+```lua
+-- modules/money.lua
+local money = {}
+function money.format(n) return ('$%d'):format(n) end
+return money
+```
+
+```lua
+-- server.lua
+local money = require 'modules.money'    -- modules/money.lua; 'modules/money.lua' works too
+print(money.format(250))
+```
+
+- The file runs once per resource, at the first `require`: the next ones give back the same value. A file that returns nothing gives `true`.
+- On the client, the manifest must give the file: `files { 'modules/*.lua' }`. Do not list it as a script too, it would run twice.
+- `require '@other/modules.money'` reads the file of another resource and runs it in yours: a library, shared as code. Its variables stay yours, nothing is
+  shared between the two resources.
+- An error in the file comes out of `require`, with its own file and line, and the next `require` tries again. Two files that ask for each other get an
+  error that says so.
 
 ### Databases
 
@@ -639,10 +674,10 @@ thread. See [the page](../reference/functions/PerformHttpRequest.md) for its lim
 | `GetNumPlayerIndices()`, `GetPlayerFromIndex(i)` | server | the older way |
 | `GetPlayerName(player)` | both | their name (on the client, by the index that `GetActivePlayers()` gives) |
 | `GetNumPlayerIdentifiers`, `GetPlayerIdentifier(player, i)`, `GetPlayerIdentifiers(player)`, `GetPlayerIdentifierByType(player, kind)` | server | who they are: `macca:<id>` first, proved by the key of their PC and the same on every server, then their address, `ip:<address>`. Keep the first one to know a player again: two players of one home share the same address |
-| `GetPlayerEndpoint(player)` | server | their IP address, without the port |
+| `GetPlayerEndpoint(player)` | server | their IP address, without the port, or nothing when they are not there |
+| `GetPlayerLanguage(player)` | both | the language they chose in the launcher: `en`, `fr`, `zh-Hans`... On the client, without an argument: that of this player |
 | `GetPlayerPing(player)` | server | Current QUIC round-trip estimate in milliseconds, rounded up to at least 1. Returns 0 for unknown players, local sessions and sessions waiting to resume. Reading it sends no probe. |
 | `DoesPlayerExist(player)` | server | |
-| `GetPlayerLanguage(player)` | server | the language they chose in the launcher: `en`, `fr`, `zh-Hans`... |
 | `IsPlayerAceAllowed(player, right)` | server | whether the rights list allows `right` to the player, with no deny; `command.<name>` of an open command: yes, unless denied. It answers from `playerConnecting` on; an absent player: `false` |
 | `IsPrincipalAceAllowed(principal, right)` | server | whether the rights list allows `right` to this principal (and those it inherits from), with no deny |
 | `DropPlayer(player, reason)` | server | kicks the player: `playerDropped`, and their client stops its resources |
@@ -725,9 +760,10 @@ is negative). The backtick syntax works too: `` `adder` `` is replaced by its nu
 
 `GetModelCatalog(kind)` returns the game's models of one kind: `'vehicles'`, `'peds'` or `'weapons'` (for weapons,
 `model` is their `weaponspec_...` definition, whose hash is used to give them). Each model is a table
-`{ hash, model, label, category }`: `hash` is the signed hash, like `GetHashKey(model)`; `model` the technical name
-(empty when unknown); `label` the displayed name (empty otherwise); `category` the category (car, motorbike,
-boat...; for peds: story, service, passers-by, gangs, animals, civilians). `GetAllVehicleModels()` returns the vehicle
+`{ hash, model, label, category, family }`: `hash` is the signed hash, like `GetHashKey(model)`; `model` the technical name
+(empty when unknown); `label` the name to show, in the language of the player (in English on the server, or in the one given:
+`GetModelCatalog('weapons', 'fr')`), empty when the game has none; `category` and `family` two fixed words to sort with:
+`'sedan'` in `'cars'`, `'sniper_rifles'` in `'rifles'`, `'gangs'` in `'people'`. `GetAllVehicleModels()` returns the vehicle
 names.
 
 ### Loading a model (client)
@@ -787,6 +823,32 @@ end)
   gifts follow one another; a failure is shown on the console. `ammo` adds rounds, `equip` puts it in hand, `components` dresses
   it (see "Weapons and their pieces"). Hiding has no effect.
 
+**Many at once.** A creation comes back a few frames later, about 80 ms. In a game mode, 112 objects took 8 seconds one after the other, and 2.5 asked from sixteen threads: a list, threads that
+each take the next one, and a count of what is left.
+
+```lua
+-- In a thread. wanted: { { model, coords }, ... }; stillNeeded: false once the player has left. Gives the objects back in the same order.
+local function createAll(wanted, stillNeeded)
+    local made, taken, left = {}, 0, #wanted
+    for _ = 1, math.min(16, #wanted) do
+        CreateThread(function()
+            while taken < #wanted do
+                taken = taken + 1
+                local i = taken
+                local object = CreateObject(wanted[i][1], wanted[i][2])
+                if object ~= 0 and not stillNeeded() then
+                    DeleteEntity(object)
+                    object = 0
+                end
+                made[i], left = object, left - 1
+            end
+        end)
+    end
+    while left > 0 do Wait(0) end
+    return made
+end
+```
+
 ### Entities for every player (client)
 
 With `network` set to `true`, `CreatePed` and `CreateVehicle` show what they create to every player. The function waits for the
@@ -817,10 +879,12 @@ end)
   away, the nearest player takes over: the entity does not come back to life, it goes on from where it is.
 - **Give your orders where it is simulated**: `NetworkHasControlOfEntity(entity)`. `NetworkRequestControlOfEntity(entity)` asks for
   it, `NetworkGetEntityOwner(entity)` tells who has it. An order given to a copy does nothing that lasts.
-- **What travels**: the place, the gait, the seat, the weapon, the aim and the shots, a fall, the death, the look and the damage of a vehicle. And
+- **What travels**: the place, the gait, the seat, the weapon, the aim and the shots, a fall, the death, the look and the damage of a vehicle, whether it is
+  frozen in place or hidden. And
   what your script puts on a character, whenever it does: its clothes and its hair (`SetPedClothes`), its opacity (`SetEntityAlpha`,
   `SetEntityVisible`), its wetness and its sweat, the animations it plays (`PlayEntityScriptedAnim`), its way of moving
-  (`SetPedDesiredLocoMotionType`) and its fastest pace (`SetPedMaxMoveBlendRatio`). A player who arrives later sees it as it is, and the one who
+  (`SetPedDesiredLocoMotionType`), its fastest pace (`SetPedMaxMoveBlendRatio`), and whether it is frozen in place (`FreezeEntityPosition`), even in
+  the air. A player who arrives later sees it as it is, and the one who
   takes it over keeps it so.
 - **What does not**: the tasks and the settings (relationship group, accuracy, `SetBlockingOfNonTemporaryEvents`...). A character taken over stands
   still: that is why the loop above runs on every player. Keep what it must remember in `Entity(entity).state`.
@@ -876,10 +940,19 @@ end)
 Jason and Lucia wear pieces, one per slot of the body (`hair`, `beard`, `hats`, `tShirts`, `shoes`...). A new piece takes the place of the one in its slot.
 
 - `GetClothesSlots()`: the names of the slots;
-- `GetClothesCatalog(slot)`: the pieces of the game for one slot, each `{ model, color, gender, state, kits }`, with one kit per colour, pattern or level.
-  Both also answer on the server, for a shop that checks what it sells;
-- `GetPedClothes(ped)`: the clothes a ped wears; `GetPedBodyParts(ped)`: its hair, beard, face and skin. Each piece is `{ kit, state, slot }`;
-- `SetPedClothes(ped, pieces)`: puts pieces on a ped, each `{ kit, state }`. It returns at once: the game does it over a few frames.
+- `GetClothesCatalog(slot)`: the pieces of the game for one slot, each `{ model, color, gender, state, kits, names }`, with one kit per colour, pattern or
+  level. Both also answer on the server, for a shop that checks what it sells;
+- `GetPedClothes(ped)`: the clothes a ped wears; `GetPedBodyParts(ped)`: its hair, beard, face and skin. Each piece is `{ kit, state, slot, name }`;
+- `SetPedClothes(ped, pieces)`: puts pieces on a ped, each by its name or as `{ kit, state }`. It returns at once: the game does it over a few frames;
+- `GetModelOutfits(model)`: the whole outfits a passer-by or an animal can wear, to give to `SetPedOutfit(ped, outfit)`: a uniform, a crowd where no two
+  people look the same.
+
+```lua
+SetPedClothes(PlayerPedId(), { 'tie_front_shrug_black_crochet', 'hair_color_jet_black' })
+```
+
+About 5,300 pieces have a name: the piece, then its colour, in English, small letters and `_`. The same name is good for a man and a woman when the game has
+both: the version made for the ped is taken. A name never moves to another piece: it can be kept in a database.
 
 ```lua
 -- Another haircut for Lucia
@@ -903,7 +976,7 @@ the usual one. `RequestPedHelmetRemoval(ped)` takes it off.
 tattoos, then nails and rings); the console names what found no place. `SetPedOutfit(ped)` puts a ped you created back in its first outfit, with its 22 places free.
 The other players see you with the same limit.
 
-Keep what a player chose as `{ kit, state }` (in a KVP or on the server) and give it back when the player comes in: it survives a
+Keep what a player chose, by its names or as `{ kit, state }` (in a KVP or on the server), and give it back when the player comes in: it survives a
 death, not a departure. A piece only fits the body it was made for.
 
 ### Weapons and their pieces (client)
@@ -1053,7 +1126,7 @@ for it, and so does a promise returned by a `next` function. `p.state` is 0 pend
   and from `os`: `time`, `clock`, `date`, `difftime`; these libraries are frozen (a script cannot change them);
 - `load` only takes text; `debug.traceback` and `debug.getinfo` exist, the rest of `debug` does not;
   `collectgarbage` only counts (`collectgarbage('count')`): memory cleanup is the layer's job;
-- missing: `io`, `package`, `require`, `loadstring`, `getfenv`, `setfenv`, `dofile`, `loadfile`, `os.execute`,
+- missing: `io`, `package`, `loadstring`, `getfenv`, `setfenv`, `dofile`, `loadfile`, `os.execute`,
   `os.exit`, `os.getenv`, `os.remove`, `os.rename`.
 
 What Luau changes:
@@ -1231,6 +1304,7 @@ Most of the time this game has its own way, and it looks better:
 | "Mission passed" | [`UiFeedPostCentral`](../reference/functions/UiFeedPostCentral.md), [`UiFeedPostMission`](../reference/functions/UiFeedPostMission.md) |
 | the name of a blip | [`SetBlipName`](../reference/functions/SetBlipName.md) |
 | a marker in the world | [`DrawMarker`](../reference/functions/DrawMarker.md), with the three shapes of this game: an arrow, a cylinder and a ring |
+| a Scaleform movie (`RequestScaleformMovie`, the instructional buttons, the big "wasted" text) | this game has no native for scripts to show one: its movies serve the game alone. The lines above cover the usual ones, and a [page](#11-web-interface-nui) of your own does the rest |
 
 - What this game has nothing for is in a file of its own, `macca-compat.dll`: a free text anywhere on the screen, a text typed by
   the player, lines and shapes in the world. The list is in [compat](../reference/compat/), the rules in
@@ -1289,6 +1363,9 @@ one browser: a root page, and one full-screen frame per resource, in start order
 - `cb(value)`: a string is sent as is, any other value as JSON; one answer only. The handler may wait (`Wait`) before
   answering; without an answer after 2 s, the page receives 504. A callback the resource does not listen to: 404 at
   once.
+- **What a callback carries**: the page sends up to 16 MB of text (JSON, or a picture in base64), never a file or a `Blob`. Without a body
+  (`fetch(url, { method: 'POST' })`), `data` is an empty table. The answer arrives whole, whatever its length. What is refused is told in the
+  F8 console, with the name of the callback, and the page receives 413 (too long) or 415 (a file).
 - A callback only reaches its own resource's handlers: two resources can each have their own `close`.
 - `RegisterNUICallback(name, f)` listens to the event `__macca_nui:<name>`.
 - What the page writes to its console (`console.log`, errors) is written to the F8 console, with the resource.
