@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::process::{ChildStdout, Command, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Mutex, MutexGuard, OnceLock};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, Instant};
 
 use macca_resources::json::{Options, decode, encode};
@@ -45,6 +45,9 @@ static KEEP: Mutex<Vec<String>> = Mutex::new(Vec::new());
 /// Les pages ouvertes, pour les rouvrir ; et celles que sert l'outil qui les construit sur ce PC (`nuidev`), avec son adresse.
 static OPENED: Mutex<Vec<ResourcePage>> = Mutex::new(Vec::new());
 static BUILT: Mutex<Vec<(String, String)>> = Mutex::new(Vec::new());
+
+/// Les ressources démarrées qui n'ont pas de page, avec leurs fichiers déclarés : les pages des autres peuvent les montrer.
+static LENT: Mutex<Vec<Arc<ResourcePage>>> = Mutex::new(Vec::new());
 
 /// La saisie d'un texte demandée par un script, dans la page de base : elle prend le focus comme une page, par-dessus toutes les autres
 /// (« @ » : aucune ressource ne peut porter ce nom).
@@ -354,6 +357,22 @@ fn open_frame(page: &ResourcePage, loadscreen: bool) {
     }
 }
 
+/// Rien ne part au programme : il demande chaque fichier quand une page en a besoin (`wanted`).
+pub fn lend(files: &ResourcePage) {
+    let mut lent = lock(&LENT);
+    lent.retain(|f| f.resource != files.resource);
+    lent.push(Arc::new(files.clone()));
+}
+
+/// Un fichier d'une ressource sans page, ou pourquoi une page ne l'a pas (la fin d'une clé `macca.page.*`).
+fn lent(resource: &str, path: &str) -> Result<macca_resources::source::Plain, &'static str> {
+    let files = lock(&LENT).iter().find(|f| f.resource.eq_ignore_ascii_case(resource)).cloned().ok_or("stopped")?;
+    if !files.files.contains(&path.to_lowercase()) {
+        return Err("undeclared");
+    }
+    files.read(path).ok_or("missing")
+}
+
 /// L'écran de chargement s'efface en fondu.
 pub fn close_loadscreen(resource: &str) {
     if ORDERS.get().is_some() {
@@ -375,6 +394,7 @@ pub fn close(resource: &str) {
         send(line(vec![("command", text("close")), ("resource", text(resource))]));
     }
     lock(&OPENED).retain(|p| p.resource != resource);
+    lock(&LENT).retain(|f| f.resource != resource);
     let had = lock(&FOCUS).iter().any(|(r, _, _)| r == resource);
     lock(&KEEP).retain(|r| r != resource);
     if had {
@@ -758,6 +778,16 @@ fn read(from: ChildStdout) {
                 let id = v.field("id").and_then(ScriptValue::as_integer).unwrap_or(0) as u64;
                 macca_resources::page_callback(id, &field("resource"), &field("name"), field("json").as_bytes());
             }
+            // Une page demande un fichier d'une ressource sans page. Lu ici : ni le jeu ni les scripts n'attendent.
+            "wanted" => {
+                let id = v.field("id").and_then(ScriptValue::as_integer).unwrap_or(0);
+                let mut answer = vec![("command", text("given")), ("id", int(id))];
+                match lent(&field("resource"), &field("path")) {
+                    Ok(content) => answer.push(("base64", text(&base64(&content)))),
+                    Err(why) => answer.push(("why", text(why))),
+                }
+                send(line(answer));
+            }
             "typed" => {
                 // `{ id, text }` : sans texte, le joueur a abandonné.
                 let Ok(v) = decode(field("json").as_bytes()) else { continue };
@@ -858,6 +888,24 @@ mod tests {
         assert_eq!(painted_for(picture, (5120, 2880)), 0, "jamais plus que l'image");
         assert_eq!(painted_for(picture, (320, 180)), 720, "lisible même dans une petite fenêtre");
         assert_eq!(painted_for(picture, (0, 0)), 0);
+    }
+
+    #[test]
+    fn a_page_shows_the_declared_files_of_a_started_resource() {
+        let folder = std::env::temp_dir().join(format!("macca-lent-{}", std::process::id()));
+        std::fs::create_dir_all(folder.join("img")).unwrap();
+        std::fs::write(folder.join("img/a.png"), "png").unwrap();
+        std::fs::write(folder.join("cl.lua"), "code").unwrap();
+        let files = ["img/a.png", "img/b.png"].map(str::to_owned).to_vec();
+        lend(&ResourcePage { resource: "images".into(), folder: folder.clone(), input: String::new(), files, hosts: vec![], media_hosts: None, source: macca_resources::source::Source::Folder(folder.clone()) });
+        let read = |resource: &str, path: &str| lent(resource, path).map(|c| c.to_vec());
+        assert_eq!(read("images", "Img/A.png").as_deref(), Ok(&b"png"[..]));
+        assert_eq!(read("images", "cl.lua"), Err("undeclared"), "jamais ses scripts");
+        assert_eq!(read("images", "img/b.png"), Err("missing"));
+        assert_eq!(read("autre", "img/a.png"), Err("stopped"));
+        close("images");
+        assert_eq!(read("images", "img/a.png"), Err("stopped"));
+        std::fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]

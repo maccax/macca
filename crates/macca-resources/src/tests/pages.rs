@@ -28,7 +28,7 @@ fn page_opens_before_scripts_and_receives_their_messages() {
     assert!(hosts.is_empty() && media_hosts.is_none(), "rien de déclaré");
     assert_eq!(resource, "sp-page");
     assert_eq!(input, "web/index.html", "propre et en minuscules, comme les fichiers déclarés");
-    assert!(files.contains(&"web/app.js".to_owned()) && files.contains(&"web/index.html".to_owned()));
+    assert_eq!(files, &["web/index.html", "web/app.js"], "ce que le manifeste déclare, sans ses scripts");
     assert!(folder.join("web/app.js").is_file());
     // Ses fichiers se lisent aussi par la page elle-même (ici dans le dossier) : seulement ceux qu'elle peut charger.
     assert!(!source.in_memory());
@@ -40,6 +40,23 @@ fn page_opens_before_scripts_and_receives_their_messages() {
     b.command("stop sp-page");
     b.round();
     assert_eq!(b.host.pages(), [PageCall::Close("sp-page".into())]);
+}
+
+#[test]
+fn a_resource_without_a_page_lends_its_declared_files() {
+    let mut b = Bench::new();
+    b.resource("images", "files { 'img/*.png' }\nclient_script 'cl.lua'", &[("img/chaise.png", "png"), ("img/note.txt", "non"), ("cl.lua", "")]);
+    b.resource("sans", "client_script 'cl.lua'", &[("cl.lua", "")]);
+    b.launch_client_alone();
+    let pages = b.host.pages();
+    let [PageCall::Lend(files)] = &pages[..] else { panic!("{pages:?}") };
+    assert_eq!((files.resource.as_str(), &files.files[..]), ("images", &["img/chaise.png".to_owned()][..]));
+    assert_eq!(files.read("img/chaise.png").as_deref(), Some(&b"png"[..]));
+    assert!(files.read("cl.lua").is_none() && files.read("img/note.txt").is_none(), "ni ses scripts, ni ce qu'elle ne déclare pas");
+
+    b.command("stop images");
+    b.round();
+    assert_eq!(b.host.pages(), [PageCall::Close("images".into())]);
 }
 
 #[test]

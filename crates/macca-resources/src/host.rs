@@ -61,13 +61,20 @@ impl ResourcePage {
         let Some(input) = crate::manifest::path_on(raw).map(|c| c.to_lowercase()) else {
             return Err(format!("{}: {key} '{raw}' rejected: path is outside the resource directory", manifest.name));
         };
-        let mut files = manifest.client_files.clone();
-        if !files.contains(&input) {
-            files.push(input.clone());
+        let mut page = ResourcePage::lent(manifest, source);
+        if !page.files.contains(&input) {
+            page.files.push(input.clone());
         }
-        let hosts = manifest.sites("ui_host").map(|s| s.0).unwrap_or_default();
-        let media_hosts = manifest.sites("ui_media_host").map(|s| s.0);
-        Ok(Some(ResourcePage { resource: manifest.name.clone(), folder: manifest.folder.clone(), input, files, hosts, media_hosts, source: source.clone() }))
+        page.hosts = manifest.sites("ui_host").map(|s| s.0).unwrap_or_default();
+        page.media_hosts = manifest.sites("ui_media_host").map(|s| s.0);
+        Ok(Some(ResourcePage { input, ..page }))
+    }
+
+    /// Une ressource sans page : ce que les pages des autres peuvent montrer d'elle. Ses fichiers déclarés, jamais ses scripts.
+    pub fn lent(manifest: &crate::manifest::Manifest, source: &crate::source::Source) -> ResourcePage {
+        let own = format!("{}/", manifest.name);
+        let files = manifest.files.iter().filter_map(|f| f.name.strip_prefix(&own)).map(str::to_lowercase).collect();
+        ResourcePage { resource: manifest.name.clone(), folder: manifest.folder.clone(), input: String::new(), files, hosts: Vec::new(), media_hosts: None, source: source.clone() }
     }
 
     /// Un fichier de la page, en clair, en mémoire : seulement l'un de ceux qu'elle peut charger, sans la casse. Ce qui
@@ -85,6 +92,8 @@ impl ResourcePage {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum PageCall {
     Open(ResourcePage),
+    /// Une ressource sans page, avec des fichiers à montrer.
+    Lend(ResourcePage),
     Close(String),
     /// La ressource, le message (du JSON).
     Message(String, String),
@@ -188,6 +197,9 @@ pub trait Host: Send + Sync {
     /// L'interface web (NUI) : une ressource qui a une `ui_page` démarre, sa page s'ouvre dans l'image du jeu. Par
     /// défaut, rien : pas d'interface web.
     fn page_open(&self, _page: &ResourcePage) {}
+
+    /// Une ressource sans page démarre : les pages des autres peuvent montrer ses fichiers déclarés, jusqu'à `page_close`.
+    fn page_lend(&self, _files: &ResourcePage) {}
 
     /// La ressource s'arrête : sa page se ferme.
     fn page_close(&self, _resource: &str) {}
@@ -811,6 +823,10 @@ impl Host for FakeHost {
 
     fn read_text(&self, address: u64) -> Option<Vec<u8>> {
         self.texts.lock().unwrap_or_else(|e| e.into_inner()).get(&address).cloned()
+    }
+
+    fn page_lend(&self, files: &ResourcePage) {
+        self.record_page(PageCall::Lend(files.clone()));
     }
 
     fn page_open(&self, page: &ResourcePage) {

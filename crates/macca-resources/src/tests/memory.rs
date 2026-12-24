@@ -124,7 +124,10 @@ fn client_reads_its_resources_in_memory() {
     assert!(read.contains(&"sp-a/bootstrap/cl_main.lua".to_owned()), "{read:?}");
     // La page s'ouvre sur la mémoire : ses fichiers se lisent par elle, jamais par un dossier.
     let pages = b.host.pages();
-    let Some(PageCall::Open(page)) = pages.first() else { panic!("{pages:?}") };
+    let [PageCall::Lend(lib), PageCall::Open(page)] = &pages[..] else { panic!("{pages:?}") };
+    // Sans page, sp-lib ne prête que ce qu'elle déclare, lu par elle aussi dans la mémoire.
+    assert!(lib.resource == "sp-lib" && lib.source.in_memory());
+    assert_eq!(lib.files, ["partage.lua"]);
     assert!(page.source.in_memory() && !page.folder.exists());
     assert_eq!(page.read("web/index.html").as_deref(), Some(&b"<html>page</html>"[..]));
     assert!(page.read("bootstrap/sv_main.lua").is_none());

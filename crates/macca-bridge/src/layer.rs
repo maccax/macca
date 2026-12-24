@@ -53,6 +53,10 @@ impl Host for GameHost {
         crate::overlay::pages::open(page);
     }
 
+    fn page_lend(&self, files: &macca_resources::ResourcePage) {
+        crate::overlay::pages::lend(files);
+    }
+
     fn page_close(&self, resource: &str) {
         crate::overlay::pages::close(resource);
     }

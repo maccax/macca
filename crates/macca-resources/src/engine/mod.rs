@@ -2202,12 +2202,15 @@ impl Engine {
                 }
             }
         }
-        // La page web avant les scripts : leurs premiers SendNUIMessage l'attendent.
+        // La page web avant les scripts : leurs premiers SendNUIMessage l'attendent. Sans page, ses images se montrent quand même dans celles des autres.
         if !self.server()
             && let Some(host) = &self.host
-            && let Some(page) = self.page_of(&manifest)
         {
-            host.page_open(&page);
+            match self.page_of(&manifest) {
+                Some(page) => host.page_open(&page),
+                None if manifest.files.is_empty() => {}
+                None => host.page_lend(&crate::host::ResourcePage::lent(&manifest, &catalog.source)),
+            }
         }
         let scripts = match self.side {
             Side::Client => &manifest.scripts_client,
@@ -2368,7 +2371,7 @@ impl Engine {
         self.release_models(res.number);
         self.natives_pending.borrow_mut().retain(|(r, _)| r.upgrade().is_some_and(|r| r.number != res.number));
         if !self.server()
-            && res.manifest.metadata("ui_page", 0).is_some()
+            && (res.manifest.metadata("ui_page", 0).is_some() || !res.manifest.files.is_empty())
             && let Some(host) = &self.host
         {
             host.page_close(name);

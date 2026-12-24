@@ -251,8 +251,8 @@ fn complete_round_trip() {
         assert!(lines.iter().any(|l| l == expected), "{expected} manque : {lines:#?}");
     }
     assert!(!lines.iter().any(|l| SERVER_SECRETS.iter().any(|s| l.contains(s))), "{lines:#?}");
-    // La page s'ouvre sur la mémoire, ses fichiers se lisent par elle.
-    let Some(PageCall::Open(page)) = pages.first() else { panic!("{pages:?}") };
+    // La ressource sans page prête ses fichiers ; celle qui en a une s'ouvre sur la mémoire, ses fichiers se lisent par elle.
+    let [PageCall::Lend(_), PageCall::Open(page), ..] = &pages[..] else { panic!("{pages:?}") };
     assert!(page.source.in_memory());
     assert_eq!(page.read("html/app.js").as_deref(), Some(&b"console.log('page')\n"[..]));
 
