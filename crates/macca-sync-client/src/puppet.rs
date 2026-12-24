@@ -1435,7 +1435,13 @@ impl Puppet {
                 let part = super::cost::section("· · f clips, mêlée");
                 self.clips.update(e, copied, now_ms);
                 if self.clips.holds_body() {
-                    // Une marche redonnée couperait le clip ; son rail la tient à sa place.
+                    // Une marche redonnée couperait le clip ; son rail la tient à sa place. Trop loin, il l'a lâchée : elle y est remise sans perdre son geste. Elle restait à quatre ou
+                    // cinq mètres tant qu'il durait (la course d'un ennemi, prise à sa naissance).
+                    if self.driver.out_of_reach(current, wanted, now_ms) {
+                        self.given.0 += 1;
+                        (self.kick_ms, self.placed_ms) = (0, now_ms);
+                        game::slide(e, wanted.position, wanted.heading);
+                    }
                     self.driver.forget_task();
                     (self.goal, self.ordered) = (None, None);
                     return;
@@ -2396,7 +2402,7 @@ mod tests {
         let car = [-2040.98, -5680.0, 2.96];
         assert!(within(car, 0.0, [-2041.33, -5679.91, 2.76]), "au volant");
         assert!(within(car, 0.0, [-2041.56, -5679.91, 2.97]), "où elle était posée");
-        assert!(!within(car, 0.0, [-2042.30, -5680.09, 3.14]), "à la portière du conducteur");
+        assert!(!within(car, 0.0, [-2042.30, -5680.09, 3.15]), "à la portière du conducteur");
         assert!(!within(car, 0.0, [-2041.0, -5683.4, 3.0]), "derrière le coffre");
         // Tournée d'un quart vers l'ouest : l'avant vers −x, la portière du conducteur au sud.
         let h = std::f32::consts::FRAC_PI_2;

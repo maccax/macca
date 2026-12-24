@@ -383,12 +383,10 @@ impl Driver {
         self.seen = Some((angle, wanted.time_ms));
     }
 
-    /// `current` : la marionnette dans le jeu ; `wanted` : la pose à montrer ; `now_ms` : l'heure locale.
-    pub fn decide(&mut self, current: [f32; 3], wanted: &Pose, now_ms: u64) -> Command {
+    /// Trop loin de sa pose, ou pas à sa hauteur : elle ne la rejoindra pas seule, il faut l'y remettre.
+    pub fn out_of_reach(&mut self, current: [f32; 3], wanted: &Pose, now_ms: u64) -> bool {
         let gap = flat_distance(current, wanted.position);
         let height = (current[2] - wanted.position[2]).abs();
-        let speed = ground_speed(wanted.velocity);
-        self.watch_turn(wanted, speed);
         let lift = height > HEIGHT_TOLERANCE.max(gap) && self.lift.is_none_or(|(at, wait)| now_ms >= at + wait);
         if lift {
             // Revenue juste après l'attente : rien ne la porte ici, l'attente double.
@@ -398,7 +396,15 @@ impl Driver {
             };
             self.lift = Some((now_ms, wait));
         }
-        if gap > teleport_distance(speed) || lift {
+        gap > teleport_distance(ground_speed(wanted.velocity)) || lift
+    }
+
+    /// `current` : la marionnette dans le jeu ; `wanted` : la pose à montrer ; `now_ms` : l'heure locale.
+    pub fn decide(&mut self, current: [f32; 3], wanted: &Pose, now_ms: u64) -> Command {
+        let gap = flat_distance(current, wanted.position);
+        let speed = ground_speed(wanted.velocity);
+        self.watch_turn(wanted, speed);
+        if self.out_of_reach(current, wanted, now_ms) {
             // Tenue, sa tâche survit à la remise en place : la redonner la ferait repartir de l'arrêt.
             self.task = self.task.filter(|_| self.smooth);
             self.stopped = false;
@@ -790,6 +796,16 @@ mod tests {
         // au sprint à 7 m/s, 5 m de retard : pas de téléportation
         let mut d = Driver::default();
         assert!(matches!(d.decide([0.0; 3], &pose(0, 5.0, 7.0, Gait::Sprint), 0), Command::GoTo(..)));
+    }
+
+    #[test]
+    fn a_copy_left_behind_by_a_gesture_is_out_of_reach() {
+        // Née 4,4 m en arrière d'un ennemi qui chargeait : elle est remise à sa place, à l'arrêt comme en courant ; à 3 m, son rail la ramène.
+        let mut d = Driver::default();
+        assert!(d.out_of_reach([0.0; 3], &pose(0, 4.4, 0.0, Gait::Still), 0));
+        assert!(!d.out_of_reach([4.4, 0.0, 0.0], &pose(10, 4.4, 0.0, Gait::Still), 10), "une fois, pas à chaque image");
+        assert!(!d.out_of_reach([0.0; 3], &pose(0, 3.0, 0.0, Gait::Still), 0));
+        assert!(d.out_of_reach([0.0; 3], &pose(0, 12.0, 6.0, Gait::Run), 0));
     }
 
     #[test]
