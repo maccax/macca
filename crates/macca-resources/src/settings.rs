@@ -34,6 +34,8 @@ pub struct Settings {
     pub events_burst: f64,
     pub bytes_per_second: f64,
     pub bytes_burst: f64,
+    /// Un joueur dont les événements dépassent ces débits sans répit part après ce temps ; zéro : jamais, ils sont seulement refusés.
+    pub flood_kick: Duration,
     pub natives_vm: bool,
     /// Les natives en exploration (signature probable) s'appellent par `Citizen.InvokeNative` ; sinon, refusées. Dans
     /// le jeu, seulement en développement, avec un serveur sur ce PC.
@@ -86,6 +88,7 @@ impl Default for Settings {
             events_burst: 200.0,
             bytes_per_second: (128 << 10) as f64,
             bytes_burst: (384 << 10) as f64,
+            flood_kick: Duration::ZERO,
             natives_vm: false,
             natives_exploration: false,
             player_name: None,

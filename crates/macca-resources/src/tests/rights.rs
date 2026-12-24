@@ -210,6 +210,39 @@ fn permissions_read_again_while_running() {
     assert!(b.runs_side_server("sp-cible") && !b.runs_side_server("sp-autre"));
 }
 
+/// Qui a quoi, et par quelle ligne : à la console, et chez un joueur qui a le droit de le demander.
+#[test]
+fn the_list_says_who_has_what_and_why() {
+    let b = multi(
+        "add_ace group.admin command allow\nadd_ace group.admin command.quit deny\nadd_principal player.1 group.admin\nadd_ace builtin.everyone chat allow\n",
+    );
+    let ask = |line: &str| {
+        b.server_command(line);
+        b.rounds(1);
+        b.lines()
+    };
+    assert_eq!(ask("test_ace 1 command.restart"), ["1 command.restart: allowed", "  add_ace group.admin command allow"]);
+    assert_eq!(ask("test_ace player.1 command.quit"), ["player.1 command.quit: denied", "  add_ace group.admin command.quit deny", "  add_ace group.admin command allow"]);
+    assert_eq!(ask("test_ace group.mod chat.hello"), ["group.mod chat.hello: allowed", "  add_ace builtin.everyone chat allow"]);
+    assert_eq!(ask("test_ace group.mod shop"), ["group.mod shop: not given: a restricted command stays closed, an open one stays open"]);
+    assert_eq!(ask("test_ace 7 shop"), ["test_ace: no player 7"]);
+    assert_eq!(ask("test_ace 1"), ["test_ace: expected <player number or principal> <object>"]);
+    assert_eq!(ask("list_aces"), ["add_ace builtin.everyone chat allow", "add_ace group.admin command allow", "add_ace group.admin command.quit deny"]);
+    assert_eq!(ask("list_aces quit"), ["add_ace group.admin command.quit deny"]);
+    assert_eq!(ask("list_principals"), ["add_principal player.1 group.admin"]);
+    assert_eq!(ask("list_principals nobody"), ["list_principals: nothing"]);
+    // Le joueur a toutes les commandes par son groupe ; sans lui, refusé.
+    assert_eq!(tape(&b, "list_aces chat"), ["server: add_ace builtin.everyone chat allow"]);
+    b.server_command("remove_principal player.1 group.admin");
+    assert!(refused(&tape(&b, "list_aces"), "list_aces"));
+    // Une grande liste : deux cents lignes, et combien il en reste.
+    for n in 0..230 {
+        b.server_command(&format!("add_ace group.many object.{n} allow"));
+    }
+    let many = ask("list_aces group.many");
+    assert_eq!((many.len(), many.last().map(String::as_str)), (201, Some("list_aces: 30 more, add a word to narrow the list")));
+}
+
 #[test]
 fn refusal_written_at_journal_without_flood() {
     let b = multi("");

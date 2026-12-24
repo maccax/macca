@@ -286,6 +286,25 @@ fn latent_per_second(convars: &[(String, String, bool)]) -> f64 {
     }
 }
 
+/// Ce qu'un joueur peut envoyer d'événements, et quand celui qui dépasse sans répit s'en va (0 : jamais, le défaut). Un débit à 0 : sans limite.
+fn event_limits(convars: &[(String, String, bool)], r: &mut Settings) -> Result<(), String> {
+    const BOUNDLESS: f64 = 1.0e12;
+    for (name, place) in [
+        ("scripting_playerEventsPerSecond", &mut r.events_per_second),
+        ("scripting_playerEventsBurst", &mut r.events_burst),
+        ("scripting_playerEventBytesPerSecond", &mut r.bytes_per_second),
+        ("scripting_playerEventBytesBurst", &mut r.bytes_burst),
+    ] {
+        if let Some(n) = count::<u32>(convars, name)? {
+            *place = if n == 0 { BOUNDLESS } else { f64::from(n) };
+        }
+    }
+    if let Some(n) = count::<u32>(convars, "scripting_floodKickSeconds")? {
+        r.flood_kick = std::time::Duration::from_secs(n.into());
+    }
+    Ok(())
+}
+
 fn max_players(convars: &[(String, String, bool)]) -> usize {
     count::<usize>(convars, "network_maxPlayers").ok().flatten().unwrap_or(NetworkSettings::default().max_players).max(1)
 }
@@ -407,7 +426,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     for r in &catalog.notes {
         output.alert(r);
     }
-    let settings = Settings {
+    let mut settings = Settings {
         // Le serveur n'appelle aucune native : pas de table à lire.
         natives: None,
         server: true,
@@ -421,6 +440,10 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         version: env!("CARGO_PKG_VERSION"),
         ..Settings::for_data(&data)
     };
+    if let Err(e) = event_limits(&convars, &mut settings) {
+        tracing::error!("{e}");
+        return ExitCode::from(SETTINGS_OUTPUT);
+    }
 
     // Le transport : le réseau. Il réveille le fil du serveur à chaque arrivée, et remet aux joueurs le code des
     // ressources.
@@ -613,6 +636,19 @@ mod tests {
         let b = Arguments { lines: vec!["set server_devMode \"1\"".to_owned()], ..Arguments::default() };
         assert_eq!(launch_text(&b), "set server_devMode \"1\"\nexec server.cfg\n");
         assert!(is_true(" On ") && is_true("1") && !is_true("0") && !is_true("non"));
+    }
+
+    #[test]
+    fn the_events_of_a_player_have_their_settings() {
+        let read = |pairs: &[(&str, &str)]| {
+            let convars: Vec<_> = pairs.iter().map(|(n, x)| ((*n).to_owned(), (*x).to_owned(), false)).collect();
+            let mut r = Settings::default();
+            event_limits(&convars, &mut r).map(|()| (r.events_per_second, r.events_burst, r.bytes_per_second, r.bytes_burst, r.flood_kick.as_secs()))
+        };
+        assert_eq!(read(&[]).unwrap(), (50.0, 200.0, 131_072.0, 393_216.0, 0), "sans réglage : refusés, jamais renvoyé");
+        let all = [("scripting_playerEventsPerSecond", "80"), ("scripting_playerEventsBurst", "0"), ("scripting_playerEventBytesPerSecond", "1000"), ("scripting_playerEventBytesBurst", "2000"), ("scripting_floodKickSeconds", "20")];
+        assert_eq!(read(&all).unwrap(), (80.0, 1.0e12, 1000.0, 2000.0, 20));
+        assert!(read(&[("scripting_floodKickSeconds", "souvent")]).is_err());
     }
 
     #[test]

@@ -256,6 +256,31 @@ fn limits_size_and_rate() {
     assert!(b.server_side::<bool>("sp-a", nil_at_arrival));
 }
 
+/// Celui dont les événements dépassent sans répit s'en va, si le serveur l'a voulu ; un répit de deux secondes efface l'ardoise.
+#[test]
+fn a_player_who_floods_leaves_when_the_server_wants_it() {
+    for (seconds, pause, leaves) in [(0, 1000, false), (10, 1000, true), (10, 4000, false)] {
+        let mut b = Bench::new();
+        b.settings.events_burst = 5.0;
+        b.settings.events_per_second = 1.0;
+        b.settings.flood_kick = std::time::Duration::from_secs(seconds);
+        b.simple("sp-a", "RegisterCommand('rafale', function() for i = 1, 12 do TriggerServerEvent('sp-a:server:recu', i) end end)", "RegisterNetEvent('sp-a:server:recu', function() end)");
+        b.launch();
+        let mut gone = 0;
+        for turn in 1..=14 {
+            b.command("rafale");
+            b.rounds(2);
+            if b.text().contains("player 1 kicked: their events went over the limit for 10 s") {
+                gone = turn;
+                break;
+            }
+            b.advance(pause);
+        }
+        assert_eq!(gone != 0, leaves, "réglé à {seconds} s, un tour toutes les {pause} ms : parti au tour {gone}");
+        assert!(!leaves || (10..=12).contains(&gone), "ni avant dix secondes, ni longtemps après : tour {gone}");
+    }
+}
+
 /// Sa réserve reçoit pour quelques secondes ce qu'il aurait pu envoyer pendant la coupure ; ensuite, la garde revient.
 #[test]
 fn resume_loses_nothing() {

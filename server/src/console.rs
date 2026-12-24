@@ -12,8 +12,8 @@ use macca_resources::output::Output;
 use crate::texts;
 
 /// Les lignes de `help`, dans l'ordre.
-const HELP: [&str; 13] =
-    ["help_1", "help_2", "help_3", "help_4", "help_13", "help_5", "help_10", "help_11", "help_12", "help_6", "help_7", "help_8", "help_9"];
+const HELP: [&str; 14] =
+    ["help_1", "help_2", "help_3", "help_4", "help_13", "help_5", "help_10", "help_11", "help_14", "help_12", "help_6", "help_7", "help_8", "help_9"];
 
 /// Les lignes de `status` : une par joueur connecté (numéro, adresse, aller-retour), données par le réseau.
 pub type Players = Arc<dyn Fn() -> Vec<String> + Send + Sync>;

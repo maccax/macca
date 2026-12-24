@@ -39,6 +39,14 @@ struct Kinds {
     refusal: bool,
 }
 
+impl Kinds {
+    /// Les entrées de ce couple, en lignes de cfg, le refus d'abord.
+    fn lines(self, principal: &str, object: &str) -> impl Iterator<Item = String> {
+        let line = |allowed| Directive::Ace { principal: principal.to_owned(), object: object.to_owned(), allowed, remove: false }.to_string();
+        [self.refusal.then(|| line(false)), self.allowed.then(|| line(true))].into_iter().flatten()
+    }
+}
+
 /// Une ligne qui change la liste, venue d'un cfg ou d'une console.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Directive {
@@ -319,6 +327,36 @@ impl Rights {
             level = level.rfind('.').map_or("", |i| &level[..i]);
         }
         if allowed { Verdict::Allowed } else { Verdict::Nothing }
+    }
+
+    /// Les entrées qui parlent de `object` pour ces principaux et leurs parents, les refus d'abord, en lignes de cfg.
+    pub fn reasons(&self, principals: &[String], object: &str) -> Vec<String> {
+        let Some(seen) = self.extend(principals) else { return Vec::new() };
+        let object = object.to_ascii_lowercase();
+        let (mut level, mut lines) = (object.as_str(), Vec::new());
+        loop {
+            let table = self.aces.get(level).into_iter().flatten().filter(|(p, _)| seen.contains(p.as_str()));
+            lines.extend(table.flat_map(|(p, kinds)| kinds.lines(p, level)));
+            if level.is_empty() {
+                break;
+            }
+            level = level.rfind('.').map_or("", |i| &level[..i]);
+        }
+        lines.sort_unstable_by(|a, b| b.ends_with(" deny").cmp(&a.ends_with(" deny")).then_with(|| a.cmp(b)));
+        lines
+    }
+
+    /// Les ACE, ou les liens entre principaux, en lignes de cfg triées ; avec `word`, celles où il se trouve.
+    pub fn lines(&self, aces: bool, word: &str) -> Vec<String> {
+        let mut lines: Vec<String> = if aces {
+            self.aces.iter().flat_map(|(object, table)| table.iter().flat_map(move |(p, kinds)| kinds.lines(p, object))).collect()
+        } else {
+            let link = |child: &String, parent: &String| Directive::Principal { child: child.clone(), parent: parent.clone(), remove: false }.to_string();
+            self.parents.iter().flat_map(|(child, parents)| parents.iter().map(move |parent| link(child, parent))).collect()
+        };
+        lines.retain(|l| l.contains(word));
+        lines.sort_unstable();
+        lines
     }
 
     /// Si ces principaux ont `object` : permis, et rien ne le refuse.

@@ -412,7 +412,7 @@ impl Player {
         match message.map(|m| stream::frame_message(&m, limits)) {
             Some(Ok(frame)) => OutgoingItem::Frame(crate::broadcast::Frame::Plain(frame)),
             Some(Err(e)) => {
-                tracing::error!("réseau : les clés des fichiers stream ne partent pas ({e})");
+                tracing::error!("network: the keys of the stream files cannot be sent ({e})");
                 item
             }
             None => item,

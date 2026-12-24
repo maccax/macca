@@ -11,6 +11,8 @@ Two different things get called an attack, and they do not have the same answer.
 You have nothing to set:
 - one address can try 30 times at once, then 60 times a minute (`network_attemptsBurst`, `network_attemptsPerMinute`);
 - when many people knock at once, each one first proves that they really receive at their address. Forged addresses get nowhere, and they never close the door to the person they imitate;
+- a player whose scripts send more than 50 events a second, after a reserve of 200, sees the rest refused (`scripting_playerEventsPerSecond` and its neighbours). They stay connected. To send away
+  the one who goes on for 20 seconds without a break: `set scripting_floodKickSeconds 20`;
 - a player who gets cut keeps their slot for 30 seconds (`network_resumeSeconds`), and Macca brings them back by itself when the server answers.
 
 ## Before it happens

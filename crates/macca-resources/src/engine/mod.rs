@@ -68,7 +68,13 @@ pub(crate) const CONSOLE_EVENT: &str = "__macca:console";
 const ENGINE_COMMANDS: [&str; 8] = ["start", "ensure", "stop", "restart", "refresh", "set", "setr", "sets"];
 
 /// Celles de la liste de droits, qui n'existent que côté serveur.
-const RIGHTS_COMMANDS: [&str; 4] = ["add_ace", "remove_ace", "add_principal", "remove_principal"];
+const RIGHTS_COMMANDS: [&str; 7] = ["add_ace", "remove_ace", "add_principal", "remove_principal", "test_ace", "list_aces", "list_principals"];
+
+/// Un joueur dont aucun événement n'est refusé pendant ce temps ne noie plus le serveur.
+const US_FLOOD_PAUSE: u64 = 2_000_000;
+
+/// Une liste de droits écrite d'un coup, en lignes, au plus.
+const RIGHTS_LINES: usize = 200;
 
 /// Celles des fichiers du serveur.
 const FILE_COMMANDS: [&str; 1] = ["exec"];
@@ -309,6 +315,8 @@ pub(crate) struct Player {
     tokens_credit: f64,
     credit_bytes: f64,
     end_credit: u64,
+    /// Ses événements sont refusés depuis, et refusé pour la dernière fois à.
+    flood: Option<(u64, u64)>,
 }
 
 /// De quoi faire un moteur.
@@ -424,6 +432,8 @@ pub(crate) struct Engine {
     guard: u64,
     /// Les alertes qui se répètent (refus d'événements…) : l'heure de la dernière écrite et celles tues depuis.
     rare: RefCell<HashMap<String, (u64, u32)>>,
+    /// Les joueurs à renvoyer au prochain tour, leurs événements ([`Engine::expel_floods`]).
+    floods: RefCell<Vec<u32>>,
     /// Côté client : notre numéro chez le serveur (0 : pas admis).
     server_id: Cell<u32>,
     /// Côté serveur : les joueurs admis.
@@ -604,6 +614,7 @@ impl Engine {
             depth: Cell::new(0),
             work: Cell::new(false),
             rare: RefCell::new(HashMap::new()),
+            floods: RefCell::new(Vec::new()),
             server_id: Cell::new(0),
             players: RefCell::new(BTreeMap::new()),
             numbers: RefCell::new(None),
@@ -1690,6 +1701,7 @@ impl Engine {
                 _ => self.output.alert(&format!("{name}: expected a name and a value")),
             },
             ("add_ace" | "remove_ace" | "add_principal" | "remove_principal", _) => self.change_rights(&words, source),
+            ("test_ace" | "list_aces" | "list_principals", _) => self.read_rights(&name, &words[1..], source),
             ("kick" | "ban" | "unban" | "bans", _) => self.ban_command(&name, &words, source),
             ("exec", Some(file)) => self.read_again(file, source),
             ("exec", None) => self.answer(source, "exec: expected a .cfg file"),
@@ -1929,6 +1941,37 @@ impl Engine {
                 self.output.line(&format!("player {source} ({}): {directive}", self.player_name(source)));
             }
             Ok(()) => {}
+        }
+    }
+
+    /// `test_ace <joueur ou principal> <objet>`, `list_aces [mot]`, `list_principals [mot]` : ce que la liste dit, et par quelles lignes.
+    fn read_rights(&self, name: &str, words: &[String], source: u32) {
+        let lines = match (name, words) {
+            ("test_ace", [who, object]) => {
+                let player = who.parse::<u32>().ok();
+                let principals = player.map_or_else(|| Some(vec![who.clone()]), |p| self.principals(p));
+                let Some(principals) = principals else { return self.answer(source, &format!("test_ace: no player {who}")) };
+                let rights = self.rights.borrow();
+                let verdict = match rights.judge(&principals, object) {
+                    Verdict::Allowed => "allowed",
+                    Verdict::Refuse => "denied",
+                    Verdict::Nothing => "not given: a restricted command stays closed, an open one stays open",
+                };
+                let mut lines = vec![format!("{} {}: {verdict}", readable(who, 96), readable(object, 96))];
+                lines.extend(rights.reasons(&principals, object).iter().map(|l| format!("  {l}")));
+                lines
+            }
+            ("test_ace", _) => return self.answer(source, "test_ace: expected <player number or principal> <object>"),
+            _ => self.rights.borrow().lines(name == "list_aces", words.first().map_or("", String::as_str)),
+        };
+        if lines.is_empty() {
+            return self.answer(source, &format!("{name}: nothing"));
+        }
+        for line in lines.iter().take(RIGHTS_LINES) {
+            self.answer(source, line);
+        }
+        if lines.len() > RIGHTS_LINES {
+            self.answer(source, &format!("{name}: {} more, add a word to narrow the list", lines.len() - RIGHTS_LINES));
         }
     }
 
@@ -2758,15 +2801,32 @@ impl Engine {
             j.tokens_credit = 0.0;
             j.credit_bytes = 0.0;
         }
-        if j.tokens + j.tokens_credit < 1.0 {
-            return Err("too many events at once (rate limit exceeded)");
-        }
-        if j.bytes + j.credit_bytes < weight as f64 {
-            return Err("too many bytes at once (rate limit exceeded)");
+        let refusal = if j.tokens + j.tokens_credit < 1.0 {
+            Some("too many events at once (rate limit exceeded)")
+        } else {
+            (j.bytes + j.credit_bytes < weight as f64).then_some("too many bytes at once (rate limit exceeded)")
+        };
+        if let Some(why) = refusal {
+            let since = j.flood.filter(|f| t.saturating_sub(f.1) <= US_FLOOD_PAUSE).map_or(t, |f| f.0);
+            j.flood = Some((since, t));
+            if !r.flood_kick.is_zero() && u128::from(t - since) >= r.flood_kick.as_micros() {
+                self.floods.borrow_mut().push(player);
+            }
+            return Err(why);
         }
         take(&mut j.tokens, &mut j.tokens_credit, 1.0);
         take(&mut j.bytes, &mut j.credit_bytes, weight as f64);
         Ok(())
+    }
+
+    /// Ceux dont les événements dépassent le débit sans répit depuis le temps réglé (`scripting_floodKickSeconds`).
+    fn expel_floods(self: &Rc<Self>) {
+        for player in std::mem::take(&mut *self.floods.borrow_mut()) {
+            // Noté plusieurs fois dans le même tour : il ne part qu'une fois.
+            if self.kick(player, "too many events sent to this server, without a break", None) {
+                self.output.alert(&format!("player {player} kicked: their events went over the limit for {} s (scripting_floodKickSeconds)", self.settings.flood_kick.as_secs()));
+            }
+        }
     }
 
     /// Le joueur revient d'une coupure de `outage` : sa réserve reçoit ce qu'il aurait pu envoyer pendant ce temps
@@ -2815,6 +2875,7 @@ impl Engine {
             tokens_credit: 0.0,
             credit_bytes: 0.0,
             end_credit: 0,
+            flood: None,
         };
         self.knock(player, record);
     }
@@ -2975,6 +3036,7 @@ impl Engine {
     pub(crate) fn tick(self: &Rc<Self>) -> u64 {
         self.tick_number.set(self.tick_number.get() + 1);
         self.receive_messages();
+        self.expel_floods();
         if !self.server() && self.server_id.get() != 0 {
             self.probe_if_of();
             self.publish_clock();
