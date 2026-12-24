@@ -107,6 +107,11 @@ pub fn lookup(key: &str) -> Option<&'static str> {
     CHOSEN.get().and_then(|l| (l.text)(key)).or_else(|| (LANGUAGES[0].text)(key))
 }
 
+/// The text of a key in every language we have: for the tests that measure the room it takes.
+pub fn in_every_language(key: &str) -> impl Iterator<Item = &'static str> {
+    LANGUAGES.iter().filter_map(move |l| (l.text)(key))
+}
+
 /// The text of a key; a key nobody wrote shows itself.
 pub fn text(key: &str) -> &str {
     lookup(key).unwrap_or(key)

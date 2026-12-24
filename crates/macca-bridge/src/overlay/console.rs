@@ -5,6 +5,7 @@
 //! Touches : Entrée envoie ; haut et bas, l'historique ; gauche, droite, Début, Fin (Ctrl : d'un mot) ; Retour arrière
 //! et Suppr (Ctrl : un mot) ; Page haut et bas, et la molette, font défiler ; Ctrl+Début et Ctrl+Fin ; Tab complète ;
 //! Ctrl+C copie le texte choisi à la souris ; Ctrl+V colle au curseur ; Échap ou F8 ferment. `quit` ferme le jeu, `disconnect` quitte le serveur.
+//! En haut, les boutons de ses outils ([`super::tools`]).
 
 use std::collections::VecDeque;
 use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
@@ -13,6 +14,7 @@ use std::time::{Duration, Instant};
 
 use super::canvas::{Canvas, Rgb, Scale, theme};
 use super::picture::Picture;
+use super::tools::{self, Tool};
 
 const LINES: usize = 2000;
 const HISTORY: usize = 100;
@@ -24,7 +26,6 @@ const HEIGHT_MAX: f32 = 0.9;
 const EDGE_GRIP: i32 = 8;
 /// Au plus un dessin dans ce temps.
 const BETWEEN_PAINTS: Duration = Duration::from_millis(33);
-const RESMON_PERIOD: Duration = Duration::from_millis(500);
 
 const VK_BACK: u16 = 0x08;
 const VK_TAB: u16 = 0x09;
@@ -108,7 +109,6 @@ static STATE: Mutex<State> = Mutex::new(State {
 });
 
 static OPEN: AtomicBool = AtomicBool::new(false);
-static RESMON_OPEN: AtomicBool = AtomicBool::new(false);
 /// Réveille le fil de la console (une touche, la souris, une ouverture).
 static WAKE: (Mutex<bool>, Condvar) = (Mutex::new(false), Condvar::new());
 
@@ -280,7 +280,7 @@ fn complete(e: &mut State, commands: &[String], resources: &[String]) {
     let candidates: &[String] = match before.split_whitespace().collect::<Vec<_>>().as_slice() {
         [] => commands,
         [c] if matches!(c.to_lowercase().as_str(), "start" | "ensure" | "stop" | "restart") => resources,
-        [c] if c.eq_ignore_ascii_case("resmon") => &one_zero,
+        [c] if Tool::from_command(&c.to_lowercase()).is_some() => &one_zero,
         _ => &[],
     };
     let low = word.to_lowercase();
@@ -333,10 +333,21 @@ fn word_after(s: &[char], mut i: usize) -> usize {
 /// Les commandes de la console : celles de la couche, et les nôtres.
 fn completions() -> (Vec<String>, Vec<String>) {
     let (mut commands, resources) = macca_resources::completions();
-    commands.extend(["disconnect", "nuidev", "quit"].map(String::from));
+    commands.extend(["disconnect", "nuidev", "quit"].into_iter().chain(Tool::ALL.map(Tool::command)).map(String::from));
     commands.sort_unstable();
     commands.dedup();
     (commands, resources)
+}
+
+/// `framegraph 1`, `resmon 0`, ou `framegraph` seul : l'outil, et s'il s'ouvre.
+fn tool_order(word: &str, value: Option<&str>) -> Option<(Tool, bool)> {
+    let tool = Tool::from_command(word)?;
+    let on = match value {
+        Some(v) => switch(v)?,
+        None if tool == Tool::Resources => return None,
+        None => !tools::shown(tool),
+    };
+    Some((tool, on))
 }
 
 /// Ce qu'une ligne saisie demande, hors de la couche.
@@ -347,6 +358,8 @@ enum Order {
     Disconnect,
     /// La page d'une ressource, servie par l'outil qui la construit : sa ressource, et son adresse ou rien.
     Page(String, Option<String>),
+    /// Le panneau d'un outil, ouvert ou fermé.
+    Show(Tool, bool),
 }
 
 /// Une touche enfoncée, console ouverte. Elle les prend toutes.
@@ -396,12 +409,12 @@ pub fn key(vk: u16, ctrl: bool) -> bool {
                         e.lines.push_back(format!("> {text}"));
                         order = Order::Disconnect;
                     }
-                    [w, value] if w == "resmon" && switch(value).is_some() => {
-                        let open = switch(value) == Some(true);
+                    // Seul, `resmon` écrit son tableau dans la console ; les autres changent d'état.
+                    [w, ..] if words.len() <= 2 && let Some((tool, on)) = tool_order(w, words.get(1).map(String::as_str)) => {
                         e.lines.push_back(format!("> {text}"));
-                        let note = if open { "macca.console.resmon_open" } else { "macca.console.resmon_closed" };
-                        e.lines.push_back(macca_locales::text(note).to_owned());
-                        RESMON_OPEN.store(open, Relaxed);
+                        let note = if on { "macca.console.tool_opened" } else { "macca.console.tool_closed" };
+                        e.lines.push_back(macca_locales::format(note, &[&tool.name(), &tool.command()]));
+                        order = Order::Show(tool, on);
                     }
                     [w, _] | [w, _, _] if w == "nuidev" => {
                         e.lines.push_back(format!("> {text}"));
@@ -473,6 +486,7 @@ pub fn key(vk: u16, ctrl: bool) -> bool {
         Order::Quit => crate::host_api::quit_game(),
         Order::Disconnect => crate::multiplayer::disconnect(),
         Order::Page(resource, url) => macca_resources::console::add(&super::pages::dev(&resource, url.as_deref())),
+        Order::Show(tool, on) => tools::show(tool, on),
         Order::None => {}
     }
     if let Some(text) = copy
@@ -521,6 +535,11 @@ pub enum Mouse {
 /// tenu choisit du texte.
 pub fn mouse(what: Mouse, x: i32, y: i32, height: u32) -> bool {
     if height == 0 {
+        return true;
+    }
+    if what == Mouse::Down && tools::click(x, y) {
+        state().version += 1;
+        wake();
         return true;
     }
     let mut guard = state();
@@ -603,7 +622,9 @@ fn paint(width: u32, height: u32, scale: Scale) -> Option<Canvas> {
     let y_edge = height as i32 - edge as i32;
     let y_input = (y_edge - margin / 2 - row_height).max(0);
     let y_rule = (y_input - margin / 2).max(0);
-    let log_height = (y_rule - margin).max(0);
+    c.clear(theme::BG);
+    let under_bar = tools::paint_bar(&mut c, scale) + margin / 2;
+    let log_height = (y_rule - under_bar).max(0);
     let visible = (log_height / row_height).max(1) as usize;
     let room = (width as i32 - 2 * margin).max(1);
 
@@ -640,7 +661,7 @@ fn paint(width: u32, height: u32, scale: Scale) -> Option<Canvas> {
     let end = rows.len() - scroll;
     let start = end.saturating_sub(visible);
     for (i, (_, _, r)) in rows[start..end].iter_mut().enumerate() {
-        r.y = margin + i as i32 * row_height;
+        r.y = under_bar + i as i32 * row_height;
     }
     let advance = c.text_width("MMMMMMMMMM", font) as f32 / 10.0;
     {
@@ -653,9 +674,8 @@ fn paint(width: u32, height: u32, scale: Scale) -> Option<Canvas> {
         e.map = Map { rows: map_rows, margin, advance, row_height };
     }
 
-    c.clear(theme::BG);
     if empty {
-        c.text(margin, margin, macca_locales::text("macca.console.hint"), font, theme::MUTED);
+        c.text(margin, under_bar, macca_locales::text("macca.console.hint"), font, theme::MUTED);
     }
     for (text, colour, r) in &rows[start..end] {
         if let Some((a, b)) = selection
@@ -697,41 +717,6 @@ fn paint(width: u32, height: u32, scale: Scale) -> Option<Canvas> {
     Some(c)
 }
 
-/// Le panneau resmon : un titre, puis le tableau, dans une boîte aussi large que son texte.
-fn paint_resmon(lines: &[String], max_width: u32, max_height: u32, scale: Scale) -> Option<Canvas> {
-    let font = scale.font(13);
-    let margin = scale.px(10) as i32;
-    let rule = scale.line();
-    let measure = Canvas::new(1, 1)?;
-    let row_height = measure.line_height(font) + scale.px(2) as i32;
-    let title = macca_locales::text("macca.console.resmon_title");
-    let room = ((max_height as i32 - 2 * margin) / row_height - 1).max(1) as usize;
-    let (shown, rest) = if lines.len() > room { (&lines[..room - 1], lines.len() - (room - 1)) } else { (lines, 0) };
-    let note = (rest > 0).then(|| macca_locales::format("macca.console.resmon_more", &[&rest]));
-    let wide = std::iter::once(title)
-        .chain(shown.iter().map(String::as_str))
-        .chain(note.as_deref())
-        .map(|t| measure.text_width(t, font))
-        .max()
-        .unwrap_or(0);
-    let w = ((wide + 2 * margin).max(1) as u32).min(max_width);
-    let rows = 1 + shown.len() + usize::from(note.is_some());
-    let h = ((rows as i32 * row_height + 2 * margin).max(1) as u32).min(max_height);
-    let mut c = Canvas::new(w, h)?;
-    c.fill_rect(0, 0, w, h, theme::BORDER);
-    c.fill_rect(rule, rule, w.saturating_sub(rule), h.saturating_sub(rule), theme::BG);
-    let mut y = margin;
-    c.text(margin, y, title, font, theme::ACCENT);
-    for (i, l) in shown.iter().enumerate() {
-        y += row_height;
-        c.text(margin, y, l, font, if i == 0 { theme::MUTED } else { theme::TEXT });
-    }
-    if let Some(n) = &note {
-        c.text(margin, y + row_height, n, font, theme::MUTED);
-    }
-    Some(c)
-}
-
 /// Copie `canvas` dans `pixels` (lignes de `width * 4` octets) à `(x, y)`, opaque.
 fn place(pixels: &mut [u8], width: u32, canvas: &Canvas, (x, y): (u32, u32)) {
     let from = canvas.pixels();
@@ -749,21 +734,23 @@ fn place(pixels: &mut [u8], width: u32, canvas: &Canvas, (x, y): (u32, u32)) {
 /// Le fil de la console : il prend les lignes de la couche, repeint quand il faut, et prête l'image au moteur.
 pub(super) fn thread() {
     let mut picture: Option<Picture> = None;
-    let mut painted: Option<(u64, u32, u32, bool)> = None;
+    let mut painted: Option<(u64, u32, u32, u8)> = None;
     let mut last_paint: Option<Instant> = None;
-    let mut resmon_lines: Vec<String> = Vec::new();
-    let mut resmon_read: Option<Instant> = None;
+    let mut panels = tools::Panels::default();
+    // Les panneaux changés depuis le dernier dessin, et où il les a mis : (gauche, haut, largeur, hauteur).
+    let mut dirty = 0;
+    let mut boxes: Vec<[u32; 4]> = Vec::new();
     loop {
         {
             let (m, c) = &WAKE;
             let mut woken = m.lock().unwrap_or_else(|e| e.into_inner());
-            let wait = if is_open() || RESMON_OPEN.load(Relaxed) { BETWEEN_PAINTS } else { Duration::from_millis(250) };
+            let wait = if is_open() || tools::all_shown() != 0 { BETWEEN_PAINTS } else { Duration::from_millis(250) };
             if !*woken {
                 woken = c.wait_timeout(woken, wait).map(|(g, _)| g).unwrap_or_else(|e| e.into_inner().0);
             }
             *woken = false;
         }
-        let (open, resmon) = (is_open(), RESMON_OPEN.load(Relaxed));
+        let (open, shown) = (is_open(), tools::all_shown());
         if open {
             let new = macca_resources::console::take();
             if !new.is_empty() {
@@ -784,7 +771,8 @@ pub(super) fn thread() {
                 e.version += 1;
             }
         }
-        if !open && !resmon {
+        if !open && shown == 0 {
+            panels = tools::Panels::default();
             if let Some(old) = picture.take() {
                 crate::host_api::image(crate::host_api::OVER, None);
                 // Retirée au moteur avant de partir : libérée d'abord, il la lisait encore.
@@ -797,38 +785,29 @@ pub(super) fn thread() {
         if width == 0 || height == 0 {
             continue;
         }
-        let mut resmon_changed = false;
-        if resmon && resmon_read.is_none_or(|t| t.elapsed() >= RESMON_PERIOD) {
-            let lines = macca_resources::text_resmon();
-            resmon_changed = lines != resmon_lines;
-            resmon_lines = lines;
-            resmon_read = Some(Instant::now());
-        }
         let scale = Scale::for_picture(height);
+        dirty |= panels.refresh(width, height, scale);
         let (version, panel) = {
             let e = state();
             (e.version, if open { ((e.height * height as f32).round() as u32).clamp(1, height) } else { 0 })
         };
-        let key = (version, width, panel, resmon);
-        if painted == Some(key) && !resmon_changed {
+        let key = (version, width, panel, shown);
+        if painted == Some(key) && dirty == 0 {
             continue;
         }
         if last_paint.is_some_and(|t| t.elapsed() < BETWEEN_PAINTS) {
             continue;
         }
-        let console = if open { paint(width, panel, scale) } else { None };
         let margin = scale.px(12);
-        let resmon_box = if resmon {
-            paint_resmon(&resmon_lines, width.min(scale.px(1400)).max(1), ((height as f32 * 0.85) as u32).max(1), scale)
-        } else {
-            None
-        };
-        let resmon_at = resmon_box.as_ref().map(|b| {
-            let x = width.saturating_sub(b.width + margin);
-            let y = (if panel > 0 { panel + margin } else { margin }).min(height.saturating_sub(b.height));
-            (x, y)
-        });
-        let total = panel.max(resmon_box.as_ref().zip(resmon_at).map_or(0, |(b, (_, y))| y + b.height)).clamp(1, height);
+        let placed = panels.placed(width, height, if panel > 0 { panel + margin } else { margin }, margin);
+        let total = placed.iter().map(|(_, b, (_, y))| y + b.height).fold(panel, u32::max).clamp(1, height);
+        // Des chiffres qui changent ne repeignent que les lignes de leur panneau : ni la console au-dessus, ni les autres.
+        let now: Vec<[u32; 4]> = placed.iter().map(|(_, b, (x, y))| [*x, *y, b.width, b.height]).collect();
+        let whole = painted != Some(key) || now != boxes || now.iter().any(|b| b[1] < panel) || picture.as_ref().is_none_or(|p| p.height != total);
+        boxes = now;
+        let changed = placed.iter().filter(|(bit, ..)| dirty & bit != 0).map(|(_, b, (_, y))| (*y, y + b.height));
+        let rows = if whole { (0, total) } else { changed.reduce(|a, b| (a.0.min(b.0), a.1.max(b.1))).unwrap_or((0, 0)) };
+        let console = if whole && open { paint(width, panel, scale) } else { None };
         if picture.as_ref().is_none_or(|p| (p.width, p.height) != (width, total)) {
             let new = Picture::new(width, total);
             let old = picture.replace(new);
@@ -839,16 +818,18 @@ pub(super) fn thread() {
             drop(old);
         }
         if let Some(p) = picture.as_mut() {
-            p.write((0, total), false, |pixels| {
-                pixels.fill(0);
+            p.write(rows, false, |pixels| {
+                let line = width as usize * 4;
+                pixels[rows.0 as usize * line..rows.1 as usize * line].fill(0);
                 if let Some(c) = &console {
                     place(pixels, width, c, (0, 0));
                 }
-                if let (Some(b), Some(at)) = (&resmon_box, resmon_at) {
-                    place(pixels, width, b, at);
+                for (_, b, at) in placed.iter().filter(|(_, b, (_, y))| *y < rows.1 && y + b.height > rows.0) {
+                    place(pixels, width, b, *at);
                 }
             });
         }
+        dirty = 0;
         painted = Some(key);
         last_paint = Some(Instant::now());
     }
@@ -945,6 +926,8 @@ mod tests {
     #[ignore]
     fn a_picture_of_the_console() {
         let out = std::path::PathBuf::from(std::env::var_os("MACCA_CONSOLE_OUT").expect("MACCA_CONSOLE_OUT"));
+        // La langue de Windows, ou celle de MACCA_MENU_LANGUAGE.
+        macca_locales::initialize(None);
         let lines = [
             "Macca 0.6.0, connecté à play.exemple.fr", "[loadscreen] fermé par ShutdownLoadingScreen", "[macca-admin-menu] prêt : F6 ouvre le menu", "> resources",
             "  macca-base   démarrée", "  macca-admin-menu   démarrée", "[mon-garage] Error: client.lua:42: attempt to index a nil value (local 'vehicle')", "[mon-garage]   in function 'openGarage'", "[mon-garage] took 6.40 ms in one tick",
@@ -953,14 +936,29 @@ mod tests {
         let save = |name: &str, c: Canvas| std::fs::write(out.join(format!("{name}-{}x{}.bgra", c.width, c.height)), c.pixels()).unwrap();
         save("console", paint(1920, 432, Scale::for_picture(1080)).unwrap());
         let table = ["ressource               ms      mémoire", "macca-admin-menu      0.02       1.4 Mo", "mon-garage            0.31       3.8 Mo", "total                 0.33       5.2 Mo"];
-        save("resmon", paint_resmon(&table.map(String::from), 1920, 1080, Scale::for_picture(1080)).unwrap());
+        save("resmon", tools::paint_table(&Tool::Resources.title(), &table.map(String::from), 1920, 1080, Scale::for_picture(1080)).unwrap());
+        for (name, c) in ["frames", "network", "events"].into_iter().zip(tools::tests::paint(Scale::for_picture(1080))) {
+            save(name, c.unwrap());
+        }
+        // Deux outils ouverts : leurs boutons le montrent.
+        tools::show(Tool::Frames, true);
+        tools::show(Tool::Events, true);
+        save("console-outils", paint(1920, 432, Scale::for_picture(1080)).unwrap());
+        assert!(tools::click(40, 10) && tools::shown(Tool::Resources) && !tools::click(40, 200));
+        Tool::ALL.into_iter().for_each(|t| tools::show(t, false));
+    }
+
+    #[test]
+    fn a_tool_opens_by_its_command() {
+        assert_eq!(tool_order("resmon", Some("1")), Some((Tool::Resources, true)));
+        assert_eq!((tool_order("resmon", None), tool_order("framegraph", Some("x")), tool_order("autre", Some("1"))), (None, None, None));
+        assert_eq!(tool_order("netgraph", Some("off")), Some((Tool::Network, false)));
+        assert!(tool_order("netgraph", None).is_some_and(|(t, _)| t == Tool::Network));
     }
 
     #[test]
     fn a_panel_paints() {
         let c = paint(800, 300, Scale::for_picture(923)).expect("le panneau");
         assert_eq!((c.width, c.height), (800, 300));
-        let r = paint_resmon(&["name  cpu".to_owned(), "macca-a  0.1".to_owned()], 800, 400, Scale::for_picture(923)).expect("resmon");
-        assert!(r.width > 10 && r.height > 10);
     }
 }

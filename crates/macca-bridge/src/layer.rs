@@ -548,6 +548,7 @@ pub fn host(exploration: bool) -> Arc<dyn Host> {
 
 fn frame() {
     FRAMES.fetch_add(1, Release);
+    crate::overlay::tools::frame();
     let before = crate::overlay::key_page::waiting();
     crate::overlay::key_page::frame();
     if crate::overlay::key_page::waiting() != before {

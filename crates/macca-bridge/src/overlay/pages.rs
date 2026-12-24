@@ -404,6 +404,7 @@ pub fn close(resource: &str) {
 
 /// `SendNUIMessage`.
 pub fn message(resource: &str, json: &str) {
+    macca_resources::traffic::note(macca_resources::traffic::Way::Page, resource, json.len());
     if ORDERS.get().is_some() {
         lock(&MESSAGES).push((resource.to_owned(), json.to_owned(), false));
     }

@@ -39,10 +39,10 @@ fn clients() -> std::sync::MutexGuard<'static, Vec<(u64, SharedClient)>> {
 static NUMBERS: AtomicU64 = AtomicU64::new(1);
 
 /// Les commandes de la couche et de la console F8, pour la complétion par Tab.
-const COMMANDS: [&str; 13] = ["disconnect", "ensure", "help", "nuidev", "quit", "refresh", "resmon", "resources", "restart", "set", "setr", "start", "stop"];
+const COMMANDS: [&str; 16] = ["disconnect", "ensure", "eventmon", "framegraph", "help", "netgraph", "nuidev", "quit", "refresh", "resmon", "resources", "restart", "set", "setr", "start", "stop"];
 
 /// Les commandes que la couche connaît d'elle-même.
-const HELP: [&str; 12] = [
+const HELP: [&str; 15] = [
     "start <resource>      start a resource and its dependencies",
     "ensure <resource>     start a resource, or restart it if it is running",
     "stop <resource>       stop a resource and any resources that depend on it",
@@ -50,6 +50,9 @@ const HELP: [&str; 12] = [
     "refresh               rescan the resource directory for new resources and updated manifests",
     "resources             list running client and server resources",
     "resmon [1 | 0]        show timing for each resource (1: show the live in-game overlay, 0: hide it)",
+    "framegraph [1 | 0]    show how long each frame of the game takes (in-game F8 console)",
+    "netgraph [1 | 0]      show the connection to the server: round trip, loss, traffic (in-game F8 console)",
+    "eventmon [1 | 0]      show the events the scripts exchange, the heaviest first (in-game F8 console)",
     "nuidev <resource> [http://localhost:<port>/]   show its page from the tool that builds it on this PC (no address: its own files again)",
     "set | setr <name> <value>   set a convar (setr also replicates it to the client)",
     "help                  show this list",

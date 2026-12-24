@@ -96,6 +96,7 @@ struct GameShared {
     released: Box<[AtomicU64]>,
     release_pending: AtomicBool,
     on_body: std::sync::OnceLock<OnBody>,
+    on_stats: std::sync::OnceLock<fn(frames::NetStats)>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -143,6 +144,7 @@ impl Link {
             released: (0..REMOTE_SLOTS).map(|_| AtomicU64::new(0)).collect(),
             release_pending: AtomicBool::new(false),
             on_body: std::sync::OnceLock::new(),
+            on_stats: std::sync::OnceLock::new(),
         });
         let (child, work) = match &l.program {
             Some(program) => {
@@ -183,6 +185,15 @@ impl Link {
     /// Le numéro du processus de `macca-net`, s'il a été lancé.
     pub fn pid_net(&self) -> Option<u32> {
         lock(&self.child).as_ref().map(Child::id)
+    }
+
+    /// Demande les mesures de la connexion, ou ne les demande plus. `f` les reçoit, sur le fil de la liaison ; la première donnée reste.
+    pub fn watch_network(&self, on: bool, f: fn(frames::NetStats)) {
+        let p = &self.shared;
+        let _ = p.on_stats.set(f);
+        if !p.sent_end.load(Acquire) && lock(&p.writer).write(frames::WATCH, &[&[u8::from(on)]]).is_ok() {
+            p.evt_net.signal();
+        }
     }
 
     /// Une fois ; avant, les poses du corps reçues sont laissées.
@@ -841,6 +852,12 @@ impl ScriptThread {
             frames::BODY => {
                 if let Some(f) = self.p.on_body.get() {
                     f(payload);
+                }
+            }
+            frames::STATS => {
+                let s = frames::read_stats(payload)?;
+                if let Some(f) = self.p.on_stats.get() {
+                    f(s);
                 }
             }
             frames::STATE => {

@@ -51,6 +51,7 @@ use crate::game_events;
 use crate::sync::{EntitySync, PROPOSALS};
 use crate::natives::{Entities, TableNatives};
 use crate::settings::Settings;
+use crate::traffic;
 use crate::resmon::{ResmonLine, Measure};
 use crate::scriptings::{Catalog, Configuration, Order, split, startup_plan};
 use crate::output::Output;
@@ -2618,6 +2619,7 @@ impl Engine {
             if !readers.is_empty() {
                 max = self.settings.max_latent;
                 if weight <= max {
+                    traffic::note(traffic::Way::Sent, name, weight);
                     return self.send_slowly(target, readers, name, payload, rate);
                 }
             }
@@ -2628,6 +2630,7 @@ impl Engine {
             });
             return;
         }
+        traffic::note(traffic::Way::Sent, name, weight);
         self.send(target, Message::Event { name: name.into(), payload: payload.into() });
     }
 
@@ -2689,6 +2692,7 @@ impl Engine {
             Ok(None) => {}
             Ok(Some(body)) => match crate::latent::open(&body) {
                 Some((name, arguments)) => {
+                    traffic::note(traffic::Way::Received, name, body.len());
                     self.distribute(name, Arguments::MessagePack(arguments), Source::Network(from));
                 }
                 None => self.refuse_event(crate::latent::EVENT, from, "unreadable"),
@@ -2791,7 +2795,10 @@ impl Engine {
             Message::Event { name, payload } if &*name == entities::DELETE_EVENT => self.told_to_delete(&payload),
             Message::Event { name, payload } if &*name == remote::EVENT => self.asked_native(&payload),
             Message::Event { name, payload } if &*name == crate::latent::EVENT => self.latent_piece(&payload, SERVER_SOURCE),
-            Message::Event { name, payload } => self.received_event(&name, &payload, SERVER_SOURCE),
+            Message::Event { name, payload } => {
+                traffic::note(traffic::Way::Received, &name, name.len() + payload.len());
+                self.received_event(&name, &payload, SERVER_SOURCE);
+            }
             Message::Convar { name, value } => {
                 self.convars.borrow_mut().insert(name, Convar { value, replicated: true });
             }

@@ -79,6 +79,9 @@ mod program {
     /// seconde), le jeu montre « Reconnexion… ».
     const SILENCE: Duration = Duration::from_secs(3);
 
+    /// Entre deux mesures de la connexion, tant que la console F8 les regarde.
+    const STATS_EVERY: Duration = Duration::from_millis(200);
+
     /// Le battement des poses du joueur, 60 Hz.
     const TICK: Duration = Duration::from_micros(16_667);
 
@@ -516,6 +519,8 @@ mod program {
         { poses.trace_player = monitor.player(); }
         let mut next_tick = Instant::now();
         let mut resumes = monitor.resumes();
+        // L'heure de la prochaine mesure de la connexion, si le jeu les regarde.
+        let mut watched: Option<Instant> = None;
         'relay: loop {
             let mut work = false;
             // « Reconnexion… » au jeu quand le serveur ne répond plus depuis un
@@ -555,6 +560,10 @@ mod program {
                         endpoint.close(&reason);
                         return 0;
                     }
+                    Ok(Some(frames::WATCH)) => match frames::read_watch(&input) {
+                        Ok(on) => watched = on.then(Instant::now),
+                        Err(e) => return broken_link(l, endpoint, e),
+                    },
                     // Le jeu rend une case distante après le `Remove` de son entité.
                     Ok(Some(frames::RELEASE)) => match frames::read_release(&input) {
                         Ok((slot, netid)) => poses.released(slot, netid),
@@ -621,6 +630,18 @@ mod program {
                 if next_tick <= now {
                     next_tick = now + TICK;
                 }
+            }
+            if watched.is_some_and(|due| now >= due) {
+                let m = monitor.measures();
+                let s = frames::NetStats {
+                    round_trip_us: u32::try_from(m.rtt.as_micros()).unwrap_or(u32::MAX),
+                    sent: m.sent_udp,
+                    received: m.received_udp,
+                    sent_packets: m.sent_packets,
+                    lost_packets: m.lost_packets,
+                };
+                let _ = l.write(frames::STATS, &[&frames::stats(&s)]);
+                watched = Some(now + STATS_EVERY);
             }
             // La connexion fermée : ce qu'elle laisse (l'expulsion comprise, posée juste après) passe d'abord, puis la
             // coupure est dite au jeu.

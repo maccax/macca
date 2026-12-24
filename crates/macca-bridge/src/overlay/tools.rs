@@ -1,0 +1,521 @@
+//! Les outils de la console F8. Un bouton chacun, en haut de la console ; son panneau, à droite, reste à l'écran la console
+//! fermée. Un outil fermé ne mesure rien et ne dessine rien.
+
+use std::collections::{HashMap, VecDeque};
+use std::sync::atomic::{AtomicU8, Ordering::Relaxed};
+use std::sync::{Mutex, MutexGuard};
+use std::time::{Duration, Instant};
+
+use macca_link::frames::NetStats;
+use macca_locales::{format as say, text};
+use macca_resources::traffic::{self, Count, Seen, Way};
+
+use super::canvas::{Canvas, Rgb, Scale, theme};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Tool {
+    /// Le temps que prend chaque ressource (`resmon`).
+    Resources,
+    /// Le temps de chaque image du jeu.
+    Frames,
+    /// La connexion au serveur.
+    Network,
+    /// Ce que les scripts échangent.
+    Events,
+}
+
+impl Tool {
+    pub const ALL: [Tool; 4] = [Tool::Resources, Tool::Frames, Tool::Network, Tool::Events];
+
+    /// Sa commande, à la console : `1` l'ouvre, `0` le ferme. Des noms qu'aucune ressource ne prend : la console les garde pour elle.
+    pub fn command(self) -> &'static str {
+        ["resmon", "framegraph", "netgraph", "eventmon"][self as usize]
+    }
+
+    pub fn name(self) -> &'static str {
+        text(["macca.console.tool_resources", "macca.console.tool_frames", "macca.console.tool_network", "macca.console.tool_events"][self as usize])
+    }
+
+    /// En haut de son panneau : son nom, et la commande qui le ferme.
+    pub fn title(self) -> String {
+        say("macca.console.tool_title", &[&self.name(), &self.command()])
+    }
+
+    pub fn from_command(word: &str) -> Option<Tool> {
+        Tool::ALL.into_iter().find(|t| t.command() == word)
+    }
+}
+
+static SHOWN: AtomicU8 = AtomicU8::new(0);
+
+pub fn shown(t: Tool) -> bool {
+    SHOWN.load(Relaxed) & 1 << t as u8 != 0
+}
+
+/// Ceux dont le panneau est à l'écran, un bit chacun.
+pub fn all_shown() -> u8 {
+    SHOWN.load(Relaxed)
+}
+
+/// Ouvre ou ferme son panneau. Il repart de zéro : rien ne s'est mesuré pendant qu'il était fermé.
+pub fn show(t: Tool, on: bool) {
+    if shown(t) == on {
+        return;
+    }
+    match t {
+        Tool::Resources => {}
+        Tool::Frames => *lock(&FRAMES) = Frames::new(),
+        Tool::Network => {
+            lock(&NETWORK).clear();
+            crate::multiplayer::watch_network(on);
+        }
+        Tool::Events => traffic::watch(on),
+    }
+    if on { SHOWN.fetch_or(1 << t as u8, Relaxed) } else { SHOWN.fetch_and(!(1 << t as u8), Relaxed) };
+}
+
+/// Une courbe est grise ; seul ce qui cloche est rose. Rouge et rose se confondraient.
+const QUIET: Rgb = (0x7d, 0x78, 0x88);
+
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+// --------------------------------------------------------- les images du jeu
+
+/// Autant de colonnes sur la courbe : cinq secondes à 60 images par seconde.
+const COLUMNS: usize = 300;
+
+struct Frames {
+    last: Option<Instant>,
+    /// En microsecondes, la plus récente à la fin.
+    times: VecDeque<u32>,
+}
+
+impl Frames {
+    const fn new() -> Frames {
+        Frames { last: None, times: VecDeque::new() }
+    }
+}
+
+static FRAMES: Mutex<Frames> = Mutex::new(Frames::new());
+
+/// À chaque image du jeu, sur son fil.
+pub fn frame() {
+    if !shown(Tool::Frames) {
+        return;
+    }
+    let now = Instant::now();
+    let mut f = lock(&FRAMES);
+    if let Some(last) = f.last.replace(now) {
+        if f.times.len() == COLUMNS {
+            f.times.pop_front();
+        }
+        f.times.push_back((now - last).as_micros().min(1_000_000) as u32);
+    }
+}
+
+/// Au-delà, l'image se voit : moitié plus longue que l'ordinaire, et de six millisecondes au moins.
+fn hitch(median: u32) -> u32 {
+    median + (median / 2).max(6_000)
+}
+
+/// La plus haute durée de la courbe. Fixe : une échelle qui suit l'image la plus longue ferait bouger toutes les autres.
+const TOP_US: u32 = 50_000;
+
+fn paint_frames(times: &[u32], scale: Scale) -> Option<Canvas> {
+    let mut sorted = times.to_vec();
+    sorted.sort_unstable();
+    let at = |part: f32| sorted.get(((sorted.len().max(1) - 1) as f32 * part) as usize).copied().unwrap_or(0);
+    let mean = times.iter().map(|t| u64::from(*t)).sum::<u64>() as f32 / times.len().max(1) as f32;
+    let (median, worst) = (at(0.5), at(1.0));
+    let hitches = times.iter().filter(|t| **t > hitch(median)).count();
+    let ms = |us: f32| format!("{:5.1}", us / 1000.0);
+    let rate = if mean > 0.0 { 1e6 / mean } else { 0.0 };
+    let lines = [
+        say("macca.console.frames_now", &[&format!("{rate:4.0}"), &ms(mean), &ms(worst as f32)]),
+        say("macca.console.frames_slow", &[&ms(at(0.99) as f32), &format!("{hitches:3}")]),
+    ];
+    let bars = times.iter().map(|t| (*t as f32 / TOP_US as f32, if *t > hitch(median) { theme::ACCENT } else { QUIET }));
+    // Les deux repères que tout joueur connaît.
+    paint_graph(Tool::Frames, &lines, bars, &[(1e6 / 30.0 / TOP_US as f32, "30"), (1e6 / 60.0 / TOP_US as f32, "60")], scale)
+}
+
+// --------------------------------------------------------- le réseau
+
+/// Entre deux relevés du programme réseau.
+pub const NETWORK_EVERY: Duration = Duration::from_millis(200);
+
+/// Les derniers relevés, avec leur heure : une minute.
+static NETWORK: Mutex<VecDeque<(Instant, NetStats)>> = Mutex::new(VecDeque::new());
+
+/// Un relevé arrive du programme réseau.
+pub fn network(s: NetStats) {
+    let mut n = lock(&NETWORK);
+    if n.len() > COLUMNS {
+        n.pop_front();
+    }
+    n.push_back((Instant::now(), s));
+}
+
+/// La plus basse échelle où tout tient, en octets par seconde : elle ne change que par paliers de quatre.
+fn network_top(most: f32) -> f32 {
+    let mut top = 64.0 * 1024.0;
+    while top < most {
+        top *= 4.0;
+    }
+    top
+}
+
+fn speed(bytes: f32) -> String {
+    if bytes < 1024.0 * 1024.0 { say("macca.console.kib", &[&format!("{:6.1}", bytes / 1024.0)]) } else { say("macca.console.mib", &[&format!("{:6.2}", bytes / 1024.0 / 1024.0)]) }
+}
+
+fn paint_network(all: &[(Instant, NetStats)], scale: Scale) -> Option<Canvas> {
+    let Some((_, last)) = all.last() else {
+        return paint_graph(Tool::Network, &[text("macca.console.network_none").to_owned(), String::new()], std::iter::empty(), &[], scale);
+    };
+    // Une connexion reprise repart de zéro : ce relevé-là ne compte pas.
+    let rate = |a: &(Instant, NetStats), b: &(Instant, NetStats), of: fn(&NetStats) -> u64| of(&b.1).saturating_sub(of(&a.1)) as f32 / (b.0 - a.0).as_secs_f32().max(0.001);
+    let received: Vec<f32> = all.windows(2).map(|w| rate(&w[0], &w[1], |s| s.received)).collect();
+    // Les chiffres suivent les deux dernières secondes : assez pour se lire.
+    let recent = &all[all.len().saturating_sub(11)..];
+    let over = |of: fn(&NetStats) -> u64| rate(&recent[0], &recent[recent.len() - 1], of);
+    let (sent_packets, lost) = (over(|s| s.sent_packets), over(|s| s.lost_packets));
+    let lines = [
+        say("macca.console.network_trip", &[&format!("{:4.0}", last.round_trip_us as f32 / 1000.0), &format!("{:4.1}", if sent_packets > 0.0 { 100.0 * lost / sent_packets } else { 0.0 })]),
+        say("macca.console.network_flow", &[&speed(over(|s| s.received)), &speed(over(|s| s.sent))]),
+    ];
+    let top = network_top(received.iter().copied().fold(0.0, f32::max));
+    let mark = if top < 1024.0 * 1024.0 { say("macca.console.kib", &[&(top / 1024.0)]) } else { say("macca.console.mib", &[&(top / 1024.0 / 1024.0)]) };
+    paint_graph(Tool::Network, &lines, received.iter().map(|r| (r / top, QUIET)), &[(1.0, mark.trim())], scale)
+}
+
+// --------------------------------------------------------- les événements
+
+const EVENTS_SHOWN: usize = 14;
+const NAME_WIDTH: usize = 40;
+/// Les chiffres suivent ce temps.
+const EVENTS_OVER: Duration = Duration::from_secs(2);
+
+/// Les lignes du tableau : les plus lourds des deux dernières secondes, puis ceux qui se sont tus, du plus lourd au plus léger depuis l'ouverture.
+fn events(before: &Seen, now: &Seen, seconds: f32) -> Vec<String> {
+    let mut lines: Vec<(&(Way, String), Count, Count)> = now
+        .iter()
+        .map(|(key, all)| {
+            let old = before.get(key).copied().unwrap_or_default();
+            (key, Count { times: all.times.saturating_sub(old.times), bytes: all.bytes.saturating_sub(old.bytes) }, *all)
+        })
+        .collect();
+    // À égalité, par nom : une ligne ne change pas de place sans raison.
+    lines.sort_unstable_by(|a, b| (b.1.bytes, b.2.bytes, a.0).cmp(&(a.1.bytes, a.2.bytes, b.0)));
+    let way = |w: Way| text(["macca.console.way_received", "macca.console.way_sent", "macca.console.way_page"][w as usize]);
+    let cut = |name: &str| match name.char_indices().nth(NAME_WIDTH) {
+        Some(_) => name.chars().take(NAME_WIDTH - 1).chain(['…']).collect(),
+        None => name.to_owned(),
+    };
+    let header = format!("{:NAME_WIDTH$}  {:8}  {:>7}  {:>9}  {:>10}", text("macca.console.event"), text("macca.console.way"), text("macca.console.per_second"), text("macca.console.kib_per_second"), text("macca.console.total"));
+    let row = |(key, new, all): &(&(Way, String), Count, Count)| {
+        format!("{:NAME_WIDTH$}  {:8}  {:>7.1}  {:>9.1}  {:>10.1}", cut(&key.1), way(key.0), new.times as f32 / seconds, new.bytes as f32 / 1024.0 / seconds, all.bytes as f32 / 1024.0)
+    };
+    std::iter::once(header).chain(lines.iter().take(EVENTS_SHOWN).map(row)).collect()
+}
+
+// --------------------------------------------------------- le dessin
+
+/// Une boîte de `inside` pixels, son titre écrit ; rend aussi la hauteur d'une ligne et le haut de ce qui suit.
+fn boxed(title: &str, inside: (i32, i32), scale: Scale) -> Option<(Canvas, i32, i32)> {
+    let (font, margin, rule) = (scale.font(13), scale.px(10) as i32, scale.line());
+    let row = Canvas::new(1, 1)?.line_height(font) + scale.px(2) as i32;
+    let (w, h) = ((inside.0 + 2 * margin).max(1) as u32, (row + inside.1 + 2 * margin).max(1) as u32);
+    let mut c = Canvas::new(w, h)?;
+    c.fill_rect(0, 0, w, h, theme::BORDER);
+    c.fill_rect(rule, rule, w.saturating_sub(rule), h.saturating_sub(rule), theme::BG);
+    c.text(margin, margin, title, font, theme::ACCENT);
+    Some((c, row, margin + row))
+}
+
+/// Un titre et un tableau, dans une boîte aussi large que son texte ; ce qui ne tient pas se compte.
+pub fn paint_table(title: &str, lines: &[String], max_width: u32, max_height: u32, scale: Scale) -> Option<Canvas> {
+    let (font, margin) = (scale.font(13), scale.px(10) as i32);
+    let measure = Canvas::new(1, 1)?;
+    let row = measure.line_height(font) + scale.px(2) as i32;
+    let room = ((max_height as i32 - 2 * margin) / row - 1).max(1) as usize;
+    let (shown, rest) = if lines.len() > room { (&lines[..room - 1], lines.len() - (room - 1)) } else { (lines, 0) };
+    let note = (rest > 0).then(|| say("macca.console.resmon_more", &[&rest]));
+    let wide = std::iter::once(title).chain(shown.iter().map(String::as_str)).chain(note.as_deref()).map(|t| measure.text_width(t, font)).max().unwrap_or(0);
+    let rows = shown.len() + usize::from(note.is_some());
+    let (mut c, row, mut y) = boxed(title, (wide.min(max_width as i32 - 2 * margin), rows as i32 * row), scale)?;
+    for (i, l) in shown.iter().enumerate() {
+        c.text(margin, y, l, font, if i == 0 { theme::MUTED } else { theme::TEXT });
+        y += row;
+    }
+    if let Some(n) = &note {
+        c.text(margin, y, n, font, theme::MUTED);
+    }
+    Some(c)
+}
+
+/// La largeur de la courbe, puis celle de la place à part où vont les noms des repères : ils ne passent jamais sur elle.
+fn graph_width(scale: Scale) -> Option<(i32, i32)> {
+    Some((COLUMNS as i32 * scale.line().max(1) as i32, Canvas::new(1, 1)?.text_width("16 Mo/s", scale.font(13)) + scale.px(6) as i32))
+}
+
+/// Deux lignes de chiffres, puis une courbe en colonnes, la dernière à droite. Une valeur va de 0 à 1 ; chaque repère, un trait et son nom.
+fn paint_graph(tool: Tool, lines: &[String; 2], bars: impl ExactSizeIterator<Item = (f32, Rgb)>, marks: &[(f32, &str)], scale: Scale) -> Option<Canvas> {
+    let (font, margin, rule) = (scale.font(13), scale.px(10) as i32, scale.line());
+    let (step, high, gap) = (scale.line().max(1) as i32, scale.px(90) as i32, scale.px(6) as i32);
+    let row = Canvas::new(1, 1)?.line_height(font) + scale.px(2) as i32;
+    let (wide, names) = graph_width(scale)?;
+    let (mut c, _, mut y) = boxed(&tool.title(), (wide + names, 2 * row + gap + high), scale)?;
+    c.text(margin, y, &lines[0], font, theme::TEXT);
+    c.text(margin, y + row, &lines[1], font, theme::MUTED);
+    y += 2 * row + gap;
+    let (left, bottom) = (margin, y + high);
+    c.fill_rect(left as u32, y as u32, (left + wide) as u32, bottom as u32, theme::DIVIDER);
+    let first = left + (COLUMNS - bars.len().min(COLUMNS)) as i32 * step;
+    let skip = bars.len().saturating_sub(COLUMNS);
+    for (i, (value, colour)) in bars.skip(skip).enumerate() {
+        let x = first + i as i32 * step;
+        let tall = ((value.clamp(0.0, 1.0) * high as f32).round() as i32).max(1);
+        // Ce qui cloche est plus large : une colonne d'un pixel se perdrait dans l'image du jeu.
+        let from = if colour == QUIET { x } else { (x - step).max(left) };
+        c.fill_rect(from as u32, (bottom - tall) as u32, (x + step) as u32, bottom as u32, colour);
+    }
+    let text_height = c.line_height(font);
+    for (at, name) in marks {
+        let line = bottom - (at.clamp(0.0, 1.0) * high as f32) as i32;
+        // En tirets : un repère, pas une mesure.
+        for x in (left..left + wide).step_by(10) {
+            c.fill_rect(x as u32, line as u32, (x + 6).min(left + wide) as u32, line as u32 + rule, theme::MUTED);
+        }
+        c.text(left + wide + gap, (line - text_height / 2).clamp(y, bottom - text_height), name, font, theme::MUTED);
+    }
+    Some(c)
+}
+
+/// Les panneaux ouverts, tels que le fil de la console les tient : repeints quand leurs chiffres changent, deux ou dix fois par seconde.
+#[derive(Default)]
+pub struct Panels {
+    boxes: [Option<Canvas>; 4],
+    read: [Option<Instant>; 4],
+    resources: Vec<String>,
+    /// Les événements des dernières lectures : ce qui s'est passé entre la plus vieille et maintenant.
+    events: VecDeque<(Instant, Seen)>,
+    drawn: Option<(u8, Scale)>,
+}
+
+fn every(t: Tool) -> Duration {
+    match t {
+        Tool::Frames => Duration::from_millis(100),
+        Tool::Network => NETWORK_EVERY,
+        Tool::Resources | Tool::Events => Duration::from_millis(500),
+    }
+}
+
+impl Panels {
+    /// Relit et repeint ceux dont l'heure est venue, dans une image de `width` sur `height`. Rend ceux qui ont changé, un bit chacun.
+    pub fn refresh(&mut self, width: u32, height: u32, scale: Scale) -> u8 {
+        let all = all_shown();
+        let same = self.drawn.replace((all, scale)) == Some((all, scale));
+        let mut changed = 0;
+        for t in Tool::ALL {
+            let i = t as usize;
+            if all & 1 << i == 0 {
+                (self.boxes[i], self.read[i]) = (None, None);
+                if t == Tool::Events {
+                    self.events.clear();
+                }
+                continue;
+            }
+            if same && self.read[i].is_some_and(|r| r.elapsed() < every(t)) {
+                continue;
+            }
+            self.read[i] = Some(Instant::now());
+            let (most_wide, most_high) = (width.min(scale.px(1400)).max(1), ((height as f32 * 0.85) as u32).max(1));
+            self.boxes[i] = match t {
+                Tool::Resources => {
+                    let lines = macca_resources::text_resmon();
+                    if same && self.boxes[i].is_some() && lines == self.resources {
+                        continue;
+                    }
+                    self.resources = lines;
+                    paint_table(&t.title(), &self.resources, most_wide, most_high, scale)
+                }
+                // Copiés d'abord : le fil du jeu n'attend jamais un dessin.
+                Tool::Frames => {
+                    let times: Vec<u32> = lock(&FRAMES).times.iter().copied().collect();
+                    paint_frames(&times, scale)
+                }
+                Tool::Network => {
+                    let all: Vec<(Instant, NetStats)> = lock(&NETWORK).iter().copied().collect();
+                    paint_network(&all, scale)
+                }
+                Tool::Events => {
+                    let now = (Instant::now(), traffic::read());
+                    while self.events.len() > 1 && now.0 - self.events[1].0 >= EVENTS_OVER {
+                        self.events.pop_front();
+                    }
+                    let none = HashMap::new();
+                    let (since, before) = self.events.front().map_or((0.5, &none), |(at, seen)| ((now.0 - *at).as_secs_f32().max(0.1), seen));
+                    let lines = events(before, &now.1, since);
+                    self.events.push_back(now);
+                    paint_table(&t.title(), &lines, most_wide, most_high, scale)
+                }
+            };
+            changed |= 1 << i;
+        }
+        changed
+    }
+
+    /// Où va chacun (son bit, son image, son coin) : à droite, l'un sous l'autre depuis `top`, puis une colonne de plus à gauche quand la hauteur manque.
+    pub fn placed(&self, width: u32, height: u32, top: u32, gap: u32) -> Vec<(u8, &Canvas, (u32, u32))> {
+        let (mut right, mut y, mut widest) = (width.saturating_sub(gap), top, 0);
+        let mut out = Vec::new();
+        for (i, c) in self.boxes.iter().enumerate().filter_map(|(i, c)| Some((i, c.as_ref()?))) {
+            if y > top && y + c.height > height {
+                (right, y, widest) = (right.saturating_sub(widest + gap), top, 0);
+            }
+            out.push((1 << i, c, (right.saturating_sub(c.width), y.min(height.saturating_sub(c.height)))));
+            y += c.height + gap;
+            widest = widest.max(c.width);
+        }
+        out
+    }
+}
+
+/// Où le dernier dessin a mis les boutons, pour la souris : la hauteur de leur rangée, puis (gauche, droite) de chacun.
+static BAR: Mutex<(i32, Vec<(i32, i32)>)> = Mutex::new((0, Vec::new()));
+
+/// Peint les boutons en haut de la console ; rend la hauteur de leur rangée.
+pub fn paint_bar(c: &mut Canvas, scale: Scale) -> i32 {
+    let height = c.line_height(scale.font(13)) + scale.px(16) as i32;
+    let (font, margin, inside, gap) = (scale.font(13), scale.px(12) as i32, scale.px(10) as i32, scale.px(6) as i32);
+    let (top, bottom) = (scale.px(6) as i32, height - scale.px(2) as i32);
+    let y = top + (bottom - top - c.line_height(font)) / 2;
+    let mut x = margin;
+    let mut places = Vec::new();
+    for t in Tool::ALL {
+        let right = x + c.text_width(t.name(), font) + 2 * inside;
+        // Noir sur rose quand il est ouvert ; rien ne change de place.
+        let (fill, colour) = if shown(t) { (theme::ACCENT, theme::BG) } else { (theme::SELECTION, theme::TEXT) };
+        c.fill_rect(x as u32, top as u32, right as u32, bottom as u32, fill);
+        c.text(x + inside, y, t.name(), font, colour);
+        places.push((x, right));
+        x = right + gap;
+    }
+    *lock(&BAR) = (height, places);
+    height
+}
+
+/// Un clic en `(x, y)` : vrai s'il est dans la rangée des boutons ; celui qu'il touche s'ouvre ou se ferme.
+pub fn click(x: i32, y: i32) -> bool {
+    let hit = {
+        let bar = lock(&BAR);
+        if y >= bar.0 {
+            return false;
+        }
+        bar.1.iter().position(|(left, right)| (*left..*right).contains(&x))
+    };
+    if let Some(t) = hit.map(|i| Tool::ALL[i]) {
+        show(t, !shown(t));
+    }
+    true
+}
+
+#[cfg(test)]
+pub(super) mod tests {
+    use super::*;
+
+    /// Cinq secondes de jeu à 72 images par seconde, avec trois à-coups.
+    pub fn frames() -> Vec<u32> {
+        (0..COLUMNS as u32).map(|i| if [80, 81, 190].contains(&i) { 41_000 } else { 13_900 + (i * 7919) % 1_800 }).collect()
+    }
+
+    pub fn network_minute() -> Vec<(Instant, NetStats)> {
+        let start = Instant::now();
+        let (mut s, mut all) = (NetStats { round_trip_us: 42_000, ..NetStats::default() }, Vec::new());
+        for i in 0..COLUMNS as u64 {
+            s.received += 9_000 + (i * 7919) % 6_000 + if (120..130).contains(&i) { 30_000 } else { 0 };
+            s.sent += 1_100;
+            s.sent_packets += 12;
+            s.lost_packets += u64::from(i % 60 == 0);
+            all.push((start + NETWORK_EVERY * i as u32, s));
+        }
+        all
+    }
+
+    pub fn exchanged(seconds: u64) -> Seen {
+        let line = |way, name: &str, times: u64, bytes: u64| ((way, name.to_owned()), Count { times: times * seconds, bytes: bytes * seconds });
+        [
+            line(Way::Received, "mon-garage:vehicles", 2, 18_400),
+            line(Way::Page, "mon-hud", 30, 9_600),
+            line(Way::Received, "macca:entities", 10, 4_100),
+            line(Way::Sent, "mon-metier:position-envoyee-beaucoup-trop-souvent", 20, 2_300),
+            line(Way::Sent, "mon-garage:open", 0, 0),
+        ]
+        .into()
+    }
+
+    pub fn paint(scale: Scale) -> [Option<Canvas>; 3] {
+        let table = events(&exchanged(1), &exchanged(3), 2.0);
+        [paint_frames(&frames(), scale), paint_network(&network_minute(), scale), paint_table(&Tool::Events.title(), &table, 1920, 900, scale)]
+    }
+
+    #[test]
+    fn every_panel_paints_with_and_without_numbers() {
+        let scale = Scale::for_picture(1080);
+        let full = paint(scale).map(Option::unwrap);
+        let empty = [paint_frames(&[], scale), paint_network(&[], scale)].map(Option::unwrap);
+        // Rien ne bouge quand les chiffres arrivent.
+        assert_eq!((full[0].width, full[0].height), (empty[0].width, empty[0].height));
+        assert_eq!((full[1].width, full[1].height), (empty[1].width, empty[1].height));
+        assert!(full.iter().all(|c| c.width < 1000 && c.height < 500));
+    }
+
+    /// Dans chaque langue, avec les plus grands nombres.
+    #[test]
+    fn the_numbers_fit_beside_their_graph() {
+        let scale = Scale::for_picture(1080);
+        let (measure, (wide, names)) = (Canvas::new(1, 1).unwrap(), graph_width(scale).unwrap());
+        let speed = "1024.0 KB/s";
+        for (key, values) in [
+            ("frames_now", ["1000", "100.0", "1000.0"]),
+            ("frames_slow", ["1000.0", "300", ""]),
+            ("network_trip", ["1000", "100.0", ""]),
+            ("network_flow", [speed, speed, ""]),
+            ("network_none", [""; 3]),
+        ] {
+            for text in macca_locales::in_every_language(&format!("macca.console.{key}")) {
+                let line = values.iter().enumerate().fold(text.to_owned(), |t, (i, v)| t.replace(&format!("{{{i}}}"), v));
+                assert!(measure.text_width(&line, scale.font(13)) <= wide + names, "« {line} » dépasse");
+            }
+        }
+    }
+
+    #[test]
+    fn the_heaviest_events_come_first_and_keep_their_width() {
+        let lines = events(&exchanged(1), &exchanged(3), 2.0);
+        assert!(lines[1].contains("mon-garage:vehicles") && lines[1].contains("18.0") && lines[1].contains("2.0"), "{lines:#?}");
+        assert!(lines[4].contains("beaucoup-trop…") || lines[4].contains('…'), "{lines:#?}");
+        let widths: Vec<usize> = lines.iter().map(|l| l.chars().count()).collect();
+        assert!(widths.iter().all(|w| *w == widths[0]), "{widths:?}");
+        assert_eq!(events(&Seen::new(), &Seen::new(), 1.0).len(), 1);
+    }
+
+    #[test]
+    fn hitches_and_scales() {
+        assert_eq!((hitch(8_000), hitch(33_000)), (14_000, 49_500));
+        assert_eq!((network_top(0.0), network_top(65_537.0), network_top(900_000.0)), (65_536.0, 262_144.0, 1_048_576.0));
+        assert_eq!(Tool::ALL.map(|t| Tool::from_command(t.command())), Tool::ALL.map(Some));
+    }
+
+    #[test]
+    fn panels_stack_then_open_a_second_column() {
+        let canvas = |w, h| Some(Canvas::new(w, h).unwrap());
+        let p = Panels { boxes: [canvas(300, 400), canvas(200, 400), None, canvas(100, 300)], ..Panels::default() };
+        let at: Vec<(u8, (u32, u32))> = p.placed(1000, 1000, 50, 10).iter().map(|(bit, _, at)| (*bit, *at)).collect();
+        assert_eq!(at, [(1, (690, 50)), (2, (790, 460)), (8, (580, 50))]);
+    }
+}

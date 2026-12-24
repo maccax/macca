@@ -7,6 +7,7 @@ pub mod gamepad;
 pub mod key_page;
 pub mod loadscreen;
 pub mod pages;
+pub mod tools;
 mod pace;
 mod picture;
 

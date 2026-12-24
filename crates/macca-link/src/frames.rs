@@ -18,6 +18,10 @@ pub const BODY: u8 = 7;
 /// Un fichier du dossier `stream/` d'une ressource : où il est sur le disque du joueur et de quoi l'ouvrir, jamais ses octets. Après son catalogue, avec
 /// l'accueil du serveur.
 pub const STREAM: u8 = 8;
+/// Le jeu regarde les mesures de la connexion (1), ou ne les regarde plus (0).
+pub const WATCH: u8 = 9;
+/// Ces mesures ([`NetStats`]), plusieurs fois par seconde tant qu'il les regarde.
+pub const STATS: u8 = 10;
 
 /// Un nom de ressource, au plus.
 pub const MAX_NAME: usize = 256;
@@ -265,6 +269,38 @@ pub fn read_catalog(payload: &[u8]) -> Result<(u64, bool, Vec<(String, String)>)
     }
     l.end()?;
     Ok((number, last, files))
+}
+
+/// Ce que la connexion a passé depuis son début ; une connexion reprise repart de zéro. En octets UDP, QUIC compris.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct NetStats {
+    pub round_trip_us: u32,
+    pub sent: u64,
+    pub received: u64,
+    pub sent_packets: u64,
+    pub lost_packets: u64,
+}
+
+pub fn stats(s: &NetStats) -> Vec<u8> {
+    let mut v = Vec::with_capacity(36);
+    u32_(&mut v, s.round_trip_us);
+    [s.sent, s.received, s.sent_packets, s.lost_packets].into_iter().for_each(|n| u64_(&mut v, n));
+    v
+}
+
+pub fn read_stats(payload: &[u8]) -> Result<NetStats, String> {
+    let mut l = Reader { rest: payload };
+    let s = NetStats { round_trip_us: l.u32_()?, sent: l.u64_()?, received: l.u64_()?, sent_packets: l.u64_()?, lost_packets: l.u64_()? };
+    l.end()?;
+    Ok(s)
+}
+
+pub fn read_watch(payload: &[u8]) -> Result<bool, String> {
+    match payload {
+        [0] => Ok(false),
+        [1] => Ok(true),
+        _ => Err("malformed watch frame".to_owned()),
+    }
 }
 
 /// La charge d'une trame `END` : la raison.

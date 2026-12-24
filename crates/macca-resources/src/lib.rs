@@ -35,6 +35,7 @@ pub mod source;
 pub mod stream;
 pub mod sync;
 pub mod frame;
+pub mod traffic;
 pub mod transport;
 pub mod time;
 pub mod keyboard;

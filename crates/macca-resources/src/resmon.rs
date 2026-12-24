@@ -75,11 +75,9 @@ pub fn array(lines: &[ResmonLine]) -> Vec<String> {
     for l in lines {
         per_name.entry(l.resource.as_str()).or_default()[usize::from(l.server)].get_or_insert(l);
     }
-    let large = per_name.keys().map(|n| n.chars().count()).max().unwrap_or(9).max(9);
-    let mut output = vec![format!(
-        "{:large$}  {:>23}  {:>23}  {:>9}",
-        "resource", "client (avg / max ms)", "server (avg / max ms)", "memory"
-    )];
+    let large = per_name.keys().map(|n| n.chars().count()).max().unwrap_or(9).max(10);
+    let title = |key: &str| macca_locales::text(&format!("macca.console.resmon_{key}")).to_owned();
+    let mut output = vec![format!("{:large$}  {:>23}  {:>23}  {:>9}", title("resource"), title("client"), title("server"), title("memory"))];
     let side = |l: Option<&ResmonLine>| match l {
         Some(l) => format!("{:.3} / {:.3}", l.us_mean / 1000.0, l.max_us as f32 / 1000.0),
         None => "-".to_owned(),

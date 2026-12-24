@@ -413,6 +413,13 @@ pub fn disconnect() {
     }
 }
 
+/// Le panneau « Réseau » de la console F8 s'ouvre ou se ferme.
+pub fn watch_network(on: bool) {
+    if let Some(link) = LINK.get() {
+        link.watch_network(on, crate::overlay::tools::network);
+    }
+}
+
 /// La fin du jeu commence : le client de la couche s'arrête à son prochain passage.
 pub(crate) fn end_requested() {
     crate::layer::request_end();
