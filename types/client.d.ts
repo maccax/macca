@@ -12411,13 +12411,13 @@ declare function SetEntityCompletelyDisableCollision(entity: Entity, collisionEn
  * Moves an entity to a world position (SET_ENTITY_COORDS of the game, four options and a number).
  * @param entity Current handle of the world entity to inspect or change.
  * @param position World position in metres, ordered x, y, z.
- * @param moveOptionA Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (0).
+ * @param keepTasks true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture
  * @param moveOptionB Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
  * @param moveOptionC Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
  * @param moveOptionD Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
  * @param placementValue Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
  */
-declare function SetEntityCoords(entity: Entity, position: Place, moveOptionA?: boolean, moveOptionB?: boolean, moveOptionC?: boolean, moveOptionD?: boolean, placementValue?: number): void;
+declare function SetEntityCoords(entity: Entity, position: Place, keepTasks?: boolean, moveOptionB?: boolean, moveOptionC?: boolean, moveOptionD?: boolean, placementValue?: number): void;
 /**
  * Sets the entity's world position and heading together.
  * @param entity Current handle of the world entity to inspect or change.
@@ -12433,21 +12433,21 @@ declare function SetEntityCoordsAndHeading(entity: Entity, position: Place, head
  * @param entity Current handle of the world entity to inspect or change.
  * @param position World position in metres, ordered x, y, z.
  * @param heading Heading around the vertical axis, in degrees.
- * @param moveOptionA Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (0, 1).
+ * @param keepTasks true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture
  * @param moveOptionB Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
  * @param placementValue Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
  */
-declare function SetEntityCoordsAndHeadingNoOffset(entity: Entity, position: Place, heading: number, moveOptionA?: boolean, moveOptionB?: boolean, placementValue?: number): void;
+declare function SetEntityCoordsAndHeadingNoOffset(entity: Entity, position: Place, heading: number, keepTasks?: boolean, moveOptionB?: boolean, placementValue?: number): void;
 /**
  * Moves an entity to the supplied world position.
  * @param entity Use an existing vehicle, ped or object.
  * @param position Each horizontal coordinate must be strictly between -32768 and 32768. At or below -200, the game can recalculate height from X and Y. A move of more than 20 units can use a different path for a ped.
- * @param optionA true probably keeps the current task of a character during the move.
+ * @param keepTasks true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture
  * @param optionB true resets several internal states. What it looks like is still to be confirmed.
  * @param optionC true probably makes the orientation of a character match its heading again after the move.
  * @param optionD Leave 0.0: it only counts for a vehicle, with no known effect.
  */
-declare function SetEntityCoordsNoOffset(entity: Entity, position: Place, optionA?: boolean, optionB?: boolean, optionC?: boolean, optionD?: number): void;
+declare function SetEntityCoordsNoOffset(entity: Entity, position: Place, keepTasks?: boolean, optionB?: boolean, optionC?: boolean, optionD?: number): void;
 /**
  * Changes fire suppression for the entity.
  * @param entity Current handle of the world entity to inspect or change.

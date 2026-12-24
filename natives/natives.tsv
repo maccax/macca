@@ -2236,11 +2236,11 @@ SetEntityCarryingFlag	12778	entity:entity, carryMask:int64, enabled:bool	void	ve
 SetEntityCarryingMask	15669	entity:entity, carryMask:int64	void	strong	open
 SetEntityCollision	12779	entity:entity, collisionEnabled:bool, keepPhysics:bool, completeDisable:bool	void	strong	open
 SetEntityCompletelyDisableCollision	12780	entity:entity, collisionEnabled:bool, keepPhysics:bool	void	strong	open
-SetEntityCoords	12784	entity:entity, position:vector3, moveOptionA:bool, moveOptionB:bool, moveOptionC:bool, moveOptionD:bool, placementValue:float	void	strong	open
+SetEntityCoords	12784	entity:entity, position:vector3, keepTasks:bool, moveOptionB:bool, moveOptionC:bool, moveOptionD:bool, placementValue:float	void	strong	open
 SetEntityCoordsAndHeading	12782	entity:entity, position:vector3, heading:float, moveOptionA:bool=false, moveOptionB:bool=true, placementValue:float=-1	void	strong	open
-SetEntityCoordsAndHeadingNoOffset	12783	entity:entity, position:vector3, heading:float, moveOptionA:bool, moveOptionB:bool=true, placementValue:float=-1	void	strong	open
+SetEntityCoordsAndHeadingNoOffset	12783	entity:entity, position:vector3, heading:float, keepTasks:bool, moveOptionB:bool=true, placementValue:float=-1	void	strong	open
 SetEntityCoordsAndQuaternion	16226	entity:entity, position:vector3, rotationX:float, rotationY:float, rotationZ:float, rotationW:float, transformSetting:float	void	verified	experimental
-SetEntityCoordsNoOffset	12781	entity:entity, position:vector3, optionA:bool, optionB:bool, optionC:bool, optionD:float	void	verified	open
+SetEntityCoordsNoOffset	12781	entity:entity, position:vector3, keepTasks:bool, optionB:bool, optionC:bool, optionD:float	void	verified	open
 SetEntityDisableFire	12785	entity:entity, disabled:bool	void	verified	open
 SetEntityDynamic	12786	entity:entity, dynamic:bool	void	strong	open
 SetEntityEntriesEnabledByTypeAndKey	13763	entity:entity, typeCode:int, enabled:bool, filterKey:uint	void	strong	open
