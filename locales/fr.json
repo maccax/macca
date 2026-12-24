@@ -97,7 +97,7 @@
     "macca.server.content_failed": "contenu : préparation impossible : {0}",
     "macca.server.content_swept": "contenu : {0} objet(s) que plus rien ne cite retiré(s) du cache",
     "macca.server.content_note": "contenu : {0}",
-    "macca.server.player_behind": "réseau : le joueur {0} ne suit pas (file sortante pleine) : renvoyé",
+    "macca.server.player_behind": "réseau : le joueur {0} ne suit pas ({1} Ko l'attendent) : renvoyé. Une connexion trop lente, ou un script qui envoie trop d'un coup",
     "macca.server.player_no_identity": "réseau : le joueur {0} entre sans identifiant Macca",
     "macca.server.player_identity_refused": "réseau : le joueur {0} entre sans identifiant Macca (preuve refusée : {1})",
     "macca.server.player_key_export": "réseau : export de clé refusé (joueur {0}) : sans identifiant Macca",

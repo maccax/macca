@@ -228,7 +228,7 @@ mod tests {
         let raw = event(vec![5; 960]);
         let queue = OutgoingQueue::new(4, raw.len());
         queue.push_content(42).unwrap();
-        queue.push_frame(Frame::event(raw.clone())).unwrap();
+        queue.push_frame(Frame::event(raw.clone()), crate::queues::Moment::After).unwrap();
         assert_eq!(queue.bytes(), raw.len());
         assert_eq!(queue.push(event(vec![0])), Err(QueueRefusal::Full));
         tokio::runtime::Builder::new_current_thread().build().unwrap().block_on(async {

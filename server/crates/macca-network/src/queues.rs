@@ -23,6 +23,19 @@ pub(crate) enum OutgoingItem {
     Keys,
 }
 
+/// Où une trame tombe dans l'arrivée d'un joueur. L'accueil l'ouvre ; l'état du serveur (les réglages, l'état global, celui de chaque joueur présent) la remplit, d'un coup ; le
+/// premier message ordinaire la ferme. Ce qu'elle pose n'est pas un retard : la borne de la file ne compte que ce qui vient ensuite.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Moment {
+    Begin,
+    Within,
+    After,
+}
+
+/// Une arrivée a sa borne aussi, pour la mémoire du serveur : de quoi dire deux cents valeurs de chacun à mille joueurs.
+const ARRIVAL_MESSAGES: usize = 1 << 18;
+const ARRIVAL_BYTES: usize = 64 << 20;
+
 /// Comment une liaison se termine, dit à son écrivain.
 #[derive(Clone, Debug)]
 pub(crate) struct End {
@@ -53,12 +66,39 @@ struct OutgoingEntry {
     queue: VecDeque<OutgoingItem>,
     bytes: usize,
     end: Option<End>,
+    /// Son arrivée est en cours.
+    arriving: bool,
+    /// De ce qui attend, ce que son arrivée a posé : toujours devant. Des messages, des octets.
+    arrival: (usize, usize),
+}
+
+impl OutgoingEntry {
+    /// Y a-t-il la place pour `messages` de plus, qui pèsent `bytes` ?
+    fn room(&self, messages: usize, bytes: usize, messages_max: usize, max_bytes: usize) -> bool {
+        let (most, weight) = if self.arriving { (ARRIVAL_MESSAGES, ARRIVAL_BYTES) } else { (messages_max + self.arrival.0, max_bytes + self.arrival.1) };
+        self.queue.len() + messages <= most && self.bytes + bytes <= weight
+    }
+
+    fn add(&mut self, messages: usize, bytes: usize) {
+        self.bytes += bytes;
+        if self.arriving {
+            self.arrival = (self.arrival.0 + messages, self.arrival.1 + bytes);
+        }
+    }
+
+    fn pop(&mut self) -> Option<OutgoingItem> {
+        let outgoing = self.queue.pop_front()?;
+        let bytes = if let OutgoingItem::Frame(t) = &outgoing { t.len() } else { 0 };
+        self.bytes -= bytes;
+        self.arrival = if self.arrival.0 > 1 { (self.arrival.0 - 1, self.arrival.1.saturating_sub(bytes)) } else { (0, 0) };
+        Some(outgoing)
+    }
 }
 
 impl OutgoingQueue {
     pub(crate) fn new(messages_max: usize, max_bytes: usize) -> OutgoingQueue {
         OutgoingQueue {
-            state: Mutex::new(OutgoingEntry { queue: VecDeque::new(), bytes: 0, end: None }),
+            state: Mutex::new(OutgoingEntry { queue: VecDeque::new(), bytes: 0, end: None, arriving: false, arrival: (0, 0) }),
             signal: Notify::new(),
             messages_max: messages_max.max(1),
             max_bytes,
@@ -71,11 +111,11 @@ impl OutgoingQueue {
 
     /// Pose une trame, sans attendre. Une file vide prend toujours une trame, même plus grosse que sa borne.
     pub(crate) fn push(&self, frame: Arc<[u8]>) -> Result<(), QueueRefusal> {
-        self.push_frame(Frame::Plain(frame))
+        self.push_frame(Frame::Plain(frame), Moment::After)
     }
 
-    pub(crate) fn push_frame(&self, frame: Frame) -> Result<(), QueueRefusal> {
-        self.place(OutgoingItem::Frame(frame))
+    pub(crate) fn push_frame(&self, frame: Frame, moment: Moment) -> Result<(), QueueRefusal> {
+        self.place(OutgoingItem::Frame(frame), moment)
     }
 
     /// Une seule prise du verrou et un réveil pour des trames consécutives. Si le lot
@@ -83,12 +123,10 @@ impl OutgoingQueue {
     pub(crate) fn try_frames(&self, frames: &mut Vec<Arc<[u8]>>) -> bool {
         let bytes: usize = frames.iter().map(|f| f.len()).sum();
         let mut e = self.state();
-        if e.end.is_some() || frames.len() > self.messages_max.saturating_sub(e.queue.len())
-            || bytes > self.max_bytes.saturating_sub(e.bytes)
-        {
+        if e.end.is_some() || !e.room(frames.len(), bytes, self.messages_max, self.max_bytes) {
             return false;
         }
-        e.bytes += bytes;
+        e.add(frames.len(), bytes);
         e.queue.extend(frames.drain(..).map(|f| OutgoingItem::Frame(Frame::Plain(f))));
         drop(e);
         self.signal.notify_one();
@@ -97,15 +135,15 @@ impl OutgoingQueue {
 
     /// Pose une marque du contenu, sans attendre : elle compte comme un message, sans octets.
     pub(crate) fn push_content(&self, generation: u64) -> Result<(), QueueRefusal> {
-        self.place(OutgoingItem::Content(generation))
+        self.place(OutgoingItem::Content(generation), Moment::Within)
     }
 
     /// Pose la marque des clés, sans attendre.
     pub(crate) fn push_keys(&self) -> Result<(), QueueRefusal> {
-        self.place(OutgoingItem::Keys)
+        self.place(OutgoingItem::Keys, Moment::Within)
     }
 
-    fn place(&self, outgoing: OutgoingItem) -> Result<(), QueueRefusal> {
+    fn place(&self, outgoing: OutgoingItem, moment: Moment) -> Result<(), QueueRefusal> {
         let bytes = match &outgoing {
             OutgoingItem::Frame(t) => t.len(),
             OutgoingItem::Content(_) | OutgoingItem::Keys => 0,
@@ -114,10 +152,15 @@ impl OutgoingQueue {
         if e.end.is_some() {
             return Err(QueueRefusal::Closed);
         }
-        if !e.queue.is_empty() && (e.queue.len() >= self.messages_max || e.bytes + bytes > self.max_bytes) {
+        match moment {
+            Moment::Begin => e.arriving = true,
+            Moment::Within => {}
+            Moment::After => e.arriving = false,
+        }
+        if !e.queue.is_empty() && !e.room(1, bytes, self.messages_max, self.max_bytes) {
             return Err(QueueRefusal::Full);
         }
-        e.bytes += bytes;
+        e.add(1, bytes);
         e.queue.push_back(outgoing);
         drop(e);
         self.signal.notify_one();
@@ -132,7 +175,7 @@ impl OutgoingQueue {
         }
         if !end.clear {
             e.queue.clear();
-            e.bytes = 0;
+            (e.bytes, e.arrival) = (0, (0, 0));
         }
         e.end = Some(end);
         drop(e);
@@ -152,10 +195,7 @@ impl OutgoingQueue {
             let wait = self.signal.notified();
             {
                 let mut e = self.state();
-                if let Some(outgoing) = e.queue.pop_front() {
-                    if let OutgoingItem::Frame(t) = &outgoing {
-                        e.bytes -= t.len();
-                    }
+                if let Some(outgoing) = e.pop() {
                     return Ok(outgoing);
                 }
                 if let Some(end) = &e.end {
@@ -291,6 +331,32 @@ mod tests {
             OutgoingItem::Frame(t) => Some(t.len()),
             OutgoingItem::Content(_) | OutgoingItem::Keys => None,
         })
+    }
+
+    /// Un grand serveur a des milliers de valeurs à dire à celui qui arrive : ce n'est pas un retard. Ensuite, la borne vaut comme avant.
+    #[test]
+    fn an_arrival_does_not_count_as_lateness() {
+        let rt = tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        let f = OutgoingQueue::new(3, 100);
+        let put = |bytes: usize, moment: Moment| f.push_frame(Frame::Plain(frame(bytes)), moment);
+        put(10, Moment::Begin).unwrap();
+        for _ in 0..500 {
+            put(40, Moment::Within).unwrap();
+        }
+        assert!(f.try_frames(&mut vec![frame(40); 20]), "un lot aussi");
+        // Le premier message ordinaire ferme l'arrivée ; la borne ne compte que ce qui la suit.
+        assert_eq!((put(40, Moment::After), put(40, Moment::Within), put(40, Moment::Within)), (Ok(()), Ok(()), Err(QueueRefusal::Full)));
+        rt.block_on(async {
+            for _ in 0..521 {
+                next(&f).await.unwrap();
+            }
+            assert_eq!((f.bytes(), put(40, Moment::After), put(20, Moment::After)), (80, Err(QueueRefusal::Full), Ok(())));
+            assert_eq!(put(0, Moment::After), Err(QueueRefusal::Full), "trois messages au plus");
+            for _ in 0..3 {
+                next(&f).await.unwrap();
+            }
+        });
+        assert_eq!((f.push(frame(500)), f.push(frame(1))), (Ok(()), Err(QueueRefusal::Full)));
     }
 
     #[test]

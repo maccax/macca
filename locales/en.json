@@ -94,7 +94,7 @@
     "macca.server.content_failed": "content: cannot be prepared: {0}",
     "macca.server.content_swept": "content: {0} object(s) that nothing uses any more removed from the cache",
     "macca.server.content_note": "content: {0}",
-    "macca.server.player_behind": "network: player {0} does not keep up (outgoing queue full): sent away",
+    "macca.server.player_behind": "network: player {0} does not keep up ({1} KB waiting for them): sent away. A connection that is too slow, or a script that sends too much at once",
     "macca.server.player_no_identity": "network: player {0} enters without a Macca identifier",
     "macca.server.player_identity_refused": "network: player {0} enters without a Macca identifier (proof refused: {1})",
     "macca.server.player_key_export": "network: key export refused (player {0}): no Macca identifier",

@@ -5,7 +5,7 @@ use std::collections::{HashMap, VecDeque};
 use std::sync::Arc;
 
 /// Un morceau, dans les deux sens. Vide, du serveur au joueur : il sait les lire.
-pub(crate) const EVENT: &str = "macca:latent";
+pub const EVENT: &str = "macca:latent";
 /// Ce que le jeu dit en arrivant, parmi ses identifiants, comme sa langue : il sait les lire. Un programme d'avant la 0.6.2 ne le dit pas, et reçoit un événement ordinaire.
 pub const READS: &str = "reads:latent";
 /// En dessous, un événement ordinaire fait aussi bien.

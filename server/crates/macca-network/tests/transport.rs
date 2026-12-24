@@ -218,6 +218,46 @@ fn player_reads_more_delayed_not_others() {
     assert!(p99 < Duration::from_millis(100), "p99 {p99:?}");
 }
 
+/// Un joueur reçoit tout l'état du serveur d'un coup à son arrivée : vingt mille valeurs ne font pas de lui un joueur trop lent.
+#[test]
+fn a_player_enters_a_server_with_a_large_state() {
+    const STATES: usize = 20_000;
+    let settings = Settings { bytes_per_second: 0, ..Settings::default() };
+    let mut s = listen(settings.clone());
+    let mut c = connect(s.address(), s.public_key(), &settings);
+    c.send(Target::Server, Message::Arrival { name: "c".to_owned(), identifiers: Vec::new() }).unwrap();
+    let start = Instant::now();
+    let id = loop {
+        if let Some((Origin::Player(j), Message::Arrival { .. })) = s.receive() {
+            break j;
+        }
+        assert!(start.elapsed() < Duration::from_secs(20), "arrivée attendue");
+        std::thread::sleep(Duration::from_millis(1));
+    };
+    s.send(Target::Player(id), Message::Welcome { id }).unwrap();
+    // Rien n'est lu pendant ce temps : les deux files et la fenêtre de la connexion n'en tiendraient pas la moitié.
+    for i in 0..STATES {
+        s.send(Target::Player(id), Message::State { key: format!("cle{i}").into(), payload: vec![0xc0; 200].into() }).unwrap();
+    }
+    s.send(Target::Player(id), Message::Resource { name: "sp-a".to_owned(), start: true }).unwrap();
+    s.send(Target::Player(id), event(0, start, 10)).unwrap();
+    let mut seen = 0;
+    loop {
+        match c.receive() {
+            Some((_, Message::State { key, .. })) => {
+                assert_eq!(&*key, format!("cle{seen}"), "dans l'ordre");
+                seen += 1;
+            }
+            Some((_, m)) if read_event(&m, start).is_some() => break,
+            Some(_) => {}
+            None => std::thread::sleep(Duration::from_millis(1)),
+        }
+        assert!(start.elapsed() < Duration::from_secs(60), "{seen} valeurs reçues");
+    }
+    assert_eq!(seen, STATES);
+    assert!(c.monitor().closing().is_none());
+}
+
 /// Une liaison coupée net (le câble) : le serveur le voit comme un départ, le joueur comme une connexion perdue. Sans
 /// reprise.
 #[test]

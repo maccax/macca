@@ -19,7 +19,7 @@ use tokio::sync::Notify;
 use crate::attempts::{Attempts, Verdict as Attempt};
 use crate::content::{self, ServerContent};
 use crate::credit::Credit;
-use crate::queues::{Counters, End, OutgoingQueue, QueueRefusal, Bucket, OutgoingItem};
+use crate::queues::{Counters, End, Moment, OutgoingQueue, QueueRefusal, Bucket, OutgoingItem};
 use crate::stream::{self, StreamReadError, Network};
 use crate::identity::{PublicKey, Identity};
 use crate::player_identity::{self, Verdict};
@@ -81,6 +81,16 @@ impl Diffusion {
             .spawn(move || broadcast(&shared, &received_watch, &count))
             .map_err(|e| format!("cannot start the broadcast thread: {e}"))?;
         Ok(Diffusion { sends, pending, thread })
+    }
+}
+
+/// Où ce message tombe dans l'arrivée d'un joueur : l'accueil, puis tout ce que le serveur sait déjà, puis les ressources qui démarrent chez lui.
+fn moment(message: &Message) -> Moment {
+    match message {
+        Message::Welcome { .. } => Moment::Begin,
+        Message::Session { .. } | Message::Probe(_) | Message::Response { .. } | Message::Entity { .. } | Message::Convar { .. } | Message::State { .. } => Moment::Within,
+        Message::Event { name, .. } if &**name == macca_resources::latent::EVENT => Moment::Within,
+        _ => Moment::After,
     }
 }
 
@@ -437,9 +447,10 @@ impl Player {
         // Les clés des fichiers `stream/` : avec l'accueil, jamais avant ; puis avec chaque ressource qui démarre.
         let accepted = self.with_content && (matches!(message, Message::Welcome { .. }) || content.is_some() && self.welcomed.load(Relaxed));
         let keys = || if accepted { self.output.push_keys() } else { Ok(()) };
+        let moment = moment(message);
         let pose = match content.filter(|_| self.with_content) {
-            Some(generation) => self.output.push_content(generation).and_then(|()| keys()).and_then(|()| self.output.push_frame(frame)),
-            None => keys().and_then(|()| self.output.push_frame(frame)),
+            Some(generation) => self.output.push_content(generation).and_then(|()| keys()).and_then(|()| self.output.push_frame(frame, moment)),
+            None => keys().and_then(|()| self.output.push_frame(frame, moment)),
         };
         match pose {
             Ok(()) => {
@@ -454,7 +465,7 @@ impl Player {
             // servirait plus (une réponse à une sonde partie avant, par exemple).
             Err(QueueRefusal::Closed) => Ok(()),
             Err(QueueRefusal::Full) => {
-                tracing::warn!("{}", macca_locales::say("player_behind", &[&self.id]));
+                tracing::warn!("{}", macca_locales::say("player_behind", &[&self.id, &(self.output.bytes() >> 10)]));
                 let reason = "outgoing queue full: the player is not keeping up";
                 self.close(shared, Closing::Slow, reason, format!("disconnected: {reason}"));
                 Err(format!("player {}: {reason}, disconnected", self.id))
