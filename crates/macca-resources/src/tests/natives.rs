@@ -402,6 +402,38 @@ fn two_natives_are_completed_by_the_layer() {
     assert_eq!(hits, [(0, 0), (1, float(800.0))]);
 }
 
+/// Sans raison, les munitions montent ou baissent sous celle que le jeu attend ; sans hauteur, un point est au sol, ou à la hauteur du joueur.
+#[test]
+fn what_a_script_leaves_out_is_what_fits() {
+    let mut b = bench();
+    b.simple(
+        "sp-a",
+        r#"
+        for _, n in ipairs({ 80, 50, 20 }) do SetPedAmmoByType(PlayerPedId(), 7, n) end
+        SetPedAmmoByType(PlayerPedId(), 7, 20, 'DROPPED')
+        SetNewWaypoint(1.0, 2.0)
+        SetNewWaypoint(1.0, 2.0, 3.0)
+        "#,
+        "",
+    );
+    b.host.returns(10452, [50, 0, 0, 0]);
+    b.host.returns(13416, [1, 0, 0, 0]);
+    b.host.writes(13416, 2, &12.5f32.to_le_bytes());
+    b.launch_client_alone();
+    assert!(b.lines().is_empty(), "{:?}", b.lines());
+    let all = |id: u32, slot: usize| b.host.calls().iter().filter(|c| c.id == id).map(|c| c.arguments[slot]).collect::<Vec<_>>();
+    assert_eq!(all(12877, 3), [80, 50, 20, 20]);
+    assert_eq!(all(12877, 4), [0x4eb1_d11a, 0x4eb1_d11a, 0x518e_5c1c, 0x8c64_6009]);
+    assert_eq!(all(14166, 2), [float(12.5), float(3.0)]);
+
+    // Le sol n'est pas chargé là-bas : la hauteur du joueur.
+    let mut b = bench();
+    b.simple("sp-a", "SetNewWaypoint(1.0, 2.0)", "");
+    b.host.returns(10348, [0, float(7.5), 0, 0]);
+    b.launch_client_alone();
+    assert_eq!(b.host.calls().iter().filter(|c| c.id == 14166).map(|c| c.arguments.clone()).collect::<Vec<_>>(), [[float(1.0), float(2.0), float(7.5), 0]]);
+}
+
 /// La liste revient en table : des nombres, ou une table par élément quand il en a plusieurs.
 #[test]
 fn a_list_of_the_game_comes_back_as_a_table() {

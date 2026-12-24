@@ -82,6 +82,10 @@ impl Args {
         self.wide(a).wide(b)
     }
 
+    #[inline]
+    pub fn vector(self, [x, y, z]: [f32; 3]) -> Args {
+        self.wide(u64::from(x.to_bits()) | u64::from(y.to_bits()) << 32).wide(z.to_bits().into())
+    }
 }
 
 /// Un appel en cours : ses arguments, sur la pile de Luau, et de quoi y poser les réponses. Les places commencent à 1.
@@ -95,6 +99,11 @@ pub(super) struct Stack<'a> {
 impl Stack<'_> {
     fn kind(&self, at: c_int) -> c_int {
         unsafe { ffi::lua_type(self.state, at) }
+    }
+
+    /// Le script a donné quelque chose à cette place.
+    pub fn given(&self, at: c_int) -> bool {
+        !matches!(self.kind(at), ffi::LUA_TNONE | ffi::LUA_TNIL)
     }
 
     /// Un nombre, ou un texte qui en est un.
