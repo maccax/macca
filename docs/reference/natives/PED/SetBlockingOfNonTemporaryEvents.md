@@ -8,7 +8,7 @@ confidence: strong
 
 # SetBlockingOfNonTemporaryEvents
 
-Keeps a ped on the task given by the script: ambient events no longer interrupt it. The setting stays through the next tasks, until it is set to false.
+Controls whether ambient events can interrupt the ped's assigned task.
 
 ```lua
 SetBlockingOfNonTemporaryEvents(ped: Ped, enabled: boolean): void
@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client and server. Tried in game on 24/12/2026: the block holds after another task is given. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
+Client and server. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 
@@ -33,4 +33,4 @@ Client and server. Tried in game on 24/12/2026: the block holds after another ta
 SetBlockingOfNonTemporaryEvents(PlayerPedId(), true)
 ```
 
-See also: GetBlockingOfNonTemporaryEvents, TaskSetBlockingOfNonTemporaryEvents, GetScriptTaskStatus, SetPedKeepTask
+See also: GetScriptTaskStatus, SetPedKeepTask

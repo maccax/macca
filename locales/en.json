@@ -417,6 +417,8 @@
     "macca.page.local": "{0} leads to this PC or its local network: a page never goes there",
     "macca.page.plain": "{0} is asked without encryption: a page only reads https:// and wss://",
     "macca.page.silent": "{0} does not answer",
+    "macca.page.long": "the page calls '{0}' with more than 16 MB: {1} did not receive it",
+    "macca.page.file": "the page calls '{0}' with a file or a Blob, and {1} did not receive it: send text (JSON, or base64)",
     "macca.console.nuidev_usage": "nuidev <resource> http://localhost:5173/ (no address: its own files again)",
     "macca.console.nuidev_on": "nuidev: the page of {0} now comes from {1}",
     "macca.console.nuidev_off": "nuidev: the page of {0} comes from its own files again",
