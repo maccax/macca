@@ -240,7 +240,7 @@ impl EntitySync for Bridge {
                     ("weaponType", ScriptValue::Integer(weapon.cast_signed().into())),
                 ]),
             )),
-            EntityMessage::Blast { kind, power, at, .. } if at.iter().all(|v| v.is_finite()) => Some((
+            EntityMessage::Blast { kind, power, at, .. } if macca_sync::in_world(at) => Some((
                 EXPLOSION,
                 table(vec![
                     ("explosionType", ScriptValue::Integer(kind.into())),
@@ -289,6 +289,8 @@ impl EntitySync for Bridge {
 
     fn player_message(&self, player: u32, payload: &[u8]) {
         match EntityMessage::from_bytes(payload) {
+            // Avant toute autre ligne : aucune place hors du monde ne se redit.
+            Ok(m) if !m.in_world() => tracing::debug!("synchro : le joueur {player} dit une place hors du monde : {m:?}"),
             Ok(EntityMessage::PedModel { model }) => self.0.set_ped_model(player, model),
             Ok(EntityMessage::Drive { vehicle, model, seat, pose }) => self.0.drive(player, vehicle, model, seat, pose),
             Ok(EntityMessage::DriveNew { token, model, pose }) => self.0.drive_new(player, token, model, pose),
@@ -527,6 +529,66 @@ mod tests {
         assert_eq!((name, field(&data, "damageScale"), field(&data, "posZ")), (EXPLOSION, Some(ScriptValue::Float(1.5)), Some(ScriptValue::Float(3.0))));
         assert!(bridge.proposal(&EntityMessage::PedModel { model: 1 }.to_bytes()).is_none());
         assert!(bridge.proposal(&[255, 0]).is_none(), "illisible");
+    }
+
+    /// Deux joueurs côte à côte : ce que l'un dit d'un point hors du monde n'arrive pas chez l'autre, et le message suivant passe.
+    #[test]
+    fn a_place_out_of_the_world_never_reaches_another_player() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        use macca_sync::{Header, KIND_OBJECT, KIND_PED, NetId, PedPose, Pose, VehiclePose};
+        let tick = Arc::new(AtomicU64::new(60));
+        let time: ClockSource = { let tick = tick.clone(); Arc::new(move || TickTime::at_tick(tick.load(Ordering::Acquire), 60)) };
+        let lane = Arc::new(macca_sync::MemoryLane::default());
+        let p = Bridge(Handle::launch(Settings::default(), lane.clone(), time).unwrap(), None);
+        let mut got: Vec<(u32, EntityMessage)> = Vec::new();
+        let mut wait = |what: &str, done: &dyn Fn(&[(u32, EntityMessage)]) -> bool| {
+            for _ in 0..3000 {
+                got.extend(p.messages().iter().map(|(player, m)| (*player, EntityMessage::from_bytes(m).unwrap())));
+                if done(&got) {
+                    return std::mem::take(&mut got);
+                }
+                tick.fetch_add(1, Ordering::AcqRel);
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            }
+            panic!("{what} n'arrive pas : {got:?}");
+        };
+        let ped = |at| Pose::Ped(PedPose { position: at, ..PedPose::default() });
+        let car = |at| VehiclePose { position: at, ..VehiclePose::default() };
+        for player in [1, 2] {
+            lane.connect(player, 1 << 20);
+            p.arrival(player, 0).unwrap();
+            let header = Header { netid: p.0.ped(player).unwrap(), epoch: 1, sequence: 1, tick: 60, offset_us: 0 };
+            p.0.pose(player, Pose::Ped(PedPose { header, position: [player as f32, 0.0, 0.0], ..PedPose::default() }));
+        }
+        wait("l'un chez l'autre", &|got| got.iter().filter(|(_, m)| matches!(m, EntityMessage::Create { .. })).count() == 2);
+        let scripted = |kind, at| EntityMessage::SpawnScripted { token: 1, kind, resource: 1, model: 5, pose: if kind == KIND_PED { ped(at) } else { Pose::Vehicle(car(at)) } };
+        let object = p.creating(1, &scripted(KIND_OBJECT, [3.0, 0.0, 0.0]).to_bytes()).unwrap();
+        assert!(p.settle(object, true));
+        let object = ids::from_script_id(object).unwrap();
+        wait("l'objet", &|got| got.iter().any(|(to, m)| *to == 2 && matches!(m, EntityMessage::Create { netid, .. } if *netid == object)));
+        let me = NetId::NONE;
+        for (n, bad) in [[0.0, 0.0, f32::MAX], [1e6, 0.0, 0.0], [0.0, -60_000.0, 5.0]].into_iter().enumerate() {
+            for kind in [KIND_PED, KIND_OBJECT] {
+                assert_eq!(p.creating(1, &scripted(kind, bad).to_bytes()), Some(0), "refusée, et il l'apprend");
+            }
+            for m in [
+                EntityMessage::Aim { ped: me, point: bad },
+                EntityMessage::Flight { ped: me, model: 9, time_ms: 1, at: bad, turn: [0; 3] },
+                EntityMessage::ObjectAt { netid: object, alpha: 255, position: bad, rotation: [0; 3] },
+                EntityMessage::Spawn { token: 2, kind: KIND_PED, model: 5, pose: ped(bad) },
+                EntityMessage::DriveNew { token: 3, model: 5, pose: car(bad) },
+                EntityMessage::Drive { vehicle: me, model: 5, seat: -1, pose: Pose::Vehicle(car(bad)) },
+                EntityMessage::Blast { ped: me, kind: 0, power: 1, at: bad },
+                EntityMessage::Glass { ped: me, at: [1.0, 0.0, 0.0], push: bad, profile: 0 },
+            ] {
+                p.player_message(1, &m.to_bytes());
+            }
+            let good = [n as f32, 2.0, 3.0];
+            p.player_message(1, &EntityMessage::Flight { ped: me, model: 9, time_ms: 1, at: good, turn: [0; 3] }.to_bytes());
+            let after = wait("le bon message", &|got| got.iter().any(|(to, m)| *to == 2 && matches!(m, EntityMessage::Flight { at, .. } if *at == good)));
+            assert!(after.iter().all(|(_, m)| m.in_world()), "{after:?}");
+            assert!(!after.iter().any(|(_, m)| matches!(m, EntityMessage::Spawned { .. } | EntityMessage::Driving { .. } | EntityMessage::DrivingNew { .. } | EntityMessage::Glass { .. })), "{after:?}");
+        }
     }
 
     /// Endormie : le personnage existe quand même, à l'origine, sans accueil ni message.

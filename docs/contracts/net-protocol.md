@@ -60,6 +60,8 @@ A program says what it can read (its reading level); these messages need level 9
 - Since 0.5.0, what a script puts on one of these peds is told too: the clothes, the opacity, the moisture and the animations go in the same
   messages as for a player, with the number of the ped. The server keeps them for those who arrive later. An older program ignores them.
 - An older server does not answer: after 5 seconds, the entity stays with the player who created it.
+- A place more than 50 km away on an axis, or that is not a number, is dropped on arrival, by the server and by the player (0.6.3). It holds for
+  every message that has a place. A ped, a vehicle or an object to create there is refused, with the reason.
 
 ## Big events, piece by piece
 

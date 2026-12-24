@@ -41,6 +41,13 @@ pub const KIND_VEHICLE: u8 = 2;
 pub const KIND_OBJECT: u8 = 3;
 /// Décalage maximal dans un battement de 1/60 s, en µs.
 pub const OFFSET_MAX_US: u16 = 16_666;
+/// Le monde, sur chaque axe : la carte tient dans ±12 000 m, le reste ne vient que d'une erreur.
+pub const WORLD_M: f32 = 50_000.0;
+
+/// Faux aussi pour ce qui n'est pas un nombre.
+pub fn in_world(at: [f32; 3]) -> bool {
+    at.iter().all(|v| v.abs() <= WORLD_M)
+}
 
 /// Donné par le serveur seul ; la génération monte à chaque réemploi de l'index, contre les vieux paquets.
 #[repr(C)]
@@ -974,6 +981,26 @@ const STYLE: u8 = 63;
 const FROZEN: u8 = 64;
 
 impl EntityMessage {
+    /// Chaque place que porte ce message est dans le monde. Se demande à la réception, au serveur et chez le joueur ; sans cas général, pour qu'un message
+    /// neuf y passe aussi.
+    pub fn in_world(&self) -> bool {
+        match *self {
+            Self::Create { pose, .. } | Self::Drive { pose, .. } | Self::Spawn { pose, .. } | Self::SpawnScripted { pose, .. } => in_world(pose.position()),
+            Self::DriveNew { pose, .. } => in_world(pose.position),
+            Self::Parked { position: at, .. } | Self::ObjectAt { position: at, .. } | Self::Aim { point: at, .. } => in_world(at),
+            Self::Blast { at, .. } | Self::Flight { at, .. } | Self::Dropped { at, .. } => in_world(at),
+            Self::Glass { at, push: other, .. } | Self::Loose { at, from: other, .. } => in_world(at) && in_world(other),
+            Self::Welcome { .. } | Self::Remove { .. } | Self::Ownership { .. } | Self::Seat { .. } | Self::PedModel { .. } | Self::Driving { .. }
+            | Self::DrivingNew { .. } | Self::Look { .. } | Self::Clothes { .. } | Self::Appearance { .. } | Self::Opacity { .. } | Self::Moisture { .. }
+            | Self::Held { .. } | Self::HeldAt { .. } | Self::Weapon { .. } | Self::Aboard { .. } | Self::Speech { .. } | Self::Player { .. }
+            | Self::Door { .. } | Self::Hands { .. } | Self::Hit { .. } | Self::HitAt { .. } | Self::Act { .. } | Self::PhoneAt { .. }
+            | Self::Spawned { .. } | Self::SpawnRefused { .. } | Self::Despawn { .. } | Self::Control { .. } | Self::Scripted { .. } | Self::Style { .. }
+            | Self::Frozen { .. } | Self::Owner { .. } | Self::ObjectOn { .. } | Self::Source { .. } | Self::Release { .. } | Self::Strike { .. }
+            | Self::Board { .. } | Self::Evict { .. } | Self::Rules { .. } | Self::VehicleLook { .. } | Self::VehicleWear { .. } | Self::VehicleHit { .. }
+            | Self::Clip { .. } | Self::Clips { .. } | Self::Body { .. } => true,
+        }
+    }
+
     /// Commence par [`VERSION`].
     pub fn to_bytes(&self) -> Vec<u8> {
         // Un départ d'instance peut produire des milliers de trames dans le même battement.
@@ -2378,10 +2405,43 @@ mod tests {
         ] {
             let o = m.to_bytes();
             assert_eq!(EntityMessage::from_bytes(&o), Ok(m), "{m:?}");
+            assert!(m.in_world(), "{m:?}");
             assert!(EntityMessage::from_bytes(&o[..o.len() - 1]).is_err());
             let mut long = o.clone();
             long.push(0);
             assert!(EntityMessage::from_bytes(&long).is_err());
+        }
+    }
+
+    #[test]
+    fn a_place_out_of_the_world_is_seen_in_every_message_that_has_one() {
+        let (id, me) = (NetId { index: 3, generation: 1 }, NetId::NONE);
+        let ped = |position| Pose::Ped(PedPose { position, ..PedPose::default() });
+        let car = |position| VehiclePose { position, ..VehiclePose::default() };
+        let all = |at: [f32; 3]| [
+            EntityMessage::Create { netid: id, epoch: 1, kind: KIND_PED, model: 1, owner: 0, instance: 0, slot: NO_SLOT, pose: ped(at) },
+            EntityMessage::Drive { vehicle: me, model: 1, seat: -1, pose: Pose::Vehicle(car(at)) },
+            EntityMessage::DriveNew { token: 1, model: 1, pose: car(at) },
+            EntityMessage::Parked { vehicle: id, epoch: 1, tick: 1, flags: 0, position: at, rotation: [0; 3] },
+            EntityMessage::Blast { ped: me, kind: 0, power: 1, at },
+            EntityMessage::Glass { ped: me, at, push: [0.0; 3], profile: 0 },
+            EntityMessage::Glass { ped: me, at: [0.0; 3], push: at, profile: 0 },
+            EntityMessage::Flight { ped: me, model: 9, time_ms: 1, at, turn: [0; 3] },
+            EntityMessage::Loose { ped: me, key: 1, model: 9, from: at, state: 0, time_ms: 1, at: [0.0; 3], turn: [0; 3] },
+            EntityMessage::Loose { ped: me, key: 1, model: 9, from: [0.0; 3], state: 0, time_ms: 1, at, turn: [0; 3] },
+            EntityMessage::Dropped { ped: me, key: 1, build: WeaponBuild::new(7, &[]), time_ms: 1, at },
+            EntityMessage::Spawn { token: 1, kind: KIND_PED, model: 1, pose: ped(at) },
+            EntityMessage::SpawnScripted { token: 1, kind: KIND_PED, resource: 1, model: 1, pose: ped(at) },
+            EntityMessage::ObjectAt { netid: id, alpha: 255, position: at, rotation: [0; 3] },
+            EntityMessage::Aim { ped: me, point: at },
+        ];
+        for at in [[0.0; 3], [-WORLD_M, WORLD_M, WORLD_M], [0.0, 0.0, -WORLD_M]] {
+            assert!(all(at).iter().all(EntityMessage::in_world), "{at:?}");
+        }
+        for at in [[0.0, 0.0, f32::MAX], [f32::MIN, 0.0, 0.0], [0.0, WORLD_M + 1.0, 0.0], [0.0, 0.0, f32::NAN], [f32::INFINITY, 0.0, 0.0]] {
+            for m in all(at) {
+                assert!(!m.in_world(), "{m:?}");
+            }
         }
     }
 

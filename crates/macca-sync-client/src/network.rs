@@ -496,6 +496,7 @@ fn session(net: Box<dyn Network>) -> State {
 /// La charge d'un `Message::Entity`, reçue par la couche.
 pub fn entity_message(payload: &[u8]) {
     match EntityMessage::from_bytes(payload) {
+        Ok(m) if !m.in_world() => tracing::warn!(target: "macca_bridge", "marionnettes : une place hors du monde ({m:?})"),
         Ok(m) => INBOX.lock().unwrap_or_else(|e| e.into_inner()).push(m),
         Err(e) => tracing::warn!(target: "macca_bridge", "marionnettes : message d'entité illisible ({e:?})"),
     }
@@ -2787,6 +2788,16 @@ mod tests {
         thawed.insert(id, None);
         assert!(!arrived(&mut thawed, id, 9000, 8700, Some(8000)) && !arrived(&mut thawed, id, 10_700, 10_400, Some(8000)));
         assert!(arrived(&mut thawed, id, 10_800, 10_500, Some(8000)), "son joueur ne dit plus rien");
+    }
+
+    #[test]
+    fn a_place_out_of_the_world_stops_at_the_door() {
+        let aim = |z| EntityMessage::Aim { ped: NetId { index: 4242, generation: 9 }, point: [1.0, 2.0, z] };
+        entity_message(&aim(f32::MAX).to_bytes());
+        entity_message(&aim(3.0).to_bytes());
+        let inbox = INBOX.lock().unwrap_or_else(|e| e.into_inner());
+        let mine: Vec<EntityMessage> = inbox.iter().filter(|m| matches!(m, EntityMessage::Aim { ped, .. } if ped.index == 4242)).copied().collect();
+        assert_eq!(mine, [aim(3.0)]);
     }
 
     #[test]

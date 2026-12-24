@@ -370,7 +370,7 @@ const ERROR_COUNT: usize = 13;
 
 /// Les limites du monde, larges : seul l'impossible est écarté. Le monde du jeu tient dans
 /// quelques kilomètres autour du centre.
-pub const WORLD_LIMIT_M: f32 = 50_000.0;
+pub const WORLD_LIMIT_M: f32 = macca_sync::WORLD_M;
 pub const WORLD_FLOOR_M: f32 = -2_000.0;
 pub const WORLD_CEILING_M: f32 = 20_000.0;
 /// En m/s : aucun véhicule du jeu ne va si vite (le format plafonne la vitesse déclarée à 327 m/s).

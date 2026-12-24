@@ -729,10 +729,9 @@ impl Handle {
         let mut l = self.local.borrow_mut();
         let ped = *l.peds.get(&player)?;
         let instance = l.records.get(&ped.index).map_or(0, |f| f.instance);
-        let finite = pose.position().iter().all(|v| v.is_finite());
         // Un objet se dit par une pose de véhicule : sa place, sa rotation.
         let shape = if kind == KIND_OBJECT { KIND_VEHICLE } else { kind };
-        let refusal = if !matches!(kind, KIND_PED | KIND_VEHICLE | KIND_OBJECT) || pose.kind() != shape || model == 0 || token == 0 || !finite {
+        let refusal = if !matches!(kind, KIND_PED | KIND_VEHICLE | KIND_OBJECT) || pose.kind() != shape || model == 0 || token == 0 || !macca_sync::in_world(pose.position()) {
             Some(refusals::INVALID)
         } else if l.lockdowns.get(&instance).copied().unwrap_or(self.lockdown.get()) == Lockdown::Closed {
             Some(refusals::LOCKED)
