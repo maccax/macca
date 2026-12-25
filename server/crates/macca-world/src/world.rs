@@ -2659,7 +2659,9 @@ impl World {
     fn mirror_population(&mut self, c: &Command, (robot, offset): (u32, [f32; 3]), h: TickTime, out: &mut Vec<(u32, EntityMessage)>) {
         let copy = |m: &HashMap<(u32, NetId), NetId>, v: NetId| m.get(&(robot, v)).copied();
         match *c {
-            Command::Spawn { player, netid, kind, model, mut pose, .. } if player != robot && self.provides(player) => {
+            Command::Spawn { player, netid, kind, model, mut pose, .. } | Command::SpawnScripted { player, netid, kind, model, mut pose, .. }
+                if player != robot && if matches!(c, Command::SpawnScripted { .. }) { kind == KIND_PED } else { self.provides(player) } =>
+            {
                 let Some(instance) = self.players.get(&robot).map(|v| v.instance) else { return };
                 let id = self.mirror_id();
                 match &mut pose {
@@ -2677,6 +2679,11 @@ impl World {
             Command::NpcLook { ped, outfit, weapon } => {
                 if let Some(ped) = copy(&self.mirror_cars, ped) {
                     self.apply(Command::NpcLook { ped, outfit, weapon }, h, out);
+                }
+            }
+            Command::NpcClips { ped, time_ms, clips } => {
+                if let Some(ped) = copy(&self.mirror_cars, ped) {
+                    self.apply(Command::NpcClips { ped, time_ms, clips }, h, out);
                 }
             }
             _ => {}

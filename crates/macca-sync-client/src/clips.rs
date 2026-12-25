@@ -265,6 +265,13 @@ impl Clips {
         }
     }
 
+    /// Le personnage n'est pas encore là : ce qu'il jouera se charge déjà (0,3 à 0,8 s gagnées à sa naissance).
+    pub fn prepare(&mut self, now_ms: u64) {
+        if let Some(p) = &mut self.0 {
+            p.reconcile(now_ms, game::request_anim_dict, game::remove_anim_dict);
+        }
+    }
+
     pub fn update(&mut self, e: Ref, copied: bool, now_ms: u64) {
         let Some(p) = &mut self.0 else { return };
         if !p.check(copied, now_ms) {

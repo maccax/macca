@@ -560,6 +560,7 @@ macro_rules! contract {
             fn install();
             fn profile(model: u32, e: Ref) -> Option<Profile>;
             fn grip_take(e: u64) -> Option<u64>;
+            fn grip_holds(grip: u64, e: u64) -> bool;
             fn grip_set(grip: u64, ratio_heading: Option<[f32; 2]>);
             fn grip_walk(grip: u64) -> Option<(f32, f32)>;
             fn grip_counts(grip: u64) -> (u32, u32);
@@ -574,7 +575,9 @@ macro_rules! contract {
         }
         mod rail {
             fn install();
+            fn keep_time();
             fn rail_take(e: u64) -> Option<u64>;
+            fn rail_holds(rail: u64, e: u64) -> bool;
             fn rail_set(rail: u64, at: Option<Pose>, pace: Option<Pace>, aloft: bool);
             fn rail_steps(rail: u64) -> u32;
             fn rail_free(rail: u64);

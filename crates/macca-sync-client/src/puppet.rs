@@ -139,6 +139,10 @@ const REAIM_MS: u64 = 250;
 const EXISTS_EVERY_MS: u64 = 1000;
 /// Sans prise sur son allure, elle est redemandée au plus souvent que ça.
 const GRIP_EVERY_MS: u64 = 1000;
+/// Sans rail, il est redemandé à ce rythme : sa physique arrive parfois quelques images après elle.
+const RAIL_EVERY_MS: u64 = 200;
+/// Le temps de sa création, son joueur est déjà plus loin : à sa naissance, elle est posée à sa pose d'à présent au-delà de cet écart.
+const BIRTH_GAP_M: f32 = 0.3;
 /// Égarée et sous STRAYED_LATE de la vitesse de sa pose STRAYED_PASSES passages de suite : sa marche est redonnée.
 const STRAYED_LATE: f32 = 0.5;
 const STRAYED_PASSES: u8 = 3;
@@ -150,9 +154,15 @@ const KICK_EVERY_MS: u64 = 600;
 const KICK_AFTER_PLACE_MS: u64 = 1000;
 /// Sur son rail, à cette vitesse demandée, la course est forcée tant que le jeu montre la marche (1,3 s de trop sinon).
 const RUN_SPEED: f32 = 3.5;
-/// Sans aucun pas mené depuis autant de passages, et à plus que ça de sa pose : posée.
+/// Sans aucun pas mené depuis autant de passages, le jeu l'a simplifiée : elle se remet en place quand son écart se voit, un
+/// angle de deux à trois points sur un grand écran, et plus que ces quelques centimètres ; d'à moins de tant de mètres, comme de
+/// là. À 0,2 m partout, un marcheur vu de près avançait par petits sauts.
 const UNLED_PASSES: u8 = 3;
-const UNLED_M: f32 = 0.2;
+const SEEN_ANGLE: f32 = 0.0015;
+const SEEN_M: f32 = 0.03;
+const SEEN_FROM_M: f32 = 10.0;
+/// Sur un banc d'essai, personne ne choisit laquelle remettre : dès cet écart.
+const BENCH_M: f32 = 0.2;
 /// Sur son rail, à plus que ça de sa pose depuis BLOCKED_MS : un obstacle la retient.
 const BLOCKED_M: f32 = 1.5;
 const BLOCKED_MS: u64 = 600;
@@ -276,6 +286,14 @@ struct Stats {
     max_rate: f32,
 }
 
+/// Une copie que rien ne mène, loin de sa pose : l'angle sous lequel cela se voit, l'écart, et où la remettre.
+struct Stray {
+    angle: f32,
+    gap: f32,
+    at: [f32; 3],
+    heading: f32,
+}
+
 pub struct Puppet {
     model: u32,
     state: State,
@@ -375,8 +393,11 @@ pub struct Puppet {
     smooth: bool,
     grip: Option<Grip>,
     grip_ms: u64,
-    /// Son rail ; la vitesse du chemin affiché ; elle le suit à ce passage.
+    /// Elle vient de naître, pas encore posée à sa pose.
+    fresh: bool,
+    /// Son rail, la dernière demande ; la vitesse du chemin affiché ; elle le suit à ce passage.
     rail: Option<Rail>,
+    rail_ms: u64,
     /// La pose de son corps entier, celle de son joueur.
     body: Option<Body>,
     /// Pas pris : réessayé à cette heure.
@@ -386,6 +407,9 @@ pub struct Puppet {
     /// Les pas menés au dernier passage ; les passages de suite sans aucun.
     led: u32,
     unled: u8,
+    /// Où est le joueur d'ici, et l'écart qu'il voit, à corriger.
+    viewer: [f32; 3],
+    stray: Option<Stray>,
     /// Arrêtée par un obstacle loin de sa pose, depuis quand.
     blocked_since: Option<u64>,
     /// Le but de sa tâche de marche, déplacé à chaque passage ; celui de l'ordre qui vient de partir.
@@ -505,13 +529,17 @@ impl Puppet {
             smooth: gait::mode() == gait::Mode::On,
             grip: None,
             grip_ms: 0,
+            fresh: false,
             rail: None,
+            rail_ms: 0,
             body: None,
             body_ms: 0,
             pace: None,
             riding: false,
             led: 0,
             unled: 0,
+            viewer: [0.0; 3],
+            stray: None,
             blocked_since: None,
             goal: None,
             ordered: None,
@@ -552,6 +580,34 @@ impl Puppet {
     /// La plus grande vitesse au sol d'un chemin qui n'est pas un bond : plus grande en l'air (`driver::pace_within`).
     pub fn pace_max(&self) -> f32 {
         self.air.pace_max().unwrap_or(driver::PACE_MAX)
+    }
+
+    /// Où est le joueur d'ici.
+    pub fn set_viewer(&mut self, at: [f32; 3]) {
+        self.viewer = at;
+    }
+
+    /// Assise, posée sur un véhicule ou à terre : elle suit ce qui la porte. Remise en place, elle sortirait de sa voiture.
+    fn carried(&self, wanted: &Pose) -> bool {
+        self.seat.is_some() || self.maybe_inside || self.moored.is_some() || self.aboard.is_some() || self.death_state.is_some() || wanted.dead
+    }
+
+    /// Rien ne la mène : l'angle sous lequel se voit son écart, s'il se voit.
+    fn astray(&mut self, gap: f32, wanted: &Pose) {
+        let angle = gap / driver::flat_distance(self.viewer, wanted.position).max(SEEN_FROM_M);
+        self.stray = (gap > SEEN_M && angle > SEEN_ANGLE).then_some(Stray { angle, gap, at: wanted.position, heading: wanted.heading });
+    }
+
+    /// Plus il est grand, plus son écart se voit. Remettre une copie en place coûte au jeu cent fois une lecture : celui qui les mène toutes choisit ([`Puppet::settle`]).
+    pub(super) fn stray(&self) -> Option<f32> {
+        self.stray.as_ref().map(|s| s.angle)
+    }
+
+    /// La remet où est son joueur.
+    pub(super) fn settle(&mut self) {
+        if let Some((e, s)) = self.entity().zip(self.stray.take()) {
+            game::slide(e, s.at, s.heading);
+        }
     }
 
     /// La vitesse du chemin affiché (`driver::pace`) ; `None` : sans rail.
@@ -1281,12 +1337,19 @@ impl Puppet {
     /// Un passage : avance la création, puis applique l'ordre du pilote pour `wanted`.
     pub fn update(&mut self, wanted: &Pose, now_ms: u64) {
         self.update_from(wanted, now_ms, wanted.time_ms);
+        if self.stray.as_ref().is_some_and(|s| s.gap > BENCH_M) {
+            self.settle();
+        }
     }
 
     /// `latest_ms` date la dernière pose reçue sur l'horloge de scène.
     pub(super) fn update_from(&mut self, wanted: &Pose, now_ms: u64, latest_ms: u64) {
         self.clock_ms = now_ms;
         self.ready = false;
+        self.stray = None;
+        if matches!(self.state, State::Loading | State::Creating(_)) {
+            self.clips.prepare(now_ms);
+        }
         match self.state {
             State::Loading => match models::status(self.model) {
                 models::Status::Nothing if !self.turn => {}
@@ -1319,6 +1382,7 @@ impl Puppet {
                     self.look.reset();
                     self.hurt.reset();
                     self.births = 0;
+                    self.fresh = true;
                     self.shown = u8::MAX;
                     self.moisture_shown = (0, 0);
                     self.still = false;
@@ -1353,10 +1417,14 @@ impl Puppet {
                     tracing::info!(target: "macca_bridge", "marionnette : {}", if orders { "reçoit de nouveau des ordres" } else { "simplifiée par le jeu (loin ?) : plus aucun ordre" });
                 }
                 if !orders {
-                    (self.grip, self.goal, self.rail, self.body) = (None, None, None, None);
-                    // Aucun ordre (il fermerait le jeu) : seulement replacée quand elle s'écarte de sa pose.
-                    if game::coords(e).is_some_and(|c| driver::flat_distance(c, wanted.position) > driver::TELEPORT_DISTANCE) {
-                        game::place(e, wanted.position, wanted.heading);
+                    (self.grip, self.goal, self.body, self.busy) = (None, None, None, None);
+                    // Aucun ordre (il fermerait le jeu). Tant qu'il lui laisse sa physique, son rail la mène encore ; ensuite, elle se pose dès que son écart se voit.
+                    if let Some(c) = game::coords(e) {
+                        if driver::flat_distance(c, wanted.position) > driver::TELEPORT_DISTANCE {
+                            game::place(e, wanted.position, wanted.heading);
+                        } else {
+                            self.lead(e, c, wanted, self.pace.filter(|_| !self.carried(wanted)), false, now_ms);
+                        }
                     }
                     return;
                 }
@@ -1398,6 +1466,7 @@ impl Puppet {
                 }
                 let boarding = self.boarding(e, wanted, now_ms);
                 if boarding || self.seated(e, wanted, copied, now_ms) {
+                    self.fresh = false;
                     // Le dernier essai peut venir de retirer l'ancienne copie.
                     if self.entity() != Some(e) {
                         return;
@@ -1416,8 +1485,13 @@ impl Puppet {
                     self.clips.update(e, copied, now_ms);
                     return;
                 }
-                let Some(current) = game::coords(e) else { return };
-                self.gap = Some(driver::flat_distance(current, wanted.position));
+                let Some(mut current) = game::coords(e) else { return };
+                let gap = driver::flat_distance(current, wanted.position);
+                self.gap = Some(gap);
+                if std::mem::take(&mut self.fresh) && gap > BIRTH_GAP_M {
+                    game::slide(e, wanted.position, wanted.heading);
+                    current = wanted.position;
+                }
                 if self.stands_still(e, current, wanted) {
                     self.clips.update(e, copied, now_ms);
                     return;
@@ -1554,11 +1628,14 @@ impl Puppet {
     /// La prise sur son allure, dès qu'elle est permise et que le jeu la donne.
     /// `walks_alone` : visée ou accroupi, ses tâches gardent leur allure et leur cap.
     fn hold_gait(&mut self, e: Ref, walks_alone: bool, now_ms: u64) {
+        // Comme son rail : une prise sur une locomotion que le jeu lui a retirée ne tient plus rien, ou tient quelqu'un d'autre.
+        if self.grip.as_ref().zip(self.object).is_some_and(|(grip, e)| !grip.holds(e)) {
+            (self.grip, self.goal, self.grip_ms) = (None, None, 0);
+        }
         if self.smooth && self.grip.is_none() && now_ms >= self.grip_ms + GRIP_EVERY_MS {
             self.grip_ms = now_ms;
             self.grip = self.object.and_then(Grip::take);
             self.profile = gait::profile(self.model, e);
-            self.rail = self.object.and_then(Rail::take);
         }
         let smooth = self.smooth && self.grip.is_some() && self.profile.is_some() && !walks_alone;
         if smooth != self.driver.smooth {
@@ -1638,24 +1715,43 @@ impl Puppet {
             Lead::Ground => self.busy.is_none_or(|b| b.kind != CLIMB) && self.climb_at.is_none() && wanted.flags & CLIMB == 0 && !fallen,
         };
         let on = free && driver::flat_distance(current, wanted.position) <= driver::teleport_distance(driver::ground_speed(wanted.velocity));
-        let path = self.pace.filter(|_| on).map(|pace| (wanted, pace));
-        self.riding = self.rail.is_some() && path.is_some();
         let swims = wanted.flags & macca_sync::flags::SWIM != 0 && game::gesture_flags(e) & macca_sync::flags::SWIM != 0;
         let aloft = lead == Lead::Aloft || swims || (wanted.flags & (JUMP | macca_sync::flags::FALL) != 0 && self.busy.is_some_and(|b| b.kind == JUMP));
-        if let Some(rail) = &self.rail {
+        self.lead(e, current, wanted, self.pace.filter(|_| on), aloft, now_ms);
+    }
+
+    /// Son rail suit `wanted` à l'allure `pace` ; `None` : il la lâche. Là où il ne mène rien, son écart se corrige autrement.
+    fn lead(&mut self, e: Ref, current: [f32; 3], wanted: &Pose, pace: Option<Pace>, aloft: bool, now_ms: u64) {
+        // Loin ou hors de vue, le jeu lui retire sa physique, et lui en donne une autre au retour : accroché à l'ancienne, le rail ne menait plus rien.
+        if self.unled > 0 && self.rail.as_ref().zip(self.object).is_some_and(|(rail, e)| !rail.holds(e)) {
+            (self.rail, self.rail_ms) = (None, 0);
+        }
+        // Ici, et non avec sa marche : née pendant un geste de tout son corps, elle n'en avait jamais, gardait son retard du
+        // départ et courait de quatre à cinq mètres derrière son modèle.
+        if self.rail.is_none() && self.smooth && now_ms >= self.rail_ms + RAIL_EVERY_MS {
+            self.rail_ms = now_ms;
+            self.rail = self.object.and_then(Rail::take);
+        }
+        let path = pace.map(|pace| (wanted, pace));
+        self.riding = self.rail.is_some() && path.is_some();
+        self.led = self.rail.as_ref().map_or(0, |rail| {
             rail.set(path, aloft);
-            self.led = rail.steps();
-            self.unled = if self.led > 0 || !self.riding { 0 } else { self.unled.saturating_add(1) };
-            let gap = driver::flat_distance(current, wanted.position);
-            if !self.riding || self.led == 0 || gap < BLOCKED_M {
-                self.blocked_since = None;
-            }
-            // Un obstacle d'ici seulement (une voiture, un passant de mon jeu) l'arrête : son joueur, lui, est passé.
-            let blocked = self.riding && gap >= BLOCKED_M && now_ms >= *self.blocked_since.get_or_insert(now_ms) + BLOCKED_MS;
-            if blocked || (self.unled >= UNLED_PASSES && self.busy.is_none() && gap > UNLED_M) {
-                game::slide(e, wanted.position, wanted.heading);
-                self.blocked_since = None;
-            }
+            rail.steps()
+        });
+        // Sans physique, donc sans rail, ou sans un pas mené : rien ne la tient sur son chemin.
+        let alone = self.smooth && path.is_some() && self.led == 0;
+        self.unled = if alone { self.unled.saturating_add(1) } else { 0 };
+        let gap = driver::flat_distance(current, wanted.position);
+        if self.led == 0 || path.is_none() || gap < BLOCKED_M {
+            self.blocked_since = None;
+        }
+        // Un obstacle d'ici seulement (une voiture, un passant de mon jeu) l'arrête : son joueur, lui, est passé.
+        let blocked = self.led > 0 && path.is_some() && gap >= BLOCKED_M && now_ms >= *self.blocked_since.get_or_insert(now_ms) + BLOCKED_MS;
+        if blocked {
+            game::slide(e, wanted.position, wanted.heading);
+            self.blocked_since = None;
+        } else if self.unled >= UNLED_PASSES && self.busy.is_none() {
+            self.astray(gap, wanted);
         }
     }
 
@@ -2109,7 +2205,8 @@ impl Puppet {
         (self.boarding, self.pull, self.board_said) = (None, None, None);
         (self.object, self.orders, self.aimed, self.exists_ms) = (None, true, None, 0);
         (self.rate, self.maybe_inside) = (1.0, false);
-        (self.grip, self.grip_ms, self.goal, self.ordered, self.rail, self.body) = (None, 0, None, None, None, None);
+        (self.grip, self.grip_ms, self.goal, self.ordered, self.body) = (None, 0, None, None, None);
+        (self.fresh, self.rail, self.rail_ms) = (false, None, 0);
         self.gaze = Gaze::default();
         self.clips.clear();
         self.air.recreated();
@@ -2124,6 +2221,31 @@ mod tests {
     /// Les essais d'avant : la place visée toujours libre ici, et personne ne la tire.
     fn act(p: &mut Puppet, inside: Option<Ref>, read: impl FnOnce() -> Option<i32>, copied: bool, t: u64) -> SeatAction {
         p.seat_action(inside, read, |_, _| Occupant::Free, || false, copied, t)
+    }
+
+    /// Loin, le jeu simplifie aussi le conducteur d'une voiture : son écart se voit, et le corriger le mettrait à pied.
+    #[test]
+    fn a_far_driver_stays_in_its_car() {
+        let mut p = Puppet::new(1);
+        let walking = Pose { time_ms: 0, position: [0.0; 3], heading: 0.0, velocity: [0.0; 3], gait: Gait::Walk, flags: 0, dead: false };
+        assert!(!p.carried(&walking) && p.carried(&Pose { dead: true, ..walking }));
+        p.sit(Some(([1, 2], -1)));
+        assert!(p.carried(&walking));
+        p.sit(None);
+        assert!(!p.carried(&walking));
+    }
+
+    #[test]
+    fn a_gap_is_mended_when_it_shows_and_the_worst_shows_first() {
+        let mut p = Puppet::new(1);
+        p.set_viewer([100.0, 0.0, 30.0]);
+        let mut seen = |metres: f32, gap: f32| {
+            p.astray(gap, &Pose { time_ms: 0, position: [100.0 + metres, 0.0, 0.0], heading: 0.0, velocity: [0.0; 3], gait: Gait::Walk, flags: 0, dead: false });
+            p.stray()
+        };
+        assert!(seen(5.0, 0.02).is_none() && seen(5.0, 0.04).is_some(), "de près, quelques centimètres");
+        assert!(seen(60.0, 0.08).is_none() && seen(60.0, 0.1).is_some() && seen(400.0, 0.5).is_none(), "de loin, le même angle");
+        assert!(seen(20.0, 0.2) > seen(60.0, 0.4), "l'écart qui se voit le plus d'abord");
     }
 
     #[test]

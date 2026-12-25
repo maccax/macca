@@ -526,6 +526,11 @@ pub mod game {
                 raw::grip_take(e).map(Grip)
             }
 
+            /// Tient encore le personnage d'adresse `e` ; sinon, le jeu lui en a donné une autre depuis.
+            pub fn holds(&self, e: u64) -> bool {
+                raw::grip_holds(self.0, e)
+            }
+
             /// L'allure et le cap (radians) à tenir ; `None` : ceux de ses tâches.
             pub fn set(&mut self, walk: Option<(f32, f32)>) {
                 raw::grip_set(self.0, walk.map(|(ratio, heading)| [ratio, heading]));
@@ -592,7 +597,7 @@ pub mod game {
     pub mod rail {
         use super::super::raw::rail as raw;
         use crate::{Pace, Pose};
-        pub use raw::install;
+        pub use raw::{install, keep_time};
 
         /// La place d'une marionnette, menée à chaque image du jeu, rendue quand elle disparaît.
         pub struct Rail(u64);
@@ -600,6 +605,11 @@ pub mod game {
         impl Rail {
             pub fn take(e: u64) -> Option<Rail> {
                 raw::rail_take(e).map(Rail)
+            }
+
+            /// Tient encore le personnage d'adresse `e` ; sinon, le jeu lui en a donné une autre depuis.
+            pub fn holds(&self, e: u64) -> bool {
+                raw::rail_holds(self.0, e)
             }
 
             /// La pose à suivre et son allure ; `None` : le jeu la mène.

@@ -16,7 +16,7 @@ use macca_sync::{
 };
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 mod carry;
 mod interactions;
@@ -163,6 +163,9 @@ struct Remote {
     substitute: bool,
     /// Ce que les portes et les explosions savent d'elle, d'un passage à l'autre.
     seen: Option<Other>,
+    /// La tranche de temps où elle a été menée en dernier ([`led_every_ms`]), et combien de fois elle l'a été.
+    turn: Option<u64>,
+    led: u32,
 }
 
 const TRANSITS_MAX: usize = 60;
@@ -370,6 +373,10 @@ const HIT_AFTER_MS: u64 = 1000;
 /// Après mon dernier tir, la santé des passants est relue à chaque image pendant ce temps ; sinon une image sur HURT_EVERY.
 const THREAT_MS: u64 = 2000;
 const HURT_EVERY: u32 = 5;
+/// Remettre des copies en place : 4 % du temps de l'image, entre ces deux bornes ; au moins une à chaque image. Chacune coûte 0,2
+/// à 0,6 ms au jeu.
+const SETTLING_US_PER_MS: u64 = 40;
+const SETTLING_US: (u64, u64) = (300, 3_000);
 /// Le relevé de l'écart des marionnettes au journal.
 const GAPS_MS: u64 = 15_000;
 /// Un tir se voit sur une image ; tenu ce temps dans mes poses, il passe le relais (qui n'en garde pas toutes).
@@ -505,12 +512,11 @@ pub fn entity_message(payload: &[u8]) {
 fn tick() {
     static LAST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     static COST: super::cost::Meter = super::cost::Meter::new("réseau");
-    static FRAME: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+    static BEFORE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     if !super::once_per_frame(&LAST) {
         return;
     }
     let _pass = COST.pass();
-    let frame = FRAME.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let cost = super::cost::section("messages reçus");
     let inbox = std::mem::take(&mut *INBOX.lock().unwrap_or_else(|e| e.into_inner()));
     let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
@@ -547,6 +553,7 @@ fn tick() {
     }
     skeleton::set_clock(now.ms());
     let local_ms = s.start.elapsed().as_millis() as u64;
+    let took_ms = local_ms.saturating_sub(BEFORE.swap(local_ms, std::sync::atomic::Ordering::Relaxed));
     s.apply_strikes(local_ms);
     drop(cost);
     {
@@ -572,6 +579,9 @@ fn tick() {
     let driving = s.my_vehicle.as_ref().map(|m| (m.netid, m.epoch));
     let sender = s.me.filter(|_| !s.life.dead);
     let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, styles, frozen, thawed, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
+    if !remotes.is_empty() {
+        super::rail::keep_time();
+    }
     let me = game::player_ped();
     // Son conducteur (place −1) peut déjà donner son retard avant la création de sa marionnette ; un joueur, ou un passant.
     let drivers: HashMap<NetId, (Option<Ref>, Option<u64>, bool)> = seats
@@ -650,6 +660,7 @@ fn tick() {
     let threat = local_ms < *shoot_until_ms + THREAT_MS || me.is_some_and(|m| game::vehicle_of(m).is_some() || game::melee_action(m));
     let fighters = population.fighters();
     let mut others: Vec<Other> = Vec::new();
+    let mut strays: Vec<(f32, u16)> = Vec::new();
     for (&slot, r) in remotes.iter_mut() {
         if let Some((model, at, tries)) = r.unknown {
             if local_ms < at {
@@ -667,19 +678,21 @@ fn tick() {
                 }
             }
         }
-        // Un joueur à chaque image ; un passant lointain une sur deux ou trois, ses poses gardées.
         let person = players.contains(&r.netid);
         r.puppet.set_ambient(!person);
-        let every = if person { 1 } else { r.poses.back().map_or(1, |p| every_nth(driver::flat_distance(p.position, here))) };
-        if !(frame + u32::from(slot)).is_multiple_of(every) {
-            scratch.clear();
-            net.remote(slot, r.netid, scratch);
-            for p in scratch.iter() {
-                r.take(p, now.hz);
-            }
+        scratch.clear();
+        net.remote(slot, r.netid, scratch);
+        r.receive(scratch, person, now);
+        // De loin, une fois par tranche de temps, chacune la sienne ; ses poses sont prises, et son rail la porte entre deux.
+        let turn = match r.poses.back().map_or(0, |p| led_every_ms(driver::flat_distance(p.position, here), person)) {
+            0 => None,
+            every => Some((local_ms + u64::from(slot) * 7) / every),
+        };
+        if turn.is_some() && turn == r.turn {
             others.extend(r.seen.filter(|o| r.puppet.entity() == Some(o.puppet)));
             continue;
         }
+        (r.turn, r.led) = (turn, r.led.wrapping_add(1));
         if let Some(&(outfit, weapon)) = looks.get(&r.netid) {
             r.puppet.set_look(outfit, weapon);
         }
@@ -704,18 +717,6 @@ fn tick() {
             .unwrap_or_else(|| r.requested_delay(person));
         let floor = seat.and_then(|(id, _)| delayed_cars.get(&id)).copied().unwrap_or(0);
         let shown = now.ms().saturating_sub(r.delay.towards(Some(requested.max(floor)), local_ms).0);
-        let newest = r.poses.back().map(|p| p.time_ms);
-        scratch.clear();
-        net.remote(slot, r.netid, scratch);
-        if let Some(p) = r.first.take() {
-            r.take(&p, now.hz);
-        }
-        for p in scratch.iter() {
-            r.take(p, now.hz);
-        }
-        if person && let Some(p) = r.poses.back().filter(|p| newest.is_some_and(|n| n != p.time_ms)) {
-            r.record_transit(now.ms().saturating_sub(p.time_ms));
-        }
         let returned = r.advance(shown);
         r.puppet.set_frozen(frozen.contains(&r.netid), arrived(thawed, r.netid, scene, shown, r.poses.back().map(|p| p.time_ms)));
         if let Some(carry) = held.get_mut(&r.netid) {
@@ -736,10 +737,12 @@ fn tick() {
             let fresh = if wanted.flags & macca_sync::flags::AIM != 0 { AIM_FRESH_MS } else { GAZE_FRESH_MS };
             r.puppet.set_aim(aims.get(&r.netid).filter(|(_, at)| local_ms < at + fresh).map(|&(point, _)| point));
             r.puppet.set_pace(driver::pace_within(r.poses.make_contiguous(), shown, r.puppet.pace_max()));
+            r.puppet.set_viewer(here);
             drop(part);
             let part = super::cost::section("· leur conduite");
             r.puppet.present_clips(shown, local_ms);
             r.puppet.update_from(&wanted, local_ms, r.poses.back().map_or(shown, |p| p.time_ms));
+            strays.extend(r.puppet.stray().map(|angle| (angle, slot)));
             drop(part);
             let part = super::cost::section("· leur corps");
             if !r.substitute {
@@ -762,8 +765,8 @@ fn tick() {
             }
         }
         let _part = super::cost::section("· leurs coups reçus");
-        // La santé d'un passant, quand rien ne vient de moi : une image sur HURT_EVERY.
-        if !person && !threat && !(frame / every + u32::from(slot)).is_multiple_of(HURT_EVERY) {
+        // La santé d'un passant, quand rien ne vient de moi : une fois sur HURT_EVERY.
+        if !person && !threat && !(r.led + u32::from(slot)).is_multiple_of(HURT_EVERY) {
             continue;
         }
         let Some(super::hurt::Blow { damage, by }) = r.puppet.hurt(me, &fighters, local_ms) else { continue };
@@ -778,6 +781,20 @@ fn tick() {
         };
         if sent {
             tracing::info!(target: "macca_bridge", "marionnettes : {} touche {:?} : {damage} points", by.map_or("je".to_owned(), |f| format!("{:?}", f.netid)), r.netid);
+        }
+    }
+    // Ce que le jeu ne mène plus se remet en place, l'écart qui se voit le plus d'abord, dans une petite part du temps de l'image : les autres attendent la suivante.
+    if !strays.is_empty() {
+        let _part = super::cost::section("· remises en place");
+        strays.sort_unstable_by(|a, b| b.0.total_cmp(&a.0));
+        let (start, most) = (Instant::now(), Duration::from_micros((took_ms * SETTLING_US_PER_MS).clamp(SETTLING_US.0, SETTLING_US.1)));
+        for (_, slot) in strays {
+            if let Some(r) = remotes.get_mut(&slot) {
+                r.puppet.settle();
+            }
+            if start.elapsed() >= most {
+                break;
+            }
         }
     }
     // Une marionnette attend sa place, tenue ici par un personnage de mon jeu (un passant, jamais une autre marionnette) : il
@@ -1118,14 +1135,17 @@ impl super::loose::Holders for PuppetHands<'_> {
     }
 }
 
-/// Un passant à cette distance est suivi une image sur tant.
-fn every_nth(away_m: f32) -> u32 {
-    if away_m < 25.0 {
-        1
-    } else if away_m < 60.0 {
-        2
+/// Une copie à cette distance est menée au plus une fois par autant de millisecondes (0 : à chaque image) ; son rail tient 150 ms
+/// sans elle. Comptée en images (une sur trois de loin), la même règle le faisait lâcher sous vingt images par seconde. Un joueur
+/// se regarde de plus loin qu'un passant.
+fn led_every_ms(away_m: f32, person: bool) -> u64 {
+    let (near, far) = if person { (60.0, 120.0) } else { (25.0, 60.0) };
+    if away_m < near {
+        0
+    } else if away_m < far {
+        30
     } else {
-        3
+        45
     }
 }
 
@@ -1280,7 +1300,7 @@ impl State {
                     Some(e) => Puppet::adopt(joaat, e),
                     None => Puppet::new(joaat),
                 };
-                self.remotes.insert(slot, Remote { netid, puppet, poses: VecDeque::new(), bodies: skeleton::film_of(netid), delay: Delay::default(), transits: VecDeque::new(), last: None, first, unknown, armed: 0, substitute: false, seen: None });
+                self.remotes.insert(slot, Remote { netid, puppet, poses: VecDeque::new(), bodies: skeleton::film_of(netid), delay: Delay::default(), transits: VecDeque::new(), last: None, first, unknown, armed: 0, substitute: false, seen: None, turn: None, led: 0 });
             }
             EntityMessage::Remove { netid } => {
                 self.borrowed.removed(netid, self.start.elapsed().as_millis() as u64, self.my_vehicle.as_ref().map(|v| v.netid));
@@ -2610,6 +2630,20 @@ fn vehicle_pose(v: Ref) -> Option<VehiclePose> {
 }
 
 impl Remote {
+    /// Ses poses arrivées depuis la dernière image.
+    fn receive(&mut self, new: &[PedPose], person: bool, now: SceneTime) {
+        let newest = self.poses.back().map(|p| p.time_ms);
+        if let Some(p) = self.first.take() {
+            self.take(&p, now.hz);
+        }
+        for p in new {
+            self.take(p, now.hz);
+        }
+        if person && let Some(p) = self.poses.back().filter(|p| newest.is_some_and(|n| n != p.time_ms)) {
+            self.record_transit(now.ms().saturating_sub(p.time_ms));
+        }
+    }
+
     /// Un véhicule absent ou en chargement ne signifie pas que l'occupant est sorti.
     /// La place reste valable jusqu'au prochain Seat ou au retrait du personnage.
     fn assign_seat(&mut self, seat: Option<(NetId, i8)>, now_ms: u64, resolve: impl FnOnce(NetId) -> Option<Ref>) -> bool {
@@ -3238,7 +3272,7 @@ mod tests {
     }
 
     pub(super) fn remote() -> Remote {
-        Remote { netid: NetId::NONE, puppet: Puppet::new(1), poses: VecDeque::new(), bodies: Default::default(), delay: Delay::default(), transits: VecDeque::new(), last: None, first: None, unknown: None, armed: 0, substitute: false, seen: None }
+        Remote { netid: NetId::NONE, puppet: Puppet::new(1), poses: VecDeque::new(), bodies: Default::default(), delay: Delay::default(), transits: VecDeque::new(), last: None, first: None, unknown: None, armed: 0, substitute: false, seen: None, turn: None, led: 0 }
     }
 
     #[test]
@@ -3461,6 +3495,24 @@ mod tests {
     }
 
     #[test]
+    fn a_far_copy_is_led_often_enough_for_its_rail_at_any_frame_rate() {
+        for (away, person) in [(10.0, false), (40.0, false), (200.0, false), (50.0, true), (90.0, true), (300.0, true)] {
+            for frame_ms in [7u64, 16, 33, 50, 80] {
+                let every = led_every_ms(away, person);
+                let (mut last, mut worst, mut turn) = (0, 0, None);
+                for now in (0..5000).step_by(frame_ms as usize) {
+                    let t = (every != 0).then(|| (now + 21) / every);
+                    if t.is_none() || t != turn {
+                        (worst, last, turn) = (worst.max(now - last), now, t);
+                    }
+                }
+                assert!(worst <= every + 2 * frame_ms && worst <= 140.max(frame_ms), "{away} m, {frame_ms} ms par image : {worst} ms sans elle");
+            }
+        }
+        assert_eq!((led_every_ms(24.0, false), led_every_ms(59.0, true)), (0, 0), "de près, à chaque image");
+    }
+
+    #[test]
     fn a_remote_keeps_only_new_poses_in_order() {
         let mut r = Remote {
             netid: NetId { index: 1, generation: 1 },
@@ -3475,6 +3527,8 @@ mod tests {
             armed: 0,
             substitute: false,
             seen: None,
+            turn: None,
+            led: 0,
         };
         r.take(&ped(1, 60, 0.0), 60);
         r.take(&ped(2, 62, 0.1), 60);
