@@ -14,6 +14,7 @@ use super::births::Stage;
 pub use super::api::VehiclePath as Pose;
 use super::controls;
 use super::driver::DISPLAY_DELAY_MS;
+use super::footing::{self, Footing};
 use super::game::{self, Ref};
 use super::puppet::{BIRTH_AGAIN_MS, BIRTHS_MAX};
 use super::signals::{self, Signals};
@@ -50,6 +51,10 @@ const BODILESS_HEIGHT_M: f32 = 1.0;
 const MOVING_SPEED: f32 = 1.0;
 /// Posé un peu au-dessus de sa pose, il retombe sur ses roues : à la hauteur exacte, ses roues partent dans la route.
 const PLACE_LIFT_M: f32 = 0.3;
+/// Sa vitesse verticale baisse plus vite que ça, en m/s², d'une pose à une autre d'au moins DROP_OVER_MS : elle est en l'air. Une chute libre en fait 9,8 ; le haut d'une rampe, 3,8 à 5 m/s
+/// (prise pour une chute, sa route absente ne la tenait qu'une fois arrêtée, 2,1 m trop bas).
+const DROP: f32 = -7.0;
+const DROP_OVER_MS: u64 = 150;
 
 /// Pendant un trou, prolonger le virage seulement si le cap et la vitesse tournent ensemble.
 /// Un choc, une glissade ou deux poses trop espacées ne donnent pas un arc fiable.
@@ -249,6 +254,14 @@ pub fn order(current: [f32; 3], wanted: &Pose) -> Order {
     let scale = if flat * GAIN > CORRECTION_MAX { CORRECTION_MAX / (flat * GAIN) } else { 1.0 };
     let v = [wanted.velocity[0] + gap[0] * GAIN * scale, wanted.velocity[1] + gap[1] * GAIN * scale, wanted.velocity[2]];
     Order::Drive(v, wanted.rotation)
+}
+
+/// La hauteur de sa route là où elle est : en retard dans une pente, elle est plus bas que sa pose sans manquer de sol. La pente se lit dans sa vitesse.
+fn on_its_way(current: [f32; 3], wanted: &Pose) -> [f32; 3] {
+    let v = wanted.velocity;
+    let speed = v[0].hypot(v[1]);
+    let late = if speed < MOVING_SPEED { 0.0 } else { ((wanted.position[0] - current[0]) * v[0] + (wanted.position[1] - current[1]) * v[1]) / speed };
+    [current[0], current[1], wanted.position[2] - late * v[2] / speed.max(MOVING_SPEED)]
 }
 
 /// Conduit par le jeu : le point de son arc LEAD_S devant sa pose, la vitesse reçue plus le retard le long de la route
@@ -578,6 +591,9 @@ pub struct RemoteVehicle {
     pinned: bool,
     still: bool,
     arrived: bool,
+    /// Le script la tient encore : figée, ou libérée mais pas encore où il l'a lâchée. Sinon, seul un sol qui manque ici la tient.
+    scripted: bool,
+    footing: Footing,
     /// J'y monte : ses portières sont celles de mon jeu (son simulateur redit, en retard, celles que j'ouvre).
     doors_mine: bool,
 }
@@ -664,6 +680,8 @@ impl RemoteVehicle {
             shown: u8::MAX,
             pinned: false,
             still: false,
+            scripted: false,
+            footing: Footing::default(),
             arrived: true,
             doors_mine: false,
         }
@@ -727,10 +745,26 @@ impl RemoteVehicle {
         self.poses.back().map(|p| p.time_ms)
     }
 
-    /// Figée ici aussi, à la place exacte de l'original : personne ne la pousse, et une plateforme qui la tourne la fait tourner. Faux : elle roule.
-    fn stands_still(&mut self, v: Ref, current: [f32; 3], wanted: &Pose, driven: bool) -> bool {
+    /// En l'air chez son conducteur : elle tombe, sa vitesse verticale le dit.
+    fn drops(&self) -> bool {
+        let Some(b) = self.poses.back() else { return false };
+        let before = self.poses.iter().rev().find(|a| b.time_ms >= a.time_ms + DROP_OVER_MS);
+        before.is_some_and(|a| (b.velocity[2] - a.velocity[2]) * 1000.0 / ((b.time_ms - a.time_ms) as f32) < DROP)
+    }
+
+    /// Figée ici aussi, à la place exacte de l'original : personne ne la pousse, et une plateforme qui la tourne la fait tourner. De même celle dont la route manque ici
+    /// ([`Footing`]), à sa pose. Faux : elle roule.
+    fn stands_still(&mut self, v: Ref, current: [f32; 3], wanted: &Pose, driven: bool, shown_ms: u64) -> bool {
         // Libérée trop tôt, elle tomberait de l'ancienne place.
-        let still = self.pinned || self.still && !self.arrived;
+        self.scripted = self.pinned || self.scripted && !self.arrived;
+        // Tenue, elle suit ses poses jusqu'à un sol, une chute comprise.
+        let was = self.footing.held();
+        let stands = self.family == Some(Family::Ground) && (was || !self.drops());
+        let footless = !self.scripted && self.footing.holds(current, on_its_way(current, wanted), stands, shown_ms, || super::puppet::ground_under(v, wanted.position, game::depth(v).unwrap_or(footing::WHEELS_M)));
+        let still = self.scripted || footless;
+        if footless != was {
+            tracing::info!(target: "macca_bridge", "véhicules : {:?} {}", self.netid, if footless { "n'a pas de sol ici, tenu à sa pose" } else { "a retrouvé un sol, rendu à ses roues" });
+        }
         if still != self.still {
             // Sans personne au volant, rendue sans être réveillée : en l'air, l'original y reste aussi tant que rien ne le touche.
             if !still && driven {
@@ -1410,7 +1444,7 @@ impl RemoteVehicle {
                 Some(tasks::Status::Done(v)) => {
                     game::engine_on(v);
                     self.asleep_since = Some(shown_ms);
-                    (self.shown, self.still) = (u8::MAX, false);
+                    (self.shown, self.still, self.scripted, self.footing) = (u8::MAX, false, false, Footing::default());
                     if std::env::var_os("MACCA_VEHICLE_PROBE").is_some() {
                         self.probe = Some(0);
                     }
@@ -1479,7 +1513,7 @@ impl RemoteVehicle {
                     let speed = wanted.velocity[0].hypot(wanted.velocity[1]);
                     self.signals.apply(v, signals::with_engine(wanted.flags, speed, c.throttle), shown_ms);
                 }
-                if self.asleep_since.is_none() && self.stands_still(v, current, &wanted, driver.is_some()) {
+                if self.asleep_since.is_none() && self.stands_still(v, current, &wanted, driver.is_some(), shown_ms) {
                     return;
                 }
                 if let Some(frame) = self.probe {
@@ -1889,6 +1923,24 @@ mod tests {
 
     fn pose(time_ms: u64, x: f32, vx: f32, yaw: f32) -> Pose {
         Pose { time_ms, position: [x, 0.0, 0.0], rotation: [0.0, 0.0, yaw], velocity: [vx, 0.0, 0.0], controls: None, flags: 0 }
+    }
+
+    /// Sur une rampe absente ici : ni son retard ni le haut de la pente ne passent pour une chute.
+    #[test]
+    fn a_slope_is_neither_a_fall_nor_a_missing_road() {
+        let climbs = |z: f32, vz: f32| Pose { position: [10.0, 0.0, z], velocity: [20.0, 0.0, vz], ..pose(0, 10.0, 20.0, 0.0) };
+        // Six mètres derrière dans une pente de 30 % : 1,8 m plus bas, et sur sa route.
+        assert!((on_its_way([4.0, 0.0, 0.2], &climbs(2.0, 6.0))[2] - 0.2).abs() < 1e-4);
+        assert_eq!(on_its_way([4.0, 0.0, 0.0], &pose(0, 10.0, 0.0, 0.0)), [4.0, 0.0, 0.0], "arrêtée : à la hauteur de sa pose");
+        let falls = |vz: [f32; 4]| {
+            let mut car = RemoteVehicle::new(NetId::NONE, 17, None);
+            car.poses = vz.iter().enumerate().map(|(i, &vz)| Pose { time_ms: 50 * i as u64, ..climbs(0.0, vz) }).collect();
+            car.drops()
+        };
+        assert!(!falls([1.9, 1.7, 1.5, 1.3]), "le haut d'une rampe prise à 5 m/s");
+        assert!(!falls([0.0, 0.3, 0.3, 0.0]), "une bosse");
+        assert!(falls([0.0, -0.5, -1.0, -1.5]), "un vrai saut");
+        assert!(!falls([0.0; 4]));
     }
 
     fn racing(ms: u64) -> VehiclePose {

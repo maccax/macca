@@ -265,6 +265,7 @@ macro_rules! contract {
             fn rising(e: Ref) -> bool;
             fn set_vehicle_dirt(v: Ref, level: f32);
             fn on_all_wheels(v: Ref) -> Option<bool>;
+            fn depth(e: Ref) -> Option<f32>;
             fn height_above_ground(e: Ref) -> Option<f32>;
             fn pull_trigger(e: Ref, target: [f32; 3], damage: f32);
             fn hold_aim(e: Ref, target: [f32; 3], fire_ms: Option<i32>);

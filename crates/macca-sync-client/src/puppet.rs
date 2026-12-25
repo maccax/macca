@@ -3,6 +3,7 @@
 use super::air::{self, Air, Lead, Order};
 use super::births::Stage;
 use super::driver::{self, Command, Driver, Gait, Pace, Pose};
+use super::footing::{self, Footing};
 use super::game::{self, Ref, motion};
 use super::body;
 use super::gait::{self, Goal, Grip, Profile};
@@ -381,6 +382,9 @@ pub struct Puppet {
     frozen: bool,
     still: bool,
     arrived: bool,
+    /// Le script la tient encore : figée, ou libérée mais pas encore où il l'a lâchée. Sinon, seul un sol qui manque ici la tient.
+    scripted: bool,
+    footing: Footing,
     aiming: bool,
     hurt: Hurt,
     /// Le point que vise son joueur, s'il est frais (`EntityMessage::Aim`) ; le dernier donné au jeu, et quand.
@@ -472,6 +476,11 @@ const STYLE_TRIES: u8 = 40;
 const STILL_M: f32 = 0.02;
 const STILL_TURN: f32 = 0.03;
 
+/// Un sol, ici, juste sous elle à cette place ; `depth` : de son pivot à ses pieds ou à ses roues.
+pub(super) fn ground_under(e: Ref, at: [f32; 3], depth: f32) -> bool {
+    game::ray_hit([at[0], at[1], at[2] + footing::SOUND_UP_M], [at[0], at[1], at[2] - depth - footing::SOUND_UNDER_M], e).is_some()
+}
+
 impl Puppet {
     /// `model` : l'empreinte joaat du modèle de personnage.
     pub fn new(model: u32) -> Puppet {
@@ -525,6 +534,8 @@ impl Puppet {
             frozen: false,
             arrived: true,
             still: false,
+            scripted: false,
+            footing: Footing::default(),
             aiming: false,
             hurt: Hurt::default(),
             aim_target: None,
@@ -1206,10 +1217,16 @@ impl Puppet {
         (self.frozen, self.arrived) = (frozen, arrived);
     }
 
-    /// Figée ici aussi : à la place exacte de l'original, que rien ne la porte ou non. Faux : elle vit comme les autres.
-    fn stands_still(&mut self, e: Ref, current: [f32; 3], wanted: &Pose) -> bool {
+    /// Figée ici aussi : à la place exacte de l'original, que rien ne la porte ou non. De même celle dont le sol manque ici, à sa pose. Faux : elle vit comme les autres.
+    fn stands_still(&mut self, e: Ref, current: [f32; 3], wanted: &Pose, now_ms: u64) -> bool {
         // Libérée trop tôt, elle tomberait de l'ancienne place.
-        let still = self.frozen || self.still && !self.arrived;
+        self.scripted = self.frozen || self.scripted && !self.arrived;
+        let was = self.footing.held();
+        let footless = !self.scripted && self.footing.holds(current, wanted.position, footing::stands(wanted), now_ms, || ground_under(e, wanted.position, footing::FEET_M));
+        let still = self.scripted || footless;
+        if footless != was {
+            tracing::info!(target: "macca_bridge", "marionnette : {}", if footless { "rien ne la porte ici, tenue à sa pose" } else { "le sol est là, rendue à ses pas" });
+        }
         if still != self.still {
             game::freeze(e, still);
             self.still = still;
@@ -1222,6 +1239,11 @@ impl Puppet {
         }
         self.driver.forget_task();
         (self.goal, self.ordered) = (None, None);
+        if footless {
+            // Elle marche sur ce qui n'est pas là : chaque remise en place coûte, elles vont à l'écart qui se voit.
+            self.astray(current.iter().zip(wanted.position).map(|(a, b)| (a - b).powi(2)).sum::<f32>().sqrt(), wanted);
+            return true;
+        }
         let turned = game::heading(e).is_none_or(|h| driver::angle_gap(h, wanted.heading) > STILL_TURN);
         if turned || current.iter().zip(wanted.position).any(|(a, b)| (a - b).abs() > STILL_M) {
             game::slide(e, wanted.position, wanted.heading);
@@ -1407,7 +1429,7 @@ impl Puppet {
                     self.fresh = true;
                     self.shown = u8::MAX;
                     self.moisture_shown = (0, 0);
-                    self.still = false;
+                    (self.still, self.scripted, self.footing) = (false, false, Footing::default());
                     self.style.1 = if self.style.0 == (0, 0.0) { 0 } else { STYLE_TRIES };
                     self.state = State::Ready(e);
                     let took = now_ms.saturating_sub(self.asked_ms).min(u64::from(AHEAD_MAX_MS)) as u32;
@@ -1448,6 +1470,9 @@ impl Puppet {
                     (self.grip, self.goal, self.body, self.busy) = (None, None, None, None);
                     // Aucun ordre (il fermerait le jeu). Tant qu'il lui laisse sa physique, son rail la mène encore ; ensuite, elle se pose dès que son écart se voit.
                     if let Some(c) = game::coords(e) {
+                        if !self.carried(wanted) && self.stands_still(e, c, wanted, now_ms) {
+                            return;
+                        }
                         if driver::flat_distance(c, wanted.position) > driver::TELEPORT_DISTANCE {
                             game::place(e, wanted.position, wanted.heading);
                         } else {
@@ -1520,7 +1545,7 @@ impl Puppet {
                     game::slide(e, wanted.position, wanted.heading);
                     current = wanted.position;
                 }
-                if self.stands_still(e, current, wanted) {
+                if self.stands_still(e, current, wanted, now_ms) {
                     self.clips.update(e, copied, now_ms);
                     return;
                 }

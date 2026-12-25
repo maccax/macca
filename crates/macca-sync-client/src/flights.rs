@@ -85,8 +85,6 @@ pub struct Flight {
     build: Option<WeaponBuild>,
     course: VecDeque<(u64, Place)>,
     state: State,
-    /// De combien `SetEntityCoordsNoOffset` pose cet objet plus haut ou plus bas que demandé.
-    lift: f32,
     over_ms: Option<u64>,
     /// Il se pose à cette heure, là, et y reste ; puis s'il y est.
     rest: Option<(u64, Place)>,
@@ -99,7 +97,7 @@ pub struct Flight {
 
 impl Flight {
     pub fn new(model: u64) -> Flight {
-        Flight { model, build: None, course: VecDeque::new(), state: State::Loading(None), lift: 0.0, over_ms: None, rest: None, settled: false, in_hand: false, gap: (0.0, 0, 0.0) }
+        Flight { model, build: None, course: VecDeque::new(), state: State::Loading(None), over_ms: None, rest: None, settled: false, in_hand: false, gap: (0.0, 0, 0.0) }
     }
 
     /// Une arme tombée, telle qu'elle est montée.
@@ -216,13 +214,6 @@ impl Flight {
                     game::detach(o);
                 }
                 game::rest_object(o, p.at, p.turn);
-                // Le jeu pose un objet un peu à côté : corrigé d'autant, une fois.
-                if let Some(at) = game::coords(o) {
-                    let by = [0, 1, 2].map(|i| p.at[i] - at[i]);
-                    if by.iter().any(|v| v.abs() > 0.003) && by.iter().all(|v| v.abs() < 1.0) {
-                        game::rest_object(o, [0, 1, 2].map(|i| p.at[i] + by[i]), p.turn);
-                    }
-                }
                 self.settled = true;
                 tracing::info!(target: "macca_bridge", "décor : {:x} posé ici aussi, à {:.3} m de sa place, {} ms après", self.model, game::coords(o).map_or(-1.0, |at| (0..3).map(|i| (at[i] - p.at[i]).powi(2)).sum::<f32>().sqrt()), shown_ms - t);
             }
@@ -237,13 +228,7 @@ impl Flight {
             let gap = (0..3).map(|i| (was[i] - now.at[i]).powi(2)).sum::<f32>().sqrt();
             self.gap = (self.gap.0 + gap, self.gap.1 + 1, self.gap.2.max(gap));
         }
-        game::place_object(o, [now.at[0], now.at[1], now.at[2] - self.lift], now.turn);
-        if let Some(at) = game::coords(o) {
-            let gap = at[2] - now.at[2];
-            if gap.abs() < 1.0 {
-                self.lift += gap;
-            }
-        }
+        game::place_object(o, now.at, now.turn);
         // D'ici au passage suivant, la physique le mène.
         game::set_velocity(o, [0, 1, 2].map(|i| (next.at[i] - now.at[i]) / 0.04));
     }
