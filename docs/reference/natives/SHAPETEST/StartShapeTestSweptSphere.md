@@ -21,7 +21,7 @@ StartShapeTestSweptSphere(startPoint: vector3, endPoint: vector3, radius: number
 - `radius` (number): Nonnegative distance in metres. Observed values (0.1).
 - `traceFlags` (integer): Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants; -1 everything.
 - `ignoreEntity` (Entity): Entity excluded from the query, or 0 for no exclusion.
-- `optionFlags` (integer): Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Observed values (4, 7).
+- `optionFlags` (integer): What it goes through, by the values of StartExpensiveSynchronousShapeTestLosProbe: 4, nothing; 7, what one can see through. Measured with a ray, not with this shape.
 
 ## Returns
 

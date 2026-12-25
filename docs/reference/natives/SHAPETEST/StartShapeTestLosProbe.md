@@ -20,7 +20,7 @@ StartShapeTestLosProbe(startPoint: vector3, endPoint: vector3, traceFlags: integ
 - `endPoint` (vector3): World coordinates of the end of the segment, in metres.
 - `traceFlags` (integer): Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants; -1 everything.
 - `ignoreEntity` (Entity): Entity excluded from the query, or 0 for no exclusion.
-- `optionFlags` (integer): Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Observed values (7).
+- `optionFlags` (integer): What it goes through. 4: nothing, all that is solid stops it; to know whether a body fits. 7: what one can see through, such as a chain-link fence, a barred barrier, a cage or a glass door; for a bullet or a look. Only the two low bits count, so 0 is the same as 4; 1 and 2 have not been tried.
 
 ## Returns
 

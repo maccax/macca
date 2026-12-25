@@ -3,7 +3,7 @@ name: GetInteriorFromCollision
 kind: native
 category: INTERIOR
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # GetInteriorFromCollision
@@ -24,7 +24,7 @@ The interior number found by the lookup.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 25/12/2026, at the place of the camera: it tells whether it is in a room, with IsCollisionMarkedOutside.
 
 ## Example
 

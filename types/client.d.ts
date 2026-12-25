@@ -4091,9 +4091,9 @@ declare function GetEntityHeightAboveGround(entity: Entity, heightOption?: boole
  */
 declare function GetEntityInventoryId(owner: Entity): number;
 /**
- * Returns the level-of-detail distance setting from 0 to 65535, or -1 for an unresolved entity.
- * @param entity Current handle of the world entity to inspect or change.
- * @returns The level-of-detail distance setting from 0 to 65535, or -1 for an unresolved entity.
+ * Returns how far the entity is drawn, in metres.
+ * @param entity The object, vehicle or character to look at.
+ * @returns How far it is drawn, in metres: 0 to 65535, or -1 for an entity that does not exist.
  */
 declare function GetEntityLodDist(entity: Entity): number;
 /**
@@ -10112,10 +10112,10 @@ declare function NavmeshDeactivateSwap(swapId: number | string): number;
 declare function NavmeshIsSwapActive(swapId: number | string): boolean;
 /**
  * Requests a navigation path for a ped between two points and returns the request ID.
- * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
+ * @param ped Who the path is for.
  * @param start Starting point in world coordinates.
  * @param destination Endpoint in world coordinates.
- * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed. Observed examples include 1, 15, 25.
+ * @param nodeFlags What the path may ask of the character. 1: on foot only, with nothing to climb. 0: it may go over a wall, for a character who can climb. The other bits (2, 4, 8, 16) changed nothing in our tests.
  * @returns The number of the path, for the other Navmesh functions. -1 when it is refused.
  */
 declare function NavmeshRequestPath(ped: Ped, start: Place, destination: Place, nodeFlags: number): number;
@@ -10139,15 +10139,15 @@ declare function NavmeshRequestedPathQueryStatus(path: number): number;
  */
 declare function NavmeshRequestedPathWaypointByIndex(path: number, waypointIndex: number): Vector3;
 /**
- * Reports whether waypoints were found for a path request.
- * @param path Request ID returned by NavmeshRequestPath. Use it within the script that owns the request.
- * @returns True if waypoints were found for a path request, otherwise false.
+ * Says whether a way was found, once the answer has come.
+ * @param path The number that NavmeshRequestPath gave.
+ * @returns True when there is a way, false when there is none.
  */
 declare function NavmeshRequestedPathWaypointsFound(path: number): boolean;
 /**
- * Returns a terrain classification code for the requested path's waypoints.
- * @param path Path request ID. Use it in the context that created the request.
- * @returns Terrain code for a completed path, or zero when the path result is unavailable.
+ * Returns a number about the ground of the path.
+ * @param path The number that NavmeshRequestPath gave.
+ * @returns 1 for each path found so far; 0 when there was none.
  */
 declare function NavmeshRequestedPathWaypointsTerrain(path: number): number;
 /**
@@ -12433,9 +12433,9 @@ declare function SetEntityCollision(entity: Entity, collisionEnabled: boolean, k
  */
 declare function SetEntityCompletelyDisableCollision(entity: Entity, collisionEnabled: boolean, keepPhysics: boolean): void;
 /**
- * Moves an entity to a world position (SET_ENTITY_COORDS of the game, four options and a number).
+ * Moves an entity to a world position, with the bottom of its model at that height (SET_ENTITY_COORDS of the game, four options and a number).
  * @param entity Current handle of the world entity to inspect or change.
- * @param position World position in metres, ordered x, y, z.
+ * @param position World position in metres. z is where the bottom of the model goes, not its pivot: see the notes.
  * @param keepTasks true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture
  * @param moveOptionB Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
  * @param moveOptionC Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
@@ -12464,7 +12464,7 @@ declare function SetEntityCoordsAndHeading(entity: Entity, position: Place, head
  */
 declare function SetEntityCoordsAndHeadingNoOffset(entity: Entity, position: Place, heading: number, keepTasks?: boolean, moveOptionB?: boolean, placementValue?: number): void;
 /**
- * Moves an entity to the supplied world position.
+ * Moves an entity: its pivot goes exactly to the position given.
  * @param entity Use an existing vehicle, ped or object.
  * @param position Each horizontal coordinate must be strictly between -32768 and 32768. At or below -200, the game can recalculate height from X and Y. A move of more than 20 units can use a different path for a ped.
  * @param keepTasks true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture
@@ -12599,9 +12599,9 @@ declare function SetEntityLoadCollisionFlag(entity: Entity, loadCollision: boole
  */
 declare function SetEntityLockonPointOffset(entity: Entity, offset: Place): void;
 /**
- * Sets the entity's draw distance for level-of-detail selection.
- * @param entity Current handle of the world entity to inspect or change.
- * @param lodDistance Level-of-detail distance setting stored in an unsigned 16-bit field. Use 0 to 65535. Its distance scale is unconfirmed. Observed values (1000, 400).
+ * Sets how far the entity is drawn, in metres.
+ * @param entity The object, vehicle or character to set.
+ * @param lodDistance How far it is drawn, in metres. 0 to 65535.
  */
 declare function SetEntityLodDist(entity: Entity, lodDistance: number): void;
 /**
@@ -15408,7 +15408,7 @@ declare function StartEntityFire(entity: Entity, fireScale: number, boneIndex: n
  * @param endPoint World coordinates of the end of the segment, in metres.
  * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
- * @param optionFlags Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Observed values (4).
+ * @param optionFlags What it goes through. 4: nothing, all that is solid stops it
  * @returns A handle for the synchronous line-of-sight probe.
  */
 declare function StartExpensiveSynchronousShapeTestLosProbe(startPoint: Place, endPoint: Place, traceFlags: number, ignoreEntity: Entity, optionFlags?: number): number;
@@ -15567,7 +15567,7 @@ declare function StartShapeTestBox(position: Place, dimensions: Place, rotation:
  * @param radius Nonnegative distance in metres.
  * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
- * @param optionFlags Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded.
+ * @param optionFlags What it goes through, by the values of StartExpensiveSynchronousShapeTestLosProbe: 4, nothing
  * @returns A handle for a capsule collision test.
  */
 declare function StartShapeTestCapsule(startPoint: Place, endPoint: Place, radius: number, traceFlags: number, ignoreEntity: Entity, optionFlags?: number): number;
@@ -15577,7 +15577,7 @@ declare function StartShapeTestCapsule(startPoint: Place, endPoint: Place, radiu
  * @param endPoint World coordinates of the end of the segment, in metres.
  * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
- * @param optionFlags Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Observed values (7).
+ * @param optionFlags What it goes through. 4: nothing, all that is solid stops it
  * @returns A handle for the line-of-sight shape test between the two points.
  */
 declare function StartShapeTestLosProbe(startPoint: Place, endPoint: Place, traceFlags: number, ignoreEntity: Entity, optionFlags?: number): number;
@@ -15588,7 +15588,7 @@ declare function StartShapeTestLosProbe(startPoint: Place, endPoint: Place, trac
  * @param radius Nonnegative distance in metres. Observed values (0.1).
  * @param traceFlags Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants
  * @param ignoreEntity Entity excluded from the query, or 0 for no exclusion.
- * @param optionFlags Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Observed values (4, 7).
+ * @param optionFlags What it goes through, by the values of StartExpensiveSynchronousShapeTestLosProbe: 4, nothing
  * @returns A handle for a sphere swept between the supplied points.
  */
 declare function StartShapeTestSweptSphere(startPoint: Place, endPoint: Place, radius: number, traceFlags: number, ignoreEntity: Entity, optionFlags?: number): number;
@@ -16261,9 +16261,9 @@ declare function TaskInvestigate(ped: Ped, position: Place, investigationFlags: 
  * A character takes a real object of the game in the hand and uses it: drinks a can, bites a taco, smokes a cigar, looks at a phone, throws banknotes, reads a book.
  * @param ped The character: the player, or anyone else.
  * @param interaction What they hold, and what they do with it. Its fields are below. Bytes made with string.pack still work.
- * @returns true when the game takes the order; the object is in the hand half a second later. false: the game does not know this movement.
+ * @returns true when the game takes the order; the object comes to the hand half a second later. It does not say that the hand holds something: ask GetItemInteractionEntityFromPed then. false: the game does not know this movement.
  */
-declare function TaskItemInteraction(ped: Ped, interaction: { /** The movement to start with (item-moves.md). Without it, give select. */ move?: Hash; /** The item of the game it stands for, when it has one. */ item?: Hash; /** Lets the game choose the movement for this kind of use; it goes before move. */ select?: Hash; /** Which of the objects of the ped it takes; 0: the first. */ slot?: Hash; /** The object in the hand; without it, the one of the movement. */ model?: number; /** The second object, for a movement that has two. */ secondModel?: number; /** Seconds to come into the movement; -1: the game chooses. */ blendIn?: number; /** Seconds before it stops on its own; -1: never. */ duration?: number; /** 0: the game chooses; 1 or 2: one hand, or the other. */ hand?: number; /** An object that exists already, to take in the hand. */ object?: Entity; }): boolean;
+declare function TaskItemInteraction(ped: Ped, interaction: { /** The movement to start with (item-moves.md). Without it, give select. */ move?: Hash; /** The item of the game it stands for, when it has one. */ item?: Hash; /** Lets the game choose the movement for this kind of use; it goes before move. */ select?: Hash; /** Which of the objects of the ped it takes; 0: the first. */ slot?: Hash; /** The object in the hand; without it, the one of the movement. */ model?: number; /** The second object, for a movement that has two. */ secondModel?: number; /** Seconds to come into the movement; -1: the game chooses. */ blendIn?: number; /** Seconds before it stops on its own; -1: never. */ duration?: number; /** 0: the game chooses; 1: the right hand; 2: the left one. When it has no such movement for that hand, it keeps the one it has, without a word. */ hand?: number; /** An object that exists already, to take in the hand. */ object?: Entity; }): boolean;
 /**
  * Tells the ped to jump.
  * @param ped Character receiving the order or being queried. Use a live ped handle.

@@ -3,12 +3,12 @@ name: NavmeshRequestedPathWaypointsTerrain
 kind: native
 category: PATH
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # NavmeshRequestedPathWaypointsTerrain
 
-Returns a terrain classification code for the requested path's waypoints.
+Returns a number about the ground of the path.
 
 ```lua
 NavmeshRequestedPathWaypointsTerrain(path: integer): integer
@@ -16,18 +16,20 @@ NavmeshRequestedPathWaypointsTerrain(path: integer): integer
 
 ## Parameters
 
-- `path` (integer): Path request ID. Use it in the context that created the request.
+- `path` (integer): The number that NavmeshRequestPath gave.
 
 ## Returns
 
-Terrain code for a completed path, or zero when the path result is unavailable.
+1 for each path found so far; 0 when there was none.
 
 ## Notes
 
-Client only. Parameter behavior still requires confirmation. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. It does not say that the character has to climb: 1 the same for a path along a street and for one that goes over a wall. To avoid walls, ask for the path on foot only (nodeFlags 1 in NavmeshRequestPath). Measured in game on 25/12/2026, on paved ground; grass, sand and water have not been tried.
 
 ## Example
 
 ```lua
 print(NavmeshRequestedPathWaypointsTerrain(0))
 ```
+
+See also: NavmeshRequestPath, NavmeshRequestedPathWaypointsFound

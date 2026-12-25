@@ -47,7 +47,7 @@ Put this in a resource of your server:
 AddEventHandler('playerConnecting', function(name, setKickReason)
     if IsPlayerAceAllowed(source, 'join') then return end
     print(('%s is not on the list: %s'):format(name, table.concat(GetPlayerIdentifiers(source), ' ')))
-    setKickReason('This server is for invited players. Tell its owner that you tried to join.')
+    setKickReason('This server is for invited players. Give your Macca ID to its owner: you find it in your launcher, Settings > Macca account.')
     CancelEvent()
 end)
 ```

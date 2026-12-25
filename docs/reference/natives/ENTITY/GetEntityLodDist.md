@@ -8,7 +8,7 @@ confidence: strong
 
 # GetEntityLodDist
 
-Returns the level-of-detail distance setting from 0 to 65535, or -1 for an unresolved entity.
+Returns how far the entity is drawn, in metres.
 
 ```lua
 GetEntityLodDist(entity: Entity): integer
@@ -16,11 +16,11 @@ GetEntityLodDist(entity: Entity): integer
 
 ## Parameters
 
-- `entity` (Entity): Current handle of the world entity to inspect or change.
+- `entity` (Entity): The object, vehicle or character to look at.
 
 ## Returns
 
-The level-of-detail distance setting from 0 to 65535, or -1 for an unresolved entity.
+How far it is drawn, in metres: 0 to 65535, or -1 for an entity that does not exist.
 
 ## Notes
 

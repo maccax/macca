@@ -20,7 +20,7 @@ StartExpensiveSynchronousShapeTestLosProbe(startPoint: vector3, endPoint: vector
 - `endPoint` (vector3): World coordinates of the end of the segment, in metres.
 - `traceFlags` (integer): Adds up what can be hit: 1 the world, 2 vehicles, 4 people by their outline, 8 people by their body, 16 objects, 256 probably plants; -1 everything.
 - `ignoreEntity` (Entity): Entity excluded from the query, or 0 for no exclusion.
-- `optionFlags` (integer): Additional collision query options. The low two bits select the mode (0-3). Higher bits are discarded. Observed values (4).
+- `optionFlags` (integer): What it goes through. 4: nothing, all that is solid stops it; to know whether a body fits. 7: what one can see through, such as a chain-link fence, a barred barrier, a cage or a glass door; for a bullet or a look. Only the two low bits count, so 0 is the same as 4; 1 and 2 have not been tried.
 
 ## Returns
 
@@ -28,7 +28,7 @@ A handle for the synchronous line-of-sight probe.
 
 ## Notes
 
-Client only. Seen in game on 20/12/2026: vehicles, people and objects are hit and named; the world gives entity 0. About 0.02 ms.
+Client only. Seen in game on 20/12/2026: vehicles, people and objects are hit and named; the world gives entity 0. About 0.02 ms. 4 and 7 were compared on 25/12/2026: 614 ways that 7 calls free are stopped by 4, in 167 places of the city.
 
 ## Example
 

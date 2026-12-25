@@ -3,7 +3,7 @@ name: NavmeshRequestPath
 kind: native
 category: PATH
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # NavmeshRequestPath
@@ -16,10 +16,10 @@ NavmeshRequestPath(ped: Ped, start: vector3, destination: vector3, nodeFlags: in
 
 ## Parameters
 
-- `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
+- `ped` (Ped): Who the path is for.
 - `start` (vector3): Starting point in world coordinates.
 - `destination` (vector3): Endpoint in world coordinates.
-- `nodeFlags` (integer): Bit mask selecting navigation options. The complete bit assignments are unconfirmed. Observed examples include 1, 15, 25.
+- `nodeFlags` (integer): What the path may ask of the character. 1: on foot only, with nothing to climb. 0: it may go over a wall, for a character who can climb. The other bits (2, 4, 8, 16) changed nothing in our tests.
 
 ## Returns
 
@@ -27,7 +27,7 @@ The number of the path, for the other Navmesh functions. -1 when it is refused.
 
 ## Notes
 
-Client only. Eight paths at once, for everything that runs in the game of this player: the ninth gives -1, whoever asks. Read the answer, then give the path back with NavmeshClearRequestedPath, or its place stays taken. An answer takes 80 to 340 ms: about eleven paths per second in all. Characters that go to the same place can share one. The way of another ped can be asked in the name of the player (measured in game on 24 and 25/12/2026). Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
+Client only. Eight paths at once, for everything that runs in the game of this player: the ninth gives -1, whoever asks. Read the answer, then give the path back with NavmeshClearRequestedPath, or its place stays taken. An answer takes 80 to 340 ms: eleven to twenty-four paths per second in all, the most for ways under 48 metres. Characters that go to the same place can share one. The way of another ped can be asked in the name of the player. With 1, a yard closed by a wall gives no path at all; with 0, it gives one that goes over the wall, and the character has to climb it. A path does not know every object in its way: of 647 ways on foot, 24 had a stretch that went through one, at two spots mostly, and 12 went through a door of the game that was closed. Declare what never moves with AddNavmeshBlockingObject. All of this was measured in game on 24 and 25/12/2026. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 
@@ -45,4 +45,4 @@ CreateThread(function()
 end)
 ```
 
-See also: NavmeshClearRequestedPath, NavmeshRequestedPathQueryStatus, NavmeshRequestedPathWaypointByIndex, NavmeshRequestedPathNumWaypoints
+See also: NavmeshClearRequestedPath, NavmeshRequestedPathQueryStatus, NavmeshRequestedPathWaypointByIndex, NavmeshRequestedPathNumWaypoints, AddNavmeshBlockingObject, NavmeshRequestedPathWaypointsTerrain

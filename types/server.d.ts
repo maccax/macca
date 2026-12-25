@@ -787,9 +787,9 @@ declare function SetEntityCanBeDamaged(entity: Entity, canBeDamaged: boolean): b
  */
 declare function SetEntityCollision(entity: Entity, collisionEnabled: boolean, keepPhysics: boolean, completeDisable: boolean): boolean;
 /**
- * Moves an entity to a world position (SET_ENTITY_COORDS of the game, four options and a number).
+ * Moves an entity to a world position, with the bottom of its model at that height (SET_ENTITY_COORDS of the game, four options and a number).
  * @param entity Current handle of the world entity to inspect or change.
- * @param position World position in metres, ordered x, y, z.
+ * @param position World position in metres. z is where the bottom of the model goes, not its pivot: see the notes.
  * @param keepTasks true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture
  * @param moveOptionB Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
  * @param moveOptionC Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
@@ -799,7 +799,7 @@ declare function SetEntityCollision(entity: Entity, collisionEnabled: boolean, k
  */
 declare function SetEntityCoords(entity: Entity, position: Place, keepTasks?: boolean, moveOptionB?: boolean, moveOptionC?: boolean, moveOptionD?: boolean, placementValue?: number): boolean;
 /**
- * Moves an entity to the supplied world position.
+ * Moves an entity: its pivot goes exactly to the position given.
  * @param entity Use an existing vehicle, ped or object.
  * @param position Each horizontal coordinate must be strictly between -32768 and 32768. At or below -200, the game can recalculate height from X and Y. A move of more than 20 units can use a different path for a ped.
  * @param keepTasks true: a ped keeps its gesture, its walk and its order through the move. false, the default, ends them: moved at each frame, it never starts a gesture

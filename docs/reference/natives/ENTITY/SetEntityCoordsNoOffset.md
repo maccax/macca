@@ -8,7 +8,7 @@ confidence: verified
 
 # SetEntityCoordsNoOffset
 
-Moves an entity to the supplied world position.
+Moves an entity: its pivot goes exactly to the position given.
 
 ```lua
 SetEntityCoordsNoOffset(entity: Entity, position: vector3, keepTasks: boolean = false, optionB: boolean = false, optionC: boolean = false, optionD: number = 0.0): void
@@ -29,7 +29,7 @@ No return value.
 
 ## Notes
 
-Client and server. A direct placement uses false, false, false, 0.0 after the position. The other options are unconfirmed. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. Seen in game on 24/12/2026, six ways of moving a ped during a gesture: with keepTasks, every frame of it played, 57 of 57; without, none.
+Client and server. Exact to the millimetre on a person, a car and seven objects (25/12/2026). A direct placement uses false, false, false, 0.0 after the position. The other options are unconfirmed. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. Seen in game on 24/12/2026, six ways of moving a ped during a gesture: with keepTasks, every frame of it played, 57 of 57; without, none.
 
 ## Example
 

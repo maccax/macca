@@ -3,12 +3,12 @@ name: NavmeshRequestedPathWaypointsFound
 kind: native
 category: PATH
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # NavmeshRequestedPathWaypointsFound
 
-Reports whether waypoints were found for a path request.
+Says whether a way was found, once the answer has come.
 
 ```lua
 NavmeshRequestedPathWaypointsFound(path: integer): boolean
@@ -16,15 +16,15 @@ NavmeshRequestedPathWaypointsFound(path: integer): boolean
 
 ## Parameters
 
-- `path` (integer): Request ID returned by NavmeshRequestPath. Use it within the script that owns the request.
+- `path` (integer): The number that NavmeshRequestPath gave.
 
 ## Returns
 
-True if waypoints were found for a path request, otherwise false.
+True when there is a way, false when there is none.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. False for a yard closed by a wall when the path is asked on foot only (nodeFlags 1 in NavmeshRequestPath); measured in game on 25/12/2026.
 
 ## Example
 

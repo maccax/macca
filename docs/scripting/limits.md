@@ -14,7 +14,7 @@ All the resources of a player share these places, and so does the game: your ser
 | Icons on the map ([BlipAddForCoords](../reference/natives/MAP/BlipAddForCoords.md) and the others) | about 2,400 | `0` |
 | Volumes ([CreateVolumeByHash](../reference/natives/VOLUME/CreateVolumeByHash.md)) | about 700 | `-1` |
 | Marks on the ground ([AddDecal](../reference/natives/GRAPHICS/AddDecal.md)) | about 2,400 | `0` |
-| Paths asked for ([NavmeshRequestPath](../reference/natives/PATH/NavmeshRequestPath.md)) | 8, about eleven per second in all | `-1` |
+| Paths asked for ([NavmeshRequestPath](../reference/natives/PATH/NavmeshRequestPath.md)) | 8, eleven to twenty-four per second in all | `-1` |
 | Sets of entities ([CreateItemSet](../reference/natives/ITEMSETS/CreateItemSet.md)) | 300 | an error: the game would close |
 | Doors asked for ([GetDoorIdFromHash](../reference/natives/OBJECT/GetDoorIdFromHash.md)) | 500 | an error: the game would close |
 | Relationship groups ([AddRelationshipGroup](../reference/natives/GROUP/AddRelationshipGroup.md)) | about 230 | an error |

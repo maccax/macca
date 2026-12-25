@@ -31,12 +31,12 @@ TaskItemInteraction(ped: Ped, interaction: table): boolean
 | `secondModel` | name or hash |  | The second object, for a movement that has two. |
 | `blendIn` | number | -1 | Seconds to come into the movement; -1: the game chooses. |
 | `duration` | number | -1 | Seconds before it stops on its own; -1: never. |
-| `hand` | integer | 0 | 0: the game chooses; 1 or 2: one hand, or the other. |
+| `hand` | integer | 0 | 0: the game chooses; 1: the right hand; 2: the left one. When it has no such movement for that hand, it keeps the one it has, without a word. |
 | `object` | entity |  | An object that exists already, to take in the hand. |
 
 ## Returns
 
-true when the game takes the order; the object is in the hand half a second later. false: the game does not know this movement.
+true when the game takes the order; the object comes to the hand half a second later. It does not say that the hand holds something: ask GetItemInteractionEntityFromPed then. false: the game does not know this movement.
 
 ## Notes
 

@@ -3,7 +3,7 @@ name: IsCollisionMarkedOutside
 kind: native
 category: INTERIOR
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # IsCollisionMarkedOutside
@@ -24,7 +24,7 @@ True if the collision geometry at a world point is classified as outdoors, other
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 25/12/2026, at the place of the camera: false in a room, true in the street. See GetInteriorFromCollision.
 
 ## Example
 

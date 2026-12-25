@@ -3,7 +3,7 @@ name: GetItemInteractionEntityFromPed
 kind: native
 category: TASK
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # GetItemInteractionEntityFromPed
@@ -25,7 +25,7 @@ The entity used in the ped's selected item interaction.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 25/12/2026: with 0, the object TaskItemInteraction put in the hand, on 100 movements.
 
 ## Example
 

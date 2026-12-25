@@ -16,7 +16,7 @@ end)
 ```
 
 1. **Start with the first movement**: [`TaskItemInteraction`](../reference/natives/TASK/TaskItemInteraction.md) with its name. The game puts its own object in the hand half a second later, and the second one when
-   there are two: a spoon with the bowl, a lime with the tequila.
+   there are two: a spoon with the bowl, a lime with the tequila. A lighter comes later, with the movement that lights up.
 2. **Go from one to the next** with [`SetItemInteractionState`](../reference/natives/TASK/SetItemInteractionState.md). After a sip, a bite or a drag, the character goes back to holding the object by themselves.
 3. **End it** with the movement whose name ends in `_finish`, `_discard`, `_putaway` or `_putdown`, or with `ClearPedTasks(ped)`.
 
@@ -24,6 +24,8 @@ It works on the player and on the characters your scripts create. The names belo
 
 **To choose the object yourself**, add `model`: `{ move = 'drink_can_male_base', model = 'prop_am_drinkable_ecola_can_01a_open' }`. Take one made for that hand, like those of the column "Another that fits": the
 others go through the fingers. Where the table says **give `model`**, the game has no object of its own and the hand stays empty without it.
+
+`TaskItemInteraction` returns true when the game takes the order, not when the object is there. To be sure, look half a second later: `GetItemInteractionEntityFromPed(ped, 0)` gives the object in the hand, or 0.
 
 ## To drink
 
@@ -40,7 +42,6 @@ others go through the fingers. Where the table says **give `model`**, the game h
 | Mug | `prop_am_drinkable_coffee_mug_01a` |  | `drink_coffeemug_base` |  |
 | Fast-food cup | `prop_am_drinkable_soda_burgers_cup_01a` |  | `drink_fastfoodcup_base` | `drink_fastfoodcup_pickup`, `drink_fastfoodcup_sip`, `drink_fastfoodcup_chug`, `drink_fastfoodcup_finish`, `drink_fastfoodcup_discard` |
 | Glass | `prop_am_glass_01b` | `prop_am_drinkable_whiskey_glass_high_01a` | `drink_glass_rh_base` | `drink_glass_pickup`, `drink_glass_rh_male_drink_sip`, `drink_glass_rh_chug_a`, `drink_glass_rh_chug_b`, `drink_glass_rh_chug_c`, `drink_glass_rh_male_finish`, `drink_glass_discard` |
-| Long drink | **give `model`** | `prop_am_drinkable_pinacolada_01a` | `drink_hurricane_base` | `drink_hurricane_pickup`, `drink_hurricane_chug_1h_a`, `drink_hurricane_chug_1h_b`, `drink_hurricane_chug_1h_c`, `drink_hurricane_finish`, `drink_hurricane_discard` |
 | Shot | `prop_am_glass_shot_01a` | `prop_am_drinkable_glass_shot_01a` | `drink_shotglass_base` | `drink_shotglass_pickup`, `drink_shotglass_discard` |
 | Shot of tequila | `prop_am_glass_shot_01a` and `prop_am_lime_01c` | `prop_am_drink_shot_tequila_01a` | `drink_tequila_base` | `drink_tequila_pickup`, `drink_tequila_chug_a`, `drink_tequila_chug_a_1h`, `drink_tequila_discard` |
 | Travel mug | `prop_am_cup_travel_02a` |  | `drink_travelmug_base` | `drink_travelmug_sip`, `drink_travelmug_chug`, `drink_travelmug_finish`, `drink_travelmug_discard` |
@@ -61,7 +62,6 @@ others go through the fingers. Where the table says **give `model`**, the game h
 | Empanada | `prop_am_eat_patties_01a` | `prop_am_eat_empanada_01a` | `eat_multibite_empanada_base` | `eat_multibite_empanada_pickup`, `eat_multibite_empanada_chug_a`, `eat_multibite_empanada_chug_b`, `eat_multibite_empanada_chug_c`, `eat_empanada_bite_a`, `eat_empanada_bite_b`, `eat_multibite_empanada_discard` |
 | Ice cream cone | `prop_am_eat_icecream_cone_01a` |  | `eat_icecreamcone_base` | `eat_icecreamcone_pickup`, `eat_icecreamcone_chug_a`, `eat_icecreamcone_chug_b`, `eat_icecreamcone_chug_c`, `eat_icecreamcone_bite_a`, `eat_icecreamcone_bite_b`, `eat_icecreamcone_bite_c`, `eat_icecreamcone_discard` |
 | Giant strawberry | `prop_am_eat_strawberry_mutant_01a` |  | `eat_mutantstrawberry_base` | `eat_mutantstrawberry_chug_a`, `eat_mutantstrawberry_discard` |
-| Food on a stick | **give `model`** | `prop_am_snacks_icepop_open_01a` | `eat_onstick_base` | `eat_onstick_bite_a`, `eat_onstick_bite_b`, `eat_onstick_bite_c`, `eat_onstick_finish_icepop`, `eat_onstick_discard` |
 | Slice of pizza | `prop_am_eat_pizza_slice_01a` |  | `eat_multibite_pizza_base` | `eat_multibite_pizza_pickup`, `eat_multibite_pizza_chug_a_1h`, `eat_multibite_pizza_chug_b_1h`, `eat_multibite_pizza_chug_c_1h`, `eat_multibite_pizza_bite_a_1h`, `eat_multibite_pizza_bite_b_1h`, `eat_multibite_pizza_1h_discard` |
 | Burger or sandwich | `prop_am_eat_burger_bigball_vegan_01a` | `prop_am_eat_burger_01a` | `eat_multibite_sandwich_base` | `eat_multibite_sandwich_pickup`, `eat_multibite_sandwich_1h_chug_a`, `eat_multibite_sandwich_1h_chug_b`, `eat_multibite_sandwich_1h_chug_c`, `eat_multibite_sandwich_discard`, `eat_multibite_sandwich_1h_bite_a`, `eat_multibite_sandwich_1h_bite_b` |
 | Square sandwich | `prop_am_food_sandwich_hamcheese_01a` |  | `eat_multibite_sandwich_square_base` | `eat_multibite_sandwich_square_1h_chug_a`, `eat_multibite_sandwich_square_1h_chug_b`, `eat_multibite_sandwich_square_1h_chug_c`, `eat_multibite_sandwich_square_discard`, `eat_multibite_sandwich_square_1h_bite_a`, `eat_multibite_sandwich_square_1h_bite_b` |
@@ -72,8 +72,8 @@ others go through the fingers. Where the table says **give `model`**, the game h
 
 | What | The game gives | Another that fits | First movement | Then |
 |---|---|---|---|---|
-| Cigar | `prop_am_ped_cigar_01a` |  | `smoke_cigar_base` | `smoke_cigar_intro`, `smoke_cigar_chug`, `smoke_cigar_drag_a`, `smoke_cigar_drag_b`, `smoke_cigar_drag_c`, `smoke_cigar_finish`, `smoke_cigar_discard` |
-| Cigarette | `prop_am_cigarette_01a` |  | `smoke_rh_cigarette_overhandgrip_base` | `smoke_rh_cigarette_overhandgrip_intro`, `smoke_rh_cigarette_overhandgrip_chug_a`, `smoke_rh_cigarette_overhandgrip_chug_b`, `smoke_rh_cigarette_overhandgrip_chug_c`, `smoke_rh_cigarette_overhandgrip_drag_1`, `smoke_rh_cigarette_overhandgrip_drag_2`, `smoke_rh_cigarette_overhandgrip_drag_3`, `smoke_rh_cigarette_overhandgrip_ash_1`, `smoke_rh_cigarette_overhandgrip_finish`, `smoke_rh_cigarette_overhandgrip_discard` |
+| Cigar | `prop_am_ped_cigar_01a` and, with `smoke_cigar_intro`, `prop_am_lighter_01a` |  | `smoke_cigar_base` | `smoke_cigar_intro`, `smoke_cigar_chug`, `smoke_cigar_drag_a`, `smoke_cigar_drag_b`, `smoke_cigar_drag_c`, `smoke_cigar_finish`, `smoke_cigar_discard` |
+| Cigarette | `prop_am_cigarette_01a` and, with `smoke_rh_cigarette_overhandgrip_intro`, `prop_am_cigarette_packet_open_01a` and `prop_am_lighter_01a` |  | `smoke_rh_cigarette_overhandgrip_base` | `smoke_rh_cigarette_overhandgrip_intro`, `smoke_rh_cigarette_overhandgrip_chug_a`, `smoke_rh_cigarette_overhandgrip_chug_b`, `smoke_rh_cigarette_overhandgrip_chug_c`, `smoke_rh_cigarette_overhandgrip_drag_1`, `smoke_rh_cigarette_overhandgrip_drag_2`, `smoke_rh_cigarette_overhandgrip_drag_3`, `smoke_rh_cigarette_overhandgrip_ash_1`, `smoke_rh_cigarette_overhandgrip_finish`, `smoke_rh_cigarette_overhandgrip_discard` |
 | Electronic cigarette | `prop_am_vape_01b` |  | `smoke_ecig_base` | `smoke_ecig_intro`, `smoke_ecig_pull`, `smoke_ecig_smoke_a`, `smoke_ecig_putaway` |
 | Rolled cigarette | `prop_am_joint_01a` |  | `smoke_rh_joint_base` | `smoke_joint_chug_a`, `smoke_joint_chug_b`, `smoke_joint_chug_c`, `smoke_joint_drag_a`, `smoke_joint_drag_b`, `smoke_joint_drag_c`, `smoke_joint_discard` |
 | Large electronic cigarette | `prop_am_vape_02a` |  | `smoke_vapemod_base` | `smoke_vapemod_intro`, `smoke_vapemod_pull`, `smoke_vapemod_smoke_a`, `smoke_vapemod_putaway` |
@@ -98,8 +98,12 @@ others go through the fingers. Where the table says **give `model`**, the game h
 | Baseball cap | `prop_am_hat_sport_01a` | `gmt_acc_hat_cap_curved_01a` | `inspection_clothing_ballcap_front_base_1h` | `inspection_clothing_ballcap_flip_to_back_1h`, `inspection_clothing_ballcap_flip_to_front_1h`, `inspection_clothing_ballcap_putaway_1h` |
 | Book | **give `model`** | `prop_am_read_book_law_01a` | `inspection_documents_book_front_base_closed_1h` | `inspection_documents_book_pickup_1h`, `inspection_documents_book_open_2h`, `inspection_documents_book_putdown_1h` |
 | Pill bottle | `prop_am_drugs_bottle_crystals_01a` | `prop_am_com_pills_bottle_02a` | `0x5b93b46b` |  |
+| Message found in a bottle | `prop_am_excon_bottle_note_01a` |  | `inspection_documents_bottlenote_front_base_1h` | `inspection_documents_bottlenote_intro_1h`, `inspection_documents_bottlenote_outro_1h` |
+| Cap held in both hands | `prop_am_ped_cap_donnie_01a` |  | `0x70014f48` |  |
 | Card or licence | `prop_am_ped_id_driver_01a` |  | `inspection_documents_card_landscape_rh_front_base_2h` | `inspection_documents_card_landscape_rh_pullout_1h`, `inspection_documents_card_landscape_rh_putaway_1h` |
-| Collectible card | **give `model`** | `prop_am_card_eduni_mri_orange_01a` | `0x617fdcb6` |  |
+| Collectible card | `prop_am_card_flam_woodsworth_reg_01a` | `prop_am_card_eduni_mri_orange_01a` | `0x617fdcb6` |  |
+| Envelope of cash | `prop_am_com_cash_envelope_open_01a` |  | `inspection_documents_cash_envelope_rh_front_base` | `inspection_documents_cash_envelope_rh_pullout`, `inspection_documents_cash_envelope_rh_putaway` |
+| Looking at a phone | `prop_am_smartphone_04a` |  | `inspection_cellphone_portrait_base` | `inspection_cellphone_portrait_pickup`, `inspection_cellphone_portrait_putdown` |
 | Clipboard | `prop_am_excon_clipboard_wf_01a` | `prop_am_ped_clipboard_01a` | `inspection_documents_clipboard_rh_front_base_1h` | `inspection_documents_clipboard_rh_intro_1h`, `inspection_documents_clipboard_rh_outro_1h` |
 | Comic book | `prop_am_read_comic_01a` | `prop_am_read_comic_02a` | `inspection_documents_comicbook_front_base_open_2h_a` | `inspection_documents_comicbook_pickup_2h`, `inspection_documents_comicbook_open_2h`, `inspection_documents_comicbook_putdown_2h` |
 | Folder | `prop_am_excon_photo_bwp_dossier_01a` | `prop_am_cs_folder_parole_01a` | `inspection_documents_dossier_front_base_open_2h_b` | `inspection_documents_dossier_pickup_2h`, `inspection_documents_dossier_open_2h`, `inspection_documents_dossier_putdown_2h` |
@@ -116,6 +120,7 @@ others go through the fingers. Where the table says **give `model`**, the game h
 | Framed photo | `prop_am_excon_photo_bwp_spy_01a` |  | `0xf9097b5e` |  |
 | Stack of photos | `prop_am_stack_pictures_01a` |  | `inspection_documents_picturestack_front_base_a` | `inspection_documents_picturestack_pickup`, `inspection_documents_picturestack_flip_to_back_a`, `inspection_documents_picturestack_flip_to_front_a`, `inspection_documents_picturestack_putdown` |
 | Receipt | `prop_am_ld_missingperson_receipt_01a` | `prop_am_cs_receipt_cafe_01a` | `inspection_documents_receipt_front_base_1h` | `inspection_documents_receipt_pullout`, `inspection_documents_receipt_putaway` |
+| Revolver | `w_rv_hawklittle_01` |  | `inspection_weapons_revolver_front_base_1h` | `inspection_weapons_revolver_pickup_cut_1h`, `inspection_weapons_revolver_flip_to_back_1h`, `inspection_weapons_revolver_flip_to_front_1h`, `inspection_weapons_revolver_putaway_back_1h` |
 | Delivery note | `prop_am_ld_robveh_note_shipping_01a` |  | `inspection_documents_shippingnote_front_base_1h` | `inspection_documents_shippingnote_pickup_cut_1h`, `inspection_documents_shippingnote_putdown_1h` |
 | Lock-pick gun | `prop_am_tool_lock_gun_01a` |  | `inspection_misc_snapgun_front_base_1h` | `inspection_misc_snapgun_pickup_cut_1h`, `inspection_misc_snapgun_flip_to_back_1h`, `inspection_misc_snapgun_flip_to_front_1h`, `inspection_misc_snapgun_putaway_back_1h` |
 | Sunglasses | **give `model`** | `prop_am_ped_sunglasses_02a` | `inspection_clothing_sunglasses_front_base_open` | `inspection_clothing_sunglasses_pickup_cut`, `inspection_clothing_sunglasses_flip_to_back_open`, `inspection_clothing_sunglasses_flip_to_front_open`, `inspection_clothing_sunglasses_back_open` |
@@ -127,13 +132,6 @@ others go through the fingers. Where the table says **give `model`**, the game h
 |---|---|---|---|---|
 | Car key | `prop_am_keys_car_01a` |  | `misc_fob_base` | `misc_fob_intro`, `misc_fob_putaway` |
 | Wad of notes | `prop_am_com_cash_bundle_01e` |  | `misc_moneystack_base` | `misc_moneystack_intro`, `misc_moneystack_chug`, `misc_moneystack_chug_ai`, `misc_moneystack_chug_loop_1h`, `misc_moneystack_finish`, `misc_moneystack_putaway`, `misc_moneystack_throw_touchpad` |
-| Police radio | **give `model`** | `prop_am_walkie_talkie_01a` | `policeradio_male_base_buttonheld` | `policeradio_male_intro`, `policeradio_male_outro` |
-
-## To put on
-
-| What | The game gives | Another that fits | First movement | Then |
-|---|---|---|---|---|
-| Cap | **give `model`** | `gmt_acc_hat_cap_curved_01a` | `clothing_hat_cap_1h_base_0` | `clothing_hat_cap_1h_intro_0` |
 | Walkie-talkie | `prop_am_walkie_talkie_01a` |  | `walkietalkie_1h_base` | `walkietalkie_1h_intro`, `walkietalkie_1h_putaway` |
 
 ## One movement, and it is over
@@ -142,5 +140,11 @@ These have no first movement: give this one to `TaskItemInteraction`, and it end
 
 | What | The game gives | Another that fits | Movement |
 |---|---|---|---|
+| Adrenaline pen | **give `model`** | `prop_am_pen_injector_02a` | `inject_adrenaline_male_quick` |
+| First-aid kit | `prop_am_ped_trauma_kit_bandage_01a` |  | `medkit_combat_male` |
 | Pills | `prop_am_com_pills_bottle_02a` |  | `take_pills_male_slow` |
 | Powder | `prop_am_coke_bullet_01a` and `prop_am_coke_line_01a` |  | `take_powder` |
+
+## The ones that leave the hand empty
+
+The game has the animations, but `TaskItemInteraction` puts nothing in the hand, even with a `model`: a long drink, food on a stick, looking at a painting, the police radio, smelling salts, chewing tobacco, putting on a cap, putting on sunglasses. To show one of these, play its clip with [`PlayEntityScriptedAnim`](../reference/natives/TASK/PlayEntityScriptedAnim.md) and attach the object to the hand.

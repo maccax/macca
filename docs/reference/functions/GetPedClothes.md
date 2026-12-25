@@ -24,7 +24,7 @@ The clothing pieces the ped wears, in the game's order: a list of { kit, state, 
 
 ## Notes
 
-Client only. Hair, beard, face and skin are read by GetPedBodyParts.
+Client only. For anyone, not only Jason and Lucia: 28 outfits read out of 28 (25/12/2026). Hair, beard, face and skin are read by GetPedBodyParts.
 
 ## Example
 

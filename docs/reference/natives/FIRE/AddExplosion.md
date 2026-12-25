@@ -29,14 +29,14 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 23/12/2026, types 0 to 40. With damageScale at 0 it still pushes: a player fell off a roof.
+Client only. Seen in game on 23/12/2026, types 0 to 40. With damageScale at 0 it still pushes, a player fell off a roof, and no flame shows: give it damage to see it (25/12/2026).
 
 ## Example
 
 ```lua
 -- twenty metres in front of the player: they can be hurt, stay back
 local place = GetOffsetFromEntityInWorldCoords(PlayerPedId(), vector3(0.0, 20.0, 0.0))
-AddExplosion(place, 0, 1.0, true, true)
+AddExplosion(place, 0, 1.0, true, false)
 ```
 
 See also: AddOwnedExplosion, AddExplosionWithUserVfx, IsExplosionInSphere
