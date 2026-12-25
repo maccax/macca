@@ -151,6 +151,12 @@ const you = new URLSearchParams(location.search).get('you') ?? 'Zoé';
 /** `?arret=settings` ou `gave_up` : un serveur qui s'est arrêté seul et qui attend quelqu'un. */
 const held = new URLSearchParams(location.search).get('arret') as 'settings' | 'gave_up' | null;
 if (held) deeds.unshift({ at: ago(3), who: '', what: held, detail: '' });
+/** `?demain` : un serveur plus récent que la page, qui emploie des mots qu'elle ne connaît pas. */
+const tomorrow = new URLSearchParams(location.search).has('demain');
+if (tomorrow) {
+  deeds.unshift({ at: ago(1), who: 'Zoé', what: 'teleport', detail: 'Karim' } as unknown as Deed);
+  Object.assign(whys.garage.time[0], { kind: 'dream' });
+}
 /** `?droits=peu` : un administrateur qui n'a que quelques commandes ; `?droits=regard` : il regarde. */
 const rights = new URLSearchParams(location.search).get('droits');
 const me = you ? { name: you, quit: !rights, commands: rights === 'regard' ? [] : rights === 'peu' ? ['kick', 'restart'] : commands } : null;

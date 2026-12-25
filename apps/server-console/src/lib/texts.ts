@@ -486,9 +486,10 @@ const asked = import.meta.env.MODE === 'demo' ? new URLSearchParams(location.sea
 export const language = (asked ?? navigator.language).toLowerCase().startsWith('fr') ? 'fr' : 'en';
 const chosen = language === 'fr' ? fr : en;
 
-/** Un texte, ses trous remplis. « un|plusieurs » : le premier nombre choisit, et zéro se dit au singulier en français. En français, la ponctuation double ne passe jamais seule à la ligne. */
+/** Un texte, ses trous remplis. « un|plusieurs » : le premier nombre choisit, et zéro se dit au singulier en français. En français, la ponctuation double ne passe jamais seule à la ligne.
+ *  Un mot du serveur que cette page ne connaît pas se montre tel quel : de loin, elle vient du lanceur, et le serveur est peut-être plus récent. */
 export function say(key: Key, ...values: (string | number)[]): string {
-  const [one, many = one] = chosen[key].split('|');
+  const [one, many = one] = (chosen[key] ?? key.replace(/^(did|was|port)_/, '')).split('|');
   const n = Number(values[0]);
   const text = (n === 1 || (n === 0 && language === 'fr') ? one : many).replace(/\{(\d)\}/g, (_, i) => String(values[+i]));
   return language === 'fr' ? text.replace(/ ([:;?!»])/g, '\u00a0$1').replace(/« /g, '«\u00a0') : text;
