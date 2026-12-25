@@ -26,14 +26,16 @@ pub struct Missing {
     pub bytes: u64,
 }
 
+/// Un objet vérifié : la taille et la date de son fichier alors ; rien pour un reçu, prises à la liste suivante.
+type Verified = HashMap<PathBuf, Option<(u64, SystemTime)>>;
+
 /// La réserve du joueur.
 #[derive(Clone, Debug)]
 pub struct Reserve {
     root: PathBuf,
     limits: Limits,
-    /// Les objets que cette réserve a vérifiés ou reçus, avec la taille et la date de leur fichier alors (rien pour un
-    /// reçu : prises à la liste suivante) : un fichier inchangé n'est pas relu.
-    verifies: Arc<Mutex<HashMap<PathBuf, Option<(u64, SystemTime)>>>>,
+    /// Les objets que cette réserve a vérifiés ou reçus : un fichier inchangé n'est pas relu.
+    verifies: Arc<Mutex<Verified>>,
     /// Les rangements dont la mémoire des parties d'avant ([`MEMORY`]) est lue.
     remembered: Arc<Mutex<HashSet<PathBuf>>>,
 }

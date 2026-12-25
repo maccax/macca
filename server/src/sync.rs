@@ -541,7 +541,8 @@ mod tests {
         let lane = Arc::new(macca_sync::MemoryLane::default());
         let p = Bridge(Handle::launch(Settings::default(), lane.clone(), time).unwrap(), None);
         let mut got: Vec<(u32, EntityMessage)> = Vec::new();
-        let mut wait = |what: &str, done: &dyn Fn(&[(u32, EntityMessage)]) -> bool| {
+        type Done<'a> = &'a dyn Fn(&[(u32, EntityMessage)]) -> bool;
+        let mut wait = |what: &str, done: Done| {
             for _ in 0..3000 {
                 got.extend(p.messages().iter().map(|(player, m)| (*player, EntityMessage::from_bytes(m).unwrap())));
                 if done(&got) {

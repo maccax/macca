@@ -128,7 +128,8 @@ fn traps_cfg() {
 fn secrets_and_journal_impossible() {
     // secrets.cfg qui n'est pas de l'UTF-8, secrets.cfg qui est un dossier, logs qui est un fichier : un refus clair
     // (code 2, jamais relancé), pas un plantage.
-    let cases: Vec<(&str, Box<dyn Fn(&Data)>)> = vec![
+    type Prepare = Box<dyn Fn(&Data)>;
+    let cases: Vec<(&str, Prepare)> = vec![
         ("secrets-binaire", Box::new(|d: &Data| d.write("secrets.cfg", b"set db \"\xff\xfe\"\n".as_slice()))),
         ("secrets-dossier", Box::new(|d: &Data| std::fs::create_dir_all(d.0.join("secrets.cfg")).unwrap())),
         ("logs-fichier", Box::new(|d: &Data| d.write("logs", "pas un dossier"))),
