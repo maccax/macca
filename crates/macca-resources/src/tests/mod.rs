@@ -23,6 +23,7 @@ mod names;
 mod natives;
 mod tools;
 mod pages;
+mod portraits;
 mod shortcuts;
 mod network;
 mod resources;

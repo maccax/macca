@@ -349,6 +349,10 @@ pub mod game {
         pub use super::super::raw::markers::*;
     }
 
+    pub mod portraits {
+        pub use super::super::raw::portraits::*;
+    }
+
     pub mod plates {
         pub use super::super::raw::plates::*;
     }

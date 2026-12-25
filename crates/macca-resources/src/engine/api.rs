@@ -1352,6 +1352,23 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             }
         })?,
     )?;
+    // Les portraits de studio du jeu (`portraits.rs`) : prendre une place, où il en est, la rendre.
+    m.set("portrait_ask", links.report(lua, |_, m, r, a| Ok(vec![Value::Integer(m.ask_portrait(r.number, integer_of(a.first()).unwrap_or(0), integer_of(a.get(1)).unwrap_or(0) as u8)?)]))?)?;
+    m.set(
+        "portrait_image",
+        links.report(lua, |lua, m, _, a| {
+            Ok(vec![match m.portrait(integer_of(a.first()).unwrap_or(0)) {
+                None => Value::Nil,
+                Some(None) => Value::Boolean(false),
+                // Soixante-quatre bits : en texte, comme les natives les rendent.
+                Some(Some(image)) => Value::String(lua.create_string(format!("0x{image:016x}")).map_err(|e| error_message(&e))?),
+            }])
+        })?,
+    )?;
+    m.set("portrait_leave", links.report(lua, |_, m, _, a| {
+        m.leave_portrait(integer_of(a.first()).unwrap_or(0));
+        Ok(vec![])
+    })?)?;
     // Le volume de toute la musique du jeu (`SetMusicVolume`) : des décibels sous le sien, et un fondu en secondes.
     m.set(
         "music_volume",

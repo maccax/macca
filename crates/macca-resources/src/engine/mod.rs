@@ -16,6 +16,7 @@ mod names;
 mod owned;
 mod connecting;
 mod plates;
+mod portraits;
 mod profile;
 pub(crate) use profile::profiling;
 mod remote;
@@ -451,6 +452,7 @@ pub(crate) struct Engine {
     /// Les objets du monde sur l'écran desquels elle montre un film.
     screens: RefCell<HashMap<u32, Vec<[u64; 2]>>>,
     plates: plates::Plates,
+    portraits: portraits::Portraits,
     doors: doors::Doors,
     texts: texts::Left,
     /// `macca-compat.dll`, si elle est là.
@@ -684,6 +686,7 @@ impl Engine {
             made: RefCell::default(),
             screens: RefCell::default(),
             plates: plates::Plates::default(),
+            portraits: portraits::Portraits::default(),
             doors: doors::Doors::default(),
             texts: texts::Left::default(),
             lent,
@@ -2599,6 +2602,7 @@ impl Engine {
         }
         self.remove_made(res.number);
         self.forget_doors(res.number);
+        self.forget_portraits(res.number);
         self.clear_texts(res.number);
         self.forget_lent(res.number);
         self.release_models(res.number);
@@ -3316,6 +3320,7 @@ impl Engine {
         self.sweep_bags(now);
         self.follow_plates(now);
         self.follow_doors(now);
+        self.follow_portraits(now);
         self.check_arrivals(now);
         if !self.server() {
             self.entities.borrow_mut().forget(now / 1000);

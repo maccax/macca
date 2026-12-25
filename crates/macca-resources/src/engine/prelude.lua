@@ -1561,6 +1561,33 @@ if not IS_SERVER then
     -- dernier demandé vaut ; il se rend avec la ressource.
     function SetMusicVolume(volume, fade) return report(M.music_volume(volume, fade)) end
 
+    -- Un portrait de studio fait par le jeu : la tête et les épaules d'un personnage, sa tenue, fond transparent (portraits.rs). À appeler dans un fil : deux à trois secondes.
+    -- Quatre à la fois, toutes ressources comprises ; il se rend avec la ressource.
+    local MOODS = { serious = 0, friendly = 1, neutral = 2, aggressive = 3 }
+    function CreatePedPortrait(ped, expression)
+        local mood = expression == nil and 0 or MOODS[expression]
+        if not mood then error("argument 2 (expression): 'serious', 'friendly', 'neutral' or 'aggressive' is expected", 2) end
+        local portrait = report(M.portrait_ask(ped, mood))
+        while true do
+            local image = report(M.portrait_image(portrait))
+            if image then return portrait end
+            if image == false then
+                report(M.portrait_leave(portrait))
+                print('CreatePedPortrait: the game did not make this portrait: is this character still there?')
+                return 0
+            end
+            Wait(0)
+        end
+    end
+    -- À chaque image, comme DrawSprite : le milieu, puis la taille, en parts de l'écran.
+    function DrawPedPortrait(portrait, x, y, width, height, alpha)
+        local image = report(M.portrait_image(portrait))
+        if not image then return false end
+        DrawSpriteUv(image, 0xA6700457, x, y, width, height, 0.0, 255, 255, 255, alpha or 255, 0.0, 0.0, 1.0, 1.0)
+        return true
+    end
+    function DeletePedPortrait(portrait) report(M.portrait_leave(portrait)) end
+
     -- Un programme du jeu (un de ses scripts) coupé jusqu'à ce qu'on le rende ou que la ressource s'arrête : un défi qui se lance
     -- par-dessus une course. À couper avant qu'il commence : coupé en plein travail, il laisse à l'écran ce qu'il y a mis.
     function SetGameScriptEnabled(program, enabled)

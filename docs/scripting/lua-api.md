@@ -1430,6 +1430,40 @@ end)
 - The colour multiplies the one of the picture: the icons of the map are white, so they take yours.
 - For more than a few pictures, a [page](#11-web-interface-nui) is easier.
 
+### A portrait of a character
+
+The game takes studio pictures of its own characters: head and shoulders, in the clothes they wear, on a transparent background. [`CreatePedPortrait`](../reference/functions/CreatePedPortrait.md) asks for one,
+in two to three seconds; [`DrawPedPortrait`](../reference/functions/DrawPedPortrait.md) shows it: an identity card, a player list, a phone contact.
+
+In a web page, leave a transparent square and draw the portrait behind it. The page says where its square is:
+
+```js
+// in the page, once the card is open
+const box = document.querySelector('#portrait').getBoundingClientRect();
+fetch(`https://${GetParentResourceName()}/frame`, { method: 'POST', body: JSON.stringify({
+  x: box.x / innerWidth, y: box.y / innerHeight, width: box.width / innerWidth, height: box.height / innerHeight,
+}) });
+```
+
+```lua
+-- client.lua
+local frame
+RegisterNUICallback('frame', function(data, answer) frame = data answer({}) end)
+
+function ShowCard(ped)
+    CreateThread(function()
+        local portrait = CreatePedPortrait(ped)
+        while portrait ~= 0 and frame do
+            DrawPedPortrait(portrait, frame.x + frame.width / 2, frame.y + frame.height / 2, frame.width, frame.height)
+            Wait(0)
+        end
+        DeletePedPortrait(portrait) -- the card is closed: frame = nil
+    end)
+end
+```
+
+Four portraits at once, all resources together, one made at a time: for a long list, make those that show and give back the others.
+
 ### Settings given in a table
 
 Some natives read a whole group of settings: an animation, a sound, a destination. Give them a table, with only what you need; the page of the native lists its fields and what each is worth

@@ -304,6 +304,16 @@ pub trait Host: Send + Sync {
         None
     }
 
+    /// Demande au studio du jeu le portrait de ce personnage, sous ce numéro (`portraits.rs`) ; faux : pas maintenant.
+    fn ask_portrait(&self, _key: u32, _ped: [u64; 2], _mood: u8) -> bool {
+        false
+    }
+
+    /// Le dictionnaire de l'image de ce numéro ; 0 : aucune.
+    fn portrait(&self, _key: u32) -> u64 {
+        0
+    }
+
     /// Dessine ce repère du jeu pour cette image ; faux si le jeu n'a pas cette forme.
     fn draw_marker(&self, _marker: &Marker) -> bool {
         false
@@ -676,6 +686,9 @@ pub struct FakeHost {
     pub doors: Mutex<HashMap<u64, (bool, bool)>>,
     /// Les places que la réserve des portes peut encore donner.
     pub door_room: Mutex<Option<u32>>,
+    /// L'image de chaque portrait, par son numéro ; et le studio répond-il sans attendre ?
+    pub portraits: Mutex<HashMap<u32, u64>>,
+    pub studio_at_once: std::sync::atomic::AtomicBool,
     /// Celles des autres réserves, par leur nom.
     pub free: Mutex<HashMap<String, u32>>,
     /// Les formes reçues, tick par tick.
@@ -980,6 +993,18 @@ impl Host for FakeHost {
     fn prompt_text(&self, prompt: i32, text: &str) -> bool {
         self.shown(format!("invite {prompt} : {text}"));
         prompt != 0
+    }
+
+    fn ask_portrait(&self, key: u32, ped: [u64; 2], mood: u8) -> bool {
+        self.shown(format!("portrait {key:x} de {} ({mood})", ped[0]));
+        if self.studio_at_once.load(std::sync::atomic::Ordering::Relaxed) {
+            *self.portraits.lock().unwrap_or_else(|e| e.into_inner()).entry(key).or_insert(0xabc0) += 1;
+        }
+        true
+    }
+
+    fn portrait(&self, key: u32) -> u64 {
+        self.portraits.lock().unwrap_or_else(|e| e.into_inner()).get(&key).copied().unwrap_or(0)
     }
 
     fn draw_marker(&self, marker: &Marker) -> bool {

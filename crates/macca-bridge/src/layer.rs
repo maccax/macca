@@ -254,6 +254,14 @@ impl Host for GameHost {
         crate::game_dll::compat()
     }
 
+    fn ask_portrait(&self, key: u32, ped: [u64; 2], mood: u8) -> bool {
+        crate::game::portraits::ask(key, ped, mood)
+    }
+
+    fn portrait(&self, key: u32) -> u64 {
+        crate::game::portraits::image(key)
+    }
+
     fn draw_marker(&self, m: &macca_resources::host::Marker) -> bool {
         crate::game::markers::draw(m.shape, m.at, m.direction, m.rotation, m.scale, m.color)
     }

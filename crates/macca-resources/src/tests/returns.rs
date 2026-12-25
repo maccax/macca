@@ -160,6 +160,7 @@ fn arguments(p: &Page, server: bool) -> String {
         "SetRoutingBucketEntityLockdownMode" => "1, 'strict'",
         "SetGameScriptEnabled" => "'acthub', false",
         "GetGamePool" => "'CPed'",
+        "CreatePedPortrait" => "PlayerPedId(), 'friendly'",
         "GetClothesCatalog" => "'hats'",
         "GetModelCatalog" => "'vehicles'",
         "GetPlaceCatalog" => "'food'",
@@ -268,6 +269,7 @@ fn bench() -> Bench {
     b.write("other/note.txt", "x");
     let native = |n: &str| crate::natives::TableNatives::builtin().find(n).unwrap().id;
     b.host.returns(native("PlayerPedId"), [5, 0, 0, 0]);
+    b.host.studio_at_once.store(true, std::sync::atomic::Ordering::Relaxed);
     b.host.share_entities(&[(ME, [5, 0]), (CAR, [6, 0]), (BOX, [8, 0])]);
     b.launch();
     b.rounds(2);

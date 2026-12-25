@@ -8,7 +8,7 @@ for _, name in ipairs({
     'TriggerLatentClientEvent', 'TriggerClientEventNear', 'TriggerClientEventInChannel', 'SetStateBagValue', 'GetStateBagValue', 'AddStateBagChangeHandler', 'RegisterCommand', 'SetTimeout',
     'ClearTimeout', 'SendNuiMessage', 'PerformHttpRequest', 'print', 'GetPlayers', 'GetPlayerIdentifiers',
     -- Celles qui attendent dans leur fil : en JavaScript, elles rendent une promesse.
-    'CreateVehicle', 'CreatePed', 'CreateObject', 'CreateObjectNoOffset', 'CreateWeaponObject', 'SetPlayerModel', 'PerformHttpRequestAwait',
+    'CreateVehicle', 'CreatePed', 'CreateObject', 'CreateObjectNoOffset', 'CreateWeaponObject', 'CreatePedPortrait', 'SetPlayerModel', 'PerformHttpRequestAwait',
 }) do
     J[name] = rawget(_G, name)
 end
