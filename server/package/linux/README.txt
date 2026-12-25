@@ -48,3 +48,8 @@ As a service
 
 In a container
   Keep data/ in a volume. Stopping the container stops the server properly.
+  By default the server only listens to the container itself. To open it without changing a file:
+  start.sh +exec server.cfg +set network_bindAddress 0.0.0.0
+                        In this order: a +set after +exec wins over the files. Then publish the port, in UDP and TCP.
+  Look in the console that each player has an address of their own. When they all have the same one, the limit on
+  connection attempts counts them as a single player, and some cannot join.
