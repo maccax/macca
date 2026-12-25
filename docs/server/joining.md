@@ -14,12 +14,13 @@ set network_port 30121
 Then let players in:
 
 - **The firewall of the PC**: allow that port in, in **UDP and TCP**. On Windows, *Open the port...* in the installer does it.
-- **At home, your router too**: in its settings, often under "port forwarding", send UDP and TCP 30121 to the local address of this PC (`ipconfig` shows it, for example 192.168.1.20).
+- **At home, your router too**: in its settings, often under "port forwarding", send UDP and TCP 30121 to the local address of the PC the server runs on. Type `ipconfig` in PowerShell on that PC: it is its IPv4 address, for example 192.168.1.20.
 - **Give your friends your public address**, the one a site like "what is my IP" shows. Never `0.0.0.0`, which only means "listen everywhere", nor the local one.
 
 Any port works: if your host gives you another one, put it in `network_port`.
 
-On Windows, the last page of the installer opens the port, and so does the home page of the [web console](console.md) when it is closed. By hand, in PowerShell as administrator, with the path of your program:
+On Windows, the last page of the installer offers to open the port. If it is still closed later, the home page of the [web console](console.md) says so, with a button: **Open the port**. Windows asks for your approval, on the PC of
+the server. By hand, in PowerShell as administrator, with the path of your program:
 
 ```
 $p = 'C:\path\to\artifacts\<version>\macca-server.exe'

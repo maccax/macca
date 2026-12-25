@@ -52,14 +52,16 @@ AddEventHandler('playerConnecting', function(name, setKickReason)
 end)
 ```
 
-Your friend copies their Macca ID in their launcher, **Settings > Macca account**, and gives it to you. Add it to `permissions.cfg`, type `exec permissions.cfg`, and they can come in.
+Your friend copies their Macca ID in their launcher, **Settings > Macca account**, and gives it to you. Add this line to `permissions.cfg`, one for each person, with the whole ID (`macca:` included) after `identifier.`, type
+`exec permissions.cfg`, and they can come in. You need yours too, and so does each admin: `command` does not give `join`.
 If they forgot, let them try once: the server's console shows the ID of everybody it refused.
 
 ```
 add_ace identifier.macca:0123456789abcdef0123456789abcdef join allow
 ```
 
-Before you give your address, try it with a PC that is not on the list.
+Before you give your address, try both: a friend who is on the list comes in, then somebody who is not gets refused, and the console of the server says `is not on the list`. If it says nothing, they never reached
+your server (the port is closed, or the address is wrong), and your list has not been tried.
 
 ## What is already on
 

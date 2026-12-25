@@ -7,7 +7,7 @@ During the development phase, only private, free, invitation-only test servers a
 ## On Windows
 
 1. Take `macca-server-installer-<version>.exe` in [macca-releases](https://github.com/maccax/macca-releases/releases). To check that the file is ours, open PowerShell in its folder and paste this line, with the
-   value that `SHA256SUMS.txt` gives for it. It must answer `True`:
+   value that `SHA256SUMS.txt` gives for it, both without the `< >`. It must answer `True`:
 
    ```
    (Get-FileHash .\macca-server-installer-<version>.exe).Hash -eq '<the value>'
@@ -64,7 +64,7 @@ chose, `server-data` unless you changed it.
 
 ## Join it
 
-Leave the window of the server open and start Macca: *Join localhost* appears on its home page. From another PC, go through [opening.md](opening.md), then [joining.md](joining.md).
+Leave the window of the server open and start the launcher, `Macca.exe`, the program your players use too: *Join localhost* appears on its home page. From another PC, go through [opening.md](opening.md), then [joining.md](joining.md).
 
 ## Your first resource
 
@@ -102,7 +102,8 @@ add_ace group.admin command allow
 
 Type `exec permissions.cfg` in the server's console: it reads the file again, without a restart. Whoever plays on the same PC as the server now has every command in the F8 console (try `restart hello`), and the admin menu with F6 if you installed it.
 
-Put the `#` back before you open the server: behind a tunnel, every player seems to play on that PC. For yourself on another PC, and for anyone else, use the Macca identifier: [opening.md](opening.md).
+**Before you open the server to anyone else**, put the `#` back in front of the first line, `add_principal identifier.ip:127.0.0.1 group.admin`: behind a tunnel, every player seems to play on that PC, and would have
+every command. The second line can stay, it says what your team may do. To be in that team from any PC, and to add somebody, use the Macca identifier: [opening.md](opening.md).
 
 ## What next
 
