@@ -14,7 +14,7 @@ use mlua::{Function, Lua};
 use super::{Engine, Resource};
 use crate::compat::{ANSWERS, ARGUMENTS, Call, Text, Word};
 use crate::host::NativeBlock;
-use crate::natives::{Angle, Argument, Guard, Kind, Native, Passing};
+use crate::natives::{Angle, Argument, Guard, Kind, Native, Passing, Said};
 
 /// Les variables rendues au script, au plus (`out`) ; au-delà, le chemin long.
 const OUTS: usize = 6;
@@ -464,19 +464,21 @@ unsafe fn run(state: *mut lua_State, short: &Short) -> Outcome {
     }
     block.argument_slots = slot as u32;
     block.return_slots = native.return_kind.slots() as u32;
-    let first = block.arguments[0] as u32;
     // Un personnage simplifié par la distance, une voiture garée : le chemin long refuse, et le dit.
     if short.parts.iter().any(|&(at, vehicle, needed)| !host.has_parts([block.arguments[at], block.arguments[at + 1]], vehicle, needed)) {
         return Outcome::Long;
+    }
+    if short.gone.is_some_and(|what| engine.leave_shared(short.owner, what, &Said::of(&block))) {
+        return Outcome::Done(0);
     }
     if let Err(why) = host.call_native(native.id, &mut block) {
         return Outcome::Refused(format!("{}: {why}", native.name));
     }
     if let Some(what) = short.made {
-        engine.note_made(short.owner, what, block.returns[0] as u32);
+        engine.note_made(short.owner, what, &Said::of(&block));
     }
     if let Some(what) = short.gone {
-        engine.note_gone(short.owner, what, first);
+        engine.note_gone(short.owner, what, &Said::of(&block));
     }
     // SAFETY : la pile a toujours vingt places libres à l'entrée d'une fonction C, et sept valeurs au plus partent.
     unsafe {

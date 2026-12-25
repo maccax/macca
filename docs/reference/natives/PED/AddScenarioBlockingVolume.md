@@ -25,7 +25,7 @@ Blocking-area identifier, or -1 for an unresolved volume.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Macca removes the area when your resource stops.
 
 ## Example
 

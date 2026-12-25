@@ -806,6 +806,106 @@ fn a_stopped_resource_takes_what_it_made() {
     assert_eq!(of("DestroyItemSet"), [vec![15]], "le second ensemble, lui seul");
 }
 
+/// Les places que le jeu compte reviennent aussi : un son est arrêté puis libéré, avant son jeu de sons ; une zone part avant son volume ; un modèle caché revient, redit comme il a été caché.
+#[test]
+fn a_stopped_resource_gives_back_its_sounds_its_areas_and_what_it_hid() {
+    let mut b = Bench::new();
+    let table = crate::natives::TableNatives::builtin();
+    let id = |name: &str| table.find(name).unwrap_or_else(|| panic!("{name}")).id;
+    b.host.returns(id("RequestSoundSet"), [4, 0, 0, 0]);
+    b.host.returns(id("CreateSound"), [0, 0, 0, 0]);
+    b.host.returns(id("CreateVolumeByHash"), [9, 0, 0, 0]);
+    b.host.returns(id("AddDispatchSpawnBlockingArea"), [0, 0, 0, 0]);
+    b.host.returns(id("AddScenarioBlockingVolume"), [0xffff_ffff, 0, 0, 0]);
+    b.host.returns(id("AddNavmeshBlockingObject"), [6, 0, 0, 0]);
+    b.host.returns(id("DoesVolumeExist"), [1, 0, 0, 0]);
+    let code = r#"
+        local at, size = vector3(1.0, 2.0, 3.0), vector3(4.0, 4.0, 4.0)
+        local set = RequestSoundSet('HUD_SOUNDS', false)
+        CreateSound(set, 'UN_SON')
+        StartAudioScene(3) StartAudioScene(3) StopAudioScene(3)
+        CreateModelHide(at, 5.0, 'prop_palm_01', false)
+        CreateModelHide(size, 5.0, 'prop_palm_01', false) RemoveModelHide(size, 5.0, 'prop_palm_01', false)
+        local volume = CreateVolumeByHash('volBox', at, at, size)
+        AddDispatchSpawnBlockingArea(volume) AddScenarioBlockingVolume(volume, 0) AddNavmeshBlockingVolume(volume, 7)
+        AddNavmeshBlockingObject(at, size, 0.0, 7)
+        RemoveNavmeshBlockingObject(6) AddNavmeshBlockingObject(at, size, 0.0, 7)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    b.round();
+    assert!(b.lines().is_empty());
+    let hidden = b.host.calls().into_iter().find(|c| c.id == id("CreateModelHide")).unwrap().arguments;
+    b.command("stop sp-a");
+    b.round();
+    let calls = b.host.calls();
+    let names = ["StopSound", "ReleaseSound", "ReleaseSoundSet", "StopAudioScene", "RemoveModelHide", "RemoveNavmeshBlockingObject", "RemoveNavmeshBlockingVolume", "RemoveScenarioBlockingArea", "RemoveDispatchSpawnBlockingArea", "DeleteVolume"];
+    let said: Vec<_> = calls.iter().filter_map(|c| names.iter().find(|n| id(n) == c.id).map(|n| (*n, c.arguments.clone()))).collect();
+    // Une zone que le jeu a refusée (-1) n'est pas rendue.
+    assert_eq!(said.iter().map(|s| s.0).collect::<Vec<_>>(), ["StopSound", "ReleaseSound", "ReleaseSoundSet", "StopAudioScene", "RemoveModelHide", "RemoveNavmeshBlockingObject", "RemoveNavmeshBlockingVolume", "RemoveDispatchSpawnBlockingArea", "DeleteVolume"]);
+    let of = |name: &str| said.iter().find(|s| s.0 == name).unwrap().1.clone();
+    assert_eq!((of("StopSound"), of("ReleaseSound")[0], of("ReleaseSoundSet")[0], of("StopAudioScene")[0], of("RemoveNavmeshBlockingVolume")[0], of("DeleteVolume")[0]), (vec![0, 0], 0, 4, 3, 9, 9));
+    assert_eq!((&of("RemoveModelHide")[..4], of("RemoveModelHide")[4]), (&hidden[..4], 0), "la même place, le même rayon, le même modèle");
+    assert!(of("RemoveNavmeshBlockingObject")[0] > 0xffff, "l'adresse du numéro, pas le numéro");
+}
+
+/// Le jeu n'inscrit qu'une fois un dictionnaire demandé, et un seul retrait annule tout : rendu par une ressource, il reste à l'autre, et part avec la dernière. Par le chemin court
+/// (`RemoveAnimDict`) comme par le long (`RemoveVehicleAsset`).
+#[test]
+fn an_asset_stays_while_another_resource_holds_it() {
+    for (ask, leave, name) in [("RequestAnimDict", "RemoveAnimDict", "anim@une_danse"), ("RequestVehicleAsset", "RemoveVehicleAsset", "akane")] {
+        let mut b = Bench::new();
+        let table = crate::natives::TableNatives::builtin();
+        let id = |name: &str| table.find(name).unwrap_or_else(|| panic!("{name}")).id;
+        let given = |b: &Bench| b.host.calls().iter().filter(|c| c.id == id(leave)).count();
+        let more = if ask == "RequestVehicleAsset" { ", 31" } else { "" };
+        b.host.returns(id("DoesAnimDictExist"), [1, 0, 0, 0]);
+        for r in ["sp-a", "sp-b", "sp-c"] {
+            let asks = if r == "sp-c" { String::new() } else { format!("{ask}('{name}'{more}) {ask}('{name}'{more})\n") };
+            b.simple(r, &format!("{asks}AddEventHandler('rendre', function(who) if who == GetCurrentResourceName() then {leave}('{name}') end end)"), "");
+        }
+        b.launch_client_alone();
+        b.round();
+        assert_eq!((b.lines().len(), given(&b)), (0, 0));
+        let leaves = |b: &mut Bench, who: &str| {
+            b.client.as_ref().unwrap().engine().trigger("rendre", &[who.into()], crate::engine::Source::Locale);
+            b.rounds(1);
+        };
+        leaves(&mut b, "sp-c");
+        assert_eq!(given(&b), 0, "{leave} : elle ne l'avait pas demandé");
+        leaves(&mut b, "sp-a");
+        assert_eq!(given(&b), 0, "{leave} : l'autre s'en sert");
+        b.command("stop sp-a");
+        b.round();
+        assert_eq!(given(&b), 0, "{leave} : déjà rendu");
+        b.command("stop sp-b");
+        b.round();
+        assert_eq!(given(&b), 1, "{leave} : la dernière le rend");
+    }
+}
+
+/// Des milliers de marques au sol, qui s'effacent seules, ne font pas oublier un repère.
+#[test]
+fn many_marks_do_not_make_macca_forget_a_blip() {
+    let mut b = Bench::new();
+    let table = crate::natives::TableNatives::builtin();
+    let id = |name: &str| table.find(name).unwrap_or_else(|| panic!("{name}")).id;
+    b.host.returns(id("BlipAddForCoords"), [11, 0, 0, 0]);
+    b.host.returns(id("DoesBlipExist"), [1, 0, 0, 0]);
+    b.host.returns(id("AddDecal"), [14, 0, 0, 0]);
+    let code = "local at = vector3(1.0, 2.0, 3.0)\nBlipAddForCoords('BLIP_STYLE', 1.0, 2.0, 3.0)\nfor _ = 1, 5000 do AddDecal('un_genre', at, at, at, 1.0, 1.0, 0.0, 1.0, 1.0, 1.0, 1.0, -1.0) end";
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    b.round();
+    assert!(b.lines().is_empty());
+    b.host.calls();
+    b.command("stop sp-a");
+    b.round();
+    let calls = b.host.calls();
+    assert_eq!(calls.iter().filter(|c| c.id == id("RemoveBlip")).count(), 1);
+    assert_eq!(calls.iter().filter(|c| c.id == id("RemoveDecal")).count(), 2952, "les plus récentes");
+}
+
 /// Un film du jeu, numéro 0 compris, est arrêté puis rendu avec la ressource qui l'a ouvert ; tant qu'une autre a le même, il reste.
 #[test]
 fn a_movie_goes_back_to_the_game_with_its_last_resource() {

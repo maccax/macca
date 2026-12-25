@@ -20,7 +20,7 @@ Visibility tracking handle to update, query and release.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Macca gives it back when your resource stops.
 
 ## Example
 

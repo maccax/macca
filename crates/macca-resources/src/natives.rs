@@ -905,6 +905,34 @@ pub(crate) struct Call<'a> {
     pub tools: &'a Tools,
     /// Une garde l'a retenue sans bruit : elle n'a rien fait et rend zéro.
     pub refused: &'a std::cell::Cell<bool>,
+    /// Ce qui a été dit au jeu, une fois l'appel fait.
+    pub said: &'a std::cell::Cell<Said>,
+    /// Ce qu'elle retirerait sert encore à une autre ressource : elle ne part pas.
+    pub shared: &'a dyn Fn(&Said) -> bool,
+}
+
+/// Une native appelée, telle que le script l'a demandée : ses premières cases (la valeur, pour un argument par adresse) et sa réponse.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Said {
+    pub arguments: [u64; Said::SLOTS],
+    pub answer: u64,
+}
+
+impl Said {
+    pub const SLOTS: usize = 5;
+
+    pub fn of(block: &NativeBlock) -> Said {
+        let mut said = Said { answer: block.returns[0], ..Said::default() };
+        said.arguments.copy_from_slice(&block.arguments[..Said::SLOTS]);
+        said
+    }
+
+    /// Note ces cases, posées à partir de la case `at`.
+    fn note(&mut self, at: usize, slots: &[u64]) {
+        for (kept, slot) in self.arguments.iter_mut().skip(at).zip(slots) {
+            *kept = *slot;
+        }
+    }
 }
 
 fn float_32(v: f64) -> u64 {
@@ -1084,11 +1112,16 @@ impl Native {
         let mut slot = 0usize;
         // Les variables à rendre au script : leur genre, leur rang dans `objects`, si c'est une liste du jeu, et son angle.
         let mut variables: Vec<(Kind, usize, bool, Angle)> = Vec::new();
+        let mut said = Said::default();
         for (rank, arg) in self.arguments.iter().enumerate() {
             if arg.cache {
                 block.arguments[slot] = arg.default.unwrap_or(0);
             } else if arg.passing != Passing::Out {
                 self.place(rank, &mut given, &mut block, slot, &mut guards, &mut objects, a)?;
+                match (arg.kind, objects.last()) {
+                    (Kind::IntegerRef, Some(number)) => said.note(slot, &[number[0] as u64]),
+                    _ => said.note(slot, &block.arguments[slot..slot + arg.kind.slots()]),
+                }
             }
             if arg.passing != Passing::Value {
                 let mut memory = if arg.passing == Passing::Out {
@@ -1121,6 +1154,9 @@ impl Native {
         }
         let allowed = self.allowed(&block, a.host)?;
         a.refused.set(!allowed);
+        if allowed && (a.shared)(&said) {
+            return read_return(lua, self.return_kind, &NativeBlock::default(), a, None);
+        }
         if allowed {
             if self.reads_disabled {
                 a.host.read_disabled_controls(true);
@@ -1130,6 +1166,8 @@ impl Native {
                 a.host.read_disabled_controls(false);
             }
             called.map_err(|e| format!("{}: {e}", self.name))?;
+            said.answer = block.returns[0];
+            a.said.set(said);
             if door.is_some() && self.return_kind == Kind::Integer64 {
                 doors(|all| all.numbers.insert(block.returns[0]));
             }

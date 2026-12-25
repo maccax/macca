@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 22/12/2026. The obstacle blocks the paths of the characters, not the player, and only shows in the way they walk; put a real object there too. Remove it yourself when your resource stops: the game keeps it otherwise.
+Client only. Seen in game on 22/12/2026. The obstacle blocks the paths of the characters, not the player, and only shows in the way they walk; put a real object there too. Macca removes it when your resource stops.
 
 ## Example
 

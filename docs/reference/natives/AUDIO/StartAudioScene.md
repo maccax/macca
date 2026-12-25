@@ -24,7 +24,7 @@ No return value.
 
 ## Notes
 
-Client only. Measured at the output of the PC on 20/12/2026 with the scene 0xDA7EEA67 of the set 0x1141A368: it lowers all the sound of the game, engines included. Start a scene once: started again at every frame for 3 s and stopped once, it stayed on until the end of the game. Reserve once per session: giving the scene and the set back (15535, then 15532) is still experimental. To lower the event music alone, by about 3 dB: the scene 0x30C26AEC of the set 0xD673EF4F.
+Client only. Measured at the output of the PC on 20/12/2026 with the scene 0xDA7EEA67 of the set 0x1141A368: it lowers all the sound of the game, engines included. Start a scene once: started again at every frame for 3 s and stopped once, it stayed on until the end of the game. Reserve once per session: giving the scene and the set back (15535, then 15532) is still experimental. To lower the event music alone, by about 3 dB: the scene 0x30C26AEC of the set 0xD673EF4F. Macca stops it when your resource stops, as many times as it was started.
 
 ## Example
 

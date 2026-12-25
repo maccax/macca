@@ -445,7 +445,7 @@ pub(crate) struct Engine {
     demands: database::Demands,
     created: entities::Created,
     /// Ce que chaque ressource a créé dans le jeu ([`owned`]).
-    made: RefCell<HashMap<u32, Vec<(owned::What, u32)>>>,
+    made: owned::Made,
     /// Les objets du monde sur l'écran desquels elle montre un film.
     screens: RefCell<HashMap<u32, Vec<[u64; 2]>>>,
     plates: plates::Plates,

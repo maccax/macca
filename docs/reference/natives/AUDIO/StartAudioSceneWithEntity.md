@@ -25,7 +25,7 @@ No return value.
 
 ## Notes
 
-Client only. Read in the game's code (reverse study of 18/12/2026, one call site), not yet tried in game. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Read in the game's code (reverse study of 18/12/2026, one call site), not yet tried in game. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Macca stops it when your resource stops, as many times as it was started.
 
 ## Example
 

@@ -14,7 +14,7 @@ use super::fast::Own;
 use super::{Side, State, Player, Engine, What, Response, Resource, Source, error_message};
 use crate::sync::EntityKind;
 use crate::manifest::{Manifest, path_on};
-use crate::natives::{Call, Guard, MARKS, MarkFloat, EntityReference, mark};
+use crate::natives::{Call, EntityReference, Guard, MARKS, MarkFloat, Said, mark};
 use crate::resmon::Measure;
 use crate::transport::Target;
 use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
@@ -948,10 +948,10 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     if let Some(named) = named {
                         m.look_at_name(lua, r, &native.name, named, &a);
                     }
-                    let refused = Cell::new(false);
-                    let call = Call { host, entities: &m.entities, tools, refused: &refused };
-                    let first = integer_of(a.first());
-                    let screen = (native.name == super::owned::SCREEN).then(|| first.zip(integer_of(a.get(2)))).flatten();
+                    let (refused, said, removes) = (Cell::new(false), Cell::new(Said::default()), super::owned::removed(&native.name));
+                    let shared = |said: &Said| removes.is_some_and(|what| m.leave_shared(r.number, what, said));
+                    let call = Call { host, entities: &m.entities, tools, refused: &refused, said: &said, shared: &shared };
+                    let screen = (native.name == super::owned::SCREEN).then(|| integer_of(a.first()).zip(integer_of(a.get(2)))).flatten();
                     let given = native.call(lua, MultiValue::from_vec(a), &call).map(MultiValue::into_vec)?;
                     if refused.get() {
                         let why = native.guards.iter().find_map(|g| match g {
@@ -968,11 +968,13 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     {
                         m.note_screen(r.number, object, movie);
                     }
-                    if let (Some(what), Some(handle)) = (super::owned::removed(&native.name), first) {
-                        m.note_gone(r.number, what, handle as u32);
-                    }
-                    if let (Some(what), Some(handle)) = (super::owned::what(&native.name), integer_of(given.first())) {
-                        m.note_made(r.number, what, handle as u32);
+                    if !refused.get() {
+                        if let Some(what) = removes {
+                            m.note_gone(r.number, what, &said.get());
+                        }
+                        if let Some(what) = super::owned::what(&native.name) {
+                            m.note_made(r.number, what, &said.get());
+                        }
                     }
                     Ok(given)
                 })?;
@@ -1028,8 +1030,8 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
             let (Some(host), Some(tools)) = (m.host.as_deref(), r.tools()) else {
                 return Err("Macca.InvokeNative: no game host available".to_owned());
             };
-            let refused = Cell::new(false);
-            let call = Call { host, entities: &m.entities, tools, refused: &refused };
+            let (refused, said) = (Cell::new(false), Cell::new(Said::default()));
+            let call = Call { host, entities: &m.entities, tools, refused: &refused, said: &said, shared: &|_| false };
             crate::natives::invoke(lua, MultiValue::from_vec(a), &call, &table).map(MultiValue::into_vec)
         })?,
     )?;
