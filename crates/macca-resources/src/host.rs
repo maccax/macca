@@ -485,6 +485,11 @@ pub trait Host: Send + Sync {
         u32::MAX
     }
 
+    /// Combien de places il reste dans cette réserve du jeu ; `None` : il ne le dit pas. (La garde `reserve`.)
+    fn free_places(&self, _reserve: &str) -> Option<u32> {
+        None
+    }
+
     /// L'identité de 64 bits du modèle de cette empreinte, celle que le jeu demande à ses natives ; et l'empreinte d'une identité.
     fn model_id(&self, _joaat: u32) -> Option<u64> {
         None
@@ -1146,6 +1151,10 @@ impl Host for FakeHost {
 
     fn other_players(&self) -> Vec<(u32, [u64; 2])> {
         self.others.lock().unwrap_or_else(|e| e.into_inner()).clone()
+    }
+
+    fn free_places(&self, reserve: &str) -> Option<u32> {
+        self.free.lock().unwrap_or_else(|e| e.into_inner()).get(reserve).copied()
     }
 
     fn entity_room(&self) -> u32 {

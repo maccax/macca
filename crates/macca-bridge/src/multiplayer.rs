@@ -233,6 +233,8 @@ pub fn start() {
     };
     // Le Mode Histoire ne sauvegarde jamais en multijoueur.
     crate::game::save::block_story_saves();
+    // Avant que le jeu tourne : il crée ses réserves à son départ.
+    let _ = crate::game::pools::make_room();
     // Le jeu reprend la partie du dossier du multijoueur : celle que le lanceur y pose, jamais une partie du Mode Histoire ; tous
     // les scripts du jeu actifs, le joueur apparaît par les ressources du serveur. Le départ sans les médias du jeu, normal : le
     // son coupé jusqu'à la fermeture de l'écran de chargement, le logo et la musique de chargement retirés, l'écran d'accueil

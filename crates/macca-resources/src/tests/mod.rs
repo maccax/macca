@@ -208,7 +208,7 @@ impl Bench {
 
     fn table(&self) -> Arc<TableNatives> {
         // Quelques gardes de `natives/guards.tsv`, que l'hôte donne en jeu.
-        let guards = [(10050, "ApplyForceToEntityCenterOfMass", "entities"), (10340, "GetEntitiesNearPoint", "room"), (16231, "SetBinkMovie", "variant<=0!"), (15343, "PlayBinkMovie", "movie<8"), (15054, "GetBinkMovieState", "movie<8"), (15249, "SetEntityBinkMovie", "movie<8?"), (15249, "SetEntityBinkMovie", "screen<=0!"), (15249, "SetEntityBinkMovie", "entities"), (14591, "GetDoorIdFromHash", "doors"), (15089, "SetDoorActionFlags", "doors"), (13508, "PlayPedAmbientSpeechNative", "parts:ped=14"), (10797, "IsPedMale", "parts:ped=12"), (13069, "SetVehicleHandbrake", "vehicle_parts:vehicle=0c")];
+        let guards = [(10149, "CreateItemSet", "reserve:item_sets>100"), (10050, "ApplyForceToEntityCenterOfMass", "entities"), (10340, "GetEntitiesNearPoint", "room"), (16231, "SetBinkMovie", "variant<=0!"), (15343, "PlayBinkMovie", "movie<8"), (15054, "GetBinkMovieState", "movie<8"), (15249, "SetEntityBinkMovie", "movie<8?"), (15249, "SetEntityBinkMovie", "screen<=0!"), (15249, "SetEntityBinkMovie", "entities"), (14591, "GetDoorIdFromHash", "doors"), (15089, "SetDoorActionFlags", "doors"), (13508, "PlayPedAmbientSpeechNative", "parts:ped=14"), (10797, "IsPedMale", "parts:ped=12"), (13069, "SetVehicleHandbrake", "vehicle_parts:vehicle=0c")];
         let mut t = TableNatives::guarded_by(&guards.map(|(id, name, guard)| format!("{id}\t{name}\t{guard}\tessai")).join("\n"));
         t.add("essai.tsv", &self.natives);
         t.add_old_names(&self.old_names);

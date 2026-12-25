@@ -360,6 +360,8 @@ macro_rules! contract {
         }
         mod pools {
             fn alive(pool: u64) -> Vec<u64>;
+            fn free(reserve: &str) -> Option<u32>;
+            fn make_room() -> bool;
             fn object_alive(id: u32) -> bool;
             fn object_id(e: Ref) -> Option<u32>;
             fn object_reference(id: u32) -> Option<Ref>;

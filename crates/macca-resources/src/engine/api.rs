@@ -1102,6 +1102,9 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     return Ok((None, Some(fault)));
                 }
                 let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
+                if let Some(full) = no_room(host) {
+                    return Ok((None, Some(full)));
+                }
                 let request = if ped { host.ped_task(h, [x, y, z], cap) } else { host.vehicle_task(h, [x, y, z], cap, preparation) };
                 Ok(match request {
                     Ok(id) => (Some(id as i64), None),
@@ -1157,6 +1160,9 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                 return Ok((None, Some(fault)));
             }
             let Some(host) = m.host.as_deref() else { return Ok((None, Some("no game host available".to_owned()))) };
+            if let Some(full) = no_room(host) {
+                return Ok((None, Some(full)));
+            }
             Ok(match host.object_task(h, [x, y, z]) {
                 Ok(id) => (Some(id as i64), None),
                 Err(e) => (None, Some(e)),
@@ -1220,7 +1226,7 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
                     let pieces = crate::models::unfolded(h, crate::models::mounted(h, components));
                     tell_alone(m, r, "CreateWeaponObject", h, &pieces);
                     let host = m.host.as_deref().ok_or("no game host available")?;
-                    host.weapon_object_task(h, [x, y, z], &pieces)
+                    no_room(host).map_or_else(|| host.weapon_object_task(h, [x, y, z], &pieces), Err)
                 }
             });
             Ok(asked.map_or_else(|e| (None, Some(e)), |id| (Some(id as i64), None)))
@@ -2592,6 +2598,14 @@ fn around(a: &[Value]) -> Result<([f32; 3], f32), String> {
 /// Un point où le jeu ne peut rien poser, et pourquoi.
 fn out_of_the_world(at: [f32; 3]) -> Option<String> {
     crate::natives::vector_fault(at.map(f64::from), true)
+}
+
+/// Ce que créent les scripts, objets, personnages et véhicules ensemble, tient dans une réserve du jeu : pleine, il se ferme dès qu'il en veut une place. Une ressource qui en crée sans fin reçoit
+/// une erreur avant, et sait quoi faire.
+fn no_room(host: &dyn crate::host::Host) -> Option<String> {
+    const KEPT: u32 = 100;
+    host.free_places("script_things").filter(|&left| left <= KEPT)
+        .map(|_| "the game has no room left for one more: scripts have created thousands of entities, delete the ones that are no longer needed (DeleteEntity)".to_owned())
 }
 
 /// Une arme du catalogue (son nom ou son empreinte) et ses pièces ; sans liste, aucune.

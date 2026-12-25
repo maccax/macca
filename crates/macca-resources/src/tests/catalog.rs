@@ -997,6 +997,36 @@ fn a_new_door_waits_for_the_game_to_have_room() {
     assert!(lines[1].starts_with("[sp-a] false") && lines[1].contains("scripts hold 1 different doors"), "{lines:?}");
 }
 
+/// Pleine, une réserve du jeu le ferme dès qu'il y veut une place : les scripts s'arrêtent avant, avec une erreur, et reprennent quand elle se vide.
+#[test]
+fn a_reserve_of_the_game_keeps_places_for_it() {
+    let mut b = Bench::new();
+    let left = |b: &Bench, n| b.host.free.lock().unwrap().insert("item_sets".to_owned(), n);
+    left(&b, 100);
+    b.simple("sp-a", "CreateThread(function()\nprint(pcall(CreateItemSet, true))\nWait(100)\nprint(pcall(CreateItemSet, true))\nend)", "");
+    b.launch_client_alone();
+    left(&b, 101);
+    b.advance(200);
+    let lines = b.lines();
+    assert!(lines[0].starts_with("[sp-a] false") && lines[0].contains("CreateItemSet: the game has 100 places left"), "{lines:?}");
+    assert!(lines[1].starts_with("[sp-a] true"), "{lines:?}");
+    assert_eq!(b.host.calls().len(), 1, "la refusée n'arrive pas au jeu");
+}
+
+/// De même pour ce que créent les scripts : objets, personnages et véhicules partagent une réserve.
+#[test]
+fn a_script_that_creates_without_end_is_told_before_the_game_stops() {
+    let mut b = Bench::new();
+    b.host.free.lock().unwrap().insert("script_things".to_owned(), 100);
+    b.simple("sp-a", "CreateThread(function()\nprint(CreateVehicle('akane', 1.0, 2.0, 3.0, 0.0))\nprint(CreatePed(4, 's_m_x_di_privatesecurity_00', 1.0, 2.0, 3.0, 0.0))\nprint('la suite')\nend)", "");
+    b.launch_client_alone();
+    b.advance(500);
+    let lines = b.lines();
+    assert_eq!(lines.iter().filter(|l| l.contains("no room left for one more")).count(), 2, "{lines:?}");
+    assert_eq!(lines.iter().filter(|l| *l == "[sp-a] 0").count(), 2, "elles rendent 0 : {lines:?}");
+    assert!(lines.iter().any(|l| l == "[sp-a] la suite"), "et le script continue : {lines:?}");
+}
+
 /// Un numéro que le jeu n'a pas donné inscrit une porte neuve, et se compte aussi ; celui qu'il a rendu a déjà sa place, et zéro n'est aucune porte.
 #[test]
 fn a_door_given_by_its_number_is_counted_once() {

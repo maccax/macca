@@ -473,6 +473,10 @@ impl Host for GameHost {
         crate::game::pools::room()
     }
 
+    fn free_places(&self, reserve: &str) -> Option<u32> {
+        crate::game::pools::free(reserve)
+    }
+
     fn read_disabled_controls(&self, on: bool) {
         crate::game::pad::read_disabled(on);
     }

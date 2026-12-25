@@ -110,6 +110,8 @@ pub enum Guard {
     VehicleParts(usize, u128),
     /// Une porte, par son empreinte ou par son numéro : demandée par un script, elle garde pour toujours une des 1 250 places du jeu, qui s'arrête à la dernière ([`DOORS_MOST`]).
     Doors,
+    /// Une réserve du jeu, par son nom chez nous, et les places qu'elle doit garder pour lui : il s'arrête net quand il n'y en trouve plus.
+    Reserve(String, u32),
 }
 
 /// Ce qu'une recherche peut trouver au plus (256), et une marge pour le jeu.
@@ -176,6 +178,10 @@ impl Guard {
         }
         if text == "doors" {
             return native.arguments.first().is_some_and(|a| matches!(a.kind, Kind::Hash | Kind::Integer64)).then_some(Guard::Doors);
+        }
+        if let Some(text) = text.strip_prefix("reserve:") {
+            let (name, spare) = text.split_once('>')?;
+            return Some(Guard::Reserve(name.to_owned(), spare.parse().ok()?));
         }
         let vehicle = text.strip_prefix("vehicle_parts:");
         if let Some(text) = vehicle.or_else(|| text.strip_prefix("parts:")) {
@@ -1152,6 +1158,13 @@ impl Native {
             let n = doors(|all| all.asked.len());
             return Err(format!("{}: scripts hold {n} different doors already, and the game stops when it has no place left for one: ask only for the doors near the player", self.name));
         }
+        for guard in &self.guards {
+            if let Guard::Reserve(name, spare) = guard
+                && let Some(left) = a.host.free_places(name).filter(|left| left <= spare)
+            {
+                return Err(format!("{}: the game has {left} places left for these, kept for itself, and it stops when it has none: give back the ones you no longer need", self.name));
+            }
+        }
         let allowed = self.allowed(&block, a.host)?;
         a.refused.set(!allowed);
         if allowed && (a.shared)(&said) {
@@ -1276,7 +1289,7 @@ impl Native {
                 Guard::OrNone(at, last) => rank != *at || (-1..=*last).contains(&i64::from(given as i32)),
                 Guard::Parts(at, needed) => rank != *at || host.has_parts([given, block.arguments[slot + 1]], false, *needed),
                 Guard::VehicleParts(at, needed) => rank != *at || host.has_parts([given, block.arguments[slot + 1]], true, *needed),
-                Guard::Room | Guard::Doors => true,
+                Guard::Room | Guard::Doors | Guard::Reserve(..) => true,
             };
             if !good {
                 return false;
@@ -1707,6 +1720,11 @@ mod tests {
         t.add_guards("7\tEssai\tentities\tr\n7\tEssai\tplace<13\tr\n7\tEssai\tplace<=12\tr\n7\tEssai\tplace<=0!\tr\n7\tEssai\tplace<8?\tr");
         assert_eq!(t.find("Essai").unwrap().guards, [Guard::Entities, Guard::UpTo(1, 12), Guard::UpTo(1, 12), Guard::Strict(1, 0), Guard::OrNone(1, 7)]);
         assert!(t.refusal.is_empty(), "{:?}", t.refusal);
+        t.add("essai", "Liste\t5\t-\tint");
+        t.add_guards("5\tListe\treserve:item_sets>100\tr");
+        assert_eq!(t.find("Liste").unwrap().guards, [Guard::Reserve("item_sets".to_owned(), 100)]);
+        t.add_guards("5\tListe\treserve:item_sets\tr\n5\tListe\treserve:item_sets>x\tr");
+        assert_eq!(std::mem::take(&mut t.refusal).len(), 2, "sans nombre, ou un nombre illisible");
         t.add_guards("7\tEssai\tdoors\tr\n7\tAutre\tentities\tr\n6\tEssai\tentities\tr\n7\tEssai\tqui<3\tr\n7\tEssai\tplace<0\tr\n7\tEssai\tplace\tr");
         assert_eq!((t.refusal.len(), t.find("Essai").unwrap().guards.len()), (6, 5), "doors : le premier argument est une entité, pas une porte");
     }
