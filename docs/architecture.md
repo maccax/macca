@@ -30,6 +30,7 @@ The main parts of Macca and the reasons behind our choices. This page is enough 
 | `macca-scripts.dll`, `macca-events.dll` | what is known of the scripts and the events of the game: lists, one file per subject | already built |
 | `macca-nui` | shows the web pages of resources | already built |
 | the launcher | installs, updates, joins a server | already built |
+| the web console of a server | shows it, says who is slow, restarts it, on its own machine only ([guide](server/console.md)) | `apps/server-console` |
 
 ## Inside `server/crates`
 
@@ -40,6 +41,7 @@ The main parts of Macca and the reasons behind our choices. This page is enough 
 | `macca-world` | the shared world: who sees whom, and how often |
 | `macca-database` | what `Database` and `Sqlite` ask: MariaDB, MySQL, PostgreSQL, and one file per resource |
 | `macca-net` | the player's network program |
+| `macca-console` | gives the page of the web console to this machine, and says who may enter ([contract](contracts/console.md)) |
 | `macca-bench` | measures how the server holds with many simulated players, in memory |
 | `macca-e2e` | tests the whole chain, and broken data on purpose |
 

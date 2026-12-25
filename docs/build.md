@@ -56,6 +56,23 @@ At start, then every six hours, the server reads the signed list of versions tha
 of the game it asks for (`server_gameVersion`), is retired, new players are refused with the reason, and the log says what to do. Without
 Internet nothing changes.
 
+## Work on the web console
+
+The page is in `apps/server-console`: Svelte and TypeScript. You need [Node.js](https://nodejs.org), 20.12 or newer.
+
+```
+cd apps/server-console
+npm ci
+npm run check
+npm run build
+```
+
+`npm run build` writes the page in `server/crates/macca-console/page`: the server carries it inside its program, so commit both.
+A test of the server refuses a page older than its source.
+
+`npm run demo` makes `dist-demo/console.html`, the same page with a server that does not exist: open it with a double-click, no
+server needed. What the page and the server tell each other: [contracts/console.md](contracts/console.md).
+
 ## Work on the bridge
 
 What runs inside the game, and how to try it: [bridge.md](bridge.md).

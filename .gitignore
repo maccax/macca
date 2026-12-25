@@ -2,6 +2,7 @@
 target/
 /sdk/
 node_modules/
+/apps/server-console/dist-demo/
 *.pdb
 
 # What a server writes when it runs.

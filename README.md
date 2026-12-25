@@ -29,6 +29,7 @@ relies on.
 | `natives/`, `docs/` | the functions scripts can use, and [their documentation](docs/reference/README.md) |
 | `docs/server/` | [running a server](docs/server/README.md): open it, let players join, keep its keys |
 | `types/` | the functions of the game and of the server, for an editor that reads TypeScript |
+| `apps/` | the page of the [web console](docs/server/console.md) of a server |
 | `third-party/` | the JavaScript engine, QuickJS-ng |
 | `tools/` | preparing your PC, writing an error report |
 
