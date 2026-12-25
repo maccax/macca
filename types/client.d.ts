@@ -12839,9 +12839,9 @@ declare function SetGameplayCamBaseViewMode(mode: number): void;
 /**
  * Turns the camera of the game around the player.
  * @param heading Angle from the direction of the player or the vehicle, in degrees
- * @param part Part of the turn that is applied, 1.0 for all of it.
+ * @param pitch Tilt of the view, in degrees: 0.0 is level, above zero looks up, below zero looks down.
  */
-declare function SetGameplayCamRelativeHeading(heading: number, part?: number): void;
+declare function SetGameplayCamRelativeHeading(heading: number, pitch?: number): void;
 /**
  * Turns the camera of the game around the player and tilts it, both at once.
  * @param heading In degrees, from the way the player faces: 0.0 is right behind them.

@@ -2707,7 +2707,7 @@ SetGamePaused	12821	paused:bool	void	strong	experimental
 SetGameplayCamBaseViewMode	12822	mode:int	void	verified	open
 SetGameplayCamHeadingAndPitch	13650	heading:float, pitch:float, adjustment:float, option:bool	void	strong	experimental
 SetGameplayCamPedTarget	13960	mode:uint, ped:entity	void	strong	experimental
-SetGameplayCamRelativeHeading	14843	heading:float, part:float=1.0	void	strong	open
+SetGameplayCamRelativeHeading	14843	heading:float, pitch:float=0.0	void	strong	open
 SetGameplayCamRelativeHeadingAndPitch	15672	heading:float, pitch:float, adjustment:float	void	strong	open
 SetGameplayCamShakeAmplitude	12823	amplitude:float	void	strong	open
 SetGameplayCamViewModeOverride	15164	mode:uint	void	strong	experimental

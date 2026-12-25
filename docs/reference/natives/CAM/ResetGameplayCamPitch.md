@@ -20,7 +20,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 25/12/2026: it straightens a camera left tilted up by StopRenderingScriptCamsUsingCatchUp.
+Client only. Seen in game on 25/12/2026: it straightens a camera left tilted far up.
 
 ## Example
 
@@ -28,4 +28,4 @@ Client only. Seen in game on 25/12/2026: it straightens a camera left tilted up 
 ResetGameplayCamPitch()
 ```
 
-See also: SetGameplayCamRelativeHeadingAndPitch, StopRenderingScriptCamsUsingCatchUp
+See also: SetGameplayCamRelativeHeadingAndPitch, SetGameplayCamRelativeHeading

@@ -27,7 +27,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 19/12/2026. Right after the player was moved, about one time in seven, the camera comes back tilted far up, against the player: call ResetGameplayCamPitch just after (seen on 25/12/2026).
+Client only. Seen in game on 19/12/2026.
 
 ## Example
 

@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 25/12/2026: it straightens a camera left tilted up by StopRenderingScriptCamsUsingCatchUp. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
+Client only. Seen in game on 25/12/2026: it straightens a camera left tilted far up. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 

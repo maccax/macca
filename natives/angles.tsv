@@ -55,6 +55,7 @@ SetEntityCoordsAndHeadingNoOffset	heading	angle	radians	fiche
 SetEntityHeading	heading	angle	radians	vérifié en jeu
 SetEntityRotation	rotation	rotation	radians	fiche
 SetGameplayCamRelativeHeading	heading	angle	radians	vérifié en jeu
+SetGameplayCamRelativeHeading	pitch	angle	radians	vérifié en jeu (25/12/2026)
 SetGameplayCamRelativeHeadingAndPitch	heading	angle	radians	vérifié en jeu
 SetGameplayCamRelativeHeadingAndPitch	pitch	angle	radians	vérifié en jeu
 SetParticleFxLoopedOffsets	rotation	rotation	radians	fiche
