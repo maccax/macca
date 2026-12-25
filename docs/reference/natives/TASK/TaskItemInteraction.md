@@ -27,8 +27,8 @@ TaskItemInteraction(ped: Ped, interaction: table): boolean
 | `item` | name or hash | 0 | The item of the game it stands for, when it has one. |
 | `select` | name or hash | 0 | Lets the game choose the movement for this kind of use; it goes before move. |
 | `slot` | name or hash | 0 | Which of the objects of the ped it takes; 0: the first. |
-| `model` | true or false |  | The object in the hand; without it, the one of the movement. |
-| `secondModel` | true or false |  | The second object, for a movement that has two. |
+| `model` | name or hash |  | The object in the hand; without it, the one of the movement. |
+| `secondModel` | name or hash |  | The second object, for a movement that has two. |
 | `blendIn` | number | -1 | Seconds to come into the movement; -1: the game chooses. |
 | `duration` | number | -1 | Seconds before it stops on its own; -1: never. |
 | `hand` | integer | 0 | 0: the game chooses; 1 or 2: one hand, or the other. |
@@ -40,13 +40,13 @@ true when the game takes the order; the object is in the hand half a second late
 
 ## Notes
 
-Client only. The game loads the animations, puts the object in the hand and takes it away at the end: nothing else to do. Start with the movement whose name ends in _base, then go from one to the next with SetItemInteractionState. Seen in game on 25/12/2026: on the player and on others, with a can, a coffee, a taco, a phone, a cigar, banknotes and a book.
+Client only. The game loads the animations, puts the object in the hand and takes it away at the end: nothing else to do. Start with the movement whose name ends in _base, then go from one to the next with SetItemInteractionState. Leave model out and the game takes its own object: 100 movements tried that way, the right one in the hand each time. held-items.md lists them, and the few that need a model. Seen in game on 25/12/2026: on the player and on others, with a can, a coffee, a taco, a phone, a cigar, banknotes and a book.
 
 ## Example
 
 ```lua
 local me = PlayerPedId()
-TaskItemInteraction(me, { move = 'drink_can_male_base', model = 'prop_am_drinkable_ecola_can_01a_open' })
+TaskItemInteraction(me, { move = 'drink_can_male_base' })
 Wait(3000)
 SetItemInteractionState(me, 'drink_can_male_drink_a') -- a sip, then back to holding it
 Wait(5000)
