@@ -1,6 +1,6 @@
 //! La partie multijoueur dans le jeu : la liaison avec `macca-net` (installé à côté de la DLL), la naissance de la
 //! couche quand l'hôte et le premier contenu sont là. Contrat launch v2 :
-//! `MACCA_MODE=multiplayer`, `MACCA_SERVER`, `MACCA_SERVER_KEY`, `MACCA_RETURN_FILE`.
+//! `MACCA_MODE=multiplayer`, `BRIDGE_SERVER`, `BRIDGE_SERVER_KEY`, `MACCA_RETURN_FILE`.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -19,6 +19,15 @@ const EXPLORATION: &str = "MACCA_LUA_NATIVES_EXPLORATION";
 
 fn variable(name: &str) -> Option<String> {
     std::env::var(name).ok().map(|v| v.trim().to_owned()).filter(|v| !v.is_empty())
+}
+
+/// L'adresse du serveur et sa clé. Sans MACCA_ depuis la 0.7.1 : le moteur perdait ses images prêtes à chaque serveur nouveau (`engines.rs` du lanceur). Nos essais donnent encore les anciens noms.
+fn server_address() -> Option<String> {
+    variable("BRIDGE_SERVER").or_else(|| variable("MACCA_SERVER"))
+}
+
+fn server_key() -> Option<String> {
+    variable("BRIDGE_SERVER_KEY").or_else(|| variable("MACCA_SERVER_KEY"))
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -42,7 +51,7 @@ fn is_local(address: &str) -> bool {
 
 /// Le serveur rejoint tourne sur ce PC : celui d'un créateur qui essaie ses ressources.
 pub fn server_is_local() -> bool {
-    variable("MACCA_SERVER").is_some_and(|a| is_local(&a))
+    server_address().is_some_and(|a| is_local(&a))
 }
 
 fn readable_key(key: &str) -> bool {
@@ -208,10 +217,10 @@ pub fn start() {
     if !variable("MACCA_MODE").is_some_and(|m| m.eq_ignore_ascii_case("multiplayer")) {
         return;
     }
-    let address = variable("MACCA_SERVER").unwrap_or_default();
-    let key = variable("MACCA_SERVER_KEY").unwrap_or_default().to_lowercase();
+    let address = server_address().unwrap_or_default();
+    let key = server_key().unwrap_or_default().to_lowercase();
     if address.is_empty() || !readable_key(&key) {
-        tracing::warn!(target: "macca_bridge", "multijoueur : MACCA_SERVER ou MACCA_SERVER_KEY manquant ou illisible");
+        tracing::warn!(target: "macca_bridge", "multijoueur : BRIDGE_SERVER ou BRIDGE_SERVER_KEY manquant ou illisible");
         return;
     }
     let Some(program) = dll_folder().map(|d| d.join("macca-net.exe")).filter(|p| p.is_file()) else {
@@ -345,7 +354,7 @@ pub(crate) fn refuse(why: &str) {
     }
     macca_locales::initialize(None);
     let title = macca_locales::text("macca.multiplayer.refusal.bridge");
-    if let (Some(path), Some(address), Some(key)) = (variable("MACCA_RETURN_FILE"), variable("MACCA_SERVER"), variable("MACCA_SERVER_KEY")) {
+    if let (Some(path), Some(address), Some(key)) = (variable("MACCA_RETURN_FILE"), server_address(), server_key()) {
         let back = macca_link::return_path::Return::new(Kind::Other, &format!("{title} ({why})"), &address, &key.to_lowercase());
         if let Err(e) = macca_link::return_path::write(Path::new(&path), &back) {
             tracing::warn!(target: "macca_bridge", "multijoueur : {path} non écrit ({e})");
