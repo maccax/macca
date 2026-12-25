@@ -299,7 +299,7 @@ impl ClientEndpoint {
         let checker = Arc::new(Checker::new(verification));
         let refusal = checker.refusal.clone();
         let presented = checker.presented.clone();
-        let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.clone().config_tls()?)
+        let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.clone().config_tls(crate::broadcast::protocols("client"))?)
             .map_err(|e| format!("TLS: {e}"))?;
         let mut config = quinn::ClientConfig::new(Arc::new(quic));
         config.transport_config(Arc::new(crate::server::transport(&settings, 0)?));
@@ -428,7 +428,7 @@ impl ClientEndpoint {
     /// La preuve d'identité du joueur pour ce serveur et la connexion en cours, à joindre aux identifiants du message
     /// d'arrivée ([`player_identity`]). `None` si TLS refuse l'export de clé.
     pub fn identity_proof(&self, key: &PlayerKey) -> Option<String> {
-        let binding = player_identity::binding(&self.shared.connection())?;
+        let binding = player_identity::binding(&self.shared.connection(), player_identity::PLAY)?;
         Some(key.proof(self.shared.server_key.bytes(), &binding))
     }
 
@@ -1193,7 +1193,7 @@ fn probe_as(address: SocketAddr, checker: &Arc<Checker>, delay: Duration) -> Res
         .build()
         .map_err(|e| ProbeRefusal::Mute(format!("cannot start the network thread: {e}")))?;
     let refusal = checker.refusal.clone();
-    let tls = checker.clone().config_tls().map_err(ProbeRefusal::Mute)?;
+    let tls = checker.clone().config_tls(crate::broadcast::protocols("client")).map_err(ProbeRefusal::Mute)?;
     let quic = quinn::crypto::rustls::QuicClientConfig::try_from(tls).map_err(|e| ProbeRefusal::Mute(format!("TLS: {e}")))?;
     let mut config = quinn::ClientConfig::new(Arc::new(quic));
     let settings = Settings { handle_delay: delay, ..Settings::default() };

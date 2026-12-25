@@ -8,7 +8,7 @@
   import Restart from '../parts/Restart.svelte';
   import { bytes, clock, millis, percent, since, when } from '../lib/format';
   import { reasons, total, weight } from '../lib/heavy';
-  import { alive, ask, can, latest, server } from '../lib/link.svelte';
+  import { afar, alive, ask, can, latest, mayQuit, server } from '../lib/link.svelte';
   import { pending } from '../lib/order.svelte';
   import { say, type Key } from '../lib/texts';
   import { link, time } from '../lib/view.svelte';
@@ -55,9 +55,11 @@
   <span class="acts">
     {#if on || s.state === 'starting'}
       {#if on && can('announce')}<button class="button main" onclick={() => (announcing = true)}><Icon name="announce" />{say('announce')}</button>{/if}
-      <button class="button" onclick={() => (pending.server = 'restart')}><Icon name="restart" />{say('restart')}</button>
-      <button class="button" onclick={() => (pending.server = 'stop')}><Icon name="power" />{say('stop')}</button>
-    {:else}
+      {#if mayQuit()}
+        <button class="button" onclick={() => (pending.server = 'restart')}><Icon name="restart" />{say('restart')}</button>
+        <button class="button" onclick={() => (pending.server = 'stop')}><Icon name="power" />{say('stop')}</button>
+      {/if}
+    {:else if mayQuit()}
       <button class="button main" disabled={s.state !== 'stopped'} onclick={() => ask({ do: 'start' })}><Icon name="play" />{say('start')}</button>
     {/if}
   </span>
@@ -78,7 +80,7 @@
     <ul>
       {#if shut}
         <li><span class="dot {shut === 'shut' ? 'bad' : 'look'}"></span><b>{say(shut, s.port ?? 0)}</b><small class="steady">{say(s.asked ? `port_${s.asked}` : `${shut}_note`)}</small>
-          <button class="button small act" disabled={s.state !== 'running' || s.asked === 'waiting'} onclick={() => ask({ do: 'open_port' })}><Icon name="shield" size={16} />{say('open_port')}</button></li>
+          {#if !afar}<button class="button small act" disabled={s.state !== 'running' || s.asked === 'waiting'} onclick={() => ask({ do: 'open_port' })}><Icon name="shield" size={16} />{say('open_port')}</button>{/if}</li>
       {/if}
       {#if held}<li><span class="dot bad"></span><a href={held === 'settings' ? '#console' : '#journal'}>{say(held)}</a><small>{say(`${held}_note`)}</small></li>{/if}
       {#each looks.slice(0, 3) as { r, why } (r.name)}

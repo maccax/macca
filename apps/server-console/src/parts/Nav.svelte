@@ -20,7 +20,7 @@
     </a>
   {/each}
   <div class="who">
-    <span class="you"><b>{server.status.you ?? 'Macca'}</b><span class="dim note">{say(server.status.you ? 'with_macca' : 'here')}</span></span>
+    <span class="you"><b>{server.me?.name ?? 'Macca'}</b><span class="dim note">{say(server.me ? 'with_macca' : 'here')}</span></span>
     <button class="turn" onclick={turn} title={say(theme.dark ? 'light' : 'dark')} aria-label={say(theme.dark ? 'light' : 'dark')}><Icon name={theme.dark ? 'sun' : 'moon'} /></button>
   </div>
 </nav>

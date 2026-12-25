@@ -7,15 +7,15 @@ mod site;
 use std::sync::Arc;
 use std::time::Duration;
 
-pub use door::{Door, FILE, left_by_the_door};
+pub use door::{Door, FILE, left_by_the_door, same};
 pub use site::{Site, listen, serve};
 
 use serde_json::Value;
 
 /// L'autre bout : le serveur que montre la page.
 pub trait Far: Send + Sync {
-    /// Une page de plus regarde. Elle part de rien : sa première nouvelle dit tout.
-    fn watch(&self) -> Box<dyn News>;
+    /// Une page de plus regarde. Elle part de rien : sa première nouvelle dit tout. Sinon, pourquoi : [`Reply::Refused`], ou [`Reply::NotNow`] tant que l'autre bout ne répond pas.
+    fn watch(&self) -> Result<Box<dyn News>, Reply>;
     /// Ce que demande une page, tel quel.
     fn ask(&self, what: &Value) -> Reply;
     /// Un relevé de plantage, par son nom exact.
@@ -38,4 +38,6 @@ pub enum Reply {
     NotNow,
     /// Elle ne veut rien dire.
     Wrong,
+    /// Pas le droit.
+    Refused,
 }

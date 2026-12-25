@@ -1096,11 +1096,13 @@ name = "macca-net"
 version = "0.1.0"
 dependencies = [
  "blake3",
+ "macca-console",
  "macca-content",
  "macca-link",
  "macca-network",
  "macca-resources",
  "macca-sync",
+ "serde",
  "serde_json",
  "tempfile",
  "ureq",
@@ -1122,6 +1124,7 @@ dependencies = [
  "rcgen",
  "ring",
  "rustls-webpki",
+ "serde_json",
  "tempfile",
  "tokio",
  "tracing",

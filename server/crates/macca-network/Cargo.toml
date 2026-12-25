@@ -47,6 +47,8 @@ ed25519-dalek = "3.0.0"
 blake3 = "1.8.7"
 getrandom = "0.4"
 zeroize = "1.8"
+# Les lignes de la console web à distance.
+serde_json = "1.0.154"
 
 [dev-dependencies]
 macca-sealed = { path = "../../../crates/macca-sealed" }

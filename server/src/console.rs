@@ -2,14 +2,15 @@
 //! `resmon` et `resources` répondent ici depuis le relevé ; le reste part au fil du serveur. Les réponses vont aussi au journal.
 
 use std::io::BufRead;
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 
 use macca_resources::client::Snapshot;
 use macca_resources::server::Input;
 use macca_resources::output::Output;
+use macca_resources::{Afar, Visitor, Wish};
 
-use crate::texts;
+use crate::{panel, texts};
 
 /// Les commandes du serveur lui-même, celles que la page web propose avec celles des ressources (`docs/reference/commands`).
 pub const COMMANDS: [&str; 29] = [
@@ -115,6 +116,33 @@ impl Console {
             Action::Server(text) => return self.inputs.send(Input::Command(text)).is_ok(),
         }
         true
+    }
+
+    /// Une question au fil des scripts, qui tient les droits ; vide s'il ne répond pas.
+    fn ask(&self, by: &Visitor, wish: Wish) -> Vec<bool> {
+        let (answer, said) = channel();
+        let _ = self.inputs.send(Input::Afar(Afar { by: by.clone(), wish, answer }));
+        said.recv_timeout(panel::PATIENCE).unwrap_or_default()
+    }
+
+    pub fn may(&self, by: &Visitor, rights: Vec<String>) -> Vec<bool> {
+        self.ask(by, Wish::May(rights))
+    }
+
+    /// Une ligne d'un administrateur de loin : avec ses droits, jamais ceux de cette fenêtre. Un `quit` n'arrive pas jusqu'ici, le surveillant en fait un arrêt.
+    pub fn run_for(&self, by: &Visitor, line: &str) {
+        match understand(line) {
+            Action::Nothing | Action::Quit => {}
+            Action::Server(text) => drop(self.ask(by, Wish::Run(text))),
+            _ => {
+                let name = line.split_whitespace().next().unwrap_or_default().to_lowercase();
+                if self.may(by, vec![format!("command.{name}")]) == [true] {
+                    self.run(line);
+                } else {
+                    self.output.alert(&format!("access denied for command '{name}' (no permission command.{name})"));
+                }
+            }
+        }
     }
 
     fn lines(&self) -> Vec<macca_resources::ResmonLine> {

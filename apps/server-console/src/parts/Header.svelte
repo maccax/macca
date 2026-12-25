@@ -3,7 +3,7 @@
   import logo from '../assets/logo.png';
   import Icon from './Icon.svelte';
   import type { IconName } from '../lib/icons';
-  import { can, server } from '../lib/link.svelte';
+  import { can, commands, server } from '../lib/link.svelte';
   import { order } from '../lib/order.svelte';
   import { language, say } from '../lib/texts';
   import { go, PAGES } from '../lib/view.svelte';
@@ -19,7 +19,7 @@
     if (!words) return [];
     const [first] = words.split(/\s+/);
     const all: Found[] = [];
-    if (server.status.state === 'running' && server.status.commands.includes(first)) all.push({ icon: 'console', name: text.trim(), what: say('find_run'), act: () => { order(text); go('console'); } });
+    if (server.status.state === 'running' && commands().includes(first)) all.push({ icon: 'console', name: text.trim(), what: say('find_run'), act: () => { order(text); go('console'); } });
     for (const p of PAGES) if ((p !== 'players' || can('players')) && say(p).toLowerCase().startsWith(words)) all.push({ icon: p === 'home' ? 'home' : p, name: say(p), what: say('find_open'), act: () => go(p) });
     const close = server.resources.filter((r) => r.name.includes(words)).sort((a, b) => a.name.indexOf(words) - b.name.indexOf(words) || a.name.localeCompare(b.name));
     for (const p of server.players) if (p.name.toLowerCase().includes(words) || String(p.id) === words) all.push({ icon: 'user', name: p.name, what: say('player_n', p.id ?? ''), act: () => go('players', p.macca) });

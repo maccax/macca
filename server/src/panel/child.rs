@@ -12,12 +12,18 @@ use macca_resources::server::Input;
 use serde_json::{Value, json};
 
 use super::room::idle;
-use super::tubes;
+use super::{questions, tubes};
 use crate::console::{COMMANDS, Console};
 use crate::firewall::Closed;
 use crate::web::Numbers;
 
 const SECOND: Duration = Duration::from_secs(1);
+
+/// Ce que demande le surveillant, et que dit l'autre fil.
+enum Say {
+    Watch(bool),
+    Answer(Value),
+}
 
 /// Ce que ce serveur montre à sa console.
 pub struct Shown {
@@ -35,44 +41,59 @@ pub struct Shown {
 /// Relie ce serveur à la console web de son surveillant ; `console` : ce que fait une ligne tapée dans sa fenêtre.
 pub fn attach(name: &str, shown: Shown, console: Arc<Console>) {
     let Some((read, write)) = tubes::received(name) else { return };
-    let (watch, watched) = channel();
+    let (say, said) = channel();
     let snapshot = console.snapshot.clone();
     let hears = move || {
         tubes::each(read, |ask| {
             let word = |key: &str| ask.get(key).and_then(Value::as_str).unwrap_or_default();
+            // De loin, une ligne part avec les droits de qui l'a tapée.
+            let run = |line: &str| match questions::read(&ask) {
+                Some(by) => console.run_for(&by, line),
+                None => drop(console.run(line)),
+            };
             match word("do") {
-                "command" => {
-                    console.run(word("line"));
+                "command" => run(word("line")),
+                "may" => {
+                    let rights = ask.get("rights").and_then(Value::as_array).into_iter().flatten().filter_map(|r| r.as_str().map(str::to_owned)).collect();
+                    let yes = questions::read(&ask).map(|by| console.may(&by, rights)).unwrap_or_default();
+                    let _ = say.send(Say::Answer(json!({ "answer": ask.get("id"), "yes": yes })));
                 }
-                "why" => {
-                    console.run(&format!("why \"{}\" {}", word("resource"), ask.get("seconds").and_then(Value::as_u64).unwrap_or(10)));
-                }
+                "why" => run(&format!("why \"{}\" {}", word("resource"), ask.get("seconds").and_then(Value::as_u64).unwrap_or(10))),
                 "stop" => {
                     let _ = console.inputs.send(Input::Stop);
+                }
+                "door" => {
+                    let port = ask.get("port").and_then(Value::as_u64).and_then(|p| p.try_into().ok()).unwrap_or(0);
+                    let _ = console.inputs.send(Input::Door(port));
                 }
                 "watch" => {
                     let on = ask.get("on") == Some(&Value::Bool(true));
                     let _ = console.inputs.send(Input::Watch(on));
-                    let _ = watch.send(on);
+                    let _ = say.send(Say::Watch(on));
                 }
                 _ => {}
             }
         });
     };
     let _ = std::thread::Builder::new().name("console-asks".into()).spawn(hears);
-    let _ = std::thread::Builder::new().name("console-says".into()).spawn(move || speak(write, &watched, &shown, &snapshot));
+    let _ = std::thread::Builder::new().name("console-says".into()).spawn(move || speak(write, &said, &shown, &snapshot));
 }
 
-/// Écrit au surveillant, chaque seconde.
-fn speak(mut to: PipeWriter, watched: &Receiver<bool>, shown: &Shown, snapshot: &Mutex<Snapshot>) {
+/// Écrit au surveillant : ses chiffres chaque seconde, une réponse aussitôt.
+fn speak(mut to: PipeWriter, said: &Receiver<Say>, shown: &Shown, snapshot: &Mutex<Snapshot>) {
     let mut watching = false;
     let mut before: Option<(Instant, Numbers)> = None;
     let mut hello = Value::Null;
     let mut worked = Duration::ZERO;
     let mut next = Instant::now();
     loop {
-        match watched.recv_timeout(next.saturating_duration_since(Instant::now())) {
-            Ok(on) => (watching, before) = (on, None),
+        match said.recv_timeout(next.saturating_duration_since(Instant::now())) {
+            Ok(Say::Watch(on)) => (watching, before) = (on, None),
+            Ok(Say::Answer(answer)) => {
+                if tubes::send(&mut to, &answer).is_err() {
+                    return;
+                }
+            }
             // Le surveillant est parti.
             Err(RecvTimeoutError::Disconnected) => return,
             Err(RecvTimeoutError::Timeout) => {}

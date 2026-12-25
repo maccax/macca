@@ -191,6 +191,11 @@ impl Room {
         self.lock().state
     }
 
+    /// Les commandes que le serveur connaît.
+    pub fn commands(&self) -> Vec<String> {
+        self.lock().hello.get("commands").and_then(Value::as_array).into_iter().flatten().filter_map(|c| c.as_str().map(str::to_owned)).collect()
+    }
+
     /// Voir [`Inner::shut_port`].
     pub fn shut_port(&self) -> Option<u16> {
         self.lock().shut_port()

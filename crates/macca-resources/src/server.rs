@@ -79,6 +79,10 @@ pub enum Input {
     Command(String),
     /// La console web s'ouvre, ou se ferme : ce que chaque ressource envoie se compte tant que quelqu'un regarde.
     Watch(bool),
+    /// Un administrateur, de loin.
+    Afar(crate::engine::Afar),
+    /// Sa porte est ouverte à ce port ; 0 : fermée.
+    Door(u16),
     /// La fin de la partie.
     Stop,
     /// L'heure demandée au réveil est venue ([`Server::wake_at_time`]) : rien à lire, le fil regarde l'heure.
@@ -295,6 +299,8 @@ pub fn run(
             }
             Ok(Input::Command(text)) => server.command(&text),
             Ok(Input::Watch(on)) => server.engine().measure_flows(on),
+            Ok(Input::Afar(asked)) => server.engine().from_afar(asked),
+            Ok(Input::Door(port)) => server.engine().open_console(port),
             Ok(Input::Stop) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(Input::Time) | Err(RecvTimeoutError::Timeout) => {
                 if rest {

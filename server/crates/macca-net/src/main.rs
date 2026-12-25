@@ -7,6 +7,7 @@
 //!               --cache <dossier de la réserve> --link <nom de la liaison> [--game <version du jeu>]
 //! macca-net.exe --probe --server <hôte:port> [--key <clé publique du serveur>]
 //! macca-net.exe --fetch --server <hôte:port> --key <clé publique du serveur> --cache <dossier de la réserve>
+//! macca-net.exe --console --server <hôte:port de sa console> --key <clé publique du serveur> [--name <pseudo>]
 //! ```
 //!
 //! Sortie : 0 partie finie, 1 erreur de la liaison, 2 arguments faux ou liaison introuvable, 3 connexion refusée. La
@@ -19,6 +20,10 @@
 //! `--fetch` télécharge avant d'entrer ([`fetch`]). Une ligne par progrès, `{"received":<octets>,"total":<octets>}`. 0 : tout est là ; 1 : plus rien n'arrive ; 3 : ce serveur ne
 //! donne rien par le web ; 4 : la liste n'est pas de ce serveur ; 6 : le disque du joueur refuse. Dans tous les cas, l'entrée prend ce qui manque. Il s'arrête avec celui qui l'a
 //! lancé, quand son entrée se ferme.
+//!
+//! `--console` ouvre la console web d'un serveur ([`tunnel`]). Il lit une ligne sur son entrée, `{"password":"…"}` ou `{}` : un mot de passe ne va jamais sur une ligne de commande. Puis une ligne sur la sortie, l'adresse à
+//! ouvrir dans le navigateur : `{"open":"http://…"}`. Chaque ligne de plus sur l'entrée en demande une neuve : la page se rouvre. Il finit avec celui qui l'a lancé, ou deux minutes après la dernière page : 0 fini, 3 personne ne
+//! répond, 4 une autre clé, 7 on n'y entre pas, 8 toutes ses places sont prises.
 
 use std::process::ExitCode;
 
@@ -26,6 +31,8 @@ use std::process::ExitCode;
 mod fetch;
 #[cfg(windows)]
 mod poses;
+#[cfg(windows)]
+mod tunnel;
 
 fn main() -> ExitCode {
     #[cfg(windows)]
@@ -54,7 +61,7 @@ mod program {
     use macca_link::net::NetLink;
     use macca_link::frames::{self, Step};
     use macca_link::{Kind, Settings as LinkSettings};
-    use macca_network::{ClientEndpoint, PublicKey, Closing, ProbeRefusal, Probing, Settings, Tracked, Monitor};
+    use macca_network::{Caller, ClientEndpoint, ConsoleLink, ConsoleRefusal, PublicKey, Closing, ProbeRefusal, Probing, Settings, Tracked, Monitor};
     use macca_network::player_identity::{self, PlayerKey};
     use macca_resources::scriptings::Catalog;
     use macca_resources::source::Source;
@@ -71,6 +78,9 @@ mod program {
     /// La sonde : le serveur ne parle pas la même version.
     const VERSION_OUTPUT: u8 = 5;
     const DISK_OUTPUT: u8 = 6;
+    /// La console d'un serveur : pas le droit d'y entrer ; toutes ses places sont prises.
+    const CLOSED_OUTPUT: u8 = 7;
+    const FULL_OUTPUT: u8 = 8;
 
     /// Le temps que la sonde attend une réponse.
     const PROBE_DELAY: Duration = Duration::from_secs(3);
@@ -97,6 +107,9 @@ mod program {
         probe: bool,
         /// Télécharger avant d'entrer : `--server`, `--key`, `--cache`.
         fetch: bool,
+        /// La console d'un serveur : `--server`, `--key`, et `--name`.
+        console: bool,
+        name: Option<String>,
     }
 
     fn parse_arguments(raw: &[String]) -> Result<Arguments, String> {
@@ -112,6 +125,8 @@ mod program {
                 "--game" => a.game = Some(value()?),
                 "--probe" => a.probe = true,
                 "--fetch" => a.fetch = true,
+                "--console" => a.console = true,
+                "--name" => a.name = Some(value()?),
                 other => return Err(format!("argument inconnu : {other}")),
             }
         }
@@ -132,6 +147,9 @@ mod program {
         }
         if a.fetch {
             return fetch(&a);
+        }
+        if a.console {
+            return console(&a);
         }
         let Some(name) = &a.link else {
             eprintln!("macca-net : --link <nom> est attendu (macca-net est lancé par le jeu)");
@@ -219,6 +237,80 @@ mod program {
         };
         let (server, ours) = (pair(server)?, pair(ours)?);
         (server != ours).then_some(server > ours)
+    }
+
+    fn console(a: &Arguments) -> u8 {
+        let (Some(server), Some(key)) = (a.server.clone(), a.key.as_deref().and_then(|k| k.parse::<PublicKey>().ok())) else {
+            eprintln!("macca-net : --console demande --server <hôte:port> et --key <clé>");
+            return ARGUMENTS_OUTPUT;
+        };
+        if let Err(e) = resolve(&server) {
+            eprintln!("macca-net : {e}");
+            return if e.starts_with("unreadable") { ARGUMENTS_OUTPUT } else { REFUSAL_OUTPUT };
+        }
+        let mut first = String::new();
+        let _ = std::io::stdin().read_line(&mut first);
+        let password = serde_json::from_str::<serde_json::Value>(&first).ok().and_then(|v| v.get("password")?.as_str().map(str::to_owned));
+        // Le lanceur tient l'autre bout de notre entrée : il redemande la page ; il se ferme, ou tombe, et la page avec lui.
+        let (again, asked) = channel();
+        let entered = Arc::new(AtomicBool::new(false));
+        let inside = entered.clone();
+        std::thread::spawn(move || {
+            for _ in std::io::stdin().lines().map_while(Result::ok) {
+                let _ = again.send(());
+            }
+            if !inside.load(Relaxed) {
+                std::process::exit(0);
+            }
+        });
+        let (Some(player), name) = (player_key(), a.name.clone().unwrap_or_default()) else {
+            eprintln!("macca-net : pas de clé de joueur, la console ne s'ouvre pas");
+            return CLOSED_OUTPUT;
+        };
+        let reach = move || {
+            let address = resolve(&server).map_err(ConsoleRefusal::Silent)?;
+            ConsoleLink::open(address, key.pinned(), &Caller { key: &player, name: &name, password: password.as_deref(), version: env!("CARGO_PKG_VERSION") })
+        };
+        let tunnel = match crate::tunnel::Tunnel::open(Box::new(reach)) {
+            Ok(t) => t,
+            Err(refusal) => {
+                eprintln!("macca-net : console : {refusal:?}");
+                return match refusal {
+                    ConsoleRefusal::Key(_) => KEY_OUTPUT,
+                    ConsoleRefusal::Closed => CLOSED_OUTPUT,
+                    ConsoleRefusal::Full => FULL_OUTPUT,
+                    ConsoleRefusal::Silent(_) => REFUSAL_OUTPUT,
+                };
+            }
+        };
+        entered.store(true, Relaxed);
+        let page = crate::tunnel::serve(tunnel.clone(), &key);
+        let show = || {
+            let open = page.as_ref().map_err(String::clone)?.open()?;
+            let mut out = std::io::stdout().lock();
+            writeln!(out, "{}", serde_json::json!({ "open": open })).and_then(|()| out.flush()).map_err(|e| e.to_string())
+        };
+        if let Err(e) = show() {
+            eprintln!("macca-net : la page de la console ne s'ouvre pas ({e})");
+            return LINK_OUTPUT;
+        }
+        while !tunnel.over() {
+            let start = Instant::now();
+            match asked.recv_timeout(Duration::from_secs(1)) {
+                Ok(()) => {
+                    tunnel.seen();
+                    let _ = show();
+                }
+                Err(RecvTimeoutError::Timeout) => {}
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+            // Le PC sort de veille : la page va se manifester, lui en laisser le temps.
+            if start.elapsed() > Duration::from_secs(20) {
+                tunnel.seen();
+            }
+        }
+        tunnel.leave();
+        0
     }
 
     fn fetch(a: &Arguments) -> u8 {

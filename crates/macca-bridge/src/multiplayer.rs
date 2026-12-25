@@ -3,7 +3,7 @@
 //! `MACCA_MODE=multiplayer`, `BRIDGE_SERVER`, `BRIDGE_SERVER_KEY`, `MACCA_RETURN_FILE`.
 
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
@@ -369,6 +369,7 @@ fn end_of_frame() {
     crate::stream::turn();
     if let Some(l) = LINK.get() {
         l.image_end();
+        say_console();
     }
 }
 
@@ -378,28 +379,44 @@ fn ready_check() {
         return;
     }
     READY_WRITTEN.store(true, Ordering::Relaxed);
-    tell_launcher(".ready", "écran d'accueil");
+    tell_launcher(".ready", "écran d'accueil", "");
 }
 
 /// Le serveur a accepté le joueur et ses fichiers sont là : `<MACCA_RETURN_FILE>.joined`, une fois. Le lanceur retient alors la clé de ce serveur.
 fn say_joined() {
     static ONCE: AtomicBool = AtomicBool::new(false);
     if !ONCE.swap(true, Ordering::AcqRel) {
-        tell_launcher(".joined", "entré sur le serveur");
+        tell_launcher(".joined", "entré sur le serveur", "");
     }
 }
 
-/// Un signe au lanceur : le fichier de retour, suivi de `suffix`, avec le numéro de ce processus.
-fn tell_launcher(suffix: &str, what: &str) {
-    let Some(file) = RETURN_FILE.get() else { return };
+/// Le serveur dit si sa console web est ouverte à ce joueur : `<MACCA_RETURN_FILE>.console`, avec son port, 0 si elle lui est fermée. Le lanceur en montre le bouton.
+fn say_console() {
+    static TOLD: AtomicU32 = AtomicU32::new(u32::MAX);
+    static TRIES: AtomicU32 = AtomicU32::new(0);
+    // Un fichier que le lanceur lit au même instant refuse parfois l'écriture : trois essais, pas un de plus.
+    if let Some(port) = macca_resources::reserved::console_port()
+        && TOLD.load(Ordering::Relaxed) != u32::from(port)
+        && (tell_launcher(".console", "la console du serveur", &format!(", \"port\": {port}")) || TRIES.fetch_add(1, Ordering::Relaxed) >= 2)
+    {
+        TOLD.store(port.into(), Ordering::Relaxed);
+        TRIES.store(0, Ordering::Relaxed);
+    }
+}
+
+/// Un signe au lanceur : le fichier de retour, suivi de `suffix`, avec le numéro de ce processus, et `more`, d'autres champs. Faux : pas écrit.
+fn tell_launcher(suffix: &str, what: &str, more: &str) -> bool {
+    let Some(file) = RETURN_FILE.get() else { return true };
     let mut name = file.as_os_str().to_owned();
     name.push(suffix);
     let sign = PathBuf::from(name);
-    let text = format!("{{\"format\": 2, \"pid\": {}}}\n", std::process::id());
-    match write_then_rename(&sign, &text) {
+    let text = format!("{{\"format\": 2, \"pid\": {}{more}}}\n", std::process::id());
+    let written = write_then_rename(&sign, &text);
+    match &written {
         Ok(()) => tracing::info!(target: "macca_bridge", "multijoueur : {what}, dit au lanceur ({})", sign.display()),
         Err(e) => tracing::warn!(target: "macca_bridge", "multijoueur : {} non écrit ({e})", sign.display()),
     }
+    written.is_ok()
 }
 
 /// Écrit d'abord à côté, puis renomme : le lanceur ne lit jamais un fichier à moitié écrit.

@@ -210,8 +210,14 @@ fn main() -> ExitCode {
     let step = Duration::from_micros(16_667);
     let mut commands = Some(a.commands);
     let mut view_end: Option<Instant> = None;
+    let mut console = None;
     let code = loop {
         client.tick();
+        // Ce que le vrai jeu laisse à son lanceur, qui montre alors le bouton de la console.
+        let port = macca_resources::reserved::console_port();
+        if std::mem::replace(&mut console, port) != port {
+            println!("[{:8.3} s] console web : {}", start.elapsed().as_secs_f64(), port.unwrap_or(0));
+        }
         for said in std::mem::take(&mut *host.waits.lock().unwrap_or_else(|e| e.into_inner())) {
             match said {
                 Some(text) => println!("[{:8.3} s] le serveur le fait attendre : {text}", start.elapsed().as_secs_f64()),

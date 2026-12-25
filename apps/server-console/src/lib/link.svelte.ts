@@ -1,6 +1,6 @@
 // Ce que la page sait du serveur, et ce qu'elle lui demande. Tout arrive par un seul fil (`api/stream`, une ligne JSON par nouvelle) ; chaque geste part à part.
 import { enter, forget, pass } from './door';
-import type { Day, Deed, Line, Numbers, Past, Player, Resource, Schedule, Status, Why } from './types';
+import type { Day, Deed, Line, Me, Numbers, Past, Player, Resource, Schedule, Status, Why } from './types';
 
 /** Ce que la page garde : les lignes de la console, les gestes, et cinq minutes de mesures. */
 const LINES_MAX = 2_000;
@@ -10,6 +10,7 @@ const NUMBERS_MAX = 300;
 const SILENCE = 25_000;
 
 interface All {
+  me?: Me | null;
   status: Status;
   numbers: Numbers[];
   day: Day;
@@ -28,10 +29,13 @@ export const server = $state({
   out: false,
   /** Les premières nouvelles sont là : avant elles, la page n'a rien de vrai à montrer. */
   ready: false,
+  /** Entré de loin, et plus le droit de l'être. */
+  denied: false,
+  me: null as Me | null,
   /** Le fil est coupé : la page montre ce qu'elle savait, et le dit. */
   lost: false,
-  /** Quand le serveur n'a pas pris une demande : la page le dit quelques secondes. */
-  refused: 0,
+  /** Quand le serveur n'a pas pris une demande, et si c'est faute d'en avoir le droit : la page le dit quelques secondes. */
+  refused: { at: 0, right: false },
   status: { name: '', version: '', state: 'starting', since: Date.now(), commands: [] } as Status,
   numbers: [] as Numbers[],
   day: { today: [], before: [] } as Day,
@@ -46,6 +50,13 @@ export const server = $state({
   pasts: {} as Record<string, Past[]>,
   schedule: { hours: [] } as Schedule,
 });
+
+/** Cette page vient du lanceur, et regarde un serveur de loin : `http://s….localhost`. */
+export const afar = location.hostname.endsWith('.localhost');
+/** Ses droits, quand il en faut. */
+export const commands = () => server.me?.commands ?? server.status.commands;
+export const may = (command: string) => server.me?.commands.includes(command) ?? true;
+export const mayQuit = () => server.me?.quit ?? true;
 
 export const can = (what: NonNullable<Status['can']>[number]) => server.status.can?.includes(what) ?? false;
 
@@ -96,18 +107,20 @@ export interface Wire {
   report(name: string): Promise<string>;
 }
 
-/** Un fil, jusqu'à ce qu'il casse. */
-async function listen(): Promise<'out' | 'lost'> {
+/** Un fil, jusqu'à ce qu'il casse. `gone` : plus aucun programme à cette adresse. */
+async function listen(): Promise<'out' | 'denied' | 'lost' | 'gone'> {
   const end = new AbortController();
   let silence = 0;
   const heard = () => {
     clearTimeout(silence);
     silence = window.setTimeout(() => end.abort(), SILENCE);
   };
+  let answer: Response | undefined;
   try {
     heard();
-    const answer = await fetch('./api/stream', { headers: pass(), cache: 'no-store', signal: end.signal });
+    answer = await fetch('./api/stream', { headers: pass(), cache: 'no-store', signal: end.signal });
     if (answer.status === 401) return 'out';
+    if (answer.status === 403) return 'denied';
     if (!answer.ok || !answer.body) return 'lost';
     const reader = answer.body.pipeThrough(new TextDecoderStream()).getReader();
     let rest = '';
@@ -120,7 +133,7 @@ async function listen(): Promise<'out' | 'lost'> {
       for (const line of lines) if (line) told(JSON.parse(line) as News);
     }
   } catch {
-    return 'lost';
+    return answer || end.signal.aborted ? 'lost' : 'gone';
   } finally {
     clearTimeout(silence);
   }
@@ -130,10 +143,13 @@ const real: Wire = {
   async open() {
     if (!(await enter())) return false;
     void (async () => {
-      for (let wait = 500; ; wait = server.lost ? Math.min(wait * 2, 5_000) : 500) {
-        if ((await listen()) === 'out') {
-          forget();
-          server.out = true;
+      for (let wait = 500, gone = 0; ; wait = server.lost ? Math.min(wait * 2, 5_000) : 500) {
+        const end = await listen();
+        gone = end === 'gone' ? gone + 1 : 0;
+        // De loin, le lanceur s'est fermé et le suivant aura une autre adresse : celle-ci ne répondra plus jamais.
+        if (end === 'out' || end === 'denied' || (afar && gone > 3)) {
+          if (end === 'out') forget();
+          [server.out, server.denied] = [true, end === 'denied'];
           return;
         }
         server.lost = true;
@@ -161,5 +177,5 @@ export async function start(): Promise<void> {
   server.out = !(await wire.open());
 }
 
-export const ask = (what: Ask) => wire.ask(what).catch(() => void (server.refused = Date.now()));
+export const ask = (what: Ask) => wire.ask(what).catch((e: Error) => void (server.refused = { at: Date.now(), right: e.message === '403' }));
 export const report = (name: string) => wire.report(name);

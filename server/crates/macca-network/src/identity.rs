@@ -151,8 +151,8 @@ impl Identity {
         self.public
     }
 
-    /// La configuration TLS du serveur, pour QUIC.
-    pub(crate) fn config_tls(&self) -> Result<rustls::ServerConfig, String> {
+    /// La configuration TLS du serveur, pour QUIC et ces protocoles.
+    pub(crate) fn config_tls(&self, protocols: Vec<Vec<u8>>) -> Result<rustls::ServerConfig, String> {
         let key = PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(self.pkcs8.0.clone()));
         let mut tls = rustls::ServerConfig::builder_with_provider(Arc::new(provider()))
             .with_protocol_versions(&[&rustls::version::TLS13])
@@ -160,7 +160,7 @@ impl Identity {
             .with_no_client_auth()
             .with_single_cert(vec![self.certificate.clone()], key)
             .map_err(|e| format!("TLS: the server certificate is refused ({e})"))?;
-        tls.alpn_protocols = crate::broadcast::protocols("server");
+        tls.alpn_protocols = protocols;
         Ok(tls)
     }
 }
@@ -266,15 +266,15 @@ impl Checker {
         rustls::Error::General(reason)
     }
 
-    /// La configuration TLS du joueur, pour QUIC.
-    pub(crate) fn config_tls(self: Arc<Self>) -> Result<rustls::ClientConfig, String> {
+    /// La configuration TLS du joueur, pour QUIC et ces protocoles.
+    pub(crate) fn config_tls(self: Arc<Self>, protocols: Vec<Vec<u8>>) -> Result<rustls::ClientConfig, String> {
         let mut tls = rustls::ClientConfig::builder_with_provider(Arc::new(provider()))
             .with_protocol_versions(&[&rustls::version::TLS13])
             .map_err(|e| format!("TLS: {e}"))?
             .dangerous()
             .with_custom_certificate_verifier(self)
             .with_no_client_auth();
-        tls.alpn_protocols = crate::broadcast::protocols("client");
+        tls.alpn_protocols = protocols;
         Ok(tls)
     }
 }

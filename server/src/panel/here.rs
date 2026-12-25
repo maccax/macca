@@ -6,6 +6,7 @@ use std::sync::mpsc::SyncSender;
 use std::time::Duration;
 
 use macca_console::{Far, News, Reply};
+use macca_resources::Visitor;
 use serde_json::Value;
 
 use super::deeds::Deeds;
@@ -26,7 +27,7 @@ pub enum Ask {
 
 impl Ask {
     /// `None` : cela ne veut rien dire.
-    fn read(what: &Value) -> Option<Ask> {
+    pub fn read(what: &Value) -> Option<Ask> {
         let word = |key: &str| what.get(key).and_then(Value::as_str).unwrap_or_default().trim();
         // Une commande est une ligne : un retour à la ligne en ferait deux.
         let line = |key: &str| Some(word(key).to_owned()).filter(|l| !l.is_empty() && !l.chars().any(char::is_control));
@@ -57,29 +58,41 @@ impl Ask {
     }
 }
 
+#[derive(Clone)]
 pub struct Here {
     pub room: Arc<Room>,
     pub deeds: Arc<Deeds>,
-    /// Le surveillant, qui fait ce qu'elles demandent.
-    pub asks: SyncSender<Ask>,
+    /// Le surveillant, qui fait ce qu'elles demandent ; sans personne : cette machine.
+    pub asks: SyncSender<(Option<Visitor>, Ask)>,
     /// Le dossier des relevés de plantage.
     pub reports: PathBuf,
 }
 
-impl Far for Here {
-    fn watch(&self) -> Box<dyn News> {
-        Box::new(self.room.watch())
-    }
-
-    fn ask(&self, what: &Value) -> Reply {
-        let Some(ask) = Ask::read(what) else { return Reply::Wrong };
+impl Here {
+    pub fn act(&self, by: Option<Visitor>, ask: Ask) -> Reply {
         // Une mesure à la fois : la seconde le sait, au lieu d'attendre un résultat qui ne viendra pas.
         let free = match ask {
             Ask::Why(_) => !self.room.measures(),
-            Ask::OpenPort => self.room.shut_port().is_some(),
+            // De loin, personne n'est devant l'écran où Windows demande son accord.
+            Ask::OpenPort => by.is_none() && self.room.shut_port().is_some(),
             _ => true,
         };
-        if free && ask.makes_sense(self.room.state()) && self.asks.try_send(ask).is_ok() { Reply::Done } else { Reply::NotNow }
+        if free && ask.makes_sense(self.room.state()) && self.asks.try_send((by, ask)).is_ok() { Reply::Done } else { Reply::NotNow }
+    }
+
+    /// Un geste qui ne passe pas par le surveillant.
+    pub fn note(&self, by: Option<&Visitor>, what: &str, detail: &str) {
+        self.room.deed(self.deeds.write(by, what, detail, None));
+    }
+}
+
+impl Far for Here {
+    fn watch(&self) -> Result<Box<dyn News>, Reply> {
+        Ok(Box::new(self.room.watch()))
+    }
+
+    fn ask(&self, what: &Value) -> Reply {
+        Ask::read(what).map_or(Reply::Wrong, |ask| self.act(None, ask))
     }
 
     /// Par son nom exact dans le dossier : ce que demande la page ne devient jamais un chemin.
@@ -89,7 +102,7 @@ impl Far for Here {
     }
 
     fn entered(&self) {
-        self.room.deed(self.deeds.write("", "entry", "", None));
+        self.note(None, "entry", "");
     }
 }
 
@@ -109,7 +122,7 @@ mod tests {
 
     use super::*;
 
-    fn here() -> (Here, Receiver<Ask>, tempfile::TempDir) {
+    fn here() -> (Here, Receiver<(Option<Visitor>, Ask)>, tempfile::TempDir) {
         let folder = tempfile::tempdir().unwrap();
         let (asks, asked) = sync_channel(4);
         let room = Arc::new(Room::new("Essai", "0.7.0", Vec::new(), Vec::new()));
@@ -137,7 +150,7 @@ mod tests {
         assert!([json!(null), json!({ "do": "tout" }), json!({ "do": "why" }), json!({ "do": "why", "resource": "garage\" 60" }), json!({ "do": 3 }), json!([])].iter().all(|w| here.ask(w) == Reply::Wrong));
         assert_eq!((command(" restart garage "), here.ask(&json!({ "do": "why", "resource": "garage" })), here.ask(&json!({ "do": "start" }))), (Reply::Done, Reply::Done, Reply::NotNow));
         assert_eq!(command("QUIT"), Reply::Done);
-        assert_eq!(asked.try_iter().collect::<Vec<_>>(), [Ask::Command("restart garage".into()), Ask::Why("garage".into()), Ask::Stop], "« quit » garde la page");
+        assert_eq!(asked.try_iter().collect::<Vec<_>>(), [Ask::Command("restart garage".into()), Ask::Why("garage".into()), Ask::Stop].map(|a| (None, a)), "« quit » garde la page");
     }
 
     #[test]
@@ -159,7 +172,9 @@ mod tests {
         let open = || here.ask(&json!({ "do": "open_port" }));
         assert_eq!(open(), Reply::NotNow);
         here.room.hear(0, &json!({ "hello": { "port": 30121, "shut": ["TCP"] } }));
-        assert_eq!((open(), asked.try_recv()), (Reply::Done, Ok(Ask::OpenPort)));
+        assert_eq!((open(), asked.try_recv()), (Reply::Done, Ok((None, Ask::OpenPort))));
+        let zoe = Visitor { name: "Zoé".into(), principals: vec!["identifier.macca:0a".into()] };
+        assert_eq!(here.act(Some(zoe), Ask::OpenPort), Reply::NotNow, "de loin");
     }
 
     #[test]

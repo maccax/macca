@@ -29,7 +29,9 @@ pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
 mod why;
+mod afar;
 
+pub use afar::{Afar, Visitor, Wish};
 pub(crate) use fixes::NATIVES as FIXED_NATIVES;
 pub(crate) use texts::NATIVES as TEXT_NATIVES;
 pub(crate) use lent::NATIVES as LENT_NATIVES;
@@ -521,6 +523,10 @@ pub(crate) struct Engine {
     /// La ressource dont on cherche ce qui pèse, et ce que la dernière recherche a trouvé, à prendre.
     why: RefCell<Option<why::Why>>,
     found: Cell<Option<crate::resmon::Found>>,
+    /// L'administrateur de loin dont la commande tourne en ce moment ([`afar`]).
+    visitor: RefCell<Option<Visitor>>,
+    /// Le port de la console web ouverte de loin, dit par le surveillant qui la tient ; 0 : fermée.
+    console: Cell<u16>,
     /// Le passage qui vient de finir : son début, sa durée avec ce qu'il a appelé, sa profondeur.
     passage: Cell<(u64, u64, u32)>,
 }
@@ -711,6 +717,8 @@ impl Engine {
             flow: RefCell::new(flow::Flow::new(measured)),
             why: RefCell::new(None),
             found: Cell::new(None),
+            visitor: RefCell::new(None),
+            console: Cell::new(0),
             passage: Cell::new((0, 0, 0)),
         })
     }
@@ -1762,6 +1770,8 @@ impl Engine {
             let lua = &c.resource.lua;
             let arguments = lua.create_sequence_from(words[1..].iter().map(String::as_str)).and_then(|t| {
                 let raw = Value::String(lua.create_string(text)?);
+                // Pour un script, il n'y a que des joueurs et la console : de loin, c'est la console, et son droit vient d'être vérifié.
+                let source = if source == afar::AFAR { 0 } else { source };
                 Ok(MultiValue::from_vec(vec![Value::Integer(i64::from(source)), Value::Table(t), raw]))
             });
             let what = What::Command(c.name.clone());
@@ -1818,8 +1828,11 @@ impl Engine {
         source == 0 || !self.server() || self.settings.all_rights
     }
 
-    /// Les principaux d'un joueur admis ; `None` : il n'est pas là.
+    /// Les principaux d'un joueur admis, ou de l'administrateur de loin ; `None` : il n'est pas là.
     fn principals(&self, player: u32) -> Option<Vec<String>> {
+        if player == afar::AFAR {
+            return self.visitor.borrow().as_ref().map(|v| v.principals.clone());
+        }
         self.players.borrow().get(&player).map(|j| Rights::player_principals(player, &j.identifiers))
     }
 
@@ -1860,8 +1873,21 @@ impl Engine {
 
     /// Dit à ce joueur les outils de F8 que ses droits lui ouvrent, même quand ils sont ouverts à tous : le réglage peut changer en route.
     fn tell_tools(&self, player: u32) {
-        let payload = Arc::from(crate::reserved::told(|command| self.allowed_command(player, command, true)));
+        let payload = Arc::from(crate::reserved::told(|command| self.allowed_command(player, command, true), self.console_for(player)));
         self.send(Target::Player(player), Message::Event { name: crate::reserved::EVENT.into(), payload });
+    }
+
+    /// Le port de la console web, si elle s'ouvre de loin et que ce joueur a le droit d'y entrer.
+    pub(crate) fn console_for(&self, player: u32) -> Option<u16> {
+        let port = Some(self.console.get()).filter(|p| *p != 0)?;
+        self.principals(player).is_some_and(|p| self.rights.borrow().allowed(&p, crate::reserved::CONSOLE)).then_some(port)
+    }
+
+    /// Sa porte s'ouvre à ce port, ou se ferme.
+    pub(crate) fn open_console(&self, port: u16) {
+        if self.console.replace(port) != port {
+            self.tell_all_tools();
+        }
     }
 
     /// Les droits ont changé.
@@ -1872,6 +1898,10 @@ impl Engine {
 
     /// Écrit une ligne à la console F8 d'un joueur : un événement que son client écrit lui-même.
     fn tell_at_player(&self, player: u32, text: &str) {
+        // Sa page montre le journal du serveur.
+        if player == afar::AFAR {
+            return self.output.alert(text);
+        }
         if let Ok(payload) = crate::msgpack::encoder_arguments(&[ScriptValue::text(text)]) {
             let message = Message::Event { name: CONSOLE_EVENT.into(), payload: payload.into() };
             self.send(Target::Player(player), message);
@@ -1922,12 +1952,22 @@ impl Engine {
     /// Une ligne à la console F8 du joueur dont la commande est en train de se faire ; rien si c'est la console ou un script.
     fn tell_asker(&self, text: &str) {
         let player = self.asked_by.get();
-        if player == 0 {
+        // De loin, sa page montre déjà le journal.
+        if player == 0 || player == afar::AFAR {
             return;
         }
         // Le chemin du dossier ne regarde que la machine du serveur.
         let folder = self.catalog.borrow().scriptings.display().to_string();
         if folder.is_empty() { self.tell_at_player(player, text) } else { self.tell_at_player(player, &text.replace(&folder, "the server's resources")) }
+    }
+
+    /// Qui parle, au journal et dans la liste des bannis.
+    fn author(&self, source: u32) -> String {
+        match source {
+            0 => "console".to_owned(),
+            afar::AFAR => self.visitor.borrow().as_ref().map_or_else(String::new, |v| format!("{} ({})", readable(&v.name, 64), v.principals.join(", "))),
+            player => format!("{} (player {player})", self.player_name(player)),
+        }
     }
 
     fn player_name(&self, player: u32) -> String {
@@ -1938,6 +1978,9 @@ impl Engine {
     /// joueur et par commande (le nom est celui d'une commande connue, pas un texte du joueur).
     fn refuse_command(&self, player: u32, name: &str, why: &str) {
         self.tell_at_player(player, &format!("access denied for command '{name}' ({why})"));
+        if player == afar::AFAR {
+            return;
+        }
         self.rare_alert(&format!("droit:{player}:{name}"), || {
             format!("command '{name}' from player {player} ({}) denied: {why}", self.player_name(player))
         });
@@ -1958,8 +2001,7 @@ impl Engine {
     }
 
     fn ban_command(self: &Rc<Self>, name: &str, words: &[String], source: u32) {
-        let author =
-            if source == 0 { "console".to_owned() } else { format!("{} (player {source})", self.player_name(source)) };
+        let author = self.author(source);
         // La raison est bornée : elle doit tenir dans le message d'expulsion et dans la liste.
         let rest = |from: usize| -> String {
             words.get(from..).map(|w| w.join(" ")).unwrap_or_default().chars().take(200).collect()
@@ -2094,7 +2136,7 @@ impl Engine {
         match done {
             Err(e) => self.answer(source, &e),
             Ok(()) if player => {
-                self.output.line(&format!("player {source} ({}): {directive}", self.player_name(source)));
+                self.output.line(&format!("{}: {directive}", self.author(source)));
             }
             Ok(()) => {}
         }
@@ -2141,7 +2183,7 @@ impl Engine {
             Err(e) => return self.answer(source, &e),
         };
         tracing::info!("{line}");
-        if !self.all_rights(source) {
+        if !self.all_rights(source) && source != afar::AFAR {
             self.tell_at_player(source, &line);
         }
     }
@@ -2160,10 +2202,7 @@ impl Engine {
 
     /// Une ligne tapée ou donnée par `ExecuteCommand` : ici si on la connaît, sinon chez le serveur.
     pub(crate) fn command_line(self: &Rc<Self>, text: &str) {
-        if self.profiler_command(text) || self.eventmon_command(text) || self.why_command(text) {
-            return;
-        }
-        if self.command(text, 0) {
+        if self.tool_command(text) || self.command(text, 0) {
             return;
         }
         if !self.server() && self.server_id.get() != 0 {
@@ -2171,6 +2210,11 @@ impl Engine {
             return;
         }
         self.unknown_command(text);
+    }
+
+    /// `profiler`, `eventmon` et `why` ; faux si la ligne dit autre chose.
+    fn tool_command(&self, text: &str) -> bool {
+        self.profiler_command(text) || self.eventmon_command(text) || self.why_command(text)
     }
 
     fn unknown_command(&self, text: &str) {

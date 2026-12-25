@@ -12,8 +12,9 @@ pub const PROOF_FAMILY: &str = "proof:";
 pub const PROOF_PREFIX: &str = "proof:ed25519:";
 /// Le début de l'identifiant vérifié.
 pub const IDENTIFIER_PREFIX: &str = "macca:";
-/// L'étiquette de l'export de clé de TLS : 32 octets propres à une connexion, connus du joueur et du serveur seuls.
-const EXPORT_LABEL: &[u8] = b"EXPORTER-Macca-player-identity";
+/// L'étiquette de l'export de clé de TLS : 32 octets propres à une connexion, connus du joueur et du serveur seuls. Une par usage : une preuve faite pour jouer n'ouvre pas la console, ni l'inverse.
+pub(crate) const PLAY: &[u8] = b"EXPORTER-Macca-player-identity";
+pub(crate) const CONSOLE: &[u8] = b"EXPORTER-Macca-console-identity";
 /// Ce qui précède ce que signe le joueur : une signature faite pour autre chose ne passe jamais pour une preuve.
 const STATEMENT_CONTEXT: &[u8; 32] = b"Macca player identity proof v1\0\0";
 /// Le contexte de l'identifiant (BLAKE3) : ne jamais le changer, tous les identifiants en dépendent.
@@ -66,10 +67,10 @@ pub fn identifier(public: &[u8; 32]) -> String {
     format!("{IDENTIFIER_PREFIX}{}", hex(&derived[..16]))
 }
 
-/// L'export de clé de la connexion, des deux côtés ; `None` si TLS le refuse.
-pub fn binding(connection: &quinn::Connection) -> Option<[u8; 32]> {
+/// L'export de clé de la connexion sous cette étiquette, des deux côtés ; `None` si TLS le refuse.
+pub(crate) fn binding(connection: &quinn::Connection, label: &[u8]) -> Option<[u8; 32]> {
     let mut out = [0u8; 32];
-    connection.export_keying_material(&mut out, EXPORT_LABEL, &[]).ok()?;
+    connection.export_keying_material(&mut out, label, &[]).ok()?;
     Some(out)
 }
 

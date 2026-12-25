@@ -9,13 +9,13 @@
   import Journal from './pages/Journal.svelte';
   import Players from './pages/Players.svelte';
   import Resources from './pages/Resources.svelte';
-  import { can, server } from './lib/link.svelte';
+  import { afar, can, server } from './lib/link.svelte';
   import { language, say } from './lib/texts';
   import { time, view } from './lib/view.svelte';
 
   const pages = { home: Home, console: Console, players: Players, resources: Resources, journal: Journal };
   const Page = $derived(view.page === 'players' && !can('players') ? Home : pages[view.page]);
-  const told = $derived(server.lost ? say('lost') : time.now - server.refused < 5_000 ? say('refused') : '');
+  const told = $derived(server.lost ? say(afar ? 'lost_afar' : 'lost') : time.now - server.refused.at < 5_000 ? say(server.refused.right ? 'no_right' : 'refused') : '');
   document.documentElement.lang = language;
   $effect(() => {
     document.title = server.status.name ? `${say(view.page)} · ${server.status.name}` : 'Macca';

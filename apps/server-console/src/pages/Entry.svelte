@@ -2,11 +2,18 @@
 <script lang="ts">
   import logo from '../assets/logo.png';
   import Icon from '../parts/Icon.svelte';
+  import { afar, server } from '../lib/link.svelte';
   import { say } from '../lib/texts';
 </script>
 
 <main>
   <div class="brand"><img src={logo} alt="" width="38" height="38" /><span>MACCA</span></div>
+  {#if afar}
+  <section class="plate">
+    <h2>{say(server.denied ? 'denied' : 'entry_afar')}</h2>
+    <p class="soft">{say(server.denied ? 'denied_note' : 'entry_afar_note')}</p>
+  </section>
+  {:else}
   <section class="plate">
     <h2>{say('entry')}</h2>
     <p class="soft">{say('entry_note')}</p>
@@ -16,6 +23,7 @@
     </ul>
   </section>
   <p class="dim note">{say('entry_closed')}</p>
+  {/if}
 </main>
 
 <style>

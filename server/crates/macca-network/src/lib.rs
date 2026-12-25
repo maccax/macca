@@ -5,6 +5,7 @@
 mod attempts;
 mod broadcast;
 mod client;
+mod console;
 mod content;
 mod credit;
 mod queues;
@@ -29,6 +30,7 @@ use std::time::Duration;
 pub use identity::provider as crypto_provider;
 pub use attempts::subscriber;
 pub use client::{ClientEndpoint, ProbeRefusal, Probing, Monitor, PlayerLane, discover, probe};
+pub use console::{Caller, ConsoleEndpoint, ConsoleLines, ConsoleLink, Keeper, Refusal as ConsoleRefusal, Visitor};
 pub use content::ServerContent;
 pub use identity::{PublicKey, Identity, Verification};
 pub use fast_lane::{KIND_BATCH, FastLaneStats};

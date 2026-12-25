@@ -146,15 +146,18 @@ const schedule = { hours: ['06:00'], next: (() => { const d = new Date(NOW); d.s
 /** Ce que le serveur saura faire à l'étape 2 : la page le montre dès qu'il le dit. */
 const next = new URLSearchParams(location.search).get('etape') !== '1';
 
-const commands = ['announce', 'ban', 'ensure', 'eventmon', 'help', 'kick', 'players', 'profiler', 'quit', 'refresh', 'resmon', 'resources', 'restart', 'say', 'set', 'start', 'status', 'stop'];
+const commands = ['announce', 'ban', 'ensure', 'eventmon', 'help', 'kick', 'players', 'profiler', 'quit', 'refresh', 'resmon', 'resources', 'restart', 'say', 'set', 'start', 'status', 'stop', 'why'];
 const you = new URLSearchParams(location.search).get('you') ?? 'Zoé';
 /** `?arret=settings` ou `gave_up` : un serveur qui s'est arrêté seul et qui attend quelqu'un. */
 const held = new URLSearchParams(location.search).get('arret') as 'settings' | 'gave_up' | null;
 if (held) deeds.unshift({ at: ago(3), who: '', what: held, detail: '' });
+/** `?droits=peu` : un administrateur qui n'a que quelques commandes ; `?droits=regard` : il regarde. */
+const rights = new URLSearchParams(location.search).get('droits');
+const me = you ? { name: you, quit: !rights, commands: rights === 'regard' ? [] : rights === 'peu' ? ['kick', 'restart'] : commands } : null;
 /** `?ferme=UDP,TCP` : le pare-feu de Windows ferme le port aux joueurs ; `?ferme=TCP`, aux fichiers seulement. `&refus=consent`, `ruled`, `other` : Windows répond non la première fois. */
 const shut = new URLSearchParams(location.search).get('ferme')?.split(',') ?? [];
 let refusal = (new URLSearchParams(location.search).get('refus') ?? '') as Status['asked'];
-const status: Status = { port: 30121, shut, asked: '', name: 'Sunset City', version: '0.6.4', state: held ? 'stopped' : 'running', since: held ? ago(3) : ago(3 * 1440 + 244), newer: '0.6.5', you: you || undefined, commands, can: next ? ['players', 'announce', 'schedule'] : [] };
+const status: Status = { port: 30121, shut, asked: '', name: 'Sunset City', version: '0.6.4', state: held ? 'stopped' : 'running', since: held ? ago(3) : ago(3 * 1440 + 244), newer: '0.6.5', commands, can: next ? ['players', 'announce', 'schedule'] : [] };
 
 function answer(what: Ask) {
   const at = Date.now();
@@ -213,7 +216,7 @@ export const demo: Wire = {
     if (new URLSearchParams(location.search).has('out')) return Promise.resolve(false);
     told({
       all: {
-        status, resources: live(), measuring: null, lines, deeds, players, schedule,
+        me, status, resources: live(), measuring: null, lines, deeds, players, schedule,
         day: fresh ? { today: Array(144).fill(null), before: Array(144).fill(null) } : { today: smooth(hours), before: smooth(yesterday) },
         numbers: Array.from({ length: 300 }, (_, i) => numbers(NOW - (299 - i) * 1000)),
       },

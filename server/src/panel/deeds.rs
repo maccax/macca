@@ -4,6 +4,7 @@ use std::io::Write;
 use std::sync::Mutex;
 
 use chrono::{Datelike, Local, NaiveDate};
+use macca_resources::Visitor;
 use serde_json::{Value, json};
 
 use crate::journal::Journal;
@@ -26,6 +27,18 @@ fn name(day: NaiveDate) -> String {
 
 fn short(words: &str) -> String {
     words.chars().filter(|c| !c.is_control()).take(WORDS_MAX).collect()
+}
+
+/// Son identifiant prouvé, sans ce qui l'entoure dans la liste de droits.
+fn id(by: &Visitor) -> &str {
+    let first = by.principals.first().map_or("", String::as_str);
+    first.strip_prefix("identifier.").unwrap_or(first)
+}
+
+/// Comment l'appeler : le nom qu'il se donne, sinon son identifiant raccourci (« macca:7f3a9c21…e04b »), comme dans le lanceur.
+pub fn called(by: &Visitor) -> String {
+    let (name, id) = (short(by.name.trim()), id(by));
+    if name.is_empty() && id.len() > 20 && id.is_ascii() { format!("{}…{}", &id[..14], &id[id.len() - 4..]) } else if name.is_empty() { id.to_owned() } else { name }
 }
 
 impl Deeds {
@@ -58,11 +71,14 @@ impl Deeds {
         all
     }
 
-    /// Écrit un geste et le rend, tel que les pages le montrent.
-    pub fn write(&self, who: &str, what: &str, detail: &str, report: Option<&str>) -> Value {
+    /// Écrit un geste et le rend, tel que les pages le montrent. Le nom de qui l'a fait, il se l'est donné ; son identifiant, lui, est prouvé. Sans personne : la machine du serveur.
+    pub fn write(&self, by: Option<&Visitor>, what: &str, detail: &str, report: Option<&str>) -> Value {
         let mut last = self.writing.lock().unwrap_or_else(|e| e.into_inner());
         *last = super::room::now().max(*last + 1);
-        let mut deed = json!({ "at": *last, "who": short(who), "what": what, "detail": short(&self.journal.hide(detail)) });
+        let mut deed = json!({ "at": *last, "who": by.map_or_else(String::new, called), "what": what, "detail": short(&self.journal.hide(detail)) });
+        if let Some(by) = by {
+            deed["id"] = id(by).into();
+        }
         if let Some(report) = report {
             deed["report"] = report.into();
         }
@@ -95,13 +111,16 @@ mod tests {
         std::fs::write(folder.path().join("console-2024-01.jsonl"), "{}\n").unwrap();
         let deeds = Deeds::new(&journal);
         assert!(!folder.path().join("console-2024-01.jsonl").exists() && folder.path().join("server-2024-01-01.log").exists());
-        deeds.write("Zoé", "command", "say un\nun-mot-secret", None);
+        deeds.write(Some(&Visitor { name: "Zoé\n".into(), principals: vec!["identifier.macca:0a".into()] }), "command", "say un\nun-mot-secret", None);
         std::fs::OpenOptions::new().append(true).open(folder.path().join(name(Local::now().date_naive()))).unwrap().write_all(b"{abime\n").unwrap();
-        deeds.write("", "crash", "", Some("crash-2026-12-24_04-12-08.txt"));
+        deeds.write(None, "crash", "", Some("crash-2026-12-24_04-12-08.txt"));
         let all = Deeds::new(&journal).last();
         assert_eq!(all.len(), 2);
         assert!(all[0]["at"].as_u64() < all[1]["at"].as_u64(), "jamais la même heure");
         assert_eq!((all[0]["detail"].as_str(), all[1]["report"].as_str()), (Some("say un***"), Some("crash-2026-12-24_04-12-08.txt")), "une ligne reste une ligne, et un secret ne s'écrit pas");
+        assert_eq!((all[0]["who"].as_str(), all[0]["id"].as_str(), all[1]["who"].as_str(), all[1].get("id")), (Some("Zoé"), Some("macca:0a"), Some(""), None));
+        let nameless = Visitor { name: " ".into(), principals: vec!["identifier.macca:7f3a9c21d05e4b7886f1c3a90b2de04b".into()] };
+        assert_eq!(called(&nameless), "macca:7f3a9c21…e04b");
         assert_eq!(before(NaiveDate::from_ymd_opt(2027, 1, 3).unwrap()), NaiveDate::from_ymd_opt(2026, 12, 31).unwrap());
     }
 }

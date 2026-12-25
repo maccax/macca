@@ -5,7 +5,7 @@
   import { advice } from '../lib/advice';
   import { bytes, clock, millis, rate } from '../lib/format';
   import { reasons } from '../lib/heavy';
-  import { ask, latest, server } from '../lib/link.svelte';
+  import { ask, latest, may, server } from '../lib/link.svelte';
   import { order } from '../lib/order.svelte';
   import { say } from '../lib/texts';
   import type { Resource } from '../lib/types';
@@ -29,14 +29,14 @@
   </div>
   {#if on}<div class="acts">
     {#if r.state === 'started'}
-      <button class="button small" onclick={() => ask({ do: 'command', line: `restart ${name}` })}><Icon name="restart" size={16} />{say('restart')}</button>
-      <button class="button small" onclick={() => order(`stop ${name}`)}><Icon name="stop" size={16} />{say('stop')}</button>
-    {:else}
+      {#if may('restart')}<button class="button small" onclick={() => ask({ do: 'command', line: `restart ${name}` })}><Icon name="restart" size={16} />{say('restart')}</button>{/if}
+      {#if may('stop')}<button class="button small" onclick={() => order(`stop ${name}`)}><Icon name="stop" size={16} />{say('stop')}</button>{/if}
+    {:else if may('start')}
       <button class="button small" onclick={() => ask({ do: 'command', line: `start ${name}` })}><Icon name="play" size={16} />{say('start')}</button>
     {/if}
   </div>{/if}
 
-  {#if r.state === 'started'}
+  {#if r.state === 'started' && may('why')}
     <button class="button main go" disabled={!on || !!server.measuring} onclick={() => ask({ do: 'why', resource: r.name })}>
       <Icon name={left ? 'timer' : 'search'} />{left ? say('why_wait', left) : say(why ? 'why_again' : 'why')}
     </button>

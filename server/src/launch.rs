@@ -12,7 +12,8 @@ use macca_resources::Settings;
 use macca_resources::client::Snapshot;
 use macca_resources::clock::Clock;
 use macca_resources::natives::TableNatives;
-use macca_resources::scriptings::{Catalog, Configuration};
+use macca_resources::rights::Rights;
+use macca_resources::scriptings::{Catalog, Configuration, Order, is_true};
 use macca_resources::server::{self, Setup, Server};
 use macca_resources::output::{Level, Output, without_colors};
 use macca_resources::transport::Transport;
@@ -110,7 +111,7 @@ fn open_network(
     catalog: Arc<Catalog>,
 ) -> Result<(ServerEndpoint, Arc<ServerContent>, Vec<String>), String> {
     let (address, settings) = network_settings(convars)?;
-    let path = data.join("keys").join("server.key");
+    let path = key_file(data);
     let key = macca_content::server_key(&path).map_err(|e| texts::tf("key_failed", &[&path.display(), &e]))?;
     let identity = Identity::read(&path).map_err(|e| texts::tf("key_failed", &[&path.display(), &e]))?;
     let succession = crate::keys::succession(data, &key, address.ip().is_loopback());
@@ -147,14 +148,39 @@ fn launch_text(arguments: &Arguments) -> String {
     text
 }
 
-/// Les réglages seuls, tels que le serveur les lira, sans parcourir ses ressources.
-pub(crate) fn read_convars(data: &Path, arguments: &Arguments) -> Vec<(String, String, bool)> {
+/// Ses fichiers, tels que le serveur les lira, sans parcourir ses ressources.
+fn read_configuration(data: &Path, arguments: &Arguments) -> Configuration {
     let folder = Catalog { scriptings: data.to_path_buf(), ..Catalog::default() };
-    Configuration::interpreter(&launch_text(arguments), &folder).convars()
+    Configuration::interpreter(&launch_text(arguments), &folder)
 }
 
-fn is_true(value: &str) -> bool {
-    matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "on" | "oui" | "yes")
+pub(crate) fn read_convars(data: &Path, arguments: &Arguments) -> Vec<(String, String, bool)> {
+    read_configuration(data, arguments).convars()
+}
+
+/// La liste de droits qu'aura le serveur à son démarrage.
+pub(crate) fn read_rights(data: &Path, arguments: &Arguments) -> Rights {
+    let mut rights = Rights::default();
+    for order in read_configuration(data, arguments).orders {
+        if let Order::Right(directive) = order {
+            // La liste est pleine : le serveur refusera la même ligne.
+            let _ = rights.apply(&directive);
+        }
+    }
+    rights
+}
+
+pub(crate) fn is_on(convars: &[(String, String, bool)], name: &str) -> bool {
+    convar(convars, name).is_some_and(is_true)
+}
+
+/// L'adresse d'écoute ; une illisible est dite par le serveur, qui ne démarre pas.
+pub(crate) fn bind_address(convars: &[(String, String, bool)]) -> IpAddr {
+    convar(convars, "network_bindAddress").and_then(|a| a.parse().ok()).unwrap_or(IpAddr::V4(std::net::Ipv4Addr::LOCALHOST))
+}
+
+pub(crate) fn key_file(data: &Path) -> PathBuf {
+    data.join("keys").join("server.key")
 }
 
 /// Le repère de ce serveur pour le lanceur de ce PC (« Connexion localhost », `launcher\src\servers.rs`), dans
@@ -189,7 +215,7 @@ pub(crate) fn server_name(data: &Path, convars: &[(String, String, bool)]) -> St
 /// La clé du serveur (`data\keys\server.key`), créée si elle
 /// manque, et sa clé publique (64 chiffres hexadécimaux), celle que les joueurs épinglent.
 fn server_public_key(data: &Path) -> Result<String, String> {
-    let path = data.join("keys").join("server.key");
+    let path = key_file(data);
     macca_content::server_key(&path)
         .and_then(|_| Identity::read(&path))
         .map(|identity| identity.public_key().to_string())
@@ -410,7 +436,7 @@ fn announce(data: &Path, convars: &[(String, String, bool)], address: SocketAddr
         succession,
         ..macca_listing::Announcement::default()
     };
-    let path = data.join("keys").join("server.key");
+    let path = key_file(data);
     let ready = directory::Directory::read(convars, fixed).and_then(|d| {
         let Some(d) = d else { return Ok(None) };
         // Il n'écoute que ce PC : personne ne viendrait. Un annuaire de ce PC, lui, est un essai.

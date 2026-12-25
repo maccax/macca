@@ -24,7 +24,9 @@ const fr = {
   stuck: 'Ne répond plus depuis {0}',
   connecting: 'Connexion au serveur…',
   lost: 'La page a perdu le serveur. Elle le retrouve seule dès qu’il revient.',
+  lost_afar: 'La page a perdu le serveur. Elle le retrouve seule, tant que le lanceur est ouvert.',
   refused: 'Le serveur n’a pas pris cette demande. Réessayez dans un instant.',
+  no_right: 'Vous n’avez pas ce droit sur ce serveur.',
   restart: 'Redémarrer',
   stop: 'Arrêter',
   start: 'Démarrer',
@@ -47,6 +49,10 @@ const fr = {
   entry_linux: 'Sous Linux, ou dans un terminal',
   entry_linux_note: 'Cette commande donne le lien :',
   entry_closed: 'Fermé à tous les autres. Chaque entrée est notée au journal.',
+  entry_afar: 'Ouvrez cette page depuis le lanceur',
+  entry_afar_note: 'Dans Macca, sur la page du serveur, le bouton « Console » vous fait entrer.',
+  denied: 'Ce serveur ne vous ouvre plus sa console',
+  denied_note: 'Votre droit « console » a été retiré. Demandez-le à la personne qui tient le serveur.',
 
   // L'accueil
   players: 'Joueurs',
@@ -93,6 +99,7 @@ const fr = {
   whole_server: 'pour tout le serveur',
   type_here: 'Une commande',
   type_off: 'Pas de commande : le serveur n’est pas en marche',
+  type_none: 'Vous regardez : aucune commande ne vous est ouverte',
 
   // Les ressources
   started_n: '{0} démarrée|{0} démarrées',
@@ -168,6 +175,7 @@ const fr = {
   did_stuck: 'Le serveur ne répondait plus',
   did_settings: 'Le serveur n’a pas démarré : une erreur dans ses réglages',
   did_gave_up: 'Plus de cinq plantages en dix minutes : le serveur n’est plus relancé',
+  did_wrong_password: 'a donné un mauvais mot de passe',
   the_machine: 'La machine du serveur',
   read_report: 'Lire le relevé',
   report_gone: 'Ce relevé n’existe plus : le serveur garde les cinq derniers.',
@@ -266,7 +274,9 @@ const en: typeof fr = {
   stuck: 'Has not answered for {0}',
   connecting: 'Connecting to the server…',
   lost: 'This page has lost the server. It will find it again on its own.',
+  lost_afar: 'This page has lost the server. It will find it again on its own, as long as the launcher is open.',
   refused: 'The server did not take this request. Try again in a moment.',
+  no_right: 'You do not have this right on this server.',
   restart: 'Restart',
   stop: 'Stop',
   start: 'Start',
@@ -288,6 +298,10 @@ const en: typeof fr = {
   entry_linux: 'On Linux, or in a terminal',
   entry_linux_note: 'This command gives the link:',
   entry_closed: 'Closed to everybody else. Every entry is written in the journal.',
+  entry_afar: 'Open this page from the launcher',
+  entry_afar_note: 'In Macca, on the page of the server, the “Console” button lets you in.',
+  denied: 'This server no longer opens its console to you',
+  denied_note: 'Your “console” right was removed. Ask the person who runs the server.',
 
   players: 'Players',
   of_slots: 'of {0}',
@@ -333,6 +347,7 @@ const en: typeof fr = {
   whole_server: 'for the whole server',
   type_here: 'A command',
   type_off: 'No command: the server is not running',
+  type_none: 'You can look: no command is open to you',
 
   started_n: '{0} started',
   stopped_n: '{0} stopped',
@@ -405,6 +420,7 @@ const en: typeof fr = {
   did_stuck: 'The server had stopped answering',
   did_settings: 'The server did not start: an error in its settings',
   did_gave_up: 'More than five crashes in ten minutes: the server is not restarted any more',
+  did_wrong_password: 'gave a wrong password',
   the_machine: 'The machine of the server',
   read_report: 'Read the report',
   report_gone: 'This report is gone: the server keeps the last five.',

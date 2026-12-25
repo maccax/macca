@@ -3,7 +3,7 @@
   import { tick } from 'svelte';
   import Icon from '../parts/Icon.svelte';
   import Lines from '../parts/Lines.svelte';
-  import { server } from '../lib/link.svelte';
+  import { commands, server } from '../lib/link.svelte';
   import { order } from '../lib/order.svelte';
   import { say } from '../lib/texts';
 
@@ -15,7 +15,7 @@
   let past = $state<string[]>([]);
   let back = 0;
   /** Une commande n'a de sens que si quelqu'un l'écoute. */
-  const off = $derived(server.status.state !== 'running');
+  const off = $derived(server.status.state !== 'running' ? 'type_off' : commands().length ? undefined : 'type_none');
 
   const words = $derived(filter.trim().toLowerCase());
   const shown = $derived(server.lines.filter((l) => (!errors || l.level === 'error') && (!words || l.text.toLowerCase().includes(words) || l.from.toLowerCase().includes(words))));
@@ -24,7 +24,7 @@
     const parts = line.trimStart().split(' ');
     const last = parts[parts.length - 1].toLowerCase();
     if (!last) return '';
-    const from = parts.length === 1 ? server.status.commands : server.resources.map((r) => r.name);
+    const from = parts.length === 1 ? commands() : server.resources.map((r) => r.name);
     return from.find((n) => n.startsWith(last) && n !== last)?.slice(last.length) ?? '';
   });
 
@@ -71,7 +71,7 @@
   <button class="button small follow" class:shown={!follow} onclick={() => { follow = true; box.scrollTo({ top: box.scrollHeight }); }}><Icon name="bottom" size={16} />{say('to_bottom')}</button>
   <form onsubmit={send}>
     <label class="field type"><Icon name="right" size={16} />
-      <span class="typed"><input bind:value={line} onkeydown={key} disabled={off} placeholder={say(off ? 'type_off' : 'type_here')} aria-label={say('type_here')} autocomplete="off" spellcheck="false" />{#if next}<span class="ghost" aria-hidden="true"><i>{line}</i>{next}</span>{/if}</span>
+      <span class="typed"><input bind:value={line} onkeydown={key} disabled={!!off} placeholder={say(off ?? 'type_here')} aria-label={say('type_here')} autocomplete="off" spellcheck="false" />{#if next}<span class="ghost" aria-hidden="true"><i>{line}</i>{next}</span>{/if}</span>
       {#if next}<kbd>Tab</kbd>{/if}
     </label>
   </form>

@@ -20,7 +20,7 @@ fn random() -> Result<String, String> {
 }
 
 /// Comparés en entier : le temps de la réponse ne dit pas combien de lettres sont justes.
-fn same(a: &str, b: &str) -> bool {
+pub fn same(a: &str, b: &str) -> bool {
     a.len() == b.len() && a.bytes().zip(b.bytes()).fold(0, |all, (a, b)| all | (a ^ b)) == 0
 }
 
@@ -61,6 +61,15 @@ impl Door {
         let path = data.join(FILE);
         write_private(&path, &format!("{port} {}", door.machine)).map_err(|e| format!("{} : {e}", path.display()))?;
         Ok(door)
+    }
+
+    /// De loin, personne n'est sur la machine du serveur : ses liens se donnent à qui tient le tunnel ([`Door::give`]).
+    pub fn afar() -> Result<Door, String> {
+        Ok(Door { machine: random()?, links: Passes::default(), sessions: Passes::default() })
+    }
+
+    pub fn give(&self) -> Result<String, String> {
+        self.links.give(LINK_LIFE, Instant::now())
     }
 
     /// Qui lit `console.key` est sur la machine, avec le compte du serveur : un lien pour lui.
@@ -130,6 +139,15 @@ mod tests {
         Door::new(folder.path(), 40121).unwrap();
         let next = left_by_the_door(folder.path()).unwrap();
         assert!(next.0 == 40121 && next.1 != machine, "une preuve neuve à chaque démarrage");
+    }
+
+    #[test]
+    fn from_afar_only_the_tunnel_gives_links() {
+        let door = Door::afar().unwrap();
+        let (link, now) = (door.give().unwrap(), Instant::now());
+        assert!(door.link("", now).is_none() && door.link(&link, now).is_none());
+        assert!(door.enter(&link, now).is_some() && door.enter(&link, now).is_none());
+        assert!(door.enter(&door.give().unwrap(), now).is_some(), "la page redemandée");
     }
 
     #[test]

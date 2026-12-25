@@ -1,17 +1,22 @@
 //! La console web du serveur. Le surveillant la porte : elle vit encore
-//! quand le serveur est arrêté ou planté. Elle n'écoute que cette machine (`console_port`, 0 l'éteint). Ce que se disent la page, le surveillant et le serveur : `docs/contracts/console.md`.
+//! quand le serveur est arrêté ou planté. La page n'écoute que cette machine (`console_port`, 0 l'éteint) ; avec `console_remote 1`, un administrateur entre aussi de loin, par le bouton du lanceur. Ce que se disent la
+//! page, le surveillant et le serveur : `docs/contracts/console.md`.
 
+mod afar;
 mod child;
 mod deeds;
 mod here;
+mod questions;
 mod room;
 mod tail;
 mod tubes;
 
 pub use child::{Shown, attach};
 pub use here::Ask;
+pub use questions::PATIENCE;
 pub use room::State;
 
+use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{SyncSender, sync_channel};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -19,21 +24,32 @@ use std::time::{Duration, Instant};
 
 use macca_console::{Door, FILE, Site};
 use macca_firewall::Refusal;
+use macca_network::{ConsoleEndpoint, Identity};
+use macca_resources::Visitor;
 use serde_json::{Value, json};
 
 use crate::journal::Journal;
+use crate::secrets::Secrets;
 use crate::{Arguments, launch, texts};
+use afar::Afar;
 use deeds::Deeds;
 use here::Here;
+use questions::Questions;
 use room::{DAY_STEP, Line, Room, now};
 use tail::Tail;
 use tubes::Tubes;
 
-pub const PORT_CONVAR: &str = "console_port";
-pub const DEFAULT_PORT: u16 = 40120;
+const PORT_CONVAR: &str = "console_port";
+const DEFAULT_PORT: u16 = 40120;
+const REMOTE_CONVAR: &str = "console_remote";
+/// Dans `secrets.cfg`, facultatif : qui le donne porte le principal `console.password`.
+const PASSWORD: &str = "console_password";
+const PASSWORD_MIN: usize = 8;
 /// Ce que dure la recherche de ce qui pèse dans une ressource.
 const WHY_SECONDS: u64 = 10;
 const SECOND: Duration = Duration::from_secs(1);
+/// La porte de loin n'a pas pu s'ouvrir : son port est peut-être encore pris par un programme qui finit.
+const AGAIN: Duration = Duration::from_secs(30);
 /// Ce qui attend qu'un serveur figé relise son tube ; au-delà, ce qu'on lui dit se perd.
 const WAITING: usize = 64;
 
@@ -42,12 +58,16 @@ pub struct Link {
     to: SyncSender<Value>,
     /// Ce qu'on lui a dit : quelqu'un regarde ses chiffres.
     watched: bool,
+    /// Le port de la porte de loin qu'il connaît.
+    door: u16,
     room: Arc<Room>,
+    questions: Arc<Questions>,
 }
 
 impl Drop for Link {
     fn drop(&mut self) {
         self.room.ends();
+        self.questions.server(None);
     }
 }
 
@@ -64,11 +84,25 @@ struct Beat {
     /// La dernière seconde comptée, et le dernier point de la courbe.
     second: Instant,
     point: Instant,
+    /// De quoi ouvrir la porte de loin dès que la clé du serveur existe : c'est lui qui la fait, à son premier démarrage.
+    soon: Option<Soon>,
+    afar: Option<ConsoleEndpoint>,
+}
+
+struct Soon {
+    keeper: Arc<Afar>,
+    address: SocketAddr,
+    key: PathBuf,
+    /// Pas avant.
+    at: Instant,
+    /// Ce qui l'a empêchée, dit une fois.
+    said: String,
 }
 
 pub struct Panel {
     room: Arc<Room>,
     deeds: Arc<Deeds>,
+    questions: Arc<Questions>,
     journal: Journal,
     /// La courbe des joueurs, gardée d'un lancement à l'autre.
     day: PathBuf,
@@ -82,7 +116,7 @@ fn port(convars: &[(String, String, bool)]) -> Result<u16, String> {
 
 impl Panel {
     /// `None` : éteinte, ou son port est pris (un second serveur sur la machine). Le jeu n'en dépend pas.
-    pub fn open(data: &Path, arguments: &Arguments, journal: &Journal, asks: SyncSender<Ask>) -> Option<Panel> {
+    pub fn open(data: &Path, arguments: &Arguments, journal: &Journal, asks: SyncSender<(Option<Visitor>, Ask)>) -> Option<Panel> {
         let convars = launch::read_convars(data, arguments);
         // Une valeur illisible se dit, et la console s'ouvre quand même.
         let port = port(&convars).unwrap_or_else(|e| {
@@ -96,11 +130,20 @@ impl Panel {
         let deeds = Arc::new(Deeds::new(journal));
         let room = Arc::new(Room::new(&launch::server_name(data, &convars), env!("CARGO_PKG_VERSION"), deeds.last(), read_day(&day)));
         let here = Here { room: room.clone(), deeds: deeds.clone(), asks, reports: journal.folder().join("crashes") };
+        let questions = Arc::new(Questions::default());
+        let soon = launch::is_on(&convars, REMOTE_CONVAR).then(|| {
+            let password = Secrets::on_disk(data).value(PASSWORD).map(str::to_owned);
+            if password.as_ref().is_some_and(|p| p.chars().count() < PASSWORD_MIN) {
+                journal.note(&texts::tf("console_password_short", &[&PASSWORD, &PASSWORD_MIN]));
+            }
+            let keeper = Arc::new(Afar::new(here.clone(), questions.clone(), data.to_path_buf(), arguments.clone(), password));
+            Soon { keeper, address: SocketAddr::new(launch::bind_address(&convars), port), key: launch::key_file(data), at: Instant::now(), said: String::new() }
+        });
         // Ce qui manque se dit en entier : le port, ou la clé.
         let serve = || -> Result<(), String> {
             let listener = macca_console::listen(port).map_err(|e| texts::tf("console_closed", &[&port, &e]))?;
             // Le port d'abord : lancé deux fois, le second ne prend pas la clé du premier.
-            let door = Door::new(data, port).map_err(|e| texts::tf("console_unavailable", &[&e]))?;
+            let door = Arc::new(Door::new(data, port).map_err(|e| texts::tf("console_unavailable", &[&e]))?);
             let site = Site { door, names: vec!["127.0.0.1".into(), "localhost".into()], far: Box::new(here) };
             macca_console::serve(site, listener).map_err(|e| texts::tf("console_unavailable", &[&e]))
         };
@@ -109,8 +152,8 @@ impl Panel {
             return None;
         }
         journal.note(&texts::tf("console_open", &[&port]));
-        let beat = Beat { journal: Tail::new(journal.folder()), second: Instant::now(), point: Instant::now() };
-        Some(Panel { room, deeds, journal: journal.clone(), day, beat: Mutex::new(beat) })
+        let beat = Beat { journal: Tail::new(journal.folder()), second: Instant::now(), point: Instant::now(), soon, afar: None };
+        Some(Panel { room, deeds, questions, journal: journal.clone(), day, beat: Mutex::new(beat) })
     }
 
     /// De quoi parler au serveur qui part. Sans eux il joue quand même, mais la page ne saura rien de lui.
@@ -122,10 +165,18 @@ impl Panel {
     pub fn join(&self, tubes: Tubes) -> Link {
         let (from, mut write) = tubes.ours();
         let (to, asked) = sync_channel(WAITING);
-        let (room, voice) = (self.room.clone(), self.room.starts());
-        let _ = std::thread::Builder::new().name("console-hears".into()).spawn(move || tubes::each(from, |message| room.hear(voice, &message)));
+        let (room, voice, questions) = (self.room.clone(), self.room.starts(), self.questions.clone());
+        questions.server(Some(to.clone()));
+        let hears = move || {
+            tubes::each(from, |message| {
+                if !questions.hear(&message) {
+                    room.hear(voice, &message);
+                }
+            });
+        };
+        let _ = std::thread::Builder::new().name("console-hears".into()).spawn(hears);
         let _ = std::thread::Builder::new().name("console-tells".into()).spawn(move || asked.iter().all(|message| tubes::send(&mut write, &message).is_ok()));
-        Link { to, watched: false, room: self.room.clone() }
+        Link { to, watched: false, door: 0, room: self.room.clone(), questions: self.questions.clone() }
     }
 
     pub fn become_state(&self, state: State) {
@@ -141,7 +192,13 @@ impl Panel {
     }
 
     /// Une demande d'une page : au journal des gestes, puis au serveur en marche, s'il y en a un.
-    pub fn pass(&self, ask: &Ask, link: Option<&Link>) {
+    pub fn pass(&self, by: Option<&Visitor>, ask: &Ask, link: Option<&Link>) {
+        let signed = |mut message: Value| {
+            if let Some(by) = by {
+                message["by"] = questions::written(by);
+            }
+            message
+        };
         let (what, detail) = match ask {
             Ask::Restart => ("restart", ""),
             Ask::Stop => ("stop", ""),
@@ -150,19 +207,19 @@ impl Panel {
             Ask::OpenPort => return self.open_port(),
             Ask::Why(resource) => {
                 if let Some(link) = link.filter(|_| self.room.measure(resource, WHY_SECONDS)) {
-                    link.send(json!({ "do": "why", "resource": resource, "seconds": WHY_SECONDS }));
+                    link.send(signed(json!({ "do": "why", "resource": resource, "seconds": WHY_SECONDS })));
                 }
                 return;
             }
         };
-        self.happened(what, detail, None);
+        self.room.deed(self.deeds.write(by, what, detail, None));
         let Some(link) = link else { return };
         match ask {
             Ask::Command(line) => {
                 // Ce qui s'est écrit avant elle passe avant elle.
                 self.follow_journal(&mut self.beating());
-                self.room.lines(vec![Line { at: now(), level: "typed", from: String::new(), text: self.journal.hide(line).into_owned() }]);
-                link.send(json!({ "do": "command", "line": line }));
+                self.room.lines(vec![Line { at: now(), level: "typed", from: by.map(deeds::called).unwrap_or_default(), text: self.journal.hide(line).into_owned() }]);
+                link.send(signed(json!({ "do": "command", "line": line })));
             }
             Ask::Restart | Ask::Stop => {
                 self.room.become_state(State::Stopping);
@@ -182,7 +239,7 @@ impl Panel {
             let (code, why) = match macca_firewall::ask(&program, port) {
                 Ok(()) => {
                     room.port_answered(port, "");
-                    room.deed(deeds.write("", "port", &port.to_string(), None));
+                    room.deed(deeds.write(None, "port", &port.to_string(), None));
                     return journal.note(&texts::tf("firewall_opened", &[&port]));
                 }
                 Err(Refusal::Consent | Refusal::Administrator) => ("consent", texts::t("firewall_no_consent")),
@@ -198,10 +255,10 @@ impl Panel {
         }
     }
 
-    /// Un geste d'une page, ou ce qui est arrivé au serveur : `docs/contracts/console.md`.
+    /// Ce qui est arrivé au serveur : `docs/contracts/console.md`.
     pub fn happened(&self, what: &str, detail: &str, report: Option<&Path>) {
         let report = report.and_then(Path::file_name).map(|n| n.to_string_lossy().into_owned());
-        self.room.deed(self.deeds.write("", what, detail, report.as_deref()));
+        self.room.deed(self.deeds.write(None, what, detail, report.as_deref()));
     }
 
     fn beating(&self) -> MutexGuard<'_, Beat> {
@@ -212,6 +269,27 @@ impl Panel {
         self.room.lines(beat.journal.read());
     }
 
+    /// La porte de loin s'ouvre une fois la clé du serveur faite. Le surveillant la lit, ne la crée jamais.
+    fn open_from_afar(&self, beat: &mut Beat) {
+        // Vide, le serveur est en train de l'écrire.
+        let ready = |s: &&mut Soon| Instant::now() >= s.at && s.key.metadata().is_ok_and(|m| m.len() > 0);
+        let Some(soon) = beat.soon.as_mut().filter(ready) else { return };
+        let open = Identity::read(&soon.key).and_then(|key| ConsoleEndpoint::listen(soon.address, &key, env!("CARGO_PKG_VERSION"), soon.keeper.clone()));
+        match open {
+            Ok(point) => {
+                self.journal.note(&texts::tf("console_remote_open", &[&point.address()]));
+                (beat.afar, beat.soon) = (Some(point), None);
+            }
+            Err(e) => {
+                soon.at = Instant::now() + AGAIN;
+                if soon.said != e {
+                    self.journal.note(&texts::tf("console_remote_closed", &[&soon.address, &e]));
+                    soon.said = e;
+                }
+            }
+        }
+    }
+
     /// Appelé sans cesse par le surveillant : le journal chaque fois, le reste une fois par seconde.
     pub fn beat(&self, link: Option<&mut Link>) {
         let mut beat = self.beating();
@@ -220,6 +298,7 @@ impl Panel {
             return;
         }
         beat.second = Instant::now();
+        self.open_from_afar(&mut beat);
         if self.room.listen_for_life() {
             self.happened("stuck", "", None);
         }
@@ -227,15 +306,19 @@ impl Panel {
             beat.point = Instant::now();
             let _ = std::fs::write(&self.day, json!({ "at": now(), "points": self.room.point() }).to_string());
         }
+        let Some(link) = link else { return };
         // Le serveur ne compte ses chiffres que si quelqu'un regarde.
         let watched = self.room.watched();
-        if let Some(link) = link.filter(|l| l.watched != watched)
-            && link.send(json!({ "do": "watch", "on": watched }))
-        {
+        if link.watched != watched && link.send(json!({ "do": "watch", "on": watched })) {
             link.watched = watched;
             if !watched {
                 self.room.forget_numbers();
             }
+        }
+        // Il ne dit la porte de loin à ses joueurs qu'une fois ouverte pour de bon.
+        let door = beat.afar.as_ref().map_or(0, |p| p.address().port());
+        if link.door != door && link.send(json!({ "do": "door", "port": door })) {
+            link.door = door;
         }
     }
 }

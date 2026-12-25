@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 
 use chrono::Local;
 
+use macca_resources::Visitor;
+
 use crate::journal::Journal;
 use crate::panel::{Ask, Link, Panel, State};
 use crate::secrets::Secrets;
@@ -82,8 +84,11 @@ fn launch(exe: &Path, arguments: &Arguments, panel: Option<&Panel>) -> std::io::
     Ok((child, panel.zip(tubes).map(|(panel, tubes)| panel.join(tubes))))
 }
 
+/// Ce que demandent les pages, et qui : sans personne, cette machine.
+type Asks = Receiver<(Option<Visitor>, Ask)>;
+
 /// La prochaine demande d'une page, si elle vient bientôt.
-fn next(asks: &Receiver<Ask>) -> Option<Ask> {
+fn next(asks: &Asks) -> Option<(Option<Visitor>, Ask)> {
     match asks.recv_timeout(STEP) {
         Ok(ask) => Some(ask),
         Err(RecvTimeoutError::Timeout) => None,
@@ -96,7 +101,7 @@ fn next(asks: &Receiver<Ask>) -> Option<Ask> {
 }
 
 /// Suit le serveur jusqu'à sa fin, en faisant ce que demandent les pages. Rend ce qu'elles veulent ensuite.
-fn follow(child: &mut Child, asks: &Receiver<Ask>, panel: Option<&Panel>, mut link: Option<Link>) -> (std::io::Result<ExitStatus>, Option<After>) {
+fn follow(child: &mut Child, asks: &Asks, panel: Option<&Panel>, mut link: Option<Link>) -> (std::io::Result<ExitStatus>, Option<After>) {
     let Some(panel) = panel else { return (child.wait(), None) };
     let (mut after, mut late, start) = (None, None, Instant::now());
     loop {
@@ -106,7 +111,7 @@ fn follow(child: &mut Child, asks: &Receiver<Ask>, panel: Option<&Panel>, mut li
             Err(e) => return (Err(e), after),
         }
         let done = |ask: &Ask| matches!(ask, Ask::Restart | Ask::Start) && start.elapsed() < JUST_NOW && panel.starting();
-        if let Some(ask) = next(asks).filter(|ask| !done(ask)) {
+        if let Some((by, ask)) = next(asks).filter(|(_, ask)| !done(ask)) {
             match ask {
                 Ask::Restart => after = Some(After::Restart),
                 Ask::Stop => after = Some(After::Stay),
@@ -115,7 +120,7 @@ fn follow(child: &mut Child, asks: &Receiver<Ask>, panel: Option<&Panel>, mut li
             if after.is_some() {
                 late.get_or_insert_with(|| Instant::now() + PATIENCE);
             }
-            panel.pass(&ask, link.as_ref());
+            panel.pass(by.as_ref(), &ask, link.as_ref());
         }
         panel.beat(link.as_mut());
         if late.is_some_and(|end| Instant::now() > end) {
@@ -125,14 +130,14 @@ fn follow(child: &mut Child, asks: &Receiver<Ask>, panel: Option<&Panel>, mut li
 }
 
 /// Avant une relance, l'attente. Une page peut l'abréger, ou garder le serveur arrêté.
-fn pause(asks: &Receiver<Ask>, panel: Option<&Panel>) -> After {
+fn pause(asks: &Asks, panel: Option<&Panel>) -> After {
     let end = Instant::now() + WAIT;
     while !stop::request() && Instant::now() < end {
         let ask = next(asks);
         let Some(panel) = panel else { continue };
         panel.beat(None);
-        if let Some(ask @ (Ask::Restart | Ask::Stop)) = ask {
-            panel.pass(&ask, None);
+        if let Some((by, ask @ (Ask::Restart | Ask::Stop))) = ask {
+            panel.pass(by.as_ref(), &ask, None);
             return if ask == Ask::Stop { After::Stay } else { After::Restart };
         }
     }
@@ -140,12 +145,12 @@ fn pause(asks: &Receiver<Ask>, panel: Option<&Panel>) -> After {
 }
 
 /// Le serveur est arrêté et la page reste : vrai quand elle demande de le démarrer, faux quand le programme doit finir.
-fn asked_to_start(asks: &Receiver<Ask>, panel: &Panel) -> bool {
+fn asked_to_start(asks: &Asks, panel: &Panel) -> bool {
     panel.become_state(State::Stopped);
     loop {
         match next(asks) {
-            Some(ask @ (Ask::Start | Ask::Restart)) => {
-                panel.pass(&ask, None);
+            Some((by, ask @ (Ask::Start | Ask::Restart))) => {
+                panel.pass(by.as_ref(), &ask, None);
                 return true;
             }
             _ if stop::request() => return false,

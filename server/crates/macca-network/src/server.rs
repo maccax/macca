@@ -543,7 +543,7 @@ impl Player {
         };
         let mut identifiers = Vec::with_capacity(2);
         let id = self.id;
-        match player_identity::binding(&connection)
+        match player_identity::binding(&connection, player_identity::PLAY)
             .map(|binding| player_identity::verify(declared, shared.key.bytes(), &binding))
         {
             Some(Verdict::Valid(macca)) => {
@@ -632,7 +632,7 @@ impl ServerEndpoint {
             .enable_all()
             .build()
             .map_err(|e| format!("cannot start the network threads: {e}"))?;
-        let quic = quinn::crypto::rustls::QuicServerConfig::try_from(identity.config_tls()?)
+        let quic = quinn::crypto::rustls::QuicServerConfig::try_from(identity.config_tls(crate::broadcast::protocols("server"))?)
             .map_err(|e| format!("TLS: {e}"))?;
         let mut config = quinn::ServerConfig::with_crypto(Arc::new(quic));
         // Le contrôle, les scripts et, pour un joueur qui prend ses ressources au serveur, les fichiers.

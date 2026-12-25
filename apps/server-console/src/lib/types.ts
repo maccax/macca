@@ -16,11 +16,17 @@ export interface Status {
   asked?: '' | 'waiting' | 'consent' | 'ruled' | 'other';
   /** Une version plus récente existe. */
   newer?: string;
-  /** Qui regarde : le nom de son compte, ou rien sur la machine du serveur. */
-  you?: string;
   commands: string[];
   /** Ce que ce serveur sait faire en plus : la page ne montre pas le reste. */
   can?: ('players' | 'announce' | 'schedule')[];
+}
+
+/** Entré de loin : son nom, et ce que ses droits lui ouvrent. Sur la machine du serveur, tout est ouvert. */
+export interface Me {
+  name: string;
+  /** Arrêter et redémarrer. */
+  quit: boolean;
+  commands: string[];
 }
 
 export interface Numbers {
@@ -77,9 +83,11 @@ export interface Line {
 
 export interface Deed {
   at: number;
+  /** Le nom qu'il se donne, et son identifiant, prouvé ; rien : la machine du serveur. */
   who: string;
+  id?: string;
   /** `settings` : ses réglages ont une erreur, il n'a pas démarré ; `gave_up` : trop de plantages, il n'est plus relancé. */
-  what: 'entry' | 'command' | 'restart' | 'stop' | 'start' | 'crash' | 'stuck' | 'settings' | 'gave_up' | 'port';
+  what: 'entry' | 'command' | 'restart' | 'stop' | 'start' | 'crash' | 'stuck' | 'settings' | 'gave_up' | 'port' | 'wrong_password';
   detail: string;
   /** Un relevé à lire. */
   report?: string;

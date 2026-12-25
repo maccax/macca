@@ -204,6 +204,11 @@ pub fn split(line: &str, comments: bool) -> Vec<String> {
     words
 }
 
+/// Un réglage mis à « oui ».
+pub fn is_true(value: &str) -> bool {
+    matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "on" | "oui" | "yes")
+}
+
 /// Un ordre de `server.cfg` (ou d'un fichier qu'il fait lire).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Order {

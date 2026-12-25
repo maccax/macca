@@ -39,7 +39,7 @@ const CONNECTIONS_MAX: usize = 48;
 const BREATH: Duration = Duration::from_secs(10);
 
 pub struct Site {
-    pub door: Door,
+    pub door: Arc<Door>,
     /// Les noms sous lesquels un navigateur demande cette page, sans le port. Sous un autre, elle est refusée.
     pub names: Vec<String>,
     pub far: Box<dyn Far>,
@@ -97,6 +97,17 @@ struct Answer {
 /// Tout, au pas de celui qui lit.
 fn write(stream: &mut TcpStream, bytes: &[u8]) -> std::io::Result<()> {
     bytes.chunks(PIECE).try_for_each(|piece| stream.write_all(piece))
+}
+
+impl From<Reply> for Answer {
+    fn from(reply: Reply) -> Answer {
+        match reply {
+            Reply::Done => Answer::json(&json!({ "ok": true })),
+            Reply::NotNow => Answer::refusal("409 Conflict"),
+            Reply::Wrong => Answer::refusal("400 Bad Request"),
+            Reply::Refused => Answer::refusal("403 Forbidden"),
+        }
+    }
 }
 
 impl Answer {
@@ -215,11 +226,7 @@ impl Site {
             return Answer::refusal("401 Unauthorized");
         }
         match (r.post, r.path.as_str()) {
-            (true, "/api/ask") => match self.far.ask(&body) {
-                Reply::Done => Answer::json(&json!({ "ok": true })),
-                Reply::NotNow => Answer::refusal("409 Conflict"),
-                Reply::Wrong => Answer::refusal("400 Bad Request"),
-            },
+            (true, "/api/ask") => self.far.ask(&body).into(),
             (false, path) => match path.strip_prefix("/api/report/").and_then(|name| self.far.report(name)) {
                 Some(body) => Answer { status: "200 OK", kind: "text/plain; charset=utf-8", body },
                 None => Answer::refusal("404 Not Found"),
@@ -230,8 +237,11 @@ impl Site {
 
     /// Le fil des nouvelles, une ligne JSON par nouvelle, tant que la page est là et l'autre bout aussi.
     fn stream(&self, stream: &mut TcpStream, token: &str) {
+        let mut news = match self.far.watch() {
+            Ok(news) => news,
+            Err(why) => return drop(Answer::from(why).send(stream)),
+        };
         let head = format!("HTTP/1.1 200 OK\r\nContent-Type: application/x-ndjson\r\nCache-Control: no-store\r\n{GUARD}\r\n");
-        let mut news = self.far.watch();
         let mut open = stream.write_all(head.as_bytes()).is_ok();
         // Une page ouverte garde son jeton en vie.
         while open && self.door.known(token, Instant::now()) {
@@ -268,14 +278,16 @@ mod tests {
     }
 
     impl Far for Fake {
-        fn watch(&self) -> Box<dyn News> {
-            Box::new(Said(self.said.lock().unwrap().take().unwrap()))
+        /// Une page à la fois ; la seconde n'a pas le droit.
+        fn watch(&self) -> Result<Box<dyn News>, Reply> {
+            self.said.lock().unwrap().take().map(|said| Box::new(Said(said)) as Box<dyn News>).ok_or(Reply::Refused)
         }
 
         fn ask(&self, what: &Value) -> Reply {
             self.asked.lock().unwrap().push(what.to_string());
             match what["do"].as_str() {
                 Some("start") => Reply::NotNow,
+                Some("why") => Reply::Refused,
                 Some(_) => Reply::Done,
                 None => Reply::Wrong,
             }
@@ -304,7 +316,7 @@ mod tests {
             let ((say, said), asked) = (channel(), Arc::new(Mutex::new(Vec::new())));
             let listener = listen(0).unwrap();
             let port = listener.local_addr().unwrap().port();
-            let door = Door::new(folder.path(), port).unwrap();
+            let door = Arc::new(Door::new(folder.path(), port).unwrap());
             let machine = crate::left_by_the_door(folder.path()).unwrap().1;
             let far = Box::new(Fake { asked: asked.clone(), said: Mutex::new(Some(said)) });
             serve(Site { door, names: vec!["127.0.0.1".into(), "localhost".into()], far }, listener).unwrap();
@@ -394,7 +406,7 @@ mod tests {
         let t = Test::new();
         let token = t.enter();
         let ask = |body: &str| t.call("POST", "/api/ask", &token, body);
-        assert!(ask(r#"{"do":"restart"}"#).starts_with("HTTP/1.1 200") && ask(r#"{"do":"start"}"#).starts_with("HTTP/1.1 409"));
+        assert!(ask(r#"{"do":"restart"}"#).starts_with("HTTP/1.1 200") && ask(r#"{"do":"start"}"#).starts_with("HTTP/1.1 409") && ask(r#"{"do":"why"}"#).starts_with("HTTP/1.1 403"));
         assert!(ask(r#"{"faire":"tout"}"#).starts_with("HTTP/1.1 400") && ask("pas du json").starts_with("HTTP/1.1 400"));
         assert!(ask(&"x".repeat(BODY_MAX + 1)).starts_with("HTTP/1.1 413"));
         assert!(t.call("GET", "/api/report/crash-1.txt", &token, "").ends_with("pourquoi") && t.call("GET", "/api/report/crash-2.txt", &token, "").starts_with("HTTP/1.1 404"));
@@ -402,13 +414,16 @@ mod tests {
         let mut s = TcpStream::connect(("127.0.0.1", t.port)).unwrap();
         s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();
         s.write_all(format!("GET /api/stream HTTP/1.1\r\nHost: localhost:{}\r\nAuthorization: Bearer {token}\r\n\r\n", t.port).as_bytes()).unwrap();
+        let mut first = [0u8; 15];
+        s.read_exact(&mut first).unwrap();
+        assert!(t.call("GET", "/api/stream", &token, "").starts_with("HTTP/1.1 403"), "plus le droit de regarder : la page le sait");
         t.say.send(r#"{"all":{}}"#).unwrap();
         t.say.send(r#"{"lines":[]}"#).unwrap();
         // L'autre bout se ferme : la page aussi, au lieu d'attendre pour rien.
         drop(t.say);
         let mut seen = String::new();
         s.read_to_string(&mut seen).unwrap();
-        assert!(seen.starts_with("HTTP/1.1 200") && seen.ends_with("\r\n\r\n{\"all\":{}}\n{\"lines\":[]}\n"), "{seen}");
+        assert!(first.starts_with(b"HTTP/1.1 200") && seen.ends_with("\r\n\r\n{\"all\":{}}\n{\"lines\":[]}\n"), "{seen}");
     }
 
     /// Au bout d'un tunnel, une page met plus de [`IO_TIMEOUT`] à prendre le premier envoi : elle le reçoit entier, et les nouvelles qui suivent.

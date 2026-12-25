@@ -155,7 +155,7 @@ impl Raw {
 
     fn connect_with_protocols(&self, address: SocketAddr, key: PublicKey, protocols: Vec<Vec<u8>>) -> quinn::Connection {
         let checker = Arc::new(Checker::new(key.pinned()));
-        let mut config = checker.config_tls().unwrap();
+        let mut config = checker.config_tls(crate::broadcast::protocols("client")).unwrap();
         config.alpn_protocols = protocols;
         let quic = quinn::crypto::rustls::QuicClientConfig::try_from(config).unwrap();
         let config = quinn::ClientConfig::new(Arc::new(quic));
@@ -1064,7 +1064,7 @@ fn altered_object_from_server(bad: bool) {
     let prep = Arc::new(shipping.prepare(&catalog, &["sp-a".to_owned()]).unwrap());
     // Le faux serveur : la bonne identité, la poignée de main de Macca, le vrai manifeste, puis des objets altérés.
     let runtime = tokio::runtime::Builder::new_multi_thread().worker_threads(1).enable_all().build().unwrap();
-    let quic = quinn::crypto::rustls::QuicServerConfig::try_from(identity().config_tls().unwrap()).unwrap();
+    let quic = quinn::crypto::rustls::QuicServerConfig::try_from(identity().config_tls(crate::broadcast::protocols("server")).unwrap()).unwrap();
     let mut config = quinn::ServerConfig::with_crypto(Arc::new(quic));
     config.transport_config(Arc::new(crate::server::transport(&Settings::default(), 3).unwrap()));
     let point = {
@@ -1136,7 +1136,7 @@ fn too_many_attempts_from_one_address_are_ignored() {
     let _first = raw.connect(s.address(), s.public_key());
     let _second = raw.connect(s.address(), s.public_key());
     let checker = Arc::new(Checker::new(s.public_key().pinned()));
-    let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.config_tls().unwrap()).unwrap();
+    let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.config_tls(crate::broadcast::protocols("client")).unwrap()).unwrap();
     let config = quinn::ClientConfig::new(Arc::new(quic));
     let third = raw.runtime.block_on(async {
         let connecting = raw.point.connect_with(config, s.address(), crate::TLS_NAME).unwrap();
@@ -1154,7 +1154,7 @@ fn a_forged_address_closes_nobodys_door() {
     // Une autre clé attendue : le client s'arrête avant la fin de la poignée de main, comme un paquet dont personne n'attend la réponse.
     for _ in 0..2 {
         let checker = Arc::new(Checker::new(PublicKey([9; 32]).pinned()));
-        let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.config_tls().unwrap()).unwrap();
+        let quic = quinn::crypto::rustls::QuicClientConfig::try_from(checker.config_tls(crate::broadcast::protocols("client")).unwrap()).unwrap();
         let config = quinn::ClientConfig::new(Arc::new(quic));
         let refused = raw.runtime.block_on(async { raw.point.connect_with(config, s.address(), crate::TLS_NAME).unwrap().await });
         assert!(refused.is_err());

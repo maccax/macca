@@ -2,7 +2,10 @@
 //! `IsPlayerAceAllowed`, et le solo qui ne change pas. Les règles elles-mêmes (héritages, refus, boucles, plafonds) ont
 //! leurs essais dans `rights.rs`.
 
+use std::sync::mpsc::channel;
+
 use super::Bench;
+use crate::{Afar, Visitor, Wish};
 
 /// Le côté serveur de la ressource d'essai : une ligne à chaque démarrage, une commande restreinte, une ouverte.
 const SERVER: &str = r#"
@@ -217,7 +220,7 @@ fn list_change_at_console_never_for_self() {
     }
     assert!(!is_true("IsPlayerAceAllowed(1, 'command.restart')"));
     // Un autre principal : fait, et gardé au journal du serveur.
-    assert_eq!(tape(&b, "add_ace group.mod command.kick allow"), ["player 1 (Essai): add_ace group.mod command.kick allow"]);
+    assert_eq!(tape(&b, "add_ace group.mod command.kick allow"), ["Essai (player 1): add_ace group.mod command.kick allow"]);
     assert!(is_true("IsPrincipalAceAllowed('group.mod', 'command.kick')"));
     // Sans le droit de la commande : refusé.
     assert!(refused(&tape(&b, "remove_ace group.mod command.kick allow"), "remove_ace"));
@@ -232,6 +235,43 @@ fn list_change_at_console_never_for_self() {
     assert_eq!(tape(&b, "restart sp-cible"), ["[sp-cible/server] demarre", "server: sp-cible stopped", "server: sp-cible started"]);
     // Group.mod est désormais à lui : il ne le change plus.
     assert!(refused(&tape(&b, "add_ace group.mod command allow"), "add_ace"));
+}
+
+/// De loin, par la console web : ses droits à lui, même pour une commande ouverte. Pour un script, il est la console.
+#[test]
+fn an_admin_from_afar_only_has_their_own_rights() {
+    let b = multi("add_ace identifier.macca:zoe console allow\nadd_ace identifier.macca:zoe command.staff allow\nadd_ace identifier.macca:zoe command.add_ace allow\n");
+    let ask = |who: &str, wish: Wish| {
+        let (answer, said) = channel();
+        b.server.as_ref().unwrap().engine().from_afar(Afar { by: Visitor { name: "Zoé".into(), principals: vec![format!("identifier.macca:{who}")] }, wish, answer });
+        said.recv().unwrap()
+    };
+    let may = |who: &str, object: &str| ask(who, Wish::May(vec![object.into()]))[0];
+    let run = |line: &str| (ask("zoe", Wish::Run(line.into()))[0], b.text());
+    assert_eq!(ask("zoe", Wish::May(["command.staff", "command.restart", "console"].map(str::to_owned).to_vec())), [true, false, true], "un oui ou un non chacun, dans l'ordre");
+    assert!(may("zoe", "console") && !may("autre", "console") && !may("zoe", "command.restart"));
+    assert_eq!(run("staff"), (true, "[sp-cible/server] staff\t0".into()));
+    for refused in ["ouverte", "restart sp-cible", "why sp-cible", "inconnue"] {
+        let name = refused.split(' ').next().unwrap();
+        assert_eq!(run(refused), (false, format!("access denied for command '{name}' (no permission command.{name})")));
+    }
+    // Ses propres droits, jamais ; ceux d'un autre, avec son nom au journal.
+    assert!(run("add_ace identifier.macca:zoe command allow").1.contains("cannot change their own permissions") && !may("zoe", "command.restart"));
+    assert_eq!(run("add_ace group.mod command.kick allow"), (true, "Zoé (identifier.macca:zoe): add_ace group.mod command.kick allow".into()));
+    // Sa commande finie, il n'est plus personne.
+    assert!(!b.server_side::<bool>("sp-cible", "return IsPlayerAceAllowed(4294967295, 'console')"));
+}
+
+/// Le port de la console web ne se dit qu'à qui a le droit d'y entrer de loin, et seulement quand sa porte est ouverte.
+#[test]
+fn the_door_of_the_console_is_told_to_those_who_may_enter() {
+    let b = multi("add_ace player.1 console allow\n");
+    let engine = b.server.as_ref().unwrap().engine();
+    assert_eq!(engine.console_for(1), None, "personne ne l'a ouverte");
+    engine.open_console(40125);
+    assert_eq!((engine.console_for(1), engine.console_for(2)), (Some(40125), None));
+    b.server_command("remove_ace player.1 console allow");
+    assert_eq!(engine.console_for(1), None);
 }
 
 /// `exec permissions.cfg` pendant que le serveur tourne : ce que le fichier ne donne plus est repris, ce que la console a donné reste, rien ne redémarre.
