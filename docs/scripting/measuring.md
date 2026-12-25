@@ -10,6 +10,7 @@ measures nothing and costs nothing.
 | Network | `netgraph 1` | Is it the connection? |
 | Events | `eventmon 1` | What do my scripts send, how often, and how much? |
 | Pages | `pagemon 1` | Which web page takes the time, and in which function? |
+| Profile | `profiler 10` | Which tick, which event, which line? No panel: it records, then writes a page |
 
 The same command with `0` closes the panel. `framegraph`, `netgraph`, `eventmon` and `pagemon` alone switch it on and off.
 
@@ -62,6 +63,15 @@ resources that worked in it and in which order, and for each run the thread, the
 In the console it records the server's scripts; in F8, those of your own game. The page works without Internet and sends nothing: give it to whoever helps you.
 
 ## On the server
+
+The **Resources** page of the [web console](../server/console.md) shows all of this at once: which resource is heavy, in time and on the network, and at the press of a button the line of script and the event behind it. The
+same answer in the server console:
+
+```
+why garage
+```
+
+For ten seconds the server notes everything this resource does and sends, then says what took the time and what went to the players, the heaviest first.
 
 `resmon` in the server console lists every resource with its time. Three measures matter: the average, the longest tick, and the memory.
 

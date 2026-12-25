@@ -27,6 +27,8 @@ pub struct Load {
     ticks: [AtomicU64; BOUNDS.len() + 1],
     ticks_us: AtomicU64,
     late: AtomicU64,
+    /// Le battement le plus long depuis qu'on l'a pris ([`Load::take_longest`]).
+    longest_us: AtomicU64,
 }
 
 /// [`Load`], à un moment.
@@ -50,6 +52,12 @@ impl Load {
         let us = time.as_micros() as u64;
         self.ticks[BOUNDS.partition_point(|b| *b < us)].fetch_add(1, Relaxed);
         self.ticks_us.fetch_add(us, Relaxed);
+        self.longest_us.fetch_max(us, Relaxed);
+    }
+
+    /// Le battement le plus long depuis le dernier appel, en microsecondes. Un seul lecteur : la console web.
+    pub fn take_longest(&self) -> u64 {
+        self.longest_us.swap(0, Relaxed)
     }
 
     pub fn read(&self) -> LoadRead {
@@ -69,6 +77,8 @@ pub enum Input {
     Network,
     /// Une ligne de commande de la console.
     Command(String),
+    /// La console web s'ouvre, ou se ferme : ce que chaque ressource envoie se compte tant que quelqu'un regarde.
+    Watch(bool),
     /// La fin de la partie.
     Stop,
     /// L'heure demandée au réveil est venue ([`Server::wake_at_time`]) : rien à lire, le fil regarde l'heure.
@@ -154,6 +164,9 @@ impl Server {
         {
             r.lines = self.engine.snapshot();
             r.players = self.engine.players_snapshot();
+            if let Some(found) = self.engine.take_found() {
+                r.found = Some(found);
+            }
             if generation != published {
                 r.commands = self.engine.commands_names();
             }
@@ -281,6 +294,7 @@ pub fn run(
                 server.receive();
             }
             Ok(Input::Command(text)) => server.command(&text),
+            Ok(Input::Watch(on)) => server.engine().measure_flows(on),
             Ok(Input::Stop) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(Input::Time) | Err(RecvTimeoutError::Timeout) => {
                 if rest {
@@ -317,5 +331,6 @@ mod tests {
         let r = load.read();
         assert_eq!((r.ticks[0], r.ticks[1], r.ticks[13], r.ticks[14]), (3, 1, 1, 1));
         assert_eq!((r.busy, r.ticks_time, r.late), (Duration::from_millis(3), Duration::from_micros(503_001), 0));
+        assert_eq!((load.take_longest(), load.take_longest()), (250_001, 0));
     }
 }

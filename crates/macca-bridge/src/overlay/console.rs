@@ -934,7 +934,7 @@ mod tests {
         *state() = State { lines: lines.map(String::from).into(), ..with_input("ensure mon-gar") };
         let save = |name: &str, c: Canvas| std::fs::write(out.join(format!("{name}-{}x{}.bgra", c.width, c.height)), c.pixels()).unwrap();
         save("console", paint(1920, 432, Scale::for_picture(1080)).unwrap());
-        let line = |resource: &str, server, us_mean, max_us, memory| macca_resources::ResmonLine { resource: resource.into(), server, us_mean, max_us, total_us: 0, memory, sent: 0, us_cleanup: 0, threads: 1, handlers: 1 };
+        let line = |resource: &str, server, us_mean, max_us, memory| macca_resources::ResmonLine { resource: resource.into(), server, us_mean, max_us, total_us: 0, memory, sent: 0, errors: 0, us_cleanup: 0, threads: 1, handlers: 1 };
         let lines = [line("macca-admin-menu", false, 21.0, 90, 1 << 20), line("mon-garage", false, 710.0, 6_400, 3 << 20), line("mon-garage", true, 140.0, 900, 2 << 20), line("mon-hud", false, 180.0, 420, 1 << 20)];
         let table = macca_resources::resmon::marked(&lines);
         save("resmon", tools::paint_table(&Tool::Resources.title(), &table, 1920, 1080, Scale::for_picture(1080)).unwrap());

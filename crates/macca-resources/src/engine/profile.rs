@@ -7,7 +7,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use macca_locales::say;
 
-use super::{Engine, Resource};
+use super::{Engine, Passage, Resource};
 use crate::json::{Options, encode};
 use crate::value::ScriptValue;
 
@@ -132,7 +132,7 @@ impl Engine {
             [s] => s.parse().ok().filter(|s| (1..=SECONDS_MAX).contains(s)),
             _ => None,
         };
-        if self.profiled.get() {
+        if self.recording.borrow().is_some() {
             self.output.alert(&say("profiler_busy", &[]));
         } else if self.settings.profiles.is_none() {
             self.output.alert(&say("profiler_nowhere", &[]));
@@ -157,17 +157,16 @@ impl Engine {
             r.ticks.push(short(now - r.start));
             return;
         }
-        let done = slot.take();
+        // Un autre regarde (`why`) : l'enregistreur ne tourne pas.
+        let Some(done) = slot.take() else { return };
         drop(slot);
-        self.profiled.set(false);
+        self.somebody_looks();
         AT_PLAYER.fetch_and(self.server(), Relaxed);
-        if let Some(r) = done {
-            self.write_profile(r);
-        }
+        self.write_profile(done);
     }
 
-    /// Le passage qui vient de finir ; `what` : ce que c'était.
-    pub(super) fn profile(&self, res: &Resource, what: &str) {
+    /// Le passage qui vient de finir.
+    pub(super) fn profile(&self, res: &Resource, passage: &Passage) {
         let mut slot = self.recording.borrow_mut();
         let Some(r) = slot.as_mut() else { return };
         if r.spans.len() >= SPANS_MAX {
@@ -175,7 +174,7 @@ impl Engine {
             return;
         }
         let (start, total, depth) = self.passage.get();
-        let (resource, what) = (r.resources.rank(&res.name), r.what.rank(what));
+        let (resource, what) = (r.resources.rank(&res.name), r.what.rank(&passage.to_string()));
         r.spans.push([short(start.saturating_sub(r.start)), short(total), short(self.own.get()), resource, what, depth]);
     }
 

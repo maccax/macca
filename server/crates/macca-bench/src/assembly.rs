@@ -197,6 +197,8 @@ impl Assemble {
                         receive(&mut snapshots);
                     }
                     Ok(Input::Command(text)) => self.server.command(&text),
+                    // Le banc n'a pas de console web.
+                    Ok(Input::Watch(_)) => {}
                     Ok(Input::Stop) | Err(RecvTimeoutError::Disconnected) => return false,
                     Ok(Input::Time) | Err(RecvTimeoutError::Timeout) => {
                         if rest {

@@ -206,6 +206,7 @@ pub(super) fn open(engine: &Rc<Engine>, manifest: &Arc<Manifest>) -> Result<Rc<R
         longest: RefCell::default(),
         measure: RefCell::new(Measure::default()),
         budget_alert: Cell::new((0, 0)),
+        errors: RefCell::default(),
         old_names_told: RefCell::default(),
         missing: RefCell::default(),
         hints: RefCell::default(),

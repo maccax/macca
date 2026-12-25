@@ -28,6 +28,7 @@ mod view;
 pub(crate) mod luau;
 pub(crate) mod cleanup;
 mod watch;
+mod why;
 
 pub(crate) use fixes::NATIVES as FIXED_NATIVES;
 pub(crate) use texts::NATIVES as TEXT_NATIVES;
@@ -132,6 +133,22 @@ pub(crate) enum What {
     Command(Rc<str>),
     Export(Rc<str>),
     Reference,
+}
+
+/// Un passage dans une ressource, tel qu'on le dit : ce que c'était et la ligne où il s'est arrêté, ou le fichier qui se chargeait.
+pub(crate) enum Passage<'a> {
+    Thread(&'a What, Option<String>),
+    Loading(&'a str),
+}
+
+impl fmt::Display for Passage<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Passage::Thread(what, Some(place)) => write!(f, "{what} that stopped at {place}"),
+            Passage::Thread(what, None) => what.fmt(f),
+            Passage::Loading(name) => write!(f, "loading {name}"),
+        }
+    }
 }
 
 impl fmt::Display for What {
@@ -245,6 +262,8 @@ pub(crate) struct Resource {
     measure: RefCell<Measure>,
     /// La dernière alerte de budget (son heure) et les dépassements tus depuis.
     budget_alert: Cell<(u64, u32)>,
+    /// Ses erreurs des dernières vingt-quatre heures.
+    errors: RefCell<crate::resmon::LastDay>,
     /// Les anciens noms déjà signalés à la console.
     old_names_told: RefCell<std::collections::HashSet<String>>,
     /// Le dernier nom global que le script a demandé et qui n'existe pas, et ce que F8 en a déjà dit (`names.rs`).
@@ -493,12 +512,15 @@ pub(crate) struct Engine {
     generation: Cell<u64>,
     /// La dernière réception a rendu la main avant d'avoir tout lu ([`RECEPTION_MAX_US`]).
     interrupted_reception: Cell<bool>,
-    /// L'enregistreur ([`profile`]) : en marche, et ce qu'il a gardé.
+    /// Quelqu'un regarde chaque passage : l'enregistreur ([`profile`]), ou `why` ([`why`]).
     profiled: Cell<bool>,
     recording: RefCell<Option<profile::Recording>>,
-    /// Ce que les ressources envoient aux joueurs ([`flow`]) : quelqu'un regarde, et ce qui est compté.
+    /// Quelqu'un compte ce que les ressources envoient aux joueurs ([`flow`]) ; et ce qui est compté.
     flowing: Cell<bool>,
     flow: RefCell<flow::Flow>,
+    /// La ressource dont on cherche ce qui pèse, et ce que la dernière recherche a trouvé, à prendre.
+    why: RefCell<Option<why::Why>>,
+    found: Cell<Option<crate::resmon::Found>>,
     /// Le passage qui vient de finir : son début, sa durée avec ce qu'il a appelé, sa profondeur.
     passage: Cell<(u64, u64, u32)>,
 }
@@ -687,6 +709,8 @@ impl Engine {
             recording: RefCell::new(None),
             flowing: Cell::new(measured),
             flow: RefCell::new(flow::Flow::new(measured)),
+            why: RefCell::new(None),
+            found: Cell::new(None),
             passage: Cell::new((0, 0, 0)),
         })
     }
@@ -855,6 +879,7 @@ impl Engine {
     }
 
     fn error(&self, res: &Resource, what: &dyn fmt::Display, message: &str) {
+        res.errors.borrow_mut().add(self.clock.micros());
         let message = crate::output::without_colors(message);
         let (first, rest) = message.split_once('\n').map_or((&*message, ""), |(a, b)| (a, b));
         let hint = self.missing_function(res, first);
@@ -944,19 +969,20 @@ impl Engine {
         t
     }
 
-    /// Le passage qui vient de finir, s'il compte dans le budget et s'il est le plus long de ce tick, ou si l'enregistreur tourne ; `what` ne se dit qu'alors.
-    fn note_long(&self, res: &Resource, what: impl FnOnce() -> String) {
+    /// Le passage qui vient de finir, s'il compte dans le budget et s'il est le plus long de ce tick, ou si quelqu'un regarde ; `passage` ne se dit qu'alors.
+    fn note_long<'a>(&self, res: &Resource, passage: impl FnOnce() -> Passage<'a>) {
         let own = self.own.get();
         let long = self.budget != 0 && own > self.budget / 4 && res.longest.borrow().as_ref().is_none_or(|l| own > l.0);
         if !long && !self.profiled.get() {
             return;
         }
-        let what = what();
+        let passage = passage();
         if self.profiled.get() {
-            self.profile(res, &what);
+            self.profile(res, &passage);
+            self.why_worked(res, &passage);
         }
         if long {
-            res.longest.replace(Some((own, what)));
+            res.longest.replace(Some((own, passage.to_string())));
         }
     }
 
@@ -1037,10 +1063,7 @@ impl Engine {
         self.enter(res);
         let result = thread.co.resume::<MultiValue>(arguments);
         let t = self.exit();
-        self.note_long(res, || match stopped_at(&thread.co) {
-            Some(place) => format!("{} that stopped at {place}", thread.what),
-            None => thread.what.to_string(),
-        });
+        self.note_long(res, || Passage::Thread(&thread.what, stopped_at(&thread.co)));
         if let Some((message, _)) = res.outage.borrow_mut().take() {
             // La garde a retiré la main au script : le fil est jeté, il ne reprendra pas.
             return Issue::Error { message, sequence: thread.sequence };
@@ -2137,7 +2160,7 @@ impl Engine {
 
     /// Une ligne tapée ou donnée par `ExecuteCommand` : ici si on la connaît, sinon chez le serveur.
     pub(crate) fn command_line(self: &Rc<Self>, text: &str) {
-        if self.profiler_command(text) || self.eventmon_command(text) {
+        if self.profiler_command(text) || self.eventmon_command(text) || self.why_command(text) {
             return;
         }
         if self.command(text, 0) {
@@ -2396,26 +2419,18 @@ impl Engine {
         let name = script.name.as_str();
         let read = match source.read_script(script) {
             Ok(c) => c,
-            Err(e) => {
-                self.broken(res, &format!("{} cannot read {name}: {e}", res.label));
-                return;
-            }
+            Err(e) => return self.broken(res, name, &format!("this file cannot be read: {e}")),
         };
         if !source.in_memory() {
             self.read_sizes.borrow_mut().insert(script.path.clone(), read.len() as u64);
         }
         if crate::source::code_compile(&read) {
-            self.broken(res, &format!(
-                "{} error in {name}: compiled code is refused (attempt to load a binary chunk): only sources are compiled",
-                res.label
-            ));
-            return;
+            return self.broken(res, name, "compiled code is refused (attempt to load a binary chunk): only sources are compiled");
         }
         // La marque d'ordre des octets de l'UTF-8, que des éditeurs posent en tête de fichier.
         let code = read.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&read);
         if js::to_build(name) {
-            self.broken(res, &format!("{} error in {name}: build it into one .js file first (docs/scripting/javascript.md)", res.label));
-            return;
+            return self.broken(res, name, "build it into one .js file first (docs/scripting/javascript.md)");
         }
         if js::is_javascript(name) {
             self.load_javascript(res, name, code);
@@ -2442,23 +2457,22 @@ impl Engine {
         drop(read);
         let result = function.and_then(|f| f.call::<()>(()));
         self.exit();
-        self.note_long(res, || format!("loading {name}"));
+        self.note_long(res, || Passage::Loading(name));
         let outage = res.outage.borrow_mut().take();
         match (result, outage) {
             (Err(e), _) => {
-                self.broken(res, &format!("{} error in {name}: {}", res.label, error_message(&e)));
+                self.broken(res, name, &error_message(&e));
             }
             // Le fichier est allé au bout, mais une coroutine qu'il avait lancée a été coupée par la garde.
-            (Ok(()), Some((message, _))) => {
-                self.broken(res, &format!("{} error in {name}: {message}", res.label));
-            }
+            (Ok(()), Some((message, _))) => self.broken(res, name, &message),
             (Ok(()), None) => {}
         }
     }
 
-    fn broken(&self, res: &Resource, why: &str) {
+    /// Un de ses fichiers ne s'est pas chargé : une erreur comme une autre, et elle le reste.
+    fn broken(&self, res: &Resource, file: &str, message: &str) {
         res.broken.set(true);
-        self.output.alert(why);
+        self.error(res, &file, message);
     }
 
     /// Un fichier JavaScript : l'état JavaScript de la ressource naît au premier.
@@ -2472,10 +2486,10 @@ impl Engine {
         };
         let done = js.and_then(|js| js.load(name, code));
         self.exit();
-        self.note_long(res, || format!("loading {name}"));
+        self.note_long(res, || Passage::Loading(name));
         let outage = res.outage.borrow_mut().take();
         if let Some(why) = outage.map(|o| o.0).or(done.err()) {
-            self.broken(res, &format!("{} error in {name}: {why}", res.label));
+            self.broken(res, name, &why);
         }
     }
 
@@ -3218,6 +3232,7 @@ impl Engine {
         self.tick_number.set(self.tick_number.get() + 1);
         if self.profiled.get() {
             self.profiler_tick();
+            self.why_tick();
         }
         if self.flowing.get() {
             self.eventmon_tick();
@@ -3376,6 +3391,7 @@ impl Engine {
                     total_us: measure.total_micros,
                     memory: (res.lua.used_memory() + res.js.get().map_or(0, |js| js.memory())) as u64,
                     sent: flow.total(&res.name),
+                    errors: res.errors.borrow_mut().read(self.clock.micros()),
                     us_cleanup: res.tracked.get().map_or(0, |s| s.micros.get()),
                     threads: (res.threads.borrow().len() + res.parked.borrow().len()) as u32,
                     handlers: res.handlers.borrow().values().map(|g| g.list.len() as u32).sum(),

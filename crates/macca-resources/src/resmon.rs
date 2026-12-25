@@ -48,6 +48,35 @@ impl Measure {
     }
 }
 
+/// Un compte sur les dernières vingt-quatre heures : une case par heure, qui se vide quand son heure revient.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct LastDay {
+    hours: [u32; 24],
+    /// La dernière heure vue, comptée depuis le départ de l'horloge.
+    hour: u64,
+}
+
+impl LastDay {
+    fn turn(&mut self, micros: u64) {
+        let hour = micros / 3_600_000_000;
+        for past in (self.hour + 1..=hour).rev().take(24) {
+            self.hours[(past % 24) as usize] = 0;
+        }
+        self.hour = self.hour.max(hour);
+    }
+
+    pub fn add(&mut self, micros: u64) {
+        self.turn(micros);
+        let here = &mut self.hours[(self.hour % 24) as usize];
+        *here = here.saturating_add(1);
+    }
+
+    pub fn read(&mut self, micros: u64) -> u32 {
+        self.turn(micros);
+        self.hours.iter().sum()
+    }
+}
+
 /// L'état d'une ressource d'un côté, pour la commande `resmon`, la commande `resources` et le menu admin.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ResmonLine {
@@ -63,11 +92,43 @@ pub struct ResmonLine {
     pub memory: u64,
     /// Ce qu'elle a envoyé aux joueurs, en octets, un compte par destinataire ; 0 tant que les mesures sont fermées.
     pub sent: u64,
+    /// Ses erreurs des dernières vingt-quatre heures, depuis son démarrage au plus.
+    pub errors: u32,
     /// Le temps passé à nettoyer sa mémoire (piloté par la couche), depuis sa naissance, en microsecondes.
     pub us_cleanup: u64,
     /// Ses fils en attente, ses gestionnaires d'événements.
     pub threads: u32,
     pub handlers: u32,
+}
+
+/// Ce qui pèse dans une ressource, d'après une mesure de quelques secondes (`why`).
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Found {
+    pub resource: String,
+    pub seconds: f64,
+    pub time: Vec<Work>,
+    pub sends: Vec<Sending>,
+}
+
+/// Une ligne de script, un événement, une commande : combien de fois par seconde, combien de microsecondes à chaque fois, quelle part de tout ce que prend la ressource. `kind` : `thread`, `event`, `command`,
+/// `export` ou `other` ; `place` : sa ligne, ou son nom ; vide, on ne sait pas.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Work {
+    pub place: String,
+    pub kind: &'static str,
+    pub rate: f64,
+    pub each: f64,
+    pub share: f64,
+}
+
+/// Un événement ou un état envoyé (`event`, `state`) : combien de fois par seconde, à combien de joueurs, combien d'octets par seconde pour tous.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Sending {
+    pub name: String,
+    pub kind: &'static str,
+    pub rate: f64,
+    pub players: f64,
+    pub bytes: f64,
 }
 
 /// Le tableau de `resmon` : une ligne par ressource, le client puis le serveur.
@@ -107,11 +168,23 @@ mod tests {
 
     #[test]
     fn a_heavy_resource_is_marked_on_its_side() {
-        let line = |resource: &str, server, us_mean, max_us| ResmonLine { resource: resource.into(), server, us_mean, max_us, total_us: 0, memory: 0, sent: 0, us_cleanup: 0, threads: 0, handlers: 0 };
+        let line = |resource: &str, server, us_mean, max_us| ResmonLine { resource: resource.into(), server, us_mean, max_us, total_us: 0, memory: 0, sent: 0, errors: 0, us_cleanup: 0, threads: 0, handlers: 0 };
         // 3 ms d'un coup : trop chez le joueur, rien au serveur.
         let all = [line("a", false, 20.0, 3_000), line("b", true, 20.0, 3_000), line("c", false, 600.0, 900), line("d", true, 3_000.0, 9_000), line("e", false, 100.0, 1_000)];
         let marks: Vec<bool> = marked(&all).into_iter().map(|(_, look)| look).collect();
         assert_eq!(marks, [false, true, false, true, true, false]);
+    }
+
+    #[test]
+    fn a_day_forgets_hour_by_hour() {
+        const HOUR: u64 = 3_600_000_000;
+        let mut day = LastDay::default();
+        assert_eq!(day.read(5 * HOUR), 0);
+        (0..3).for_each(|_| day.add(5 * HOUR));
+        day.add(7 * HOUR + 1);
+        assert_eq!((day.read(28 * HOUR), day.read(29 * HOUR), day.read(31 * HOUR)), (4, 1, 0), "les plus vieilles s'en vont d'abord");
+        day.add(31 * HOUR);
+        assert_eq!(day.read(400 * HOUR), 0, "des jours sans rien : tout est vide");
     }
 
     #[test]
@@ -148,6 +221,7 @@ mod tests {
             total_us: 0,
             memory: 2048,
             sent: 0,
+            errors: 0,
             us_cleanup: 0,
             threads: 0,
             handlers: 0,

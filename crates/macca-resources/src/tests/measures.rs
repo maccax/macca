@@ -110,6 +110,33 @@ fn the_server_tells_what_each_resource_sends() {
     assert!(sent("sp-garage") > 7_000 && sent("sp-muette") == 0, "{}", sent("sp-garage"));
 }
 
+/// `why`, à la console du serveur : la ligne de script, l'événement et ce qui part aux joueurs, pour cette ressource seule ; une fois finie, plus personne ne regarde.
+#[test]
+fn why_names_the_line_and_the_event() {
+    let mut b = Bench::new();
+    b.simple("sp-garage", "", "RegisterNetEvent('garage:list', function() end)\nCreateThread(function()\n  while true do\n    Wait(0)\n    TriggerClientEvent('garage:list', -1, 'liste')\n  end\nend)\nRegisterCommand('casse', function() error('exprès') end)");
+    b.simple("sp-muette", "", "");
+    b.launch();
+    b.player_second();
+    b.rounds(4);
+    ["why", "why sp-absente", "why sp-garage 0", "why sp-garage 1", "why sp-garage"].iter().for_each(|c| b.server_command(c));
+    let said = b.text();
+    assert!(said.contains("from 1 to 60") && said.contains("sp-absente is not running") && said.contains("Measuring sp-garage for 1 s") && said.contains("already running"), "{said}");
+    (0..60).for_each(|_| b.advance(20));
+    let found = b.server_snapshot.lock().unwrap().found.take().unwrap();
+    assert!(found.resource == "sp-garage" && found.time[0].kind == "thread" && found.time[0].place.ends_with(":4") && found.time[0].rate > 20.0, "{found:?}");
+    assert!(found.sends.len() == 1 && found.sends[0].name == "garage:list" && found.sends[0].players == 2.0, "{found:?}");
+    assert!(b.text().contains("what took the time"));
+    // Une ressource qui ne fait rien le dit ; et ses erreurs se comptent.
+    b.server_command("why sp-muette 1");
+    b.server_command("casse");
+    (0..60).for_each(|_| b.advance(20));
+    let said = b.text();
+    assert!(said.contains("sp-muette: its scripts did not work") && said.contains("sp-muette sent nothing"), "{said}");
+    let errors = |name: &str| b.server_snapshot.lock().unwrap().lines.iter().find(|l| l.resource == name).unwrap().errors;
+    assert_eq!((errors("sp-garage"), errors("sp-muette")), (1, 0));
+}
+
 /// `profiler` : chaque passage, à sa place, avec son nom, celui d'un export dans celui qui l'appelle ; puis une page lisible, qu'aucun nom ne peut casser.
 #[test]
 fn the_profiler_writes_what_each_resource_did() {

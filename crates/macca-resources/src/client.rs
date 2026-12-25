@@ -46,6 +46,8 @@ pub struct Snapshot {
     pub players: Vec<PublicPlayer>,
     /// Côté serveur : ce que pèse le fil des scripts, tenu à jour par lui.
     pub load: Arc<crate::server::Load>,
+    /// Côté serveur : ce que la dernière commande `why` a trouvé, pour qui le prend.
+    pub found: Option<crate::resmon::Found>,
 }
 
 /// Un joueur vu du serveur, pour ce qu'il publie de lui (`/players.json`).

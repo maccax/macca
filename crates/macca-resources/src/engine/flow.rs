@@ -49,14 +49,14 @@ impl By<'_> {
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-struct Sent {
-    times: u64,
+pub(super) struct Sent {
+    pub times: u64,
     /// Un par joueur qui le reçoit, à chaque envoi.
-    readers: u64,
-    bytes: u64,
+    pub readers: u64,
+    pub bytes: u64,
 }
 
-struct Count {
+pub(super) struct Count {
     start: u64,
     until: u64,
     /// Ce que la machine avait déjà envoyé aux joueurs, tout compris.
@@ -66,7 +66,19 @@ struct Count {
 }
 
 impl Count {
-    fn add(&mut self, resource: Rc<str>, name: &str, weight: u64, readers: u64) {
+    /// Un compte neuf, que son propriétaire arrête lui-même.
+    pub fn from(start: u64) -> Count {
+        Count { start, until: u64::MAX, before: None, seen: HashMap::new() }
+    }
+
+    /// Les noms, le plus lourd d'abord ; à égalité, par nom.
+    pub fn heaviest(&self) -> Vec<(&str, Sent)> {
+        let mut all: Vec<_> = self.seen.iter().map(|((_, name), s)| (&**name, *s)).collect();
+        all.sort_unstable_by(|a, b| b.1.bytes.cmp(&a.1.bytes).then_with(|| a.0.cmp(b.0)));
+        all
+    }
+
+    pub fn add(&mut self, resource: Rc<str>, name: &str, weight: u64, readers: u64) {
         let mut key = (resource, Box::from(name));
         if self.seen.len() >= NAMES_MAX && !self.seen.contains_key(&key) {
             key.1 = OTHERS.into();
@@ -141,6 +153,10 @@ impl Flow {
         Flow { totals: measured.then(HashMap::new), count: None }
     }
 
+    pub fn counts(&self) -> bool {
+        self.totals.is_some() || self.count.is_some()
+    }
+
     pub fn total(&self, resource: &str) -> u64 {
         self.totals.as_ref().and_then(|t| t.get(resource)).copied().unwrap_or(0)
     }
@@ -168,6 +184,17 @@ impl Engine {
         }
         if let Some(count) = &mut flow.count {
             count.add(resource, name, weight, readers);
+        }
+        if let Some(why) = &mut *self.why.borrow_mut() {
+            why.sent(by, name, weight, readers);
+        }
+    }
+
+    /// Quelqu'un regarde la console web : le total de chaque ressource se tient tant qu'il est là. Avec `metrics_key`, il se tient toujours.
+    pub(crate) fn measure_flows(&self, on: bool) {
+        if !self.settings.measured {
+            self.flow.borrow_mut().totals = on.then(HashMap::new);
+            self.somebody_looks();
         }
     }
 
@@ -205,8 +232,8 @@ impl Engine {
         let now = self.clock.micros();
         let mut flow = self.flow.borrow_mut();
         let Some(count) = flow.count.take_if(|c| now >= c.until) else { return };
-        self.flowing.set(flow.totals.is_some());
         drop(flow);
+        self.somebody_looks();
         for line in count.table((now - count.start) as f64 / 1e6, self.machine_sent()) {
             self.output.line(&line);
         }

@@ -149,6 +149,7 @@ mod tests {
             total_us,
             memory,
             sent: total_us / 2,
+            errors: 0,
             us_cleanup: 0,
             threads: 0,
             handlers: 0,
@@ -163,7 +164,7 @@ mod tests {
             resources: vec![resource("macca-world", 2_500_000, 4096), resource("à \"moi\"\\", 1, 2)],
             load: LoadRead { busy: Duration::from_millis(1500), ticks, ticks_time: Duration::from_millis(400), late: 1 },
             database: Activity { done: 7, took: Duration::from_millis(35), slow: 1, waiting: 2 },
-            traffic: Traffic { sent: 10, received: 20, sent_packets: 5, lost_packets: 1, web: 30 },
+            traffic: Traffic { sent: 10, received: 20, sent_packets: 5, lost_packets: 1, web: 30, files: 4 },
             round_trips: [30, 10, 20].map(Duration::from_millis).to_vec(),
             process: Some(Process { cpu: Duration::from_secs(12), memory: 1 << 20, started: 1_798_000_000.0 }),
             ..Numbers::default()

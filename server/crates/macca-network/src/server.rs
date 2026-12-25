@@ -149,6 +149,7 @@ struct Shared {
     /// Ce qui a passé par les connexions finies ([`ServerMonitor::traffic`]), et ce que le port web a donné de fichiers.
     past: Mutex<Traffic>,
     web: AtomicU64,
+    files_sent: AtomicU64,
 }
 
 /// Ce que le réseau a passé depuis le démarrage, joueurs partis compris : octets UDP, QUIC compris. Ne diminue jamais.
@@ -160,6 +161,8 @@ pub struct Traffic {
     pub lost_packets: u64,
     /// Les octets des fichiers donnés par le port web.
     pub web: u64,
+    /// Ceux donnés par les connexions du jeu, déjà dans `sent`.
+    pub files: u64,
 }
 
 impl Traffic {
@@ -672,6 +675,7 @@ impl ServerEndpoint {
             closed: Mutex::new(None),
             past: Mutex::new(Traffic::default()),
             web: AtomicU64::new(0),
+            files_sent: AtomicU64::new(0),
         });
         runtime.spawn(accept(point.clone(), shared.clone()));
         let diffusion = Diffusion::launch(shared.clone())?;
@@ -783,7 +787,7 @@ impl Shared {
     fn traffic(&self) -> Traffic {
         // Tant que ce verrou est tenu, aucune connexion ne passe des présentes aux finies : rien ne se compte deux fois, ni ne manque.
         let past = self.past();
-        let mut all = Traffic { web: self.web.load(Relaxed), ..*past };
+        let mut all = Traffic { web: self.web.load(Relaxed), files: self.files_sent.load(Relaxed), ..*past };
         let players: Vec<Arc<Player>> = self.players().values().cloned().collect();
         for p in players {
             let link = p.link();
@@ -1902,6 +1906,7 @@ async fn serve_files(player: Arc<Player>, shared: Arc<Shared>, (mut send, mut re
                     send_object(&mut send, &mut bucket, shared.files.as_ref(), &request, file, size).await;
                 if sent.is_ok() {
                     player.counters.object(size);
+                    shared.files_sent.fetch_add(size, Relaxed);
                 }
                 sent
             }
