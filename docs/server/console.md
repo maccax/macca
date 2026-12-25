@@ -115,7 +115,7 @@ Open **Resources**. The top says whether your resources are to blame at all: the
 
 Choose one and press **Find out why**. For ten seconds the server notes everything this resource does, then the page names the line of script and the event. The same thing in the console: `why garage`.
 
-- **Average** is its time in each tick; a tick happens 60 times per second, or what `scripting_serverTickRate` says. Above 2.5 ms, it slows the others down.
+- **Average** is its time in each tick, one turn of all the scripts of the server: there are 60 per second, or what `scripting_serverTickRate` says. An average above 2.5 ms slows the others down.
 - **Longest** above 10 ms is a hitch every player feels.
 - **Sent per s** counts every player it was sent to: 2 KB to two hundred players is 400 KB.
 

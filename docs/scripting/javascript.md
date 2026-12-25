@@ -31,6 +31,8 @@ onNet('garage:out', (model) => {
 });
 ```
 
+In game, open the F8 console and type `car`, or `car cypher`, without a `/`. The `-1` is the driver's seat; the passengers start at `0`.
+
 ## The functions are those of Lua
 
 Every page of the [reference](../reference/) is valid in JavaScript: same names, same arguments in the same order, same units, same entity numbers. Only the values change clothes:

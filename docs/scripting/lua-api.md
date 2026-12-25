@@ -333,14 +333,15 @@ After a `DropPlayer`, the player does not come back before the game is launched 
 | `ExecuteCommand(text)` | both | runs a command line |
 | `RegisterKeyMapping(command, description, device, key)` | client | binds a command to a key of the keyboard (`'keyboard'`, `'F6'`), the mouse (`'mouse_button'`, `'MOUSE_RIGHT'`), its wheel (`'mouse_wheel'`, `'IOM_WHEEL_UP'`) or the gamepad (`'pad_digitalbutton'`, `'DPAD_UP'`), one per device: the key runs it as if typed in the console; `+name` on press, `-name` on release, which always follows, even if a page or the F8 console opened meanwhile |
 
-- `args`: the words of the line (double quotes keep spaces); `text`: the whole line.
+- `args`: the words after the name of the command, so `args[1]` is `cypher` in `car cypher` (double quotes keep spaces); `text`: the whole line, its name included.
+- To try one, type it in the F8 console of the game, without a `/`: `car cypher`.
 - `source`: `0` on the client and for the server console; the player's number when the command comes from a client.
 - A command the client does not know goes to the server.
 - `restricted`: on the server, only a player with the right `command.<name>` may run it (see "Rights" below);
   without `restricted`, every player may, unless denied.
 - `RegisterKeyMapping`: the key is a default. In the Settings menu of the game, the **Server keys** tab lists the keys of every resource, with
   your description; the player picks a line and presses another key (Delete gives yours back, Escape leaves it). The choice is kept on the
-  player's computer for this server. An unknown key or device is written once in the log. Nothing runs while the F8 console is open or a page has the focus. The mouse and the gamepad need a launcher
+  player's computer for this server. An unknown key or device is written once in the log. Keys do nothing while the F8 console is open or a page has the focus: close F8 to try yours. The mouse and the gamepad need a launcher
   that passes their buttons on ([version 6 of its contract](../contracts/bridge-host.md#version-6)): `Macca.exe` does, since
   0.3.8, but not the wheel. The keyboard always works. [Names of the keys](../reference/functions/RegisterKeyMapping.md)
 
@@ -542,7 +543,7 @@ CreateThread(function()
 end)
 ```
 
-- **The nearest player who sees it simulates it.** When they leave, the next one takes over; with nobody near, it keeps its place and waits.
+- **The game of the nearest player who sees it simulates it**: it works out its moves for everybody. When that player leaves, the game of the next one takes over; with nobody near, the ped keeps its place and waits.
 - **Its orders** come from the server, with [the functions of this list](#natives-called-by-the-server): they return `false` while nobody simulates it, so give them again. Or from the client
   scripts of the resource, on the player where `NetworkHasControlOfEntity(ped)` is true: `GetEntityScript(ped)` tells them it is yours.
 - It stays when players leave, until `DeleteEntity` or until the resource that created it stops. A game simulates at most 64 of them: the others stand still.
@@ -611,7 +612,8 @@ On the server the two numbers are the same. `VehToNet`, `NetToVeh`, `PedToNet` a
 
 ### Writing
 
-`print(...)` (values separated by a tab) and `Macca.Trace(text)` write to the F8 console and to the game's log.
+`print(...)` (values separated by a tab) and `Macca.Trace(text)` write a line. From a client script: in the F8 console, and in the log of the game. From a server script: in the window of the server, in its
+[web console](../server/console.md), and in the file of the day, in `data/logs`; not in F8.
 
 ### Resources
 
@@ -686,11 +688,18 @@ if not player then                                                              
     player = { money = 500 }
 end
 local cars = Database.query('SELECT * FROM cars WHERE owner = ?', { id })               -- every row
-local changed, newId = Database.execute('INSERT INTO cars (owner, model) VALUES (?, ?)', { id, 'akane' })
-local bought = Database.transaction({                                                   -- all of it, or none
-    { 'UPDATE players SET money = money - ? WHERE id = ? AND money >= ?', { price, id, price }, changes = 1 },
-    { 'INSERT INTO cars (owner, model) VALUES (?, ?)', { id, 'akane' } },
-})
+local changed, newId = Database.execute('INSERT INTO cars (owner, model) VALUES (?, ?)', { id, 'akane' })   -- a car you give them
+```
+
+A car they buy takes the money and adds the car together. The server knows the price: never take it from the player.
+
+```lua
+local function buy(id, model, price)
+    return Database.transaction({                                                       -- all of it, or none
+        { 'UPDATE players SET money = money - ? WHERE id = ? AND money >= ?', { price, id, price }, changes = 1 },
+        { 'INSERT INTO cars (owner, model) VALUES (?, ?)', { id, model } },
+    })                                                                                  -- true: they have paid, and they have it
+end
 ```
 
 - Reading the money, then writing it back in two calls lets two purchases at once spend it twice. Let the query decide, as above:
@@ -1660,7 +1669,7 @@ one browser: a root page, and one full-screen frame per resource, in start order
 |---|---|
 | manifest | `ui_page 'web/index.html'` (in the resource folder, added to the served files automatically); of the resource, the page only loads the files of `files { }`; `ui_hosts { }`: the sites it may read ([below](#reading-the-internet)) |
 | Lua | `SendNUIMessage(table)`, `SendNuiMessage(json)`; `RegisterNUICallback(name, function(data, cb) ... end)` |
-| page | `window.addEventListener('message', e => ...)` receives `e.data`; `fetch(\`https://${GetParentResourceName()}/${name}\`, { method: 'POST', body: JSON.stringify(data) })`; its files at `https://macca-nui-<resource>/...` (or `nui://<resource>/...`) |
+| page | `window.addEventListener('message', e => ...)` receives `e.data`; ``fetch(`https://${GetParentResourceName()}/${name}`, { method: 'POST', body: JSON.stringify(data) })``; its files at `https://macca-nui-<resource>/...` (or `nui://<resource>/...`) |
 
 - **A page is locked in**: it runs in the sandbox of Chromium, without access to the files, the windows or the network of the player's computer. Macca
   hands it its own files, and what it may read of the Internet ([below](#reading-the-internet)).
@@ -1677,7 +1686,8 @@ one browser: a root page, and one full-screen frame per resource, in start order
   missing is told in the F8 console.
 - **Copy a text for the player**: `navigator.clipboard.writeText(text)` and `document.execCommand('copy')` work without a click, for 64 KB at most,
   while the game is in front of the player. The F8 console says which resource copied. A page cannot read the clipboard.
-- A callback only reaches its own resource's handlers: two resources can each have their own `close`.
+- A callback only reaches its own resource's handlers: two resources can each have their own `close`. It is the **client** script that answers, not the server. For a purchase, the client passes the choice on with
+  `TriggerServerEvent`, and the server alone checks where the player is, the price and their money; show "bought" when it has said so.
 - `RegisterNUICallback(name, f)` listens to the event `__macca_nui:<name>`.
 - What the page writes to its console (`console.log`, errors) is written to the F8 console, with the resource.
 - [SetNuiFocus](../reference/functions/SetNuiFocus.md) gives the keyboard, the mouse or both to the page, the last one that
