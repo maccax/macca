@@ -284,6 +284,7 @@
     "macca.server.why_time": "{0}, what took the time in {1} s:",
     "macca.server.why_no_time": "{0}: its scripts did not work in {1} s.",
     "macca.server.why_each": ", {0} per s, {1} ms each time",
+    "macca.server.why_waited": "  The computer is busy: {0} % of this time was spent waiting for it, not working.",
     "macca.server.why_sends": "{0}, what it sends to the players:",
     "macca.server.why_no_sends": "{0} sent nothing to the players.",
     "macca.server.why_rate": "{0} KB/s",

@@ -292,6 +292,7 @@ pub fn run(
         }
         let input = inputs.recv_timeout(if rest { Duration::ZERO } else { sleep });
         awake = Instant::now();
+        m.wakes();
         match input {
             Ok(Input::Network) => {
                 in_flight_wake.store(false, Relaxed);
@@ -311,6 +312,7 @@ pub fn run(
         let now = Instant::now();
         if now < next {
             m.beat();
+            m.rests();
             continue;
         }
         lua_wake = None;

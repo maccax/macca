@@ -287,6 +287,7 @@
     "macca.server.why_time": "{0}, ce qui a pris le temps en {1} s :",
     "macca.server.why_no_time": "{0} : ses scripts n’ont pas travaillé en {1} s.",
     "macca.server.why_each": ", {0} par s, {1} ms à chaque fois",
+    "macca.server.why_waited": "  La machine est chargée : {0} % de ce temps est passé à l’attendre, pas à travailler.",
     "macca.server.why_sends": "{0}, ce qu’elle envoie aux joueurs :",
     "macca.server.why_no_sends": "{0} n’a rien envoyé aux joueurs.",
     "macca.server.why_rate": "{0} Ko/s",

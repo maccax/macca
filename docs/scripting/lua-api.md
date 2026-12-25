@@ -138,6 +138,15 @@ an event, a command, a file being loaded.
 Everything between the previous `Wait` of this thread and line 48 took 5.90 ms: cut that work with a `Wait(0)`, or do
 it less often.
 
+On a computer that does too much at once, a script loses time without working: Windows or Linux gives the processor to another program, and the clock goes on. The message says it, and your script is not
+the cause:
+
+```
+[my-garage] took 14.57 ms in one tick (budget: 10.00 ms), 14.50 of them in a thread that stopped at server.lua:48. The computer is busy: 13.10 ms were spent waiting for it, not working
+```
+
+`why <resource>` says the same thing over ten seconds.
+
 **Memory.** The memory of one Lua state is capped at 512 MB: beyond that, a "not enough memory" error in the
 resource, not a crash.
 

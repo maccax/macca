@@ -66,6 +66,25 @@ fn time_is_counted_per_resource_and_budget_watched() {
     assert!(array[0].starts_with("resource") && array[4].starts_with("sp-lib"), "{array:#?}");
 }
 
+/// Sur un PC plein, une ressource légère attend son tour : l'alerte nomme la machine, pas elle.
+#[test]
+fn a_busy_computer_is_named_and_not_the_script() {
+    let alert = |clock: Clock| {
+        let mut b = Bench::with_clock(clock.clone());
+        b.host.at_each_call(move |_| clock.advance(Duration::from_micros(300)));
+        b.simple("sp-innocente", "RegisterCommand('pic', function() for _ = 1, 10 do GetClockHours() end end)", "");
+        b.launch_client_alone();
+        b.rounds(3);
+        b.lines();
+        b.command("pic");
+        b.round();
+        b.lines().remove(0)
+    };
+    let (busy, calm) = (alert(Clock::from_busy_pc()), alert(Clock::manual()));
+    assert!(busy.contains("in command 'pic'. The computer is busy: ") && busy.ends_with(" ms were spent waiting for it, not working"), "{busy}");
+    assert!(calm.ends_with("in command 'pic'"), "{calm}");
+}
+
 /// `eventmon`, à la console du serveur : chaque envoi une fois par joueur, sous le nom de sa ressource. Fini, plus rien ne se compte ; et les mesures ouvertes, le total se tient tout le temps.
 #[test]
 fn the_server_tells_what_each_resource_sends() {

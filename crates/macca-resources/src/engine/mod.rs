@@ -478,6 +478,9 @@ pub(crate) struct Engine {
     /// Un script a tourné depuis le dernier ménage.
     work: Cell<bool>,
     budget: u64,
+    /// Le dernier réveil du fil, et ce que la machine l'a fait attendre pendant ceux d'avant, depuis le dernier ménage : une ressource trop longue n'a peut-être fait que cela.
+    woke: Cell<crate::clock::Mark>,
+    held: Cell<u64>,
     /// Le nettoyage de la mémoire piloté, et son budget par tick.
     pilot: cleanup::Pilot,
     budget_gc: std::time::Duration,
@@ -642,6 +645,8 @@ impl Engine {
             probe_next: Cell::new(0),
             side: n.side,
             budget: budget.as_micros() as u64,
+            woke: Cell::default(),
+            held: Cell::default(),
             pilot: cleanup::Pilot::for_data(n.side == Side::Server),
             budget_gc: if n.side == Side::Client { n.settings.client_gc_budget } else { n.settings.server_gc_budget },
             guard,
@@ -739,6 +744,18 @@ impl Engine {
         } else {
             self.outcome("scripting_serverTickRate expects an integer from 30 to 120 Hz");
             false
+        }
+    }
+
+    /// Le fil se réveille pour les scripts : ce que la machine lui fera attendre se compte d'ici.
+    pub(crate) fn wakes(&self) {
+        self.woke.set(self.clock.mark());
+    }
+
+    /// Il se rendort avant son ménage : si un script a travaillé, l'attente de ce réveil-là se garde jusqu'à lui.
+    pub(crate) fn rests(&self) {
+        if self.work.get() {
+            self.held.set(self.held.get() + self.clock.waited(&self.woke.get()));
         }
     }
 
@@ -3347,10 +3364,16 @@ impl Engine {
     /// décomptées, les états Lua des ressources arrêtées détruits.
     fn cleanup(&self, now: u64) {
         let tick = self.tick_number.get();
+        let (held, mut waited) = (self.held.take(), None);
         for res in self.active_resources.borrow().iter() {
             let micros = res.micros_tick.replace(0);
             if micros == 0 {
                 continue;
+            }
+            // Au plus ce qu'elle a pris : l'attente du tour ne se partage pas entre ressources, elle se dit une fois de trop plutôt que jamais.
+            let mut waited = || micros.min(*waited.get_or_insert_with(|| held + self.clock.waited(&self.woke.get())));
+            if self.profiled.get() {
+                self.why_waited(res, &mut waited);
             }
             let longest = res.longest.take();
             res.measure.borrow_mut().note(tick, micros);
@@ -3368,8 +3391,10 @@ impl Engine {
                         n => format!(" ({n} more overruns since the last warning)"),
                     };
                     let most = longest.map(|(own, what)| format!(", {:.2} of them in {what}", own as f64 / 1000.0)).unwrap_or_default();
+                    // Au moins un tiers : en dessous, le script reste la raison.
+                    let held = Some(waited()).filter(|w| w * 3 >= micros).map(|w| format!(". The computer is busy: {:.2} ms were spent waiting for it, not working", w as f64 / 1000.0)).unwrap_or_default();
                     self.output.alert(&format!(
-                        "{} took {:.2} ms in one tick (budget: {:.2} ms){most}{also}",
+                        "{} took {:.2} ms in one tick (budget: {:.2} ms){most}{held}{also}",
                         res.label,
                         micros as f64 / 1000.0,
                         self.budget as f64 / 1000.0

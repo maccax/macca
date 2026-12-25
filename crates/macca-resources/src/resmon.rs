@@ -106,6 +106,8 @@ pub struct ResmonLine {
 pub struct Found {
     pub resource: String,
     pub seconds: f64,
+    /// De 0 à 1 : la part de son temps passée à attendre la machine, processeur ou disque.
+    pub waited: f64,
     pub time: Vec<Work>,
     pub sends: Vec<Sending>,
 }

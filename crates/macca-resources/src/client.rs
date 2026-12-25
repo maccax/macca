@@ -125,6 +125,7 @@ impl Client {
 
     /// Un tick : une fois par image, sur le fil du jeu.
     pub fn tick(&self) {
+        self.engine.wakes();
         while let Ok(order) = self.orders.try_recv() {
             match order {
                 Order::Command(text) => self.engine.command_line(&text),

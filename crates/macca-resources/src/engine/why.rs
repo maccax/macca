@@ -15,6 +15,8 @@ const SECONDS: u64 = 10;
 const SECONDS_MAX: u64 = 60;
 /// Ce qui se montre, pour le temps comme pour le réseau.
 const SHOWN: usize = 5;
+/// En dessous, l'attente de la machine ne change rien à ce qu'on lit.
+const WAITED_SAID: f64 = 0.2;
 /// Un script peut inventer un nom par passage : au-delà, les nouveaux ne se comptent plus que dans le total.
 const NAMES_MAX: usize = 2_048;
 
@@ -25,6 +27,8 @@ pub(super) struct Why {
     /// Par genre et par nom : combien de fois, et combien de microsecondes à lui seul.
     time: HashMap<(&'static str, Box<str>), (u64, u64)>,
     total: u64,
+    /// Ce que la machine a fait attendre, sur ce total.
+    waited: u64,
     sent: Count,
 }
 
@@ -79,7 +83,8 @@ impl Why {
             players: s.readers as f64 / s.times.max(1) as f64,
             bytes: s.bytes as f64 / seconds,
         });
-        Found { resource: self.resource.to_string(), seconds, time: time.into_iter().take(SHOWN).map(work).collect(), sends: sends.collect() }
+        let waited = self.waited.min(self.total) as f64 / self.total.max(1) as f64;
+        Found { resource: self.resource.to_string(), seconds, waited, time: time.into_iter().take(SHOWN).map(work).collect(), sends: sends.collect() }
     }
 }
 
@@ -90,6 +95,9 @@ impl Found {
         let mut out = vec![say(if self.time.is_empty() { "why_no_time" } else { "why_time" }, &[&self.resource, &format!("{:.0}", self.seconds)])];
         for w in &self.time {
             out.push(format!("  {:>5.1} %  {}  {}", w.share * 100.0, kind(w.kind), w.place).trim_end().to_owned() + &say("why_each", &[&format!("{:.1}", w.rate), &format!("{:.2}", w.each / 1000.0)]));
+        }
+        if self.waited >= WAITED_SAID {
+            out.push(say("why_waited", &[&format!("{:.0}", self.waited * 100.0)]));
         }
         out.push(say(if self.sends.is_empty() { "why_no_sends" } else { "why_sends" }, &[&self.resource]));
         for s in &self.sends {
@@ -125,7 +133,7 @@ impl Engine {
             return true;
         }
         let start = self.clock.micros();
-        *why = Some(Why { resource: res.name.clone(), start, until: start + seconds * 1_000_000, time: HashMap::new(), total: 0, sent: Count::from(start) });
+        *why = Some(Why { resource: res.name.clone(), start, until: start + seconds * 1_000_000, time: HashMap::new(), total: 0, waited: 0, sent: Count::from(start) });
         drop(why);
         self.somebody_looks();
         self.output.line(&say("why_started", &[&res.name, &seconds]));
@@ -136,6 +144,13 @@ impl Engine {
     pub(super) fn why_worked(&self, res: &Resource, passage: &Passage) {
         if let Some(why) = self.why.borrow_mut().as_mut().filter(|w| w.resource == res.name) {
             why.worked(passage, self.own.get());
+        }
+    }
+
+    /// Ce tour de cette ressource est fini : ce qu'elle y a passé à attendre la machine.
+    pub(super) fn why_waited(&self, res: &Resource, waited: &mut dyn FnMut() -> u64) {
+        if let Some(why) = self.why.borrow_mut().as_mut().filter(|w| w.resource == res.name) {
+            why.waited += waited();
         }
     }
 
@@ -169,7 +184,7 @@ mod tests {
     #[test]
     fn the_heaviest_first_and_only_this_resource() {
         let (garage, hud): (Rc<str>, Rc<str>) = ("garage".into(), "hud".into());
-        let mut w = Why { resource: garage.clone(), start: 0, until: 0, time: HashMap::new(), total: 0, sent: Count::from(0) };
+        let mut w = Why { resource: garage.clone(), start: 0, until: 0, time: HashMap::new(), total: 0, waited: 0, sent: Count::from(0) };
         let (thread, handler) = (What::ScriptThread, What::Handler("garage:store".into()));
         (0..500).for_each(|_| w.worked(&Passage::Thread(&thread, Some("sv.lua:212".into())), 4_600));
         // Un gestionnaire qui attend au milieu garde le nom de son événement, à chaque reprise.
@@ -187,12 +202,16 @@ mod tests {
         assert_eq!((f.time[1].rate, f.time[1].each), (0.2, 50_000.0));
         assert_eq!(f.sends.iter().map(|s| (s.kind, s.name.as_str(), s.players)).collect::<Vec<_>>(), [("event", "garage:list", 100.0), ("state", "GlobalState.meteo", 100.0)]);
         assert_eq!(f.sends[0].bytes, 409_600.0);
-        assert_eq!(f.lines().len(), 1 + 3 + 1 + 2);
+        assert_eq!((f.lines().len(), f.waited), (1 + 3 + 1 + 2, 0.0));
+        // La moitié du temps, c'était la machine : une ligne le dit.
+        w.waited = w.total / 2;
+        let f = w.found(10_000_000);
+        assert!(f.waited == 0.5 && f.lines().len() == 8 && f.lines()[4].contains("50 %"), "{:#?}", f.lines());
     }
 
     #[test]
     fn invented_names_do_not_pile_up() {
-        let mut w = Why { resource: "a".into(), start: 0, until: 0, time: HashMap::new(), total: 0, sent: Count::from(0) };
+        let mut w = Why { resource: "a".into(), start: 0, until: 0, time: HashMap::new(), total: 0, waited: 0, sent: Count::from(0) };
         for i in 0..2 * NAMES_MAX {
             w.worked(&Passage::Thread(&What::Handler(format!("e{i}").into()), None), 1);
         }

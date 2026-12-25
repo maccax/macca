@@ -59,11 +59,59 @@ impl Clock {
         }
     }
 
+    /// Où en est ce fil. Presque gratuit : un repère par tour.
+    pub(crate) fn mark(&self) -> Mark {
+        let at = self.micros();
+        let (given, passed) = match &self.0 {
+            Kind::Real(_) => given_and_passed(),
+            Kind::Guard(_, true) => (self.computed(), at),
+            Kind::Manual(_) | Kind::Guard(_, false) => (at, at),
+        };
+        Mark { at, given, passed }
+    }
+
+    /// Les microsecondes que ce fil a passées à attendre depuis ce repère, pris sur lui : un processeur, un disque, un verrou. Jamais du travail de script.
+    pub(crate) fn waited(&self, since: &Mark) -> u64 {
+        let now = self.mark();
+        let (given, passed) = (now.given.saturating_sub(since.given), now.passed.saturating_sub(since.passed));
+        let wall = now.at.saturating_sub(since.at);
+        // Jamais posé, il ne dit rien.
+        if passed == 0 || since.passed == 0 && matches!(self.0, Kind::Real(_)) { 0 } else { (wall as f64 * (1.0 - given as f64 / passed as f64).max(0.0)) as u64 }
+    }
+
     /// Avance une horloge manuelle (sans effet sur l'horloge réelle).
     pub fn advance(&self, by: Duration) {
         if let Kind::Manual(t) | Kind::Guard(t, _) = &self.0 {
             t.fetch_add(by.as_micros() as u64, Relaxed);
         }
+    }
+}
+
+/// Un instant d'un fil : l'heure, ce qu'il a reçu du processeur, ce qui est passé dans la même unité.
+#[derive(Clone, Copy, Debug, Default)]
+pub(crate) struct Mark {
+    at: u64,
+    given: u64,
+    passed: u64,
+}
+
+/// Au cycle près, quand [`computed`] avance par pas de 15,6 ms sous Windows. Sans réponse du système, tout est donné : rien n'est dit de l'attente.
+fn given_and_passed() -> (u64, u64) {
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    {
+        use windows_sys::Win32::System::{Threading::GetCurrentThread, WindowsProgramming::QueryThreadCycleTime};
+        let mut given = 0;
+        // SAFETY : le fil en cours, et une place à nous.
+        let done = unsafe { QueryThreadCycleTime(GetCurrentThread(), &raw mut given) } != 0;
+        // SAFETY : une lecture du compteur du processeur, sans condition.
+        let passed = unsafe { std::arch::x86_64::_rdtsc() };
+        if done { (given, passed) } else { (passed, passed) }
+    }
+    #[cfg(not(all(windows, target_arch = "x86_64")))]
+    {
+        static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+        let passed = START.get_or_init(Instant::now).elapsed().as_micros() as u64;
+        (if cfg!(target_os = "linux") { computed() } else { passed }, passed)
     }
 }
 
@@ -119,6 +167,31 @@ mod tests {
         while computed() - from < slept + 50_000 {
             assert!(start.elapsed() < Duration::from_secs(60), "le calcul ne se compte pas");
             std::hint::spin_loop();
+        }
+    }
+
+    /// Dormir s'attend tout entier. Tourner, seulement ce que la machine a pris : rien de sûr à en dire sur un PC plein, sinon que ce n'est jamais plus que l'heure.
+    #[test]
+    fn a_sleep_is_waited_not_worked() {
+        let clock = Clock::real();
+        let from = clock.mark();
+        std::thread::sleep(Duration::from_millis(100));
+        let waited = clock.waited(&from);
+        assert!((90_000..).contains(&waited), "{waited} µs attendues sur 100 ms de sommeil");
+        let (from, start, clock_from) = (clock.mark(), computed(), clock.micros());
+        while computed() - start < 60_000 && clock.micros() - clock_from < 60_000_000 {
+            std::hint::spin_loop();
+        }
+        let (waited, wall) = (clock.waited(&from), clock.micros() - clock_from);
+        assert!(waited <= wall && wall - waited > 30_000, "{waited} µs attendues sur {wall} de calcul");
+    }
+
+    #[test]
+    fn a_test_clock_waits_only_on_a_busy_pc() {
+        for (clock, waited) in [(Clock::manual(), 0), (Clock::from_guard(), 0), (Clock::from_busy_pc(), 9_500)] {
+            let from = clock.mark();
+            clock.advance(Duration::from_millis(10));
+            assert_eq!(clock.waited(&from), waited);
         }
     }
 }
