@@ -203,7 +203,7 @@ impl Engine {
 
 /// Lui prend une place du jeu, s'il en reste une.
 fn ask(host: &dyn Host, door: u32) -> Option<u64> {
-    natives::take_door(door).then(|| host.ask_door(door)).flatten()
+    natives::take_door(host, door).then(|| host.ask_door(door)).flatten()
 }
 
 fn leave(host: &dyn Host, door: u32, id: u64) {

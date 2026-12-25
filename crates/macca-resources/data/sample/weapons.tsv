@@ -1,6 +1,52 @@
 hash	name	label_en	label_fr	category	family
+5dd5e66d	weaponspec_autorifle_assault_default	Kozlov KZ-59	Fusil d'assaut KZ-59	assault_rifles	rifles
+01b42dd9	weaponspec_autorifle_assault_short	Kozlov Hind	Fusil d'assaut Kozlov Hind	assault_rifles	rifles
+d20c3144	weaponspec_autorifle_battle_default	AdB FRA	Fusil d'assaut FRA	assault_rifles	rifles
+1cdd313e	weaponspec_autorifle_bullpup_default	Hillinger Heathen	Fusil d'assaut Heathen	assault_rifles	rifles
+298d4e30	weaponspec_autorifle_carbine_default	Duke 556	Fusil d'assaut Duke 556	assault_rifles	rifles
+b371b958	weaponspec_autorifle_special_default	Vom Feuer VF-G1	Fusil d'assaut VF-G1	assault_rifles	rifles
+d1882243	weaponspec_heavy_combatmg_default	AdB M350	Mitrailleuse légère M350	heavy_weapons	heavy
+f2fb85f4	weaponspec_heavy_gpmg_default	Goodwin LMG 6	Mitrailleuse LMG 6	heavy_weapons	heavy
+9a605b86	weaponspec_launched_compactgl_default	Hillinger Boomer	Hillinger Boomer	heavy_weapons	heavy
+7115d13a	weaponspec_launched_grenade_default	Deever Tech GLR40	Deever Tech GLR40	heavy_weapons	heavy
+1fef3cbd	weaponspec_launched_rpg_default	Hauners H-AT	Hauners H-AT	heavy_weapons	heavy
 29e48687	weaponspec_melee_bat_default	Baseball Bat	Batte de baseball	melee_weapons	melee
+a856495a	weaponspec_melee_bat_metal	Aluminum Bat	Batte en aluminium	melee_weapons	melee
 f59f9d17	weaponspec_melee_hammer_01a	Claw Hammer	Arrache-clou	melee_weapons	melee
+a0f6d6a7	weaponspec_pistol_civilian_default	Scorpio Nipper .38	Pistolet Nipper .38	pistols	handguns
+362c337e	weaponspec_pistol_military_default	Girardi ES9	Pistolet Girardi ES9	pistols	handguns
+58a6daa2	weaponspec_pistol_polymer_auto	Klose K17 MCD	Pistolet Klose K17 MCD	pistols	handguns
 5875b5dc	weaponspec_pistol_polymer_default	Klose K17	Pistolet Klose K17	pistols	handguns
 63701876	weaponspec_pistol_service_default	Duke 1922	Pistolet Duke 1922	pistols	handguns
+9fcad864	weaponspec_pistol_tactical_default	Schlamm DRX	Pistolet Schlamm DRX	pistols	handguns
+b0942fb7	weaponspec_revolver_civilian_default	Hawk & Little .38	Revolver H&L .38	revolvers	handguns
+40c2bfb8	weaponspec_revolver_compact_default	Wortham WCR1	Revolver Wortham WCR1 compact	revolvers	handguns
+a96d4140	weaponspec_revolver_heavy_default	Scorpio Akulus	Revolver Scorpio Akulus	revolvers	handguns
 63900e61	weaponspec_revolver_magnum_default	Duke Mustang .357	Revolver Duke Mustang .357	revolvers	handguns
+8a47693c	weaponspec_shotgun_assault_default	Goodwin Comshot 12	Fusil à pompe Comshot 12	shotgun	shotguns
+62315124	weaponspec_shotgun_auto_default	Kozlov KVGA-12	Fusil KVGA-12	shotgun	shotguns
+a4c51aae	weaponspec_shotgun_combat_default	Girardi Super400	Fusil de chasse Girardi Super400	shotgun	shotguns
+6ee185ac	weaponspec_shotgun_double_default	Mason & Keen Longshot	Fusil de chasse MK Longshot	shotgun	shotguns
+f238661c	weaponspec_shotgun_pumpaction_default	Fortune & Son Moreland 850	Fusil à pompe Moreland 850	shotgun	shotguns
+73c0e6bd	weaponspec_shotgun_pumpaction_short	Fortune & Son Gorse 425	Fusil à pompe Gorse 425	shotgun	shotguns
+f6a49c8c	weaponspec_shotgun_sbs_short	Shrewsbury Hobo	Fusil Shrewsbury Hobo	shotgun	shotguns
+2e40179c	weaponspec_shotgun_semiauto_default	Girardi AZ1200	Fusil Girardi AZ1200	shotgun	shotguns
+218cbd7d	weaponspec_shotgun_semiauto_short	Girardi Verro	Fusil Girardi Verro	shotgun	shotguns
+78f78bad	weaponspec_smg_assault_default	AdB PD-90	Mitraillette PD-90	submachine_guns	smgs
+42a2194a	weaponspec_smg_combatpdw_default	Schlamm DW-9	Mitraillette Schlamm DW-9	submachine_guns	smgs
+9b877501	weaponspec_smg_compact_default	Vom Feuer VF5	Mitraillette VF5	submachine_guns	smgs
+edda1bf8	weaponspec_smg_compact_short	Vom Feuer VF5C	Mitraillette VF5C	submachine_guns	smgs
+5ea6e528	weaponspec_smg_heavy_default	BZI Vatra	Mitraillette Vatra	submachine_guns	smgs
+817f229b	weaponspec_smg_machine_default	Zhang Wu Type 9	Mitraillette Type 9	submachine_guns	smgs
+241c85a2	weaponspec_smg_micro_default	Wortham W-10	Mitraillette W-10	submachine_guns	smgs
+3b209582	weaponspec_smg_tactical_default	Deever Tech DSG	Mitraillette Deever Tech DSG	submachine_guns	smgs
+13a8dc79	weaponspec_sniper_country_default	Fortune & Son Laird 350	Fusil de précision Laird 350	sniper_rifles	rifles
+f6f083a9	weaponspec_sniper_heavy_default	Fairview FF-50	Fusil de précision FF-50	sniper_rifles	rifles
+3db03763	weaponspec_sniper_hunter_default	Shrewsbury SM-69	Fusil de précision SM-69	sniper_rifles	rifles
+2f824957	weaponspec_sniper_service_default	Fairview FF-SR	Fusil de précision FF-SR	sniper_rifles	rifles
+f591e1d5	weaponspec_special_stungun_default	Coil Shocker	Coil Shocker	special_pistols	handguns
+e685e32f	weaponspec_tacrifle_carbine_default	Hawk & Little Mediator	Fusil H&L Mediator	tactical_rifles	rifles
+77080f3e	weaponspec_tacrifle_hunting_default	Wortham W-14	Fusil W-14	tactical_rifles	rifles
+cf339c0d	weaponspec_tacrifle_marksman_adv	Hillinger M306 TMR	Fusil M306 TMR	tactical_rifles	rifles
+acbf3e81	weaponspec_tacrifle_marksman_default	Hillinger M306	Fusil M306	tactical_rifles	rifles
+eba4bbde	weaponspec_tool_flashlight_default	Flashlight	Lampe de poche	tools	gear

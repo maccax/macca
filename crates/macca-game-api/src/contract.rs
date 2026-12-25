@@ -468,6 +468,7 @@ macro_rules! contract {
             fn object(key: u64) -> Option<Ref>;
             fn open(id: u64, ratio: f32, at_once: bool);
             fn recent(ms: u64) -> Vec<Seen>;
+            fn room() -> Option<u32>;
             fn state(id: u64) -> Option<u32>;
             fn unlock(id: u64);
         }

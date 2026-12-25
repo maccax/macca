@@ -1,21 +1,27 @@
 hash	name	label_en	label_fr	category	family
 0086a212				civilians	people
-004d9988	a_m_x_aa_localdaywear_casual_mixed_mid_00			passers_by	people
-9388ba6a	ag_beuz_f_00			civilians	people
-56a4772d	ag_beuz_m_00			civilians	people
-01c2fac0	cmp_kstsh_m_00			gangs	people
-d0a92ead	cs_ali			story_people	people
+1580ce30	a_m_x_aa_activewear_casual_mixed_mid_00	Sportswear, man, casual clothes	Tenue de sport, homme, tenue décontractée	civilians	people
+1be1f4ea	a_m_x_aa_criminalcity_casual_mixed_mid_00	City criminal, man, casual clothes	Délinquant en ville, tenue décontractée	civilians	people
+004d9988	a_m_x_aa_localdaywear_casual_mixed_mid_00	Local, day clothes, man, casual clothes	Habitant du coin, tenue de jour, tenue décontractée	passers_by	people
+9388ba6a	ag_beuz_f_00	Arcade game, zombies, woman	Jeu d'arcade, zombies, femme	civilians	people
+56a4772d	ag_beuz_m_00	Arcade game, zombies, man	Jeu d'arcade, zombies, homme	civilians	people
+01c2fac0	cmp_kstsh_m_00	Hideout, stash house, Kolt, man	Repaire, planque, Kolt, homme	gangs	people
+d0a92ead	cs_ali	Ali	Ali	story_people	people
 effdfd88	cs_andrea	Andrea	Andrea	story_people	people
-0eaa1edd	cs_enrique_romero			story_people	people
+0eaa1edd	cs_enrique_romero	Enrique Romero	Enrique Romero	story_people	people
 d7c0cdff	cs_mandy	Mandy	Mandy	civilians	people
-0ff1cf7a	cs_rolo_cristobal			story_people	people
-01e08696	g_m_m_san4san_grd_00			gangs	people
-d660affe	ie_bvgng_m_00			gangs	people
-01ebbefc	m_int_plnsh_m_00			passers_by	people
-0010cf51	m_rob_boat_m_02			at_work	people
+0ff1cf7a	cs_rolo_cristobal	Rolo Cristobal	Rolo Cristobal	story_people	people
+01e08696	g_m_m_san4san_grd_00	San4San, guard, man	San4San, garde, homme	gangs	people
+d660affe	ie_bvgng_m_00	Random encounter, man	Rencontre au hasard, homme	gangs	people
+01ebbefc	m_int_plnsh_m_00	“Clear Skies”, man	« Ciel dégagé », homme	passers_by	people
+0010cf51	m_rob_boat_m_02	Story mission, boat, man	Mission de l'histoire, bateau, homme	at_work	people
 e472b687	player_story000_00	Lucia	Lucia	story_people	people
-0036febb	s_f_x_pg_tattooparlour_casual_mixed_low_00			at_work	people
-0007f78b	s_m_x_mc_firefighteruniform_00			civilians	people
-345b00cb	s_m_x_mc_policehelicopter_00			at_work	people
+ae2449ef	player_story000_01	Jason	Jason	story_people	people
+0036febb	s_f_x_pg_tattooparlour_casual_mixed_low_00	Tattoo artist, woman, casual clothes, Port Gellhorn	Tatoueuse, tenue décontractée, Port Gellhorn	at_work	people
+0bda4162	s_m_x_aa_sprunksecurity_00	Sprunk security, man	Agent de sécurité de Sprunk	civilians	people
+19b9068a	s_m_x_di_privatesecurity_00	Private security, man, Dalton Island	Agent de sécurité privée, île Dalton	civilians	people
+0007f78b	s_m_x_mc_firefighteruniform_00	Firefighter, man, Mariana County	Pompier, comté de Mariana	civilians	people
+345b00cb	s_m_x_mc_policehelicopter_00	Police helicopter crew, man, Mariana County	Policier d'hélicoptère, comté de Mariana	at_work	people
+702a90e5	s_m_x_vc_policedispatch_00	Police officer on a call, man, Vice City	Policier en intervention, Vice City	at_work	people
 c2d5b90a	cra_frog_bullamerican_m_00	American Bullfrog	Ouaouaron	amphibian	animals
 9fe6e37a	cra_frog_bullcssmmghh_m_00	American Bullfrog	Ouaouaron	amphibian	animals

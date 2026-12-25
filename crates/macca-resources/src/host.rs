@@ -257,6 +257,11 @@ pub trait Host: Send + Sync {
         None
     }
 
+    /// Combien de portes le jeu peut encore inscrire dans sa réserve ; `None` : il ne le dit pas.
+    fn door_room(&self) -> Option<u32> {
+        None
+    }
+
     /// Le numéro d'une porte de la carte, par son empreinte. Le jeu lui garde une de ses places jusqu'à [`Host::leave_door`].
     fn ask_door(&self, _door: u32) -> Option<u64> {
         None
@@ -664,6 +669,10 @@ pub struct FakeHost {
     /// Où est le joueur, et les portes dont l'objet est là : verrouillée, fermée. Ce que la couche leur fait s'écrit dans `screen`.
     pub here: Mutex<Option<[f32; 3]>>,
     pub doors: Mutex<HashMap<u64, (bool, bool)>>,
+    /// Les places que la réserve des portes peut encore donner.
+    pub door_room: Mutex<Option<u32>>,
+    /// Celles des autres réserves, par leur nom.
+    pub free: Mutex<HashMap<String, u32>>,
     /// Les formes reçues, tick par tick.
     pub shapes: Mutex<Vec<Vec<ShapeVertex>>>,
     /// `macca-compat.dll`, quand l'essai la pose.
@@ -1048,6 +1057,10 @@ impl Host for FakeHost {
 
     fn player_coords(&self) -> Option<[f32; 3]> {
         *self.here.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn door_room(&self) -> Option<u32> {
+        *self.door_room.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     fn ask_door(&self, door: u32) -> Option<u64> {

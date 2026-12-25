@@ -1629,7 +1629,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
         links.report(lua, |lua, _, _, a| {
             let (at, radius) = around(&a)?;
             let table = |door: &crate::models::Door| -> mlua::Result<Table> {
-                let e = lua.create_table_with_capacity(0, 4)?;
+                let e = lua.create_table_with_capacity(0, 5)?;
                 let hash = |h: u32| Value::Integer((h as i32).into());
                 e.raw_set("hash", hash(door.hash))?;
                 if let Some([x, y, z]) = door.at {
@@ -1637,6 +1637,7 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 }
                 e.raw_set("kind", door.kind)?;
                 e.raw_set("pair", door.pair.map(hash))?;
+                e.raw_set("layer", door.layer)?;
                 Ok(e)
             };
             let all = crate::models::doors_near(at, radius).into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;

@@ -226,6 +226,10 @@ impl Host for GameHost {
         crate::game::coords(crate::game::player_ped()?)
     }
 
+    fn door_room(&self) -> Option<u32> {
+        crate::game::doors::room()
+    }
+
     fn ask_door(&self, door: u32) -> Option<u64> {
         crate::game::doors::ask(door)
     }

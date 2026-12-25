@@ -10,23 +10,33 @@ hash	name	label_en	label_fr	category	family
 2189d250	apc	APC	APC	military	services
 b66ead61	azure	Azure	Azure	boat	boats
 e82ae656	baletrailer	Bale Trailer	Remorque fourragère	utility	work
+c1e908d2	banshee	Banshee	Banshee	sport	cars
 7a61b330	benson	'97 Benson	Benson (1997)	commercial	work
 3c7261b2	blade500	500	500	boat	boats
 194c4397	blast	Blast	Blast	industrial	work
 43779c54	bmx	BMX	BMX	cycle	two_wheels
+3fc5d440	bobcatxl	'84 Bobcat XL	Bobcat XL (1984)	pickup	cars
 898eccea	boxville	Boxville	Boxville	van	work
 5a9ec131	brigade	Brigade	Brigade	commercial	work
+edd516c6	buffalo	'07 Buffalo	Buffalo (2007)	sport	cars
+36f2d2cf	buffalo6	'19 Buffalo	Buffalo (2019)	sedan	cars
 7074f39d	bulldozer	Bulldozer	Bulldozer	industrial	work
 f57463bb	bus2	Bus	Bus	service	services
 2f03547b	buzzard	Buzzard	Buzzard	helicopter	aircraft
 44623884	caddy	Caddy	Caddy	utility	work
 ca495705	dodo	Dodo	Dodo	plane	aircraft
+9c669788	double	Double-T	Double-T	motorcycle	two_wheels
+810369e2	dump	Dump	Tombereau	industrial	work
 c9c60901	dzy200	DZY 200	DZY 200	helicopter	aircraft
 015e402d	eboost	FAN-E	FAN-E	motorcycle	two_wheels
 375e35b9	furrowtc2350	Furrow TC 2350	Furrow TC 2350	utility	work
 b91f76b2	inflatableflamingo	Inflatable Flamingo	Flamant rose gonflable	boat	boats
+3f119114	jet	020	020	plane	aircraft
 a9cd7aa5	mobilityscooter	Boomazoom	Boomazoom	utility	work
 a91f52d1	nimbe	Nimbe	Nimbe	motorcycle	two_wheels
 2ea68690	rhino	Rhino Tank	Char Rhino	military	services
 6827cf72	stockade	'99 Stockade	Stockade (1999)	commercial	work
+cbb2be0e	trailers	Trailer	Remorque	utility	work
+3c8e7b9d	train	AML 205	AML 205	rail	trains
+443aefb6	voyager	Voyager	Voyager	utility	work
 b9c8d333	wheelchair	Wheelchair	Fauteuil roulant	utility	work

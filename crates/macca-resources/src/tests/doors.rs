@@ -141,6 +141,8 @@ fn the_doors_around_a_place_come_closest_first() {
         local doors = GetDoors(vector3(1443.9, 1752.4, 4.7), 30)
         print(doors[1].hash == 0x0002EF5E, doors[1].kind, doors[1].pair == 0x09560208, #(doors[1].coords - vector3(1443.87, 1752.43, 4.71)) < 0.1, #doors >= 2)
         print(#GetDoors(vector3(0.0, 0.0, 9000.0)))
+        -- L'une vient avec une couche de la carte, l'autre est toujours là.
+        print(GetDoors(vector3(-943.2, -1251.1, 4.0), 3.0)[1].layer, doors[1].layer)
         for _, wrong in ipairs({ { 12, true }, { 'porte', true }, { 0x0001776E, 'oui' } }) do print(select(2, pcall(SetDoorLocked, wrong[1], wrong[2]))) end
         print(select(2, pcall(SetDoorOpen, 0x0001776E, 1.5)))
         print(select(2, pcall(GetDoors, 12)))
@@ -150,7 +152,8 @@ fn the_doors_around_a_place_come_closest_first() {
     let lines = b.lines();
     assert_eq!(lines[0], "[sp-a] true\tinside\ttrue\ttrue\ttrue", "{lines:?}");
     assert_eq!(lines[1], "[sp-a] 0", "{lines:?}");
-    assert!(lines[2].contains("0x0000000c is not a door of the game: GetDoors gives the doors around a place"), "{lines:?}");
-    assert!(lines[3].contains("is not a door of the game") && lines[4].contains("true, false or nil is expected, got string"), "{lines:?}");
-    assert!(lines[5].contains("from -1.0 to 1.0") && lines[6].contains("a vector3 is expected"), "{lines:?}");
+    assert_eq!(lines[2], "[sp-a] ds_13_bank_atrium_intact\tnil", "{lines:?}");
+    assert!(lines[3].contains("0x0000000c is not a door of the game: GetDoors gives the doors around a place"), "{lines:?}");
+    assert!(lines[4].contains("is not a door of the game") && lines[5].contains("true, false or nil is expected, got string"), "{lines:?}");
+    assert!(lines[6].contains("from -1.0 to 1.0") && lines[7].contains("a vector3 is expected"), "{lines:?}");
 }

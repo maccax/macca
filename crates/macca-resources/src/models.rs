@@ -98,7 +98,7 @@ pub fn parking([x, y, z]: [f32; 3], radius: f32) -> Vec<Parking> {
     near.into_iter().map(|(_, spot)| spot).collect()
 }
 
-/// Une porte de la carte : sa place, son genre, et l'autre battant de la même entrée.
+/// Une porte de la carte : sa place, son genre, l'autre battant de la même entrée, et ce dont elle dépend.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Door {
     pub hash: u32,
@@ -107,6 +107,8 @@ pub struct Door {
     /// Un mot fixe en anglais : `inside`, `outside`, `garage`, `sliding`, `barrier`, `unknown`.
     pub kind: &'static str,
     pub pair: Option<u32>,
+    /// Sa couche de la carte, comme `RequestIpl` la prend : un nom, ou `0x…`. `None` : elle est toujours là.
+    pub layer: Option<&'static str>,
 }
 
 /// Les portes de la carte, par ordre d'empreinte.
@@ -114,9 +116,9 @@ fn doors() -> &'static [Door] {
     static READ: OnceLock<Vec<Door>> = OnceLock::new();
     READ.get_or_init(|| {
         let line = |l: &'static str| {
-            let &[hash, place, kind, pair] = &l.split('\t').collect::<Vec<_>>()[..] else { return None };
+            let &[hash, place, kind, pair, layer] = &l.split('\t').collect::<Vec<_>>()[..] else { return None };
             let at = <[f32; 3]>::try_from(place.split(' ').filter_map(|n| n.parse().ok()).collect::<Vec<f32>>()).ok();
-            Some(Door { hash: u32::from_str_radix(hash, 16).ok()?, at, kind, pair: u32::from_str_radix(pair, 16).ok() })
+            Some(Door { hash: u32::from_str_radix(hash, 16).ok()?, at, kind, pair: u32::from_str_radix(pair, 16).ok(), layer: Some(layer).filter(|l| !l.is_empty()) })
         };
         LISTS[CHOSEN.get().copied().unwrap_or(0)].1[8].lines().skip(1).filter_map(line).collect()
     })

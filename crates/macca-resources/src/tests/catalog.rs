@@ -767,9 +767,23 @@ fn the_doors_a_script_asks_for_are_counted() {
     b.simple("sp-a", "for door = 1, 500 do GetDoorIdFromHash(door) end\nprint(pcall(GetDoorIdFromHash, 501))\nprint(pcall(GetDoorIdFromHash, 500))", "");
     b.launch_client_alone();
     let lines = b.lines();
-    assert!(lines[0].starts_with("[sp-a] false") && lines[0].contains("GetDoorIdFromHash: scripts have asked for 500 different doors"), "{lines:?}");
+    assert!(lines[0].starts_with("[sp-a] false") && lines[0].contains("GetDoorIdFromHash: scripts hold 500 different doors"), "{lines:?}");
     assert!(lines[1].starts_with("[sp-a] true"), "{lines:?}");
     assert_eq!(b.host.calls().len(), 501, "la porte refusée n'arrive pas au jeu");
+}
+
+/// Le jeu en a besoin aussi : quand sa réserve baisse, une porte neuve est refusée avant les 500, et celles déjà tenues répondent toujours.
+#[test]
+fn a_new_door_waits_for_the_game_to_have_room() {
+    let mut b = Bench::new();
+    *b.host.door_room.lock().unwrap() = Some(201);
+    b.simple("sp-a", "CreateThread(function()\nprint(pcall(GetDoorIdFromHash, 1))\nWait(100)\nprint(pcall(GetDoorIdFromHash, 2))\nprint(pcall(GetDoorIdFromHash, 1))\nend)", "");
+    b.launch_client_alone();
+    *b.host.door_room.lock().unwrap() = Some(200);
+    b.advance(200);
+    let lines = b.lines();
+    assert!(lines[0].starts_with("[sp-a] true") && lines[2].starts_with("[sp-a] true"), "{lines:?}");
+    assert!(lines[1].starts_with("[sp-a] false") && lines[1].contains("scripts hold 1 different doors"), "{lines:?}");
 }
 
 /// Un numéro que le jeu n'a pas donné inscrit une porte neuve, et se compte aussi ; celui qu'il a rendu a déjà sa place, et zéro n'est aucune porte.
@@ -783,7 +797,7 @@ fn a_door_given_by_its_number_is_counted_once() {
     b.simple("sp-a", code, "");
     b.launch_client_alone();
     let lines = b.lines();
-    assert!(lines[0].starts_with("[sp-a] false") && lines[0].contains("SetDoorActionFlags: scripts have asked for 500 different doors"), "{lines:?}");
+    assert!(lines[0].starts_with("[sp-a] false") && lines[0].contains("SetDoorActionFlags: scripts hold 500 different doors"), "{lines:?}");
     assert!(!lines[1].contains("false"), "le numéro du jeu, un numéro déjà compté, zéro : {lines:?}");
     assert!(lines[2].starts_with("[sp-a] false"), "les deux façons partagent les mêmes places : {lines:?}");
 }

@@ -2,7 +2,7 @@
 //! ligne fausse est refusée, les autres restent. `macca-game` sait à quelle fonction du jeu correspond chaque numéro.
 //! Pour le script, une entité est un entier opaque : la même référence rend toujours le même numéro.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::ffi::c_void;
 use std::path::Path;
 use std::sync::{Arc, LazyLock};
@@ -116,32 +116,54 @@ pub enum Guard {
 const FOUND: u32 = 456;
 /// Les portes différentes que les scripts peuvent demander ; le reste des 1 250 est au jeu, pour celles qui entourent le joueur.
 const DOORS_MOST: usize = 500;
+/// Les places que le jeu garde pour lui, quoi que les scripts aient pris : il en veut pour chaque porte qui entoure le joueur.
+const DOORS_SPARE: u32 = 200;
 
-thread_local! {
-    /// Celles qui ont pris une place depuis l'ouverture du jeu, toutes ressources ensemble : par leur empreinte (faux), ou par un numéro que le jeu n'avait pas donné (vrai), et qu'il
-    /// inscrit alors comme une porte neuve. (Un seul fil appelle les natives.)
-    static DOORS: std::cell::RefCell<std::collections::BTreeSet<(bool, u64)>> = const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
+/// Les portes que tiennent les scripts depuis l'ouverture du jeu, toutes ressources ensemble.
+struct Doors {
+    /// Celles qui ont pris une place : par leur empreinte (faux), ou par un numéro que le jeu n'avait pas donné (vrai), et qu'il inscrit alors comme une porte neuve.
+    asked: BTreeSet<(bool, u64)>,
     /// Les numéros que le jeu a rendus : leur porte a déjà sa place.
-    static DOOR_NUMBERS: std::cell::RefCell<std::collections::BTreeSet<u64>> = const { std::cell::RefCell::new(std::collections::BTreeSet::new()) };
+    numbers: BTreeSet<u64>,
 }
 
-/// Il reste une place pour cette porte, ou elle a déjà la sienne.
-fn door_has_a_place(by_number: bool, door: u64) -> bool {
-    if by_number && (door == 0 || DOOR_NUMBERS.with_borrow(|known| known.contains(&door))) {
-        return true;
+impl Doors {
+    const NONE: Doors = Doors { asked: BTreeSet::new(), numbers: BTreeSet::new() };
+
+    /// Il reste une place pour cette porte, ou elle a déjà la sienne. `left` : ce que la réserve du jeu peut encore donner, demandé seulement pour une porte neuve.
+    fn room_for(&mut self, by_number: bool, door: u64, left: impl FnOnce() -> Option<u32>) -> bool {
+        let known = by_number && (door == 0 || self.numbers.contains(&door)) || self.asked.contains(&(by_number, door));
+        known || (self.asked.len() < DOORS_MOST && left().is_none_or(|n| n > DOORS_SPARE) && self.asked.insert((by_number, door)))
     }
-    DOORS.with_borrow_mut(|asked| asked.contains(&(by_number, door)) || (asked.len() < DOORS_MOST && asked.insert((by_number, door))))
+}
+
+/// Un seul compte : le jeu fait passer les scripts tantôt sur un fil du système, tantôt sur un autre. Un compte par fil laissait chacun en prendre 500, la réserve se vidait et le jeu se fermait ;
+/// une porte rendue sur un autre fil que le sien y restait comptée (essai du 25/12/2026).
+#[cfg(not(test))]
+fn doors<R>(f: impl FnOnce(&mut Doors) -> R) -> R {
+    static DOORS: std::sync::Mutex<Doors> = std::sync::Mutex::new(Doors::NONE);
+    f(&mut DOORS.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+/// Chaque essai a son fil, et ses portes.
+#[cfg(test)]
+fn doors<R>(f: impl FnOnce(&mut Doors) -> R) -> R {
+    thread_local!(static DOORS: std::cell::RefCell<Doors> = const { std::cell::RefCell::new(Doors::NONE) });
+    DOORS.with_borrow_mut(f)
+}
+
+fn door_has_a_place(host: &dyn Host, by_number: bool, door: u64) -> bool {
+    doors(|all| all.room_for(by_number, door, || host.door_room()))
 }
 
 /// Une place pour cette porte, prise par la couche elle-même (`engine/doors.rs`).
-pub(crate) fn take_door(door: u32) -> bool {
-    door_has_a_place(false, door.into())
+pub(crate) fn take_door(host: &dyn Host, door: u32) -> bool {
+    door_has_a_place(host, false, door.into())
 }
 
 /// Le jeu l'a reprise.
 pub(crate) fn return_door(door: u32, id: u64) {
-    DOORS.with_borrow_mut(|asked| asked.remove(&(false, door.into())));
-    DOOR_NUMBERS.with_borrow_mut(|known| known.remove(&id));
+    doors(|all| (all.asked.remove(&(false, door.into())), all.numbers.remove(&id)));
 }
 
 impl Guard {
@@ -1093,8 +1115,9 @@ impl Native {
             return Err(format!("{}: the game has no room left for found entities in this frame: wait for the next one, Wait(0), between two searches", self.name));
         }
         let door = self.guards.contains(&Guard::Doors).then(|| (self.arguments[0].kind == Kind::Integer64, block.arguments[0]));
-        if door.is_some_and(|(by_number, door)| !door_has_a_place(by_number, door)) {
-            return Err(format!("{}: scripts have asked for {DOORS_MOST} different doors already, and the game stops when it has no place left for one: ask only for the doors near the player", self.name));
+        if door.is_some_and(|(by_number, door)| !door_has_a_place(a.host, by_number, door)) {
+            let n = doors(|all| all.asked.len());
+            return Err(format!("{}: scripts hold {n} different doors already, and the game stops when it has no place left for one: ask only for the doors near the player", self.name));
         }
         let allowed = self.allowed(&block, a.host)?;
         a.refused.set(!allowed);
@@ -1108,7 +1131,7 @@ impl Native {
             }
             called.map_err(|e| format!("{}: {e}", self.name))?;
             if door.is_some() && self.return_kind == Kind::Integer64 {
-                DOOR_NUMBERS.with_borrow_mut(|known| known.insert(block.returns[0]));
+                doors(|all| all.numbers.insert(block.returns[0]));
             }
         }
         let mut result = read_return(lua, self.return_kind, &block, a, asked)?;
