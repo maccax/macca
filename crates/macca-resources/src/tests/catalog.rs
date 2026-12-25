@@ -849,6 +849,46 @@ fn a_stopped_resource_gives_back_its_sounds_its_areas_and_what_it_hid() {
     assert!(of("RemoveNavmeshBlockingObject")[0] > 0xffff, "l'adresse du numéro, pas le numéro");
 }
 
+/// Huit chemins pour tout le jeu : ceux d'une ressource qui s'arrête reviennent à tous, et la console nomme qui les garde quand plus personne n'en a. Une horde refusée à chaque image, elle, ne dit rien.
+#[test]
+fn the_paths_of_a_stopped_resource_come_back_and_forgotten_ones_are_named() {
+    let mut b = Bench::new();
+    let table = crate::natives::TableNatives::builtin();
+    let id = |name: &str| table.find(name).unwrap_or_else(|| panic!("{name}")).id;
+    let (ask, clear) = (id("NavmeshRequestPath"), id("NavmeshClearRequestedPath"));
+    b.host.returns(id("PlayerPedId"), [5, 0, 0, 0]);
+    b.host.share_entities(&[(1, [5, 0])]);
+    b.host.returns(id("NavmeshRequestedPathQueryStatus"), [2, 0, 0, 0]);
+    let code = "function path() return NavmeshRequestPath(PlayerPedId(), vector3(1.0, 2.0, 3.0), vector3(9.0, 2.0, 3.0), 1) end";
+    b.simple("sp-horde", code, "");
+    b.simple("sp-oublie", code, "");
+    b.launch_client_alone();
+    b.lines();
+    let path = |b: &Bench, who: &str, answer: u64| {
+        b.host.returns(ask, [answer, 0, 0, 0]);
+        b.client_side::<i64>(who, "return path()")
+    };
+    assert_eq!([path(&b, "sp-oublie", 1), path(&b, "sp-oublie", 2), path(&b, "sp-horde", 3)], [1, 2, 3]);
+    // Refusée juste après une demande prise : la vie d'une horde.
+    assert_eq!(path(&b, "sp-horde", 0xffff_ffff), -1);
+    b.advance(2_000);
+    path(&b, "sp-horde", 0xffff_ffff);
+    b.client_side::<()>("sp-horde", "NavmeshClearRequestedPath(3)");
+    assert!(b.lines().is_empty());
+    b.advance(2_000);
+    path(&b, "sp-horde", 0xffff_ffff);
+    path(&b, "sp-horde", 0xffff_ffff);
+    let said = b.lines();
+    assert!(said.len() == 1 && said[0].ends_with("no path for 4 s. The game holds eight at once, and these were not given back with NavmeshClearRequestedPath: sp-oublie 2"), "{said:?}");
+    let given = |b: &Bench| b.host.calls().iter().filter(|c| c.id == clear).map(|c| c.arguments[0]).collect::<Vec<_>>();
+    assert_eq!(given(&b), [3]);
+    b.command("stop sp-oublie");
+    b.round();
+    let mut last = given(&b);
+    last.sort_unstable();
+    assert!(last.ends_with(&[1, 2]) || last == [1, 2], "{last:?}");
+}
+
 /// Le jeu n'inscrit qu'une fois un dictionnaire demandé, et un seul retrait annule tout : rendu par une ressource, il reste à l'autre, et part avec la dernière. Par le chemin court
 /// (`RemoveAnimDict`) comme par le long (`RemoveVehicleAsset`).
 #[test]

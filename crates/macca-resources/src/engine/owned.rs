@@ -7,6 +7,7 @@ use crate::host::NativeBlock;
 use crate::natives::{Argument, Kind, Passing, Said};
 use std::cell::RefCell;
 use std::collections::HashMap;
+use std::rc::Rc;
 
 struct Rule {
     makers: &'static [&'static str],
@@ -50,6 +51,8 @@ const RULES: &[Rule] = &[
     // Rien à demander d'abord : le jeu le pose plus tard, d'une image à deux secondes, et le dirait absent.
     rule(&["AddNavmeshBlockingObject"], "RemoveNavmeshBlockingObject", By::AnyNumber),
     rule(&["AddNavmeshBlockingVolume"], "RemoveNavmeshBlockingVolume", By::Given(1)),
+    // Huit pour tout le jeu : ceux qu'une ressource arrêtée garderait manqueraient à toutes les autres.
+    rule(PATHS, "NavmeshClearRequestedPath", By::Number).seen("NavmeshRequestedPathQueryStatus"),
     rule(&["AddScenarioBlockingVolume"], "RemoveScenarioBlockingArea", By::AnyNumber),
     rule(&["AddDispatchSpawnBlockingArea"], "RemoveDispatchSpawnBlockingArea", By::AnyNumber),
     rule(&["RequestAnimDict"], "RemoveAnimDict", By::Given(1)).shared(),
@@ -61,6 +64,9 @@ const RULES: &[Rule] = &[
     rule(&["CreateVolumeByHash", "CreateVolumeAggregate"], "DeleteVolume", By::Number).seen("DoesVolumeExist"),
 ];
 const BLIPS: &[&str] = &["BlipAddForCoords", "BlipAddForEntity", "BlipAddForRadiusWithOptions", "BlipAddForStyle", "BlipAddForVolume", "BlipAddForVolumeAtCoords", "BlipAddForVolumeWithOptions"];
+const PATHS: &[&str] = &["NavmeshRequestPath"];
+/// Un chemin garde sa place un tiers de seconde. Aucune de libre depuis tout ce temps : quelqu'un garde les siens.
+const PATHS_STUCK_US: u64 = 3_000_000;
 /// Montre un film du jeu sur l'écran d'un objet : cet écran est à rendre, et l'objet reste.
 pub(super) const SCREEN: &str = "SetEntityBinkMovie";
 /// Par genre : au-delà, les plus anciens sont oubliés. Une ressource qui pose des marques qui s'effacent seules n'en garde pas la liste sans fin.
@@ -134,7 +140,16 @@ pub(super) type Made = RefCell<HashMap<(u32, What), Vec<[u64; KEPT]>>>;
 
 impl Engine {
     pub(super) fn note_made(&self, resource: u32, what: What, said: &Said) {
-        let Some(kept) = what.made(said) else { return };
+        let path = RULES[what.0].makers == PATHS;
+        let Some(kept) = what.made(said) else {
+            if path {
+                self.paths_taken(what);
+            }
+            return;
+        };
+        if path {
+            self.path_given.set(self.clock.micros());
+        }
         let mut made = self.made.borrow_mut();
         let mine = made.entry((resource, what)).or_default();
         // Demandé à chaque image jusqu'à ce qu'il soit là : une seule prise.
@@ -145,6 +160,24 @@ impl Engine {
             mine.drain(..MOST / 2);
         }
         mine.push(kept);
+    }
+
+    /// Un chemin refusé. Une horde en est refusée à chaque image, et c'est normal ; que plus personne n'en ait depuis trois secondes, non : la console dit qui les garde.
+    fn paths_taken(&self, what: What) {
+        let since = self.clock.micros().saturating_sub(self.path_given.get());
+        if since < PATHS_STUCK_US {
+            return;
+        }
+        let mut held: Vec<(usize, Rc<str>)> =
+            self.made.borrow().iter().filter(|((_, w), all)| *w == what && !all.is_empty()).filter_map(|((r, _), all)| Some((all.len(), self.per_number(*r)?.name.clone()))).collect();
+        if held.is_empty() {
+            return;
+        }
+        held.sort_unstable_by(|a, b| b.cmp(a));
+        self.rare_alert("paths", || {
+            let who = held.iter().map(|(n, name)| format!("{name} {n}")).collect::<Vec<_>>().join(", ");
+            format!("NavmeshRequestPath: no path for {} s. The game holds eight at once, and these were not given back with NavmeshClearRequestedPath: {who}", since / 1_000_000)
+        });
     }
 
     /// Le script l'a retiré lui-même. Le jeu redonne ses numéros : gardé ici, il ferait retirer celui d'une autre ressource à l'arrêt de celle-ci.

@@ -20,16 +20,20 @@ NavmeshRequestedPathQueryStatus(path: integer): uint32
 
 ## Returns
 
-Status 0 for an unknown or nonpositive path ID, otherwise 1 or 2 according to the request state. Code 2 corresponds to the request's -1 state field.
+2 while the game looks for the path, 1 once it has answered, 0 for a number it does not know.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. 1 does not say that there is a way: ask NavmeshRequestedPathWaypointsFound (measured in game on 25/12/2026).
 
 ## Example
 
 ```lua
-print(NavmeshRequestedPathQueryStatus(0))
+-- Wait for the answer of the game, then ask if there is a way.
+local function ready(path)
+    while NavmeshRequestedPathQueryStatus(path) == 2 do Wait(0) end
+    return NavmeshRequestedPathWaypointsFound(path)
+end
 ```
 
 See also: NavmeshClearRequestedPath, NavmeshRequestPath, NavmeshRequestedPathWaypointByIndex, NavmeshRequestedPathNumWaypoints

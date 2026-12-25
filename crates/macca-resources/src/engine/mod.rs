@@ -449,6 +449,8 @@ pub(crate) struct Engine {
     created: entities::Created,
     /// Ce que chaque ressource a créé dans le jeu ([`owned`]).
     made: owned::Made,
+    /// La dernière fois que le jeu a pris une demande de chemin.
+    path_given: Cell<u64>,
     /// Les objets du monde sur l'écran desquels elle montre un film.
     screens: RefCell<HashMap<u32, Vec<[u64; 2]>>>,
     plates: plates::Plates,
@@ -684,6 +686,7 @@ impl Engine {
             demands: database::Demands::default(),
             created: entities::Created::default(),
             made: RefCell::default(),
+            path_given: Cell::default(),
             screens: RefCell::default(),
             plates: plates::Plates::default(),
             portraits: portraits::Portraits::default(),
