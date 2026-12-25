@@ -1,8 +1,7 @@
-<!-- Une ressource : ce qu'on lui reproche, ses boutons, puis ce qu'une mesure de dix secondes y a trouvé, et quoi essayer. -->
+<!-- Une ressource : ce qu'on lui reproche, ses boutons, puis ce qu'une mesure de dix secondes y a trouvé. Des faits, jamais de conseils. -->
 <script lang="ts">
   import Icon from './Icon.svelte';
   import Meter from './Meter.svelte';
-  import { advice } from '../lib/advice';
   import { bytes, clock, millis, rate } from '../lib/format';
   import { reasons } from '../lib/heavy';
   import { ask, latest, may, server } from '../lib/link.svelte';
@@ -19,7 +18,6 @@
   const left = $derived(server.measuring?.resource === r.name ? Math.max(1, Math.ceil((server.measuring.until - time.now) / 1000)) : 0);
   const found = $derived(reasons(r, latest()));
   const most = $derived(Math.max(1, ...(why?.sends.map((s) => s.bytes) ?? [])));
-  const tips = $derived(why ? advice(why, latest()?.players ?? 0) : []);
 </script>
 
 <section class="plate why" aria-label={r.name}>
@@ -64,10 +62,6 @@
         </div>
       {:else}<p class="dim note none">{say('sends_nothing')}</p>{/each}
     </div>
-    <div>
-      <div class="label"><Icon name="lightbulb" size={16} />{say('to_try')}</div>
-      {#each tips as t (t)}<p class="tip soft">{t}</p>{:else}<p class="tip soft">{say('try_nothing')}</p>{/each}
-    </div>
   {/if}
 </section>
 
@@ -84,7 +78,6 @@
   .line .code { overflow-wrap: anywhere; }
   .line .note, .line :global(.track) { grid-column: 1 / -1; }
   .line :global(.track) { margin-top: 5px; }
-  .none, .tip { padding: 8px 0; }
+  .none { padding: 8px 0; }
   @media (max-width: 1280px) { .go { max-width: 360px; } }
-  .tip + .tip { border-top: 1px solid var(--line); }
 </style>

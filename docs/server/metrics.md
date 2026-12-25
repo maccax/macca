@@ -31,13 +31,13 @@ It is off by default. Nobody needs it to run a server; `resmon` in the console a
 
    The names of the measures are checked against the server; the dashboard itself has not been seen in Grafana yet. If a panel stays empty, tell us which one.
 
-## What to look at first
+## What the panels say
 
 - **Scripts thread.** The share of the time the scripts are working. Under 60 %, all is well. Near 100 %, the server is full: ticks start late, and every player feels it at once.
-- **Time per resource.** Which resource takes that time. Compare with the moment you installed or updated something.
+- **Time per resource.** Which resource takes that time, and since when.
 - **Network per resource.** Which resource fills your line. `eventmon` in the server console then says which event ([measuring.md](../scripting/measuring.md#on-the-server)).
 - **Late ticks.** Something blocked the scripts for more than 150 ms. The server console says when.
-- **Packets lost** and **Round trip**: if both rise for everybody together, look at the machine or its host, not at your scripts.
+- **Packets lost** and **Round trip**: when both rise for everybody together, it comes from the machine or its network, not from your scripts.
 
 ## Where to run Prometheus and Grafana
 

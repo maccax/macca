@@ -146,13 +146,6 @@ const fr = {
   state: 'état partagé',
   arrival: 'arrivée d’un joueur',
   other: 'autre',
-  to_try: 'À essayer',
-  try_loop: '{0} repasse {1} fois par seconde et prend {2} à chaque fois. Un Wait plus long, ou un événement à la place de la boucle, la rendrait presque gratuite.',
-  try_long: '{0} prend {1} d’un coup. Faites ce travail en plusieurs fois, avec un Wait(0) entre deux morceaux.',
-  try_everyone: '« {0} » part à tout le monde {1} fois par seconde. Envoyez-le quand quelque chose change, et seulement aux joueurs qu’il concerne.',
-  try_state: '« {0} » s’écrit {1} fois par seconde. Un état s’écrit quand il change, pas dans une boucle.',
-  try_big: '« {0} » pèse {1} à chaque fois. N’envoyez que ce qui a changé depuis la dernière fois.',
-  try_nothing: 'Rien d’anormal pendant cette mesure. Recommencez au moment où le serveur ralentit.',
   read_more: 'Le guide des mesures',
 
   // La console
@@ -393,13 +386,6 @@ const en: typeof fr = {
   state: 'shared state',
   arrival: 'a player joining',
   other: 'other',
-  to_try: 'Worth trying',
-  try_loop: '{0} runs {1} times per second and takes {2} each time. A longer Wait, or an event instead of the loop, would make it almost free.',
-  try_long: '{0} takes {1} at once. Do this work in several steps, with a Wait(0) between two of them.',
-  try_everyone: '"{0}" goes to everybody {1} times per second. Send it when something changes, and only to the players it concerns.',
-  try_state: '"{0}" is written {1} times per second. Write a state when it changes, not in a loop.',
-  try_big: '"{0}" weighs {1} each time. Send only what changed since the last time.',
-  try_nothing: 'Nothing unusual in this measure. Try again while the server is slow.',
   read_more: 'The guide to measuring',
 
   errors_only: 'Errors only',
