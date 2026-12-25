@@ -33,7 +33,31 @@
     if (lua[name]) own(name, waits(lua.place, lua[name]));
   }
   for (const name of ['Database', 'Sqlite']) {
-    if (layer(name, 'query')) own(name, Object.freeze(Object.fromEntries(['query', 'single', 'execute', 'transaction'].map((k) => [k, waits(lua.spawn, layer(name, k))]))));
+    if (!layer(name, 'query')) continue;
+    const none = layer(name, 'null'), call = (k) => waits(lua.spawn, layer(name, k));
+    // `null` s'écrit exprès : c'est une valeur vide de la base. `undefined`, une valeur oubliée, est une faute, même la dernière, que Lua ne verrait pas.
+    const cells = (values) => {
+      if (!Array.isArray(values)) return values;
+      return Array.from(values, (v, i) => {
+        if (v === undefined) throw new Error(`value ${i + 1} is undefined: write null for an empty value`);
+        return v === null ? none : v;
+      });
+    };
+    const simple = (k) => { const f = call(k); return async (sql, values) => f(sql, cells(values)); };
+    const step = (s) => (Array.isArray(s) ? [s[0], cells(s[1])] : s && typeof s === 'object' ? { ...s, values: cells(s.values) } : s);
+    const all = call('transaction');
+    own(name, Object.freeze({
+      null: none,
+      query: simple('query'),
+      single: simple('single'),
+      execute: simple('execute'),
+      // Un refus est `false`. Lua rend aussi l'étape : en JavaScript ce serait un tableau, toujours vrai, et `if (bought)` prendrait un refus pour un achat.
+      async transaction(steps, options) {
+        const answer = await all(Array.isArray(steps) ? steps.map(step) : steps);
+        const list = Array.isArray(answer) ? answer : [answer];
+        return options?.detail ? list : list[0];
+      },
+    }));
   }
 
   // ---- Le temps ----

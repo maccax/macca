@@ -85,13 +85,18 @@ pub(super) fn work(a: &[Value], null: &Value) -> Result<Work, String> {
     Ok(Work::Transaction(steps.collect::<Result<_, _>>()?))
 }
 
+/// Une étape, par la place de ses parts (`{ 'UPDATE …', { … }, changes = 1 }`) ou par leur nom (`{ sql = 'UPDATE …', values = { … }, changes = 1 }`), la seule forme qui s'écrive en JavaScript.
 fn step(t: &Table, null: &Value) -> Result<Step, String> {
-    let get = |key: Value| t.raw_get::<Value>(key).map_err(|e| e.to_string());
+    let get = |place: i64, name: &str| match t.raw_get::<Value>(place) {
+        Ok(Value::Nil) => t.raw_get::<Value>(name),
+        found => found,
+    }
+    .map_err(|e| e.to_string());
     let changes = match t.raw_get::<Value>("changes").map_err(|e| e.to_string())? {
         Value::Nil => None,
         v => Some(super::api::integer_of(Some(&v)).and_then(|n| u64::try_from(n).ok()).ok_or("`changes` is a number of rows, 0 or more")?),
     };
-    Ok(Step { sql: text(&[get(Value::Integer(1))?], 0, "query")?, values: cells(Some(&get(Value::Integer(2))?), null)?, changes })
+    Ok(Step { sql: text(&[get(1, "sql")?], 0, "query")?, values: cells(Some(&get(2, "values")?), null)?, changes })
 }
 
 /// Les valeurs, dans l'ordre des `?`. Un trou se dit : une variable vide ne doit jamais devenir un NULL en silence.

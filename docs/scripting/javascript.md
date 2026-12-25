@@ -16,6 +16,7 @@ RegisterCommand('car', async (source, [model = 'akane']) => {
   const me = PlayerPedId();
   const { x, y, z } = GetEntityCoords(me);
   const car = await CreateVehicle(model, [x + 2, y, z], GetEntityHeading(me), true);
+  if (!car) return; // 0: it could not be created, the console says why
   SetPedIntoVehicle(me, car, -1);
   emitNet('garage:out', model);
 });
@@ -56,6 +57,21 @@ Lua waits inside a thread. JavaScript waits with promises: put `await` in an `as
 - `setTimeout`, `setInterval`, `setImmediate` and their `clear...` are there.
 
 A forgotten `await` is told on the console as soon as the promise is given to a function of the game: "a promise was given: put `await` in front of it".
+
+## Databases
+
+`Database` and `Sqlite` are those of [Lua](lua-api.md#databases), and give promises. Name the parts of a step to say how many rows it must change:
+
+```js
+const bought = await Database.transaction([
+  { sql: 'UPDATE players SET money = money - ? WHERE id = ? AND money >= ?', values: [price, id, price], changes: 1 },
+  { sql: 'INSERT INTO cars (owner, model) VALUES (?, ?)', values: [id, 'akane'] },
+]);
+if (!bought) return emitNet('shop:refused', player); // not enough money: nothing changed
+```
+
+- It gives `true` or `false`. With a second argument `{ detail: true }`, it gives `[false, 1]`: the number of the step that stopped it.
+- `null` in the values is an empty value of the database. `undefined` is an error: a forgotten variable never becomes an empty value.
 
 ## Events, commands, exports, states
 

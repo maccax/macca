@@ -100,6 +100,34 @@ fn a_transaction_is_all_or_nothing() {
     }
 }
 
+/// En JavaScript, un refus rendu en tableau serait vrai : `if (bought)` livrait la voiture sans l'argent.
+#[test]
+fn in_javascript_a_refused_purchase_is_false_and_null_is_an_empty_value() {
+    let mut b = Bench::new();
+    let base = Rc::new(Fake::default());
+    b.database = Some(base.clone());
+    let server = r#"
+        const steps = [{ sql: 'UPDATE j SET argent = argent - ? WHERE id = ?', values: [5000, 1], changes: 1 }, ['INSERT INTO v (a, b, c) VALUES (?, ?, ?)', [1, 2, null]]];
+        onNet('buy', async (detail) => { const bought = await Database.transaction(steps, { detail }); console.log(bought ? 'bought' : 'refused', bought); });
+        onNet('forgotten', () => Database.execute('UPDATE j SET nom = ?', [undefined]).catch((e) => console.log(e.message)));
+    "#;
+    b.resource("sp-js", "server_script 'sv.js'\n", &[("sv.js", server)]);
+    b.simple("sp-a", "", "");
+    b.launch();
+    b.lines();
+    for (detail, answer, said) in [(false, Answer::Done, "bought true"), (false, Answer::Undone(1), "refused false"), (true, Answer::Undone(1), "bought [false, 1]")] {
+        b.server_side::<()>("sp-a", &format!("TriggerEvent('buy', {detail})"));
+        b.rounds(2);
+        let Work::Transaction(steps) = base.answer(Ok(answer)).work else { panic!("une transaction est attendue") };
+        assert_eq!((steps[0].changes, &steps[0].values[..], &steps[1].values[..]), (Some(1), &[Cell::Integer(5000), Cell::Integer(1)][..], &[Cell::Integer(1), Cell::Integer(2), Cell::Null][..]));
+        b.rounds(2);
+        assert_eq!(b.lines(), [format!("[sp-js/server] {said}")]);
+    }
+    b.server_side::<()>("sp-a", "TriggerEvent('forgotten')");
+    b.rounds(2);
+    assert_eq!(b.lines(), ["[sp-js/server] value 1 is undefined: write null for an empty value"]);
+}
+
 #[test]
 fn a_forgotten_value_never_leaves() {
     let (b, base) = bench();

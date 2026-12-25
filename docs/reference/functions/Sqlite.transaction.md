@@ -16,11 +16,11 @@ Sqlite.transaction(steps: table): (boolean, integer?)
 
 ## Parameters
 
-- `steps` (table): 1 to 1000 writes, in order: { sql, values, changes = 1 }. changes (optional) is the number of rows the step must write; any other number undoes everything.
+- `steps` (table): 1 to 1000 writes, in order: { sql, values, changes = 1 }, or by name: { sql = 'UPDATE ...', values = { ... }, changes = 1 }. changes (optional) is the number of rows the step must write; any other number undoes everything.
 
 ## Returns
 
-true when everything is kept. false and the number of the step whose changes was not met: nothing is kept.
+true when everything is kept. false and the number of the step whose changes was not met: nothing is kept. In JavaScript: true or false alone, and [false, step] with a second argument, { detail: true }.
 
 ## Notes
 
