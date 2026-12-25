@@ -357,18 +357,129 @@ fn a_weapon_is_laid_in_the_world() {
     }
 }
 
-/// Des pièces laissées de côté par le jeu se disent, une fois par arme ; une arme à feu posée sans pièce ne se voit pas, une batte si.
+/// Une pièce prend la place de celle d'origine du même emplacement ; les autres emplacements gardent les leurs. Une liste qui a la carcasse est entière.
+#[test]
+fn a_weapon_keeps_its_other_pieces() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            local pistol, of = 'weaponspec_pistol_service_default', 'weaponmod_pistol_service_'
+            CreateWeaponObject(pistol, vector3(1.0, 2.0, 3.0), { of .. 'muzzle_suppressor_01', of .. 'pgrip_regular_02' })
+            CreateWeaponObject(pistol, vector3(1.0, 2.0, 3.0))
+            CreateWeaponObject(pistol, vector3(1.0, 2.0, 3.0), { of .. 'frame_regular_02', of .. 'barrel_regular_02' })
+            GiveWeaponToPed(PlayerPedId(), pistol, 1, false, true)
+            GiveWeaponToPed(PlayerPedId(), pistol, 1, false, true, { of .. 'muzzle_suppressor_01' })
+            CreateWeaponObject('weaponspec_autorifle_carbine_default', vector3(1.0, 2.0, 3.0), { 'weaponkit_autorifle_carbine_character_raul_02' })
+            GiveWeaponToPed(PlayerPedId(), 'weaponspec_autorifle_carbine_default', 1, false, true, { 'weaponkit_autorifle_carbine_character_raul_02' })
+            local slots, originals = {}, 0
+            for _, part in ipairs(GetWeaponComponents(pistol, 'fr')) do
+                slots[part.slot] = (slots[part.slot] or 0) + 1
+                if part.original then originals = originals + 1 end
+                if part.name == of .. 'muzzle_suppressor_01' then print(part.slot, part.original, part.label, part.hash == GetHashKey(part.name)) end
+            end
+            print(slots.muzzle, slots.barrel, originals, #GetWeaponComponents('weaponspec_special_stungun_default'))
+            print(select(2, pcall(GetWeaponComponents, {})))
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..12 {
+        b.round();
+    }
+    let hashes = |names: &[&str]| -> Vec<u32> { names.iter().map(|n| crate::hash::joaat(format!("weaponmod_pistol_service_{n}").as_bytes())).collect() };
+    let mut built: Vec<Vec<u32>> = b.host.components.lock().unwrap().iter().map(|(_, list)| list.clone()).collect();
+    // Une allure entière : ses pièces pour une arme posée, elle seule pour une arme donnée, que le jeu déplie. Les dons se font l'un après l'autre, à part : la posée passe devant eux.
+    let kit = crate::hash::joaat(b"weaponkit_autorifle_carbine_character_raul_02");
+    assert_eq!(built.pop(), Some(vec![kit]));
+    let laid = built.remove(3);
+    assert!(laid.len() > 8 && !laid.contains(&kit) && laid.contains(&crate::hash::joaat(b"weaponmod_autorifle_carbine_frame_regular_01")), "{laid:x?}");
+    let quiet = ["muzzle_suppressor_01", "barrel_regular_01", "frame_regular_01", "pgrip_regular_01", "sight_regular_01", "mag_regular_01", "slide_regular_01", "trigger_regular_01"];
+    let expected = [
+        hashes(&["muzzle_suppressor_01", "pgrip_regular_02", "barrel_regular_01", "frame_regular_01", "sight_regular_01", "mag_regular_01", "slide_regular_01", "trigger_regular_01"]),
+        hashes(&quiet[1..]),
+        hashes(&["frame_regular_02", "barrel_regular_02"]),
+        Vec::new(),
+        hashes(&quiet),
+    ];
+    assert_eq!(built, expected, "les demandées, puis celles d'origine par emplacement");
+    let lines = b.lines();
+    assert!(lines.contains(&"[sp-a] muzzle\tfalse\tSilencieux Deever Tech\ttrue".to_owned()), "{lines:?}");
+    assert!(lines.contains(&"[sp-a] 6\t2\t7\t0".to_owned()), "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("argument 1 (weapon): the name or the hash of a weapon is expected")), "{lines:?}");
+}
+
+/// Ce qui se peint sur une arme, zone par zone, et la pièce à donner : seule, elle laisse à l'arme toutes ses pièces d'origine.
+#[test]
+fn a_weapon_is_painted_zone_by_zone() {
+    let mut b = Bench::new();
+    let code = r#"
+        CreateThread(function()
+            local carbine = 'weaponspec_autorifle_carbine_default'
+            local zones = {}
+            for _, zone in ipairs(GetWeaponFinishZones(carbine, 'fr')) do zones[#zones + 1] = zone.name .. ' = ' .. zone.label end
+            print(table.concat(zones, ', '))
+            local kinds, all, camo = {}, true, nil
+            for _, zone in ipairs(GetWeaponFinishZones(carbine)) do
+                for _, finish in ipairs(GetWeaponFinishes(carbine, zone.name, 'en')) do
+                    kinds[finish.kind] = (kinds[finish.kind] or 0) + 1
+                    all = all and #finish.label > 0 and (finish.kind ~= 'color' or finish.color ~= nil) and (not finish.color or finish.color:match('^#%x%x%x%x%x%x$') ~= nil)
+                    if finish.name == 'weapondeco_pattern_ss72_004_02' then camo = finish end
+                end
+            end
+            print(all, (kinds.color or 0) > 100, (kinds.metal or 0) > 10, (kinds.camouflage or 0) > 50, camo.label, camo.hash == GetHashKey(camo.name))
+            print(#GetWeaponFinishes(carbine, 'wood'), #GetWeaponFinishes(carbine, 'nothing'), #GetWeaponFinishZones('weaponspec_melee_bat_default'))
+            GiveWeaponToPed(PlayerPedId(), carbine, 1, false, true, { camo.hash })
+            for _, part in ipairs(GetWeaponComponents(carbine)) do
+                if part.name == 'weaponmod_autorifle_carbine_accs_flash_01' then
+                    local found = 0
+                    for _, name in ipairs(part.needs) do
+                        for _, other in ipairs(GetWeaponComponents(carbine)) do if other.name == name then found = found + 1 end end
+                    end
+                    print('needs', #part.needs > 1, found == #part.needs)
+                elseif part.name == 'weaponmod_autorifle_carbine_hguard_rail_01' then print('rail', part.needs) end
+            end
+            print(select(2, pcall(GetWeaponFinishes, carbine)))
+            local light = 'weaponmod_autorifle_carbine_accs_flash_01'
+            CreateWeaponObject(carbine, vector3(1.0, 2.0, 3.0), { light, 'weaponmod_autorifle_carbine_hguard_rail_01' })
+            print('nothing missing')
+            GiveWeaponToPed(PlayerPedId(), carbine, 1, false, true, { light })
+        end)
+    "#;
+    b.simple("sp-a", code, "");
+    b.launch_client_alone();
+    for _ in 0..24 {
+        b.round();
+    }
+    let lines = b.lines();
+    let has = |line: &str| lines.iter().any(|l| l.contains(line));
+    assert!(has("metalprimary = Métal principal, ") && has("pattern = Camouflage"), "{lines:?}");
+    for line in ["true\ttrue\ttrue\ttrue\tAmerican Angels\ttrue", "needs\ttrue\ttrue", "rail\tnil", "argument 2 (zone): a string is expected"] {
+        assert!(has(line), "{line} : {lines:?}");
+    }
+    // La lampe seule se dit ; avec son garde-main, rien.
+    let (missing, fine) = ("GiveWeaponToPed: weaponmod_autorifle_carbine_accs_flash_01 does not show without one of these: weaponmod_autorifle_carbine_hguard_rail_01, ", "nothing missing");
+    let place = |text: &str| lines.iter().position(|l| l.contains(text)).unwrap_or_else(|| panic!("{text} : {lines:?}"));
+    assert!(place(fine) < place(missing) && !has("CreateWeaponObject: weaponmod"), "{lines:?}");
+    let weapon = crate::hash::joaat(b"weaponspec_autorifle_carbine_default");
+    let camouflage = crate::hash::joaat(b"weapondeco_pattern_ss72_004_02");
+    let painted = b.host.components.lock().unwrap().iter().map(|(_, list)| list.clone()).find(|list| list[0] == camouflage).expect("l'arme peinte");
+    let originals: Vec<u32> = crate::models::weapon_parts(weapon).iter().filter(|p| p.original).map(|p| p.hash).collect();
+    assert_eq!(painted[1..], originals[..]);
+    assert!(originals.len() > 5);
+}
+
+/// Des pièces laissées de côté par le jeu se disent, une fois par arme.
 #[test]
 fn pieces_left_out_are_told() {
     let mut b = Bench::new();
     let code = r#"
         CreateThread(function()
-            local here, bat, pistol = vector3(1.0, 2.0, 3.0), 'weaponspec_melee_bat_default', 'weaponspec_pistol_polymer_default'
+            local here, bat = vector3(1.0, 2.0, 3.0), 'weaponspec_melee_bat_default'
             CreateWeaponObject(bat, here)
             CreateWeaponObject(bat, here, { 'a', 'b' })
-            CreateWeaponObject(pistol, here)
-            CreateWeaponObject(pistol, here)
-            GiveWeaponToPed(PlayerPedId(), 'weaponspec_pistol_service_default', 1, false, true, { 'a', 'b', 'c' })
+            CreateWeaponObject(bat, here, { 'a', 'b', 'c', 'd' })
+            CreateWeaponObject(bat, here, { 'a', 'b', 'c', 'd' })
+            GiveWeaponToPed(PlayerPedId(), 'weaponspec_melee_bat_metal', 1, false, true, { 'a', 'b', 'c' })
             GiveWeaponToPed(PlayerPedId(), 'weaponspec_revolver_magnum_default', 1, false, true)
         end)
     "#;
@@ -380,8 +491,8 @@ fn pieces_left_out_are_told() {
     let lines = b.lines();
     let told: Vec<_> = lines.iter().filter(|l| l.contains("component")).collect();
     assert_eq!(told.len(), 2, "{lines:?}");
-    assert!(told[0].contains("CreateWeaponObject: weaponspec_pistol_polymer_default: without components it does not show"), "{told:?}");
-    assert!(told[1].contains("GiveWeaponToPed: weaponspec_pistol_service_default: 1 of its 3 components were left out"), "{told:?}");
+    assert!(told[0].contains("CreateWeaponObject: weaponspec_melee_bat_default: 2 of its 4 components were left out"), "{told:?}");
+    assert!(told[1].contains("GiveWeaponToPed: weaponspec_melee_bat_metal: 1 of its 3 components were left out"), "{told:?}");
 }
 
 fn native(name: &str) -> u32 {

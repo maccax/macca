@@ -35,6 +35,8 @@ pub(super) fn compiled(once: &'static std::sync::OnceLock<Result<Vec<u8>, String
 /// Un fichier lu ou écrit par une ressource, au plus.
 const MAX_FILE: u64 = 64 << 20;
 
+const A_WEAPON: &str = "argument 1 (weapon): the name or the hash of a weapon is expected";
+
 /// La marque d'un fil qui attend un résultat (un pointeur à nous, que Lua rend tel quel).
 pub(super) fn wait_mark() -> Value {
     mark(MARKS.len())
@@ -1195,33 +1197,35 @@ fn natives(lua: &Lua, links: &Links, engine: &Rc<Engine>, m: &Table) -> mlua::Re
     // être au catalogue (l'empreinte de sa définition `weaponspec_…`, ou ce nom).
     m.set(
         "give_weapon",
-        links.direct(lua, |_, m, _, (number, weapon, components): (i64, Value, Value)| {
+        links.direct(lua, |_, m, r, (number, weapon, components): (i64, Value, Value)| {
             let Some(ped) = m.entities.borrow_mut().reference(number) else { return Ok((None, Some("unknown entity".to_owned()))) };
-            let asked = weapon_with(&weapon, &components).and_then(|(h, components)| m.host.as_deref().ok_or("no game host available")?.weapon_task(ped, h, &components));
+            // Sans liste, le jeu met lui-même celles d'origine.
+            let asked = weapon_with(&weapon, &components).and_then(|(h, components)| {
+                let pieces = if components.is_empty() { components } else { crate::models::mounted(h, components) };
+                tell_alone(m, r, "GiveWeaponToPed", h, &pieces);
+                m.host.as_deref().ok_or("no game host available")?.weapon_task(ped, h, &pieces)
+            });
             Ok(asked.map_or_else(|e| (None, Some(e)), |id| (Some(id as i64), None)))
         })?,
     )?;
     // Une arme posée dans le monde (`CreateWeaponObject` du prélude), de même.
     m.set(
         "create_weapon_object",
-        links.direct(lua, |_, m, _, (weapon, x, y, z, components): (Value, f32, f32, f32, Value)| {
+        links.direct(lua, |_, m, r, (weapon, x, y, z, components): (Value, f32, f32, f32, Value)| {
             let asked = weapon_with(&weapon, &components).and_then(|(h, components)| match out_of_the_world([x, y, z]) {
                 Some(fault) => Err(fault),
-                None => m.host.as_deref().ok_or("no game host available")?.weapon_object_task(h, [x, y, z], &components),
+                None => {
+                    let pieces = crate::models::unfolded(h, crate::models::mounted(h, components));
+                    tell_alone(m, r, "CreateWeaponObject", h, &pieces);
+                    let host = m.host.as_deref().ok_or("no game host available")?;
+                    host.weapon_object_task(h, [x, y, z], &pieces)
+                }
             });
             Ok(asked.map_or_else(|e| (None, Some(e)), |id| (Some(id as i64), None)))
         })?,
     )?;
-    // Les pièces qu'une arme finie a prises, celles demandées, et si c'est une arme à feu (posée sans pièce, elle ne se voit pas).
-    m.set(
-        "weapon_pieces",
-        links.direct(lua, |_, m, _, (request, weapon): (i64, Value)| {
-            let Some([taken, asked]) = m.host.as_deref().and_then(|h| h.weapon_pieces(request as u64)) else { return Ok((None, None, false)) };
-            let firearm = |e: &crate::models::Model| matches!(e.family, "handguns" | "rifles" | "shotguns" | "smgs");
-            let hash = model_hash(&weapon);
-            Ok((Some(taken), Some(asked), crate::models::list(crate::models::Kind::Weapons).iter().any(|e| Some(e.hash) == hash && firearm(e))))
-        })?,
-    )?;
+    // Les pièces qu'une arme finie a prises, et celles demandées.
+    m.set("weapon_pieces", links.direct(lua, |_, m, _, request: i64| Ok(m.host.as_deref().and_then(|h| h.weapon_pieces(request as u64)).map(|[taken, asked]| (taken, asked)).unzip()))?)?;
     // La tenue d'un personnage par une tâche du jeu (`SetPedOutfit` du prélude) : son code, ou 0 pour celle qu'il porte.
     m.set(
         "ped_outfit",
@@ -1641,6 +1645,67 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 Ok(e)
             };
             let all = crate::models::doors_near(at, radius).into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
+            sequence(lua, all).map(|t| vec![t])
+        })?,
+    )?;
+    // Les pièces qui vont sur une arme, par emplacement : de quoi écrire une armurerie.
+    p.set(
+        "GetWeaponComponents",
+        links.report(lua, |lua, m, _, a| {
+            let weapon = a.first().and_then(model_hash).ok_or(A_WEAPON)?;
+            let language = if matches!(a.get(1), None | Some(Value::Nil)) { None } else { Some(text(&a, 1, "language")?) };
+            let language = language.as_deref().or(m.settings.language.as_deref()).unwrap_or(crate::player_language::DEFAULT);
+            let table = |part: &crate::models::WeaponPart| -> mlua::Result<Table> {
+                let e = lua.create_table_with_capacity(0, 6)?;
+                e.raw_set("hash", Value::Integer((part.hash as i32).into()))?;
+                e.raw_set("name", Some(part.name).filter(|n| !n.is_empty()))?;
+                e.raw_set("label", part.label(language))?;
+                e.raw_set("slot", part.slot)?;
+                e.raw_set("original", part.original)?;
+                if !part.needs.is_empty() {
+                    e.raw_set("needs", lua.create_sequence_from(part.needs.split(' '))?)?;
+                }
+                Ok(e)
+            };
+            let all = crate::models::weapon_parts(weapon).iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
+            sequence(lua, all).map(|t| vec![t])
+        })?,
+    )?;
+    // Ce qui se peint sur une arme, zone par zone.
+    p.set(
+        "GetWeaponFinishZones",
+        links.report(lua, |lua, m, _, a| {
+            let weapon = a.first().and_then(model_hash).ok_or(A_WEAPON)?;
+            let language = if matches!(a.get(1), None | Some(Value::Nil)) { None } else { Some(text(&a, 1, "language")?) };
+            let language = language.as_deref().or(m.settings.language.as_deref()).unwrap_or(crate::player_language::DEFAULT);
+            let table = |(name, label)| -> mlua::Result<Table> {
+                let e = lua.create_table_with_capacity(0, 2)?;
+                e.raw_set("name", name)?;
+                e.raw_set("label", label)?;
+                Ok(e)
+            };
+            let all = crate::models::finish_zones(weapon, language).into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
+            sequence(lua, all).map(|t| vec![t])
+        })?,
+    )?;
+    // Les couleurs, métaux, bois et camouflages d'une zone, chacun avec la pièce à donner.
+    p.set(
+        "GetWeaponFinishes",
+        links.report(lua, |lua, m, _, a| {
+            let weapon = a.first().and_then(model_hash).ok_or(A_WEAPON)?;
+            let zone = text(&a, 1, "zone")?;
+            let language = if matches!(a.get(2), None | Some(Value::Nil)) { None } else { Some(text(&a, 2, "language")?) };
+            let language = language.as_deref().or(m.settings.language.as_deref()).unwrap_or(crate::player_language::DEFAULT);
+            let table = |(finish, hash, name): (&crate::models::WeaponFinish, u32, &'static str)| -> mlua::Result<Table> {
+                let e = lua.create_table_with_capacity(0, 5)?;
+                e.raw_set("hash", Value::Integer((hash as i32).into()))?;
+                e.raw_set("name", Some(name).filter(|n| !n.is_empty()))?;
+                e.raw_set("label", finish.label(language))?;
+                e.raw_set("kind", finish.kind)?;
+                e.raw_set("color", Some(finish.color).filter(|c| !c.is_empty()))?;
+                Ok(e)
+            };
+            let all = crate::models::weapon_finishes(weapon, &zone).into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
             sequence(lua, all).map(|t| vec![t])
         })?,
     )?;
@@ -2535,6 +2600,13 @@ fn weapon_with(weapon: &Value, components: &Value) -> Result<(u32, Vec<u32>), St
         return Err("this weapon is not in the catalog".to_owned());
     }
     Ok((hash, components))
+}
+
+/// Une lampe sans garde-main à rail : le jeu la prend, et elle ne se voit pas.
+fn tell_alone(m: &Engine, r: &Rc<Resource>, function: &str, weapon: u32, pieces: &[u32]) {
+    for p in crate::models::alone(weapon, pieces) {
+        m.rare_alert(&format!("needs:{}", p.name), || format!("{} {function}: {} does not show without one of these: {}", r.label, p.name, p.needs.replace(' ', ", ")));
+    }
 }
 
 /// Un texte pour l'écran, tel que `macca-nui` le lit : le texte, puis ses nombres (au dix-millième).

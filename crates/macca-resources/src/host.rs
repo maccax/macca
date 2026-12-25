@@ -541,8 +541,8 @@ pub trait Host: Send + Sync {
         Err("switching player peds is unavailable here".to_owned())
     }
 
-    /// `GiveWeaponToPed` : la demande du don d'une arme (l'empreinte de sa définition) à ce personnage, montée avec ces pièces, celles d'origine
-    /// sans liste ; son numéro, à suivre par [`Host::task_state`].
+    /// `GiveWeaponToPed` : la demande du don d'une arme (l'empreinte de sa définition) à ce personnage, montée avec ces pièces et aucune autre ; sans liste, celles
+    /// d'origine. Son numéro, à suivre par [`Host::task_state`].
     fn weapon_task(&self, _ped: [u64; 2], _weapon: u32, _components: &[u32]) -> Result<u64, String> {
         Err("giving weapons to peds is unavailable here".to_owned())
     }

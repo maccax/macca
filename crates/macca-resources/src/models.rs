@@ -160,6 +160,143 @@ pub fn scenario(hash: u32) -> bool {
     all.binary_search(&hash).is_ok()
 }
 
+/// Une pièce d'arme.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WeaponPart {
+    pub hash: u32,
+    /// Vide : on ne connaît que son empreinte.
+    pub name: &'static str,
+    /// Un mot fixe en anglais : `barrel`, `magazine`, `sight`… Une arme porte une pièce au plus par emplacement.
+    pub slot: &'static str,
+    /// L'arme la porte quand on n'en demande pas d'autre.
+    pub original: bool,
+    labels: [&'static str; 2],
+    /// Les noms, séparés par des espaces, dont un doit être monté pour que celle-ci se voie ; vide : rien.
+    pub needs: &'static str,
+    /// Une allure entière : les empreintes de ses pièces, en hexadécimal.
+    holds: &'static str,
+}
+
+impl WeaponPart {
+    pub fn label(&self, language: &str) -> &'static str {
+        spoken(self.labels, language)
+    }
+}
+
+/// Les pièces qui vont sur cette arme (`tools/game/weapon_parts.py`), par emplacement, celle d'origine d'abord. Vide : aucune connue.
+pub fn weapon_parts(weapon: u32) -> &'static [WeaponPart] {
+    static READ: OnceLock<HashMap<u32, Vec<WeaponPart>>> = OnceLock::new();
+    let all = READ.get_or_init(|| {
+        let (mut all, mut of): (HashMap<u32, Vec<WeaponPart>>, u32) = (HashMap::new(), 0);
+        for l in LISTS[CHOSEN.get().copied().unwrap_or(0)].1[11].lines().skip(1) {
+            if let Some(weapon) = l.strip_prefix('=').and_then(|h| u32::from_str_radix(h, 16).ok()) {
+                of = weapon;
+            } else if let &[part, slot, original, english, french, ref more @ ..] = &l.split('\t').collect::<Vec<_>>()[..] {
+                let ((hash, name), more) = (named(part), |i: usize| more.get(i).copied().unwrap_or_default());
+                all.entry(of).or_default().push(WeaponPart { hash, name, slot, original: original == "yes", labels: [english, french], needs: more(0), holds: more(1) });
+            }
+        }
+        all
+    });
+    all.get(&weapon).map_or(&[], Vec::as_slice)
+}
+
+/// Une pièce, par son nom ou par sa seule empreinte (`0x…`).
+fn named(part: &'static str) -> (u32, &'static str) {
+    match part.strip_prefix("0x").and_then(|h| u32::from_str_radix(h, 16).ok()) {
+        Some(hash) => (hash, ""),
+        None => (crate::hash::joaat(part.as_bytes()), part),
+    }
+}
+
+/// Une finition d'arme : une couleur, un métal, un bois ou un camouflage.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct WeaponFinish {
+    /// `color`, `metal`, `wood` ou `camouflage`.
+    pub kind: &'static str,
+    /// `#1f1f1f`, de quoi la dessiner ; vide si le jeu n'en dit rien.
+    pub color: &'static str,
+    labels: [&'static str; 2],
+    /// La pièce à donner, par zone qu'elle peint : `zone=pièce`, séparées par des espaces.
+    pieces: &'static str,
+}
+
+impl WeaponFinish {
+    pub fn label(&self, language: &str) -> &'static str {
+        spoken(self.labels, language)
+    }
+
+    /// Sa pièce pour cette zone.
+    fn piece(&self, zone: &str) -> Option<(u32, &'static str)> {
+        self.pieces.split(' ').filter_map(|p| p.split_once('=')).find(|(z, _)| *z == zone).map(|(_, piece)| named(piece))
+    }
+}
+
+/// Les noms d'une zone, en anglais et en français.
+type Zone = (&'static str, [&'static str; 2]);
+
+/// Les zones, celles de chaque arme, et les finitions, dans l'ordre où les montrer (`tools/game/weapon_parts.py`).
+fn finishes() -> &'static (Vec<Zone>, HashMap<u32, &'static str>, Vec<WeaponFinish>) {
+    static READ: OnceLock<(Vec<Zone>, HashMap<u32, &'static str>, Vec<WeaponFinish>)> = OnceLock::new();
+    READ.get_or_init(|| {
+        let mut all = (Vec::new(), HashMap::new(), Vec::new());
+        for l in LISTS[CHOSEN.get().copied().unwrap_or(0)].1[12].lines().skip(1) {
+            match l.split('\t').collect::<Vec<_>>()[..] {
+                [zone, english, french] => all.0.push((zone.trim_start_matches('@'), [english, french])),
+                [weapon, zones] => {
+                    all.1.extend(u32::from_str_radix(weapon.trim_start_matches('='), 16).ok().map(|w| (w, zones)));
+                }
+                [_, kind, color, english, french, pieces] => all.2.push(WeaponFinish { kind, color, labels: [english, french], pieces }),
+                _ => {}
+            }
+        }
+        all
+    })
+}
+
+/// Les zones de cette arme qui se peignent, avec leur nom à afficher. Vide : aucune.
+pub fn finish_zones(weapon: u32, language: &str) -> Vec<(&'static str, &'static str)> {
+    let (zones, weapons, _) = finishes();
+    let of = weapons.get(&weapon).copied().unwrap_or_default().split(' ');
+    of.filter_map(|z| zones.iter().find(|(name, _)| *name == z)).map(|&(name, labels)| (name, spoken(labels, language))).collect()
+}
+
+/// Les finitions d'une zone de cette arme, chacune avec la pièce à donner (son empreinte ; son nom, vide s'il est inconnu).
+pub fn weapon_finishes(weapon: u32, zone: &str) -> Vec<(&'static WeaponFinish, u32, &'static str)> {
+    let (_, weapons, all) = finishes();
+    if !weapons.get(&weapon).is_some_and(|zones| zones.split(' ').any(|z| z == zone)) {
+        return Vec::new();
+    }
+    all.iter().filter_map(|f| f.piece(zone).map(|(hash, name)| (f, hash, name))).collect()
+}
+
+/// Les pièces à monter : celles qu'on demande, puis celles d'origine des emplacements qu'elles ne prennent pas. Le jeu, lui, ne met que la liste : une pièce donnée seule laissait
+/// une arme invisible (25/12/2026). Une liste qui a la carcasse, ou une allure d'une seule pièce, est entière : les 181 montages du jeu sont faits ainsi, et onze
+/// laissent exprès un emplacement vide.
+pub fn mounted(weapon: u32, mut asked: Vec<u32>) -> Vec<u32> {
+    let parts = weapon_parts(weapon);
+    let taken: Vec<&str> = parts.iter().filter(|p| asked.contains(&p.hash)).map(|p| p.slot).collect();
+    if taken.iter().any(|slot| matches!(*slot, "frame" | "whole")) {
+        return asked;
+    }
+    asked.extend(parts.iter().filter(|p| p.original && !taken.contains(&p.slot)).map(|p| p.hash));
+    asked
+}
+
+/// Le même montage, chaque allure entière remplacée par ses pièces : le jeu ne charge leurs modèles que pour une arme donnée à un personnage. Posée, elle restait invisible (vu par MACCA
+/// CATALOGUE, 25/12/2026).
+pub fn unfolded(weapon: u32, pieces: Vec<u32>) -> Vec<u32> {
+    let held = |piece: u32| weapon_parts(weapon).iter().find(|p| p.hash == piece && !p.holds.is_empty()).map(|p| p.holds);
+    let all = |piece: u32| held(piece).map_or_else(|| vec![piece], |holds| holds.split(' ').filter_map(|h| u32::from_str_radix(h, 16).ok()).collect());
+    pieces.into_iter().flat_map(all).collect()
+}
+
+/// Celles de ce montage qui ne se verront pas : la pièce qu'elles demandent n'y est pas.
+pub fn alone(weapon: u32, pieces: &[u32]) -> Vec<&'static WeaponPart> {
+    let held = |name: &str| pieces.contains(&crate::hash::joaat(name.as_bytes()));
+    weapon_parts(weapon).iter().filter(|p| !p.needs.is_empty() && pieces.contains(&p.hash) && !p.needs.split(' ').any(held)).collect()
+}
+
 /// Les portes à moins de `radius` mètres d'un point, la plus proche d'abord.
 pub fn doors_near(here: [f32; 3], radius: f32) -> Vec<&'static Door> {
     let far = |at: [f32; 3]| (0..3).map(|i| (at[i] - here[i]).powi(2)).sum::<f32>();

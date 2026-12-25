@@ -21,7 +21,7 @@ GiveWeaponToPed(ped: Ped, weaponHash: Hash, ammo: integer?, isHidden: boolean?, 
 - `ammo` (integer?): Rounds added to those the ped has of this kind. Without a number: those the game gives with the weapon.
 - `isHidden` (boolean?): No effect yet.
 - `equipNow` (boolean?): true puts it in hand.
-- `components` (Hash[]?): Names or hashes of the pieces the weapon comes with and keeps, 40 at most. Each takes the place of the original one of the same slot. Without a list: the original pieces.
+- `components` (Hash[]?): Names or hashes of the pieces the weapon comes with and keeps, 40 at most: GetWeaponComponents lists them. Each takes the place of the original one of the same slot, and the other slots keep theirs. A list with a piece of the slot frame, like that of a preset, or of the slot whole, is the whole weapon: nothing is added to it. Without a list: the original pieces.
 
 ## Returns
 
@@ -39,4 +39,4 @@ GiveWeaponToPed(PlayerPedId(), 'weaponspec_pistol_polymer_default')
 GiveWeaponToPed(PlayerPedId(), 'weaponspec_pistol_polymer_default', 60, false, true, GetWeaponPresetComponents('weaponpreset_pistol_polymer_ambient_cashcity_01'))
 ```
 
-See also: GetModelCatalog, GetWeaponPresetComponents, RemoveWeaponFromPed, HasPedGotWeapon, SetCurrentPedWeapon
+See also: GetModelCatalog, GetWeaponComponents, GetWeaponPresetComponents, RemoveWeaponFromPed, HasPedGotWeapon, SetCurrentPedWeapon
