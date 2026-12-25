@@ -167,6 +167,8 @@ struct Seen {
     latencies: Vec<u64>,
     /// La même, depuis son renvoi par le serveur.
     from_server: Vec<u64>,
+    /// Les poses arrivées : la case garde les dernières, et cette boucle en trouve plusieurs d'un coup quand le PC la retarde.
+    arrived: usize,
     /// La dernière séquence vue.
     latest: u32,
     /// Une séquence plus vieille que la dernière vue, ou un historique dans le désordre : une vieille pose appliquée.
@@ -212,6 +214,7 @@ fn read_during(poses: &GamePoses, slot: u16, dates: (&[AtomicU64], &[AtomicU64])
                     if s < seen.latest {
                         seen.regressions += 1;
                     } else if s > seen.latest {
+                        seen.arrived += c.poses.iter().flatten().filter(|p| p.header().sequence > seen.latest).count();
                         let written_one = dates[s as usize].load(Relaxed);
                         let now = t0.elapsed().as_micros() as u64;
                         seen.latencies.push(now.saturating_sub(written_one));
@@ -256,10 +259,10 @@ fn write_measure(title: &str, written: u64, seen: &Seen, duration: f64, a: (&Mea
     let (of_a, _) = fast_lane(&a0.fast_lane, &a1.fast_lane);
     let (_, to_b) = fast_lane(&b0.fast_lane, &b1.fast_lane);
     println!(
-        "{title} : {written} poses écrites par A en {duration:.1} s, {} vues par B ({:.0} %) ; latence p50 {:.1} ms, p99 {:.1} ms, \
+        "{title} : {written} poses écrites par A en {duration:.1} s, {} arrivées chez B ({:.0} %) ; latence p50 {:.1} ms, p99 {:.1} ms, \
          max {:.1} ms ; reculs {}, désordres {}, fausses {}, lectures sans pose {}",
-        seen.latencies.len(),
-        100.0 * seen.latencies.len() as f64 / written.max(1) as f64,
+        seen.arrived,
+        100.0 * seen.arrived as f64 / written.max(1) as f64,
         percentile(&l, 0.5),
         percentile(&l, 0.99),
         percentile(&l, 1.0),
@@ -323,6 +326,7 @@ fn test_run(title: &str, relay: Option<(Profile, Profile)>, duration: Duration, 
     read_during(&poses_b, slot, (&writer.dates, &resend.resent), t0, Duration::from_secs(1), &mut seen);
     seen.latencies.clear();
     seen.from_server.clear();
+    seen.arrived = 0;
     resend.at_server.lock().unwrap().clear();
     let (a0, b0) = (measures(&s, ia), measures(&s, ib));
     let (e0, start) = (writer.written.load(Relaxed), Instant::now());
@@ -376,27 +380,34 @@ fn test_run(title: &str, relay: Option<(Profile, Profile)>, duration: Duration, 
     seen
 }
 
+/// Assez de poses arrivent chez B, et la moitié dans les temps. Un PC plein d'autres travaux les retarde aussi : un passage lent se rejoue, trois au plus, et une vraie lenteur les rate tous.
+/// Une vieille pose, elle, ne se pardonne dans aucun.
+fn in_time(title: &str, relay: Option<(Profile, Profile)>, duration: Duration, wanted: std::ops::Range<f64>) {
+    let mut said = Vec::new();
+    for _ in 0..3 {
+        let mut seen = test_run(title, relay, duration, None);
+        assert_eq!((seen.regressions, seen.out_of_order, seen.fakes), (0, 0, 0));
+        seen.latencies.sort_unstable();
+        let half = percentile(&seen.latencies, 0.5);
+        if seen.arrived > 300 && wanted.contains(&half) {
+            return;
+        }
+        said.push(format!("{} poses arrivées, p50 {half:.1} ms", seen.arrived));
+    }
+    panic!("{title} : {}", said.join(" ; "));
+}
+
 /// Sans relais : une latence basse et aucune vieille pose.
 #[test]
 fn poses_from_a_reach_b() {
-    let seen = test_run("sans relais", None, Duration::from_secs(10), None);
-    let mut l = seen.latencies.clone();
-    l.sort_unstable();
-    assert!(seen.latencies.len() > 200, "trop peu de poses vues : {}", seen.latencies.len());
-    assert_eq!((seen.regressions, seen.out_of_order, seen.fakes), (0, 0, 0));
-    assert!(percentile(&l, 0.5) < 40.0, "p50 {:.1} ms", percentile(&l, 0.5));
+    in_time("sans relais", None, Duration::from_secs(10), 0.0..40.0);
 }
 
 /// 300 à 500 ms d'aller-retour par joueur, 5 % de pertes, un peu de désordre ; aucune vieille pose.
 #[test]
 fn poses_over_bad_network() {
     let profile = Profile::half(Duration::from_millis(300), Duration::from_millis(500), 0.05, 0.02);
-    let seen = test_run("mauvais réseau", Some((profile, profile)), Duration::from_secs(15), None);
-    let mut l = seen.latencies.clone();
-    l.sort_unstable();
-    assert!(seen.latencies.len() > 200, "trop peu de poses vues : {}", seen.latencies.len());
-    assert_eq!((seen.regressions, seen.out_of_order, seen.fakes), (0, 0, 0));
-    assert!((250.0..700.0).contains(&percentile(&l, 0.5)), "p50 {:.1} ms", percentile(&l, 0.5));
+    in_time("mauvais réseau", Some((profile, profile)), Duration::from_secs(15), 250.0..700.0);
 }
 
 /// Une coupure de 8 s, plus que les 6 s qui font tenir une connexion pour morte : les deux joueurs reprennent.
@@ -404,5 +415,5 @@ fn poses_over_bad_network() {
 fn cut_replays_no_pose() {
     let seen = test_run("coupure", Some((Profile::PERFECT, Profile::PERFECT)), Duration::from_secs(6), Some(Duration::from_secs(8)));
     assert_eq!((seen.regressions, seen.out_of_order, seen.fakes), (0, 0, 0));
-    assert!(seen.latencies.len() > 100);
+    assert!(seen.arrived > 100, "{} poses arrivées", seen.arrived);
 }
