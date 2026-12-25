@@ -1,7 +1,7 @@
 # Weapon loadouts
 
 What the characters of the game carry: 532 loadouts, by the name that [GiveWeaponCollectionToPed](natives/WEAPON/GiveWeaponCollectionToPed.md) takes, each one tried in the game. A percentage says how often
-The game draws that weapon; without one, the character always gets it. The ammunition comes with it.
+the game draws that weapon; without one, the character always gets it. The ammunition comes with it.
 
 ```lua
 -- client: this guard is armed like a gangster of the game, a different weapon each time
