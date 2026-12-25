@@ -26,6 +26,8 @@
     const what = s.state === 'stopped' ? server.deeds.find((d) => d.what !== 'entry')?.what : undefined;
     return what === 'settings' || what === 'gave_up' ? what : undefined;
   });
+  /** Le pare-feu de Windows ferme la porte aux joueurs, ou seulement aux fichiers. */
+  const shut = $derived(on && s.shut?.length ? (s.shut.includes('UDP') ? 'shut' : 'shut_files') : undefined);
   const errors = $derived(server.resources.reduce((n, r) => n + r.errors, 0));
   /** Un chiffre, ou un trait quand il n'y a rien à mesurer. */
   const or = (text: string) => (now ? text : '–');
@@ -74,13 +76,17 @@
   <section class="plate looks">
     <div class="label">{say('to_look')}</div>
     <ul>
+      {#if shut}
+        <li><span class="dot {shut === 'shut' ? 'bad' : 'look'}"></span><b>{say(shut, s.port ?? 0)}</b><small class="steady">{say(s.asked ? `port_${s.asked}` : `${shut}_note`)}</small>
+          <button class="button small act" disabled={s.state !== 'running' || s.asked === 'waiting'} onclick={() => ask({ do: 'open_port' })}><Icon name="shield" size={16} />{say('open_port')}</button></li>
+      {/if}
       {#if held}<li><span class="dot bad"></span><a href={held === 'settings' ? '#console' : '#journal'}>{say(held)}</a><small>{say(`${held}_note`)}</small></li>{/if}
       {#each looks.slice(0, 3) as { r, why } (r.name)}
         <li><span class="dot look"></span><a href={link('resources', r.name)}>{r.name}</a><small>{why.join(', ')}</small></li>
       {/each}
       {#if crash}<li><span class="dot look"></span><a href="#journal">{say('crashed', when(crash.at))}</a><small>{say(on ? 'crashed_note' : 'crashed_why')}</small></li>{/if}
       {#if s.newer}<li><span class="dot info"></span><b>{say('newer', s.newer)}</b><small>{say('newer_note', s.version)}</small></li>{/if}
-      {#if !looks.length && !crash && !held && !s.newer}<li><span class="dot good"></span><b>{say('nothing_to_look')}</b></li>{/if}
+      {#if !looks.length && !crash && !held && !s.newer && !shut}<li><span class="dot good"></span><b>{say('nothing_to_look')}</b></li>{/if}
     </ul>
   </section>
 </div>
@@ -113,7 +119,10 @@
   li { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 3px 12px; padding: 13px 0; border-top: 1px solid var(--line); }
   li:first-child { border-top: 0; }
   li a, li b { color: var(--ink); font-weight: 500; overflow-wrap: anywhere; }
+  .act { grid-column: 2; justify-self: start; margin-top: 8px; }
   small { grid-column: 2; font-size: var(--size-note); color: var(--dim); line-height: 1.4; }
+  /* D'une réponse à l'autre, le bouton reste sous le doigt. */
+  .steady { min-height: 2lh; }
   .four { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .tile { display: grid; gap: 12px; color: inherit; font-weight: 400; align-content: start; }
   .tile:hover { text-decoration: none; }

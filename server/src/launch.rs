@@ -268,7 +268,7 @@ fn numbers(
 }
 
 /// Les points d'accès publics (`/info.json`, `/players.json`, `/dynamic.json`), sur le même port en TCP ; sans eux
-/// (port pris, `web_enabled 0`), le jeu fonctionne de même.
+/// (port pris, `web_enabled 0`), le jeu fonctionne de même. Rend vrai s'ils sont ouverts.
 fn open_web(
     data: &Path,
     convars: &[(String, String, bool)],
@@ -277,9 +277,9 @@ fn open_web(
     content: &Arc<ServerContent>,
     secrets: &Secrets,
     databases: &Arc<macca_database::Databases>,
-) {
+) -> bool {
     if convar(convars, "web_enabled").is_some_and(|v| !is_true(v)) {
-        return;
+        return false;
     }
     let settings = web::WebSettings {
         show_identifiers: convar(convars, "web_showIdentifiers").is_some_and(is_true),
@@ -321,10 +321,12 @@ fn open_web(
     });
     // Ce qui se télécharge avant d'entrer ; sans lui, tout passe par la connexion du jeu.
     let content = convar(convars, "web_content").is_none_or(is_true).then(|| web::Content::new(content.clone(), endpoint.files_budget(), convar(convars, "web_contentMirrors").is_some_and(|m| !m.trim().is_empty())));
-    match std::net::TcpListener::bind(address).and_then(|l| web::serve(l, settings, source, content, metrics)) {
+    let open = std::net::TcpListener::bind(address).and_then(|l| web::serve(l, settings, source, content, metrics));
+    match &open {
         Ok(()) => tracing::info!("{}", texts::tf("web_listening", &[&address])),
-        Err(e) => tracing::warn!("{}", texts::tf("web_failed", &[&address, &e])),
+        Err(e) => tracing::warn!("{}", texts::tf("web_failed", &[&address, e])),
     }
+    open.is_ok()
 }
 
 /// Ce que les envois étalés prennent ensemble vers un joueur : la moitié de son budget, le reste du jeu garde l'autre.
@@ -593,12 +595,14 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     let database: console::Test = Arc::new(move || test_database(&tested));
     let console = Arc::new(console::Console { inputs: send_inputs.clone(), snapshot: snapshot.clone(), players, database, output: output.clone() });
     console::launch(console.clone());
-    open_web(&data, &convars, &endpoint, &snapshot, &content, &secrets, &databases);
+    let web = open_web(&data, &convars, &endpoint, &snapshot, &content, &secrets, &databases);
+    let entered = endpoint.monitor();
+    let firewall = crate::firewall::Closed::watch(endpoint.address(), web, move || entered.measures().iter().filter_map(|m| m.address).collect());
     // La console web, chez le surveillant.
     let catalogued = Arc::new(Mutex::new(known(&catalog)));
     if let Some(tubes) = &arguments.panel {
         let (list, numbers) = (catalogued.clone(), numbers(&convars, &endpoint, &snapshot, &databases));
-        let shown = panel::Shown { name: server_name(&data, &convars), slots: max_players(&convars), numbers: Box::new(numbers), known: Box::new(move || list.lock().map(|l| l.clone()).unwrap_or_default()) };
+        let shown = panel::Shown { name: server_name(&data, &convars), slots: max_players(&convars), port: endpoint.address().port(), firewall, numbers: Box::new(numbers), known: Box::new(move || list.lock().map(|l| l.clone()).unwrap_or_default()) };
         panel::attach(tubes, shown, console);
     }
     let address = endpoint.address();

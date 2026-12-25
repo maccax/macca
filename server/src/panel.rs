@@ -18,6 +18,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use macca_console::{Door, FILE, Site};
+use macca_firewall::Refusal;
 use serde_json::{Value, json};
 
 use crate::journal::Journal;
@@ -146,6 +147,7 @@ impl Panel {
             Ask::Stop => ("stop", ""),
             Ask::Start => ("start", ""),
             Ask::Command(line) => ("command", line.as_str()),
+            Ask::OpenPort => return self.open_port(),
             Ask::Why(resource) => {
                 if let Some(link) = link.filter(|_| self.room.measure(resource, WHY_SECONDS)) {
                     link.send(json!({ "do": "why", "resource": resource, "seconds": WHY_SECONDS }));
@@ -167,6 +169,32 @@ impl Panel {
                 link.send(json!({ "do": "stop" }));
             }
             _ => {}
+        }
+    }
+
+    /// Windows demande l'accord de l'administrateur à qui est devant la machine ; la réponse s'écrit au journal, et la page suit.
+    fn open_port(&self) {
+        let Ok(program) = std::env::current_exe() else { return };
+        let Some(port) = self.room.ask_port() else { return };
+        let (room, deeds, journal) = (self.room.clone(), self.deeds.clone(), self.journal.clone());
+        let ask = move || {
+            // La page l'explique dans sa langue.
+            let (code, why) = match macca_firewall::ask(&program, port) {
+                Ok(()) => {
+                    room.port_answered(port, "");
+                    room.deed(deeds.write("", "port", &port.to_string(), None));
+                    return journal.note(&texts::tf("firewall_opened", &[&port]));
+                }
+                Err(Refusal::Consent | Refusal::Administrator) => ("consent", texts::t("firewall_no_consent")),
+                Err(Refusal::Ruled) => ("ruled", texts::t("firewall_ruled")),
+                Err(Refusal::Windows(code)) => ("other", macca_firewall::words(code)),
+            };
+            journal.note(&texts::tf("firewall_refused", &[&port, &why]));
+            room.port_answered(port, code);
+        };
+        if let Err(e) = std::thread::Builder::new().name("console-port".into()).spawn(ask) {
+            self.journal.note(&texts::tf("firewall_refused", &[&port, &e]));
+            self.room.port_answered(port, "other");
         }
     }
 

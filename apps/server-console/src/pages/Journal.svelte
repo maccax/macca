@@ -19,7 +19,7 @@
   }
   /** Arrivé tout seul : personne ne l'a fait. */
   const own = (d: Deed) => icons[d.what] === 'alert';
-  const icons: Record<Deed['what'], IconName> = { entry: 'user', command: 'console', restart: 'restart', stop: 'power', start: 'play', crash: 'alert', stuck: 'alert', settings: 'alert', gave_up: 'alert' };
+  const icons: Record<Deed['what'], IconName> = { entry: 'user', command: 'console', restart: 'restart', stop: 'power', start: 'play', port: 'shield', crash: 'alert', stuck: 'alert', settings: 'alert', gave_up: 'alert' };
 </script>
 
 <div class="head"><h1>{say('journal')}</h1><span class="soft">{say('journal_intro')}</span></div>

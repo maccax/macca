@@ -26,7 +26,7 @@ mod tests {
             "help_2", "help_3", "help_4", "help_5", "help_6", "help_7", "help_8", "help_9", "no_resources",
             "resource_line", "console_failed", "dev_active", "dev_new", "dev_restarted", "dev_not_started",
             "dev_cfg", "dev_failed", "snapshot_code", "watchdog_error", "watchdog_gave_up",
-            "watchdog_restart", "watchdog_stays", "console_open", "console_closed", "console_unavailable", "console_link", "console_not_running", "console_other_account", "press_enter", "help_13", "help_14", "help_why", "invalid_convar", "key_failed", "network_failed", "network_listening", "port_default",
+            "watchdog_restart", "watchdog_stays", "console_open", "console_closed", "console_unavailable", "console_link", "console_not_running", "console_other_account", "firewall_closed", "firewall_closed_files", "firewall_opened", "firewall_refused", "firewall_no_consent", "firewall_ruled", "press_enter", "help_13", "help_14", "help_why", "invalid_convar", "key_failed", "network_failed", "network_listening", "port_default",
             "status_title", "status_line", "no_players", "help_10", "status_content", "marker_failed",
             "recovery_file", "recovery_created", "recovery_exposed", "recovery_failed", "succession_unread", "succession_other", "replace_intro",
             "replace_shape", "replace_typo", "replace_exists", "replace_other", "replace_done", "replace_new_recovery",

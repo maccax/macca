@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use super::room::idle;
 use super::tubes;
 use crate::console::{COMMANDS, Console};
+use crate::firewall::Closed;
 use crate::web::Numbers;
 
 const SECOND: Duration = Duration::from_secs(1);
@@ -22,6 +23,9 @@ const SECOND: Duration = Duration::from_secs(1);
 pub struct Shown {
     pub name: String,
     pub slots: usize,
+    /// Celui des joueurs, et ce que le pare-feu leur en ferme.
+    pub port: u16,
+    pub firewall: Closed,
     /// Les chiffres du moment, ceux de `/metrics`.
     pub numbers: Box<dyn Fn() -> Numbers + Send>,
     /// Le catalogue, et ce qu'est chaque ressource quand elle ne tourne pas : `stopped`, ou `failed`.
@@ -85,7 +89,7 @@ fn speak(mut to: PipeWriter, watched: &Receiver<bool>, shown: &Shown, snapshot: 
         // Celles des ressources, puis celles du serveur.
         let commands: BTreeSet<&str> = commands.iter().map(String::as_str).chain(COMMANDS).collect();
         let mut news = Vec::new();
-        let now = json!({ "name": shown.name, "version": env!("CARGO_PKG_VERSION"), "slots": shown.slots, "commands": commands });
+        let now = json!({ "name": shown.name, "version": env!("CARGO_PKG_VERSION"), "slots": shown.slots, "port": shown.port, "shut": shown.firewall.now(), "commands": commands });
         if now != hello {
             hello = now;
             news.push(json!({ "hello": hello }));

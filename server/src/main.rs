@@ -6,6 +6,7 @@ mod stop;
 mod console;
 mod dev;
 mod directory;
+mod firewall;
 mod http;
 mod throttling;
 mod journal;
@@ -137,11 +138,16 @@ fn simplify(p: PathBuf) -> PathBuf {
 }
 
 fn main() -> ExitCode {
+    // Relancé en administrateur par la console web, le temps de poser la règle qui ouvre le port.
+    let raw: Vec<String> = std::env::args().skip(1).collect();
+    if raw.first().is_some_and(|a| a == macca_firewall::ARGUMENT) {
+        std::process::exit(macca_firewall::as_administrator(&raw[1..]));
+    }
     // Jamais rangé par Windows parmi les processus qu'il ralentit, le surveillant comme le serveur.
     throttling::refuse();
     // La langue du système (ou `MACCA_MENU_LANGUAGE`), comme le lanceur.
     macca_locales::initialize(None);
-    let arguments = match Arguments::read(std::env::args().skip(1).collect()) {
+    let arguments = match Arguments::read(raw) {
         Ok(a) => a,
         Err(e) => {
             eprintln!("{e}");

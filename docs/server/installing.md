@@ -110,6 +110,7 @@ Put the `#` back before you open the server: behind a tunnel, every player seems
 
 ## Update
 
-- **Windows**: `quit`, then run the new installer and keep the same data folder. It only changes the program, and your Desktop shortcut starts the new version from then on. If other PCs join your server, click
-  **Open the port...** again on the last screen (`--firewall` without a window): Windows let the version before through its firewall, not this one.
+- **Windows**: `quit`, then run the new installer and keep the same data folder. It only changes the program, and your Desktop shortcut starts the new version from then on. If other PCs join your server, Windows
+  asks for your approval once more at the end: it ties its firewall rule to the program, and the program changes folder with each version. Without a window, run PowerShell as administrator and the rule follows by itself; otherwise the
+  installer tells you, and answers `3`.
 - **Linux**: `quit`, then the same commands with the new version, without `useradd`. `data/` is never in the archive.

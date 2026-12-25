@@ -20,6 +20,8 @@ pub enum Ask {
     Stop,
     Start,
     Why(String),
+    /// Laisser entrer les joueurs par le pare-feu de Windows.
+    OpenPort,
 }
 
 impl Ask {
@@ -39,6 +41,7 @@ impl Ask {
             "start" => Ask::Start,
             // Il ira entre guillemets dans une ligne de commande : il n'en sort pas.
             "why" => Ask::Why(line("resource").filter(|name| !name.contains(['"', '\\']))?),
+            "open_port" => Ask::OpenPort,
             _ => return None,
         })
     }
@@ -49,7 +52,7 @@ impl Ask {
             Ask::Start => state == State::Stopped,
             Ask::Restart => state != State::Stopping,
             Ask::Stop => matches!(state, State::Starting | State::Running | State::Stuck),
-            Ask::Command(_) | Ask::Why(_) => state == State::Running,
+            Ask::Command(_) | Ask::Why(_) | Ask::OpenPort => state == State::Running,
         }
     }
 }
@@ -71,7 +74,11 @@ impl Far for Here {
     fn ask(&self, what: &Value) -> Reply {
         let Some(ask) = Ask::read(what) else { return Reply::Wrong };
         // Une mesure à la fois : la seconde le sait, au lieu d'attendre un résultat qui ne viendra pas.
-        let free = !matches!(ask, Ask::Why(_)) || !self.room.measures();
+        let free = match ask {
+            Ask::Why(_) => !self.room.measures(),
+            Ask::OpenPort => self.room.shut_port().is_some(),
+            _ => true,
+        };
         if free && ask.makes_sense(self.room.state()) && self.asks.try_send(ask).is_ok() { Reply::Done } else { Reply::NotNow }
     }
 
@@ -143,6 +150,16 @@ mod tests {
         assert_eq!(why(), Reply::NotNow, "une mesure à la fois");
         let commands: Vec<Reply> = (0..5).map(|_| here.ask(&json!({ "do": "command", "line": "help" }))).collect();
         assert_eq!((commands.iter().filter(|r| **r == Reply::Done).count(), commands[4], asked.try_iter().count()), (3, Reply::NotNow, 4), "la file est pleine : elle ne grandit pas");
+    }
+
+    #[test]
+    fn a_port_opens_only_when_it_is_shut() {
+        let (here, asked, _folder) = here();
+        here.room.become_state(State::Running);
+        let open = || here.ask(&json!({ "do": "open_port" }));
+        assert_eq!(open(), Reply::NotNow);
+        here.room.hear(0, &json!({ "hello": { "port": 30121, "shut": ["TCP"] } }));
+        assert_eq!((open(), asked.try_recv()), (Reply::Done, Ok(Ask::OpenPort)));
     }
 
     #[test]

@@ -79,7 +79,7 @@ export function told(n: News): void {
 
 export type Ask =
   | { do: 'command'; line: string }
-  | { do: 'restart' | 'stop' | 'start' }
+  | { do: 'restart' | 'stop' | 'start' | 'open_port' }
   | { do: 'why'; resource: string }
   | { do: 'past'; macca: string }
   | { do: 'warn' | 'kick' | 'ban' | 'unban'; macca: string; reason: string; hours?: number }

@@ -21,6 +21,8 @@ const STUCK: Duration = Duration::from_secs(60);
 const BOOT: Duration = Duration::from_secs(300);
 /// Une mesure qui n'a rien rendu, ce temps après sa fin, ne rendra rien.
 const LATE_MS: u64 = 5_000;
+/// Windows attend l'accord d'ouvrir le port.
+const WAITING: &str = "waiting";
 /// Les derniers résultats de mesure, qu'une page rouverte retrouve.
 const WHYS: usize = 16;
 
@@ -60,6 +62,8 @@ struct Inner {
     state: State,
     since: u64,
     alive: Instant,
+    /// Où en est l'ouverture du port des joueurs : rien de demandé, [`WAITING`], ou pourquoi il est resté fermé.
+    asked: &'static str,
     /// Le numéro du serveur qui a la parole : ce qu'un autre a laissé dans son tube ne dit plus rien de vrai.
     voice: u64,
     /// Ce que le serveur dit de lui : son nom, sa version, ses places, ses commandes. Gardé après son arrêt.
@@ -102,9 +106,15 @@ fn push<T>(queue: &mut VecDeque<T>, value: T, most: usize) {
 }
 
 impl Inner {
+    /// Le port des joueurs, si le pare-feu leur en ferme quelque chose et que Windows n'attend pas déjà l'accord de l'ouvrir.
+    fn shut_port(&self) -> Option<u16> {
+        self.hello.get("shut").and_then(Value::as_array).filter(|all| !all.is_empty() && self.asked != WAITING)?;
+        self.hello.get("port")?.as_u64()?.try_into().ok()
+    }
+
     fn status(&self) -> Value {
         let h = |key: &str| self.hello.get(key).cloned().unwrap_or(Value::Null);
-        json!({ "name": h("name"), "version": h("version"), "slots": h("slots"), "commands": self.hello.get("commands").cloned().unwrap_or(json!([])), "state": self.state.name(), "since": self.since })
+        json!({ "name": h("name"), "version": h("version"), "slots": h("slots"), "port": h("port"), "shut": h("shut"), "asked": self.asked, "commands": self.hello.get("commands").cloned().unwrap_or(json!([])), "state": self.state.name(), "since": self.since })
     }
 
     fn day(&self) -> Value {
@@ -148,6 +158,7 @@ impl Room {
             state: State::Starting,
             since: now(),
             alive: Instant::now(),
+            asked: "",
             voice: 0,
             hello: json!({ "name": name, "version": version }),
             players: json!({ "players": 0, "waiting": 0 }),
@@ -178,6 +189,34 @@ impl Room {
 
     pub fn state(&self) -> State {
         self.lock().state
+    }
+
+    /// Voir [`Inner::shut_port`].
+    pub fn shut_port(&self) -> Option<u16> {
+        self.lock().shut_port()
+    }
+
+    /// Le port à ouvrir : jusqu'à [`Room::port_answered`], Windows attend l'accord de l'administrateur.
+    pub fn ask_port(&self) -> Option<u16> {
+        let inner = self.lock();
+        let port = inner.shut_port()?;
+        self.port_turns(inner, WAITING);
+        Some(port)
+    }
+
+    /// `refused` : pourquoi il est resté fermé, ou rien. Ouvert, la page le sait avant que le serveur le voie lui-même, s'il écoute encore là.
+    pub fn port_answered(&self, port: u16, refused: &'static str) {
+        let mut inner = self.lock();
+        if refused.is_empty() && inner.hello.get("port") == Some(&port.into()) {
+            inner.hello["shut"] = json!([]);
+        }
+        self.port_turns(inner, refused);
+    }
+
+    fn port_turns(&self, mut inner: MutexGuard<'_, Inner>, asked: &'static str) {
+        inner.asked = asked;
+        let status = inner.status();
+        self.say(inner, json!({ "status": status }));
     }
 
     /// Un serveur part : lui seul a la parole, sous ce numéro, jusqu'à [`Room::ends`].
@@ -467,6 +506,24 @@ mod tests {
         room.lock().measuring["until"] = (now() - 2 * LATE_MS).into();
         room.listen_for_life();
         assert!(!room.measures() && room.lock().measuring.is_null(), "elle n'a rien rendu : le bouton se libère");
+    }
+
+    #[test]
+    fn a_closed_port_is_shown_until_it_opens() {
+        let room = room();
+        room.hear(0, &json!({ "hello": { "name": "Sunset City", "port": 30121, "shut": [] } }));
+        assert_eq!(room.shut_port(), None);
+        room.hear(0, &json!({ "hello": { "name": "Sunset City", "port": 30121, "shut": ["UDP", "TCP"] } }));
+        assert_eq!(room.shut_port(), Some(30121));
+        assert_eq!((room.ask_port(), room.ask_port(), room.shut_port()), (Some(30121), None, None), "une demande à la fois");
+        room.port_answered(30122, "");
+        assert_eq!(room.shut_port(), Some(30121), "le serveur a changé de port entre-temps");
+        room.port_answered(30121, "consent");
+        let status = |room: &Arc<Room>| read(&room.watch().news(AT_ONCE))[0]["all"]["status"].clone();
+        assert_eq!((room.shut_port(), &status(&room)["asked"]), (Some(30121), &json!("consent")), "refusé, il se redemande");
+        room.port_answered(30121, "");
+        let status = status(&room);
+        assert_eq!((room.shut_port(), &status["shut"], &status["port"], &status["asked"]), (None, &json!([]), &json!(30121), &json!("")));
     }
 
     #[test]

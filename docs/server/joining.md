@@ -19,6 +19,13 @@ Then let players in:
 
 Any port works: if your host gives you another one, put it in `network_port`.
 
+On Windows, the last page of the installer opens the port, and so does the home page of the [web console](console.md) when it is closed. By hand, in PowerShell as administrator, with the path of your program:
+
+```
+$p = 'C:\path\to\artifacts\<version>\macca-server.exe'
+'UDP', 'TCP' | ForEach-Object { New-NetFirewallRule -DisplayName "Macca Server - $_ in 30121" -Direction Inbound -Action Allow -Program $p -Protocol $_ -LocalPort 30121 }
+```
+
 The game goes over UDP. Over TCP, players download your server's files before they enter ([opening.md](opening.md#the-files-your-players-download)), and status bots read `/info.json`, `/players.json` and
 `/dynamic.json`. Without TCP, players still get in: they download everything once their game is running.
 

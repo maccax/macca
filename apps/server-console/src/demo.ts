@@ -1,7 +1,7 @@
 // Un serveur d'exemple, pour dessiner la page sans serveur : `npm run demo`. Absent de la page livrée.
 import type { Ask, Wire } from './lib/link.svelte';
 import { alive, told } from './lib/link.svelte';
-import type { Deed, Line, Numbers, Past, Player, Resource, Why } from './lib/types';
+import type { Deed, Line, Numbers, Past, Player, Resource, Status, Why } from './lib/types';
 import { theme, turn } from './lib/view.svelte';
 
 // Toujours les mêmes « hasards » : deux images prises à deux moments se comparent.
@@ -151,7 +151,10 @@ const you = new URLSearchParams(location.search).get('you') ?? 'Zoé';
 /** `?arret=settings` ou `gave_up` : un serveur qui s'est arrêté seul et qui attend quelqu'un. */
 const held = new URLSearchParams(location.search).get('arret') as 'settings' | 'gave_up' | null;
 if (held) deeds.unshift({ at: ago(3), who: '', what: held, detail: '' });
-const status = { name: 'Sunset City', version: '0.6.4', state: held ? ('stopped' as const) : ('running' as const), since: held ? ago(3) : ago(3 * 1440 + 244), newer: '0.6.5', you: you || undefined, commands, can: next ? ['players' as const, 'announce' as const, 'schedule' as const] : [] };
+/** `?ferme=UDP,TCP` : le pare-feu de Windows ferme le port aux joueurs ; `?ferme=TCP`, aux fichiers seulement. `&refus=consent`, `ruled`, `other` : Windows répond non la première fois. */
+const shut = new URLSearchParams(location.search).get('ferme')?.split(',') ?? [];
+let refusal = (new URLSearchParams(location.search).get('refus') ?? '') as Status['asked'];
+const status: Status = { port: 30121, shut, asked: '', name: 'Sunset City', version: '0.6.4', state: held ? 'stopped' : 'running', since: held ? ago(3) : ago(3 * 1440 + 244), newer: '0.6.5', you: you || undefined, commands, can: next ? ['players', 'announce', 'schedule'] : [] };
 
 function answer(what: Ask) {
   const at = Date.now();
@@ -188,6 +191,14 @@ function answer(what: Ask) {
   } else if (what.do === 'why') {
     told({ measuring: { resource: what.resource, until: at + 10_000 } });
     setTimeout(() => told({ why: whys[what.resource] ? { ...whys[what.resource], at: Date.now() } : quiet(resources.find((r) => r.name === what.resource)!) }), 10_000);
+  } else if (what.do === 'open_port') {
+    status.asked = 'waiting';
+    told({ status: { ...status } });
+    setTimeout(() => {
+      [status.asked, refusal] = [refusal, ''];
+      if (!status.asked) status.shut = [];
+      told({ status: { ...status }, deeds: status.asked ? [] : [{ at: Date.now(), who: you, what: 'port', detail: '30121' }] });
+    }, 4000);
   } else {
     told({ deeds: [{ at, who: you, what: what.do, detail: '' }] });
     told({ status: { ...status, state: what.do === 'start' ? 'starting' : 'stopping', since: at } });

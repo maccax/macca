@@ -9,6 +9,11 @@ export interface Status {
   since: number;
   /** Ses places ; inconnues tant qu'il n'a pas démarré une fois. */
   slots?: number | null;
+  /** Le port des joueurs, et ce que le pare-feu de Windows leur en ferme : `UDP`, le jeu ; `TCP`, les fichiers. */
+  port?: number | null;
+  shut?: string[] | null;
+  /** On a demandé de l'ouvrir : Windows attend un accord (`waiting`), ou pourquoi il est resté fermé. */
+  asked?: '' | 'waiting' | 'consent' | 'ruled' | 'other';
   /** Une version plus récente existe. */
   newer?: string;
   /** Qui regarde : le nom de son compte, ou rien sur la machine du serveur. */
@@ -74,7 +79,7 @@ export interface Deed {
   at: number;
   who: string;
   /** `settings` : ses réglages ont une erreur, il n'a pas démarré ; `gave_up` : trop de plantages, il n'est plus relancé. */
-  what: 'entry' | 'command' | 'restart' | 'stop' | 'start' | 'crash' | 'stuck' | 'settings' | 'gave_up';
+  what: 'entry' | 'command' | 'restart' | 'stop' | 'start' | 'crash' | 'stuck' | 'settings' | 'gave_up' | 'port';
   detail: string;
   /** Un relevé à lire. */
   report?: string;
