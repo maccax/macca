@@ -21,7 +21,7 @@ use macca_network::{ServerEndpoint, Congestion, ServerContent, Identity, Setting
 use macca_sync::FastLane;
 
 use crate::secrets::Secrets;
-use crate::{Arguments, SETTINGS_OUTPUT, stop, console, dev, directory, journal, metronome, sync, texts, web};
+use crate::{Arguments, SETTINGS_OUTPUT, stop, console, dev, directory, journal, metronome, panel, sync, texts, web};
 
 /// La convar du mode développeur (`set server_devMode 1`, ou `+set server_devMode 1` au lancement).
 pub const CONVAR_DEV: &str = "server_devMode";
@@ -147,6 +147,12 @@ fn launch_text(arguments: &Arguments) -> String {
     text
 }
 
+/// Les réglages seuls, tels que le serveur les lira, sans parcourir ses ressources.
+pub(crate) fn read_convars(data: &Path, arguments: &Arguments) -> Vec<(String, String, bool)> {
+    let folder = Catalog { scriptings: data.to_path_buf(), ..Catalog::default() };
+    Configuration::interpreter(&launch_text(arguments), &folder).convars()
+}
+
 fn is_true(value: &str) -> bool {
     matches!(value.trim().to_lowercase().as_str(), "1" | "true" | "on" | "oui" | "yes")
 }
@@ -172,7 +178,7 @@ pub(crate) const NAME_CONVAR: &str = "server_name";
 
 /// Le nom du serveur dans son repère : `server_name` s'il est donné (64 caractères au plus, sans caractère de
 /// contrôle), sinon celui de son dossier (qui porte `data` et `server`), sinon celui de `data`.
-fn server_name(data: &Path, convars: &[(String, String, bool)]) -> String {
+pub(crate) fn server_name(data: &Path, convars: &[(String, String, bool)]) -> String {
     if let Some(name) = convar(convars, NAME_CONVAR).map(str::trim).filter(|n| !n.is_empty()) {
         return name.chars().filter(|c| !c.is_control()).take(64).collect();
     }
@@ -237,6 +243,30 @@ fn write_marker(folder: &Path, address: SocketAddr, key: &str, name: &str) -> Re
     Ok(MarkerLocal(path))
 }
 
+/// Les chiffres de ce serveur en ce moment, pour `/metrics` et pour sa console web.
+fn numbers(
+    convars: &[(String, String, bool)], endpoint: &ServerEndpoint, snapshot: &Arc<Mutex<Snapshot>>, databases: &Arc<macca_database::Databases>,
+) -> impl Fn() -> web::Numbers + Send + Sync + use<> {
+    let (monitor, snapshot, databases) = (endpoint.monitor(), snapshot.clone(), databases.clone());
+    let (max_players, game_version) = (max_players(convars), game_version_or_first(convars));
+    move || {
+        let (resources, players, load) = snapshot.lock().map(|s| (s.lines.clone(), s.players.len(), s.load.read())).unwrap_or_default();
+        web::Numbers {
+            version: env!("CARGO_PKG_VERSION").to_owned(),
+            game_version: game_version.clone(),
+            players,
+            waiting: monitor.waiting(),
+            max_players,
+            resources,
+            load,
+            database: databases.activity(),
+            traffic: monitor.traffic(),
+            round_trips: monitor.measures().iter().filter(|m| m.in_resume.is_none()).map(|m| m.rtt).collect(),
+            process: web::read_process(),
+        }
+    }
+}
+
 /// Les points d'accès publics (`/info.json`, `/players.json`, `/dynamic.json`), sur le même port en TCP ; sans eux
 /// (port pris, `web_enabled 0`), le jeu fonctionne de même.
 fn open_web(
@@ -259,23 +289,7 @@ fn open_web(
     let address = endpoint.address();
     let metrics = metrics_key(secrets).map(|key| {
         tracing::info!("{}", texts::tf("metrics_open", &[&address]));
-        let (monitor, snapshot, databases, game_version) = (endpoint.monitor(), snapshot.clone(), databases.clone(), game_version.clone());
-        web::Metrics::new(key, move || {
-            let (resources, players, load) = snapshot.lock().map(|s| (s.lines.clone(), s.players.len(), s.load.read())).unwrap_or_default();
-            web::Numbers {
-                version: env!("CARGO_PKG_VERSION").to_owned(),
-                game_version: game_version.clone(),
-                players,
-                waiting: monitor.waiting(),
-                max_players,
-                resources,
-                load,
-                database: databases.activity(),
-                traffic: monitor.traffic(),
-                round_trips: monitor.measures().iter().filter(|m| m.in_resume.is_none()).map(|m| m.rtt).collect(),
-                process: web::read_process(),
-            }
-        })
+        web::Metrics::new(key, numbers(convars, endpoint, snapshot, databases))
     });
     let (name, monitor, snapshot) = (server_name(data, convars), endpoint.monitor(), snapshot.clone());
     let source = Arc::new(move || {
@@ -369,6 +383,11 @@ fn max_players(convars: &[(String, String, bool)]) -> usize {
 
 fn game_version_or_first(convars: &[(String, String, bool)]) -> String {
     game_version(convars).unwrap_or_else(|_| macca_resources::game_version::FIRST.to_owned())
+}
+
+/// Toutes les ressources du dossier, et ce qu'elles sont quand elles ne tournent pas : `failed`, leur manifeste ne se lit pas.
+fn known(catalog: &Catalog) -> Vec<(String, &'static str)> {
+    catalog.manifests.keys().map(|n| (n.clone(), "stopped")).chain(catalog.errors.keys().map(|n| (n.clone(), "failed"))).collect()
 }
 
 /// Les ressources en marche, chacune une fois.
@@ -571,8 +590,17 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         }
     };
     let tested = databases.clone();
-    console::launch(send_inputs.clone(), snapshot.clone(), players, Arc::new(move || test_database(&tested)), output.clone());
+    let database: console::Test = Arc::new(move || test_database(&tested));
+    let console = Arc::new(console::Console { inputs: send_inputs.clone(), snapshot: snapshot.clone(), players, database, output: output.clone() });
+    console::launch(console.clone());
     open_web(&data, &convars, &endpoint, &snapshot, &content, &secrets, &databases);
+    // La console web, chez le surveillant.
+    let catalogued = Arc::new(Mutex::new(known(&catalog)));
+    if let Some(tubes) = &arguments.panel {
+        let (list, numbers) = (catalogued.clone(), numbers(&convars, &endpoint, &snapshot, &databases));
+        let shown = panel::Shown { name: server_name(&data, &convars), slots: max_players(&convars), numbers: Box::new(numbers), known: Box::new(move || list.lock().map(|l| l.clone()).unwrap_or_default()) };
+        panel::attach(tubes, shown, console);
+    }
     let address = endpoint.address();
     if mode_dev {
         tracing::info!("{}", texts::t("dev_active"));
@@ -613,7 +641,12 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
 
     // `refresh` : le catalogue relu sert aussi aux préparations suivantes du contenu.
     let for_content = content.clone();
-    server::run(&server, &inputs, &in_flight, move |catalog| for_content.change_catalog(catalog));
+    server::run(&server, &inputs, &in_flight, move |catalog| {
+        if let Ok(mut all) = catalogued.lock() {
+            *all = known(&catalog);
+        }
+        for_content.change_catalog(catalog);
+    });
     // Le serveur sort de la liste aussitôt, pendant que la base finit d'écrire.
     let goodbye = announcer.map(directory::Announcer::leave);
     // Ce que les ressources ont demandé en s'arrêtant s'écrit d'abord.

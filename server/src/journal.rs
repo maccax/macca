@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, RwLock};
 
 use chrono::{Local, NaiveDate};
 use tracing_subscriber::EnvFilter;
@@ -33,7 +33,7 @@ struct File {
 pub struct Journal {
     folder: PathBuf,
     file: Arc<Mutex<File>>,
-    masks: Arc<Vec<String>>,
+    masks: Arc<RwLock<Vec<String>>>,
 }
 
 /// Le nom du fichier d'un jour.
@@ -72,14 +72,24 @@ impl Journal {
         Ok(Journal {
             folder: folder.to_path_buf(),
             file: Arc::new(Mutex::new(File { date: None, f: None })),
-            masks: Arc::new(masks),
+            masks: Arc::new(RwLock::new(masks)),
         })
+    }
+
+    /// Ce qui se masque à partir de maintenant.
+    pub fn mask(&self, masks: Vec<String>) {
+        *self.masks.write().unwrap_or_else(|e| e.into_inner()) = masks;
+    }
+
+    /// Un texte sans les secrets.
+    pub fn hide<'a>(&self, text: &'a str) -> Cow<'a, str> {
+        hide(text, &self.masks.read().unwrap_or_else(|e| e.into_inner()))
     }
 
     /// Écrit une ligne déjà mise en forme (elle finit par un retour à la ligne) : console, puis fichier du jour.
     fn write(&self, bytes: &[u8]) {
         let raw = String::from_utf8_lossy(bytes);
-        let text = hide(&raw, &self.masks);
+        let text = self.hide(&raw);
         {
             let mut console = std::io::stdout().lock();
             let _ = console.write_all(text.as_bytes());

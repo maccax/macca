@@ -12,6 +12,7 @@ mod journal;
 mod keys;
 mod launch;
 mod metronome;
+mod panel;
 mod secrets;
 mod watchdog;
 mod sync;
@@ -40,6 +41,10 @@ pub struct Arguments {
     pub no_watchdog: bool,
     /// `--child` : lancé par le surveillant (interne).
     pub child: bool,
+    /// `--panel <lecture>:<écriture>` : ses deux tubes vers la console web de son surveillant (interne).
+    pub panel: Option<String>,
+    /// `--console` : un lien vers la console web de ce serveur, ouvert dans le navigateur ; rien ne démarre.
+    pub console: bool,
     /// `--key` : la clé du serveur créée si elle manque, sa clé publique écrite
     /// sur la sortie ; rien d'autre ne démarre.
     pub key: bool,
@@ -68,6 +73,8 @@ impl Arguments {
                 "--data" => a.data = Some(PathBuf::from(next(&mut i, "--data")?)),
                 "--no-watchdog" => a.no_watchdog = true,
                 "--child" => a.child = true,
+                "--panel" => a.panel = Some(next(&mut i, "--panel")?),
+                "--console" => a.console = true,
                 "--key" => a.key = true,
                 "--replace-key" => a.replace_key = true,
                 "--new-recovery" => a.new_recovery = true,
@@ -156,6 +163,9 @@ fn main() -> ExitCode {
     if arguments.replace_key {
         return keys::replace_key(arguments.new_recovery);
     }
+    if arguments.console {
+        return panel::enter(&arguments);
+    }
     if arguments.child || arguments.no_watchdog {
         launch::launch(&arguments)
     } else {
@@ -181,7 +191,8 @@ mod tests {
         assert!(a.key && a.data.is_some());
         assert!(read(&["+exec"]).is_err());
         assert!(read(&["--inconnu"]).is_err());
-        assert!(read(&["--licenses"]).unwrap().licenses && read(&["--version"]).unwrap().version);
+        assert!(read(&["--licenses"]).unwrap().licenses && read(&["--version"]).unwrap().version && read(&["--console"]).unwrap().console);
+        assert_eq!(read(&["--child", "--panel", "12:16"]).unwrap().panel.as_deref(), Some("12:16"));
     }
 
     /// Un retour à la ligne dans une valeur, un blanc ou un guillemet dans un nom sont refusés.

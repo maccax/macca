@@ -10,5 +10,6 @@ For the person who runs a Macca server.
 | [files.md](files.md) | big servers: let a file host send your files |
 | [keys.md](keys.md) | what to back up, what to keep secret, what to do after a theft |
 | [attacks.md](attacks.md) | what the server handles by itself, what only your host can stop, how to hide your address |
+| [console.md](console.md) | your server in a web page: who is slow, what it says, restart it |
 | [metrics.md](metrics.md) | follow your server in Grafana: players, load, time per resource, network |
 | [../reference/convars/](../reference/convars/) | every setting |

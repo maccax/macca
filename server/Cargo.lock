@@ -1010,6 +1010,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "macca-console"
+version = "0.0.1"
+dependencies = [
+ "getrandom 0.4.3",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "macca-content"
 version = "0.1.0"
 dependencies = [
@@ -1142,6 +1151,7 @@ dependencies = [
  "chrono",
  "getrandom 0.4.3",
  "libc",
+ "macca-console",
  "macca-content",
  "macca-database",
  "macca-listing",

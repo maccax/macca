@@ -1,0 +1,71 @@
+/* Le style de Macca, pour une page qu'on garde ouverte : des plaques pleines, une seule action rose par vue, rien qui bouge sans raison. */
+@font-face { font-family: 'Barlow Condensed'; font-weight: 700; src: url('./assets/fonts/BarlowCondensed-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'Barlow Condensed'; font-weight: 800; src: url('./assets/fonts/BarlowCondensed-ExtraBold.woff2') format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 600; src: url('./assets/fonts/Barlow-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: Barlow; font-weight: 700; src: url('./assets/fonts/Barlow-Bold.woff2') format('woff2'); }
+@font-face { font-family: Poppins; font-weight: 400; src: url('./assets/fonts/Poppins-Regular.woff2') format('woff2'); }
+@font-face { font-family: Poppins; font-weight: 500; src: url('./assets/fonts/Poppins-Medium.woff2') format('woff2'); }
+@font-face { font-family: Poppins; font-weight: 600; src: url('./assets/fonts/Poppins-SemiBold.woff2') format('woff2'); }
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+html { height: 100%; scrollbar-gutter: stable; }
+* { scrollbar-width: thin; scrollbar-color: var(--slash) transparent; }
+body {
+  margin: 0;
+  min-height: 100%;
+  background: radial-gradient(900px 480px at 12% -10%, var(--glow), transparent 70%) no-repeat, var(--page);
+  color: var(--ink);
+  font: 400 var(--size-text) / 1.5 var(--font-text);
+}
+h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { font-family: var(--font-title); line-height: 1.05; }
+h1 { font-size: var(--size-title); font-weight: 800; text-transform: uppercase; }
+h2 { font-size: var(--size-section); font-weight: 700; }
+a { color: var(--accent); text-decoration: none; font-weight: 500; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; padding: 0; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.plate { background: var(--plate); border: 1px solid var(--plate-edge); border-radius: var(--radius-plate); padding: 20px 24px; }
+.label { font: 600 14px/1 var(--font-label); letter-spacing: 0.13em; text-transform: uppercase; color: var(--dim); }
+.dim { color: var(--dim); }
+.soft { color: var(--soft); }
+.note { font-size: var(--size-note); }
+.num { font-family: var(--font-label); font-weight: 600; font-variant-numeric: tabular-nums; }
+.code { font-family: var(--font-code); font-size: 14px; }
+.dot { display: inline-block; flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--faint); }
+.dot.good { background: var(--green); }
+.dot.look { background: var(--action); }
+.dot.bad { background: var(--red); }
+.dot.info { background: var(--blue); }
+
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 9px; height: 44px; padding: 0 17px;
+  border: 1px solid var(--raised-edge); border-radius: var(--radius-control); background: var(--raised); color: var(--ink);
+  font: 700 15px/1 var(--font-label); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; transition: background 0.12s;
+}
+.button:hover { background: var(--raised-hover); }
+.button.main { background: var(--action); border-color: var(--action); color: var(--on-action); }
+.button.main:hover { background: var(--action-hover); border-color: var(--action-hover); }
+.button.small { height: 38px; padding: 0 12px; border-radius: var(--radius-small); font-size: 14px; letter-spacing: 0.06em; gap: 8px; }
+.button:disabled { cursor: default; opacity: 0.55; }
+.field {
+  display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 14px; border: 1px solid var(--raised-edge); border-radius: var(--radius-control);
+  background: var(--sunken); color: var(--dim);
+}
+.field:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+.field input { flex: 1; width: 100%; height: 100%; border: 0; outline: 0; background: none; color: var(--ink); text-overflow: ellipsis; }
+.field input::placeholder { color: var(--dim); opacity: 1; }
+.choices { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--radius-control); background: var(--sunken); border: 1px solid var(--raised-edge); }
+.choices button { height: 34px; padding: 0 12px; border-radius: 7px; color: var(--soft); font-weight: 500; font-size: 14px; white-space: nowrap; }
+.choices button:hover { background: var(--raised-hover); }
+.choices button[aria-pressed='true'] { background: var(--picked); color: var(--on-picked); }
+.choices .num { color: inherit; opacity: 0.7; margin-left: 6px; }
+
+.hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+@media (max-width: 760px) {
+  :root { --size-hero: 36px; --size-title: 30px; }
+  .plate { padding: 16px 18px; }
+}

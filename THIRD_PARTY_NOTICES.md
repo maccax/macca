@@ -6,11 +6,12 @@ Macca uses the work of other authors. Each one keeps its own license.
 
 | What | Where | License |
 |---|---|---|
-| Barlow, Barlow Condensed and Barlow Semi Condensed, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | interfaces of the example resources, loading screen (`crates/macca-bridge/loadscreen`) | SIL Open Font License 1.1 |
-| Poppins, Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins) | interfaces of the example resources, loading screen | SIL Open Font License 1.1 |
+| Barlow, Barlow Condensed and Barlow Semi Condensed, Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow) | interfaces of the example resources, loading screen (`crates/macca-bridge/loadscreen`), web console of the server (`apps/server-console`) | SIL Open Font License 1.1 |
+| Poppins, Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins) | interfaces of the example resources, loading screen, web console of the server | SIL Open Font License 1.1 |
 | IBM Plex Mono, Copyright 2017 IBM Corp. with Reserved Font Name "Plex" | interfaces of the example resources | SIL Open Font License 1.1 |
 | input-prompts 2.0 (keyboard, mouse and gamepad glyphs) | `macca-admin-menu` | CC0 1.0 |
-| Svelte | built into the pages of `macca-admin-menu` and `macca-example-typescript` | MIT |
+| Svelte | built into the pages of `macca-admin-menu` and `macca-example-typescript`, and into the web console of the server | MIT |
+| Lucide (https://lucide.dev), with icons of Feather | the icons of the web console of the server | ISC and MIT, [below](#lucide-and-feather) |
 | QuickJS-ng 0.18.0 (https://github.com/quickjs-ng/quickjs), changed by Macca | `third-party/rquickjs-sys/quickjs` | MIT |
 | rquickjs-sys 0.15.0 (https://github.com/DelSkayn/rquickjs), changed by Macca | `third-party/rquickjs-sys` | MIT |
 

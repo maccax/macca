@@ -1,0 +1,76 @@
+/* The colours and the sizes of the interfaces of Macca, light and dark. */
+:root {
+  color-scheme: light dark;
+
+  --action: #fd8ab4;
+  --action-hover: #ffa9c8;
+  --on-action: #111111;
+  --on-image: #f3f1f6;
+  --on-image-soft: #d4d0da;
+  --on-image-meta: #c9c3d2;
+  --on-image-dim: #a19cab;
+
+  --page: light-dark(#f4f2f7, #0e0d12);
+  --glow: light-dark(rgb(253 138 180 / 0.11), rgb(253 138 180 / 0.07));
+  --art-flat: light-dark(#e4e0ea, #1e1b25);
+  --art-shade: light-dark(#d9d4e1, #18161e);
+  --art-light: light-dark(#eae7ef, #2a2633);
+  --art-ground: light-dark(#eeebf2, #131118);
+  --art-asphalt: light-dark(#e4e0ea, #1a1820);
+  --art-marks: light-dark(#fbfafc, #322e3c);
+  --plate: light-dark(#ffffff, #16151b);
+  --plate-edge: light-dark(#e2dee8, #27252e);
+  --line: light-dark(#e8e4ed, #27252e);
+  --raised: light-dark(#f3f1f6, #201e27);
+  --raised-edge: light-dark(#e0dce7, #2f2c37);
+  --raised-hover: light-dark(#e7e3ec, #2b2834);
+  --sunken: light-dark(#f6f4f8, #111015);
+  --ink: light-dark(#17161c, #f3f1f6);
+  --soft: light-dark(#3c3945, #d4d0da);
+  --dim: light-dark(#625d6d, #a19cab);
+  --faint: light-dark(#a49dae, #6f6a7a);
+  --on-page: light-dark(#17161c, #f3f1f6);
+  --on-page-dim: light-dark(#5b5666, #a19cab);
+  --accent: light-dark(#c2296a, #fd8ab4);
+  --green: light-dark(#0f7a55, #6fe3a6);
+  --blue: light-dark(#1877d2, #5ab1ff);
+  --red: light-dark(#c3282d, #ff8585);
+  --picked: light-dark(#1c1a22, #f3f1f6);
+  --on-picked: light-dark(#ffffff, #16151b);
+  --progress: light-dark(rgb(253 138 180 / 0.38), rgb(253 138 180 / 0.16));
+  --accent-veil: light-dark(rgb(253 138 180 / 0.24), rgb(253 138 180 / 0.14));
+  --green-veil: light-dark(rgb(15 122 85 / 0.12), rgb(111 227 166 / 0.13));
+  --track: light-dark(#d0cad8, #34313c);
+  --slash: light-dark(#b4adc0, #4a4653);
+  --knob-off: light-dark(#ffffff, #a19cab);
+  --scrim: light-dark(rgb(30 26 38 / 0.5), rgb(9 8 12 / 0.76));
+  --window: light-dark(#ffffff, #16151b);
+  --shadow: light-dark(rgb(24 18 32 / 0.5), rgb(0 0 0 / 0.8));
+  --card-edge: light-dark(rgb(32 1 78 / 0.13), rgb(255 255 255 / 0.075));
+
+  --size-hero: 60px;
+  --size-title: 44px;
+  --size-section: 32px;
+  --size-name: 25px;
+  --size-small: 20px;
+  --size-lead: 16px;
+  --size-text: 15px;
+  --size-note: 14px;
+
+  --font-title: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-label: "Barlow", "Segoe UI", sans-serif;
+  --font-text: "Poppins", "Segoe UI", sans-serif;
+  --font-code: "IBM Plex Mono", Consolas, monospace;
+  --radius-plate: 12px;
+  --radius-window: 14px;
+  --radius-control: 10px;
+  --radius-small: 8px;
+}
+
+[data-theme="light"] {
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}

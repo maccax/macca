@@ -10,7 +10,7 @@ use crate::texts;
 pub const FILE: &str = "secrets.cfg";
 
 /// Un dossier de serveur finit souvent dans un dépôt git, parfois public : ce qui est secret n'y part pas.
-const IGNORED: &str = "/keys/\n/RECOVERY-KEY*.txt\n/secrets.cfg\n";
+const IGNORED: &str = "/keys/\n/RECOVERY-KEY*.txt\n/secrets.cfg\n/console.key\n";
 
 /// Écrit `data\.gitignore` s'il n'y en a pas ; celui de l'exploitant reste tel quel. Vrai s'il vient d'être écrit.
 pub fn keep_out_of_git(folder: &Path) -> bool {
@@ -33,6 +33,11 @@ impl Secrets {
         }
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{} : {e}", path.display()))?;
         Ok((Secrets::interpreter(&text), false))
+    }
+
+    /// Ce que dit le fichier en ce moment, sans jamais le créer ; rien s'il ne se lit pas.
+    pub fn on_disk(folder: &Path) -> Secrets {
+        std::fs::read_to_string(folder.join(FILE)).map(|text| Secrets::interpreter(&text)).unwrap_or_default()
     }
 
     pub fn interpreter(text: &str) -> Secrets {
@@ -107,7 +112,7 @@ mod tests {
         let path = d.path().join(".gitignore");
         assert!(keep_out_of_git(d.path()));
         let written = std::fs::read_to_string(&path).unwrap();
-        assert!(["/keys/", "/RECOVERY-KEY*.txt", "/secrets.cfg"].iter().all(|n| written.lines().any(|l| l == *n)));
+        assert!(["/keys/", "/RECOVERY-KEY*.txt", "/secrets.cfg", "/console.key"].iter().all(|n| written.lines().any(|l| l == *n)));
         std::fs::write(&path, "logs\n").unwrap();
         assert!(!keep_out_of_git(d.path()));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "logs\n", "celui de l'exploitant");

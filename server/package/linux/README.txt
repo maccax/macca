@@ -14,6 +14,14 @@ Start
   sudo -u macca /opt/macca-server/start.sh
                         creates data/ the first time, then starts the server. Type "quit" or press Ctrl+C to stop it.
 
+Web console
+  sudo -u macca /opt/macca-server/start.sh --console
+                        gives a link to a page that shows the server, what it says and who is slow, and restarts it. The link
+                        works once, for five minutes. The page only answers on this machine: from your own computer, first
+                        open a tunnel to it, ssh -L 40120:127.0.0.1:40120 <this machine>, leave it open, then paste the link
+                        in your browser there. "set console_port 0" in data/config_sv.cfg turns it off.
+                        https://github.com/maccax/macca/blob/main/docs/server/console.md
+
 Settings
   data/config_sv.cfg    the server: name, address, port. By default it only listens to this machine (127.0.0.1):
                         set network_bindAddress 0.0.0.0 to open it, and allow the port (30121 by default) in UDP and TCP.
@@ -35,7 +43,8 @@ Database (optional)
                         mariadb-server), or postgresql://... for PostgreSQL. Type "database" in the console to try it. Sqlite needs nothing.
 
 As a service
-  macca-server.service is an example for systemd. Run the server as a user of its own, never as root.
+  macca-server.service is an example for systemd. Run the server as a user of its own, never as root. A service has no window
+  to type in: the web console is its console.
 
 In a container
   Keep data/ in a volume. Stopping the container stops the server properly.

@@ -1,5 +1,5 @@
-//! La console du serveur : chaque ligne tapée est une commande. `quit` (`exit`) l'arrête proprement ; `help`, `resmon`
-//! et `resources` répondent ici depuis le relevé ; le reste part au fil du serveur. Les réponses vont aussi au journal.
+//! La console du serveur : chaque ligne tapée est une commande, dans sa fenêtre comme dans sa page web. `quit` (`exit`) l'arrête proprement ; `help`,
+//! `resmon` et `resources` répondent ici depuis le relevé ; le reste part au fil du serveur. Les réponses vont aussi au journal.
 
 use std::io::BufRead;
 use std::sync::mpsc::Sender;
@@ -11,9 +11,15 @@ use macca_resources::output::Output;
 
 use crate::texts;
 
+/// Les commandes du serveur lui-même, celles que la page web propose avec celles des ressources (`docs/reference/commands`).
+pub const COMMANDS: [&str; 29] = [
+    "add_ace", "add_principal", "ban", "bans", "database", "ensure", "eventmon", "exec", "help", "kick", "list_aces", "list_principals", "profiler", "quit", "refresh", "remove_ace", "remove_principal", "resmon",
+    "resources", "restart", "set", "setr", "sets", "start", "status", "stop", "test_ace", "unban", "why",
+];
+
 /// Les lignes de `help`, dans l'ordre.
-const HELP: [&str; 16] =
-    ["help_1", "help_2", "help_3", "help_4", "help_13", "help_5", "help_10", "help_11", "help_14", "help_12", "help_profiler", "help_eventmon", "help_6", "help_7", "help_8", "help_9"];
+const HELP: [&str; 17] =
+    ["help_1", "help_2", "help_3", "help_4", "help_13", "help_5", "help_10", "help_11", "help_14", "help_12", "help_profiler", "help_eventmon", "help_why", "help_6", "help_7", "help_8", "help_9"];
 
 /// Les lignes de `status` : une par joueur connecté (numéro, adresse, aller-retour), données par le réseau.
 pub type Players = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
@@ -51,60 +57,77 @@ pub fn understand(line: &str) -> Action {
     }
 }
 
-/// Lance le fil de la console. Il s'arrête avec l'entrée standard (fermée, ou sans console : le serveur continue).
-pub fn launch(inputs: Sender<Input>, snapshot: Arc<Mutex<Snapshot>>, players: Players, database: Test, output: Output) {
+/// De quoi répondre à une ligne, d'où qu'elle vienne.
+pub struct Console {
+    pub inputs: Sender<Input>,
+    pub snapshot: Arc<Mutex<Snapshot>>,
+    pub players: Players,
+    pub database: Test,
+    pub output: Output,
+}
+
+impl Console {
+    /// Fait ce que dit une ligne. Faux : le serveur s'arrête, plus rien ne sert d'être tapé.
+    pub fn run(&self, line: &str) -> bool {
+        let output = &self.output;
+        match understand(line) {
+            Action::Nothing => {}
+            Action::Quit => {
+                let _ = self.inputs.send(Input::Stop);
+                return false;
+            }
+            Action::Help => {
+                output.line(&texts::t("help_title"));
+                for key in HELP {
+                    output.line(&format!("  {}", texts::t(key)));
+                }
+            }
+            Action::Resmon => {
+                for l in macca_resources::resmon::array(&self.lines()) {
+                    output.line(&l);
+                }
+            }
+            Action::Status => {
+                let lines = (self.players)();
+                if lines.is_empty() {
+                    output.line(&texts::t("no_players"));
+                } else {
+                    output.line(&texts::tf("status_title", &[&lines.len()]));
+                }
+                for l in lines {
+                    output.line(&l);
+                }
+            }
+            Action::Database => {
+                for l in (self.database)() {
+                    output.line(&l);
+                }
+            }
+            Action::List => {
+                let lines = self.lines();
+                if lines.is_empty() {
+                    output.line(&texts::t("no_resources"));
+                }
+                for l in lines {
+                    output.line(&texts::tf("resource_line", &[&l.resource, &l.threads, &l.handlers]));
+                }
+            }
+            Action::Server(text) => return self.inputs.send(Input::Command(text)).is_ok(),
+        }
+        true
+    }
+
+    fn lines(&self) -> Vec<macca_resources::ResmonLine> {
+        self.snapshot.lock().map(|r| r.lines.clone()).unwrap_or_default()
+    }
+}
+
+/// Lance le fil de la fenêtre. Il s'arrête avec l'entrée standard (fermée, ou sans console : le serveur continue).
+pub fn launch(console: Arc<Console>) {
     let lance = std::thread::Builder::new().name("macca-console".into()).spawn(move || {
-        let input = std::io::stdin();
-        for line in input.lock().lines() {
-            let Ok(line) = line else { break };
-            match understand(&line) {
-                Action::Nothing => {}
-                Action::Quit => {
-                    let _ = inputs.send(Input::Stop);
-                    break;
-                }
-                Action::Help => {
-                    output.line(&texts::t("help_title"));
-                    for key in HELP {
-                        output.line(&format!("  {}", texts::t(key)));
-                    }
-                }
-                Action::Resmon => {
-                    let lines = snapshot.lock().map(|r| r.lines.clone()).unwrap_or_default();
-                    for l in macca_resources::resmon::array(&lines) {
-                        output.line(&l);
-                    }
-                }
-                Action::Status => {
-                    let lines = players();
-                    if lines.is_empty() {
-                        output.line(&texts::t("no_players"));
-                    } else {
-                        output.line(&texts::tf("status_title", &[&lines.len()]));
-                    }
-                    for l in lines {
-                        output.line(&l);
-                    }
-                }
-                Action::Database => {
-                    for l in database() {
-                        output.line(&l);
-                    }
-                }
-                Action::List => {
-                    let lines = snapshot.lock().map(|r| r.lines.clone()).unwrap_or_default();
-                    if lines.is_empty() {
-                        output.line(&texts::t("no_resources"));
-                    }
-                    for l in lines {
-                        output.line(&texts::tf("resource_line", &[&l.resource, &l.threads, &l.handlers]));
-                    }
-                }
-                Action::Server(text) => {
-                    if inputs.send(Input::Command(text)).is_err() {
-                        break;
-                    }
-                }
+        for line in std::io::stdin().lock().lines() {
+            if !line.is_ok_and(|l| console.run(&l)) {
+                break;
             }
         }
     });
@@ -127,5 +150,21 @@ mod tests {
         assert_eq!(understand("database"), Action::Database);
         assert_eq!(understand(" restart sp-a "), Action::Server("restart sp-a".to_owned()));
         assert_eq!(understand("macommande 1 2"), Action::Server("macommande 1 2".to_owned()));
+    }
+
+    /// Une commande ajoutée au serveur se propose aussi dans la page de la console web, et a la sienne dans `docs/reference/commands`.
+    #[test]
+    fn the_page_offers_every_command_of_the_server() {
+        let mut ours: Vec<String> = Vec::new();
+        for page in std::fs::read_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../docs/reference/commands")).unwrap().flatten() {
+            let text = std::fs::read_to_string(page.path()).unwrap();
+            let place = text.lines().find_map(|l| l.strip_prefix("where: ")).unwrap_or_default();
+            // `server console, F8 (macca-world)` : celle d'une ressource.
+            if place.contains("server console") && !place.contains('(') {
+                ours.push(page.path().file_stem().unwrap().to_string_lossy().into_owned());
+            }
+        }
+        ours.sort_unstable();
+        assert_eq!(ours, COMMANDS);
     }
 }

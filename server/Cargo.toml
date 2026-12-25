@@ -1,7 +1,7 @@
 # The server: its own workspace, so that its dependencies never touch the game side.
 [workspace]
 members = [
-    "crates/macca-bench", "crates/macca-content", "crates/macca-database", "crates/macca-e2e", "crates/macca-world", "crates/macca-net",
+    "crates/macca-bench", "crates/macca-console", "crates/macca-content", "crates/macca-database", "crates/macca-e2e", "crates/macca-world", "crates/macca-net",
     "crates/macca-network",
 ]
 
@@ -31,6 +31,8 @@ getrandom = "0.4"
 # Le réseau (QUIC) et la clé d'identité du serveur (créée par l'envoi du code si elle manque).
 macca-network = { path = "crates/macca-network" }
 macca-content = { path = "crates/macca-content" }
+# La console web : la page et son petit serveur, que le lanceur servira aussi.
+macca-console = { path = "crates/macca-console" }
 # Le tuyau vers une base de données : SQLite embarquée, MariaDB ou MySQL.
 macca-database = { path = "crates/macca-database" }
 # Macca Games (10/12/2026) : la synchronisation des entités et le format figé des poses ; rien de nouveau à télécharger.

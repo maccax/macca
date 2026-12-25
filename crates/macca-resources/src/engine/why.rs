@@ -9,6 +9,7 @@ use macca_locales::{say, text};
 use super::flow::{By, Count};
 use super::{Engine, Passage, Resource, What};
 use crate::resmon::{Found, Sending, Work};
+use crate::scriptings::split;
 
 const SECONDS: u64 = 10;
 const SECONDS_MAX: u64 = 60;
@@ -101,11 +102,11 @@ impl Found {
 impl Engine {
     /// `why <ressource> [secondes]`, à la console du serveur ; faux si la ligne dit autre chose.
     pub(super) fn why_command(&self, line: &str) -> bool {
-        let words: Vec<&str> = line.split_whitespace().collect();
+        let words = split(line, false);
         if !self.server() || !words.first().is_some_and(|w| w.eq_ignore_ascii_case("why")) {
             return false;
         }
-        let asked = match words[1..] {
+        let asked = match &words[1..] {
             [name] => Some((name, SECONDS)),
             [name, s] => s.parse().ok().filter(|s| (1..=SECONDS_MAX).contains(s)).map(|s| (name, s)),
             _ => None,

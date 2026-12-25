@@ -9,12 +9,12 @@ Works
 - Luau (https://github.com/luau-lang/luau), by Roblox Corporation, from Lua (https://www.lua.org): the engine of the scripts written in Lua. Its license is with luau0-src, below
 - QuickJS-ng 0.18.0 (https://github.com/quickjs-ng/quickjs), changed by Macca: the engine of the scripts written in JavaScript
 - rquickjs-sys 0.15.0 (https://github.com/DelSkayn/rquickjs), changed by Macca: the way to that engine
-- Lucide and Feather (https://lucide.dev): icons of the installer
-- Bootstrap Icons (https://icons.getbootstrap.com): icons of the installer
-- flag-icons (https://github.com/lipis/flag-icons): the flags of the installer
-- Svelte (https://svelte.dev): built into the pages of macca-admin-menu and macca-example-typescript
-- Barlow and Barlow Condensed (https://github.com/jpt/barlow): fonts of the installer and of the pages of the example resources
-- Poppins (https://github.com/itfoundry/Poppins): a font of the installer and of the pages of the example resources
+- Lucide and Feather (https://lucide.dev): icons of the installer and of the web console
+- Bootstrap Icons (https://icons.getbootstrap.com): icons of the installer and of the web console
+- flag-icons (https://github.com/lipis/flag-icons): the flags of the installer and of the web console
+- Svelte (https://svelte.dev): built into the web console and the pages of macca-admin-menu and macca-example-typescript
+- Barlow and Barlow Condensed (https://github.com/jpt/barlow): fonts of the installer, of the web console and of the pages of the example resources
+- Poppins (https://github.com/itfoundry/Poppins): a font of the installer, of the web console and of the pages of the example resources
 - IBM Plex Mono (https://github.com/IBM/plex): a font of the pages of the example resources
 - Input Prompts 2.0, by Kenney (https://kenney.nl/assets/input-prompts): the drawings of keys and buttons of macca-admin-menu, under CC0 1.0, which asks for nothing
 

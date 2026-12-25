@@ -119,7 +119,7 @@ fn why_names_the_line_and_the_event() {
     b.launch();
     b.player_second();
     b.rounds(4);
-    ["why", "why sp-absente", "why sp-garage 0", "why sp-garage 1", "why sp-garage"].iter().for_each(|c| b.server_command(c));
+    ["why", "why sp-absente", "why sp-garage 0", "why \"sp-garage\" 1", "why sp-garage"].iter().for_each(|c| b.server_command(c));
     let said = b.text();
     assert!(said.contains("from 1 to 60") && said.contains("sp-absente is not running") && said.contains("Measuring sp-garage for 1 s") && said.contains("already running"), "{said}");
     (0..60).for_each(|_| b.advance(20));

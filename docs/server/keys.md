@@ -10,13 +10,14 @@ Your server has a key. It proves to your players that they are on your server an
 |---|---|---|
 | `data/keys/server.key` | your server's key. Whoever has it can pass for your server | on the server, and in a private backup |
 | `data/keys/succession.json` | the proof that this key is yours. Not a secret | next to it |
+| `data/console.key` | the proof that you are on the machine, for the [web console](console.md). New at each start, worth nothing afterwards | on the server only |
 | `data/RECOVERY-KEY.txt` | the recovery key. It alone can name a new key for your server | **anywhere but on the server**: a password manager, a USB stick |
 
 The server creates them on its first start. While `RECOVERY-KEY.txt` is still on the machine, the console reminds you at each start: a thief would take both. Give the recovery key to nobody. Nobody from the
 Macca team will ever ask for it.
 
 If your `data` folder is in a git repository, the server writes a `.gitignore` that leaves out its keys and `secrets.cfg`. If you already have one, add those lines yourself: `/keys/`, `/RECOVERY-KEY*.txt`,
-`/secrets.cfg`.
+`/secrets.cfg`, `/console.key`.
 
 ## Your key was stolen, or lost
 
