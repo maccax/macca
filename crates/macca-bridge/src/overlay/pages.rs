@@ -792,7 +792,7 @@ fn surface(name: Option<&str>) {
 }
 
 /// La fenêtre du jeu est celle que le joueur a devant lui.
-fn in_front() -> bool {
+pub fn in_front() -> bool {
     // SAFETY: une simple lecture.
     unsafe { windows_sys::Win32::UI::WindowsAndMessaging::GetForegroundWindow() as isize == host_api::game_window() }
 }

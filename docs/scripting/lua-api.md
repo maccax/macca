@@ -331,7 +331,7 @@ After a `DropPlayer`, the player does not come back before the game is launched 
 |---|---|---|
 | `RegisterCommand(name, f, restricted)` | both | adds a command: `f(source, args, text)`; the name is case-insensitive |
 | `ExecuteCommand(text)` | both | runs a command line |
-| `RegisterKeyMapping(command, description, device, key)` | client | binds a command to a key of the keyboard (`'keyboard'`, `'F6'`), the mouse (`'mouse_button'`, `'MOUSE_RIGHT'`), its wheel (`'mouse_wheel'`, `'IOM_WHEEL_UP'`) or the gamepad (`'pad_digitalbutton'`, `'DPAD_UP'`), one per device: the key runs it as if typed in the console; `+name` on press, `-name` on release |
+| `RegisterKeyMapping(command, description, device, key)` | client | binds a command to a key of the keyboard (`'keyboard'`, `'F6'`), the mouse (`'mouse_button'`, `'MOUSE_RIGHT'`), its wheel (`'mouse_wheel'`, `'IOM_WHEEL_UP'`) or the gamepad (`'pad_digitalbutton'`, `'DPAD_UP'`), one per device: the key runs it as if typed in the console; `+name` on press, `-name` on release, which always follows, even if a page or the F8 console opened meanwhile |
 
 - `args`: the words of the line (double quotes keep spaces); `text`: the whole line.
 - `source`: `0` on the client and for the server console; the player's number when the command comes from a client.
