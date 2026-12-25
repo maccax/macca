@@ -6,6 +6,7 @@ they join in Multiplayer mode. Story mode runs the game alone, without resources
 - In JavaScript or TypeScript, the same functions: [javascript.md](javascript.md).
 - What does not exist yet: [missing.md](missing.md).
 - Each function and native, one by one: [the reference](../reference/README.md).
+- A real object of the game in a character's hand, to drink, eat, smoke or read: [held-items.md](held-items.md).
 - Examples to read and copy: the `[examples]` category of the server's resources.
 - Older names are still accepted: `Citizen` (the same table as `Macca`), `fxmanifest.lua` (with
   `fx_version 'cerulean'`; `manifest.lua` wins when both exist).
@@ -110,6 +111,25 @@ this player only stays: delete it yourself in `onResourceStop`.
 - Durations are real time: `Wait(1000)` lasts one second even if the game is paused.
 - `ClearTimeout` can cancel a timer in the same resource until the callback starts, including
   when an earlier callback cancels it in the same tick. Once started, the callback can resume after `Wait`.
+
+**An error ends its thread.** A `while true` that meets one error stops for good: the console says where, the rest of the resource goes on, and nothing starts that loop again. A loop that must last catches
+its errors at each turn:
+
+```lua
+local function forever(ms, turn)
+    CreateThread(function()
+        while true do
+            local ok, why = pcall(turn)
+            if not ok then print(why) end
+            Wait(ms)
+        end
+    end)
+end
+
+forever(500, function()
+    -- one turn of the loop, which may wait too
+end)
+```
 
 **The guard.** A script that never yields (a loop without `Wait`) is stopped after 5 seconds instead of freezing the
 game. The faulty thread, handler, command or export is dropped, and the console says "script stopped" with the file

@@ -9,12 +9,12 @@ All the resources of a player share these places, and so does the game: your ser
 |---|---|---|
 | Everything scripts create: objects, characters, vehicles, pickups, weapons on the ground | 9,900 | the function gives `0`, the console says why |
 | Characters around a player, the other players and those of the street included | 150 | `CreatePed` waits for a place, then gives `0` |
-| Vehicles around a player, parked and driving ones of the street included | about 200 | `CreateVehicle` gives `0`, the console says why |
+| Vehicles around a player, parked and driving ones of the street included | about 280, of which about 170 created by scripts, for all the resources and all the players nearby | `CreateVehicle` gives `0`, the console says why |
 | Models of vehicles loaded together ([RequestModel](../reference/functions/RequestModel.md)) | 420, more than the game has | |
 | Icons on the map ([BlipAddForCoords](../reference/natives/MAP/BlipAddForCoords.md) and the others) | about 2,400 | `0` |
 | Volumes ([CreateVolumeByHash](../reference/natives/VOLUME/CreateVolumeByHash.md)) | about 700 | `-1` |
 | Marks on the ground ([AddDecal](../reference/natives/GRAPHICS/AddDecal.md)) | about 2,400 | `0` |
-| Paths asked for ([NavmeshRequestPath](../reference/natives/PATH/NavmeshRequestPath.md)) | 8, and one request per second | `-1` |
+| Paths asked for ([NavmeshRequestPath](../reference/natives/PATH/NavmeshRequestPath.md)) | 8, about eleven per second in all | `-1` |
 | Sets of entities ([CreateItemSet](../reference/natives/ITEMSETS/CreateItemSet.md)) | 300 | an error: the game would close |
 | Doors asked for ([GetDoorIdFromHash](../reference/natives/OBJECT/GetDoorIdFromHash.md)) | 500 | an error: the game would close |
 | Relationship groups ([AddRelationshipGroup](../reference/natives/GROUP/AddRelationshipGroup.md)) | about 230 | an error |
@@ -22,6 +22,7 @@ All the resources of a player share these places, and so does the game: your ser
 | Markers of one frame ([DrawMarker](../reference/functions/DrawMarker.md)) | 128 | `false` |
 | Looped effects ([StartParticleFxLoopedAtCoord](../reference/natives/GRAPHICS/StartParticleFxLoopedAtCoord.md)) | 128 | `0` |
 | Sounds you hold ([CreateSound](../reference/natives/AUDIO/CreateSound.md)) | 99 | `-1` |
+| Sets of audio scenes ([RequestAudioSceneSet](../reference/natives/AUDIO/RequestAudioSceneSet.md)) | 3 | `-1` |
 | Sequences of orders ([OpenSequenceTask](../reference/natives/TASK/OpenSequenceTask.md)) | 96 | `0` |
 | Obstacles for walkers ([AddNavmeshBlockingObject](../reference/natives/PATH/AddNavmeshBlockingObject.md)) | 64 | `-1` |
 | Areas without scenarios ([AddScenarioBlockingVolume](../reference/natives/PED/AddScenarioBlockingVolume.md)) | 40 | `-1` |
