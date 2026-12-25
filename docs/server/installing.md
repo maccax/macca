@@ -32,6 +32,7 @@ $p.ExitCode
 - `--folder` holds everything: the program in `artifacts\<version>`, your data in `server-data`. The same command with a newer installer updates the server and changes nothing in your data.
 - Only this PC can join, until you add `--public`: go through [opening.md](opening.md) first. `--firewall` opens the port in Windows: run PowerShell as administrator.
 - `--resources macca,admin-menu,examples` places what you name. Without it, nothing.
+- A second server on the same machine needs its own folder, its own `--port`, and its own `console_port` in its `config_sv.cfg` (40121, for example): [console.md](console.md).
 - `--start` starts the server afterwards. `--help` lists the rest.
 - It answers `0` when the server is installed, `1` when it is not, `2` when an option is wrong, `3` when it is installed but the port, the shortcut or the start did not follow.
 
