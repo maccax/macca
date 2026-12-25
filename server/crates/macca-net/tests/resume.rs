@@ -309,3 +309,44 @@ fn on_real_macca_server_delay_then_kick() {
     assert!(text.contains("\"next\": \"kicked\"") && !text.contains("reconnect"), "{text}");
     s.quit();
 }
+
+/// Pour les scripts : son jeu plante, il revient vingt secondes plus tôt que le délai de reprise. `playerDropped` de l'ancienne partie, puis `playerConnecting` de la nouvelle : ce que la première
+/// enregistre, la seconde le lit.
+#[test]
+fn a_script_saves_before_the_player_loads_again() {
+    use macca_network::ClientEndpoint;
+    use macca_network::player_identity::PlayerKey;
+    use macca_resources::transport::{Message, Target, Transport};
+
+    let d = tempfile::tempdir().unwrap();
+    write(d.path(), "server.cfg", b"ensure essai-argent\n");
+    write(d.path(), "resources/[essais]/essai-argent/manifest.lua", b"name 'essai-argent'\nserver_script 'sv.lua'\n");
+    write(
+        d.path(),
+        "resources/[essais]/essai-argent/sv.lua",
+        b"local garde, argent = {}, {}
+          AddEventHandler('playerConnecting', function() local qui = GetPlayerIdentifierByType(source, 'macca')
+            argent[source] = garde[qui] or 0 print('charge', source, argent[source]) end)
+          AddEventHandler('playerJoining', function() argent[source] = argent[source] + 100 end)
+          AddEventHandler('playerDropped', function(_, _, pourquoi) garde[GetPlayerIdentifierByType(source, 'macca')] = argent[source]
+            print('garde', source, argent[source], pourquoi) end)\n",
+    );
+    let quick = Settings { inactivity_delay: Duration::from_millis(600), heartbeat: Duration::from_millis(150), ..Settings::default() };
+    let server = TestServer::launch_with(d.path(), "", quick.clone());
+    let relay = Relay::launch(server.address, Profile::PERFECT, Profile::PERFECT, 9).unwrap();
+    let comes = |address| {
+        let mut c = ClientEndpoint::connect(address, server.key.pinned(), quick.clone()).unwrap();
+        let identifiers = vec![c.identity_proof(&PlayerKey::from_seed(&[5; 32])).unwrap()];
+        c.send(Target::Server, Message::Arrival { name: "Riche".into(), identifiers }).unwrap();
+        c
+    };
+    let _crashed = comes(relay.address());
+    server.lines.wait("charge\t1\t0");
+    relay.cut(true);
+    std::thread::sleep(Duration::from_millis(1500));
+    let _back = comes(server.address);
+    server.lines.wait("charge\t2\t");
+    let said: Vec<String> = server.lines.all().into_iter().filter(|l| l.contains("charge") || l.contains("garde")).collect();
+    let said: Vec<&str> = said.iter().filter_map(|l| l.split("] ").nth(1)).collect();
+    assert_eq!(said, ["charge\t1\t0", "garde\t1\t100\t5", "charge\t2\t100"]);
+}

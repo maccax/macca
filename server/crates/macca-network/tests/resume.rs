@@ -8,6 +8,7 @@ use std::time::{Duration, Instant};
 
 use shared::test_identity;
 use macca_network::simulator::{Profile, Relay};
+use macca_network::player_identity::PlayerKey;
 use macca_network::{ClientEndpoint, ServerEndpoint, Closing, ProbeRefusal, Settings, probe};
 use macca_resources::transport::{Target, Message, Origin, Transport};
 
@@ -382,4 +383,64 @@ fn probe_says_if_server_answers_with_right_key() {
     let refusal = probe(free, s.public_key().pinned(), Duration::from_secs(2)).unwrap_err();
     assert!(matches!(refusal, ProbeRefusal::Mute(_)), "{refusal:?}");
     assert!(start.elapsed() < Duration::from_secs(4));
+}
+
+/// Un jeu plante, et son joueur revient avant la fin du délai de reprise : ce qu'il avait encore envoyé, son départ, puis son retour, jamais dans un autre ordre. Un autre joueur coupé au même
+/// moment garde sa partie, et celui qui joue avec la même identité aussi.
+#[test]
+fn a_lost_game_ends_before_its_player_comes_back() {
+    let quick = settings(Duration::from_millis(600), Duration::from_secs(30));
+    let mut s = listen(quick.clone());
+    let relay = Relay::launch(s.address(), Profile::PERFECT, Profile::PERFECT, 3).unwrap();
+    let key = |n: u8| PlayerKey::from_seed(&[n; 32]);
+    let key_of_server = s.public_key();
+    let comes = |address, who: u8| {
+        let mut c = ClientEndpoint::connect(address, key_of_server.pinned(), quick.clone()).unwrap();
+        let identifiers = vec![c.identity_proof(&key(who)).unwrap()];
+        c.send(Target::Server, Message::Arrival { name: format!("joueur {who}"), identifiers }).unwrap();
+        c
+    };
+    let direct = s.address();
+    let (mut crashed, unlucky, elsewhere) = (comes(relay.address(), 1), comes(relay.address(), 2), comes(direct, 1));
+    let mut heard = Vec::new();
+    type Until<'a> = &'a dyn Fn(&[(u32, String)]) -> bool;
+    let mut listen_for = |s: &mut ServerEndpoint, what: &str, done: Until| {
+        let start = Instant::now();
+        while !done(&heard) {
+            match s.receive() {
+                Some((Origin::Player(id), m)) => heard.push((id, match m {
+                    Message::Arrival { .. } => "arrive".to_owned(),
+                    Message::Departure { reason } => format!("part : {reason}"),
+                    m => format!("événement {}", number(&m).unwrap()),
+                })),
+                Some(other) => panic!("{other:?}"),
+                None => std::thread::sleep(Duration::from_millis(1)),
+            }
+            assert!(start.elapsed() < Duration::from_secs(20), "{what} : {heard:?}");
+        }
+        std::mem::take(&mut heard)
+    };
+    listen_for(&mut s, "les trois arrivées", &|h| h.len() == 3);
+    // Ce que le serveur n'a pas encore lu quand le jeu tombe.
+    for n in 0..20 {
+        crashed.send(Target::Server, event(n)).unwrap();
+    }
+    std::thread::sleep(Duration::from_millis(200));
+    relay.cut(true);
+    std::thread::sleep(Duration::from_millis(1500));
+    let lost = |s: &ServerEndpoint| s.monitor().measures().iter().filter(|m| m.in_resume.is_some()).map(|m| m.player).collect::<Vec<_>>();
+    assert_eq!(lost(&s), [crashed.player(), unlucky.player()]);
+
+    let back = comes(direct, 1);
+    // Le temps qu'un retour trop pressé passerait devant.
+    std::thread::sleep(Duration::from_millis(300));
+    let order = listen_for(&mut s, "le départ, puis le retour", &|h| h.iter().any(|(id, what)| *id == back.player() && what == "arrive"));
+    let mut expected: Vec<(u32, String)> = (0..20).map(|n| (crashed.player(), format!("événement {n}"))).collect();
+    expected.push((crashed.player(), "part : the player came back after losing their connection".to_owned()));
+    expected.push((back.player(), "arrive".to_owned()));
+    assert_eq!(order, expected);
+    assert_eq!(lost(&s), [unlucky.player()], "l'autre joueur coupé peut encore reprendre");
+    let mut here = s.monitor().players();
+    here.sort_unstable();
+    assert_eq!(here, [unlucky.player(), elsewhere.player(), back.player()]);
 }

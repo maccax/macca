@@ -47,6 +47,10 @@ const IN_PLACE: usize = 16;
 /// autre joueur, une session finie), pour ne rien apprendre à qui essaie.
 const REFUSED_RESUME: &str = "the session cannot be resumed";
 
+/// Pourquoi finit la partie perdue d'un joueur qui revient, telle que `playerDropped` la dit ; et ce qu'on laisse au serveur pour l'apprendre avant de lui dire le retour.
+const CAME_BACK: &str = "the player came back after losing their connection";
+const LAST_WORD: Duration = Duration::from_secs(10);
+
 /// Le bout du serveur : à donner à la couche (`Server`, côté serveur) comme son transport.
 pub struct ServerEndpoint {
     shared: Arc<Shared>,
@@ -334,6 +338,15 @@ impl Shared {
         }
     }
 
+    /// Le même joueur revient : celle de ses parties dont la connexion est tenue pour perdue finit tout de suite. Son jeu est tombé, elle ne reprendra pas, et elle garderait sa place jusqu'à la
+    /// fin du délai de reprise. Rend celles qu'il laisse ainsi.
+    fn end_lost(&self, player: &Player) -> Vec<Arc<Player>> {
+        let Some(mine) = player.identity().clone() else { return Vec::new() };
+        let others: Vec<Arc<Player>> = self.players().values().filter(|p| p.id != player.id).cloned().collect();
+        let lost = others.into_iter().filter(|p| p.identity().as_deref() == Some(mine.as_str()) && p.wait().is_some() && !p.gone());
+        lost.inspect(|p| p.close(self, Closing::Kick, CAME_BACK, CAME_BACK.to_owned())).collect()
+    }
+
     /// Combien de sessions au plus : les places, et la salle d'attente si une ressource y fait patienter.
     fn limit(&self) -> usize {
         let waiting = if self.door.load(Relaxed) { self.settings.max_waiting } else { 0 };
@@ -366,6 +379,10 @@ impl Player {
     /// La connexion qui porte la session en ce moment.
     fn connection(&self) -> quinn::Connection {
         self.link().connection.clone()
+    }
+
+    fn identity(&self) -> MutexGuard<'_, Option<String>> {
+        self.identity.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// Le départ du joueur est décidé (il sera remis au serveur, ou l'est déjà) : la session est finie.
@@ -547,7 +564,7 @@ impl Player {
             .map(|binding| player_identity::verify(declared, shared.key.bytes(), &binding))
         {
             Some(Verdict::Valid(macca)) => {
-                *self.identity.lock().unwrap_or_else(|e| e.into_inner()) = Some(macca.clone());
+                *self.identity() = Some(macca.clone());
                 identifiers.push(macca);
             }
             Some(Verdict::Absent) => tracing::info!("{}", macca_locales::say("player_no_identity", &[&id])),
@@ -576,7 +593,7 @@ impl Player {
             resumes: self.resumes.load(Relaxed),
             in_resume: self.wait().map(|from| from.elapsed()),
             fast_lane: self.fast.stats(),
-            identity: self.identity.lock().unwrap_or_else(|e| e.into_inner()).clone(),
+            identity: self.identity().clone(),
             ..Measures::default()
         };
         self.counters.measures(&connection, &mut m);
@@ -2051,6 +2068,16 @@ async fn read(player: Arc<Player>, shared: Arc<Shared>, number: u64, mut scripts
                     let mut first = player.arrival_identifiers.lock().unwrap_or_else(|e| e.into_inner());
                     first.get_or_insert_with(|| player.verified_identifiers(&shared, &declared)).clone()
                 };
+                // Le départ d'abord, l'arrivée ensuite : un script qui enregistre un joueur à son départ écraserait sinon ce que son retour vient de charger.
+                let lost = shared.end_lost(&player);
+                if !lost.is_empty() {
+                    let told = async {
+                        while lost.iter().any(|p| shared.player(p.id).is_some()) {
+                            tokio::time::sleep(Duration::from_millis(2)).await;
+                        }
+                    };
+                    let _ = tokio::time::timeout(LAST_WORD, told).await;
+                }
                 Message::Arrival { name, identifiers }
             }
             // Le joueur dit qu'il part : son départ, puis la fin de la connexion.
