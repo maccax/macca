@@ -21,6 +21,7 @@ mod admin_menu;
 mod measures;
 mod names;
 mod natives;
+mod notices;
 mod tools;
 mod pages;
 mod portraits;
@@ -34,6 +35,7 @@ mod reference_cards;
 mod seats;
 mod shared;
 mod texts;
+mod visits;
 
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Sender, channel};
@@ -86,11 +88,14 @@ pub(crate) struct Bench {
     pub banned_addresses: Arc<Mutex<Option<Vec<(std::net::IpAddr, u64, String)>>>>,
     /// La porte d'un serveur plein, telle que la couche l'a dite au transport.
     pub door: Arc<std::sync::atomic::AtomicBool>,
+    /// Chaque joueur prouve son identité, comme par le vrai réseau : `macca:1`, `macca:2`.
+    pub proven: bool,
 }
 
 /// Le transport du serveur, qui garde la liste des IP bannies qu'on lui donne.
 struct BanWatch {
     inside: crate::transport::ServerEndpoint,
+    proven: bool,
     seen: Arc<Mutex<Option<Vec<(std::net::IpAddr, u64, String)>>>>,
     door: Arc<std::sync::atomic::AtomicBool>,
 }
@@ -101,7 +106,13 @@ impl crate::transport::Transport for BanWatch {
     }
 
     fn receive(&mut self) -> Option<(crate::transport::Origin, crate::transport::Message)> {
-        self.inside.receive()
+        let mut received = self.inside.receive();
+        if let Some((crate::transport::Origin::Player(player), crate::transport::Message::Arrival { identifiers, .. })) = &mut received
+            && self.proven
+        {
+            identifiers.push(format!("macca:{player}"));
+        }
+        received
     }
 
     fn at_wake(&mut self, wake: crate::transport::Wake) {
@@ -163,6 +174,7 @@ impl Bench {
             database: None,
             banned_addresses: Arc::new(Mutex::new(None)),
             door: Arc::default(),
+            proven: false,
         }
     }
 
@@ -273,7 +285,7 @@ impl Bench {
             output: self.output.clone(),
             catalog: catalog.clone(),
             natives: self.table(),
-            transport: Box::new(BanWatch { inside: server_endpoint, seen: self.banned_addresses.clone(), door: self.door.clone() }),
+            transport: Box::new(BanWatch { inside: server_endpoint, proven: self.proven, seen: self.banned_addresses.clone(), door: self.door.clone() }),
             snapshot: self.server_snapshot.clone(),
         });
         if let Some(h) = self.http.clone() {
@@ -344,6 +356,14 @@ impl Bench {
     pub fn advance(&self, ms: u64) {
         self.clock.advance(Duration::from_millis(ms));
         self.round();
+    }
+
+    /// Laisse jouer `ms` millisecondes, un tour toutes les 50 : l'heure du jeu avance avec celle de la couche.
+    pub fn play(&self, ms: u64) {
+        for _ in 0..ms.div_ceil(50) {
+            self.host.set_time(crate::host::Host::game_time_ms(&*self.host) + 50);
+            self.advance(50);
+        }
     }
 
     /// Ce qui a été écrit depuis la dernière lecture.

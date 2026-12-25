@@ -1478,6 +1478,12 @@ declare function CollectableIncrementNumFound(collectableHash: Hash, amount: num
  */
 declare function ComputePedMoveBlendRatioForMaxSpeed(ped: Ped, speed: number): number;
 /**
+ * Tells your team that the player has read a warning.
+ * @param id The number the `playerWarned` event gave.
+ * @returns done (boolean) - false: this player got no warning under this number, or it is already confirmed.
+ */
+declare function ConfirmWarning(id: number): boolean;
+/**
  * Copies selected fields from a source record into a destination record. Returns whether the source was found.
  * @param destinationId Identifier of the existing destination group.
  * @param sourceId Identifier of the source record to find.

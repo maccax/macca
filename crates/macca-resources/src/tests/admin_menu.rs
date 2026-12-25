@@ -9,7 +9,7 @@ use crate::clock::Clock;
 use crate::host::PageCall;
 
 /// Copie un dossier et ce qu'il contient.
-fn copy_tree(from: &Path, to: &Path) {
+pub(super) fn copy_tree(from: &Path, to: &Path) {
     std::fs::create_dir_all(to).unwrap();
     for e in std::fs::read_dir(from).unwrap().flatten() {
         let (source, target) = (e.path(), to.join(e.file_name()));

@@ -15,7 +15,7 @@ use macca_resources::reserved::CONSOLE as LOOK;
 use serde_json::{Value, json};
 
 use super::deeds::called;
-use super::here::{Ask, Here};
+use super::here::{Ask, Here, verb};
 use super::questions::Questions;
 use super::room::Watcher;
 use crate::{Arguments, launch};
@@ -124,7 +124,8 @@ impl Afar {
         let right = match &ask {
             Ask::Command(line) => format!("command.{}", line.split_whitespace().next().unwrap_or_default().to_lowercase()),
             Ask::Why(_) => "command.why".to_owned(),
-            Ask::Start | Ask::Restart | Ask::Stop | Ask::OpenPort => QUIT.to_owned(),
+            Ask::Decide(d) => format!("command.{}", verb(d.what)),
+            Ask::Start | Ask::Restart | Ask::Stop | Ask::OpenPort | Ask::Hours(_) | Ask::Skip(_) | Ask::Planned => QUIT.to_owned(),
         };
         let rights = [LOOK, right.as_str()];
         // L'arrêter ou le faire repartir, ses fichiers le permettent aussi ; le reste, seulement un serveur qui répond.
@@ -190,6 +191,10 @@ impl Keeper for Afar {
                 let text = self.may(&by, &[LOOK])[0].then(|| self.here.report(what.get("name")?.as_str()?)).flatten();
                 say(&json!({ "report": text.map(|t| String::from_utf8_lossy(&t).into_owned()) }).to_string());
             }
+            Some("gone" | "banned" | "player") => {
+                let found = self.may(&by, &[LOOK])[0].then(|| self.here.find(&what)).flatten();
+                say(&json!({ "found": found }).to_string());
+            }
             _ => {
                 say(&answer(self.ask(&by, &what)));
             }
@@ -213,8 +218,8 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         std::fs::write(folder.path().join("server.cfg"), format!("add_ace identifier.{ADMIN} console allow\nadd_ace console.password console allow\n")).unwrap();
         let (asks, _) = sync_channel(4);
-        let room = Arc::new(Room::new("Essai", "0.7.1", Vec::new(), Vec::new()));
-        let here = Here { room, deeds: Arc::new(Deeds::new(&Journal::new(folder.path(), Vec::new()).unwrap())), asks, reports: folder.path().join("crashes") };
+        let room = Arc::new(Room::new("Essai", "0.7.1", Vec::new(), Vec::new(), Vec::new()));
+        let here = Here { room, deeds: Arc::new(Deeds::new(&Journal::new(folder.path(), Vec::new()).unwrap())), asks, reports: folder.path().join("crashes"), bans: folder.path().join("bans.json"), book: None, schedule: Arc::new(Mutex::new(super::super::schedule::Schedule::open(folder.path().join("console.json")))) };
         (Afar::new(here, Arc::default(), folder.path().to_owned(), Arguments::default(), Some("neuf-cailloux".into())), folder)
     }
 

@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { latest } from '../lib/link.svelte';
+  import { players as here } from '../lib/link.svelte';
   import { confirm, forget, pending } from '../lib/order.svelte';
   import { say } from '../lib/texts';
 
   let dialog: HTMLDialogElement;
   const open = $derived(!!(pending.line || pending.server));
-  const players = $derived(latest()?.players ?? 0);
+  const players = $derived(here());
   $effect(() => (open ? dialog.showModal() : dialog.close()));
   const title = $derived(pending.server === 'stop' ? say('confirm_stop') : pending.server ? say('confirm_restart') : say('confirm_command'));
 </script>

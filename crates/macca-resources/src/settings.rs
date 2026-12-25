@@ -66,6 +66,8 @@ pub struct Settings {
     pub max_players: usize,
     /// Côté serveur, le fichier des bannissements (`bans.rs`) ; `None` : en mémoire seulement (les essais).
     pub bans: Option<PathBuf>,
+    /// Côté serveur, quelqu'un tient l'histoire des joueurs ([`crate::visits`]) ; sinon rien ne s'en garde.
+    pub visits: bool,
     /// Chaque joueur a tous les droits, comme la console : vrai par défaut, pour les essais sans réseau. Le programme
     /// serveur le met à faux, et la liste de droits (`rights.rs`) décide.
     pub all_rights: bool,
@@ -111,6 +113,7 @@ impl Default for Settings {
             bare_hands: false,
             max_players: usize::MAX,
             bans: None,
+            visits: false,
             all_rights: true,
         }
     }

@@ -1,13 +1,13 @@
 <script lang="ts">
   import Icon from './Icon.svelte';
   import type { IconName } from '../lib/icons';
-  import { alive, can, latest, server } from '../lib/link.svelte';
+  import { alive, can, latest, players, server } from '../lib/link.svelte';
   import { reasons } from '../lib/heavy';
   import { say } from '../lib/texts';
   import { link, PAGES, theme, turn, view, type Page } from '../lib/view.svelte';
 
   const icons: Record<Page, IconName> = { home: 'home', console: 'console', players: 'players', resources: 'resources', journal: 'journal' };
-  const shown = $derived(PAGES.filter((p) => p !== 'players' || can('players')));
+  const shown = $derived(PAGES.filter((p) => p !== 'players' || can('online')));
   const looks = $derived(alive() ? server.resources.filter((r) => reasons(r, latest()).length).length : 0);
 </script>
 
@@ -15,7 +15,7 @@
   {#each shown as p (p)}
     <a href={link(p)} aria-current={view.page === p ? 'page' : undefined}>
       <Icon name={icons[p]} /><span class="name">{say(p)}</span>
-      {#if p === 'players'}<span class="count num">{latest()?.players ?? 0}</span>{/if}
+      {#if p === 'players'}<span class="count num">{players()}</span>{/if}
       {#if p === 'resources' && looks}<span class="count num"><span class="dot look"></span>{looks}</span>{/if}
     </a>
   {/each}

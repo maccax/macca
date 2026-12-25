@@ -3,22 +3,24 @@
 //! page, le surveillant et le serveur : `docs/contracts/console.md`.
 
 mod afar;
+mod book;
 mod child;
 mod deeds;
 mod here;
 mod questions;
 mod room;
+mod schedule;
 mod tail;
 mod tubes;
 
-pub use child::{Shown, attach};
+pub use child::{Shown, Voice, attach};
 pub use here::Ask;
 pub use questions::PATIENCE;
 pub use room::State;
 
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{SyncSender, sync_channel};
+use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -32,10 +34,12 @@ use crate::journal::Journal;
 use crate::secrets::Secrets;
 use crate::{Arguments, launch, texts};
 use afar::Afar;
+use book::Book;
 use deeds::Deeds;
 use here::Here;
 use questions::Questions;
 use room::{DAY_STEP, Line, Room, now};
+use schedule::{Due, Schedule};
 use tail::Tail;
 use tubes::Tubes;
 
@@ -45,6 +49,12 @@ const REMOTE_CONVAR: &str = "console_remote";
 /// Dans `secrets.cfg`, facultatif : qui le donne porte le principal `console.password`.
 const PASSWORD: &str = "console_password";
 const PASSWORD_MIN: usize = 8;
+/// À 0, rien ne se garde de ceux qui sont venus.
+const HISTORY: &str = "console_playerHistory";
+/// À 0, un serveur figé reste figé jusqu'à ce que quelqu'un le redémarre.
+const FROZEN: &str = "server_restartFrozen";
+/// Le surveillant repasse plusieurs fois par seconde : un trou plus long, la machine dormait.
+const SLEPT: Duration = Duration::from_secs(30);
 /// Ce que dure la recherche de ce qui pèse dans une ressource.
 const WHY_SECONDS: u64 = 10;
 const SECOND: Duration = Duration::from_secs(1);
@@ -52,6 +62,8 @@ const SECOND: Duration = Duration::from_secs(1);
 const AGAIN: Duration = Duration::from_secs(30);
 /// Ce qui attend qu'un serveur figé relise son tube ; au-delà, ce qu'on lui dit se perd.
 const WAITING: usize = 64;
+/// Ce qu'on laisse à la lecture de ce qu'un serveur a dit avant de finir : un programme qu'il aurait lancé peut tenir son tube ouvert.
+const LAST_WORDS: Duration = Duration::from_secs(2);
 
 /// Le tube vers le serveur en marche. Un fil à part y écrit : le surveillant n'attend jamais un serveur qui ne lit plus.
 pub struct Link {
@@ -61,12 +73,20 @@ pub struct Link {
     /// Le port de la porte de loin qu'il connaît.
     door: u16,
     room: Arc<Room>,
+    book: Option<Book>,
     questions: Arc<Questions>,
+    /// Se ferme quand tout ce que le serveur a dit est lu.
+    heard: Receiver<()>,
 }
 
 impl Drop for Link {
     fn drop(&mut self) {
-        self.room.ends();
+        // Il est parti, et son tube s'est fermé avec lui : ses derniers mots y sont encore, une expulsion juste avant l'arrêt par exemple.
+        let _ = self.heard.recv_timeout(LAST_WORDS);
+        let stayed = self.room.ends();
+        if let Some(book) = &self.book {
+            book.write(stayed, |_| {});
+        }
         self.questions.server(None);
     }
 }
@@ -84,6 +104,8 @@ struct Beat {
     /// La dernière seconde comptée, et le dernier point de la courbe.
     second: Instant,
     point: Instant,
+    /// Il tournait et ne répond plus : à couper, tant que c'est vrai.
+    frozen: bool,
     /// De quoi ouvrir la porte de loin dès que la clé du serveur existe : c'est lui qui la fait, à son premier démarrage.
     soon: Option<Soon>,
     afar: Option<ConsoleEndpoint>,
@@ -104,9 +126,23 @@ pub struct Panel {
     deeds: Arc<Deeds>,
     questions: Arc<Questions>,
     journal: Journal,
+    book: Option<Book>,
+    schedule: Arc<Mutex<Schedule>>,
+    /// Où le surveillant attend ce qu'on lui demande : l'heure d'un redémarrage y passe comme le geste d'une page.
+    asks: SyncSender<(Option<Visitor>, Ask)>,
+    restart_frozen: bool,
     /// La courbe des joueurs, gardée d'un lancement à l'autre.
     day: PathBuf,
     beat: Mutex<Beat>,
+}
+
+/// Le programme finit : ce que ses joueurs ont joué est écrit.
+impl Drop for Panel {
+    fn drop(&mut self) {
+        if let Some(book) = &self.book {
+            book.settle();
+        }
+    }
 }
 
 /// Le port choisi par l'exploitant : `set console_port 40120`, dans un cfg ou sur la ligne de commande.
@@ -128,8 +164,13 @@ impl Panel {
         }
         let day = journal.folder().join("console-day.json");
         let deeds = Arc::new(Deeds::new(journal));
-        let room = Arc::new(Room::new(&launch::server_name(data, &convars), env!("CARGO_PKG_VERSION"), deeds.last(), read_day(&day)));
-        let here = Here { room: room.clone(), deeds: deeds.clone(), asks, reports: journal.folder().join("crashes") };
+        let book = (!launch::is_off(&convars, HISTORY)).then(|| Book::open(data.join("players.db"), journal.clone()));
+        let can = if book.is_some() { vec!["online", "history", "warn", "announce", "schedule"] } else { vec!["online", "warn", "announce", "schedule"] };
+        let room = Arc::new(Room::new(&launch::server_name(data, &convars), env!("CARGO_PKG_VERSION"), deeds.last(), read_day(&day), can));
+        let schedule = Schedule::open(data.join("console.json"));
+        room.schedule(schedule.shown());
+        let schedule = Arc::new(Mutex::new(schedule));
+        let here = Here { room: room.clone(), deeds: deeds.clone(), asks: asks.clone(), schedule: schedule.clone(), reports: journal.folder().join("crashes"), bans: launch::bans_file(data), book: book.clone() };
         let questions = Arc::new(Questions::default());
         let soon = launch::is_on(&convars, REMOTE_CONVAR).then(|| {
             let password = Secrets::on_disk(data).value(PASSWORD).map(str::to_owned);
@@ -152,8 +193,9 @@ impl Panel {
             return None;
         }
         journal.note(&texts::tf("console_open", &[&port]));
-        let beat = Beat { journal: Tail::new(journal.folder()), second: Instant::now(), point: Instant::now(), soon, afar: None };
-        Some(Panel { room, deeds, questions, journal: journal.clone(), day, beat: Mutex::new(beat) })
+        let beat = Beat { journal: Tail::new(journal.folder()), second: Instant::now(), point: Instant::now(), frozen: false, soon, afar: None };
+        let restart_frozen = !launch::is_off(&convars, FROZEN);
+        Some(Panel { room, deeds, questions, journal: journal.clone(), book, schedule, asks, restart_frozen, day, beat: Mutex::new(beat) })
     }
 
     /// De quoi parler au serveur qui part. Sans eux il joue quand même, mais la page ne saura rien de lui.
@@ -165,18 +207,28 @@ impl Panel {
     pub fn join(&self, tubes: Tubes) -> Link {
         let (from, mut write) = tubes.ours();
         let (to, asked) = sync_channel(WAITING);
-        let (room, voice, questions) = (self.room.clone(), self.room.starts(), self.questions.clone());
+        let (room, voice, questions, book) = (self.room.clone(), self.room.starts(), self.questions.clone(), self.book.clone());
         questions.server(Some(to.clone()));
+        let (reading, heard) = sync_channel(0);
         let hears = move || {
+            let _reading: SyncSender<()> = reading;
             tubes::each(from, |message| {
-                if !questions.hear(&message) {
-                    room.hear(voice, &message);
+                if questions.hear(&message) {
+                    return;
+                }
+                if message.get("happened").is_none() {
+                    return room.hear(voice, &message);
+                }
+                let entries = room.happened(voice, &message);
+                if let Some(book) = &book {
+                    let room = room.clone();
+                    book.write(entries, move |known| room.known(known));
                 }
             });
         };
         let _ = std::thread::Builder::new().name("console-hears".into()).spawn(hears);
         let _ = std::thread::Builder::new().name("console-tells".into()).spawn(move || asked.iter().all(|message| tubes::send(&mut write, &message).is_ok()));
-        Link { to, watched: false, door: 0, room: self.room.clone(), questions: self.questions.clone() }
+        Link { to, watched: false, door: 0, room: self.room.clone(), book: self.book.clone(), questions: self.questions.clone(), heard }
     }
 
     pub fn become_state(&self, state: State) {
@@ -200,10 +252,14 @@ impl Panel {
             message
         };
         let (what, detail) = match ask {
-            Ask::Restart => ("restart", ""),
-            Ask::Stop => ("stop", ""),
-            Ask::Start => ("start", ""),
-            Ask::Command(line) => ("command", line.as_str()),
+            Ask::Restart => ("restart", String::new()),
+            Ask::Stop => ("stop", String::new()),
+            Ask::Start => ("start", String::new()),
+            Ask::Command(line) => ("command", line.clone()),
+            Ask::Decide(d) => (here::verb(d.what), here::detail(d)),
+            Ask::Planned => ("planned", String::new()),
+            // Réglées par `Here` : elles ne passent pas par ici.
+            Ask::Hours(_) | Ask::Skip(_) => return,
             Ask::OpenPort => return self.open_port(),
             Ask::Why(resource) => {
                 if let Some(link) = link.filter(|_| self.room.measure(resource, WHY_SECONDS)) {
@@ -212,7 +268,7 @@ impl Panel {
                 return;
             }
         };
-        self.room.deed(self.deeds.write(by, what, detail, None));
+        self.room.deed(self.deeds.write(by, what, &detail, None));
         let Some(link) = link else { return };
         match ask {
             Ask::Command(line) => {
@@ -221,7 +277,10 @@ impl Panel {
                 self.room.lines(vec![Line { at: now(), level: "typed", from: by.map(deeds::called).unwrap_or_default(), text: self.journal.hide(line).into_owned() }]);
                 link.send(signed(json!({ "do": "command", "line": line })));
             }
-            Ask::Restart | Ask::Stop => {
+            Ask::Decide(d) => {
+                link.send(signed(here::decision(d)));
+            }
+            Ask::Restart | Ask::Stop | Ask::Planned => {
                 self.room.become_state(State::Stopping);
                 link.send(json!({ "do": "stop" }));
             }
@@ -290,23 +349,54 @@ impl Panel {
         }
     }
 
-    /// Appelé sans cesse par le surveillant : le journal chaque fois, le reste une fois par seconde.
-    pub fn beat(&self, link: Option<&mut Link>) {
+    /// L'heure d'un redémarrage prévu : les joueurs présents sont prévenus, puis il a lieu, si le serveur tourne. Arrêté par quelqu'un, il le reste.
+    fn follow_schedule(&self, link: Option<&Link>) {
+        let mut schedule = self.schedule.lock().unwrap_or_else(|e| e.into_inner());
+        let (due, moved) = schedule.beat(now() as i64);
+        if moved {
+            self.room.schedule(schedule.shown());
+        }
+        match due {
+            // Figé, il le dirait en se réveillant, à la mauvaise heure.
+            Some(Due::Warn(minutes)) if self.room.players() > 0 && self.room.state() == State::Running => {
+                if let Some(link) = link {
+                    link.send(json!({ "do": "restarting", "minutes": minutes }));
+                }
+            }
+            Some(Due::Restart) if self.room.state() == State::Running => drop(self.asks.try_send((None, Ask::Planned))),
+            _ => {}
+        }
+    }
+
+    /// Appelé sans cesse par le surveillant : le journal chaque fois, le reste une fois par seconde. Vrai : le serveur est figé, et l'exploitant veut qu'il soit relancé.
+    #[must_use]
+    pub fn beat(&self, link: Option<&mut Link>) -> bool {
         let mut beat = self.beating();
         self.follow_journal(&mut beat);
-        if beat.second.elapsed() < SECOND {
-            return;
+        let gap = beat.second.elapsed();
+        if gap < SECOND {
+            return false;
         }
         beat.second = Instant::now();
+        if gap > SLEPT {
+            self.room.slept();
+        }
         self.open_from_afar(&mut beat);
-        if self.room.listen_for_life() {
+        let stuck = self.room.listen_for_life();
+        if stuck.is_some() {
             self.happened("stuck", "", None);
         }
+        self.follow_schedule(link.as_deref());
+        // Pas pendant qu'il démarre : une base lente ou des centaines de ressources n'en font pas un serveur figé.
+        beat.frozen = self.restart_frozen && (stuck == Some(State::Running) || beat.frozen && self.room.state() == State::Stuck);
         if beat.point.elapsed() >= DAY_STEP {
             beat.point = Instant::now();
             let _ = std::fs::write(&self.day, json!({ "at": now(), "points": self.room.point() }).to_string());
+            if let Some(book) = &self.book {
+                book.write(self.room.stayed(), |_| {});
+            }
         }
-        let Some(link) = link else { return };
+        let Some(link) = link else { return false };
         // Le serveur ne compte ses chiffres que si quelqu'un regarde.
         let watched = self.room.watched();
         if link.watched != watched && link.send(json!({ "do": "watch", "on": watched })) {
@@ -320,6 +410,8 @@ impl Panel {
         if link.door != door && link.send(json!({ "do": "door", "port": door })) {
             link.door = door;
         }
+        // Relu au dernier moment : il a pu revenir pendant tout cela.
+        beat.frozen && self.room.state() == State::Stuck
     }
 }
 

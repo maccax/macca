@@ -8,14 +8,14 @@ use std::sync::{Arc, Mutex};
 use macca_resources::client::Snapshot;
 use macca_resources::server::Input;
 use macca_resources::output::Output;
-use macca_resources::{Afar, Visitor, Wish};
+use macca_resources::{Afar, Decision, Visitor, Wish};
 
 use crate::{panel, texts};
 
 /// Les commandes du serveur lui-même, celles que la page web propose avec celles des ressources (`docs/reference/commands`).
-pub const COMMANDS: [&str; 29] = [
-    "add_ace", "add_principal", "ban", "bans", "database", "ensure", "eventmon", "exec", "help", "kick", "list_aces", "list_principals", "profiler", "quit", "refresh", "remove_ace", "remove_principal", "resmon",
-    "resources", "restart", "set", "setr", "sets", "start", "status", "stop", "test_ace", "unban", "why",
+pub const COMMANDS: [&str; 31] = [
+    "add_ace", "add_principal", "announce", "ban", "bans", "database", "ensure", "eventmon", "exec", "help", "kick", "list_aces", "list_principals", "profiler", "quit", "refresh", "remove_ace", "remove_principal", "resmon",
+    "resources", "restart", "set", "setr", "sets", "start", "status", "stop", "test_ace", "unban", "warn", "why",
 ];
 
 /// Les lignes de `help`, dans l'ordre.
@@ -119,21 +119,27 @@ impl Console {
     }
 
     /// Une question au fil des scripts, qui tient les droits ; vide s'il ne répond pas.
-    fn ask(&self, by: &Visitor, wish: Wish) -> Vec<bool> {
+    fn ask(&self, by: Option<&Visitor>, wish: Wish) -> Vec<bool> {
         let (answer, said) = channel();
-        let _ = self.inputs.send(Input::Afar(Afar { by: by.clone(), wish, answer }));
+        let _ = self.inputs.send(Input::Afar(Afar { by: by.cloned(), wish, answer }));
         said.recv_timeout(panel::PATIENCE).unwrap_or_default()
     }
 
     pub fn may(&self, by: &Visitor, rights: Vec<String>) -> Vec<bool> {
-        self.ask(by, Wish::May(rights))
+        self.ask(Some(by), Wish::May(rights))
+    }
+
+    /// Avertir, expulser, bannir, débannir. Sans personne : une page de cette machine, qui a tous les droits.
+    pub fn decide(&self, by: Option<&Visitor>, decision: Decision) {
+        // Sans attendre : la réponse se lit dans la console, et l'arrêt qui suit peut-être n'a pas à patienter derrière des scripts figés.
+        let _ = self.inputs.send(Input::Afar(Afar { by: by.cloned(), wish: Wish::Decide(decision), answer: channel().0 }));
     }
 
     /// Une ligne d'un administrateur de loin : avec ses droits, jamais ceux de cette fenêtre. Un `quit` n'arrive pas jusqu'ici, le surveillant en fait un arrêt.
     pub fn run_for(&self, by: &Visitor, line: &str) {
         match understand(line) {
             Action::Nothing | Action::Quit => {}
-            Action::Server(text) => drop(self.ask(by, Wish::Run(text))),
+            Action::Server(text) => drop(self.ask(Some(by), Wish::Run(text))),
             _ => {
                 let name = line.split_whitespace().next().unwrap_or_default().to_lowercase();
                 if self.may(by, vec![format!("command.{name}")]) == [true] {

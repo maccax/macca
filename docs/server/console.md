@@ -57,9 +57,33 @@ does not exist: strangers learn nothing. Give the right to people first: the pas
 
 The page itself comes from the launcher, never from the server: your server only sends figures and text through an encrypted link, and the launcher checks the key of your server first.
 
+## Players
+
+**Players** shows who is on the server, since when, and their round trip. Choose one to kick or ban them. The reason comes first: the player reads it, and your team finds it again later.
+
+**Been here** and **Banned** search everybody, by a name or by the start of an identifier; the page shows the 200 most recent and says how many there are. Somebody who left can still be banned, by their Macca identifier.
+
+**Warn** sends your words to one player, and their history keeps it. The console says when they read it. That means their game said so: somebody who changes the scripts on their own PC can say it without looking.
+
+**Announce**, on the home page, says something to everybody. The same things in the console: `warn 3 No vehicle in the green zone`, `announce The market opens in ten minutes`. A resource that already has a `warn` or an `announce` command keeps it.
+
+**Macca carries the words, your server shows them**: it draws nothing in the game itself. A resource listens to the client events [`serverAnnouncement`](../reference/events/serverAnnouncement.md) and [`playerWarned`](../reference/events/playerWarned.md);
+[`macca-example-notices`](<../../server/resources/[examples]/macca-example-notices>) is one to copy, in 25 languages. When no resource listens, nobody sees anything: the server console says so, once for each announcement, and for each warning,
+which is then never said to be read.
+
+From afar, the buttons need `command.warn`, `command.announce`, `command.kick`, `command.ban` and `command.unban`.
+
+**What is kept**: one file, `data/players.db`. The Macca identifier of each player, the last name they used, their first and last visit, their time on the server, and what was decided about them: what, when, by whom and why, whether it came from this page, the
+console, a command in the game or a script (`DropPlayer`). Never their address, nor anything else. A player who has not come back for a year is erased, with their history, unless a ban still keeps them out.
+
+`set console_playerHistory 0` keeps nothing, and the page then shows only who is there. To erase what was kept, stop the program and delete the file; if the program was cut off, a `players.db-wal` may be left beside it: delete it too. Bans are in another file, `data/bans.json`: it alone keeps somebody out.
+
 ## When the server stops
 
 - **Stop** (or `quit`, typed on the page) stops the server and keeps the page: start it again from there. `quit` in the window of the server ends everything, as before.
+- **At a set hour**: on the home page, choose the hours of the day, those of this machine. Your resources are told 15, 5 and 1 minutes before (`serverAnnouncement`), and Macca reconnects the players. **Skip this one** skips the next one, once. The hours are kept in `data/console.json`. A
+  server that somebody stopped stays stopped, and an hour that passed while the machine was asleep is not made up for.
+- **It stopped answering**: after a minute, it is started again, and the journal keeps a report. `set server_restartFrozen 0` leaves it as it is.
 - **It crashed**: it comes back five seconds later, and the page says so with the report. After more than five crashes in ten minutes it stays stopped, until you start it from the page.
 - **A setting is wrong**: the server does not start. The console of the page shows what it said. Fix it, then press **Start**.
 
@@ -80,6 +104,8 @@ Nobody else, unless you open it to them with `console_remote`. The page listens 
 |---|---|
 | `set console_port 40120` | The port. `0` closes the console. Two servers on one machine need two ports. A change counts from the next start of the program: restarting the server from the page is not enough. |
 | `set console_remote 0` | `1` opens the same port in UDP to the people who have the right `console`. |
+| `set server_restartFrozen 1` | `0` leaves a server that stopped answering as it is. |
+| `set console_playerHistory 1` | `0` keeps nothing of the players who came: see [Players](#players). |
 
 `--no-watchdog` has no web console: nothing would hold it while the server is stopped.
 

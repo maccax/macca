@@ -227,6 +227,7 @@ impl Site {
         }
         match (r.post, r.path.as_str()) {
             (true, "/api/ask") => self.far.ask(&body).into(),
+            (true, "/api/find") => self.far.find(&body).map_or_else(|| Answer::refusal("404 Not Found"), |found| Answer::json(&found)),
             (false, path) => match path.strip_prefix("/api/report/").and_then(|name| self.far.report(name)) {
                 Some(body) => Answer { status: "200 OK", kind: "text/plain; charset=utf-8", body },
                 None => Answer::refusal("404 Not Found"),
@@ -291,6 +292,10 @@ mod tests {
                 Some(_) => Reply::Done,
                 None => Reply::Wrong,
             }
+        }
+
+        fn find(&self, what: &Value) -> Option<Value> {
+            (what["do"] == "gone").then(|| json!({ "count": 1, "list": [what["words"]] }))
         }
 
         fn report(&self, name: &str) -> Option<Vec<u8>> {
@@ -373,7 +378,7 @@ mod tests {
         let page = t.call("GET", "/", "", "");
         assert!(page.starts_with("HTTP/1.1 200") && page.contains("Content-Security-Policy: default-src 'none'") && page.contains("<div id=\"app\">"), "{page}");
         assert!(FILES.iter().all(|(path, _, _)| t.call("GET", path, "", "").starts_with("HTTP/1.1 200")));
-        for (method, path) in [("GET", "/api/stream"), ("POST", "/api/ask"), ("GET", "/api/report/crash-1.txt"), ("GET", "/autre")] {
+        for (method, path) in [("GET", "/api/stream"), ("POST", "/api/ask"), ("POST", "/api/find"), ("GET", "/api/report/crash-1.txt"), ("GET", "/autre")] {
             assert!(t.call(method, path, "faux", r#"{"do":"stop"}"#).starts_with("HTTP/1.1 401"), "{path}");
         }
         assert!(t.call("POST", "/api/link", "", r#"{"machine":"faux"}"#).starts_with("HTTP/1.1 401"));
@@ -410,6 +415,7 @@ mod tests {
         assert!(ask(r#"{"faire":"tout"}"#).starts_with("HTTP/1.1 400") && ask("pas du json").starts_with("HTTP/1.1 400"));
         assert!(ask(&"x".repeat(BODY_MAX + 1)).starts_with("HTTP/1.1 413"));
         assert!(t.call("GET", "/api/report/crash-1.txt", &token, "").ends_with("pourquoi") && t.call("GET", "/api/report/crash-2.txt", &token, "").starts_with("HTTP/1.1 404"));
+        assert!(t.call("POST", "/api/find", &token, r#"{"do":"gone","words":"zoé"}"#).ends_with(r#"{"count":1,"list":["zoé"]}"#) && t.call("POST", "/api/find", &token, r#"{"do":"stop"}"#).starts_with("HTTP/1.1 404"));
 
         let mut s = TcpStream::connect(("127.0.0.1", t.port)).unwrap();
         s.set_read_timeout(Some(Duration::from_secs(5))).unwrap();

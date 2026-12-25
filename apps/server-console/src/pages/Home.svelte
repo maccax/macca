@@ -8,7 +8,7 @@
   import Restart from '../parts/Restart.svelte';
   import { bytes, clock, millis, percent, since, when } from '../lib/format';
   import { reasons, total, weight } from '../lib/heavy';
-  import { afar, alive, ask, can, latest, mayQuit, server } from '../lib/link.svelte';
+  import { afar, alive, ask, can, latest, may, mayQuit, players, server } from '../lib/link.svelte';
   import { pending } from '../lib/order.svelte';
   import { say, type Key } from '../lib/texts';
   import { link, time } from '../lib/view.svelte';
@@ -54,7 +54,7 @@
   <span class="soft">{say(s.state as Key, since(s.since, time.now))}</span>
   <span class="acts">
     {#if on || s.state === 'starting'}
-      {#if on && can('announce')}<button class="button main" onclick={() => (announcing = true)}><Icon name="announce" />{say('announce')}</button>{/if}
+      {#if s.state === 'running' && can('announce') && may('announce')}<button class="button main" onclick={() => (announcing = true)}><Icon name="announce" />{say('announce')}</button>{/if}
       {#if mayQuit()}
         <button class="button" onclick={() => (pending.server = 'restart')}><Icon name="restart" />{say('restart')}</button>
         <button class="button" onclick={() => (pending.server = 'stop')}><Icon name="power" />{say('stop')}</button>
@@ -69,7 +69,7 @@
   <section class="plate people">
     <div class="label">{say('players')}</div>
     <div class="count">
-      <b>{now?.players ?? 0}</b>
+      <b>{players()}</b>
       <span class="soft">{#if slots}{say('of_slots', slots)}<br />{/if}<span class="dim">{now?.waiting ? say('waiting', now.waiting) : say('waiting_none')}</span></span>
       {#if known(before)}<span class="dim note then">{say('yesterday')}</span>{/if}
     </div>

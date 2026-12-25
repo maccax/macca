@@ -31,8 +31,9 @@ pub(crate) mod cleanup;
 mod watch;
 mod why;
 mod afar;
+mod notices;
 
-pub use afar::{Afar, Visitor, Wish};
+pub use afar::{Afar, Decision, Visitor, Wish};
 pub(crate) use fixes::NATIVES as FIXED_NATIVES;
 pub(crate) use texts::NATIVES as TEXT_NATIVES;
 pub(crate) use lent::NATIVES as LENT_NATIVES;
@@ -64,6 +65,7 @@ use crate::scriptings::{Catalog, Configuration, Order, split, startup_plan};
 use crate::output::Output;
 use crate::transport::{Leaving, Target, Message, Origin, SERVER_SOURCE, Transport};
 use crate::value::{Functions, Tools, ScriptValue, from_lua, to_lua};
+use crate::visits::{self, Decided, Visits};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Side {
@@ -92,6 +94,8 @@ const FILE_COMMANDS: [&str; 1] = ["exec"];
 /// Celles des expulsions et des bannissements (`bans.rs`), côté serveur ; une ressource peut les remplacer par les
 /// siennes (une commande de ressource passe avant celles du moteur).
 const BAN_COMMANDS: [&str; 4] = ["kick", "ban", "unban", "bans"];
+/// Celles qui parlent aux joueurs (`notices.rs`), côté serveur ; de même, une ressource peut avoir les siennes.
+const NOTICE_COMMANDS: [&str; 2] = ["announce", "warn"];
 
 /// Ce que des fichiers de réglages ont changé.
 #[derive(Clone, Copy, Debug, Default)]
@@ -530,6 +534,14 @@ pub(crate) struct Engine {
     /// La ressource dont on cherche ce qui pèse, et ce que la dernière recherche a trouvé, à prendre.
     why: RefCell<Option<why::Why>>,
     found: Cell<Option<crate::resmon::Found>>,
+    /// Ce qui est arrivé aux joueurs, à prendre ; toujours vide si personne n'en tient l'histoire.
+    pub(crate) visits: RefCell<Visits>,
+    /// Côté serveur : le numéro de la prochaine annonce ou du prochain avertissement ; les dernières annonces, et les avertissements que leur joueur n'a pas encore lus ([`notices`]).
+    notice_number: Cell<u32>,
+    announced: RefCell<std::collections::BTreeSet<u32>>,
+    unread: RefCell<std::collections::BTreeSet<(u32, u32)>>,
+    /// Côté joueur : les avertissements reçus, dont aucune ressource n'a encore dit qu'ils sont lus.
+    to_confirm: RefCell<std::collections::BTreeSet<u32>>,
     /// L'administrateur de loin dont la commande tourne en ce moment ([`afar`]).
     visitor: RefCell<Option<Visitor>>,
     /// Le port de la console web ouverte de loin, dit par le surveillant qui la tient ; 0 : fermée.
@@ -728,6 +740,11 @@ impl Engine {
             flow: RefCell::new(flow::Flow::new(measured)),
             why: RefCell::new(None),
             found: Cell::new(None),
+            visits: RefCell::default(),
+            notice_number: Cell::new(1),
+            announced: RefCell::default(),
+            unread: RefCell::default(),
+            to_confirm: RefCell::default(),
             visitor: RefCell::new(None),
             console: Cell::new(0),
             passage: Cell::new((0, 0, 0)),
@@ -1812,7 +1829,7 @@ impl Engine {
             return false;
         }
         let from_engine = ENGINE_COMMANDS.contains(&name.as_str())
-            || (self.server() && [&RIGHTS_COMMANDS[..], &BAN_COMMANDS, &FILE_COMMANDS].iter().any(|c| c.contains(&name.as_str())));
+            || (self.server() && [&RIGHTS_COMMANDS[..], &BAN_COMMANDS, &NOTICE_COMMANDS, &FILE_COMMANDS].iter().any(|c| c.contains(&name.as_str())));
         if !from_engine {
             return false;
         }
@@ -1835,6 +1852,17 @@ impl Engine {
             ("add_ace" | "remove_ace" | "add_principal" | "remove_principal", _) => self.change_rights(&words, source),
             ("test_ace" | "list_aces" | "list_principals", _) => self.read_rights(&name, &words[1..], source),
             ("kick" | "ban" | "unban" | "bans", _) => self.ban_command(&name, &words, source),
+            // Tel qu'il est tapé : les guillemets et les espaces d'une phrase restent.
+            ("announce", _) => {
+                self.announce(text.trim_start().split_once(char::is_whitespace).map_or("", |(_, said)| said), source);
+            }
+            ("warn", Some(player)) => match player.parse() {
+                Ok(player) => {
+                    self.warn_for(player, &words[2..].join(" "), source);
+                }
+                Err(_) => self.answer(source, "warn: expected a connected player number, then what to tell them"),
+            },
+            ("warn", None) => self.answer(source, "warn: expected a connected player number, then what to tell them"),
             ("exec", Some(file)) => self.read_again(file, source),
             ("exec", None) => self.answer(source, "exec: expected a .cfg file"),
             _ => return false,
@@ -2023,8 +2051,74 @@ impl Engine {
         }
     }
 
-    fn ban_command(self: &Rc<Self>, name: &str, words: &[String], source: u32) {
+    /// Expulse pour `source`. Faux : il n'est pas là.
+    pub(super) fn kick_for(self: &Rc<Self>, player: u32, reason: &str, source: u32) -> bool {
         let author = self.author(source);
+        let reason = if reason.is_empty() { "kicked by an admin" } else { reason };
+        let gone = self.send_away(player, reason, None, &author);
+        if gone {
+            tracing::info!("{}", macca_locales::say("admin_kick", &[&author, &player, &reason]));
+            self.answer(source, &format!("player {player} kicked: {reason}"));
+        } else {
+            self.answer(source, &format!("kick: player {player} is not connected"));
+        }
+        gone
+    }
+
+    /// Bannit ces identifiants pour `source` ; `duration` en secondes, `None` sans fin. Ceux qu'ils désignent partent aussitôt, avec la raison ; ceux qui attendent à l'entrée aussi.
+    pub(super) fn ban_for(self: &Rc<Self>, identifiers: Vec<String>, name: &str, reason: &str, duration: Option<u64>, source: u32) {
+        let author = self.author(source);
+        let (ban, written) = self.bans.borrow_mut().add(identifiers, name, reason, &author, crate::bans::now(), duration);
+        if let Err(e) = written {
+            self.answer(source, &format!("ban #{} kept in memory only, the list was not written: {e}", ban.number));
+        }
+        tracing::info!("{}", macca_locales::say("admin_ban", &[&author, &ban.line()]));
+        self.answer(source, &format!("banned: {}", ban.line()));
+        self.push_banned_addresses();
+        self.decided(Decided::Banned, &ban.identifiers, name, &author, reason, (ban.expires > 0).then_some(ban.expires * 1_000));
+        let hit = |j: &Player| ban.identifiers.iter().any(|i| j.identifiers.contains(i));
+        let mut targeted: Vec<u32> = self.players.borrow().iter().filter(|(_, j)| hit(j)).map(|(n, _)| *n).collect();
+        targeted.extend(self.arrivals.those(hit));
+        for player in targeted {
+            self.kick(player, &ban.message(), None);
+        }
+    }
+
+    /// Lève les bannissements que `target` désigne : `#3`, `3`, ou un identifiant. Faux : aucun.
+    pub(super) fn unban_for(self: &Rc<Self>, target: &str, source: u32) -> bool {
+        let author = self.author(source);
+        let (lifted, written) = self.bans.borrow_mut().remove(target);
+        if lifted.is_empty() {
+            self.answer(source, &format!("unban: no ban matches '{target}'"));
+        }
+        for ban in &lifted {
+            tracing::info!("{}", macca_locales::say("admin_unban", &[&author, &ban.number, &ban.identifiers.join(", ")]));
+            self.answer(source, &format!("ban #{} lifted ({})", ban.number, ban.identifiers.join(", ")));
+            self.decided(Decided::Unbanned, &ban.identifiers, &ban.name, &author, "", None);
+        }
+        if let Err(e) = written {
+            self.answer(source, &format!("unban: the list was not written: {e}"));
+        }
+        if !lifted.is_empty() {
+            self.push_banned_addresses();
+        }
+        !lifted.is_empty()
+    }
+
+    /// Pour l'histoire des joueurs. Sans identifiant Macca, il n'en a pas : son adresse n'y entre jamais.
+    fn decided(&self, what: Decided, identifiers: &[String], name: &str, by: &str, reason: &str, until: Option<u64>) {
+        for who in identifiers.iter().filter(|i| i.starts_with("macca:")) {
+            self.visited(visits::What::Decided { what, who: who.clone(), name: name.to_owned(), by: by.to_owned(), reason: reason.to_owned(), until });
+        }
+    }
+
+    fn visited(&self, what: visits::What) {
+        if self.settings.visits {
+            self.visits.borrow_mut().push(what);
+        }
+    }
+
+    fn ban_command(self: &Rc<Self>, name: &str, words: &[String], source: u32) {
         // La raison est bornée : elle doit tenir dans le message d'expulsion et dans la liste.
         let rest = |from: usize| -> String {
             words.get(from..).map(|w| w.join(" ")).unwrap_or_default().chars().take(200).collect()
@@ -2036,14 +2130,7 @@ impl Engine {
                     self.answer(source, "kick: expected a connected player number, then an optional reason");
                     return;
                 };
-                let reason = rest(2);
-                let reason = if reason.is_empty() { "kicked by an admin".to_owned() } else { reason };
-                if self.kick(player, &reason, None) {
-                    tracing::info!("{}", macca_locales::say("admin_kick", &[&author, &player, &reason]));
-                    self.answer(source, &format!("player {player} kicked: {reason}"));
-                } else {
-                    self.answer(source, &format!("kick: player {player} is not connected"));
-                }
+                self.kick_for(player, &rest(2), source);
             }
             "ban" => {
                 let usage = "ban: expected a player number or an identifier (macca:…, ip:…), a duration (30m, 12h, 7d, \
@@ -2084,42 +2171,14 @@ impl Engine {
                     self.answer(source, "ban: no identifier to ban for this player");
                     return;
                 }
-                let (ban, written) =
-                    self.bans.borrow_mut().add(identifiers, &player_name, &rest(3), &author, now, duration);
-                if let Err(e) = written {
-                    let text = format!("ban #{} kept in memory only, the list was not written: {e}", ban.number);
-                    self.answer(source, &text);
-                }
-                tracing::info!("{}", macca_locales::say("admin_ban", &[&author, &ban.line()]));
-                self.answer(source, &format!("banned: {}", ban.line()));
-                self.push_banned_addresses();
-                // Ceux que ce ban vise partent aussitôt, avec la raison ; ceux qui attendent à l'entrée aussi.
-                let hit = |j: &Player| ban.identifiers.iter().any(|i| j.identifiers.contains(i));
-                let mut targeted: Vec<u32> = self.players.borrow().iter().filter(|(_, j)| hit(j)).map(|(n, _)| *n).collect();
-                targeted.extend(self.arrivals.those(hit));
-                for player in targeted {
-                    self.kick(player, &ban.message(), None);
-                }
+                self.ban_for(identifiers, &player_name, &rest(3), duration, source);
             }
             "unban" => {
                 let Some(target) = words.get(1) else {
                     self.answer(source, "unban: expected a ban number (#3) or an identifier");
                     return;
                 };
-                let (lifted, written) = self.bans.borrow_mut().remove(target);
-                if lifted.is_empty() {
-                    self.answer(source, &format!("unban: no ban matches '{target}'"));
-                }
-                for ban in &lifted {
-                    tracing::info!("{}", macca_locales::say("admin_unban", &[&author, &ban.number, &ban.identifiers.join(", ")]));
-                    self.answer(source, &format!("ban #{} lifted ({})", ban.number, ban.identifiers.join(", ")));
-                }
-                if let Err(e) = written {
-                    self.answer(source, &format!("unban: the list was not written: {e}"));
-                }
-                if !lifted.is_empty() {
-                    self.push_banned_addresses();
-                }
+                self.unban_for(target, source);
             }
             _ => {
                 let lines: Vec<String> = self.bans.borrow().active(now).iter().map(|b| b.line()).collect();
@@ -2913,6 +2972,7 @@ impl Engine {
             Message::Kick { reason } => {
                 self.estimation.replace(None);
                 self.server_clock.clear();
+                self.to_confirm.borrow_mut().clear();
                 self.output.alert(&format!("kicked by the server: {reason}"));
                 self.server_id.set(0);
                 for res in self.active_resources().into_iter().rev() {
@@ -2921,6 +2981,7 @@ impl Engine {
             }
             Message::Event { name, payload } if &*name == CONSOLE_EVENT => self.write_server(&payload),
             Message::Event { name, payload } if &*name == crate::reserved::EVENT => crate::reserved::hear(&payload),
+            Message::Event { name, payload } if &*name == crate::notice::EVENT => self.hear_notice(&payload),
             Message::Event { name, payload } if &*name == connecting::WAITING_EVENT => self.told_to_wait(&payload),
             Message::Event { name, payload } if &*name == entities::DELETE_EVENT => self.told_to_delete(&payload),
             Message::Event { name, payload } if &*name == remote::EVENT => self.asked_native(&payload),
@@ -2999,6 +3060,7 @@ impl Engine {
                 match admitted {
                     Ok(()) if &*name == bags::WRITE_EVENT => self.player_state(player, &payload),
                     Ok(()) if &*name == crate::latent::EVENT => self.latent_piece(&payload, player),
+                    Ok(()) if &*name == crate::notice::EVENT => self.notice_fate(player, &payload),
                     Ok(()) => self.received_event(&name, &payload, player),
                     Err(reason) => self.refuse_event(&name, player, reason),
                 }
@@ -3080,7 +3142,7 @@ impl Engine {
     fn expel_floods(self: &Rc<Self>) {
         for player in std::mem::take(&mut *self.floods.borrow_mut()) {
             // Noté plusieurs fois dans le même tour : il ne part qu'une fois.
-            if self.kick(player, "too many events sent to this server, without a break", None) {
+            if self.send_away(player, "too many events sent to this server, without a break", None, "server") {
                 self.output.alert(&format!("player {player} kicked: their events went over the limit for {} s (scripting_floodKickSeconds)", self.settings.flood_kick.as_secs()));
             }
         }
@@ -3144,6 +3206,8 @@ impl Engine {
         let macca = record.identifiers.iter().find(|i| i.starts_with("macca:")).map_or(macca_locales::text("macca.server.scripts_no_identity"), |i| i.as_str());
         tracing::info!("{}", macca_locales::say("scripts_arrives", &[&player, &record.name, &macca]));
         let (name, latent) = (record.name.clone(), record.latent);
+        let who = record.identifiers.iter().find(|i| i.starts_with("macca:")).cloned();
+        self.visited(visits::What::Joined { player, name: name.clone(), who });
         self.players.borrow_mut().insert(player, record);
         self.numbers.replace(None);
         self.groups.borrow_mut().enter(crate::world::Player(player,incarnation),0);
@@ -3198,6 +3262,8 @@ impl Engine {
             return;
         }
         self.say_left(player, reason, by, why);
+        self.visited(visits::What::Left { player });
+        self.unread.borrow_mut().retain(|(p, _)| *p != player);
         self.numbers.replace(None);
         if let Some(j) = self.players.borrow_mut().remove(&player) {
             self.groups.borrow_mut().leave(crate::world::Player(player,j.incarnation));
@@ -3227,14 +3293,21 @@ impl Engine {
 
     /// Renvoie un joueur ; `by` : la ressource qui le fait (`DropPlayer`), `None` : le serveur.
     pub(crate) fn kick(self: &Rc<Self>, player: u32, reason: &str, by: Option<&str>) -> bool {
+        self.send_away(player, reason, by, by.unwrap_or_default())
+    }
+
+    /// `signed` : au nom de qui, dans l'histoire des joueurs ; vide, elle n'en dit rien.
+    fn send_away(self: &Rc<Self>, player: u32, reason: &str, by: Option<&str>, signed: &str) -> bool {
         if self.turn_away(player, reason) {
             return true;
         }
-        if !self.players.borrow().contains_key(&player) {
-            return false;
-        }
+        // Lu avant : parti, il n'a plus ni nom ni identifiant.
+        let Some(j) = self.players.borrow().get(&player).cloned() else { return false };
         self.send(Target::Player(player), Message::Kick { reason: reason.to_owned() });
         self.departure(player, reason, by.unwrap_or_default(), if by.is_some() { Leaving::Resource } else { Leaving::Server });
+        if !signed.is_empty() {
+            self.decided(Decided::Kicked, &j.identifiers, &j.name, signed, reason, None);
+        }
         true
     }
 

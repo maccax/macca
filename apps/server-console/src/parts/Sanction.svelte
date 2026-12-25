@@ -1,6 +1,6 @@
 <!-- Prévenir, expulser, bannir : la raison d'abord, puisque le joueur la lira et que l'équipe la retrouvera. -->
 <script lang="ts">
-  import { ask } from '../lib/link.svelte';
+  import { ask, whose } from '../lib/link.svelte';
   import { say, type Key } from '../lib/texts';
   import type { Player } from '../lib/types';
 
@@ -12,20 +12,21 @@
 
   const LENGTHS: [number, Key][] = [[2, 'two_hours'], [24, 'one_day'], [168, 'one_week'], [0, 'for_good']];
   function send() {
-    void ask({ do: what, macca: player.macca, reason: reason.trim(), ...(what === 'ban' && hours ? { hours } : {}) });
+    void ask({ do: what, who: whose(player), name: player.name, reason: reason.trim(), ...(what === 'ban' && hours ? { hours } : {}) });
     dialog.close();
   }
 </script>
 
 <dialog bind:this={dialog} onclose={done} aria-labelledby="sanction-title">
   <form method="dialog" onsubmit={(e) => { e.preventDefault(); send(); }}>
-    <h2 id="sanction-title">{say(`${what}_title` as Key, player.name)}</h2>
+    <h2 id="sanction-title">{say(`${what}_title` as Key, player.name || whose(player))}</h2>
     {#if what === 'ban'}
       <div class="choices" role="group" aria-label={say('how_long')}>{#each LENGTHS as [h, k] (h)}<button type="button" aria-pressed={hours === h} onclick={() => (hours = h)}>{say(k)}</button>{/each}</div>
     {/if}
     {#if what !== 'unban'}
-      <label><span class="soft">{say('reason')}</span><textarea bind:value={reason} rows="3" maxlength="300" placeholder={say(`${what}_hint` as Key)}></textarea></label>
+      <label><span class="soft">{say('reason')}</span><textarea bind:value={reason} rows="3" maxlength="200" placeholder={say(`${what}_hint` as Key)}></textarea></label>
     {/if}
+    {#if what === 'warn'}<p class="dim note">{say('warn_note')}</p>{/if}
     <div class="end">
       <button type="button" class="button" onclick={() => dialog.close()}>{say('cancel')}</button>
       <button class="button main" disabled={what !== 'unban' && !reason.trim()}>{say(what)}</button>

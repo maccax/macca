@@ -1867,6 +1867,14 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
                 Ok(vec![string(lua, m.settings.language.as_deref().unwrap_or(crate::player_language::DEFAULT))?])
             })?,
         )?;
+        // Un avertissement de l'équipe, lu : la ressource qui l'a montré le dit.
+        p.set(
+            "ConfirmWarning",
+            links.report(lua, |_, m, _, a| {
+                let id = u32::try_from(integer(&a, 0, "warning ID")?);
+                Ok(vec![Value::Boolean(id.is_ok_and(|id| m.confirm_warning(id)))])
+            })?,
+        )?;
         // Le numéro d'une entité partagée : le même au serveur et chez chaque joueur ; 0 quand elle n'existe que dans mon jeu.
         p.set(
             "NetworkGetNetworkIdFromEntity",

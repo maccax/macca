@@ -681,6 +681,8 @@ pub struct FakeHost {
     pub pieces: Mutex<Vec<(u32, u32)>>,
     /// Les listes de texte reçues.
     pub screen: Mutex<Vec<String>>,
+    /// Le menu du jeu est ouvert.
+    pub menu: std::sync::atomic::AtomicBool,
     /// Où est le joueur, et les portes dont l'objet est là : verrouillée, fermée. Ce que la couche leur fait s'écrit dans `screen`.
     pub here: Mutex<Option<[f32; 3]>>,
     pub doors: Mutex<HashMap<u64, (bool, bool)>>,
@@ -934,7 +936,7 @@ impl Host for FakeHost {
     }
 
     fn pause_menu(&self) -> bool {
-        true
+        self.menu.load(std::sync::atomic::Ordering::Relaxed)
     }
 
     fn hud_release(&self, resource: &str) {

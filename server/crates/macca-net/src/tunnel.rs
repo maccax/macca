@@ -141,6 +141,10 @@ impl Far for Tunnel {
         self.one(what).as_ref().and_then(reply).unwrap_or(Reply::NotNow)
     }
 
+    fn find(&self, what: &Value) -> Option<Value> {
+        self.one(what)?.get("found").filter(|found| !found.is_null()).cloned()
+    }
+
     fn report(&self, name: &str) -> Option<Vec<u8>> {
         Some(self.one(&json!({ "do": "report", "name": name }))?.get("report")?.as_str()?.as_bytes().to_vec())
     }

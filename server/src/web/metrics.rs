@@ -28,8 +28,8 @@ pub struct Numbers {
     pub load: LoadRead,
     pub database: Activity,
     pub traffic: Traffic,
-    /// L'aller et retour de chaque joueur.
-    pub round_trips: Vec<Duration>,
+    /// L'aller et retour de chaque joueur, par son numéro.
+    pub round_trips: Vec<(u32, Duration)>,
     pub process: Option<Process>,
 }
 
@@ -121,7 +121,7 @@ pub fn page(n: &Numbers) -> String {
     p.one("macca_network_packets_total", "counter", "Packets sent to the players.", n.traffic.sent_packets as f64);
     p.one("macca_network_packets_lost_total", "counter", "Those lost on the way.", n.traffic.lost_packets as f64);
     p.one("macca_files_web_bytes_total", "counter", "Bytes of files downloaded before entering, over the web port.", n.traffic.web as f64);
-    let mut trips = n.round_trips.clone();
+    let mut trips: Vec<Duration> = n.round_trips.iter().map(|(_, trip)| *trip).collect();
     trips.sort_unstable();
     // Sans joueur, pas de ligne : un zéro ferait croire à un réseau parfait.
     let quantiles = [0.5, 0.95].into_iter().filter(|_| !trips.is_empty()).map(|q| (format!("{{quantile=\"{q}\"}}"), share(&trips, q)));
@@ -165,7 +165,7 @@ mod tests {
             load: LoadRead { busy: Duration::from_millis(1500), ticks, ticks_time: Duration::from_millis(400), late: 1 },
             database: Activity { done: 7, took: Duration::from_millis(35), slow: 1, waiting: 2 },
             traffic: Traffic { sent: 10, received: 20, sent_packets: 5, lost_packets: 1, web: 30, files: 4 },
-            round_trips: [30, 10, 20].map(Duration::from_millis).to_vec(),
+            round_trips: [30, 10, 20].map(|ms| (ms as u32, Duration::from_millis(ms))).to_vec(),
             process: Some(Process { cpu: Duration::from_secs(12), memory: 1 << 20, started: 1_798_000_000.0 }),
             ..Numbers::default()
         }
@@ -226,7 +226,7 @@ mod tests {
     fn a_big_page_is_cheap() {
         let mut n = numbers();
         n.resources = (0..800).map(|i| ResmonLine { resource: format!("resource-{i}"), ..n.resources[0].clone() }).collect();
-        n.round_trips = (0..1000).map(|i| Duration::from_micros(i * 97 % 90_000)).collect();
+        n.round_trips = (0..1000).map(|i| (i as u32, Duration::from_micros(i * 97 % 90_000))).collect();
         let since = std::time::Instant::now();
         let size = (0..100).map(|_| page(&n).len()).max().unwrap();
         println!("page de {} Ko en {:.2} ms", size / 1024, since.elapsed().as_secs_f64() * 10.0);

@@ -17,8 +17,8 @@ export interface Status {
   /** Une version plus récente existe. */
   newer?: string;
   commands: string[];
-  /** Ce que ce serveur sait faire en plus : la page ne montre pas le reste. */
-  can?: ('players' | 'announce' | 'schedule')[];
+  /** Ce que ce serveur sait faire en plus : la page ne montre pas le reste. Jamais `players` : la page de la 0.7.2, qui peut regarder un serveur plus récent de loin, montrerait la sienne, qui n'a jamais eu de serveur derrière elle. */
+  can?: ('online' | 'history' | 'warn' | 'announce' | 'schedule')[];
 }
 
 /** Entré de loin : son nom, et ce que ses droits lui ouvrent. Sur la machine du serveur, tout est ouvert. */
@@ -87,7 +87,7 @@ export interface Deed {
   who: string;
   id?: string;
   /** `settings` : ses réglages ont une erreur, il n'a pas démarré ; `gave_up` : trop de plantages, il n'est plus relancé. */
-  what: 'entry' | 'command' | 'restart' | 'stop' | 'start' | 'crash' | 'stuck' | 'settings' | 'gave_up' | 'port' | 'wrong_password';
+  what: 'entry' | 'command' | 'restart' | 'stop' | 'start' | 'warn' | 'kick' | 'ban' | 'unban' | 'crash' | 'stuck' | 'settings' | 'gave_up' | 'port' | 'wrong_password' | 'schedule' | 'skip' | 'planned' | 'frozen';
   detail: string;
   /** Un relevé à lire. */
   report?: string;
@@ -98,29 +98,49 @@ export interface Player {
   /** Son numéro en jeu ; rien quand il est parti. */
   id?: number;
   name: string;
-  /** Son identifiant Macca : le même à chaque visite. */
-  macca: string;
-  /** Arrivé à, ou vu pour la dernière fois à. */
-  since: number;
+  /** Son identifiant, le même à chaque visite : `macca:…`. Rien s'il n'en a pas prouvé un ; une adresse, pour un bannissement posé dans la console. */
+  who?: string;
+  /** Arrivé à, ou vu pour la dernière fois à ; rien pour un banni qui n'est jamais venu. */
+  since?: number;
   trip?: number;
-  /** Son temps de jeu en tout, en minutes. */
-  played: number;
-  first: number;
-  banned?: { until?: number; reason: string; by: string };
+  /** Ce que le carnet sait de lui : sa première visite, et tout son temps de jeu avant celle-ci, en millisecondes. */
+  first?: number;
+  played?: number;
+  banned?: Ban;
+}
+
+/** Sans `until`, pour toujours. */
+export interface Ban {
+  at: number;
+  until?: number;
+  reason: string;
+  by: string;
 }
 
 /** Ce qui est arrivé à un joueur. */
-export interface Past {
-  at: number;
-  what: 'warned' | 'kicked' | 'banned' | 'unbanned' | 'first';
-  by: string;
-  reason: string;
+export interface Past extends Ban {
+  what: 'warned' | 'kicked' | 'banned' | 'unbanned';
+}
+
+/** Ce que rend une recherche : les plus récents, et combien il y en a en tout. */
+export interface Found {
+  count: number;
+  list: Player[];
+}
+
+/** Un seul joueur, et son histoire. */
+export interface One {
+  player?: Player;
+  banned?: Ban;
+  past: Past[];
 }
 
 /** Les redémarrages prévus : les heures du jour, « 06:00 », et le prochain. */
 export interface Schedule {
   hours: string[];
   next?: number;
+  /** Ces heures sont celles de la machine du serveur : son décalage avec l'heure universelle, en minutes. */
+  offset?: number;
 }
 
 export interface Day {

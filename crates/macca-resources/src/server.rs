@@ -83,6 +83,8 @@ pub enum Input {
     Afar(crate::engine::Afar),
     /// Sa porte est ouverte à ce port ; 0 : fermée.
     Door(u16),
+    /// Il redémarre dans tant de minutes : les joueurs l'apprennent.
+    Restarting(u32),
     /// La fin de la partie.
     Stop,
     /// L'heure demandée au réveil est venue ([`Server::wake_at_time`]) : rien à lire, le fil regarde l'heure.
@@ -171,6 +173,7 @@ impl Server {
             if let Some(found) = self.engine.take_found() {
                 r.found = Some(found);
             }
+            r.visits.append(self.engine.visits.take());
             if generation != published {
                 r.commands = self.engine.commands_names();
             }
@@ -211,6 +214,8 @@ impl Server {
     pub fn stop(&self) {
         self.engine.say_all_left();
         self.engine.all_stop();
+        // Le relevé ne se publiera plus : ce qui est arrivé aux joueurs depuis le dernier y entre quand même.
+        self.snapshot.lock().unwrap_or_else(|e| e.into_inner()).visits.append(self.engine.visits.take());
     }
 
     pub(crate) fn engine(&self) -> &Rc<Engine> {
@@ -302,6 +307,7 @@ pub fn run(
             Ok(Input::Watch(on)) => server.engine().measure_flows(on),
             Ok(Input::Afar(asked)) => server.engine().from_afar(asked),
             Ok(Input::Door(port)) => server.engine().open_console(port),
+            Ok(Input::Restarting(minutes)) => server.engine().announce_restart(minutes),
             Ok(Input::Stop) | Err(RecvTimeoutError::Disconnected) => break,
             Ok(Input::Time) | Err(RecvTimeoutError::Timeout) => {
                 if rest {

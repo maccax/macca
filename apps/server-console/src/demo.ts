@@ -1,7 +1,7 @@
 // Un serveur d'exemple, pour dessiner la page sans serveur : `npm run demo`. Absent de la page livrée.
 import type { Ask, Wire } from './lib/link.svelte';
-import { alive, told } from './lib/link.svelte';
-import type { Deed, Line, Numbers, Past, Player, Resource, Status, Why } from './lib/types';
+import { alive, told, whose } from './lib/link.svelte';
+import type { Deed, Found, Line, Numbers, Past, Player, Resource, Status, Why } from './lib/types';
 import { theme, turn } from './lib/view.svelte';
 
 // Toujours les mêmes « hasards » : deux images prises à deux moments se comparent.
@@ -46,7 +46,7 @@ function live(): Resource[] {
 const sum = (pick: (r: Resource) => number) => resources.reduce((n, r) => n + pick(r), 0);
 function numbers(at: number): Numbers {
   return {
-    at, players: fresh ? 0 : 143, max: 200, waiting: fresh ? 0 : 4, busy: around((sum((r) => r.mean) * 60) / 1e6, 0.12), longest: Math.round(around(13_800, 0.15)),
+    at, players: fresh ? 0 : online.length, max: 200, waiting: fresh ? 0 : 4, busy: around((sum((r) => r.mean) * 60) / 1e6, 0.12), longest: Math.round(around(13_800, 0.15)),
     sent: fresh ? { resources: 0, game: 0, files: 0 } : { resources: around(sum((r) => r.sent)), game: around(640 * KB), files: around(38 * KB, 0.5) }, trip: fresh ? 0 : around(45), lost: fresh ? 0 : 0.002, memory: 1.4 * 1024 * MB,
   };
 }
@@ -101,7 +101,7 @@ const deeds: Deed[] = [
   { at: ago(0, 22), who: 'Zoé', what: 'command', detail: 'restart weather' },
   { at: ago(6), who: 'Zoé', what: 'entry', detail: '' },
   { at: ago(41), who: 'Zoé', what: 'command', detail: 'say Server restart at 6:00' },
-  { at: ago(190), who: 'Hassan', what: 'command', detail: 'kick 64 Micro ouvert, prévenu deux fois' },
+  { at: ago(190), who: 'Hassan', what: 'kick', detail: 'Tom R.: Micro ouvert, prévenu deux fois.' },
   { at: ago(1014), who: '', what: 'crash', detail: '', report: 'crash-2026-12-24_04-12-08.txt' },
   { at: ago(1506), who: 'Hassan', what: 'command', detail: 'ensure casino' },
   { at: ago(4564), who: 'Zoé', what: 'restart', detail: '' },
@@ -124,29 +124,38 @@ const PEOPLE: [string, number, number, number, number][] = [
 const MORE = 'Adam Alice Amine Anna Arthur Axel Camille Diego Elif Enzo Fatou Gabin Hana Ibrahim Ilyes Iris Jules Kenza Leïla Liam Louise Malik Manon Maya Milo Moussa Nathan Noé Nour Pablo Rayan Rose Sacha Salomé Théo Tiago Victor Yasmine Zineb'.split(' ');
 const LAST = ['', ' M.', ' R.', ' K.'];
 for (let i = 0; PEOPLE.length < 143; i++) PEOPLE.push([MORE[i % MORE.length] + LAST[Math.floor(i / MORE.length)], Math.round(3 + random() * 260), Math.round(22 + random() * 70), Math.round(random() * 300), Math.round(1 + random() * 180)]);
-const hex = () => Array.from({ length: 8 }, () => Math.floor(random() * 65536).toString(16).padStart(4, '0')).join('');
-const players: Player[] = PEOPLE.map(([name, here, trip, played, days], i) => ({ id: 87 + i, name, macca: hex(), since: ago(here), trip, played: played * 60, first: ago(days * 1440 + here) }));
+const hex = () => `macca:${Array.from({ length: 8 }, () => Math.floor(random() * 65536).toString(16).padStart(4, '0')).join('')}`;
+const HOUR = 3_600_000;
+const online: Player[] = PEOPLE.map(([name, here, trip, played, days], i) => ({ id: 87 + i, name, who: hex(), since: ago(here), trip, played: played * HOUR, first: ago(days * 1440 + here) }));
+// Une première visite, et un joueur dont l'identité n'a pas pu se prouver.
+[online[7].first, online[7].played] = [online[7].since, 0];
+online.push({ id: 87 + online.length, name: 'Visiteur', since: ago(2), trip: 61 });
 const GONE: [string, number, number][] = [['Bastien', 95, 12], ['Léa', 210, 77], ['Samir', 330, 140], ['Zack', 2900, 6], ['Clara', 4100, 33]];
-GONE.forEach(([name, left, played]) => players.push({ name, macca: hex(), since: ago(left), played: played * 60, first: ago(left + 40_000) }));
-players.push({ name: 'xX_Speed_Xx', macca: hex(), since: ago(1900), played: 95, first: ago(2200), banned: { until: NOW + 5 * 86_400_000, reason: 'Véhicules jetés sur le marché, après deux avertissements.', by: 'Hassan' } });
+/** `?foule` : un serveur que douze mille personnes ont déjà visité. */
+const crowd = new URLSearchParams(location.search).has('foule') ? 12_431 : GONE.length;
+const gone: Player[] = Array.from({ length: crowd }, (_, i) => {
+  const [name, left, played] = GONE[i] ?? [`${MORE[i % MORE.length]} ${i}`, 4_100 + i * 7, i % 200];
+  return { name, who: hex(), since: ago(left), played: played * HOUR, first: ago(left + 40_000) };
+});
 const pasts: Record<string, Past[]> = {
-  [players[0].macca]: [
-    { at: ago(17_400), what: 'warned', by: 'Zoé', reason: 'Pas de véhicule dans la zone verte.' },
-    { at: ago(73_000), what: 'kicked', by: 'Hassan', reason: 'Micro ouvert, prévenu deux fois.' },
-    { at: players[0].first, what: 'first', by: '', reason: '' },
+  [whose(online[0])]: [
+    { at: ago(17_400), what: 'warned', by: 'Zoé (identifier.macca:7f3a9c21e04b)', reason: 'Pas de véhicule dans la zone verte.' },
+    { at: ago(73_000), what: 'kicked', by: 'Hassan (player 12)', reason: 'Micro ouvert, prévenu deux fois.' },
   ],
 };
-const speed = players[players.length - 1];
-pasts[speed.macca] = [
-  { at: ago(1899), what: 'banned', by: 'Hassan', reason: speed.banned!.reason },
-  { at: ago(1960), what: 'warned', by: 'Zoé', reason: 'Dernier avertissement avant le ban.' },
-  { at: speed.first, what: 'first', by: '', reason: '' },
+const speed: Player = { name: 'xX_Speed_Xx', who: hex(), since: ago(1900), played: 1.6 * HOUR, first: ago(2200), banned: { at: ago(1899), until: ago(1899) + 7 * 24 * HOUR, reason: 'Véhicules jetés sur le marché, après deux avertissements.', by: 'Hassan (player 12)' } };
+gone.splice(3, 0, speed);
+pasts[speed.who!] = [
+  { ...speed.banned!, what: 'banned' },
+  { at: ago(1960), what: 'warned', by: 'console', reason: 'Dernier avertissement avant le ban.' },
 ];
+// Un bannissement posé dans la console, sur une adresse : personne ne sait qui c'est.
+const address: Player = { name: '', who: 'ip:203.0.113.7', banned: { at: ago(9_000), reason: '', by: 'console' } };
 const schedule = { hours: ['06:00'], next: (() => { const d = new Date(NOW); d.setHours(6, 0, 0, 0); return d.getTime() + (d.getTime() <= NOW ? 86_400_000 : 0); })() };
 /** Ce que le serveur saura faire à l'étape 2 : la page le montre dès qu'il le dit. */
 const next = new URLSearchParams(location.search).get('etape') !== '1';
 
-const commands = ['announce', 'ban', 'ensure', 'eventmon', 'help', 'kick', 'players', 'profiler', 'quit', 'refresh', 'resmon', 'resources', 'restart', 'say', 'set', 'start', 'status', 'stop', 'why'];
+const commands = ['announce', 'ban', 'bans', 'ensure', 'eventmon', 'help', 'kick', 'players', 'profiler', 'quit', 'refresh', 'resmon', 'resources', 'restart', 'say', 'set', 'start', 'status', 'stop', 'unban', 'warn', 'why'];
 const you = new URLSearchParams(location.search).get('you') ?? 'Zoé';
 /** `?arret=settings` ou `gave_up` : un serveur qui s'est arrêté seul et qui attend quelqu'un. */
 const held = new URLSearchParams(location.search).get('arret') as 'settings' | 'gave_up' | null;
@@ -163,7 +172,7 @@ const me = you ? { name: you, quit: !rights, commands: rights === 'regard' ? [] 
 /** `?ferme=UDP,TCP` : le pare-feu de Windows ferme le port aux joueurs ; `?ferme=TCP`, aux fichiers seulement. `&refus=consent`, `ruled`, `other` : Windows répond non la première fois. */
 const shut = new URLSearchParams(location.search).get('ferme')?.split(',') ?? [];
 let refusal = (new URLSearchParams(location.search).get('refus') ?? '') as Status['asked'];
-const status: Status = { port: 30121, shut, asked: '', name: 'Sunset City', version: '0.6.4', state: held ? 'stopped' : 'running', since: held ? ago(3) : ago(3 * 1440 + 244), newer: '0.6.5', commands, can: next ? ['players', 'announce', 'schedule'] : [] };
+const status: Status = { port: 30121, shut, asked: '', name: 'Sunset City', version: '0.6.4', state: held ? 'stopped' : 'running', since: held ? ago(3) : ago(3 * 1440 + 244), newer: '0.6.5', commands, can: next ? ['online', 'history', 'warn', 'announce', 'schedule'] : ['online', 'history'] };
 
 function answer(what: Ask) {
   const at = Date.now();
@@ -177,25 +186,27 @@ function answer(what: Ask) {
       told({ resources: live() });
       setTimeout(() => told({ lines: [line(Date.now(), 'info', r.name, verb === 'stop' ? 'stopped' : 'restarted in 14 ms')] }), 200);
     }
-  } else if (what.do === 'past') {
-    const p = players.find((x) => x.macca === what.macca)!;
-    told({ past: { macca: what.macca, list: pasts[what.macca] ?? [{ at: p.first, what: 'first', by: '', reason: '' }] } });
   } else if (what.do === 'warn' || what.do === 'kick' || what.do === 'ban' || what.do === 'unban') {
-    const p = players.find((x) => x.macca === what.macca)!;
+    const p = [...online, ...gone, address].find((x) => whose(x) === what.who)!;
     const done = { warn: 'warned', kick: 'kicked', ban: 'banned', unban: 'unbanned' } as const;
-    pasts[p.macca] = [{ at, what: done[what.do], by: you, reason: what.reason }, ...(pasts[p.macca] ?? [{ at: p.first, what: 'first', by: '', reason: '' }])];
-    if (what.do === 'kick' || what.do === 'ban') [p.id, p.since] = [undefined, at];
-    p.banned = what.do === 'ban' ? { until: what.hours ? at + what.hours * 3_600_000 : undefined, reason: what.reason, by: you } : what.do === 'unban' ? undefined : p.banned;
-    told({ past: { macca: p.macca, list: pasts[p.macca] } });
-    told({ players: players.map((x) => ({ ...x })) });
-    told({ deeds: [{ at, who: you, what: 'command', detail: `${what.do} ${p.name} ${what.reason}`.trim() }] });
+    const past: Past = { at, what: done[what.do], by: `${you} (identifier.macca:7f3a9c21e04b)`, reason: what.reason, ...(what.hours ? { until: at + what.hours * HOUR } : {}) };
+    if (p.who) pasts[p.who] = [past, ...(pasts[p.who] ?? [])];
+    if (what.do === 'ban') p.banned = past;
+    if (what.do === 'unban') delete p.banned;
+    const leaves = p.id !== undefined && (what.do === 'kick' || what.do === 'ban');
+    if (leaves) {
+      online.splice(online.indexOf(p), 1);
+      if (p.who) gone.unshift({ ...p, id: undefined, trip: undefined, since: at, played: (p.played ?? 0) + at - p.since! });
+    }
+    told({ came: [], went: leaves ? [p.id!] : [], decided: p.who ? [{ ...past, who: p.who }] : [] });
+    told({ deeds: [{ at, who: you, what: what.do, detail: `${p.name || what.who}${what.reason && `: ${what.reason}`}` }] });
   } else if (what.do === 'announce') {
     told({ deeds: [{ at, who: you, what: 'command', detail: `announce ${what.text}` }], lines: [line(at, 'typed', you, `announce ${what.text}`)] });
   } else if (what.do === 'schedule' || what.do === 'skip') {
     if (what.do === 'schedule') schedule.hours = what.hours;
     const from = what.do === 'skip' ? schedule.next : at;
     const times = [0, 1, 2].flatMap((day) => schedule.hours.map((h) => { const d = new Date(at + day * 86_400_000); d.setHours(+h.slice(0, 2), +h.slice(3), 0, 0); return d.getTime(); }));
-    schedule.next = Math.min(...times.filter((x) => x > from));
+    schedule.next = Math.min(...times.filter((x) => x > from!));
     told({ schedule: schedule.hours.length ? { ...schedule } : { hours: [] } });
   } else if (what.do === 'why') {
     told({ measuring: { resource: what.resource, until: at + 10_000 } });
@@ -222,7 +233,7 @@ export const demo: Wire = {
     if (new URLSearchParams(location.search).has('out')) return Promise.resolve(false);
     told({
       all: {
-        me, status, resources: live(), measuring: null, lines, deeds, players, schedule,
+        me, status, resources: live(), measuring: null, lines, deeds, online: online.map((p) => ({ ...p })), schedule,
         day: fresh ? { today: Array(144).fill(null), before: Array(144).fill(null) } : { today: smooth(hours), before: smooth(yesterday) },
         numbers: Array.from({ length: 300 }, (_, i) => numbers(NOW - (299 - i) * 1000)),
       },
@@ -237,6 +248,15 @@ export const demo: Wire = {
   ask(what) {
     answer(what);
     return Promise.resolve();
+  },
+  find(what) {
+    if (what.do === 'player') {
+      const player = [...online, ...gone].find((p) => p.who === what.who);
+      return Promise.resolve({ player, banned: player?.banned, past: pasts[what.who] ?? [] });
+    }
+    const all = what.do === 'gone' ? gone : [...gone, address].filter((p) => p.banned);
+    const list = all.filter((p) => p.name.toLowerCase().includes(what.words) || whose(p).split(':')[1].startsWith(what.words));
+    return Promise.resolve<Found>({ count: list.length, list: list.slice(0, 200).map((p) => ({ ...p })) });
   },
   report: () =>
     Promise.resolve('2026-12-24 04:12:08\nThe server stopped with the code -1073741819 (0xC0000005).\n\n2026-12-24 04:11:52 INFO  characters: saved, 38 characters\n2026-12-24 04:12:07 WARN  the server thread is 4210 ms behind its scheduled tick\n'),

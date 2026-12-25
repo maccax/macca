@@ -1,6 +1,6 @@
 <!-- Un mot à tous les joueurs, tel qu'ils le verront. -->
 <script lang="ts">
-  import { ask, latest } from '../lib/link.svelte';
+  import { ask, players } from '../lib/link.svelte';
   import { say } from '../lib/texts';
 
   let { done }: { done: () => void } = $props();
@@ -17,7 +17,7 @@
   <form method="dialog" onsubmit={(e) => { e.preventDefault(); send(); }}>
     <h2 id="announce-title">{say('announce_title')}</h2>
     <textarea bind:value={text} rows="3" maxlength="200" placeholder={say('announce_hint')} aria-label={say('announce_title')}></textarea>
-    <p class="dim note">{say('announce_note', latest()?.players ?? 0)}</p>
+    <p class="dim note">{say('announce_note', players())}</p>
     <div class="end"><button type="button" class="button" onclick={() => dialog.close()}>{say('cancel')}</button><button class="button main" disabled={!text.trim()}>{say('announce')}</button></div>
   </form>
 </dialog>

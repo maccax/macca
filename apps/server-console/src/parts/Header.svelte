@@ -3,7 +3,7 @@
   import logo from '../assets/logo.png';
   import Icon from './Icon.svelte';
   import type { IconName } from '../lib/icons';
-  import { can, commands, server } from '../lib/link.svelte';
+  import { can, commands, server, whose } from '../lib/link.svelte';
   import { order } from '../lib/order.svelte';
   import { language, say } from '../lib/texts';
   import { go, PAGES } from '../lib/view.svelte';
@@ -20,9 +20,9 @@
     const [first] = words.split(/\s+/);
     const all: Found[] = [];
     if (server.status.state === 'running' && commands().includes(first)) all.push({ icon: 'console', name: text.trim(), what: say('find_run'), act: () => { order(text); go('console'); } });
-    for (const p of PAGES) if ((p !== 'players' || can('players')) && say(p).toLowerCase().startsWith(words)) all.push({ icon: p === 'home' ? 'home' : p, name: say(p), what: say('find_open'), act: () => go(p) });
+    for (const p of PAGES) if ((p !== 'players' || can('online')) && say(p).toLowerCase().startsWith(words)) all.push({ icon: p === 'home' ? 'home' : p, name: say(p), what: say('find_open'), act: () => go(p) });
     const close = server.resources.filter((r) => r.name.includes(words)).sort((a, b) => a.name.indexOf(words) - b.name.indexOf(words) || a.name.localeCompare(b.name));
-    for (const p of server.players) if (p.name.toLowerCase().includes(words) || String(p.id) === words) all.push({ icon: 'user', name: p.name, what: say('player_n', p.id ?? ''), act: () => go('players', p.macca) });
+    for (const p of can('online') ? server.online : []) if (p.name.toLowerCase().includes(words) || String(p.id) === words) all.push({ icon: 'user', name: p.name, what: say('player_n', p.id ?? ''), act: () => go('players', whose(p)) });
     for (const r of close) all.push({ icon: 'resources', name: r.name, what: say('name'), act: () => go('resources', r.name) });
     return all.slice(0, 8);
   });
@@ -63,13 +63,13 @@
   <div class="find">
     <label class="field">
       <Icon name="search" />
-      <input bind:this={input} bind:value={text} onfocus={() => (open = true)} onblur={() => (open = false)} onkeydown={key} placeholder={say(can('players') ? 'find_all' : 'find')} aria-label={say(can('players') ? 'find_all' : 'find')}
+      <input bind:this={input} bind:value={text} onfocus={() => (open = true)} onblur={() => (open = false)} onkeydown={key} placeholder={say(can('online') ? 'find_all' : 'find')} aria-label={say(can('online') ? 'find_all' : 'find')}
         role="combobox" aria-expanded={open && !!text.trim()} aria-controls="found" aria-activedescendant={found[at] && `found-${at}`} autocomplete="off" spellcheck="false" />
       <kbd>/</kbd>
     </label>
     {#if open && text.trim()}
       <ul id="found" role="listbox">
-        {#each found as f, i (f.icon + f.name)}
+        {#each found as f, i (i)}
           <!-- svelte-ignore a11y_click_events_have_key_events -->
           <li id="found-{i}" role="option" aria-selected={i === at} onpointerdown={(e) => { e.preventDefault(); choose(f); }} onpointermove={() => (at = i)}>
             <Icon name={f.icon} /><b>{f.name}</b><span class="dim note">{f.what}</span>

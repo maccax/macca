@@ -1172,6 +1172,7 @@ dependencies = [
  "macca-sync",
  "macca-versions",
  "macca-world",
+ "rusqlite",
  "serde_json",
  "signal-hook",
  "tempfile",

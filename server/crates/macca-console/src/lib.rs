@@ -18,6 +18,8 @@ pub trait Far: Send + Sync {
     fn watch(&self) -> Result<Box<dyn News>, Reply>;
     /// Ce que demande une page, tel quel.
     fn ask(&self, what: &Value) -> Reply;
+    /// Ce que cherche une page, pour elle seule : le fil des nouvelles n'en dit rien aux autres. `None` : cela ne veut rien dire, ou rien ne répond.
+    fn find(&self, what: &Value) -> Option<Value>;
     /// Un relevé de plantage, par son nom exact.
     fn report(&self, name: &str) -> Option<Vec<u8>>;
     /// Quelqu'un vient d'entrer.

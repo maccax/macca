@@ -37,6 +37,8 @@ macca-console = { path = "crates/macca-console" }
 macca-firewall = { path = "crates/macca-firewall" }
 # Le tuyau vers une base de données : SQLite embarquée, MariaDB ou MySQL.
 macca-database = { path = "crates/macca-database" }
+# Le carnet des joueurs, que tient la console web : la même SQLite embarquée.
+rusqlite = { version = "0.44.0", default-features = false, features = ["bundled", "cache"] }
 # Macca Games (10/12/2026) : la synchronisation des entités et le format figé des poses ; rien de nouveau à télécharger.
 macca-world = { path = "crates/macca-world" }
 macca-sync = { path = "../crates/macca-sync" }

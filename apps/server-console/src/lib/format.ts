@@ -40,11 +40,22 @@ export function clock(at: number, seconds = false): string {
   return new Date(at).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', second: seconds ? '2-digit' : undefined, hour12: false });
 }
 
+/** L'heure qu'il est là-bas à ce moment : la machine du serveur est peut-être dans un autre pays. */
+export function clockAt(at: number, offset = -new Date(at).getTimezoneOffset()): string {
+  return new Date(at + offset * 60_000).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'UTC' });
+}
+
 /** Le jour, seulement quand ce n'est pas aujourd'hui. */
 export function when(at: number): string {
   const day = new Date(at).toDateString();
   if (day === new Date().toDateString()) return clock(at);
   return `${new Date(at).toLocaleDateString(language, { day: 'numeric', month: 'short' })} ${clock(at)}`;
+}
+
+/** Qui l'a décidé, par son nom : l'identifiant prouvé qui le suit se lit en passant dessus. */
+export function signed(by: string): string {
+  if (by === 'console') return say('by_machine');
+  return by === 'server' ? 'Macca' : by.replace(/ \((identifier\.|player )[^)]*\)$/, '');
 }
 
 /** 3 j 4 h ; 12 min ; 40 s : deux unités au plus. */

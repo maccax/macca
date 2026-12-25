@@ -722,6 +722,7 @@ fn a_walkable_ground_is_known_by_its_name() {
 fn a_resource_knows_that_the_pause_menu_is_open() {
     let mut b = bench();
     b.simple("sp-a", "print(IsPauseMenuActive())", "print(IsPauseMenuActive == nil)");
+    b.host.menu.store(true, std::sync::atomic::Ordering::Relaxed);
     b.launch_client_alone();
     assert_eq!(b.lines()[0], "[sp-a] true");
 }

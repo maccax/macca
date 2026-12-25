@@ -215,6 +215,11 @@ fn ban(item: &ScriptValue) -> Option<Ban> {
     })
 }
 
+/// La liste telle que le serveur l'a écrite, pour qui la regarde seulement : vide si elle ne se lit pas, et le fichier reste où il est.
+pub fn on_disk(path: &std::path::Path) -> Vec<Ban> {
+    std::fs::read(path).ok().and_then(|bytes| read(&bytes).ok()).unwrap_or_default()
+}
+
 /// Maintenant, en secondes depuis 1970 (UTC).
 pub fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())

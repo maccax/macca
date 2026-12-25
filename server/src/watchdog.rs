@@ -31,6 +31,9 @@ const ASKS_MAX: usize = 64;
 /// Deux pages le relancent en même temps : la seconde demande arrive juste après le départ, et c'est déjà fait.
 const JUST_NOW: Duration = Duration::from_secs(3);
 
+/// Un serveur qui vient de démarrer n'est pas celui qu'un redémarrage prévu visait.
+const FRESH: Duration = Duration::from_secs(120);
+
 /// La suite d'un arrêt.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum After {
@@ -100,20 +103,28 @@ fn next(asks: &Asks) -> Option<(Option<Visitor>, Ask)> {
     }
 }
 
-/// Suit le serveur jusqu'à sa fin, en faisant ce que demandent les pages. Rend ce qu'elles veulent ensuite.
-fn follow(child: &mut Child, asks: &Asks, panel: Option<&Panel>, mut link: Option<Link>) -> (std::io::Result<ExitStatus>, Option<After>) {
-    let Some(panel) = panel else { return (child.wait(), None) };
-    let (mut after, mut late, start) = (None, None, Instant::now());
+/// La fin d'un serveur : comment, ce que les pages veulent ensuite, et si c'est nous qui l'avons coupé parce qu'il ne répondait plus.
+struct End {
+    status: std::io::Result<ExitStatus>,
+    after: Option<After>,
+    frozen: bool,
+}
+
+/// Suit le serveur jusqu'à sa fin, en faisant ce que demandent les pages.
+fn follow(child: &mut Child, asks: &Asks, panel: Option<&Panel>, mut link: Option<Link>) -> End {
+    let Some(panel) = panel else { return End { status: child.wait(), after: None, frozen: false } };
+    let (mut after, mut late, mut frozen, start) = (None, None, false, Instant::now());
     loop {
         match child.try_wait() {
             Ok(None) => {}
-            Ok(Some(status)) => return (Ok(status), after),
-            Err(e) => return (Err(e), after),
+            Ok(Some(status)) => return End { status: Ok(status), after, frozen },
+            Err(e) => return End { status: Err(e), after, frozen },
         }
-        let done = |ask: &Ask| matches!(ask, Ask::Restart | Ask::Start) && start.elapsed() < JUST_NOW && panel.starting();
+        // L'heure prévue ne défait pas ce que quelqu'un vient de décider.
+        let done = |ask: &Ask| matches!(ask, Ask::Restart | Ask::Start) && start.elapsed() < JUST_NOW && panel.starting() || *ask == Ask::Planned && (after.is_some() || start.elapsed() < FRESH);
         if let Some((by, ask)) = next(asks).filter(|(_, ask)| !done(ask)) {
             match ask {
-                Ask::Restart => after = Some(After::Restart),
+                Ask::Restart | Ask::Planned => after = Some(After::Restart),
                 Ask::Stop => after = Some(After::Stay),
                 _ => {}
             }
@@ -122,7 +133,10 @@ fn follow(child: &mut Child, asks: &Asks, panel: Option<&Panel>, mut link: Optio
             }
             panel.pass(by.as_ref(), &ask, link.as_ref());
         }
-        panel.beat(link.as_mut());
+        if panel.beat(link.as_mut()) && after.is_none() {
+            // Refusé, il se redemande à la seconde suivante.
+            frozen = child.kill().is_ok();
+        }
         if late.is_some_and(|end| Instant::now() > end) {
             let _ = child.kill();
         }
@@ -135,7 +149,7 @@ fn pause(asks: &Asks, panel: Option<&Panel>) -> After {
     while !stop::request() && Instant::now() < end {
         let ask = next(asks);
         let Some(panel) = panel else { continue };
-        panel.beat(None);
+        let _ = panel.beat(None);
         if let Some((by, ask @ (Ask::Restart | Ask::Stop))) = ask {
             panel.pass(by.as_ref(), &ask, None);
             return if ask == Ask::Stop { After::Stay } else { After::Restart };
@@ -154,7 +168,9 @@ fn asked_to_start(asks: &Asks, panel: &Panel) -> bool {
                 return true;
             }
             _ if stop::request() => return false,
-            _ => panel.beat(None),
+            _ => {
+                let _ = panel.beat(None);
+            }
         }
     }
 }
@@ -203,7 +219,7 @@ pub fn watch(arguments: &Arguments) -> ExitCode {
                 return ExitCode::FAILURE;
             }
         };
-        let (status, asked) = follow(&mut child, &asks, panel, link);
+        let End { status, after: asked, frozen } = follow(&mut child, &asks, panel, link);
         stop::child(0);
         let status = match status {
             Ok(s) => s,
@@ -232,10 +248,13 @@ pub fn watch(arguments: &Arguments) -> ExitCode {
             None => {
                 // Un code de sortie Windows se lit en hexadécimal (0xC0000005 : accès mémoire interdit).
                 let code = status.code().map_or_else(|| "?".to_owned(), |c| format!("{c} (0x{:08X})", c as u32));
-                let report = record(&journal, marker, &code);
+                // D'abord l'état : pendant que le relevé s'écrit, une page ne lui demande plus rien.
                 if let Some(p) = panel {
                     p.become_state(State::Starting);
-                    p.happened("crash", "", report.as_deref());
+                }
+                let report = record(&journal, marker, &code);
+                if let Some(p) = panel {
+                    p.happened(if frozen { "frozen" } else { "crash" }, "", report.as_deref());
                 }
                 let now = Instant::now();
                 crashes.push_back(now);
@@ -248,7 +267,7 @@ pub fn watch(arguments: &Arguments) -> ExitCode {
                     hold("gave_up", ExitCode::FAILURE)
                 } else {
                     let report = report.map(|p| p.display().to_string()).unwrap_or_default();
-                    journal.note(&texts::tf("watchdog_restart", &[&code, &report]));
+                    journal.note(&if frozen { texts::tf("watchdog_frozen", &[&report]) } else { texts::tf("watchdog_restart", &[&code, &report]) });
                     Ok(pause(&asks, panel))
                 }
             }

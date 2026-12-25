@@ -2,15 +2,17 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::PipeWriter;
-use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
+use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use macca_resources::client::Snapshot;
+use macca_resources::client::{PublicPlayer, Snapshot};
 use macca_resources::resmon::Found;
 use macca_resources::server::Input;
+use macca_resources::visits::{Decided, Visits, What};
 use serde_json::{Value, json};
 
+use super::here::Ask;
 use super::room::idle;
 use super::{questions, tubes};
 use crate::console::{COMMANDS, Console};
@@ -18,11 +20,28 @@ use crate::firewall::Closed;
 use crate::web::Numbers;
 
 const SECOND: Duration = Duration::from_secs(1);
+/// Les allers et retours de tous les joueurs, une fois sur tant de secondes : ils bougent peu.
+const TRIPS: u32 = 5;
 
 /// Ce que demande le surveillant, et que dit l'autre fil.
 enum Say {
     Watch(bool),
     Answer(Value),
+    /// Le serveur finit : ce qui est arrivé depuis la dernière seconde, puis le dire à qui l'attend.
+    Last(Sender<()>),
+}
+
+/// Ce que ce serveur dit à sa console, jusqu'à la fin.
+pub struct Voice(Sender<Say>);
+
+impl Voice {
+    /// Une expulsion juste avant l'arrêt se lit encore. Un surveillant qui n'écoute plus ne retient pas la fin.
+    pub fn last_words(self) {
+        let (done, said) = channel();
+        if self.0.send(Say::Last(done)).is_ok() {
+            let _ = said.recv_timeout(SECOND);
+        }
+    }
 }
 
 /// Ce que ce serveur montre à sa console.
@@ -32,16 +51,19 @@ pub struct Shown {
     /// Celui des joueurs, et ce que le pare-feu leur en ferme.
     pub port: u16,
     pub firewall: Closed,
-    /// Les chiffres du moment, ceux de `/metrics`.
+    /// Combien attendent leur tour à l'entrée.
+    pub waiting: Box<dyn Fn() -> usize + Send>,
+    /// Les chiffres du moment, ceux de `/metrics`. Pris seulement quand quelqu'un regarde.
     pub numbers: Box<dyn Fn() -> Numbers + Send>,
     /// Le catalogue, et ce qu'est chaque ressource quand elle ne tourne pas : `stopped`, ou `failed`.
     pub known: Box<dyn Fn() -> Vec<(String, &'static str)> + Send>,
 }
 
 /// Relie ce serveur à la console web de son surveillant ; `console` : ce que fait une ligne tapée dans sa fenêtre.
-pub fn attach(name: &str, shown: Shown, console: Arc<Console>) {
-    let Some((read, write)) = tubes::received(name) else { return };
+pub fn attach(name: &str, shown: Shown, console: Arc<Console>) -> Option<Voice> {
+    let (read, write) = tubes::received(name)?;
     let (say, said) = channel();
+    let voice = Voice(say.clone());
     let snapshot = console.snapshot.clone();
     let hears = move || {
         tubes::each(read, |ask| {
@@ -62,6 +84,15 @@ pub fn attach(name: &str, shown: Shown, console: Arc<Console>) {
                 "stop" => {
                     let _ = console.inputs.send(Input::Stop);
                 }
+                "warn" | "kick" | "ban" | "unban" => {
+                    if let Some(Ask::Decide(decision)) = Ask::read(&ask) {
+                        console.decide(questions::read(&ask).as_ref(), decision);
+                    }
+                }
+                "restarting" => {
+                    let minutes = ask.get("minutes").and_then(Value::as_u64).and_then(|m| u32::try_from(m).ok()).unwrap_or(0);
+                    let _ = console.inputs.send(Input::Restarting(minutes));
+                }
                 "door" => {
                     let port = ask.get("port").and_then(Value::as_u64).and_then(|p| p.try_into().ok()).unwrap_or(0);
                     let _ = console.inputs.send(Input::Door(port));
@@ -77,22 +108,30 @@ pub fn attach(name: &str, shown: Shown, console: Arc<Console>) {
     };
     let _ = std::thread::Builder::new().name("console-asks".into()).spawn(hears);
     let _ = std::thread::Builder::new().name("console-says".into()).spawn(move || speak(write, &said, &shown, &snapshot));
+    Some(voice)
 }
 
 /// Écrit au surveillant : ses chiffres chaque seconde, une réponse aussitôt.
 fn speak(mut to: PipeWriter, said: &Receiver<Say>, shown: &Shown, snapshot: &Mutex<Snapshot>) {
-    let mut watching = false;
+    // Quelqu'un regarde, depuis tant de secondes.
+    let mut watching: Option<u32> = None;
     let mut before: Option<(Instant, Numbers)> = None;
     let mut hello = Value::Null;
     let mut worked = Duration::ZERO;
     let mut next = Instant::now();
     loop {
         match said.recv_timeout(next.saturating_duration_since(Instant::now())) {
-            Ok(Say::Watch(on)) => (watching, before) = (on, None),
+            Ok(Say::Watch(on)) => (watching, before) = (on.then_some(0), None),
             Ok(Say::Answer(answer)) => {
                 if tubes::send(&mut to, &answer).is_err() {
                     return;
                 }
+            }
+            Ok(Say::Last(done)) => {
+                let visits = std::mem::take(&mut snapshot.lock().unwrap_or_else(|e| e.into_inner()).visits);
+                happened(&visits, None).iter().all(|last| tubes::send(&mut to, last).is_ok());
+                let _ = done.send(());
+                return;
             }
             // Le surveillant est parti.
             Err(RecvTimeoutError::Disconnected) => return,
@@ -103,9 +142,12 @@ fn speak(mut to: PipeWriter, said: &Receiver<Say>, shown: &Shown, snapshot: &Mut
             continue;
         }
         next = Instant::now() + SECOND;
-        let (commands, load, longest, found) = {
+        let (commands, load, longest, found, players, visits) = {
             let mut s = snapshot.lock().unwrap_or_else(|e| e.into_inner());
-            (s.commands.clone(), s.load.read(), s.load.take_longest(), s.found.take())
+            let visits = std::mem::take(&mut s.visits);
+            // Il en a perdu : ce qui reste vrai, c'est qui est là.
+            let here = (visits.lost > 0).then(|| s.players.clone());
+            (s.commands.clone(), s.load.read(), s.load.take_longest(), s.found.take(), s.players.len(), (visits, here))
         };
         // Celles des ressources, puis celles du serveur.
         let commands: BTreeSet<&str> = commands.iter().map(String::as_str).chain(COMMANDS).collect();
@@ -115,26 +157,65 @@ fn speak(mut to: PipeWriter, said: &Receiver<Say>, shown: &Shown, snapshot: &Mut
             hello = now;
             news.push(json!({ "hello": hello }));
         }
-        let n = (shown.numbers)();
         // Le fil des scripts travaille au moins une fois par seconde : s'il n'a rien fait depuis la dernière fois, il est arrêté quelque part, et on ne dit pas qu'il vit.
         if load.busy != worked {
             worked = load.busy;
-            news.push(json!({ "alive": { "players": n.players, "waiting": n.waiting } }));
+            news.push(json!({ "alive": { "players": players, "waiting": (shown.waiting)() } }));
         }
+        news.extend(happened(&visits.0, visits.1.as_deref()));
         if let Some(found) = found {
             news.push(why(&found));
         }
-        if watching {
-            let at = Instant::now();
+        if let Some(seconds) = &mut watching {
+            let (at, n) = (Instant::now(), (shown.numbers)());
             if let Some((then, old)) = &before {
                 news.extend(rates(old, &n, (at - *then).as_secs_f64(), longest, &(shown.known)()));
             }
+            if *seconds % TRIPS == 0 {
+                news.push(json!({ "trips": n.round_trips.iter().map(|(player, trip)| (player, trip.as_millis() as u64)).collect::<Vec<_>>() }));
+            }
+            *seconds += 1;
             before = Some((at, n));
         }
         if news.iter().any(|m| tubes::send(&mut to, m).is_err()) {
             return;
         }
     }
+}
+
+/// Ce qui est arrivé aux joueurs. `here` : ceux qui sont là, quand il en a perdu.
+fn happened(visits: &Visits, here: Option<&[PublicPlayer]>) -> Option<Value> {
+    if visits.list.is_empty() && here.is_none() {
+        return None;
+    }
+    let one = |what: &What| match what {
+        What::Joined { player, name, who: Some(who) } => json!({ "joined": player, "name": name, "who": who }),
+        What::Joined { player, name, who: None } => json!({ "joined": player, "name": name }),
+        What::Left { player } => json!({ "left": player }),
+        What::Decided { what, who, name, by, reason, until } => {
+            let what = match what {
+                Decided::Warned => "warned",
+                Decided::Kicked => "kicked",
+                Decided::Banned => "banned",
+                Decided::Unbanned => "unbanned",
+            };
+            let mut all = json!({ "decided": what, "who": who, "name": name, "by": by, "reason": reason });
+            if let Some(until) = until {
+                all["until"] = (*until).into();
+            }
+            all
+        }
+    };
+    let list = visits.list.iter().map(|h| {
+        let mut said = one(&h.what);
+        said["at"] = h.at.into();
+        said
+    });
+    let mut all = json!({ "happened": list.collect::<Vec<_>>() });
+    if let Some(here) = here {
+        all["here"] = here.iter().map(|p| p.id).collect::<Vec<_>>().into();
+    }
+    Some(all)
 }
 
 fn why(f: &Found) -> Value {
@@ -154,7 +235,7 @@ fn rates(old: &Numbers, new: &Numbers, seconds: f64, longest: u64, known: &[(Str
     let files = per(new.traffic.web + new.traffic.files, old.traffic.web + old.traffic.files);
     let packets = new.traffic.sent_packets.saturating_sub(old.traffic.sent_packets);
     let lost = new.traffic.lost_packets.saturating_sub(old.traffic.lost_packets);
-    let mut trips = new.round_trips.clone();
+    let mut trips: Vec<Duration> = new.round_trips.iter().map(|(_, trip)| *trip).collect();
     trips.sort_unstable();
     let numbers = json!({
         "busy": new.load.busy.saturating_sub(old.load.busy).as_secs_f64() / seconds,
@@ -180,7 +261,7 @@ mod tests {
         let line = |name: &str, sent| macca_resources::ResmonLine {
             resource: name.into(), server: true, us_mean: 5_120.0, max_us: 11_020, total_us: 0, memory: 1 << 20, sent, errors: 3, us_cleanup: 0, threads: 0, handlers: 0,
         };
-        let mut n = Numbers { resources: vec![line("garage", garage), line("neuve", 9_999)], round_trips: [30, 200, 45].map(Duration::from_millis).to_vec(), ..Numbers::default() };
+        let mut n = Numbers { resources: vec![line("garage", garage), line("neuve", 9_999)], round_trips: [30, 200, 45].map(|ms| (1, Duration::from_millis(ms))).to_vec(), ..Numbers::default() };
         n.load.busy = Duration::from_millis(busy_ms);
         // La moitié des fichiers par le port web, l'autre par la connexion du jeu.
         (n.traffic.sent, n.traffic.files, n.traffic.web) = (sent - files / 2, files / 2, files / 2);
@@ -202,5 +283,26 @@ mod tests {
         assert_eq!(r.iter().map(|r| (r["name"].as_str().unwrap(), r["state"].as_str().unwrap(), r["sent"].as_u64().unwrap())).collect::<Vec<_>>(),
             [("garage", "started", 800_000), ("neuve", "started", 0), ("arretee", "stopped", 0), ("cassee", "failed", 0)]);
         assert_eq!(rates(&new, &old, 1.0, 0, &[])[0]["numbers"]["sent"]["resources"], 0, "un compte remis à zéro ne fait pas un débit fou");
+    }
+
+    #[test]
+    fn what_happens_to_the_players_is_said_once_and_only_if_something_did() {
+        use macca_resources::visits::Happened;
+        assert_eq!(happened(&Visits::default(), None), None);
+        let at = |at, what| Happened { at, what };
+        let banned = What::Decided { what: Decided::Banned, who: "macca:aa".into(), name: "Karim".into(), by: "console".into(), reason: "triche".into(), until: Some(9) };
+        let kicked = What::Decided { what: Decided::Kicked, who: "macca:aa".into(), name: "Karim".into(), by: "garage".into(), reason: String::new(), until: None };
+        let list = vec![at(1, What::Joined { player: 4, name: "Karim".into(), who: Some("macca:aa".into()) }), at(2, What::Joined { player: 5, name: "?".into(), who: None }), at(3, What::Left { player: 5 }), at(4, banned), at(5, kicked)];
+        let here = [PublicPlayer { id: 4, ..PublicPlayer::default() }];
+        assert_eq!(
+            happened(&Visits { list, lost: 2 }, Some(&here)),
+            Some(json!({ "happened": [
+                { "at": 1, "joined": 4, "name": "Karim", "who": "macca:aa" },
+                { "at": 2, "joined": 5, "name": "?" },
+                { "at": 3, "left": 5 },
+                { "at": 4, "decided": "banned", "who": "macca:aa", "name": "Karim", "by": "console", "reason": "triche", "until": 9 },
+                { "at": 5, "decided": "kicked", "who": "macca:aa", "name": "Karim", "by": "garage", "reason": "" },
+            ], "here": [4] }))
+        );
     }
 }

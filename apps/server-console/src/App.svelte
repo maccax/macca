@@ -14,7 +14,7 @@
   import { time, view } from './lib/view.svelte';
 
   const pages = { home: Home, console: Console, players: Players, resources: Resources, journal: Journal };
-  const Page = $derived(view.page === 'players' && !can('players') ? Home : pages[view.page]);
+  const Page = $derived(view.page === 'players' && !can('online') ? Home : pages[view.page]);
   const told = $derived(server.lost ? say(afar ? 'lost_afar' : 'lost') : time.now - server.refused.at < 5_000 ? say(server.refused.right ? 'no_right' : 'refused') : '');
   document.documentElement.lang = language;
   $effect(() => {

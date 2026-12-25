@@ -1,33 +1,85 @@
 <!-- Les joueurs : qui est là, qui est déjà venu, qui est banni ; et pour chacun, son histoire et trois gestes. -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Icon from '../parts/Icon.svelte';
   import Sanction from '../parts/Sanction.svelte';
   import type { IconName } from '../lib/icons';
-  import { number, since, when } from '../lib/format';
-  import { ask, latest, server } from '../lib/link.svelte';
+  import { number, signed, since, when } from '../lib/format';
+  import { can, latest, list, may, one, server, whose } from '../lib/link.svelte';
   import { say, type Key } from '../lib/texts';
-  import type { Past, Player } from '../lib/types';
+  import type { Found, One, Past, Player } from '../lib/types';
   import { go, time, view } from '../lib/view.svelte';
 
   type Only = 'online' | 'gone' | 'banned';
   let only = $state<Only>('online');
   let filter = $state('');
-  let doing = $state<'warn' | 'kick' | 'ban' | 'unban' | null>(null);
+  /** Le joueur est pris à l'ouverture : la liste peut bouger pendant qu'on écrit la raison. */
+  let doing = $state<{ what: 'warn' | 'kick' | 'ban' | 'unban'; player: Player } | null>(null);
   let copied = $state(false);
-
   const words = $derived(filter.trim().toLowerCase());
-  const of = (o: Only) => server.players.filter((p) => (o === 'banned' ? !!p.banned : o === 'online' ? p.id !== undefined : p.id === undefined));
-  const rows = $derived(of(only).filter((p) => !words || p.name.toLowerCase().includes(words) || p.macca.includes(words) || String(p.id) === words));
-  const chosen = $derived(server.players.find((p) => p.macca === view.item) ?? rows[0]);
-  const past = $derived(chosen && server.pasts[chosen.macca]);
-  $effect(() => {
-    if (chosen && !server.pasts[chosen.macca]) void ask({ do: 'past', macca: chosen.macca });
-  });
+  const tabs = $derived((['online', 'gone', 'banned'] as const).filter((o) => o !== 'gone' || can('history')));
 
-  const icons: Record<Past['what'], IconName> = { warned: 'info', kicked: 'leave', banned: 'alert', unbanned: 'check', first: 'user' };
-  const hours = (p: Player) => (p.played < 60 ? `${Math.round(p.played)}\u00a0min` : `${number(p.played / 60)}\u00a0h`);
+  // Ceux qui sont là arrivent tout seuls. Les autres, des milliers peut-être, se cherchent chez le serveur.
+  let away = $state<{ gone: Found | null; banned: Found | null; asked: boolean }>({ gone: null, banned: null, asked: false });
+  // Une réponse plus lente que la suivante ne la remplace pas, même pour les mêmes mots.
+  let turn = 0;
+  async function look() {
+    const mine = ++turn;
+    const [gone, banned] = await Promise.all([can('history') ? list('gone', words) : null, list('banned', words)]);
+    if (mine === turn) away = { gone, banned, asked: true };
+  }
+  $effect(() => {
+    void words;
+    const wait = setTimeout(look, 200);
+    return () => clearTimeout(wait);
+  });
+  // Une décision se voit aussitôt ; les arrivées et les départs, sans interroger le serveur à chacun.
+  $effect(() => {
+    if (server.decided) untrack(() => void look());
+  });
+  let late = 0;
+  $effect(() => {
+    if (server.moves && !late) late = window.setTimeout(() => { late = 0; void look(); }, 5_000);
+  });
+  $effect(() => () => clearTimeout(late));
+
+  const online = $derived(server.online.filter((p) => !words || p.name.toLowerCase().includes(words) || p.who?.split(':')[1].startsWith(words) || p.who?.startsWith(words) || String(p.id) === words));
+  const rows = $derived(only === 'online' ? online : (away[only]?.list ?? []));
+  const count = (o: Only) => (o === 'online' ? online.length : away[o]?.count);
+
+  // Sans choix, le premier de la liste ; il reste ouvert même quand il s'en va.
+  let first = $state('');
+  $effect(() => {
+    if (!first && rows.length) first = whose(rows[0]);
+  });
+  const item = $derived(view.item || first);
+  let told = $state<{ who: string; found: One } | null>(null);
+  let opened = 0;
+  $effect(() => {
+    void server.decided;
+    const who = item;
+    if (!who.includes(':') || !can('history')) return;
+    const mine = ++opened;
+    void one(who).then((found) => { if (found && mine === opened) told = { who, found }; });
+  });
+  const story = $derived(told?.who === item ? told.found : undefined);
+  const chosen = $derived<Player | undefined>([...server.online, ...(away.banned?.list ?? []), ...(away.gone?.list ?? [])].find((p) => whose(p) === item) ?? story?.player ?? (story?.past.length ? { name: '', who: item } : undefined));
+  // Fini depuis que la page l'a lu, il ne tient plus personne dehors.
+  const ban = $derived([chosen?.banned, story?.banned].find((b) => b && (!b.until || b.until > time.now)));
+  const macca = $derived(chosen?.who?.startsWith('macca:') ? chosen.who : undefined);
+  const running = $derived(server.status.state === 'running');
+
+  const icons: Record<Past['what'], IconName> = { warned: 'info', kicked: 'leave', banned: 'alert', unbanned: 'check' };
+  const HOUR = 3_600_000;
+  const played = (p: Player) => {
+    const all = (p.played ?? 0) + (p.id === undefined ? 0 : time.now - (p.since ?? time.now));
+    return all < HOUR ? `${Math.max(0, Math.round(all / 60_000))}\u00a0min` : `${number(all / HOUR)}\u00a0h`;
+  };
+  /** Combien de temps : un ban seulement. */
+  const length = (h: Past) => (h.what === 'banned' ? `, ${h.until ? since(h.at, h.until) : say('for_good').toLowerCase()}` : '');
+  const act = (what: NonNullable<typeof doing>['what']) => (doing = { what, player: { ...chosen!, banned: ban } });
   function copy() {
-    void navigator.clipboard.writeText(`macca:${chosen!.macca}`).then(() => {
+    void navigator.clipboard.writeText(chosen!.who!).then(() => {
       copied = true;
       setTimeout(() => (copied = false), 1500);
     });
@@ -36,71 +88,78 @@
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key] ?? (e.key === 'Enter' ? 0 : undefined);
     if (step === undefined || !rows[i + step]) return;
     e.preventDefault();
-    go('players', rows[i + step].macca);
+    go('players', whose(rows[i + step]));
     ((e.currentTarget as HTMLElement).parentElement?.children[i + step] as HTMLElement).focus();
   }
 </script>
 
 <div class="head">
   <h1>{say('players')}</h1>
-  <span class="soft">{say('online_n', latest()?.players ?? 0)}{latest()?.waiting ? `, ${say('waiting_n', latest()!.waiting)}` : ''}</span>
+  <span class="soft">{say('online_n', server.online.length)}{latest()?.waiting ? `, ${say('waiting_n', latest()!.waiting)}` : ''}</span>
   <label class="field filter"><Icon name="search" size={16} /><input bind:value={filter} placeholder={say('player_filter')} aria-label={say('player_filter')} spellcheck="false" /></label>
   <div class="choices">
-    {#each ['online', 'gone', 'banned'] as const as o (o)}<button aria-pressed={only === o} onclick={() => (only = o)}>{say(o)}<span class="num">{of(o).length}</span></button>{/each}
+    {#each tabs as o (o)}<button aria-pressed={only === o} onclick={() => ([only, first] = [o, ''])}>{say(o)}<span class="num">{count(o) === undefined ? '' : number(count(o)!)}</span></button>{/each}
   </div>
 </div>
 
 <div class="list">
   <section class="plate table">
     <table>
-      <thead><tr><th class="id">{say('col_id')}</th><th class="name">{say('col_name')}</th><th>{say(only === 'online' ? 'col_since' : 'col_seen')}</th>{#if only === 'online'}<th class="trip">{say('network')}</th>{/if}<th class="played">{say('col_played')}</th></tr></thead>
+      <thead><tr>{#if only === 'online'}<th class="id">{say('col_id')}</th>{/if}<th class="name">{say('col_name')}</th><th>{say(only === 'online' ? 'col_since' : 'col_seen')}</th>{#if only === 'online'}<th class="trip">{say('network')}</th>{/if}{#if can('history')}<th class="played">{say('col_played')}</th>{/if}</tr></thead>
       <tbody>
-        {#each rows as p, i (p.macca)}
+        {#each rows as p, i (p.id ?? whose(p))}
           <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
-          <tr class:on={chosen?.macca === p.macca} tabindex="0" onclick={() => go('players', p.macca)} onkeydown={(e) => key(e, i)}>
-            <td class="id num dim">{p.id ?? ''}</td>
-            <td class="name">{p.name}{#if p.banned}<span class="dot bad"></span>{/if}</td>
-            <td class="num">{only === 'online' ? since(p.since, time.now) : when(p.since)}</td>
-            {#if only === 'online'}<td class="trip num" class:loud={(p.trip ?? 0) > 150}>{p.trip}&nbsp;ms</td>{/if}
-            <td class="played num">{p.played < 30 && p.id !== undefined ? say('first_visit') : hours(p)}</td>
+          <tr class:on={item === whose(p)} tabindex="0" onclick={() => go('players', whose(p))} onkeydown={(e) => key(e, i)}>
+            {#if only === 'online'}<td class="id num dim">{p.id}</td>{/if}
+            <td class="name">{p.name || p.who}{#if p.banned}<span class="dot bad"></span>{/if}</td>
+            <td class="num">{p.since === undefined ? '–' : only === 'online' ? since(p.since, time.now) : when(p.since)}</td>
+            {#if only === 'online'}<td class="trip num" class:loud={(p.trip ?? 0) > 150}>{p.trip === undefined ? '–' : `${p.trip}\u00a0ms`}</td>{/if}
+            {#if can('history')}<td class="played num">{p.first === undefined ? '–' : p.id !== undefined && p.first === p.since ? say('first_visit') : played(p)}</td>{/if}
           </tr>
         {/each}
       </tbody>
     </table>
-    {#if !rows.length}<p class="dim empty">{say('nobody')}</p>{/if}
+    {#if !rows.length}<p class="dim empty">{only !== 'online' && !away[only] ? (away.asked ? say('no_answer') : '\u00a0') : say('nobody')}</p>{/if}
+    {#if only !== 'online' && (count(only) ?? 0) > rows.length}<p class="dim empty">{say('latest_of', rows.length, number(count(only)!))}</p>{/if}
   </section>
 
   {#if chosen}
     <section class="plate one" aria-label={chosen.name}>
       <div>
-        <div class="label">{chosen.id === undefined ? say('gone_since', when(chosen.since)) : say('player_n', chosen.id)}</div>
-        <h2>{chosen.name}</h2>
-        <button class="id-button code" onclick={copy} title={say('copy')}>macca:{chosen.macca.slice(0, 6)}…{chosen.macca.slice(-4)}<Icon name={copied ? 'check' : 'copy'} size={15} /></button>
+        <div class="label">{chosen.id !== undefined ? say('player_n', chosen.id) : chosen.since === undefined ? say('never_came') : say('gone_since', when(chosen.since))}</div>
+        <h2>{chosen.name || chosen.who}</h2>
+        {#if chosen.who}<button class="id-button code" onclick={copy} title={say('copy')}>{macca ? `${macca.slice(0, 12)}…${macca.slice(-4)}` : chosen.who}<Icon name={copied ? 'check' : 'copy'} size={15} /></button>{/if}
       </div>
-      {#if chosen.banned}
-        <p class="ban"><b>{chosen.banned.until ? say('banned_until', when(chosen.banned.until)) : say('banned_for_good')}</b><br /><span class="soft">{chosen.banned.reason}</span></p>
+      {#if ban}
+        <p class="ban"><b>{ban.until ? say('banned_until', when(ban.until)) : say('banned_for_good')}</b>{#if ban.reason}<br /><span class="soft">{ban.reason}</span>{/if}</p>
       {/if}
       <div class="acts">
         {#if chosen.id !== undefined}
-          <button class="button small" onclick={() => (doing = 'warn')}>{say('warn')}</button>
-          <button class="button small" onclick={() => (doing = 'kick')}>{say('kick')}</button>
+          {#if can('warn') && may('warn')}<button class="button small" disabled={!running} onclick={() => act('warn')}>{say('warn')}</button>{/if}
+          {#if may('kick')}<button class="button small" disabled={!running} onclick={() => act('kick')}>{say('kick')}</button>{/if}
         {/if}
-        <button class="button small" onclick={() => (doing = chosen!.banned ? 'unban' : 'ban')}>{say(chosen.banned ? 'unban' : 'ban')}</button>
+        {#if ban}
+          {#if may('unban')}<button class="button small" disabled={!running} onclick={() => act('unban')}>{say('unban')}</button>{/if}
+        {:else if macca && may('ban')}<button class="button small" disabled={!running} onclick={() => act('ban')}>{say('ban')}</button>{/if}
       </div>
-      <div>
-        <div class="label">{say('what_happened')}</div>
-        {#each past ?? [] as h (h.at + h.what)}
-          <div class="line"><Icon name={icons[h.what]} size={16} /><span><b>{h.what === 'first' ? say('first') : say(`was_${h.what}` as Key, h.by)}</b>{#if h.reason}<small>{h.reason}</small>{/if}</span><time class="dim note">{when(h.at)}</time></div>
-        {/each}
-      </div>
+      {#if can('history')}
+        <div>
+          <div class="label">{say('what_happened')}</div>
+          {#each story?.past ?? [] as h, i (i)}
+            <div class="line"><Icon name={icons[h.what]} size={16} /><span><b title={h.by}>{say(`was_${h.what}` as Key, signed(h.by))}{length(h)}</b>{#if h.reason}<small>{h.reason}</small>{/if}</span><time class="dim note">{when(h.at)}</time></div>
+          {/each}
+          {#if chosen.first !== undefined}<div class="line"><Icon name="user" size={16} /><span><b>{say('first')}</b></span><time class="dim note">{when(chosen.first)}</time></div>{/if}
+          {#if chosen.id !== undefined && !chosen.who}<p class="dim note">{say('no_identity')}</p>{/if}
+        </div>
+      {/if}
     </section>
   {/if}
 </div>
-{#if doing && chosen}<Sanction what={doing} player={chosen} done={() => (doing = null)} />{/if}
+{#if doing}<Sanction what={doing.what} player={doing.player} done={() => (doing = null)} />{/if}
 
 <style>
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-height: 48px; }
-  .filter { width: 240px; margin-left: auto; }
+  .filter { width: 280px; margin-left: auto; }
   .list { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 16px; align-items: start; }
   .table { padding: 14px 10px 8px; }
   table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }

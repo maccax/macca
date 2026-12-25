@@ -48,6 +48,8 @@ pub struct Snapshot {
     pub load: Arc<crate::server::Load>,
     /// Côté serveur : ce que la dernière commande `why` a trouvé, pour qui le prend.
     pub found: Option<crate::resmon::Found>,
+    /// Côté serveur : ce qui est arrivé aux joueurs depuis qu'on l'a pris.
+    pub visits: crate::visits::Visits,
 }
 
 /// Un joueur vu du serveur, pour ce qu'il publie de lui (`/players.json`).

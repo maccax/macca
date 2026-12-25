@@ -42,6 +42,8 @@ pub mod time;
 pub mod keyboard;
 pub mod keys;
 pub mod loadscreen;
+mod notice;
+pub mod visits;
 pub mod world;
 pub mod value;
 pub mod whole;
@@ -50,7 +52,7 @@ use std::sync::{Arc, OnceLock};
 
 pub use layer::Layer;
 pub use host::{GameEvent, GameField, NativeBlock, ModelState, Host, LocalPlayer, PAUSE_MENU_SLOT, ResourcePage, Sharing, TextAsked};
-pub use engine::{Afar, Side, Visitor, Wish};
+pub use engine::{Afar, Decision, Side, Visitor, Wish};
 
 /// Les natives que la couche appelle elle-même par leur numéro, et leur nom.
 pub fn natives_called_by_the_layer() -> impl Iterator<Item = (u32, &'static str)> {

@@ -1,0 +1,37 @@
+/* The look of this example, on purpose a plain one: change these to those of your server. Sizes are in vh, so that they follow the screen. */
+:root {
+  --plate: rgb(16 18 22 / 0.9);
+  --edge: rgb(255 255 255 / 0.1);
+  --ink: #f2f4f8;
+  --soft: #aeb6c2;
+  --accent: #6db3f2;
+  --warning: #ff8f6b;
+  --font: "Segoe UI", system-ui, sans-serif;
+}
+
+html, body { margin: 0; background: transparent; }
+
+.notice { position: fixed; inset: 0; pointer-events: none; font: 400 1.85vh/1.45 var(--font); color: var(--ink); opacity: 0; transition: opacity 180ms ease; }
+.notice.on { opacity: 1; }
+.notice svg { width: 2.4vh; height: 2.4vh; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tile { width: 5.4vh; height: 5.4vh; border-radius: 1vh; display: grid; place-items: center; flex: none; background: rgb(255 255 255 / 0.08); color: var(--accent); }
+
+/* To everybody: a band at the top. */
+.band { position: absolute; left: 50%; top: 5.2vh; transform: translateX(-50%); display: flex; align-items: center; gap: 1.8vh; box-sizing: border-box; width: max-content; max-width: min(80vh, 94vw); padding: 1.6vh 2.6vh 1.6vh 1.6vh; border-radius: 1.2vh; background: var(--plate); border: 1px solid var(--edge); }
+.words { min-width: 0; }
+.label { font-size: 1.4vh; line-height: 1.2; color: var(--soft); }
+.said { margin-top: 0.4vh; font-weight: 600; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+
+/* To one player: a card, which stays until its key was held. */
+.card { position: absolute; left: 50%; top: 27%; transform: translate(-50%, -50%); box-sizing: border-box; width: min(63vh, 94vw); padding: 3vh 3.4vh 2.7vh; border-radius: 1.4vh; background: var(--plate); border: 1px solid var(--edge); }
+.card .tile { color: var(--warning); }
+.top { display: flex; align-items: center; gap: 1.8vh; }
+.title { font-size: 3vh; line-height: 1.15; font-weight: 600; overflow-wrap: anywhere; }
+.why { margin: 2.2vh 0 2.4vh; font-size: 2vh; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 8; overflow: hidden; }
+.hold { display: flex; align-items: center; gap: 1.2vh; color: var(--soft); font-size: 1.67vh; }
+.key { position: relative; overflow: hidden; min-width: 4vh; height: 4vh; box-sizing: border-box; padding: 0 1.3vh; display: grid; place-items: center; border-radius: 0.8vh; background: rgb(255 255 255 / 0.1); font-weight: 600; font-size: 1.55vh; color: var(--ink); }
+.key b { font-weight: inherit; }
+.key.pad { border-radius: 50%; padding: 0; }
+/* While the key is held, its name in black over the accent, uncovered little by little. */
+.key i { position: absolute; inset: 0; display: grid; place-items: center; background: var(--accent); color: #101216; font-style: normal; clip-path: inset(0 100% 0 0); transition: clip-path 120ms ease-out; }
+.key.held i { clip-path: inset(0); transition: clip-path var(--hold) linear; }

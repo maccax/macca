@@ -174,6 +174,16 @@ pub(crate) fn is_on(convars: &[(String, String, bool)], name: &str) -> bool {
     convar(convars, name).is_some_and(is_true)
 }
 
+/// Un réglage allumé d'office, que l'exploitant a éteint.
+pub(crate) fn is_off(convars: &[(String, String, bool)], name: &str) -> bool {
+    convar(convars, name).is_some_and(|v| !is_true(v))
+}
+
+/// Les bannissements décidés par un admin ou un script (`kick`, `ban`, `unban`, `bans`).
+pub(crate) fn bans_file(data: &Path) -> PathBuf {
+    data.join("bans.json")
+}
+
 /// L'adresse d'écoute ; une illisible est dite par le serveur, qui ne démarre pas.
 pub(crate) fn bind_address(convars: &[(String, String, bool)]) -> IpAddr {
     convar(convars, "network_bindAddress").and_then(|a| a.parse().ok()).unwrap_or(IpAddr::V4(std::net::Ipv4Addr::LOCALHOST))
@@ -287,7 +297,7 @@ fn numbers(
             load,
             database: databases.activity(),
             traffic: monitor.traffic(),
-            round_trips: monitor.measures().iter().filter(|m| m.in_resume.is_none()).map(|m| m.rtt).collect(),
+            round_trips: monitor.measures().iter().filter(|m| m.in_resume.is_none()).map(|m| (m.player, m.rtt)).collect(),
             process: web::read_process(),
         }
     }
@@ -304,7 +314,7 @@ fn open_web(
     secrets: &Secrets,
     databases: &Arc<macca_database::Databases>,
 ) -> bool {
-    if convar(convars, "web_enabled").is_some_and(|v| !is_true(v)) {
+    if is_off(convars, "web_enabled") {
         return false;
     }
     let settings = web::WebSettings {
@@ -538,8 +548,9 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         kvp: Some(data.join("kvp")),
         profiles: Some(data.join("profiles")),
         measured: secrets.value(web::KEY).is_some_and(|k| k.chars().count() >= web::KEY_MIN),
-        // Les bannissements décidés par un admin ou un script (`kick`, `ban`, `unban`, `bans`).
-        bans: Some(data.join("bans.json")),
+        bans: Some(bans_file(&data)),
+        // La console web raconte ce qui arrive aux joueurs ; sans elle, personne ne le lirait.
+        visits: arguments.panel.is_some(),
         max_players: max_players(&convars),
         latent_per_second: latent_per_second(&convars),
         // Les joueurs n'ont que les droits que permissions.cfg leur donne (en solo, dans le jeu, le joueur a tout).
@@ -626,10 +637,12 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     let firewall = crate::firewall::Closed::watch(endpoint.address(), web, move || entered.measures().iter().filter_map(|m| m.address).collect());
     // La console web, chez le surveillant.
     let catalogued = Arc::new(Mutex::new(known(&catalog)));
+    let mut voice = None;
     if let Some(tubes) = &arguments.panel {
-        let (list, numbers) = (catalogued.clone(), numbers(&convars, &endpoint, &snapshot, &databases));
-        let shown = panel::Shown { name: server_name(&data, &convars), slots: max_players(&convars), port: endpoint.address().port(), firewall, numbers: Box::new(numbers), known: Box::new(move || list.lock().map(|l| l.clone()).unwrap_or_default()) };
-        panel::attach(tubes, shown, console);
+        let (list, numbers, monitor) = (catalogued.clone(), numbers(&convars, &endpoint, &snapshot, &databases), endpoint.monitor());
+        let waiting = Box::new(move || monitor.waiting());
+        let shown = panel::Shown { name: server_name(&data, &convars), slots: max_players(&convars), port: endpoint.address().port(), firewall, waiting, numbers: Box::new(numbers), known: Box::new(move || list.lock().map(|l| l.clone()).unwrap_or_default()) };
+        voice = panel::attach(tubes, shown, console);
     }
     let address = endpoint.address();
     if mode_dev {
@@ -677,6 +690,7 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
         }
         for_content.change_catalog(catalog);
     });
+    voice.into_iter().for_each(panel::Voice::last_words);
     // Le serveur sort de la liste aussitôt, pendant que la base finit d'écrire.
     let goodbye = announcer.map(directory::Announcer::leave);
     // Ce que les ressources ont demandé en s'arrêtant s'écrit d'abord.

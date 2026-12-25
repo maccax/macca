@@ -1,6 +1,6 @@
 // Ce que la page sait du serveur, et ce qu'elle lui demande. Tout arrive par un seul fil (`api/stream`, une ligne JSON par nouvelle) ; chaque geste part à part.
 import { enter, forget, pass } from './door';
-import type { Day, Deed, Line, Me, Numbers, Past, Player, Resource, Schedule, Status, Why } from './types';
+import type { Day, Deed, Found, Line, Me, Numbers, One, Past, Player, Resource, Schedule, Status, Why } from './types';
 
 /** Ce que la page garde : les lignes de la console, les gestes, et cinq minutes de mesures. */
 const LINES_MAX = 2_000;
@@ -20,8 +20,16 @@ interface All {
   whys?: Why[];
   lines: Line[];
   deeds: Deed[];
-  players: Player[];
+  /** Les joueurs en ligne. */
+  online: Player[];
   schedule: Schedule;
+}
+
+/** Ce qui est arrivé aux joueurs : ceux qui arrivent, ou dont on sait plus ; les numéros de ceux qui partent ; ce que l'équipe a décidé. */
+interface Happened {
+  came: Player[];
+  went?: number[];
+  decided?: (Past & { who: string })[];
 }
 
 export const server = $state({
@@ -45,9 +53,10 @@ export const server = $state({
   measuring: null as { resource: string; until: number } | null,
   lines: [] as Line[],
   deeds: [] as Deed[],
-  players: [] as Player[],
-  /** Ce qui est arrivé à un joueur, demandé quand on l'ouvre. */
-  pasts: {} as Record<string, Past[]>,
+  online: [] as Player[],
+  /** Combien d'arrivées et de départs, et de décisions de l'équipe, depuis que la page est là : ce qu'elle a cherché avant n'est plus à jour. */
+  moves: 0,
+  decided: 0,
   schedule: { hours: [] } as Schedule,
 });
 
@@ -64,22 +73,39 @@ export const can = (what: NonNullable<Status['can']>[number]) => server.status.c
 export const alive = () => server.status.state === 'running' || server.status.state === 'stuck';
 /** Les chiffres de la dernière seconde ; rien quand il est arrêté. */
 export const latest = () => (alive() ? server.numbers[server.numbers.length - 1] : undefined);
+/** Combien sont là : la liste le sait dès l'ouverture de la page, les chiffres deux secondes plus tard. */
+export const players = () => (can('online') ? server.online.length : (latest()?.players ?? 0));
 
 /** `all` : tout, à chaque connexion ; le reste, au fil de l'eau. */
-export type News = { all: All } | { why: Why } | { numbers: Numbers } | { past: { macca: string; list: Past[] } } | Partial<Omit<All, 'numbers'>>;
+export type News = { all: All } | { why: Why } | { numbers: Numbers } | Happened | { trips: [number, number][] } | Partial<Omit<All, 'numbers'>>;
 
 export function told(n: News): void {
   if ('all' in n) {
     const { whys = [], ...all } = n.all;
     // Tout est là : c'est seulement maintenant que la page a retrouvé le serveur.
-    Object.assign(server, all, { whys: Object.fromEntries(whys.map((w) => [w.resource, w])), lost: false, ready: true });
+    Object.assign(server, all, { whys: Object.fromEntries(whys.map((w) => [w.resource, w])), lost: false, ready: true, moves: server.moves + 1 });
   } else if ('numbers' in n) server.numbers = [...server.numbers, n.numbers].slice(-NUMBERS_MAX);
-  else if ('past' in n) server.pasts[n.past.macca] = n.past.list;
-  else if ('why' in n) {
+  else if ('came' in n) {
+    const { came, went = [], decided = [] } = n;
+    // Les départs d'abord : un numéro rendu puis repris est quelqu'un d'autre.
+    if (went.length) server.online = server.online.filter((p) => !went.includes(p.id!));
+    const known = new Set(server.online.map((p) => p.id));
+    // Un joueur déjà là, dont on sait maintenant plus, garde sa place.
+    for (const p of came) if (known.has(p.id)) Object.assign(server.online.find((o) => o.id === p.id)!, p);
+    const more = came.filter((p) => !known.has(p.id));
+    if (more.length) server.online = [...server.online, ...more];
+    server.moves += went.length + more.length;
+    server.decided += decided.length;
+  } else if ('trips' in n) {
+    const trips = new Map(n.trips);
+    for (const p of server.online) p.trip = trips.get(p.id!) ?? p.trip;
+  } else if ('why' in n) {
     server.whys[n.why.resource] = n.why;
     server.measuring = null;
   } else {
     const { lines, deeds, ...rest } = n;
+    // Il s'arrête : tous ceux qui étaient là sont maintenant déjà venus.
+    if (rest.online) server.moves += 1;
     if (lines) server.lines = [...server.lines, ...lines].slice(-LINES_MAX);
     if (deeds) server.deeds = [...deeds, ...server.deeds].slice(0, DEEDS_MAX);
     Object.assign(server, rest);
@@ -92,17 +118,22 @@ export type Ask =
   | { do: 'command'; line: string }
   | { do: 'restart' | 'stop' | 'start' | 'open_port' }
   | { do: 'why'; resource: string }
-  | { do: 'past'; macca: string }
-  | { do: 'warn' | 'kick' | 'ban' | 'unban'; macca: string; reason: string; hours?: number }
+  /** `who` : son identifiant, ou « #12 » pour expulser le joueur 12 quand il n'en a pas. */
+  | { do: 'warn' | 'kick' | 'ban' | 'unban'; who: string; name: string; reason: string; hours?: number }
   | { do: 'announce'; text: string }
   | { do: 'schedule'; hours: string[] }
-  | { do: 'skip' };
+  | { do: 'skip'; next?: number };
+
+/** Ce que la page va chercher, pour elle seule : ceux déjà venus et les bannis, d'après un nom ou le début d'un identifiant ; un joueur et son histoire. */
+export type Find = { do: 'gone' | 'banned'; words: string } | { do: 'player'; who: string };
 
 /** La façon de parler au serveur : le vrai, ou celui d'exemple. */
 export interface Wire {
   /** Faux : il faut d'abord entrer. */
   open(): Promise<boolean>;
   ask(what: Ask): Promise<void>;
+  /** Rien : il ne sait pas, ou ne répond pas. */
+  find(what: Find): Promise<Found | One | null>;
   /** Le texte d'un relevé de plantage. */
   report(name: string): Promise<string>;
 }
@@ -163,6 +194,11 @@ const real: Wire = {
     if (answer.status === 401) server.out = true;
     else if (!answer.ok) throw new Error(String(answer.status));
   },
+  async find(what) {
+    const answer = await fetch('./api/find', { method: 'POST', headers: { ...pass(), 'Content-Type': 'application/json' }, body: JSON.stringify(what) });
+    if (answer.status === 401) server.out = true;
+    return answer.ok ? ((await answer.json()) as Found | One) : null;
+  },
   async report(name) {
     const answer = await fetch(`./api/report/${encodeURIComponent(name)}`, { headers: pass() });
     if (!answer.ok) throw new Error(String(answer.status));
@@ -179,3 +215,8 @@ export async function start(): Promise<void> {
 
 export const ask = (what: Ask) => wire.ask(what).catch((e: Error) => void (server.refused = { at: Date.now(), right: e.message === '403' }));
 export const report = (name: string) => wire.report(name);
+export const list = (what: 'gone' | 'banned', words: string) => wire.find({ do: what, words }).catch(() => null) as Promise<Found | null>;
+export const one = (who: string) => wire.find({ do: 'player', who }).catch(() => null) as Promise<One | null>;
+
+/** Ce qui désigne un joueur, dans l'adresse de la page et dans une demande. */
+export const whose = (p: Player) => p.who ?? `#${p.id}`;

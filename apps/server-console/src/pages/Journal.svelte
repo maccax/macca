@@ -18,15 +18,15 @@
     if (name === file) text = found;
   }
   /** Arrivé tout seul : personne ne l'a fait. */
-  const own = (d: Deed) => icons[d.what] === 'alert' && d.what !== 'wrong_password';
-  const icons: Record<Deed['what'], IconName> = { entry: 'user', command: 'console', restart: 'restart', stop: 'power', start: 'play', port: 'shield', crash: 'alert', stuck: 'alert', settings: 'alert', gave_up: 'alert', wrong_password: 'alert' };
+  const own = (d: Deed) => ['crash', 'stuck', 'frozen', 'settings', 'gave_up', 'planned'].includes(d.what);
+  const icons: Record<Deed['what'], IconName> = { entry: 'user', command: 'console', restart: 'restart', stop: 'power', start: 'play', warn: 'info', kick: 'leave', ban: 'alert', unban: 'check', port: 'shield', crash: 'alert', stuck: 'alert', settings: 'alert', gave_up: 'alert', wrong_password: 'alert', schedule: 'clock', skip: 'clock', planned: 'clock', frozen: 'alert' };
 </script>
 
 <div class="head"><h1>{say('journal')}</h1><span class="soft">{say('journal_intro')}</span></div>
 <section class="plate">
   <ul>
     {#each server.deeds as d (d.at + d.what + d.detail)}
-      <li class:look={own(d)}>
+      <li class:look={own(d) && d.what !== 'planned'}>
         <Icon name={icons[d.what]} />
         <span>{#if !own(d)}<b title={d.id}>{d.who || say('the_machine')}</b>{' '}{/if}<span class="soft">{say(`did_${d.what}` as Key)}</span>{#if d.detail}<span class="code">{d.detail}</span>{/if}</span>
         {#if d.report}<button class="read" onclick={() => read(d.report!)}>{say('read_report')}</button>{/if}

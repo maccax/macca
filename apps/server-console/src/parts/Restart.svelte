@@ -1,8 +1,8 @@
 <!-- Le prochain redémarrage prévu, le sauter, changer les heures. -->
 <script lang="ts">
   import Icon from './Icon.svelte';
-  import { clock, since } from '../lib/format';
-  import { ask, server } from '../lib/link.svelte';
+  import { clockAt, since } from '../lib/format';
+  import { ask, mayQuit, server } from '../lib/link.svelte';
   import { say } from '../lib/texts';
   import { time } from '../lib/view.svelte';
 
@@ -23,12 +23,12 @@
 
 <section class="plate">
   <div class="label">{say('next_restart')}</div>
-  <p class="big"><b>{next ? clock(next) : say('no_restart')}</b>{#if next}<span class="dim">{say('in_time', since(time.now, next))}</span>{/if}</p>
+  <p class="big"><b>{next ? clockAt(next, server.schedule.offset) : say('no_restart')}</b>{#if next}<span class="dim">{say('in_time', since(time.now, next))}</span>{/if}</p>
   <p class="soft note">{say(next ? 'restart_note' : 'no_restart_note')}</p>
-  <div class="acts">
-    {#if next}<button onclick={() => ask({ do: 'skip' })}>{say('skip')}</button>{/if}
+  {#if mayQuit()}<div class="acts">
+    {#if next}<button onclick={() => ask({ do: 'skip', next })}>{say('skip')}</button>{/if}
     <button onclick={open}>{say('change_hours')}</button>
-  </div>
+  </div>{/if}
 </section>
 
 <dialog bind:this={dialog} aria-labelledby="hours-title">
@@ -38,6 +38,7 @@
       {#each hours as h (h)}<span class="hour num">{h}<button type="button" onclick={() => (hours = hours.filter((x) => x !== h))} aria-label={say('remove_hour', h)}><Icon name="close" size={15} /></button></span>{:else}<span class="dim">{say('no_restart')}</span>{/each}
     </div>
     <div class="add"><input type="time" bind:value={more} aria-label={say('add_hour')} /><button type="button" class="button" onclick={add} disabled={!more}>{say('add_hour')}</button></div>
+    {#if server.schedule.offset !== undefined && server.schedule.offset !== -new Date(time.now).getTimezoneOffset()}<p class="dim note">{say('hours_there', clockAt(time.now, server.schedule.offset))}</p>{/if}
     <div class="end"><button type="button" class="button" onclick={() => dialog.close()}>{say('cancel')}</button><button class="button main">{say('save')}</button></div>
   </form>
 </dialog>
