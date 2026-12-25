@@ -294,6 +294,11 @@ impl Response {
         Response { status: "503 Service Unavailable", body: r#"{"error":"busy"}"#.into(), extra: "Retry-After: 5\r\n", kind: PUBLIC }
     }
 
+    /// Ses fichiers se préparent : ce ne sera pas long. Un lanceur l'attend, au lieu d'ouvrir le jeu sans eux.
+    fn starting() -> Response {
+        Response { status: "503 Service Unavailable", body: r#"{"error":"starting"}"#.into(), extra: "Retry-After: 2\r\n", kind: PUBLIC }
+    }
+
     fn too_many() -> Response {
         Response {
             status: "429 Too Many Requests",

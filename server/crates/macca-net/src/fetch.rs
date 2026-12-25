@@ -22,17 +22,28 @@ const GIVE_UP: usize = 3;
 const PART: Duration = Duration::from_secs(20);
 /// Plus petit, un objet vient par la connexion du jeu, qui en demande seize d'avance : un par un, des milliers de petits fichiers prendraient plus de temps qu'un gros.
 const LIGHT: u64 = 64 << 10;
+/// Ce que répond un serveur qui démarre (`server/src/web.rs`).
+const STARTS: &[u8] = br#"{"error":"starting"}"#;
 /// La liste, au plus : plus de cent mille fichiers.
 const LIST_MAX: u64 = 64 << 20;
 const CONNECT: Duration = Duration::from_secs(5);
 /// Rien ne vient depuis ce temps : la connexion est refaite, et reprend où elle en était.
 const SILENCE: Duration = Duration::from_secs(10);
-/// Moins d'un morceau en tout depuis ce temps : le téléchargement s'arrête, ce qui est arrivé reste. Un octet de temps en temps ne retient pas le joueur.
-const STUCK: Duration = Duration::from_secs(if cfg!(test) { 6 } else { 20 });
-/// La liste entière, au plus ; après, le jeu la prendra par sa connexion.
-const LIST_TIME: Duration = Duration::from_secs(if cfg!(test) { 3 } else { 60 });
 const PAUSE: Duration = Duration::from_secs(2);
 const CHUNK: usize = 64 << 10;
+
+/// Le temps laissé à un serveur avant de continuer sans lui.
+#[derive(Clone, Copy)]
+struct Patience {
+    /// La liste entière, au plus ; après, le jeu la prendra par sa connexion.
+    list: Duration,
+    /// Moins d'un morceau en tout depuis ce temps : le téléchargement s'arrête, ce qui est arrivé reste. Un octet de temps en temps ne retient pas le joueur.
+    stuck: Duration,
+    /// Un serveur qui démarre prépare ses fichiers, et le dit : on l'attend ce temps. Au-delà, le jeu s'ouvre et les prendra lui-même.
+    starting: Duration,
+}
+
+const PATIENCE: Patience = Patience { list: Duration::from_secs(60), stuck: Duration::from_secs(20), starting: Duration::from_secs(120) };
 
 /// Pourquoi rien n'est venu, ou pas tout.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -379,22 +390,33 @@ impl Work<'_> {
 }
 
 /// La liste de ce serveur, prouvée par sa clé.
-fn list(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve) -> Result<CheckedManifest, Failure> {
+fn list(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, patience: Patience) -> Result<CheckedManifest, Failure> {
     let off = |e: Error| Failure::Off(e.to_string());
-    let mut line = Line::open(address, host).map_err(off)?;
-    line.until(Some(Instant::now() + LIST_TIME));
-    let answer = line.ask("/content", 0).map_err(off)?;
-    if answer.status != 200 || answer.length > LIST_MAX {
-        return Err(Failure::Off(format!("{}, {} octets", answer.status, answer.length)));
+    let end = Instant::now() + patience.starting;
+    loop {
+        let mut line = Line::open(address, host).map_err(off)?;
+        line.until(Some(Instant::now() + patience.list));
+        let answer = line.ask("/content", 0).map_err(off)?;
+        if answer.length > LIST_MAX {
+            return Err(Failure::Off(format!("{}, {} octets", answer.status, answer.length)));
+        }
+        let mut bytes = vec![0; answer.length as usize];
+        line.stream.read_exact(&mut bytes).map_err(off)?;
+        match answer.status {
+            200 => return reserve.verify(&bytes, key).map_err(|e| Failure::List(e.to_string())),
+            503 if bytes == STARTS && Instant::now() < end => std::thread::sleep(PAUSE),
+            status => return Err(Failure::Off(format!("{status}, {} octets", bytes.len()))),
+        }
     }
-    let mut bytes = vec![0; answer.length as usize];
-    line.stream.read_exact(&mut bytes).map_err(off)?;
-    reserve.verify(&bytes, key).map_err(|e| Failure::List(e.to_string()))
 }
 
 /// Télécharge ce qui manque ; `tell` dit où on en est, quatre fois par seconde.
-pub fn run(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, mut tell: impl FnMut(Progress)) -> Result<Progress, Failure> {
-    let list = list(address, host, key, reserve)?;
+pub fn run(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, tell: impl FnMut(Progress)) -> Result<Progress, Failure> {
+    run_with(address, host, key, reserve, tell, PATIENCE)
+}
+
+fn run_with(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, mut tell: impl FnMut(Progress), patience: Patience) -> Result<Progress, Failure> {
+    let list = list(address, host, key, reserve, patience)?;
     // Deux Macca ouverts sur le même serveur : le second attend, et trouve tout là.
     let _alone = reserve.alone(&list).map_err(|e| Failure::Disk(e.to_string()))?;
     // Ce que le serveur ne donne plus laisse sa place à la suite.
@@ -435,7 +457,7 @@ pub fn run(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, m
             if p.received < from || p.received - from >= CHUNK as u64 || work.checking.load(Relaxed) > 0 {
                 (from, since) = (p.received, Instant::now());
             }
-            if since.elapsed() > STUCK {
+            if since.elapsed() > patience.stuck {
                 lock(&work.failure).get_or_insert(Failure::Lost(format!("{} octets sur {}", p.received, p.total)));
             }
             if p != told {
@@ -468,6 +490,8 @@ mod tests {
     use super::*;
 
     const KEY: [u8; 32] = [6; 32];
+    /// Pour les essais où il faut renoncer. Les autres ont la vraie patience : un PC plein n'y change rien.
+    const SHORT: Patience = Patience { list: Duration::from_secs(3), stuck: Duration::from_secs(6), starting: Duration::from_secs(5) };
 
     /// Un port web de serveur, bien ou mal portant.
     #[derive(Default)]
@@ -483,6 +507,8 @@ mod tests {
         drips: Mutex<Option<&'static str>>,
         /// Chaque objet demandé, et d'où.
         asked: Mutex<Vec<(String, u64)>>,
+        /// Combien de fois il répond encore qu'il démarre.
+        starting: AtomicUsize,
     }
 
     impl Web {
@@ -522,6 +548,11 @@ mod tests {
                     }
                 }
                 let hash = path.rsplit('/').next().filter(|h| h.len() == 64).unwrap_or_default().to_owned();
+                if self.starting.fetch_update(Relaxed, Relaxed, |n| n.checked_sub(1)).is_ok() {
+                    let _ = write!(s.get_mut(), "HTTP/1.1 503 Service Unavailable\r\nContent-Length: {}\r\nConnection: close\r\n\r\n", STARTS.len());
+                    let _ = s.get_mut().write_all(STARTS);
+                    return;
+                }
                 let mut body = if hash.is_empty() { Some(self.list.clone()) } else { self.objects.get(&hash).cloned() };
                 if !hash.is_empty() {
                     self.asked.lock().unwrap().push((hash.clone(), from));
@@ -586,6 +617,22 @@ mod tests {
         let mut told = Vec::new();
         let end = run(address, "serveur", &ServerKey::from_seed(&KEY).public(), reserve, |p| told.push(p));
         (end, told)
+    }
+
+    /// Le joueur clique pendant que le serveur redémarre : ses fichiers descendent dès qu'ils sont prêts. S'il n'en finit pas, le jeu s'ouvre quand même.
+    #[test]
+    fn a_starting_server_is_waited_for_but_not_forever() {
+        let folder = tempfile::tempdir().unwrap();
+        let reserve = Reserve::open(&folder.path().join("reserve"), Limits::default());
+        let web = Arc::new(server(folder.path(), Vec::new()));
+        web.starting.store(1, Relaxed);
+        let address = web.clone().serve();
+        let (end, _) = fetch(address, &reserve);
+        assert!(end.is_ok_and(|p| p.received > 1_000_000) && web.starting.load(Relaxed) == 0);
+        web.starting.store(usize::MAX, Relaxed);
+        let since = Instant::now();
+        let tired = run_with(address, "serveur", &ServerKey::from_seed(&KEY).public(), &reserve, |_| {}, SHORT);
+        assert!(matches!(tired, Err(Failure::Off(_))) && since.elapsed() >= SHORT.starting, "{tired:?}");
     }
 
     /// Les gros descendent, les petits restent à la connexion du jeu ; la fois suivante, une question suffit.
@@ -692,10 +739,10 @@ mod tests {
         let reserve = Reserve::open(j.path(), Limits::default());
         let end = fetch(address, &reserve).0.unwrap();
         assert_eq!((end.received, web.asked.lock().unwrap().len()), (0, 2 * GIVE_UP));
-        for (what, time) in [("la liste", LIST_TIME), ("les objets", STUCK)] {
+        for (what, time) in [("la liste", SHORT.list), ("les objets", SHORT.stuck)] {
             *web.drips.lock().unwrap() = Some(what);
             let since = Instant::now();
-            let end = fetch(address, &reserve).0;
+            let end = run_with(address, "serveur", &ServerKey::from_seed(&KEY).public(), &reserve, |_| {}, SHORT);
             assert!(matches!((&end, what), (Err(Failure::Off(_)), "la liste") | (Err(Failure::Lost(_)), "les objets")), "{what} : {end:?}");
             assert!(since.elapsed() < time + SILENCE, "{what} : {:?}", since.elapsed());
         }

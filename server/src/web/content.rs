@@ -130,8 +130,7 @@ impl Content {
         if r.other_method {
             return last(stream, r, Response::other_method());
         }
-        // Le serveur démarre encore : sa liste n'est pas faite.
-        let Some(p) = self.server.last() else { return last(stream, r, Response::busy()) };
+        let Some(p) = self.server.last() else { return last(stream, r, Response::starting()) };
         let rest = &r.path[PATH.len()..];
         if rest.is_empty() {
             let tag = format!("\"{}\"", p.content.number);
@@ -337,7 +336,8 @@ mod tests {
     fn the_list_and_its_objects() {
         let b = bench(Settings::default());
         let mut s = b.open();
-        assert!(ask(&mut s, "GET /content HTTP/1.1\r\n\r\n").0.contains("503"), "le serveur démarre");
+        let (status, _, body) = ask(&mut s, "GET /content HTTP/1.1\r\n\r\n");
+        assert!(status.contains("503") && body == br#"{"error":"starting"}"#, "il démarre, et le dit");
         b.ready();
         let mut s = b.open();
         let (status, head, list) = ask(&mut s, "GET /content HTTP/1.1\r\n\r\n");
@@ -414,7 +414,8 @@ mod tests {
         let b = bench(Settings::default());
         b.ready();
         let mut held = b.hold(PER_ADDRESS);
-        assert!(ask(&mut b.open(), "GET /content HTTP/1.1\r\n\r\n").0.contains("503"));
+        let (status, _, body) = ask(&mut b.open(), "GET /content HTTP/1.1\r\n\r\n");
+        assert!(status.contains("503") && body == br#"{"error":"busy"}"#, "un lanceur ne l'attend pas");
         // Les autres pages répondent toujours.
         assert!(ask(&mut b.open(), "GET /info.json HTTP/1.1\r\n\r\n").0.contains("200"));
         held.pop();

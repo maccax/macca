@@ -54,6 +54,8 @@ _macca._udp.play.example.com.   SRV   0 0 30131 machine1.example.com.
 On the first visit, the launcher remembers your server's key. On every other visit, it checks that the same server is answering. If somebody else answers at your address one day, the player is told before
 anything starts. This is why [your server's keys](keys.md) are worth a backup.
 
+A server that is still preparing its files says so: the launcher waits for them for up to two minutes, instead of opening the game without them.
+
 ## When it is full
 
 The launcher says so before starting the game, and offers to wait: the player gets in as soon as a slot frees up. There is nothing to set up. Slots are `network_maxPlayers`.
