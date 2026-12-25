@@ -2,15 +2,15 @@
 //! garde, compressés et chiffrés. De quoi télécharger avant d'entrer, et de quoi placer un hébergement devant : le serveur n'envoie alors chaque fichier qu'une fois. Rien ne s'y lit :
 //! les clés ne viennent que de la connexion du jeu, une fois le joueur accepté.
 use std::collections::{HashMap, HashSet};
-use std::io::{ErrorKind, Read, Seek, SeekFrom, Write};
+use std::io::{Read, Seek, SeekFrom};
 use std::net::{IpAddr, TcpStream};
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use macca_content::{Hash, Preparation};
 use macca_network::{FilesBudget, FilesSender, ServerContent};
 
-use super::{Request, Response, read_request};
+use super::{Request, Response, read_request, write_within};
 
 pub const PATH: &str = "/content";
 /// Les connexions qui téléchargent en même temps, et celles d'une même adresse. Au-delà, la réponse le dit : le joueur prend ses fichiers par la connexion du jeu.
@@ -110,7 +110,7 @@ impl Content {
     /// Répond à cette demande, puis à celles qui la suivent sur la même connexion.
     pub(super) fn serve(&self, stream: &mut TcpStream, ip: IpAddr, mut request: Request) {
         let Some(place) = self.place(ip) else {
-            let _ = stream.write_all(&Response::busy().bytes(request.head));
+            let _ = write(stream, &Response::busy().bytes(request.head));
             return;
         };
         for _ in 0..REQUESTS_MAX {
@@ -202,20 +202,9 @@ fn headers(r: &Request, status: &str, length: Option<u64>, more: &str) -> String
     format!("HTTP/1.1 {status}\r\n{length}{more}X-Content-Type-Options: nosniff\r\nConnection: {then}\r\n\r\n")
 }
 
-/// Écrit tout, en [`CHUNK_TIME`] au plus : le délai du système, lui, repart à chaque octet pris.
-fn write(stream: &mut TcpStream, mut bytes: &[u8]) -> std::io::Result<()> {
-    let end = Instant::now() + CHUNK_TIME;
-    while !bytes.is_empty() {
-        let left = end.checked_duration_since(Instant::now()).filter(|d| !d.is_zero()).ok_or(ErrorKind::TimedOut)?;
-        stream.set_write_timeout(Some(left))?;
-        match stream.write(bytes) {
-            Ok(0) => return Err(ErrorKind::WriteZero.into()),
-            Ok(n) => bytes = &bytes[n..],
-            Err(e) if e.kind() == ErrorKind::Interrupted => {}
-            Err(e) => return Err(e),
-        }
-    }
-    Ok(())
+/// Écrit tout, en [`CHUNK_TIME`] au plus.
+fn write(stream: &mut TcpStream, bytes: &[u8]) -> std::io::Result<()> {
+    write_within(stream, bytes, CHUNK_TIME)
 }
 
 /// Envoie `length` octets de `from`, au débit des fichiers. Faux si la connexion est perdue, ou trop lente.
@@ -240,6 +229,9 @@ fn send(stream: &mut TcpStream, sender: &FilesSender, r: &Request, from: &mut im
 
 #[cfg(test)]
 mod tests {
+    use std::io::Write;
+    use std::time::Instant;
+
     use macca_content::{ContentManifest, Limits, SendSettings, ServerKey, Shipping};
     use macca_network::{Identity, ServerEndpoint, Settings};
     use macca_resources::scriptings::Catalog;

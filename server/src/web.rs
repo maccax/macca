@@ -12,7 +12,7 @@ pub use metrics::{KEY, KEY_MIN, Metrics, Numbers};
 pub use process::read as read_process;
 
 use std::collections::HashMap;
-use std::io::{Read, Write};
+use std::io::{ErrorKind, Read, Write};
 use std::net::{IpAddr, SocketAddr, TcpListener, TcpStream};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -54,8 +54,10 @@ pub struct WebSettings {
 const CACHE: Duration = Duration::from_secs(2);
 /// Une requête plus longue est refusée (les chemins tiennent en une ligne).
 const REQUEST_MAX: usize = 4096;
-/// Une requête arrive en entier dans ce temps, même octet par octet ; une réponse, écrite de même.
+/// Une requête arrive en entier dans ce temps, même octet par octet.
 const IO_TIMEOUT: Duration = Duration::from_secs(2);
+/// Une page part en entier dans ce temps, même lue octet par octet : la plus lourde (une liste de mille joueurs) passe encore sur une ligne lente.
+const PAGE_TIME: Duration = Duration::from_secs(10);
 /// Les connexions en cours au plus, et celles d'une même adresse ; au-delà, refusées tout de suite. Une adresse qui les ouvre toutes sans rien demander ne tient pas les autres dehors.
 const CONNECTIONS_MAX: usize = 32;
 const PER_ADDRESS: usize = 8;
@@ -140,7 +142,6 @@ pub fn serve(listener: TcpListener, settings: WebSettings, source: Source, conte
 }
 
 fn answer(seat: Seat, mut stream: TcpStream) {
-    let _ = stream.set_write_timeout(Some(IO_TIMEOUT));
     let Some(request) = read_request(&mut stream, IO_TIMEOUT) else { return };
     let (shared, ip) = (seat.shared.clone(), seat.ip);
     let host = shared.content.as_ref().is_some_and(|c| c.hosted() && content::ours(&request.path));
@@ -153,7 +154,23 @@ fn answer(seat: Seat, mut stream: TcpStream) {
         return content.serve(&mut stream, ip, request);
     }
     let response = if allowed { respond(&shared, &request) } else { Response::too_many() };
-    let _ = stream.write_all(&response.bytes(request.head));
+    let _ = write_within(&mut stream, &response.bytes(request.head), PAGE_TIME);
+}
+
+/// Écrit tout, en `time` au plus : le délai du système, lui, repart à chaque octet pris.
+fn write_within(stream: &mut TcpStream, mut bytes: &[u8], time: Duration) -> std::io::Result<()> {
+    let end = Instant::now() + time;
+    while !bytes.is_empty() {
+        let left = end.checked_duration_since(Instant::now()).filter(|d| !d.is_zero()).ok_or(ErrorKind::TimedOut)?;
+        stream.set_write_timeout(Some(left))?;
+        match stream.write(bytes) {
+            Ok(0) => return Err(ErrorKind::WriteZero.into()),
+            Ok(n) => bytes = &bytes[n..],
+            Err(e) if e.kind() == ErrorKind::Interrupted => {}
+            Err(e) => return Err(e),
+        }
+    }
+    Ok(())
 }
 
 /// Une requête : sa méthode et son chemin, sans ce qui suit `?`, et les en-têtes qui nous servent.
@@ -515,6 +532,36 @@ mod tests {
         let box_of = |n: usize| -> IpAddr { format!("2001:db8::{n}").parse().unwrap() };
         let held: Vec<Seat> = (1..50).filter_map(|n| Seat::take(&shared, box_of(n))).collect();
         assert_eq!(held.len(), PER_ADDRESS);
+    }
+
+    /// Lue octet par octet, une page finit quand même en son temps.
+    #[test]
+    fn a_page_read_drop_by_drop_ends_in_time() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let mut reader = TcpStream::connect(listener.local_addr().unwrap()).unwrap();
+        let (mut stream, _) = listener.accept().unwrap();
+        // Un octet toutes les dix millisecondes : le délai du système repartirait à chacun.
+        // Il s'arrête avec l'essai : le système lui garderait des heures de lecture.
+        let over = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let seen = over.clone();
+        let drops = std::thread::spawn(move || {
+            let mut byte = [0];
+            while !seen.load(std::sync::atomic::Ordering::Relaxed) && reader.read_exact(&mut byte).is_ok() {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        });
+        // Le système prend d'avance ce qui tient dans sa mémoire, 64 Mo d'un coup sous Windows : elle se remplit d'abord.
+        let some = vec![b'x'; 1 << 20];
+        stream.set_nonblocking(true).unwrap();
+        while stream.write(&some).is_ok_and(|n| n > 0) {}
+        stream.set_nonblocking(false).unwrap();
+        let start = Instant::now();
+        assert!(write_within(&mut stream, &some, Duration::from_millis(300)).is_err());
+        // Windows compte ses délais à la milliseconde, parfois un rien trop court : 299,84 ms vues pour 300.
+        assert!((Duration::from_millis(250)..Duration::from_secs(3)).contains(&start.elapsed()), "{:?}", start.elapsed());
+        over.store(true, std::sync::atomic::Ordering::Relaxed);
+        drop(stream);
+        drops.join().unwrap();
     }
 
     /// Le serveur en vrai, sur une adresse de ce PC : les trois chemins, une page inconnue, une méthode refusée.
