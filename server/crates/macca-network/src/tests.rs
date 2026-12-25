@@ -452,9 +452,6 @@ fn datagram_flood_fills_nothing() {
     for _ in 0..3_000 {
         let _ = c.send_datagram(datagram.clone().into());
     }
-    for _ in 0..50 {
-        let _ = c.send_datagram(vec![9u8, 1, 2, 3].into());
-    }
     std::thread::sleep(Duration::from_millis(500));
     let consumed = std::iter::from_fn(|| lane.receive()).count();
     let stats_of = |s: &ServerEndpoint| s.monitor().measures().into_iter().find(|m| m.player == player).unwrap().fast_lane;
@@ -465,7 +462,13 @@ fn datagram_flood_fills_nothing() {
     let budget = f64::from(Settings::default().bytes_per_second) * (0.5 + start.elapsed().as_secs_f64());
     assert!(m.bytes_received as f64 <= budget, "au plus une demi-seconde de budget, puis le débit : {budget} octets, {m:?}");
     assert!(m.dropped_flood > 500, "{m:?}");
-    assert!(m.dropped_malformed >= 1, "{m:?}");
+    // Un datagramme a le droit de se perdre, surtout derrière une inondation : on en renvoie jusqu'à ce qu'un arrive.
+    let late = Instant::now() + Duration::from_secs(10);
+    while stats_of(&s).dropped_malformed == 0 {
+        assert!(Instant::now() < late, "{:?}", stats_of(&s));
+        let _ = c.send_datagram(vec![9u8, 1, 2, 3].into());
+        std::thread::sleep(Duration::from_millis(20));
+    }
     assert!(c.close_reason().is_none() && s.monitor().players().contains(&player), "la connexion reste ouverte");
     // L'inondation passée, un lot passe.
     std::thread::sleep(Duration::from_millis(600));

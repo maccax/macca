@@ -3,6 +3,7 @@
 
 mod shared;
 
+use std::io::{BufRead, BufReader, Write};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
@@ -63,17 +64,27 @@ fn client_test_takes_its_resources_at_server() {
     content_folder(&data, 32 << 10);
     let s = ContentServer::launch(&data, Settings::default());
     let launch = || {
-        let output = Command::new(env!("CARGO_BIN_EXE_macca-test-client"))
-            .args(["--server", &s.address.to_string(), "--key", &s.key.to_string(), "--duration", "3"])
+        let mut client = Command::new(env!("CARGO_BIN_EXE_macca-test-client"))
+            .args(["--server", &s.address.to_string(), "--key", &s.key.to_string(), "--duration", "60"])
             .arg("--cache")
             .arg(&reserve)
-            .output()
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
             .unwrap();
-        let text = String::from_utf8_lossy(&output.stdout).into_owned();
-        assert_eq!(output.status.code(), Some(0), "{text}");
-        for expected in ["client\tversion\t1\tlib", "gros\t32768", "pong\t1", "serveur lisible\tfalse"] {
-            assert!(text.contains(expected), "« {expected} » attendu :\n{text}");
+        // Il part dès qu'il a tout dit : une durée fixe est trop courte sur un PC plein, trop longue ailleurs.
+        let mut lines = BufReader::new(client.stdout.take().unwrap()).lines().map_while(Result::ok);
+        let mut missing = vec!["client\tversion\t1\tlib", "gros\t32768", "pong\t1", "serveur lisible\tfalse"];
+        let mut text = String::new();
+        while !missing.is_empty()
+            && let Some(line) = lines.next()
+        {
+            missing.retain(|expected| !line.contains(expected));
+            text += &(line + "\n");
         }
+        let _ = writeln!(client.stdin.take().unwrap());
+        text.extend(lines.map(|line| line + "\n"));
+        assert_eq!((client.wait().unwrap().code(), missing), (Some(0), vec![]), "{text}");
         text
     };
     let first = launch();

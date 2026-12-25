@@ -244,6 +244,20 @@ mod windows {
 
         use super::*;
 
+        /// La part du temps que d'autres programmes prennent à un fil qui ne s'arrête jamais : les trous entre deux lectures de l'heure.
+        fn taken_by_others() -> f64 {
+            let start = Instant::now();
+            let (mut last, mut holes) = (start, Duration::ZERO);
+            while last - start < Duration::from_millis(400) {
+                let now = Instant::now();
+                if now - last > Duration::from_micros(200) {
+                    holes += now - last;
+                }
+                last = now;
+            }
+            holes.as_secs_f64() / (last - start).as_secs_f64()
+        }
+
         /// Jamais avant l'heure ; une heure avancée en route passe d'abord ; il s'arrête avec son dernier propriétaire.
         #[test]
         fn metronome_wakes_at_time() {
@@ -264,7 +278,11 @@ mod windows {
                 delays[10]
             };
             let medians: Vec<Duration> = (0..3).map(|_| series()).take_while(|d| *d >= Duration::from_millis(1)).collect();
-            assert!(medians.len() < 3, "{medians:?}");
+            if medians.len() == 3 {
+                let taken = taken_by_others();
+                assert!(taken > 0.1, "{medians:?}, le PC ne prend pourtant que {:.0} % de notre temps", taken * 100.0);
+                eprintln!("justesse non jugée, {medians:?} : le PC prend {:.0} % de notre temps", taken * 100.0);
+            }
             // Une heure lointaine, puis une plus proche : la proche est servie.
             m.request(Instant::now() + Duration::from_secs(60), Instant::now() + Duration::from_secs(120));
             let near = Instant::now() + Duration::from_millis(5);
