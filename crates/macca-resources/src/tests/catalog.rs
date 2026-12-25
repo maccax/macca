@@ -84,12 +84,16 @@ fn a_script_finds_where_to_park() {
         print(near[1].coords == first.coords, near[1].heading == first.heading, #near <= #GetParkingSpots(first.coords, 500.0), #GetParkingSpots(vector3(0.0, 0.0, 9000.0)))
         print(pcall(GetParkingSpots, 12))
         print(pcall(GetParkingSpots, first.coords, 5000))
+        local kinds = {}
+        for _, spot in ipairs(GetParkingSpots(vector3(0.0, 0.0, 5.0), 1000)) do kinds[spot.kind] = true end
+        print(kinds.ground, GetParkingSpots(vector3(-6483.4, 5674.5, 0.3), 1.0)[1].kind)
     "#;
     b.simple("sp-a", code, "");
     b.launch_client_alone();
     let lines = b.lines();
     assert_eq!(lines[0], "[sp-a] true\ttrue\ttrue\t0", "{lines:?}");
     assert!(lines[1].contains("a vector3 is expected") && lines[2].contains("1000 metres at most"), "{lines:?}");
+    assert_eq!(lines[3], "[sp-a] true\twater", "dans une marina, une place de bateau");
 }
 
 /// Côté client, la langue de ce joueur-ci, avec ou sans son numéro ; celle d'un autre ne se sait qu'au serveur, où les noms sont en anglais sauf demande.

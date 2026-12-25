@@ -111,7 +111,7 @@ interface ClothesEntry {
 declare function GetClothesCatalog(slot: string): ClothesEntry[];
 /** The named places of the map, all or those of a category; `language` as above. */
 declare function GetPlaceCatalog(category?: 'boats' | 'cars' | 'food' | 'homes' | 'jumps' | 'leisure' | 'nature' | 'others' | 'public' | 'regions' | 'shops' | 'streets' | 'travel' | 'work', language?: string): PlaceEntry[];
-interface ParkingSpot { coords: Vector3; heading: number; }
+interface ParkingSpot { coords: Vector3; heading: number; kind: 'ground' | 'water' | 'air'; }
 /** Where the game parks its vehicles, within `radius` metres of a point (50 without it, 1000 at most), closest first. */
 declare function GetParkingSpots(coords: Place, radius?: number): ParkingSpot[];
 interface WeaponComponent { hash: number; name?: string; label: string; slot: string; original: boolean; needs?: string[]; }

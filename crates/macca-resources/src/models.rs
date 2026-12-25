@@ -67,6 +67,8 @@ pub fn places() -> &'static [Place] {
 pub struct Parking {
     pub at: [f32; 3],
     pub heading: f32,
+    /// Un mot fixe en anglais : `ground`, `water` (un bateau), `air` (un hélicoptère, un avion).
+    pub kind: &'static str,
 }
 
 /// Le côté d'une case de `parking.tsv`, en mètres.
@@ -90,7 +92,8 @@ pub fn parking([x, y, z]: [f32; 3], radius: f32) -> Vec<Parking> {
             let at = [cell.0 as f32 * PARKING_CELL + east / 10.0, cell.1 as f32 * PARKING_CELL + north / 10.0, up / 10.0];
             let far = (at[0] - x).powi(2) + (at[1] - y).powi(2) + (at[2] - z).powi(2);
             if far <= radius * radius {
-                near.push((far, Parking { at, heading }));
+                let kind = if spot.ends_with('w') { "water" } else if spot.ends_with('a') { "air" } else { "ground" };
+                near.push((far, Parking { at, heading, kind }));
             }
         }
     }
@@ -458,6 +461,9 @@ mod tests {
         assert!(near.windows(2).all(|w| far(&w[0]) <= far(&w[1]) + 0.01) && near.iter().all(|p| far(p) <= 150.01));
         assert_eq!(near.len(), all.iter().filter(|p| far(p) <= 150.0).count(), "aucune oubliée au bord d'une case");
         assert_eq!(parking([0.0, 0.0, 9_000.0], 100.0), []);
+        let of = |kind: &str| all.iter().filter(|p| p.kind == kind).count();
+        let [ground, water, air] = if cfg!(full_models) { [30_000, 4_000, 150] } else { [100, 10, 1] };
+        assert!(of("ground") > ground && of("water") > water && of("air") > air, "{} {} {}", of("ground"), of("water"), of("air"));
     }
 
     #[test]

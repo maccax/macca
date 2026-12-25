@@ -1610,9 +1610,10 @@ fn public(lua: &Lua, links: &Links, server: bool) -> mlua::Result<Table> {
         links.report(lua, |lua, _, _, a| {
             let (at, radius) = around(&a)?;
             let table = |spot: crate::models::Parking| -> mlua::Result<Table> {
-                let e = lua.create_table_with_capacity(0, 2)?;
+                let e = lua.create_table_with_capacity(0, 3)?;
                 e.raw_set("coords", Value::Vector(mlua::Vector::new(spot.at[0], spot.at[1], spot.at[2])))?;
                 e.raw_set("heading", spot.heading)?;
+                e.raw_set("kind", spot.kind)?;
                 Ok(e)
             };
             let all = crate::models::parking(at, radius).into_iter().map(table).collect::<mlua::Result<Vec<_>>>().map_err(|e| error_message(&e))?;
