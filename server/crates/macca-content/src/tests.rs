@@ -4,6 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::channel;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, SystemTime};
 
 use macca_resources::client::{self, Client, Snapshot};
 use macca_resources::clock::Clock;
@@ -19,7 +20,13 @@ use crate::*;
 fn write(root: &Path, path: &str, text: &str) {
     let p = root.join(path);
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-    std::fs::write(p, text).unwrap();
+    std::fs::write(&p, text).unwrap();
+    dated(&p, SystemTime::now() - Duration::from_secs(60));
+}
+
+/// Tout juste écrit, un fichier se relirait à la préparation suivante.
+fn dated(p: &Path, date: SystemTime) {
+    std::fs::File::options().write(true).open(p).unwrap().set_modified(date).unwrap();
 }
 
 /// Ce qui ne doit jamais arriver chez le joueur en clair : le code des scripts serveur, et rien de lisible du reste.
@@ -571,7 +578,8 @@ fn the_files_of_the_game_reach_the_player() {
     let put = |path: &str, bytes: &[u8]| {
         let p = data.join("resources").join(path);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-        std::fs::write(p, bytes).unwrap();
+        std::fs::write(&p, bytes).unwrap();
+        dated(&p, SystemTime::now() - Duration::from_secs(60));
     };
     let chest = game_file(0xb1, 4096, 160, 7);
     put("[jeu]/sp-a/stream/objets/Coffre.zdr", &chest);
@@ -693,6 +701,26 @@ fn objects_cache_carry_never_code_server() {
             assert!(!plain.windows(s.len()).any(|w| w == s.as_bytes()), "{s} dans {}", p.display());
         }
     }
+}
+
+/// Deux enregistrements si proches que le système leur donne la même date, et de la même taille : le second part aussi.
+#[test]
+fn two_saves_with_the_same_date_are_both_sent() {
+    let d = tempfile::tempdir().unwrap();
+    let (data, path, now) = (d.path(), "resources/sp-a/cl.lua", SystemTime::now());
+    write(data, "resources/sp-a/manifest.lua", "client_script 'cl.lua'\n");
+    let shipping = Shipping::open(data, SendSettings::default()).unwrap();
+    let prepare = || shipping.prepare(&Catalog::read(data), &["sp-a".to_owned()]).unwrap();
+    let versions = ["print(1)\n", "print(2)\n"].map(|text| {
+        write(data, path, text);
+        dated(&data.join(path), now);
+        prepare().content.resources[0].version
+    });
+    assert_eq!(versions, [1, 2]);
+    // Enregistré depuis un moment, il ne se relit plus.
+    write(data, path, "print(2)\n");
+    prepare();
+    assert_eq!(prepare().report.read_files, 0);
 }
 
 /// Les chiffres de l'envoi : `cargo test -p macca-content --lib measure -- --ignored --nocapture`, sur les ressources

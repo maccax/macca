@@ -348,10 +348,17 @@ fn streamed(folder: &Path) -> Vec<(String, PathBuf)> {
     found
 }
 
+fn nanoseconds(t: SystemTime) -> u64 {
+    t.duration_since(UNIX_EPOCH).map_or(0, |d| d.as_nanos() as u64)
+}
+
 /// La date d'un fichier, en nanosecondes.
 fn date(meta: &std::fs::Metadata) -> u64 {
-    meta.modified().ok().and_then(|t| t.duration_since(UNIX_EPOCH).ok()).map_or(0, |d| d.as_nanos() as u64)
+    meta.modified().map_or(0, nanoseconds)
 }
+
+/// Deux écritures plus proches peuvent porter la même date : Windows les compte par pas d'une quinzaine de millisecondes, Linux de quatre à dix. En essai, large : un PC plein ne fausse rien.
+const SAME_DATE: Duration = if cfg!(test) { Duration::from_secs(20) } else { Duration::from_millis(50) };
 
 /// Le côté serveur de l'envoi : sa clé, son cache, ses réglages. Une préparation à la fois.
 pub struct Shipping {
@@ -557,6 +564,8 @@ impl Shipping {
                     files.push((f, Sort::Resumed(p.clone())));
                     continue;
                 }
+                // Écrit à l'instant, il peut l'être encore sans changer ni de date ni de taille : sa date ne se retient pas, il se relira la prochaine fois.
+                let d = if u128::from(nanoseconds(SystemTime::now()).abs_diff(d)) < SAME_DATE.as_nanos() { 0 } else { d };
                 let raw = Zeroizing::new(std::fs::read(&f.complete).map_err(|e| format!("{} : {e}", f.complete.display()))?);
                 report.read_files += 1;
                 if f.kind == Kind::Stream
