@@ -4,7 +4,7 @@ on:
   pull_request:
     types: [opened, edited, reopened, synchronize, ready_for_review]
   push:
-    branches: [main]
+    branches: [main, preview]
 
 # Code from anybody runs here: no secret, and nothing but reading.
 permissions:
