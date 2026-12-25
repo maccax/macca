@@ -11,13 +11,13 @@ A server on your own PC trusts everybody. Go through this list before you set `n
 | Friends only? They are on a list, and you have seen somebody else refused | Your address is enough to join: it gets passed on | [below](#friends-only) |
 | You trust every resource you installed | A server script can do everything the console can | `resources` |
 | `server_devMode` is `0` | It restarts resources by itself when a file changes | `config_sv.cfg` |
-| The [web console](console.md) needs nothing | It only listens on the machine itself. Never open port 40120 in your firewall: nobody would answer | `console_port` |
+| The [web console](console.md) needs nothing | It only listens on the machine itself. Open port 40120 in UDP only if you set `console_remote 1`, for admins who are not on the machine | `console_port` |
 | The server does not run as administrator or root | A flaw in a resource stays inside one ordinary account | the machine |
 
 ## Giving someone admin rights
 
-Ask them to join, then type `status` in the server's console: each line shows the player's identifier, `macca:` and 32 characters. It is proven by their game, it is the same on every server, and
-another player cannot claim it. In `permissions.cfg`:
+Ask them for their Macca ID, `macca:` and 32 characters. Their launcher shows it in **Settings > Macca account**, with a button to copy it, even before they have ever joined you. Once they are on your server,
+`status` in its console shows it too. It is proven by their game, it is the same on every server, and another player cannot claim it. In `permissions.cfg`:
 
 ```
 add_principal identifier.macca:0123456789abcdef0123456789abcdef group.admin
@@ -25,6 +25,16 @@ add_ace group.admin command allow
 ```
 
 `add_ace group.mod command.kick allow` gives one command only. A refusal (`deny`) always wins.
+
+Name your groups as you like, one per role in your team. A developer, for example, sees the events, the pages and the profile in [F8](../scripting/measuring.md), restarts a resource, and nothing else:
+
+```
+add_principal identifier.macca:fedcba9876543210fedcba9876543210 group.dev
+add_ace group.dev command.eventmon allow
+add_ace group.dev command.pagemon allow
+add_ace group.dev command.profiler allow
+add_ace group.dev command.restart allow
+```
 
 Then type `exec permissions.cfg` in the server's console. It counts at once, for the players already there too, and nothing restarts. To take a right back, remove its line and type it again.
 
@@ -42,7 +52,8 @@ AddEventHandler('playerConnecting', function(name, setKickReason)
 end)
 ```
 
-Your friend tries once and is refused. The server's console shows their identifier: add it to `permissions.cfg`, type `exec permissions.cfg`, and they can come in.
+Your friend copies their Macca ID in their launcher, **Settings > Macca account**, and gives it to you. Add it to `permissions.cfg`, type `exec permissions.cfg`, and they can come in.
+If they forgot, let them try once: the server's console shows the ID of everybody it refused.
 
 ```
 add_ace identifier.macca:0123456789abcdef0123456789abcdef join allow

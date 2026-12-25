@@ -110,6 +110,8 @@ mod program {
         /// La console d'un serveur : `--server`, `--key`, et `--name`.
         console: bool,
         name: Option<String>,
+        /// L'identifiant Macca de ce PC (`--identity`), pour le lanceur qui le montre au joueur.
+        identity: bool,
     }
 
     fn parse_arguments(raw: &[String]) -> Result<Arguments, String> {
@@ -127,6 +129,7 @@ mod program {
                 "--fetch" => a.fetch = true,
                 "--console" => a.console = true,
                 "--name" => a.name = Some(value()?),
+                "--identity" => a.identity = true,
                 other => return Err(format!("argument inconnu : {other}")),
             }
         }
@@ -150,6 +153,9 @@ mod program {
         }
         if a.console {
             return console(&a);
+        }
+        if a.identity {
+            return identity();
         }
         let Some(name) = &a.link else {
             eprintln!("macca-net : --link <nom> est attendu (macca-net est lancé par le jeu)");
@@ -435,6 +441,13 @@ mod program {
             .filter(|v| !v.is_empty())
             .map(PathBuf::from)
             .or_else(|| std::env::var_os("LOCALAPPDATA").map(|d| PathBuf::from(d).join("MaccaDev")))
+    }
+
+    /// Ce que tout serveur lira de ce joueur. Sa clé, elle, ne sort jamais d'ici.
+    fn identity() -> u8 {
+        let Some(key) = player_key() else { return DISK_OUTPUT };
+        let _ = writeln!(std::io::stdout(), "{{\"identifier\":\"{}\"}}", key.identifier());
+        0
     }
 
     /// La clé du développeur, lue ou créée. Sans elle, il entre quand même, avec son seul identifiant d'IP.
