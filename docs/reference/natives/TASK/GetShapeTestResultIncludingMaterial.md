@@ -29,7 +29,7 @@ GetShapeTestResultIncludingMaterial(testHandle: integer): (uint32, integer, vect
 
 ## Notes
 
-Client only. Checked in game on 21/12/2026: the same point as GetShapeTestResult, with a different material on the road and on the grass.
+Client only. Checked in game on 21/12/2026: the same point as GetShapeTestResult, with a different material on the road and on the grass. On 25/12/2026, 29 grounds out of 30 (sand, grass, mud) gave the hash of the name of their material. The surface of the water does not stop the ray.
 
 ## Example
 

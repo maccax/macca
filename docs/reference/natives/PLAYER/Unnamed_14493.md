@@ -22,6 +22,6 @@ Unnamed_14493(): boolean
 
 Returns true when the current persistent-character manager is in state 3.
 
-See also: Unnamed_15121
+See also: IsRelationshipAtStart
 
 Nobody knows its real name yet: `Unnamed_14493` is a placeholder. An idea? Open an issue.

@@ -8,7 +8,7 @@ confidence: strong
 
 # GetApproxFloorForPoint
 
-Returns the approximate floor elevation at the two horizontal coordinates.
+The lowest the ground can be at this place of the map, even where nothing is loaded.
 
 ```lua
 GetApproxFloorForPoint(worldX: number, worldY: number): number
@@ -21,14 +21,18 @@ GetApproxFloorForPoint(worldX: number, worldY: number): number
 
 ## Returns
 
-Estimated vertical coordinate in world units.
+A height, in metres.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. An estimate, not the exact ground: that one is between this height and GetApproxHeightForPoint. Checked in game on 25/12/2026 on 5,676 points of road over the whole map: none under it.
 
 ## Example
 
 ```lua
-print(GetApproxFloorForPoint(1.0, 1.0))
+-- Nothing of the map is lower than this: a character below it has fallen through the ground.
+local at = GetEntityCoords(PlayerPedId())
+print(at.z < GetApproxFloorForPoint(at.x, at.y) - 5.0)
 ```
+
+See also: GetApproxHeightForPoint

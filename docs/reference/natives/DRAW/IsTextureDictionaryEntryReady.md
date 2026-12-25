@@ -33,4 +33,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 print(IsTextureDictionaryEntryReady(0, 0))
 ```
 
-See also: Unnamed_14221
+See also: DoesTextureDictionaryEntryExist

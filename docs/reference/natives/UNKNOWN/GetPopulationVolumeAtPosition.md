@@ -1,0 +1,33 @@
+---
+name: GetPopulationVolumeAtPosition
+kind: native
+category: UNKNOWN
+status: experimental
+confidence: probable
+---
+
+# GetPopulationVolumeAtPosition
+
+Looks up a population volume ID at a position and returns zero if none is found. Selection among overlapping volumes is unconfirmed.
+
+```lua
+GetPopulationVolumeAtPosition(position: vector3): uint32
+```
+
+## Parameters
+
+- `position` (vector3): World position on all three axes.
+
+## Returns
+
+Looks up a population volume ID at a position and returns zero if none is found. Selection among overlapping volumes is unconfirmed.
+
+## Notes
+
+Client only. Read in the game, not tried yet.
+
+## Example
+
+```lua
+print(GetPopulationVolumeAtPosition(GetEntityCoords(PlayerPedId())))
+```

@@ -23,9 +23,9 @@ AddDecal(decalType: Hash, position: vector3, direction: vector3, side: vector3, 
 - `width` (number): In metres, along side.
 - `height` (number): In metres, across.
 - `depth` (number): How far it reaches along direction; 0 for the default of the texture.
-- `red` (number): 0 to 1.
-- `green` (number): 0 to 1.
-- `blue` (number): 0 to 1.
+- `red` (number): 0 to 1, as an amount of light: a colour picked on a screen is converted first, (value / 255) ^ 2.2. #cc1a1a is 0.6, 0.01, 0.01.
+- `green` (number): The same for green.
+- `blue` (number): The same for blue.
 - `opacity` (number): 0 to 1.
 - `duration` (number): In seconds; -1 to keep it until RemoveDecal.
 - `isLongRange` (boolean): Seen from further away.

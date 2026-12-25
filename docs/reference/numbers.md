@@ -1,7 +1,142 @@
 # Numbers for functions
 
-What the numbers of some functions mean: 848 of them, for the settings of a character, how it fights, how it drives, the doors of a car. They come from the lists of the game itself, and are those of the game: the
+What the numbers of some functions mean: 972 of them, for the settings of a character, how it fights, how it drives, the doors of a car. They come from the lists of the game itself, and are those of the game: the
 ones of the previous game do something else here. The sentence says what the name in the game means; few of them have been seen in the game yet. Where the page says so, add several together.
+
+## Parts of the display
+
+For [SetHudComponentHidden](functions/SetHudComponentHidden.md).
+
+```lua
+SetHudComponentHidden(0, true)
+```
+
+| Number | What it does | Name in the game |
+|---|---|---|
+| 0 | The whole display | `ROOT` |
+| 1 | Weapon in hand | `ACTIVE_WEAPON` |
+| 2 | Ammunition | `AMMO` |
+| 3 | Cash, whole block | `CASH_PARENT` |
+| 4 | Cash, whole block, top layer | `CASH_TOPMOST_PARENT` |
+| 5 | Cash on hand | `CASH` |
+| 6 | Cash on hand, top layer | `CASH_TOPMOST` |
+| 7 | Money in the bank | `CASH_BANKED` |
+| 8 | Money in the bank, top layer | `CASH_BANKED_TOPMOST` |
+| 9 | Stolen money | `CASH_LOOTED` |
+| 10 | Stolen money, top layer | `CASH_LOOTED_TOPMOST` |
+| 11 | Track tokens | `CASH_TRACK_TOKEN` |
+| 12 | Track tokens, top layer | `CASH_TRACK_TOKEN_TOPMOST` |
+| 13 | Stash money | `CASH_STASH` |
+| 14 | Stash money, top layer | `CASH_STASH_TOPMOST` |
+| 15 | Money at the strip club | `CASH_STRIPCLUB` |
+| 16 | Money at the strip club, top layer | `CASH_STRIPCLUB_TOPMOST` |
+| 17 | Robbery takings | `CASH_ROBBERY` |
+| 18 | Robbery takings, top layer | `CASH_ROBBERY_TOPMOST` |
+| 19 | Money at the nightclub | `CASH_NIGHTCLUB` |
+| 20 | Money at the nightclub, top layer | `CASH_NIGHTCLUB_TOPMOST` |
+| 21 | Social media earnings | `CASH_SOCIAL_MEDIA` |
+| 22 | Social media earnings, top layer | `CASH_SOCIAL_MEDIA_TOPMOST` |
+| 23 | Messages during a cutscene | `FEED_CINEMATIC_TICKER` |
+| 24 | Help messages | `FEED_HELP` |
+| 25 | Place, message | `FEED_LOCATION` |
+| 26 | Mission messages | `FEED_MISSION` |
+| 27 | Subtitles | `FEED_SUBTITLES` |
+| 28 | Message feed | `FEED_TICKER` |
+| 29 | Notification | `FEED_TOAST` |
+| 30 | Purchases and payments | `FEED_TRANSACTION` |
+| 31 | Transport messages | `FEED_TRANSPORTATION` |
+| 32 | Score and timer message | `FEED_SCORETIMER_MESSAGE` |
+| 33 | District name | `FEED_AREA_NAME` |
+| 34 | Minimap | `RADAR` |
+| 35 | Points of interest | `POINTS_OF_INTEREST` |
+| 36 | Crosshair | `RETICLE` |
+| 37 | Wanted stars | `WANTED` |
+| 38 | Weapon and ammunition | `WEAPON_AND_AMMO` |
+| 39 | Score and timer | `SCORETIMER` |
+| 40 | Marks above characters | `OVERHEADS` |
+| 41 | Name above a character | `OVERHEAD_NAME` |
+| 42 | Objective | `OBJECTIVE` |
+| 43 | Objective, on the map | `OBJECTIVE_MAP` |
+| 44 | Objective kept in memory | `CACHED_OBJECTIVE` |
+| 45 | Short notification | `FEED_LHM_TOAST` |
+| 46 | Quick select | `QUICK_SELECT` |
+| 47 | Large message across the screen | `FEED_SHARD` |
+| 48 | Message near the crosshair | `FEED_RETICLE` |
+| 50 | Camera mode | `PLAYER_CAMERA_MODE_UI` |
+| 51 | Helper text | `HELPER_TEXT` |
+| 52 | Mission name | `FEED_MISSION_NAME` |
+| 53 | Cash, very top layer | `TOP_DRAW_CASH` |
+| 54 | Multiplayer display | `MP_GENERIC_HUD` |
+| 55 | Timers at the bottom right | `HUD_MODULAR_BOTTOM_RIGHT_TIMERS` |
+| 56 | Small scoreboard | `MINI_SCOREBOARD` |
+| 57 | Minimap, warning | `RADAR_FORCESHOW_WARNING` |
+| 58 | Hand slots | `HANDSLOTS` |
+| 59 | Player's gauges, top left | `PLAYER_STATUS` |
+| 60 | Special ability | `PLAYER_SPECIAL_ABILITY` |
+| 61 | Phone | `CELLPHONE` |
+| 62 | Health | `PLAYER_HEALTH` |
+| 63 | Stamina | `PLAYER_STAMINA` |
+| 64 | Armour | `PLAYER_ARMOR` |
+| 65 | Notification centre | `NOTIFICATION_CENTER` |
+| 66 | Notification centre, simple version | `NOTIFICATION_CENTER_SIMPLE` |
+| 67 | Card of an item you look at | `ITEM_BROWSING_CARD` |
+| 68 | Vehicle card | `PLAYER_VEHICLE` |
+| 69 | Character switch | `CHARACTER_SWITCH` |
+| 70 | Vehicle tracker | `VEHICLE_TRACKER` |
+| 71 | Race countdown (3, 2, 1) | `RACE_COUNTDOWN` |
+| 72 | Card of a map icon | `BLIP_INFO_CARD` |
+| 73 | Cash gained or lost | `CASH_CHANGED` |
+| 74 | Cash gained or lost, top layer | `CASH_CHANGED_TOPMOST` |
+| 75 | Utility bar, hint | `UTILITY_BAR_HINT` |
+| 76 | Notification bar | `NOTIFICATION_BAR` |
+| 77 | Button prompts in the world | `IN_WORLD_INPUT_HINTS` |
+| 78 | Button prompts in the world, and choice of action | `IN_WORLD_INPUT_HINTS_AND_PROMPT_PICKER` |
+| 79 | Quick navigation prompt | `QUICK_NAV_PROMPT` |
+| 80 | Dead, arrested or mission failed | `WASTED_BUSTED_FAILED` |
+| 81 | Dead, arrested or mission failed, behind the fade | `WASTED_BUSTED_FAILED_UNDER_FADE` |
+| 82 | Tasks, messages | `FEED_TASK` |
+| 83 | Tasks, reminder | `TASKS_REMINDER` |
+| 84 | Vehicle fuel | `PLAYER_VEHICLE_FUEL` |
+| 85 | Modular display | `HUD_MODULAR` |
+| 86 | Modular display, top centre | `HUD_MODULAR_TOP_CENTRAL_ELEMENTS` |
+| 87 | Oxygen | `PLAYER_OXYGEN` |
+| 88 | Compass | `COMPASS` |
+| 89 | Message in the centre | `CENTRAL_FEED_MESSAGE` |
+| 90 | Vehicle gauges | `PLAYER_VEHICLE_METERS` |
+| 91 | Discovery panel | `DISCOVERY_PANEL` |
+| 92 | Direction arrow | `DIRECTION_INDICATOR` |
+| 93 | Player menu | `PLAYER_MENU` |
+| 94 | Player menu, task in the list | `PLAYER_MENU_TASKS_LIST_ITEM` |
+| 95 | Vehicle card, details | `PLAYER_VEHICLE_INFO` |
+| 96 | Police heat, details | `PLAYER_HEAT_INFO` |
+| 97 | Map tooltip | `MAP_TOOLTIP_CARD` |
+| 98 | Threat ring | `THREAT_RING` |
+| 99 | Mini-games | `HUD_MICROGAMES` |
+| 100 | Security camera indicator | `CCTV_INDICATOR` |
+| 101 | Mission passed | `MISSION_COMPLETE_STINGER` |
+| 102 | Ping wheel | `PING_WHEEL` |
+| 103 | Parachute | `PARACHUTE_INDICATOR` |
+| 104 | Temperament gauge | `TEMPERAMENT_METER` |
+| 105 | Rampage icon | `RAMPAGE_ICON` |
+| 106 | Activity hub, statistics | `ACTIVITY_HUB_STAT_INFO_PANEL` |
+| 107 | Choice screen, statistics | `PICKER_STAT_INFO_PANEL` |
+| 108 | End screen, help | `END_SCREEN_HELP_TEXT` |
+| 109 | Statistics panel | `HUD_STAT_INFO_PANEL` |
+| 110 | Loading wheel | `BUSY_SPINNER` |
+| 111 | Point of interest, tooltip | `HUD_POI_TOOLTIP_CARD` |
+| 112 | Tooltip that stays | `STICKY_TOOLTIP_CARD` |
+| 113 | Mission messages, space | `FEED_MISSION_SPACER` |
+| 114 | Assistant | `AI_ASSISTANT` |
+| 115 | Live stream on social media | `SOCIAL_MEDIA_LIVE_STREAM` |
+| 116 | Clock above the minimap | `RADAR_CLOCK` |
+| 117 | Map, clock | `MAP_CLOCK` |
+| 118 | Map, wanted stars | `MAP_WANTED` |
+| 119 | Map, police heat | `MAP_PLAYER_HEAT_INFO` |
+| 120 | Map, cash on hand | `MAP_CASH` |
+| 121 | Map, money in the bank | `MAP_CASH_BANKED` |
+| 122 | Map, stolen money | `MAP_CASH_LOOTED` |
+| 123 | Dot at the centre of the screen | `PERSISTENT_CENTER_DOT` |
+| 124 | Arcade games, menus | `ARCADE_MENUS` |
 
 ## Settings of a character
 

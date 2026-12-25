@@ -26,6 +26,6 @@ Boolean result of the operation.
 
 Experimental client call.
 
-See also: IsWeaponOneHandedGun, IsWeaponTwoHandedGun
+See also: IsOneHandedFirearm, IsTwoHandedFirearm
 
 Nobody knows its real name yet: `Unnamed_14833` is a placeholder. An idea? Open an issue.

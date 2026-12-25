@@ -325,7 +325,7 @@ end)
 | `cs_delights_dj` | Delights DJ |
 | `cs_deputy_giordano` | Deputy Giordano |
 | `cs_deputy_preci` | Deputy at the police station |
-| `cs_dick_pic` |  |
+| `cs_dick_pic` | Red polo, no trousers, man |
 | `cs_diego_lamora` | Diego Lamora |
 | `cs_dimensional_jumper` | Dimensional jumper |
 | `cs_dj_pretzel` | DJ Pretzel |
@@ -1213,138 +1213,138 @@ end)
 | `sws_swevo_m_00` | Street scene, man |
 | `sws_tecbro_m_00` | Street scene, man |
 | `sws_vagtsg_m_00` | Street scene, man |
-| `0x0086a212` |  |
-| `0x02308f99` |  |
-| `0x024673bd` |  |
-| `0x04384626` |  |
-| `0x04b2dea6` |  |
-| `0x06ec9330` |  |
-| `0x07719a0a` |  |
-| `0x0b1c0b76` |  |
-| `0x0ca0e3ac` |  |
-| `0x0e0e822d` |  |
-| `0x12eb79f8` |  |
-| `0x1409df93` |  |
-| `0x182d3b62` |  |
-| `0x18bb112c` |  |
-| `0x1a163b73` |  |
-| `0x1dada283` |  |
-| `0x1dd6033d` |  |
-| `0x1fcd8195` |  |
-| `0x231a9ee9` |  |
-| `0x245ce7ca` |  |
-| `0x26a7cc51` |  |
-| `0x2aef685f` |  |
-| `0x2bf1338b` |  |
-| `0x2fbc653f` |  |
-| `0x309298ed` |  |
-| `0x3286628f` |  |
-| `0x329d02d8` |  |
-| `0x32dd662e` |  |
-| `0x34991283` |  |
-| `0x36cf24f1` |  |
-| `0x38778412` |  |
-| `0x3a3c7f9f` |  |
+| `0x0086a212` | Red waistcoat and flat cap, man |
+| `0x02308f99` | Racing suit and helmet, woman |
+| `0x024673bd` | Uniform shirt with badge, man |
+| `0x04384626` | Bikini, woman |
+| `0x04b2dea6` | Polo with name tag and shorts, woman |
+| `0x06ec9330` | Polo with name tag, man |
+| `0x07719a0a` | Sequin dress, woman |
+| `0x0b1c0b76` | Gym clothes, woman |
+| `0x0ca0e3ac` | T-shirt and camo trousers, woman |
+| `0x0e0e822d` | Green polo with name tag and cap, man |
+| `0x12eb79f8` | Shirt and trousers, man |
+| `0x1409df93` | Polo with name tag and shorts, woman |
+| `0x182d3b62` | White polo, shorts and cap, man |
+| `0x18bb112c` | Skirt suit, woman |
+| `0x1a163b73` | Tank top, shorts and cap, man |
+| `0x1dada283` | White T-shirt and shorts, man |
+| `0x1dd6033d` | Gym clothes, woman |
+| `0x1fcd8195` | Bikini and sarong, woman |
+| `0x231a9ee9` | Security guard in shorts, man |
+| `0x245ce7ca` | Polo and patterned shorts, man |
+| `0x26a7cc51` | Polo with name tag and shorts, man |
+| `0x2aef685f` | T-shirt with name tag, woman |
+| `0x2bf1338b` | Short evening dress, woman |
+| `0x2fbc653f` | Polo with name tag and shorts, man |
+| `0x309298ed` | Camo tank top, man |
+| `0x3286628f` | Polo with name tag and shorts, man |
+| `0x329d02d8` | Bikini top and denim shorts, woman |
+| `0x32dd662e` | Dark work shirt, keys at the belt, man |
+| `0x34991283` | Uniform shirt with badge, man |
+| `0x36cf24f1` | Tank top, leggings and beanie, woman |
+| `0x38778412` | Plaid shirt and jeans, man |
+| `0x3a3c7f9f` | Bikini and sunglasses, woman |
 | `0x3baf2b7e` |  |
-| `0x3f8b5d64` |  |
-| `0x49c1f56b` |  |
-| `0x49efa289` |  |
-| `0x4a035055` |  |
-| `0x4ca0bf06` |  |
-| `0x4e47fb05` |  |
-| `0x4e511349` |  |
-| `0x4e7aa830` |  |
-| `0x50319a09` |  |
-| `0x517f979e` |  |
-| `0x54095c1f` |  |
-| `0x59bec6e4` |  |
-| `0x5a84f38a` |  |
-| `0x606774ed` |  |
-| `0x62d24a1e` |  |
-| `0x66084435` |  |
-| `0x6a480e40` |  |
-| `0x6f4f1d2e` |  |
-| `0x70cef897` |  |
-| `0x70f0fb69` |  |
-| `0x764a4894` |  |
-| `0x76adc956` |  |
-| `0x798b8739` |  |
-| `0x79cf178d` |  |
-| `0x7a108d28` |  |
-| `0x7ab9c585` |  |
-| `0x7d3c323f` |  |
-| `0x7e19e16a` |  |
-| `0x7ecde744` |  |
-| `0x7fb596e3` |  |
-| `0x80041d21` |  |
-| `0x80fe2c71` |  |
-| `0x8108d82b` |  |
-| `0x84c32cdc` |  |
-| `0x85381967` |  |
-| `0x8b5b1cc5` |  |
-| `0x8cf6be76` |  |
-| `0x8ff1d7aa` |  |
-| `0x973ac876` |  |
-| `0x977553a2` |  |
-| `0x97d190e0` |  |
-| `0x9b40b097` |  |
-| `0x9b9a9909` |  |
-| `0x9c1a555c` |  |
+| `0x3f8b5d64` | Motorcycle officer, woman |
+| `0x49c1f56b` | Bikini, woman |
+| `0x49efa289` | Waitress, apron |
+| `0x4a035055` | Shirt and wide trousers, woman |
+| `0x4ca0bf06` | Going-out clothes, off-shoulder top, woman |
+| `0x4e47fb05` | Office blouse and skirt, woman |
+| `0x4e511349` | Crop top, shorts and cap, woman |
+| `0x4e7aa830` | T-shirt and leggings, woman |
+| `0x50319a09` | T-shirt and trousers, man |
+| `0x517f979e` | Police officer, hat, woman |
+| `0x54095c1f` | Open shirt, shorts and cap, man |
+| `0x59bec6e4` | Tie-dye tank top and cowboy hat, man |
+| `0x5a84f38a` | T-shirt and jeans, man |
+| `0x606774ed` | Red waistcoat, man |
+| `0x62d24a1e` | Uniform shirt with badge, man |
+| `0x66084435` | Blazer and trousers, man |
+| `0x6a480e40` | Dark blazer, man |
+| `0x6f4f1d2e` | Beret and gold chain, man |
+| `0x70cef897` | Yellow polo and jeans, man |
+| `0x70f0fb69` | Nudist in a T-shirt, man |
+| `0x764a4894` | Bulletproof vest, woman |
+| `0x76adc956` | Motocross rider, man |
+| `0x798b8739` | Crop top and denim shorts, woman |
+| `0x79cf178d` | Biker, leather jacket, man |
+| `0x7a108d28` | Sleeveless polo, shorts and cap, woman |
+| `0x7ab9c585` | Floral top and jeans, woman |
+| `0x7d3c323f` | T-shirt and ripped jeans, man |
+| `0x7e19e16a` | Jumper and trousers, elderly, woman |
+| `0x7ecde744` | Bikini top and shorts, woman |
+| `0x7fb596e3` | Headscarf and long skirt, woman |
+| `0x80041d21` | Tube top and patterned leggings, woman |
+| `0x80fe2c71` | Security guard, bulletproof vest, man |
+| `0x8108d82b` | Swim shorts, man |
+| `0x84c32cdc` | Polo and trousers, woman |
+| `0x85381967` | Sports bra and high-waisted briefs, woman |
+| `0x8b5b1cc5` | Cropped jacket and shorts, woman |
+| `0x8cf6be76` | Short-sleeved shirt and light trousers, man |
+| `0x8ff1d7aa` | Sweatshirt and baggy jeans, man |
+| `0x973ac876` | Tank top and basketball shorts, man |
+| `0x977553a2` | Swim briefs, man |
+| `0x97d190e0` | Uniform shirt with badge, woman |
+| `0x9b40b097` | Suit and tie, man |
+| `0x9b9a9909` | Shirt and tie, man |
+| `0x9c1a555c` | Deputy sheriff, hat, woman |
 | `0x9db67a49` |  |
-| `0x9f31e1b8` |  |
-| `0x9f44742c` |  |
-| `0xa26f2b15` |  |
-| `0xa3aa7608` |  |
-| `0xa442b651` |  |
-| `0xa48d2f79` |  |
-| `0xa4dfdb5e` |  |
-| `0xabefd8f6` |  |
-| `0xadd74457` |  |
+| `0x9f31e1b8` | Shirtless, shorts and cap, man |
+| `0x9f44742c` | Suit and tie, man |
+| `0xa26f2b15` | Polo, shorts and cap, man |
+| `0xa3aa7608` | Tank top and jeans, woman |
+| `0xa442b651` | Printed T-shirt and baggy jeans, man |
+| `0xa48d2f79` | Striped shirt and light trousers, man |
+| `0xa4dfdb5e` | Face hidden by a bandana, woman |
+| `0xabefd8f6` | White coat, woman |
+| `0xadd74457` | Police officer, hat, man |
 | `0xb26357cb` |  |
 | `0xb384511c` |  |
-| `0xb519437c` |  |
+| `0xb519437c` | Shirtless, long shorts and tattoos, man |
 | `0xb8057d9a` |  |
-| `0xb92b3186` |  |
-| `0xb9f4858a` |  |
-| `0xba41de66` |  |
-| `0xbb954cc4` |  |
-| `0xc467be19` |  |
+| `0xb92b3186` | Polo with name tag, man |
+| `0xb9f4858a` | Motorcycle officer, man |
+| `0xba41de66` | Motocross rider, woman |
+| `0xbb954cc4` | T-shirt, shorts and cap, man |
+| `0xc467be19` | Racing suit and helmet, man |
 | `0xc4c235be` |  |
 | `0xc880f4cb` |  |
-| `0xc8b5c430` |  |
-| `0xc8d471a4` |  |
-| `0xc8efb27e` |  |
-| `0xc90314b5` |  |
-| `0xce8b6517` |  |
-| `0xcef4c27d` |  |
-| `0xd0121312` |  |
-| `0xd0633fd8` |  |
-| `0xd0807619` |  |
-| `0xd10505d3` |  |
-| `0xd2e24ad3` |  |
-| `0xd331d103` |  |
-| `0xd406e852` |  |
-| `0xd540cf38` |  |
-| `0xd82c4a5a` |  |
-| `0xdd689147` |  |
-| `0xde8452a3` |  |
-| `0xe000a6aa` |  |
-| `0xe4e0a82e` |  |
-| `0xe567a2b0` |  |
-| `0xe5e14be4` |  |
+| `0xc8b5c430` | Crop top and wide trousers, woman |
+| `0xc8d471a4` | Polo and trousers, man |
+| `0xc8efb27e` | Mesh top and denim skirt, woman |
+| `0xc90314b5` | Blazer, bow tie and shorts, man |
+| `0xce8b6517` | Short floral dress, woman |
+| `0xcef4c27d` | Shirt with name tag and shorts, man |
+| `0xd0121312` | Uniform shirt with badge, woman |
+| `0xd0633fd8` | T-shirt and shorts, man |
+| `0xd0807619` | Uniform shirt with badge, woman |
+| `0xd10505d3` | Polo and short shorts, man |
+| `0xd2e24ad3` | Bikini, woman |
+| `0xd331d103` | Light shirt and trousers, man |
+| `0xd406e852` | T-shirt and shorts, man |
+| `0xd540cf38` | Swim briefs, man |
+| `0xd82c4a5a` | Blazer and skirt, woman |
+| `0xdd689147` | Sleeveless top and pleated skirt, woman |
+| `0xde8452a3` | Shirtless, shorts and cap, man |
+| `0xe000a6aa` | Bodybuilder in a bikini, woman |
+| `0xe4e0a82e` | Shirt, jeans and cap, man |
+| `0xe567a2b0` | Plaid shirt, man |
+| `0xe5e14be4` | Cyclist, helmet and shorts, man |
 | `0xe61db54c` |  |
-| `0xe8668519` |  |
+| `0xe8668519` | Police vest, man |
 | `0xeb09a31d` |  |
-| `0xeb818c9e` |  |
-| `0xec99c69f` |  |
-| `0xee6b4659` |  |
-| `0xf0a4fea7` |  |
-| `0xf162adbd` |  |
-| `0xf1a7c08e` |  |
-| `0xf5f0537e` |  |
-| `0xf77f617f` |  |
-| `0xf9c17f98` |  |
-| `0xfb2a4b40` |  |
+| `0xeb818c9e` | Muscular, tank top, man |
+| `0xec99c69f` | Security guard in shorts, woman |
+| `0xee6b4659` | Bikini top and shiny shorts, woman |
+| `0xf0a4fea7` | Bodybuilder in a tank top, man |
+| `0xf162adbd` | Polo and trousers, man |
+| `0xf1a7c08e` | Cleaning gloves and cap, man |
+| `0xf5f0537e` | Tactical vest and jeans, man |
+| `0xf77f617f` | Motorcyclist, open helmet, man |
+| `0xf9c17f98` | Striped polo and jeans, man |
+| `0xfb2a4b40` | Printed T-shirt and jeans, man |
 
 ## Passers-by
 
@@ -1476,7 +1476,7 @@ end)
 | `a_m_m_aa_touristhigh_mixed_mixed_high_00` | Wealthy tourist, man |
 | `a_m_m_aa_touristhigh_mixed_mixed_high_01` | Wealthy tourist, man |
 | `a_m_m_myways_00` | Myways, man |
-| `a_m_m_no_flushers_00` |  |
+| `a_m_m_no_flushers_00` | Open shirt and beard, man |
 | `a_m_o_aa_genpopcuban_mixed_mixed_mid_00` | Cuban resident, man, elderly |
 | `a_m_o_aa_genpopevening_preppy_mixed_mid_00` | Passer-by, evening clothes, man, preppy clothes, elderly |
 | `a_m_o_aa_genpopretireecasual_mixed_mixed_mid_00` | Retiree, casual, man, elderly |
@@ -1749,28 +1749,28 @@ end)
 | `shops_m_mannequin_upper_nohead_nohands` | Shop mannequin, bust, headless, without hands, man |
 | `shops_m_mannequin_upper_nohead_short` | Shop mannequin, bust, headless, short, man |
 | `shops_m_mannequin_upper_short` | Shop mannequin, bust, short, man |
-| `0x3880c938` |  |
+| `0x3880c938` | Bikini, woman |
 | `0x39c52653` |  |
-| `0x429f8882` |  |
-| `0x521066a3` |  |
-| `0x62bf9866` |  |
-| `0x75a86ba9` |  |
-| `0x788a59f5` |  |
-| `0x7970a632` |  |
-| `0x8064bada` |  |
-| `0x847ee9f9` |  |
-| `0x905f654c` |  |
-| `0x98452287` |  |
-| `0x9d96da4f` |  |
-| `0xa7f215dd` |  |
-| `0xc464d6be` |  |
-| `0xcec1db24` |  |
-| `0xd94ee34c` |  |
-| `0xdcbb29a2` |  |
-| `0xee1c7f90` |  |
-| `0xf1c161ba` |  |
-| `0xf5a54477` |  |
-| `0xfaca9bc2` |  |
+| `0x429f8882` | Tank top and cargo trousers, woman |
+| `0x521066a3` | Smart blazer and trousers, woman |
+| `0x62bf9866` | Track jacket and cap, man |
+| `0x75a86ba9` | Off-shoulder blouse and long skirt, woman |
+| `0x788a59f5` | Zip jacket and light trousers, man |
+| `0x7970a632` | Armed with a rifle, bandana, man |
+| `0x8064bada` | Open shirt over a T-shirt, shorts, man |
+| `0x847ee9f9` | Open shirt, camo trousers and bucket hat, man |
+| `0x905f654c` | Shiny party outfit, woman |
+| `0x98452287` | Long top and leggings, elderly, woman |
+| `0x9d96da4f` | Embroidered jacket and ripped jeans, man |
+| `0xa7f215dd` | Tank top and short shorts, man |
+| `0xc464d6be` | Loose shirt and trousers, elderly, woman |
+| `0xcec1db24` | T-shirt, shorts and sun hat, man |
+| `0xd94ee34c` | Sun hat, tank top and denim shorts, woman |
+| `0xdcbb29a2` | Printed T-shirt, man |
+| `0xee1c7f90` | Blue polo and cowboy hat, man |
+| `0xf1c161ba` | Tactical vest and rifle, man |
+| `0xf5a54477` | Tank top and loose trousers, man |
+| `0xfaca9bc2` | Halter top and wide trousers, woman |
 
 ## At work
 
@@ -2102,47 +2102,47 @@ end)
 | `s_m_x_ws_policedispatch_00` | Police officer on a call, man, Waning Sands |
 | `s_m_y_aa_attractionsstaff_00` | Attraction staff, man, young |
 | `s_m_y_ap_flightschool_00` | Flight school staff, man, young, airport |
-| `0x0ae2b440` |  |
-| `0x0b4702dd` |  |
-| `0x16a8ec61` |  |
-| `0x1d0636f8` |  |
-| `0x20db4272` |  |
-| `0x2c4c6bf0` |  |
-| `0x36a01a56` |  |
-| `0x41b8fc54` |  |
-| `0x4612ee08` |  |
-| `0x5c5b4c02` |  |
-| `0x6509ad61` |  |
-| `0x6a2f4cf9` |  |
-| `0x71a2d5cb` |  |
-| `0x7de8fe00` |  |
-| `0x84632362` |  |
-| `0x957bf5ce` |  |
-| `0x989eb5f5` |  |
-| `0x996053c0` |  |
-| `0xa06b9ab5` |  |
-| `0xa4069e6f` |  |
-| `0xa6b6d892` |  |
-| `0xa9b1aff5` |  |
-| `0xba07557f` |  |
-| `0xbad29d3b` |  |
-| `0xbe110b8a` |  |
-| `0xbeed305e` |  |
-| `0xd0754ed2` |  |
-| `0xd0c06ab5` |  |
-| `0xd827cc06` |  |
-| `0xe1831094` |  |
-| `0xe38d4274` |  |
-| `0xe542af4b` |  |
-| `0xeb7551ce` |  |
-| `0xef9d7442` |  |
-| `0xf05649c5` |  |
-| `0xf23cea8d` |  |
-| `0xf354d6db` |  |
-| `0xf40fd2d1` |  |
-| `0xf6de64ce` |  |
-| `0xf70d584c` |  |
-| `0xf94994f8` |  |
+| `0x0ae2b440` | Wetsuit, woman |
+| `0x0b4702dd` | Apron, man |
+| `0x16a8ec61` | Apron, man |
+| `0x1d0636f8` | Helicopter crew, man |
+| `0x20db4272` | Work T-shirt, shorts and cap, man |
+| `0x2c4c6bf0` | Work polo, woman |
+| `0x36a01a56` | Long-sleeved work top, woman |
+| `0x41b8fc54` | Apron, man |
+| `0x4612ee08` | Hi-vis vest, woman |
+| `0x5c5b4c02` | Hard hat and coveralls, woman |
+| `0x6509ad61` | Lifeguard, man |
+| `0x6a2f4cf9` | Bikini and cowboy hat, woman |
+| `0x71a2d5cb` | Hi-vis vest, man |
+| `0x7de8fe00` | Hi-vis vest and gloves, woman |
+| `0x84632362` | T-shirt, shorts and work boots, man |
+| `0x957bf5ce` | Hi-vis vest, woman |
+| `0x989eb5f5` | Denim vest and rubber boots, woman |
+| `0x996053c0` | Barber, apron, man |
+| `0xa06b9ab5` | Smart jumpsuit, woman |
+| `0xa4069e6f` | Raglan T-shirt and jeans, woman |
+| `0xa6b6d892` | Dungarees, man |
+| `0xa9b1aff5` | Work polo and gloves, man |
+| `0xba07557f` | Bikini and cap, woman |
+| `0xbad29d3b` | T-shirt and work trousers, man |
+| `0xbe110b8a` | Work polo and cap, man |
+| `0xbeed305e` | Work polo, man |
+| `0xd0754ed2` | Short wetsuit, man |
+| `0xd0c06ab5` | Hard hat and coveralls, man |
+| `0xd827cc06` | Work polo, shorts and cap, woman |
+| `0xe1831094` | Hi-vis vest and gloves, man |
+| `0xe38d4274` | Apron, woman |
+| `0xe542af4b` | Polo and beanie, man |
+| `0xeb7551ce` | Apron, man |
+| `0xef9d7442` | Light shirt and white helmet, man |
+| `0xf05649c5` | White apron, man |
+| `0xf23cea8d` | Basketball jersey, man |
+| `0xf354d6db` | Police officer, woman |
+| `0xf40fd2d1` | Work top and gloves, woman |
+| `0xf6de64ce` | Party clothes, woman |
+| `0xf70d584c` | Hi-vis vest and shorts, man |
+| `0xf94994f8` | Tank top and shorts, woman |
 
 ## Gangs
 
@@ -2355,8 +2355,8 @@ end)
 | `0x2293570f` | PTT Youngin$ |
 | `0x9afc7788` | PTT Youngin$ |
 | `0xa40289a0` | PTT Youngin$ |
-| `0xcc8fe1f1` |  |
-| `0xdbe0877d` |  |
+| `0xcc8fe1f1` | Gang member, hoodie, man |
+| `0xdbe0877d` | Gang member, embroidered jacket, man |
 
 ## Story
 
@@ -2469,12 +2469,12 @@ end)
 | `cs_sparky` | Sparky |
 | `cs_statewide_attorney` | State attorney |
 | `cs_stefanie` | Stefanie |
-| `cs_tal_bu` |  |
-| `cs_tal_dj_bd` |  |
+| `cs_tal_bu` | Performer, light jacket, man |
+| `cs_tal_dj_bd` | DJ, sleeveless hoodie, headphones, man |
 | `cs_tal_dj_sj` | DJ SJ |
-| `cs_tal_kb` |  |
-| `cs_tal_sk` |  |
-| `cs_tal_sr` |  |
+| `cs_tal_kb` | Performer, camo shorts, man |
+| `cs_tal_sk` | Performer, bomber jacket, man |
+| `cs_tal_sr` | Performer, tied top and shorts, woman |
 | `cs_tyrone_russo` | Tyrone |
 | `cs_valentina` | Valentina |
 | `cs_vicki` | Vicki |

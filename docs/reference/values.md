@@ -1,6 +1,6 @@
 # Values for functions
 
-The 1,147 values that some functions choose from: how a character fights, what it is afraid of, the crimes the police notices, the look of a point on the map. They come from the tables of the game, so it really has them,
+The 1,158 values that some functions choose from: how a character fights, what it is afraid of, the crimes the police notices, the look of a point on the map. They come from the tables of the game, so it really has them,
 but they have not all been tried one by one. These functions say nothing when a value is unknown to the game. One without a known name goes by its number.
 
 ## Motion states
@@ -1327,3 +1327,43 @@ ApplyPedDamagePack(ped, 0xe792cbae, 0.0, 1.0)
 | `0x4fd8e7bf` | Unnamed marks |
 | `0xd7d636e5` | Unnamed marks |
 | `0xe792cbae` | Unnamed marks |
+
+## Ways of saying a line
+
+For [PlayPedAmbientSpeechNative](natives/AUDIO/PlayPedAmbientSpeechNative.md).
+
+```lua
+PlayPedAmbientSpeechNative(ped, { line = 'buddy_ch1_warning_reply', voice = 'Jason', profile = 'SPEECH_PARAMS_FORCE' })
+```
+
+| Value | What it is |
+|---|---|
+| `SPEECH_PARAMS_FORCE` | Always said |
+| `SPEECH_PARAMS_FORCE_FRONTEND` | Always said, heard everywhere, like a radio |
+| `SPEECH_PARAMS_ALLOW_REPEAT` | Can be said again right away |
+| `SPEECH_PARAMS_BEAT` | The one the game takes when none is given |
+| `SPEECH_PARAMS_STANDARD` | Usual |
+| `SPEECH_PARAMS_STANDARD_SHORT_LOAD` | Usual, without waiting long for the sound |
+
+## Sounds to silence, kind by kind
+
+For [RequestAudioScene](natives/AUDIO/RequestAudioScene.md).
+
+```lua
+-- once, when your script starts: three sets at most
+local set = RequestAudioSceneSet(0xEF7F5871)
+local scene = RequestAudioScene(set, 0x497D1DCA)
+-- to silence it: 1.0 cuts it, 0.5 halves it
+StartAudioScene(scene)
+SetAudioSceneVariable(scene, 0xE865CDE8, 1.0)
+-- to hear it again
+StopAudioScene(scene)
+```
+
+| Value | What it is |
+|---|---|
+| `ambience` | Ambience: sea, wind, birds |
+| `helicopters` | Helicopters only |
+| `radio` | The vehicle radio |
+| `world` | The whole world, except the radio |
+| `vehicles` | Vehicles, helicopters included |

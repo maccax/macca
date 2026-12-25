@@ -1,0 +1,34 @@
+---
+name: DatabindingUnregisterListenerByKey
+kind: native
+category: DATABINDING
+status: experimental
+confidence: probable
+---
+
+# DatabindingUnregisterListenerByKey
+
+Removes the notification binding for an interface key.
+
+```lua
+DatabindingUnregisterListenerByKey(bindingCode: integer): void
+```
+
+## Parameters
+
+- `bindingCode` (integer): Interface binding key.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Read in the game, not tried yet.
+
+## Example
+
+```lua
+-- bindingCode: interface binding key
+DatabindingUnregisterListenerByKey(bindingCode)
+```

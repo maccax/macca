@@ -1,0 +1,35 @@
+---
+name: QueueAudioDepotEntryPositionStop
+kind: native
+category: AUDIO
+status: experimental
+confidence: strong
+---
+
+# QueueAudioDepotEntryPositionStop
+
+Queues a request to stop an audio entry at a position.
+
+```lua
+QueueAudioDepotEntryPositionStop(audioEntry: uint32, position: vector3): void
+```
+
+## Parameters
+
+- `audioEntry` (uint32): Entry returned by RequestAudioDepotEntry, from 0 to 31.
+- `position` (vector3): World position along the three axes.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Read in the game, not tried yet.
+
+## Example
+
+```lua
+-- audioEntry: entry returned by RequestAudioDepotEntry, from 0 to 31
+QueueAudioDepotEntryPositionStop(audioEntry, GetEntityCoords(PlayerPedId()))
+```

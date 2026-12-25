@@ -81,9 +81,9 @@ declare function AddCircularZone(x: number, y: number, radius: number): void;
  * @param width In metres, along side.
  * @param height In metres, across.
  * @param depth How far it reaches along direction
- * @param red 0 to 1.
- * @param green 0 to 1.
- * @param blue 0 to 1.
+ * @param red 0 to 1, as an amount of light: a colour picked on a screen is converted first, (value / 255) ^ 2.2. #cc1a1a is 0.6, 0.01, 0.01.
+ * @param green The same for green.
+ * @param blue The same for blue.
  * @param opacity 0 to 1.
  * @param duration In seconds
  * @param isLongRange Seen from further away.
@@ -1667,6 +1667,13 @@ declare function CreateObjectNoOffset(model: Hash, x: number, y: number, z: numb
 declare function CreatePed(pedType: number, model: Hash, at: Place, heading?: number, isNetwork?: boolean, missionEntity?: boolean): Promise<Ped>;
 declare function CreatePed(pedType: number, model: Hash, x: number, y: number, z: number, heading?: number, isNetwork?: boolean, missionEntity?: boolean): Promise<Ped>;
 /**
+ * Takes a studio picture of a character: head and shoulders, in the clothes they wear, on a transparent background.
+ * @param ped The character: the player, or anyone the player's game knows.
+ * @param expression 'serious', 'friendly', 'neutral' or 'aggressive'.
+ * @returns The number of the portrait, for DrawPedPortrait and DeletePedPortrait. 0 when it could not be made, the console says why.
+ */
+declare function CreatePedPortrait(ped: Ped, expression?: string): Promise<number>;
+/**
  * Obtains a persistent-character record from its definition for the calling script.
  * @param characterHash Identity of a persistent-character definition. GetPerscharInfoHash reads it from a record. Observed values include Player_Jason (0x072B3FF4), 0xECDE033B.
  * @returns Persistent-character handle, or 0 if no record is available to this script.
@@ -2017,6 +2024,11 @@ declare function DeleteObject(object: Prop): void;
  * @param ped The ped to remove.
  */
 declare function DeletePed(ped: Ped): void;
+/**
+ * Gives a portrait back: its place is free for another one.
+ * @param portrait The number CreatePedPortrait gave.
+ */
+declare function DeletePedPortrait(portrait: number): void;
 /**
  * Releases ownership of a persistent character if its owner is still valid. The record may remain after the call.
  * @param perschar Persistent-character record, obtained by looking up a character definition or converting a ped.
@@ -2642,6 +2654,17 @@ declare function DrawLine(x1: number, y1: number, z1: number, x2: number, y2: nu
  */
 declare function DrawMarker(type: Hash, posX: number, posY: number, posZ: number, dirX: number, dirY: number, dirZ: number, rotX: number, rotY: number, rotZ: number, scaleX: number, scaleY: number, scaleZ: number, red: number, green: number, blue: number, alpha: number, bobUpAndDown?: boolean, faceCamera?: boolean, unused?: number, rotate?: boolean): boolean;
 /**
+ * Draws a portrait on the screen, for this frame.
+ * @param portrait The number CreatePedPortrait gave.
+ * @param x The middle of the picture across the screen, 0 to 1.
+ * @param y The middle of the picture down the screen, 0 to 1.
+ * @param width Its width, as a part of the screen. For a square, the height divided by GetAspectRatio().
+ * @param height Its height, as a part of the screen.
+ * @param alpha Opacity, 0 to 255.
+ * @returns true when it is drawn. false when this portrait does not exist, or no longer.
+ */
+declare function DrawPedPortrait(portrait: number, x: number, y: number, width: number, height: number, alpha?: number): boolean;
+/**
  * Draws a filled triangle in the world, for this frame, in one colour or fading from corner to corner.
  * @param x1 X of the first corner.
  * @param y1 Y of the first corner.
@@ -3179,17 +3202,17 @@ declare function GetAnimDuration(dict: string, clip: string): number;
  */
 declare function GetAnimalTuningBoolParam(animal: Ped, boolTuning: number): boolean;
 /**
- * Returns the approximate floor elevation at the two horizontal coordinates.
+ * The lowest the ground can be at this place of the map, even where nothing is loaded.
  * @param worldX Horizontal world coordinate in distance units along the indicated axis.
  * @param worldY Horizontal world coordinate in distance units along the indicated axis.
- * @returns Estimated vertical coordinate in world units.
+ * @returns A height, in metres.
  */
 declare function GetApproxFloorForPoint(worldX: number, worldY: number): number;
 /**
- * Estimates terrain height at a horizontal map position.
+ * The highest the ground can be at this place of the map, even where nothing is loaded.
  * @param worldX Horizontal world coordinate in distance units along the indicated axis.
  * @param worldY Horizontal world coordinate in distance units along the indicated axis.
- * @returns Estimated vertical coordinate in world units.
+ * @returns A height, in metres.
  */
 declare function GetApproxHeightForPoint(worldX: number, worldY: number): number;
 /**
@@ -7296,7 +7319,7 @@ declare function HideHudComponentThisFrame(component: number): void;
  */
 declare function HidePedWeapons(ped: Ped, visibilityMode: boolean): void;
 /**
- * Requests immediate filling of the ambient population.
+ * Fills the streets and places around the player at once, instead of little by little. Call it after SetScenarioGroupEnabledHash to see a place come to life.
  */
 declare function InstantlyFillPedPopulation(): void;
 /**
@@ -9352,9 +9375,9 @@ declare function IsVehicleDriveable(vehicle: Vehicle, checkDamage: boolean, chec
  */
 declare function IsVehicleHandbrakeOn(vehicle: Vehicle): boolean;
 /**
- * Tells whether the detailed model of the vehicle is on the screen.
+ * Tells whether the detailed model of the vehicle is loaded, not whether it is shown.
  * @param vehicle The vehicle, just created or just dressed.
- * @returns Tells whether the detailed model of the vehicle is on the screen.
+ * @returns True once the detailed model of the vehicle is loaded.
  */
 declare function IsVehicleHighDetail(vehicle: Vehicle): boolean;
 /**
@@ -10099,7 +10122,7 @@ declare function NavmeshRequestedPathNumWaypoints(path: number): number;
 /**
  * Returns the status code of an asynchronous path request.
  * @param path Request ID returned by NavmeshRequestPath. Use it within the script that owns the request.
- * @returns Status 0 for an unknown or nonpositive path ID, otherwise 1 or 2 according to the request state. Code 2 corresponds to the request's -1 state field.
+ * @returns 2 while the game looks for the path, 1 once it has answered, 0 for a number it does not know.
  */
 declare function NavmeshRequestedPathQueryStatus(path: number): number;
 /**
@@ -12937,6 +12960,13 @@ declare function SetInteriorDirtLevel(vehicle: Vehicle, dirtFraction: number): v
  */
 declare function SetIsScriptedSpeechDisabled(ped: Ped, disabled: boolean): void;
 /**
+ * Goes on to the next movement with the object in the hand: a sip, a bite, a drag, putting it away.
+ * @param ped The character who holds an object (TaskItemInteraction).
+ * @param move The next movement, by its name: 'smoke_cigar_drag_a'.
+ * @param blend Seconds to go from one to the other, 0.25 by default.
+ */
+declare function SetItemInteractionState(ped: Ped, move: Hash, blend?: number): void;
+/**
  * Changes the RGB colour of lights associated with an entity.
  * @param entity Current world entity handle.
  * @param red Red intensity in byte units, 0-255.
@@ -14248,7 +14278,7 @@ declare function SetResourceKvpIntNoSync(key: string, value: number): void;
  */
 declare function SetResourceKvpNoSync(key: string, value: string): void;
 /**
- * Enables or disables a scenario group by name or hash.
+ * Enables or disables a scenario group by name or hash: the people and vehicles that give life to a place (a club, a vehicle park, stands). To see them at once, follow it with InstantlyFillPedPopulation.
  * @param groupHash Name or hash of the desired group.
  * @param enabled true enables the stated behaviour, false disables it.
  */
@@ -16221,6 +16251,13 @@ declare function TaskIntimidated2(ped: Ped, targetPed: Ped, mode: number, option
  * @param investigationFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 72.
  */
 declare function TaskInvestigate(ped: Ped, position: Place, investigationFlags: number): void;
+/**
+ * A character takes a real object of the game in the hand and uses it: drinks a can, bites a taco, smokes a cigar, looks at a phone, throws banknotes, reads a book.
+ * @param ped The character: the player, or anyone else.
+ * @param interaction What they hold, and what they do with it. Its fields are below. Bytes made with string.pack still work.
+ * @returns true when the game takes the order; the object is in the hand half a second later. false: the game does not know this movement.
+ */
+declare function TaskItemInteraction(ped: Ped, interaction: { /** The movement to start with (item-moves.md). Without it, give select. */ move?: Hash; /** The item of the game it stands for, when it has one. */ item?: Hash; /** Lets the game choose the movement for this kind of use; it goes before move. */ select?: Hash; /** Which of the objects of the ped it takes; 0: the first. */ slot?: Hash; /** The object in the hand; without it, the one of the movement. */ model?: number; /** The second object, for a movement that has two. */ secondModel?: number; /** Seconds to come into the movement; -1: the game chooses. */ blendIn?: number; /** Seconds before it stops on its own; -1: never. */ duration?: number; /** 0: the game chooses; 1 or 2: one hand, or the other. */ hand?: number; /** An object that exists already, to take in the hand. */ object?: Entity; }): boolean;
 /**
  * Tells the ped to jump.
  * @param ped Character receiving the order or being queried. Use a live ped handle.

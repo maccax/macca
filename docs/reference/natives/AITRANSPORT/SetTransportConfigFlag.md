@@ -3,7 +3,7 @@ name: SetTransportConfigFlag
 kind: native
 category: AITRANSPORT
 status: stable
-confidence: strong
+confidence: verified
 ---
 
 # SetTransportConfigFlag
@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. configFlag goes from 0 to 96. Beyond that, nothing happens.
+Client only. Checked in game on 25/12/2026 with 27: the player stays outside, with the key as with TaskEnterVehicle (three tries with it, three without). configFlag goes from 0 to 96. Beyond that, nothing happens.
 
 ## Example
 

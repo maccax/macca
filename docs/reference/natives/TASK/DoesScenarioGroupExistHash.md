@@ -3,7 +3,7 @@ name: DoesScenarioGroupExistHash
 kind: native
 category: TASK
 status: stable
-confidence: probable
+confidence: strong
 ---
 
 # DoesScenarioGroupExistHash
@@ -24,7 +24,7 @@ true if the named scenario group exists, otherwise false.
 
 ## Notes
 
-Client only.
+Client only. In game on 25/12/2026, it answers false for a made-up group.
 
 ## Example
 

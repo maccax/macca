@@ -1,0 +1,34 @@
+---
+name: ClearCustomRadioTrackList
+kind: native
+category: AUDIO
+status: experimental
+confidence: strong
+---
+
+# ClearCustomRadioTrackList
+
+Clears the station's custom selection and updates its programming.
+
+```lua
+ClearCustomRadioTrackList(stationHash: Hash): void
+```
+
+## Parameters
+
+- `stationHash` (Hash): Radio station hash.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Read in the game, not tried yet.
+
+## Example
+
+```lua
+-- stationHash: radio station hash
+ClearCustomRadioTrackList(stationHash)
+```

@@ -29,5 +29,5 @@ Client only. The model is resolved before the category is checked. Called in gam
 ## Example
 
 ```lua
-print(IsThisModelABoat(0))
+print(IsThisModelABoat('akane'))
 ```

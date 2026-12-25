@@ -1,0 +1,33 @@
+---
+name: HasVehicleDriveTaskProgressed
+kind: native
+category: TASK
+status: experimental
+confidence: strong
+---
+
+# HasVehicleDriveTaskProgressed
+
+Checks whether driving has passed its initial stages. Arrival needs a separate check.
+
+```lua
+HasVehicleDriveTaskProgressed(vehicle: Vehicle): boolean
+```
+
+## Parameters
+
+- `vehicle` (Vehicle): Vehicle to inspect or change.
+
+## Returns
+
+Checks whether driving has passed its initial stages. Arrival needs a separate check.
+
+## Notes
+
+Client only. Read in the game, not tried yet.
+
+## Example
+
+```lua
+print(HasVehicleDriveTaskProgressed(GetVehiclePedIsUsing(PlayerPedId())))
+```

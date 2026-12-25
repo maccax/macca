@@ -1,5 +1,5 @@
 # Les blocs d'octets que lisent des natives, champ par champ : un script donne une table ({ dict = '…', clip = '…' }) au lieu de les fabriquer avec string.pack, qui marche toujours.
-# octet : où le champ commence dans le bloc. genre : hash (un nom ou une empreinte), line (une réplique : son nom, haché sans le mélange final), uint, int, uint64, float, byte, entity, vector, angle (degrés chez le script, radians dans le jeu), flagN (vrai pose le bit N du mot de 32 bits).
+# octet : où le champ commence dans le bloc. genre : hash (un nom ou une empreinte), line (une réplique : son nom, haché sans le mélange final), uint, int, uint64, float, byte, entity, model, vector, angle (degrés chez le script, radians dans le jeu), flagN (vrai pose le bit N du mot de 32 bits).
 # défaut : ce que vaut un champ que le script ne donne pas ; « ! » : il doit le donner. Un champ nommé « - » a une valeur fixe, que le script ne connaît pas. pose aussi : « octet=valeur », écrit en plus quand le champ est donné.
 native	argument	champ	octet	genre	défaut	pose aussi	anglais	français
 PlayEntityScriptedAnim	anim	dict	8	hash	!		The dictionary. Load it first (RequestAnimDict).	Le dictionnaire. À charger d’abord (RequestAnimDict).
@@ -85,3 +85,20 @@ TaskShootWithWeapon	shootingData	duration	64	int	-1		Stops after that many milli
 TaskShootWithWeapon	shootingData	firingPattern	68	hash	0		The rhythm, e.g. FIRING_PATTERN_FULL_AUTO; 0: the weapon’s own.	La cadence, par exemple FIRING_PATTERN_FULL_AUTO ; 0 : celle de l’arme.
 TaskShootWithWeapon	shootingData	-	80	float	1			
 TaskShootWithWeapon	shootingData	-	92	uint	1			
+TaskItemInteraction	interaction	move	4	hash	0		The movement to start with (item-moves.md). Without it, give select.	Le geste de départ (item-moves.md). Sans lui, donnez select.
+TaskItemInteraction	interaction	item	0	hash	0		The item of the game it stands for, when it has one.	L’article du jeu qu’il représente, quand il en a un.
+TaskItemInteraction	interaction	-	8	int	-1			
+TaskItemInteraction	interaction	select	12	hash	0		Lets the game choose the movement for this kind of use; it goes before move.	Laisse le jeu choisir le geste pour cet usage ; il passe avant move.
+TaskItemInteraction	interaction	slot	16	hash	0		Which of the objects of the ped it takes; 0: the first.	Lequel des objets du personnage il prend ; 0 : le premier.
+TaskItemInteraction	interaction	-	20	int	-1			
+TaskItemInteraction	interaction	model	24	model			The object in the hand; without it, the one of the movement.	L’objet dans la main ; sans lui, celui du geste.
+TaskItemInteraction	interaction	secondModel	32	model			The second object, for a movement that has two.	Le second objet, pour un geste qui en a deux.
+TaskItemInteraction	interaction	blendIn	40	float	-1		Seconds to come into the movement; -1: the game chooses.	Les secondes pour entrer dans le geste ; -1 : le jeu choisit.
+TaskItemInteraction	interaction	duration	44	float	-1		Seconds before it stops on its own; -1: never.	Les secondes avant qu’il s’arrête seul ; -1 : jamais.
+TaskItemInteraction	interaction	-	48	uint	2			
+TaskItemInteraction	interaction	hand	52	int	0		0: the game chooses; 1 or 2: one hand, or the other.	0 : le jeu choisit ; 1 ou 2 : une main, ou l’autre.
+TaskItemInteraction	interaction	-	59	byte	1			
+TaskItemInteraction	interaction	-	60	byte	1			
+TaskItemInteraction	interaction	-	63	byte	1			
+TaskItemInteraction	interaction	-	64	byte	1			
+TaskItemInteraction	interaction	object	80	entity			An object that exists already, to take in the hand.	Un objet qui existe déjà, à prendre en main.

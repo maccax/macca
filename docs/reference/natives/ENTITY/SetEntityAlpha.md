@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client and server. The change is not even: a vehicle stays opaque down to about 100, is see-through at 90 and 80, and almost invisible at 50. Seen in game. ResetEntityAlpha puts it back. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. A ped is almost gone at 60. What it holds stays opaque. On your own ped, or the vehicle you drive, the other players see it too, within half a second (the server can turn that off: sync_opacity).
+Client and server. The change is not even: a vehicle stays opaque down to about 100, is see-through at 90 and 80, and almost invisible at 50. Seen in game. ResetEntityAlpha puts it back. On a vehicle just created, 255 does not shorten the second it takes to appear. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it. A ped is almost gone at 60. What it holds stays opaque. On your own ped, or the vehicle you drive, the other players see it too, within half a second (the server can turn that off: sync_opacity).
 
 ## Example
 

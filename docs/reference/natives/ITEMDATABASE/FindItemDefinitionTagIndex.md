@@ -3,28 +3,37 @@ name: FindItemDefinitionTagIndex
 kind: native
 category: ITEMDATABASE
 status: experimental
-confidence: strong
+confidence: probable
 ---
 
 # FindItemDefinitionTagIndex
 
-Finds the first matching item tag in the caller's list and writes its list index. The initial output is minus one.
+Finds a matching tag. Writes its index in the supplied list or -1 on failure.
 
 ```lua
-FindItemDefinitionTagIndex(itemCode: uint32, tagList: managed list, indexOut: output buffer (4 bytes minimum), unused: integer): boolean
+FindItemDefinitionTagIndex(itemKey: Hash, tags: bytes[16], option: integer): (boolean, integer)
 ```
 
 ## Parameters
 
-- `itemCode` (uint32): Code selecting an item definition.
-- `tagList` (managed list): List descriptor with a data pointer and an element count.
-- `indexOut` (output buffer (4 bytes minimum)): Writable caller-owned index storage.
-- `unused` (integer): Word passed by the adapter and ignored on the identified path. Observed literals include 0.
+- `itemKey` (Hash): Item database key.
+- `tags` (bytes[16]): View of the list of contiguous 32-bit tag hashes.
+- `option` (integer): Use 0 as in observed calls.
 
 ## Returns
 
-Boolean result of the operation.
+- `result` (boolean): Finds a matching tag. Writes its index in the supplied list or -1 on failure.
+- `indexOut` (integer): Zero-based position in the supplied list.
 
 ## Notes
 
-Experimental client call. The available Lua binding cannot express the full signature.
+Client only. Read in the game, not tried yet.
+
+## Example
+
+```lua
+-- itemKey: item database key
+-- tags: view of the list of contiguous 32-bit tag hashes
+-- option: use 0 as in observed calls
+print(FindItemDefinitionTagIndex(itemKey, tags, option))
+```

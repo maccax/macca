@@ -22,6 +22,6 @@ Unnamed_14849(recordId: integer): boolean
 
 Returns the activation flag of a keyed record. A missing record yields false.
 
-See also: Unnamed_15447
+See also: ActivateScriptRecordSettings
 
 Nobody knows its real name yet: `Unnamed_14849` is a placeholder. An idea? Open an issue.

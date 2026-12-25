@@ -135,6 +135,8 @@ fn every_example_compiles_and_calls_what_exists() {
     // Une fiche commence par « --- » et dit son statut ; `Player` se lit sur la page des états.
     let open = |t: &str| t.starts_with("---") && !t.contains("\nstatus: experimental");
     let known: std::collections::HashSet<&str> = pages.iter().filter(|(_, t)| open(t)).map(|(n, _)| n.as_str()).chain(["Player"]).collect();
+    // Une fonction pas encore ouverte s'explique avec sa voisine, fermée elle aussi : l'ajout et le retrait.
+    let closed: std::collections::HashSet<&str> = pages.iter().filter(|(_, t)| t.starts_with("---") && !open(t)).map(|(n, _)| n.as_str()).collect();
     let (lua, mut read, mut wrong) = (mlua::Lua::new(), 0, Vec::new());
     for (name, text) in &pages {
         // Sa signature n'est pas du code : les exemples d'une fiche viennent après le premier titre.
@@ -163,7 +165,7 @@ fn every_example_compiles_and_calls_what_exists() {
                 let member = before[..start].ends_with(['.', ':', '\'']);
                 // Tout en majuscules, c'est un mot de SQL dans un texte : VARCHAR(64).
                 let name_like = called.starts_with(|c: char| c.is_ascii_uppercase()) && called.contains(|c: char| c.is_ascii_lowercase());
-                if name_like && !member && called != name && !known.contains(called) && !code.contains(&format!("function {called}(")) {
+                if name_like && !member && called != name && !known.contains(called) && !(closed.contains(name.as_str()) && closed.contains(called)) && !code.contains(&format!("function {called}(")) {
                     wrong.push(format!("{name} appelle {called}, qui n'existe pas ou n'est pas ouverte"));
                 }
             }

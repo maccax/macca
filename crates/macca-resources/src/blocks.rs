@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use mlua::{Table, Value};
 
-use crate::natives::{Call, count, integer, table_vector};
+use crate::natives::{Call, count, integer, model_id, table_vector};
 
 const TABLE: &str = include_str!("../../../natives/blocks.tsv");
 
@@ -22,6 +22,8 @@ enum Kind {
     /// Vrai pose ce bit du mot de 32 bits.
     Flag(u32),
     Entity,
+    /// Son identité de 64 bits, d'après son nom ou son empreinte.
+    Model,
     Vector,
     /// En degrés chez le script, en radians dans le jeu.
     Angle,
@@ -51,6 +53,7 @@ impl Kind {
             "float" => Kind::Float,
             "byte" => Kind::Byte,
             "entity" => Kind::Entity,
+            "model" => Kind::Model,
             "vector" => Kind::Vector,
             "angle" => Kind::Angle,
             flag => Kind::Flag(flag.strip_prefix("flag")?.parse().ok().filter(|&n| n < 32)?),
@@ -60,7 +63,7 @@ impl Kind {
     fn size(self) -> usize {
         match self {
             Kind::Byte => 1,
-            Kind::Long => 8,
+            Kind::Long | Kind::Model => 8,
             Kind::Vector => 12,
             Kind::Entity => 16,
             _ => 4,
@@ -72,7 +75,7 @@ impl Kind {
         let number = |t: &str| t.strip_prefix("0x").map_or_else(|| t.parse::<i64>().ok(), |h| i64::from_str_radix(h, 16).ok());
         match self {
             Kind::Float | Kind::Angle => Some(text.parse::<f32>().ok()?.to_le_bytes().to_vec()),
-            Kind::Flag(_) | Kind::Entity | Kind::Vector => None,
+            Kind::Flag(_) | Kind::Entity | Kind::Model | Kind::Vector => None,
             _ => Some(number(text)?.to_le_bytes()[..self.size()].to_vec()),
         }
     }
@@ -99,6 +102,7 @@ impl Kind {
                 let reference = integer(v).and_then(|n| a.entities.borrow_mut().reference(n)).ok_or("an entity")?;
                 reference.iter().flat_map(|half| half.to_le_bytes()).collect()
             }
+            Kind::Model => model_id(v, a.host).ok_or("a model name or its hash")?.to_le_bytes().to_vec(),
             Kind::Vector => {
                 let c = match v {
                     Value::Vector(v) => [v.x(), v.y(), v.z()],

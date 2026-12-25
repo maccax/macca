@@ -1,0 +1,36 @@
+---
+name: SetScriptRecordState
+kind: native
+category: UNKNOWN
+status: experimental
+confidence: strong
+---
+
+# SetScriptRecordState
+
+Changes the existing record state using the low eight bits.
+
+```lua
+SetScriptRecordState(recordId: integer, value: uint32): void
+```
+
+## Parameters
+
+- `recordId` (integer): Record ID.
+- `value` (uint32): New single-byte state.
+
+## Returns
+
+No return value.
+
+## Notes
+
+Client only. Read in the game, not tried yet.
+
+## Example
+
+```lua
+-- recordId: record ID
+-- value: new single-byte state
+SetScriptRecordState(recordId, value)
+```

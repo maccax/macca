@@ -461,7 +461,7 @@ impl Native {
             return Err(format!("{most} argument slots, maximum {ARGUMENTS_SLOTS}"));
         }
         let return_kind = Kind::read(c[3])
-            .filter(|g| !matches!(g, Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef | Kind::List))
+            .filter(|g| !matches!(g, Kind::Block(17..) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef | Kind::List))
             .ok_or_else(|| format!("return type '{}': unknown type", c[3]))?;
         // Le niveau de sûreté : `open` s'appelle, `vm` demande une VM de scripts active, `experimental`
         // seulement par `Citizen.InvokeNative` avec le réglage ; tout autre mot refuse la ligne.
@@ -875,7 +875,7 @@ fn wide_text(lua: &Lua, n: u64) -> Result<Value, String> {
 
 /// L'identité de 64 bits d'un modèle donné par son nom, son empreinte, ou elle-même en texte. Un modèle inconnu garde son empreinte :
 /// le jeu répond qu'il n'existe pas.
-fn model_id(v: &Value, host: &dyn Host) -> Option<u64> {
+pub(crate) fn model_id(v: &Value, host: &dyn Host) -> Option<u64> {
     let hash = match v {
         Value::String(s) => match wide(v) {
             Some(id) => u32::try_from(id).map_err(|_| id),
@@ -1016,7 +1016,11 @@ fn text_address(s: &mlua::LuaString, guards: &mut Vec<Vec<u8>>) -> u64 {
 fn read_return(lua: &Lua, kind: Kind, block: &NativeBlock, a: &Call, asked: Option<[u64; 2]>) -> Result<MultiValue, String> {
     let returned = [block.returns[0], block.returns[1]];
     let value = match kind {
-        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef | Kind::List => return Ok(MultiValue::new()),
+        Kind::Nothing | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef | Kind::List => return Ok(MultiValue::new()),
+        Kind::Block(n) => {
+            let bytes: Vec<u8> = returned.iter().flat_map(|w| w.to_le_bytes()).take(usize::from(n)).collect();
+            Value::String(lua.create_string(&bytes).map_err(|e| e.to_string())?)
+        }
         Kind::Model => match asked.and_then(|e| a.host.entity_model_hash(e, returned[0])) {
             Some(hash) => model_value(lua, returned[0], Some(hash))?,
             None => read_value(lua, kind, returned, a)?,
@@ -1102,7 +1106,9 @@ fn read_block_list(lua: &Lua, memory: &[u128], at: usize, size: u16, host: &dyn 
 
 fn return_slots(kind: Kind) -> u32 {
     match kind {
-        Kind::Nothing | Kind::Block(_) | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef | Kind::List => 0,
+        Kind::Nothing | Kind::Address(_) | Kind::EntityRef | Kind::IntegerRef | Kind::List => 0,
+        // Un identifiant de seize octets, dans les deux cases.
+        Kind::Block(n) => u32::from(n).div_ceil(8),
         g => g.slots() as u32,
     }
 }
@@ -1700,6 +1706,9 @@ mod tests {
         let n = Native::read("X\t1\tat:vector3, z:out(float), normal:out(vector3)\tbool").unwrap();
         assert_eq!(n.arguments.iter().map(Argument::slots).collect::<Vec<_>>(), [2, 1, 1]);
         assert!(Native::read("X\t1\t-\tout(float)").is_err());
+        // Un identifiant de seize octets se rend en deux cases ; un bloc plus long, non.
+        assert_eq!(Native::read("X\t1\t-\tbytes(16)").map(|n| return_slots(n.return_kind)), Ok(2));
+        assert!(Native::read("X\t1\t-\tbytes(17)").is_err());
         // Le bloc de 256 octets tient juste ; après une case, il ne tient plus.
         assert!(Native::read("X\t1\tb:inout(bytes(256))\tvoid").is_ok());
         assert!(Native::read("X\t1\ta:int, b:inout(bytes(256))\tvoid").is_err());
@@ -1800,7 +1809,7 @@ mod tests {
             "Forme\t0x10\ta\trien",
             "Defaut\t0x10\ta:entite=3\trien",
             "Defaut\t0x10\ta:bool=peut-etre\trien",
-            "Retour\t0x10\t-\tbloc(8)",
+            "Retour\t0x10\t-\tbloc(24)",
             "Retour\t0x10\t-\t",
             "Bloc\t0x10\ta:bloc(12)\trien",
             "Trop\t0x10\ta:bloc(256), b:entier\trien",
@@ -1892,7 +1901,7 @@ mod tests {
         assert!(t.replaced.is_empty(), "{:?}", t.replaced);
         // Les natives en exploration gardent leur nom pour les messages, sans devenir des fonctions.
         // Le nombre de natives ouvertes aux scripts.
-        assert_eq!(t.count(), 2492);
+        assert_eq!(t.count(), 2494);
         // Le plancher de l'exploration suit les ouvertures.
         assert!(t.exploration.len() >= 1550, "{}", t.exploration.len());
         // Les natives qui arrêtent le jeu ne sont pas dans la table.
