@@ -23,11 +23,11 @@ NavmeshRequestPath(ped: Ped, start: vector3, destination: vector3, nodeFlags: in
 
 ## Returns
 
-ID used to inspect or release the path request.
+The number of the path, for the other Navmesh functions. -1 when it is refused.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so. The answer came in about 140 ms, asked in the name of the player for the way of another ped (seen in game on 24/12/2026).
+Client only. One request per second, for everything that runs in the game of this player: a closer one gives -1, whoever asks. Eight paths at once. Share the path you received between the characters that go to the same place, then give it back with NavmeshClearRequestedPath. The answer takes 60 to 140 ms. The way of another ped can be asked in the name of the player (measured in game on 24 and 25/12/2026). Does nothing on a ped far from the player, or in a crowd: the game keeps only a sketch of it, and the F8 console says so.
 
 ## Example
 

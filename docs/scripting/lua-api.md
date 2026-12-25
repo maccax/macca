@@ -75,13 +75,23 @@ order. `start`, `stop` and `restart` apply to both sides.
 An error in a resource stops neither the other resources nor the game: it is written to the console and the log,
 with the file and the line. A file with an error does not prevent the next files from loading.
 
-When a resource stops, Macca removes what it left in the game: its blips, prompts, scripted cameras, volumes, ground marks (`AddDecal`) and
-looped particle effects, after `onResourceStop`. What it created for everyone leaves
 A native can also fail inside the game, on something it did not expect. The game stays open, and your script gets an error, with the name of the native: `it failed inside the game...`. Its answer means nothing, so you do not get it, and
 what it had to do may not be done: look at what you gave it (an entity far from the player, of another kind, already gone) rather than trying again. A native that
 Macca had to cut short 20 times is no longer called, and gives the same error.
 
-with it too. A vehicle, a ped or an object created for this player only stays: delete it yourself in `onResourceStop`.
+When a resource stops, Macca removes what it left in the game, after `onResourceStop`:
+
+- its blips, prompts, scripted cameras, volumes, ground marks (`AddDecal`) and looped particle effects;
+- its sounds, sound sets, films, and the audio scenes it started;
+- the models it hid or swapped, which come back;
+- what it loaded: animation dictionaries, particle files, walk styles (`RequestClipSet`), texture dictionaries, vehicle assets. One that
+  another resource also asked for stays until that resource gives it back;
+- the areas it closed: to walkers (`AddNavmeshBlockingObject`, `AddNavmeshBlockingVolume`), to scenarios
+  (`AddScenarioBlockingVolume`), to the emergency services (`AddDispatchSpawnBlockingArea`); and its tracked points.
+
+The game counts these places (100 sounds, 40 sound sets, 16 areas closed to the emergency services): give back what you no longer
+need while your resource runs. What it created for everyone leaves with it too. A vehicle, a ped or an object created for
+this player only stays: delete it yourself in `onResourceStop`.
 
 ## 2. Threads
 
@@ -438,9 +448,13 @@ files (`network_playerFileBytesPerSecond`), like a download, and each value that
 | `AddStateBagChangeHandler(key, stateName, f)` | both | `f(stateName, key, value, source, replicated)` at each change |
 
 ```lua
--- server
-RegisterNetEvent('garage:fill', function(networkId)
-    Entity(NetworkGetEntityFromNetworkId(networkId)).state.fuel = 100
+-- server: it finds the car by itself. A player can send anything, the number of somebody else's car included.
+local PUMP = vector3(-2031.6, -5686.0, 3.0)
+
+RegisterNetEvent('garage:fill', function()
+    local car = GetVehiclePedIsUsing(GetPlayerPed(source))
+    if car == 0 or #(GetEntityCoords(car) - PUMP) > 8.0 then return end
+    Entity(car).state.fuel = 100 -- take the money here, before
 end)
 
 -- client
@@ -624,10 +638,24 @@ Three places keep things, and one resource can use all three. **Each piece of in
 | `Sqlite` | what you sort and search: a ranking, a history. Nothing to install | your resource, in its own file |
 | `Database` | what is shared: players, money, vehicles. MariaDB, MySQL or PostgreSQL | every resource, a website, another machine |
 
-`Sqlite` and `Database` have the same four functions, on the server, in a thread:
+`Sqlite` and `Database` have the same four functions, on the server, in a thread. The tables are yours to make, once, when your resource starts:
 
 ```lua
+CreateThread(function()
+    Database.execute('CREATE TABLE IF NOT EXISTS players (id VARCHAR(64) PRIMARY KEY, money INT NOT NULL)')
+    Database.execute('CREATE TABLE IF NOT EXISTS cars (id INT AUTO_INCREMENT PRIMARY KEY, owner VARCHAR(64), model VARCHAR(64))')
+end)
+```
+
+Then, for a player:
+
+```lua
+local id = GetPlayerIdentifierByType(source, 'macca')                                   -- the same on every visit; nil without a valid key
 local player = Database.single('SELECT money FROM players WHERE id = ?', { id })        -- a row, or nil
+if not player then                                                                      -- their first visit
+    Database.execute('INSERT INTO players (id, money) VALUES (?, ?)', { id, 500 })
+    player = { money = 500 }
+end
 local cars = Database.query('SELECT * FROM cars WHERE owner = ?', { id })               -- every row
 local changed, newId = Database.execute('INSERT INTO cars (owner, model) VALUES (?, ?)', { id, 'akane' })
 local bought = Database.transaction({                                                   -- all of it, or none
@@ -637,7 +665,7 @@ local bought = Database.transaction({                                           
 ```
 
 - Reading the money, then writing it back in two calls lets two purchases at once spend it twice. Let the query decide, as above:
-  `changes = 1` undoes everything when the player could not pay.
+  `changes = 1` undoes everything when the player could not pay. A step can also name its parts: `{ sql = 'UPDATE ...', values = { ... }, changes = 1 }`.
 - A transaction holds within one database: what must go together lives in the same one.
 - PostgreSQL gives the number of a new row only when the query asks for it: end the `INSERT` with `RETURNING id`, and `newId` is that value.
   The rest is written the same, `?` included; its JSON operator `?` is written `??`. A type Lua does not have (a list, a range) is asked for
@@ -645,6 +673,7 @@ local bought = Database.transaction({                                           
 - A `BOOLEAN` column comes back as `true` or `false`. A computed answer (`name IS NOT NULL`) does too from PostgreSQL, but is `1` or `0` from MariaDB
   and MySQL, and `0` is true in Lua: compare it (`== 1`).
 - `BEGIN`, `SET`, `USE` and `LOCK` are refused: the connections are shared.
+- `AUTO_INCREMENT` is the word of MariaDB and MySQL. PostgreSQL writes `id SERIAL PRIMARY KEY`, SQLite `id INTEGER PRIMARY KEY`.
 - A query over 200 ms is written in the console with its resource. An index on the column of the `WHERE` is the usual cure.
 - Macca makes no table and knows nothing of your players: that is yours. So are the backups: stop the server before you copy a file of
   `data/sqlite/`.
@@ -871,7 +900,45 @@ local function createAll(wanted, stillNeeded)
 end
 ```
 
+**A place that closes, then opens again before it is finished.** With a simple `open = true`, the first loop sees it come back to `true` and goes on beside the second one: 71 vehicles instead of 15, in one
+of our game modes. Give each opening its own number:
+
+```lua
+local opening = 0
+
+local function open(wanted)
+    opening = opening + 1
+    local mine = opening
+    return createAll(wanted, function() return opening == mine end)
+end
+
+local function close() opening = opening + 1 end
+```
+
+**How many.** Everything scripts create shares the same places in the game, all resources together: [limits.md](limits.md) says how many, and what happens past them.
+
 ### Entities for every player (client)
+
+**Many at once.** Each creation waits for its model, then for the game. One thread each, instead of one after the other, and everything is there in the time of the slowest: 23 cars and peds in 2 to 3 seconds instead of 5 to 8.
+
+```lua
+-- client: the whole scene at once, then go on
+local scene = {
+    { model = 'akane', coords = vector3(-2031.6, -5686.0, 3.0), heading = 90.0 },
+    { model = 'cypher', coords = vector3(-2031.6, -5692.0, 3.0), heading = 90.0 },
+}
+CreateThread(function()
+    local left = #scene
+    for _, one in ipairs(scene) do
+        CreateThread(function()
+            one.car = CreateVehicle(one.model, one.coords, one.heading, true)
+            left = left - 1
+        end)
+    end
+    while left > 0 do Wait(0) end
+    print('everyone is here')
+end)
+```
 
 With `network` set to `true`, `CreatePed` and `CreateVehicle` show what they create to every player. The function waits for the
 answer of the server, a few frames more, and the network ID is good as soon as it returns.
@@ -1011,13 +1078,33 @@ local pieces = GetWeaponPresetComponents('weaponpreset_pistol_polymer_ambient_ca
 GiveWeaponToPed(PlayerPedId(), 'weaponspec_pistol_polymer_default', 60, false, true, pieces)
 ```
 
+- **Piece by piece**: `GetWeaponComponents(weapon)` lists what goes on a weapon, with the slot of each piece, its name to show, and which one the weapon comes with. A piece you give takes the place of the original one of its
+  slot, and the other slots keep theirs: `GiveWeaponToPed(ped, weapon, 60, false, true, { 'weaponmod_pistol_service_muzzle_suppressor_01' })` is the same pistol with a silencer.
+- **What a piece needs**: some only show with another one, listed in `needs`. A flashlight or a foregrip wants a handguard with rails: give both.
+- **Paint**: `GetWeaponFinishZones(weapon)` lists what can be painted (the main metal, the grip, the wood, the camouflage...), and `GetWeaponFinishes(weapon, zone)` the colours, metals, woods and camouflages of a zone, with a
+  label and a colour to draw. Each has a `hash`: a piece like another, given with the weapon. One paints one zone, so give one per zone to paint all of it.
+  In one zone, a metal and a colour go together and the game blends them: gold and red make a shiny red. Of two colours, two metals or two woods, the last one given stays, and F8 says the other was left out.
+
+```lua
+-- client: a rifle with a camouflage, and its main metal in the first metal of the list
+local rifle, looks = 'weaponspec_autorifle_carbine_default', { 'weapondeco_pattern_ss72_004_02' }
+for _, finish in ipairs(GetWeaponFinishes(rifle, 'metalprimary')) do
+    if finish.kind == 'metal' then
+        looks[#looks + 1] = finish.hash
+        break
+    end
+end
+GiveWeaponToPed(PlayerPedId(), rifle, 60, false, true, looks)
+```
+
 - **The presets**: the game has 181 weapons dressed for its characters, its gangs, its missions and its shops, in
-  [weapon-presets.md](../reference/weapon-presets.md). `GetWeaponPresetComponents` gives the pieces of one; a list written by hand works too.
+  [weapon-presets.md](../reference/weapon-presets.md). `GetWeaponPresetComponents` gives the pieces of one. It is a whole weapon, frame included: nothing is added to such a list.
 - **To change the look of a weapon the ped has**, give it again with other pieces: the new one takes its place, and the rounds stay.
 - **On the weapon in hand**, for a preview at a workbench: `RemoveWeaponComponentsFromWeaponObject` takes the old pieces off, then, on the same
   frame, `GiveWeaponComponentsToWeaponObject(GetCurrentPedWeaponEntityIndex(ped, 0), pieces)` puts the new ones. Put away and drawn again, the
   weapon has the pieces it was given with.
-- **A preset with one piece** is a whole look, which the game unfolds: the weapon then lists other pieces than the one asked for.
+- **A whole look** is one piece on its own: 130 of them, on the slot `whole` of `GetWeaponComponents`, such as `weaponkit_sniper_country_ie_ha_01`, "Hunter's Laird 350". Give it alone; the game unfolds it, and the weapon then lists other
+  pieces than the one asked for. Some presets are made this way.
 - `GetWeaponObjectComponentHashes` lists what the weapon in hand has now.
 - `GetWeaponObjectFromPed` is not a way to read it: the ped drops the weapon.
 - The other players see the pieces, and the change.
@@ -1102,6 +1189,9 @@ a spectator of a crowd. So a script cannot do everything with it:
 - its place, its model, its visibility, freezing and deleting it work as usual.
 
 Ask what you need within about 25 metres of the player, and let the client of the nearest player do it when the others are far.
+
+Another player, or a ped of another player, that is **behind the camera** moves in steps: the game places it about one frame in five as long as nobody can see it. `GetEntityCoords` is then a few frames late. For a
+shot in the back or a sound of steps, ask the client that owns it, or the server.
 
 A parked car nobody uses is a sketch too, even a few metres away: 7 to 12 parts, where a car on the road has about 20. Five natives are left out on it, and the F8 console says it:
 `ForceEntityAiAndAnimationUpdate`, `GetVehicleSteerBias`, `SetCanAdjustGroundClearance`, `SetVehicleHandbrake`, `SetVehicleSteerBias`.
@@ -1273,6 +1363,43 @@ SetDoorLocked(0x0001776E, nil)   -- back to the game, as it was
 - Each game sets the doors within 120 metres of its player. The game keeps a fixed number of places for doors, so do not ask it for the whole map with `GetDoorIdFromHash`.
 - To follow a change: `AddStateBagChangeHandler(nil, 'doors', function(_, door, locked) ... end)`. `door` is the hash in 8 hexadecimal digits.
 
+### Scenery that comes and goes
+
+The game keeps 1,587 pieces of scenery aside, and 715 places that change all at once: a stage on a roof, a building site, a burnt house, a cargo ship at sea. The game of each player holds its own, so a
+client asks for them; a value of the global state shows them to everyone, those who join later too.
+
+```lua
+-- server: "stage on", "stage off"
+RegisterCommand('stage', function(_, args)
+    GlobalState.stage = args[1] == 'on'
+end, true)
+
+-- client: the stage on the roof of the Neo Paloma, in Tequesta
+local STAGE = 'stunt_promoter_launch_party_stage_built'
+local function show(on)
+    if on then RequestIpl(STAGE) else RemoveIpl(STAGE) end
+end
+show(GlobalState.stage)
+AddStateBagChangeHandler('stage', 'global', function(_, _, on) show(on) end)
+AddEventHandler('onResourceStop', function(name)
+    if name == GetCurrentResourceName() then show(false) end
+end)
+```
+
+- One piece is a **layer**: [map-layers.md](../reference/map-layers.md) has them all, with what each one puts in place and where. `IsIplActive` answers at once; the scenery itself comes and goes in two or three seconds, with
+  its collision.
+- A layer is a switch, not a counter: asked for by two resources and removed by one, it is gone for both. Many are already there when the game starts: leave those alone, or give them back.
+- A whole place is a **state of the world**: [world-states.md](../reference/world-states.md). The ship of Leonida Bay is some fifty layers, and one line brings them all:
+
+```lua
+-- client: afloat; 'position2', it lists; 'position3', it has sunk
+RequestWorldState('my-resource', 0x2B41AC1B, 'position1', 2, true, false, 0.0, 0)
+-- later: the open sea again
+ReleaseWorldState('my-resource', 0x2B41AC1B, true)
+```
+
+- Some doors come with a layer: `GetDoors` gives its name in `layer`.
+
 ### Pictures of the game (client)
 
 A script can draw the pictures of the game, and the icons of its map, without a page. Load the dictionary, then draw on every frame:
@@ -1300,7 +1427,7 @@ Some natives read a whole group of settings: an animation, a sound, a destinatio
 without it.
 
 ```lua
-PlayEntityScriptedAnim(ped, { dict = dict, clip = 'j_greet_nod_001', filter = 0x35B1D869, overlay = true }) -- a nod, while walking
+PlayEntityScriptedAnim(ped, { dict = dict, clip = 'j_greet_nod_001', filter = 'upperbody_filter', overlay = true }) -- a nod, while walking
 PlaySound(sound, { entity = vehicle })                                                                     -- from the car, and it follows it
 TaskGoStraightToCoord(ped, { position = vector3(120.0, -40.0, 8.0), speed = 2.0, heading = 90.0 })
 ```

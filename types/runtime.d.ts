@@ -93,12 +93,38 @@ interface ModelEntry { hash: number; model: string; label: string; category: str
 /** `language`: "en" or "fr", for the labels; without it, that of the player (English on the server). */
 declare function GetModelCatalog(kind: 'vehicles' | 'peds' | 'weapons', language?: string): ModelEntry[];
 interface PlaceEntry { name: string; label: string; category: string; coords: Vector3; spots: Vector3[]; }
+interface ClothesEntry {
+  /** Its name in the game; empty when it has none. */
+  model: string;
+  /** For a haircut or a hair colour: black, brunette, blonde, grey, bleached or dyed; else empty. */
+  color: string;
+  /** Empty: for everyone, or unknown. */
+  gender: '' | 'male' | 'female';
+  /** The second code to give SetPedClothes. */
+  state: number;
+  /** The first code: one per colour, pattern or level. */
+  kits: number[];
+  /** The name of each kit, for SetPedClothes; empty when it has none. */
+  names: string[];
+}
+/** The pieces of a slot, by a name of GetClothesSlots. */
+declare function GetClothesCatalog(slot: string): ClothesEntry[];
 /** The named places of the map, all or those of a category; `language` as above. */
 declare function GetPlaceCatalog(category?: 'boats' | 'cars' | 'food' | 'homes' | 'jumps' | 'leisure' | 'nature' | 'others' | 'public' | 'regions' | 'shops' | 'streets' | 'travel' | 'work', language?: string): PlaceEntry[];
 interface ParkingSpot { coords: Vector3; heading: number; }
 /** Where the game parks its vehicles, within `radius` metres of a point (50 without it, 1000 at most), closest first. */
 declare function GetParkingSpots(coords: Place, radius?: number): ParkingSpot[];
-interface DoorEntry { hash: number; coords: Vector3; kind: 'inside' | 'outside' | 'garage' | 'sliding' | 'barrier' | 'unknown'; pair?: number; }
+interface WeaponComponent { hash: number; name?: string; label: string; slot: string; original: boolean; needs?: string[]; }
+/** The pieces that go on a weapon, by slot, the original one first; one with `needs` only shows when a piece of that list is on the weapon too. `language` as above. */
+declare function GetWeaponComponents(weapon: Hash, language?: string): WeaponComponent[];
+type FinishZone = 'metalprimary' | 'metalsecondary' | 'metaltertiary' | 'metalinner' | 'syntheticprimary' | 'syntheticsecondary' | 'wood' | 'pattern';
+interface WeaponFinishZone { name: FinishZone; label: string; }
+/** The parts of a weapon that can be painted; `language` as above. */
+declare function GetWeaponFinishZones(weapon: Hash, language?: string): WeaponFinishZone[];
+interface WeaponFinish { hash: number; name?: string; label: string; kind: 'color' | 'metal' | 'wood' | 'camouflage'; color?: string; }
+/** What goes on one zone of a weapon: give the `hash` with its other pieces. `color`: "#1f1f1f". `language` as above. */
+declare function GetWeaponFinishes(weapon: Hash, zone: FinishZone, language?: string): WeaponFinish[];
+interface DoorEntry { hash: number; coords: Vector3; kind: 'inside' | 'outside' | 'garage' | 'sliding' | 'barrier' | 'unknown'; pair?: number; layer?: string; }
 /** The doors of the map within `radius` metres of a point (50 without it, 1000 at most), closest first; `pair` is the other leaf of the same entrance. */
 declare function GetDoors(coords: Place, radius?: number): DoorEntry[];
 /** The functions kept under `Macca` in Lua (`Macca.InvokeNative`...); `Citizen` is the same. */

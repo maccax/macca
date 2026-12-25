@@ -37,6 +37,8 @@ end)
 | `.ztyp` | declares objects: their name, their size, how far they are seen |
 | `.zcd` | animations |
 
+**Objects and animations, for now.** A vehicle to drive, a weapon, a character or clothes of your own are not possible yet.
+
 They are files of this game. A file made for the previous one (`.ydr`, `.ytd`, `.ycd`...) is refused: it has to be made again.
 
 ## What happens
@@ -45,6 +47,7 @@ They are files of this game. A file made for the previous one (`.ydr`, `.ytd`, `
 2. **On its way**, a file travels once, compressed, encrypted and signed by your server. A player keeps it from one visit to the next, encrypted, in the storage of your server
    (Settings > Storage in the launcher).
 3. **The keys** leave your server when it lets the player in, after `playerConnecting`, and never touch their disk. Someone you turn away only holds scrambled bytes.
+   One exception: the resource of your [loading screen](lua-api.md#loading-screen), which opens before.
 4. **In the game**, the names are known before your first script runs. The bytes are only opened when the game needs them, in memory.
 
 ## Good to know

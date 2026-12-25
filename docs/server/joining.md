@@ -11,7 +11,13 @@ set network_bindAddress 0.0.0.0
 set network_port 30121
 ```
 
-Then let players in: an inbound firewall rule for that port in **UDP and TCP** and, behind a home router, a forward of both to this machine. Any port works: if your host gives you another one, put it in `network_port`.
+Then let players in:
+
+- **The firewall of the PC**: allow that port in, in **UDP and TCP**. On Windows, *Open the port...* in the installer does it.
+- **At home, your router too**: in its settings, often under "port forwarding", send UDP and TCP 30121 to the local address of this PC (`ipconfig` shows it, for example 192.168.1.20).
+- **Give your friends your public address**, the one a site like "what is my IP" shows. Never `0.0.0.0`, which only means "listen everywhere", nor the local one.
+
+Any port works: if your host gives you another one, put it in `network_port`.
 
 The game goes over UDP. Over TCP, players download your server's files before they enter ([opening.md](opening.md#the-files-your-players-download)), and status bots read `/info.json`, `/players.json` and
 `/dynamic.json`. Without TCP, players still get in: they download everything once their game is running.

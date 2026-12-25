@@ -16,11 +16,11 @@ GetPlayerPed(player: integer): Ped
 
 ## Parameters
 
-- `player` (integer): A player index, from GetActivePlayers(). -1 is you.
+- `player` (integer): On the client, a player index, from GetActivePlayers(), or -1 for you. On the server, the number of the player: source, or one of GetPlayers().
 
 ## Returns
 
-The ped of that player, or 0 when they are not in your world.
+The ped of that player, or 0 when they are not there.
 
 ## Notes
 

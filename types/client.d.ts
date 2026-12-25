@@ -2926,7 +2926,7 @@ declare function ExplodeVehicle(vehicle: Vehicle, useDefaultAttribution: boolean
  */
 declare function ExtendPedEventDeadline(ped: Ped, bank: number, delay: number): void;
 /**
- * Requests that the fire on the entity be put out with both options enabled. An additional effect is unconfirmed.
+ * Puts out the fire on an entity, like StopEntityFire with both options. On a ped, it kills it.
  * @param entity Valid world entity.
  */
 declare function ExtinguishEntityFire(entity: Entity): void;
@@ -12614,7 +12614,7 @@ declare function SetEntityOnlyDamagedByRelationshipGroup(entity: Entity, enabled
 /**
  * Replaces the entity's damage protection flags.
  * @param entity Current handle of the world entity to inspect or change.
- * @param proofMask 32-bit combination of damage protections. Use a known mask or read the current mask before editing. Individual damage classes are unconfirmed. Observed values (0, 98, 2, 55).
+ * @param proofMask 32-bit combination of damage protections. Use a known mask or read the current mask before editing. 2 is fire
  * @param extraProof Controls one additional protection independently of the packed mask. Observed values (0, 1).
  */
 declare function SetEntityProofs(entity: Entity, proofMask: number, extraProof: boolean): void;
@@ -13262,7 +13262,7 @@ declare function SetParticleFxLoopedColour(effect: number, redFactor: number, gr
  * Sets a named evolution parameter on a looped particle effect.
  * @param effect Handle of a particle effect created by the script.
  * @param evolutionHash 32-bit name hash of a property defined by the particle effect.
- * @param value Value assigned to the named evolution channel. Its scale depends on the effect.
+ * @param value Value assigned to the named evolution channel. Often from 0.0 to 1.0.
  */
 declare function SetParticleFxLoopedEvolution(effect: number, evolutionHash: Hash, value: number): void;
 /**
@@ -15365,7 +15365,7 @@ declare function StartAudioSceneWithEntity(sceneIndex: number, entity: Entity): 
 /**
  * Starts a fire attached to a world entity.
  * @param entity Existing world entity whose fire state is being inspected or changed.
- * @param fireScale Single-precision fire setting. Its scale and fallback value are unknown.
+ * @param fireScale Not a duration: 1.0 and 3.0 give the same fire. Its role is not known.
  * @param boneIndex Likely bone index. Only zero has been observed and the role is unconfirmed.
  * @param fireFlags Fire behaviour mask. Zero sets no optional bits. The individual gameplay effects are unconfirmed.
  */
@@ -15645,14 +15645,14 @@ declare function StopCurrentPlayingSpeech(ped: Ped, stopMode: number): void;
  */
 declare function StopEntityAnim(entity: Entity, animDict: Hash, clip: Hash, blendValue: number): void;
 /**
- * Requests that the fire attached to a world entity be extinguished.
+ * Puts out the fire on an entity. On a ped, it kills it.
  * @param entity Existing world entity whose fire state is being inspected or changed.
  * @param extinguishOption Changes the flags applied when extinguishing the entity. false is observed. The visible effect of true is unconfirmed.
  * @param otherEntityOption Secondary extinguishing mode for non-character entities. Both values occur. Characters use their own extinguishing path.
  */
 declare function StopEntityFire(entity: Entity, extinguishOption?: boolean, otherEntityOption?: boolean): void;
 /**
- * Requests that fires around the supplied position be extinguished.
+ * Puts out the fires around a point. A burning ped there dies.
  * @param position World coordinates in metres, in x, y, z order.
  * @param radius Search distance from the centre in world metres. Use a nonnegative radius.
  */

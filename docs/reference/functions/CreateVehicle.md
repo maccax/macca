@@ -17,11 +17,11 @@ CreateVehicle(model: Hash, x: number, y: number, z: number, heading: number = 0,
 ## Parameters
 
 - `model` (Hash): Model name or signed/unsigned 32-bit hash from the appropriate catalogue.
-- `x` (number): X world coordinate in world distance units. A vector3 can replace x, y and z.
-- `y` (number): Y world coordinate in world distance units.
-- `z` (number): Z world coordinate in world distance units.
+- `x` (number): X world coordinate in metres. A vector3 can replace x, y and z.
+- `y` (number): Y world coordinate in metres.
+- `z` (number): Z world coordinate in metres.
 - `heading` (number): Heading in degrees. One full turn is 360. Default is 0.
-- `isNetwork` (boolean): true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only.
+- `isNetwork` (boolean): On the client. true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only. In a server script, it changes nothing: every player sees it.
 - `missionEntity` (boolean): No effect.
 - `preparation` (Hash): Optional: a preparation of the game (its name or hash, for example cypher_gellhornracers_filler_preset), the vehicle as the game prepares it. Load the model first.
 
@@ -36,12 +36,14 @@ Client and server. On the client: call from a yieldable thread; the mission flag
 ## Example
 
 ```lua
+-- client.lua
 CreateThread(function()
     local p = GetEntityCoords(PlayerPedId())
     local vehicle = CreateVehicle("akane", p.x + 6, p.y, p.z, 90.0)
     if vehicle ~= 0 then print(GetEntityCoords(vehicle)) end
 end)
--- server: a car that waits for its driver
+
+-- server.lua: a car that waits for its driver
 local car = CreateVehicle("akane", vector3(-2031.6, -5686.0, 3.0), 90.0)
 Entity(car).state.owner = "police"
 ```

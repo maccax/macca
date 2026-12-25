@@ -103,10 +103,35 @@ fn every_see_also_leads_to_a_page() {
     assert!(lost.is_empty(), "{lost:#?}");
 }
 
+/// Une page neuve renvoyait à quatre fiches rangées ailleurs (25/12/2026). Les fichiers seulement : un titre change souvent, et mène au moins à la bonne page.
+#[test]
+fn every_link_of_the_guides_leads_to_a_file() {
+    let docs = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs");
+    let (mut read, mut lost) = (0, Vec::new());
+    for folder in ["scripting", "server"] {
+        for path in std::fs::read_dir(docs.join(folder)).unwrap().flatten().map(|e| e.path()).filter(|p| p.extension().is_some_and(|e| e == "md")) {
+            let text = std::fs::read_to_string(&path).unwrap();
+            for link in text.split("](").skip(1).filter_map(|l| l.split(')').next()) {
+                let file = link.trim_matches(['<', '>']).split('#').next().unwrap_or_default();
+                // Une adresse du web, un lien de Macca, un titre de la même page ; un exemple de code peut contenir « ]( ».
+                if file.is_empty() || file.contains(':') || !file.contains('.') && !file.ends_with('/') {
+                    continue;
+                }
+                read += 1;
+                if !path.parent().unwrap().join(file).exists() {
+                    lost.push(format!("{} : {link}", path.file_name().unwrap().to_string_lossy()));
+                }
+            }
+        }
+    }
+    assert!(read > 150, "{read} liens seulement : l'essai ne lit plus les guides");
+    assert!(lost.is_empty(), "{lost:#?}");
+}
+
 /// Chaque exemple des fiches et des guides se compile, et n'appelle que des fonctions qui existent : deux fiches appelaient `GetVehiclePedIsIn` (24/12/2026).
 #[test]
 fn every_example_compiles_and_calls_what_exists() {
-    let pages = pages(&["reference", "scripting"]);
+    let pages = pages(&["reference", "scripting", "server"]);
     // Une fiche commence par « --- » et dit son statut ; `Player` se lit sur la page des états.
     let open = |t: &str| t.starts_with("---") && !t.contains("\nstatus: experimental");
     let known: std::collections::HashSet<&str> = pages.iter().filter(|(_, t)| open(t)).map(|(n, _)| n.as_str()).chain(["Player"]).collect();
@@ -136,7 +161,9 @@ fn every_example_compiles_and_calls_what_exists() {
                 let start = before.rfind(|c: char| !c.is_ascii_alphanumeric() && c != '_').map_or(0, |i| i + 1);
                 let called = &before[start..];
                 let member = before[..start].ends_with(['.', ':', '\'']);
-                if called.starts_with(|c: char| c.is_ascii_uppercase()) && !member && called != name && !known.contains(called) && !code.contains(&format!("function {called}(")) {
+                // Tout en majuscules, c'est un mot de SQL dans un texte : VARCHAR(64).
+                let name_like = called.starts_with(|c: char| c.is_ascii_uppercase()) && called.contains(|c: char| c.is_ascii_lowercase());
+                if name_like && !member && called != name && !known.contains(called) && !code.contains(&format!("function {called}(")) {
                     wrong.push(format!("{name} appelle {called}, qui n'existe pas ou n'est pas ouverte"));
                 }
             }

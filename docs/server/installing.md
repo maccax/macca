@@ -18,19 +18,19 @@ During the development phase, only private, free, invitation-only test servers a
 3. **Your server**: a name, a port (30121 unless your host gave you another one), and who can join. Start with *This PC*.
 4. **Resources**: nothing is installed unless you choose it. *Macca resources* share the time, the weather and the police; *Examples* are there to read and copy. The *admin menu* (F6) only opens
    for the players you give the right to: see [below](#give-yourself-the-rights).
-5. **Start the server.** It opens in its own window, and a shortcut waits on your Desktop. `help` lists the commands, `quit` stops it.
+5. **Start the server.** It opens in its own window. `help` lists the commands, `quit` stops it. Two shortcuts wait on your Desktop: one starts the server, the other opens its [web console](console.md).
 
 ### Without a window
 
 For a script, a host, or several servers on one machine. The same file, from PowerShell:
 
 ```
-$p = Start-Process .\macca-server-installer-<version>.exe '--install --folder "D:\My server" --name "My server" --port 30121 --public' -Wait -PassThru -NoNewWindow
+$p = Start-Process .\macca-server-installer-<version>.exe '--install --folder "D:\My server" --name "My server" --port 30121' -Wait -PassThru -NoNewWindow
 $p.ExitCode
 ```
 
 - `--folder` holds everything: the program in `artifacts\<version>`, your data in `server-data`. The same command with a newer installer updates the server and changes nothing in your data.
-- `--public` listens on every address of the PC; without it, only this PC can join. `--firewall` opens the port in Windows: run PowerShell as administrator.
+- Only this PC can join, until you add `--public`: go through [opening.md](opening.md) first. `--firewall` opens the port in Windows: run PowerShell as administrator.
 - `--resources macca,admin-menu,examples` places what you name. Without it, nothing.
 - `--start` starts the server afterwards. `--help` lists the rest.
 - It answers `0` when the server is installed, `1` when it is not, `2` when an option is wrong, `3` when it is installed but the port, the shortcut or the start did not follow.
@@ -54,15 +54,16 @@ sudo -u macca /opt/macca-server/start.sh
 ```
 
 The server runs as `macca`, which owns `data` and nothing else: a flaw in a resource cannot change the program. The first start fills `data/` with your settings, your resources and your server's key.
-`README.txt` says how to run it as a service.
+`README.txt` says how to run it as a service, and [console.md](console.md) how to see it and restart it from a web page.
 
 ## Before anything else
 
-Move `data/RECOVERY-KEY.txt` off the machine: [keys.md](keys.md) says why.
+Your data folder holds a file named `RECOVERY-KEY.txt`: move it off the machine, [keys.md](keys.md) says why. These pages call that folder `data`; with the Windows installer it is the second one you
+chose, `server-data` unless you changed it.
 
 ## Join it
 
-With *This PC*, Macca finds the server by itself while it runs. From another PC, go through [opening.md](opening.md), then [joining.md](joining.md).
+Leave the window of the server open and start Macca: *Join localhost* appears on its home page. From another PC, go through [opening.md](opening.md), then [joining.md](joining.md).
 
 ## Your first resource
 
@@ -86,6 +87,9 @@ RegisterCommand('hello', function() print('Hello!') end)
 
 Add `ensure hello` at the end of `server.cfg`, and start the server again: its console says "Hello from my server". In game, open the F8 console and type `hello`.
 
+**Something is wrong?** What a client script or a page says, errors included, is in the F8 console of the game. What a server script says is in the window of the server, in its
+[web console](console.md), and in the file of the day, in `data/logs`.
+
 ## Give yourself the rights
 
 At first nobody has any, not even you: no server command, no admin menu. Open `permissions.cfg`, in your data, and remove the `#` in front of these two lines:
@@ -106,5 +110,5 @@ Put the `#` back before you open the server: behind a tunnel, every player seems
 ## Update
 
 - **Windows**: `quit`, then run the new installer and keep the same data folder. It only changes the program, and your Desktop shortcut starts the new version from then on. If other PCs join your server, click
-  **Open the port…** again on the last screen (`--firewall` without a window): Windows let the version before through its firewall, not this one.
+  **Open the port...** again on the last screen (`--firewall` without a window): Windows let the version before through its firewall, not this one.
 - **Linux**: `quit`, then the same commands with the new version, without `useradd`. `data/` is never in the archive.

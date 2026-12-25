@@ -7,9 +7,11 @@ A server on your own PC trusts everybody. Go through this list before you set `n
 | The recovery key is off the machine, `data/keys` is backed up | After a theft, it is the only way to keep your players | [keys.md](keys.md) |
 | Admins are named by their Macca identifier | An IP address is shared by a whole household, and it changes | `permissions.cfg` |
 | `command.adminmenu` is given to your team only | It opens our admin menu (F6): the server asks for it each time, and nobody has it by default | `permissions.cfg` |
-| Passwords are in `secrets.cfg`, and nowhere else | `setr` sends a value to every player, and any resource can read a convar | `data` |
+| The password of your database is in `secrets.cfg`, and nowhere else | `setr` sends a value to every player, and any resource can read a convar | `data` |
+| Friends only? They are on a list, and you have seen somebody else refused | Your address is enough to join: it gets passed on | [below](#friends-only) |
 | You trust every resource you installed | A server script can do everything the console can | `resources` |
 | `server_devMode` is `0` | It restarts resources by itself when a file changes | `config_sv.cfg` |
+| The [web console](console.md) needs nothing | It only listens on the machine itself. Never open port 40120 in your firewall: nobody would answer | `console_port` |
 | The server does not run as administrator or root | A flaw in a resource stays inside one ordinary account | the machine |
 
 ## Giving someone admin rights
@@ -26,6 +28,28 @@ add_ace group.admin command allow
 
 Then type `exec permissions.cfg` in the server's console. It counts at once, for the players already there too, and nothing restarts. To take a right back, remove its line and type it again.
 
+## Friends only
+
+Put this in a resource of your server:
+
+```lua
+-- server.lua
+AddEventHandler('playerConnecting', function(name, setKickReason)
+    if IsPlayerAceAllowed(source, 'join') then return end
+    print(('%s is not on the list: %s'):format(name, table.concat(GetPlayerIdentifiers(source), ' ')))
+    setKickReason('This server is for invited players. Tell its owner that you tried to join.')
+    CancelEvent()
+end)
+```
+
+Your friend tries once and is refused. The server's console shows their identifier: add it to `permissions.cfg`, type `exec permissions.cfg`, and they can come in.
+
+```
+add_ace identifier.macca:0123456789abcdef0123456789abcdef join allow
+```
+
+Before you give your address, try it with a PC that is not on the list.
+
 ## What is already on
 
 You do not have to set any of this:
@@ -41,7 +65,8 @@ Nothing here bans or kicks anybody by itself. You decide, with `kick`, `ban`, `b
 - They come down in the launcher, before the game starts, and only what changed since the last visit. A download that is cut goes on from where it stopped.
 - They travel over **TCP**, on the same port number as the game's UDP. Open both. With UDP alone it still works: players then download everything once their game is running.
 - **They cannot be read.** On the way and on the player's disk, every file is encrypted. The keys only go to a player you have accepted
-  ([`playerConnecting`](../reference/events/playerConnecting.md)), and stay in memory: somebody you refuse has nothing. Your server's log says who received them. A player you accepted can still take from
+  ([`playerConnecting`](../reference/events/playerConnecting.md)), and stay in memory: somebody you refuse has nothing, except the resource of your [loading screen](../scripting/lua-api.md#loading-screen), which
+  they see while they wait at the door. Your server's log says who received them. A player you accepted can still take from
   the memory of their own game what it shows them: no game can fully prevent that, so keep your real secrets in server scripts, which never leave your machine.
 - The names of your resources and files can be read by anyone. To hide them, `set web_content 0`: players download once in the game.
 - With many players or many gigabytes, let a file host send them instead of your server: [files.md](files.md).
