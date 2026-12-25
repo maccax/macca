@@ -1257,6 +1257,7 @@ HasVehicleLinkedEntity	15628	vehicle:entity	bool	verified	open
 HasWeaponGotWeaponComponent	15798	weaponObject:entity, component:hash	bool	strong	open
 HasWorldEventActiveEntries	15799	event:bytes(16)	bool	strong	experimental
 HaveAllScriptRecordCountersReachedTarget	15925	recordId:uint	bool	strong	open
+HaveVehicleModsStreamedIn	14698	vehicle:entity	bool	verified	open
 HidePedWeapons	10640	ped:entity, _reserved:int=0, visibilityMode:bool	void	verified	open
 InitializePedBlackboardScriptFloat	16219	ped:entity, key:hash, entrySettingArg:int	void	verified	experimental
 InstantlyFillPedPopulation	10641	-	void	strong	open
@@ -1613,6 +1614,7 @@ IsVehicleDoorBroken	10888	vehicle:entity, doorIndex:int	bool	strong	open
 IsVehicleDoorFullyOpen	10889	vehicle:entity, doorIndex:int	bool	verified	open
 IsVehicleDriveable	10890	vehicle:entity, checkDamage:bool, checkCondition:bool	bool	strong	open
 IsVehicleHandbrakeOn	15638	vehicle:entity	bool	verified	open
+IsVehicleHighDetail	15384	vehicle:entity	bool	verified	open
 IsVehicleInBurnout	10891	vehicle:entity	bool	verified	open
 IsVehicleInCarrierSlot	15639	load:entity	bool	verified	open
 IsVehicleIndicatorLightOn	15640	vehicle:entity, side:bool	bool	verified	open
@@ -3882,7 +3884,6 @@ Unnamed_14693	14693	value:float	void	strong	experimental
 Unnamed_14694	14694	vehicle:entity	bool	strong	experimental
 Unnamed_14695	14695	-	bool	verified	experimental
 Unnamed_14697	14697	recordId:int64	void	strong	experimental
-Unnamed_14698	14698	vehicle:entity	bool	strong	experimental
 Unnamed_14700	14700	descriptor:bytes(16)	bool	strong	experimental
 Unnamed_14701	14701	doorId:int64, amount:float	void	strong	experimental
 Unnamed_14702	14702	statKey:uint	bool	strong	experimental
@@ -4352,7 +4353,6 @@ Unnamed_15379	15379	bindingCode:uint, slotIndex:uint, bindingValue:int64	void	st
 Unnamed_15380	15380	entity:entity, lookupCode:uint, ped:entity, useEntityPosition:bool	bool	strong	experimental
 Unnamed_15382	15382	entity:entity, enabled:bool	void	strong	experimental
 Unnamed_15383	15383	arg1:int, arg2:int64, arg3:int	int64	guess	experimental
-Unnamed_15384	15384	vehicle:entity	bool	strong	experimental
 Unnamed_15385	15385	recordId:int	bool	strong	experimental
 Unnamed_15386	15386	mode:int	void	strong	experimental
 Unnamed_15387	15387	key:int, entity:entity	bool	strong	experimental

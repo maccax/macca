@@ -16,7 +16,7 @@ GetInteriorAtCoordsWithType(position: vector3, interiorType: int64): integer
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `interiorType` (int64): Full 64-bit interior type identifier used to select matching interiors.
 
 ## Returns

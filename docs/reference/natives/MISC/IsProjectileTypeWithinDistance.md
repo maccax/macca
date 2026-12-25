@@ -16,9 +16,9 @@ IsProjectileTypeWithinDistance(center: vector3, projectileHash: Hash, radius: nu
 
 ## Parameters
 
-- `center` (vector3): World-space location as x, y and z in world distance units.
+- `center` (vector3): World-space location as x, y and z in metres.
 - `projectileHash` (Hash): 32-bit key selecting the simulated projectile or weapon type.
-- `radius` (number): Search or effect radius in world distance units, measured from the center.
+- `radius` (number): Search or effect radius in metres, measured from the center.
 - `playerOnly` (boolean): Candidate ownership filter restricting the query to the player.
 
 ## Returns

@@ -17,7 +17,7 @@ SetEntityProofs(entity: Entity, proofMask: integer, extraProof: boolean): void
 ## Parameters
 
 - `entity` (Entity): Current handle of the world entity to inspect or change.
-- `proofMask` (integer): 32-bit combination of damage protections. Use a known mask or read the current mask before editing. Individual damage classes are unconfirmed. Observed values (0, 98, 2, 55).
+- `proofMask` (integer): 32-bit combination of damage protections. Use a known mask or read the current mask before editing. 2 is fire; the others are not confirmed. Observed values (0, 98, 2, 55).
 - `extraProof` (boolean): Controls one additional protection independently of the packed mask. Observed values (0, 1).
 
 ## Returns
@@ -26,7 +26,7 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. 2 protects from fire: a burning ped keeps its health, and one protected before does not catch fire (measured in game on 24/12/2026).
+Client only. 2 protects from fire: a burning ped keeps its health, and one protected before does not catch fire (measured in game on 24/12/2026). It does not save a ped from what puts it out: StopEntityFire kills it. The other protections were read in the game, not tried on their own.
 
 ## Example
 
@@ -35,4 +35,4 @@ Client only. Called in game without error on 19/12/2026; what it does was read i
 SetEntityProofs(PlayerPedId(), 2, false)
 ```
 
-See also: GetEntityProofs
+See also: GetEntityProofs, StartEntityFire, StopEntityFire

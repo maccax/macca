@@ -17,7 +17,7 @@ GetClosestVehicle(position: vector3, radius: number, modelId: Model, searchFlags
 ## Parameters
 
 - `position` (vector3): World position in x, y, z order.
-- `radius` (number): Radius of the relevant area in world distance units.
+- `radius` (number): Radius of the relevant area in metres.
 - `modelId` (Model): Model name, or its hash (GetHashKey).
 - `searchFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed.
 

@@ -18,7 +18,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 18 | yes |
 | `0x17D04B4B` | Bin, masks · Stand, glass · Tank top, casual, on a hanger | 6 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask · Tank, top | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 | `lo_orc02_gas_1_gfa_com_drugs` | Drugs | 4 |  |
 | `lo_orc02_gas_1_gfa_com_cash` | Cash | 3 |  |
 
@@ -28,14 +28,14 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 19 | yes |
 | `0x17D04B4B` | Bin, masks · Stand, glass · T-shirt, round neck, on a hanger | 6 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 
 ## 247, convenience store, floor 1: `DN11_CNV_1_F1A`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 13 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger | 3 | yes |
 
 ## 247, convenience store, ground floor: `NM08_CNV_1_GF`
@@ -45,7 +45,7 @@ end
 | `0xC4349EC6` | Juice, row · Juice, jug, Tucker's · Juice, carton, Juice Loose | 118 |  |
 | `0xF2C592A7` | Doors · Row of groceries, 2 m · Milk | 21 | yes |
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks · T-shirt, round neck, on a hanger | 3 | yes |
 
 ## 247, convenience store, ground floor: `SB28B_CNV_1_GF`
@@ -53,7 +53,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 23 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks · Tank top, casual, on a hanger | 4 | yes |
 | `0x6FF2A270` | Notepad | 1 |  |
 
@@ -62,7 +62,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 15 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 7 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 7 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks · Till | 3 | yes |
 | `0x6363DFC6` | Tank top, casual, on a hanger | 2 | yes |
 | `0x2EF74352` | Tank top, casual, on a hanger | 1 | yes |
@@ -72,7 +72,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 15 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 7 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 7 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks | 2 | yes |
 | `0x2EF74352` | Tank top, casual, on a hanger | 2 | yes |
 | `0x6363DFC6` | Tank top, casual, on a hanger | 1 | yes |
@@ -83,7 +83,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 18 | yes |
 | `0x9DC310B7` | Bath, cabinet · Toolbox · Bag, commercial, first aid kit | 6 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks · Tank top, casual, on a hanger | 4 | yes |
 
 ## 247, petrol station, ground floor: `KY28_GAS_1_GF`
@@ -91,7 +91,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 7 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 7 |  |
 | `0x17D04B4B` | Stand, glass · Tank top, casual, on a hanger, gas | 3 | yes |
 | `0x2EF74352` | Nothing to see | 0 | yes |
 | `0x6363DFC6` | Nothing to see | 0 | yes |
@@ -107,7 +107,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 7 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 7 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks | 2 | yes |
 | `0x2EF74352` | Tank top, casual, on a hanger | 2 | yes |
 | `0x6363DFC6` | Tank top, casual, on a hanger | 1 | yes |
@@ -117,7 +117,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 18 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## 3rd Eye Psychic, ground floor: `FH_SHL01_PSY_1_GFA_BESPOKE`
@@ -138,7 +138,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · Tank top, casual, on a hanger, souvenir | 9 | yes |
-| `0xBA85A1C5` | Camera, clothing · Tank, top · Glasses | 9 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 9 |  |
 | `grocery_interactive` | Food and drinks to buy | 7 | yes |
 
 ## ACPC, electronics shop, ground floor: `SB04_ELC_1_GF`
@@ -146,7 +146,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 12 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 
 ## Abandoned Hangar, warehouse, ground floor: `MA_MAR02_WHS_1_GFA_BESPOKE`
 
@@ -187,7 +187,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x18C21305` | Utility light, fluorescent · High-bay light · Ceiling light | 27 |  |
-| `0xBA85A1C5` | Camera, clothing | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 | `0x2EF74352` | T-shirt, on a hanger · T-shirt, on a hanger, gym | 4 | yes |
 | `0x6363DFC6` | T-shirt, cropped, on a hanger · T-shirt, cropped, on a hanger, gym | 4 | yes |
 | `grocery_interactive` | Food and drinks to buy | 3 | yes |
@@ -231,7 +231,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Jacket, trucker cap, on a hanger · T-shirt, sports, American football, on a hanger · Bin, masks | 96 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera, clothing · T-shirt | 74 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 74 |  |
 | `0x6363DFC6` | T-shirt, round neck, on a hanger · Rug · Trousers, jeans, mix, on a hanger | 34 | yes |
 | `0x2EF74352` | Shirt, casual, mix, on a hanger · Trousers, jeans, mix, on a hanger · T-shirt, round neck, on a hanger | 27 | yes |
 
@@ -252,7 +252,7 @@ end
 | `0x24433F97` | Shelf, groceries, 1 m · Bread, row · Cereal box, row | 12 | yes |
 | `0xFD6399F6` | Fridge · Shelf, fruit · Groceries, protein, bars, row | 10 |  |
 | `0x2EF74352` | Cardboard box · Hat, bucket | 6 | yes |
-| `0xBA85A1C5` | Camera, clothing · Shirt · T-shirt | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 | `0x17D04B4B` | Shirt, casual, on a hanger · T-shirt, round neck, on a hanger | 4 | yes |
 | `0x2E283378` | T-shirt, round neck, on a hanger | 1 |  |
 
@@ -261,14 +261,14 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 22 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Alpha Sports, clothes shop, ground floor: `INT_CLT_5_GFA`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, wardrobe · Camera, clothing · Cap, baseball | 73 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 73 |  |
 | `0x6363DFC6` | Sweatshirt, round neck, on a hanger · Hoodie, pullover, on a hanger · Hoodie, pullover, cropped, on a hanger | 72 | yes |
 | `0x2EF74352` | Sweatshirt, on a hanger · Track trousers, on a hanger · T-shirt, round neck, on a hanger | 62 | yes |
 | `0x17D04B4B` | Cap · Shoes, shoe · Shoes, trainer | 61 | yes |
@@ -370,7 +370,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 9 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 4 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 4 |  |
 
 ## Autograph Aviation, hangar, ground floor: `INT_HNG_1_GFA_BESPOKE`
 
@@ -481,7 +481,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Mix, on a hanger · Stand, glass · Bin, masks | 79 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera · Camera, clothing | 75 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 75 |  |
 | `0x6363DFC6` | Shirt, casual, mix, on a hanger · Mix, on a hanger · Dress, mix, on a hanger | 46 | yes |
 | `0x2EF74352` | Mix, on a hanger · Shirt, casual, mix, on a hanger · Trousers, jeans, mix, on a hanger | 26 | yes |
 | `0x81445D43` | Clothes rail, high stand · Bag, canvas, souvenir · Luggage | 13 |  |
@@ -500,7 +500,7 @@ end
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 33 | yes |
 | `0x17D04B4B` | Parachute, rack · Gun locker · Gun, on a hanger | 22 | yes |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 22 | yes |
-| `0xBA85A1C5` | Camera, clothing · Fish, lure · Gun, weapon storage | 17 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 17 |  |
 | `set_mouse_001` | Computer mouse 1 | 1 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -516,14 +516,14 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger, souvenir · Top, round neck, on a hanger, souvenir | 29 | yes |
-| `0xBA85A1C5` | Camera, clothing · T-shirt · Mask | 10 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 10 |  |
 
 ## Belville Electronics, electronics shop, ground floor: `TW5_06_ELC_1_GFA_BESPOKE`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed | 33 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 8 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 8 |  |
 
 ## Benson Rentals, abandoned building, ground floor: `INT_ABD_1_GFA_BESPOKE`
 
@@ -537,7 +537,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 4 | yes |
 
 ## Beta Audio, electronics shop, ground floor: `SB47_ELC_2_GFA_BESPOKE`
@@ -545,7 +545,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 28 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 
 ## Biff's Gun Supply, gun shop, ground floor: `TW3_05_GUN_1_GFA`
 
@@ -554,7 +554,7 @@ end
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Slats, bracket | 35 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Bait, box | 22 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 22 | yes |
-| `0xBA85A1C5` | Camera, clothing · Fish, lure · Gun, weapon storage | 12 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 12 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## Big Day Motel, ground floor: `INT_MOT_3_GFA_BESPOKE`
@@ -590,7 +590,7 @@ end
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 82 | yes |
 | `0xFB61630F` | Gun, rack · Counter, gun, display · Rifle, assault rifle | 76 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 28 | yes |
-| `0xBA85A1C5` | Camera, clothing · Outfit, full · Gun, weapon storage | 25 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 25 |  |
 | `0x2219CB9B` | T-shirt, round neck, folded · Mannequin, base · Mannequin | 3 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 | `set_mission_off` | Outside missions | 1 | yes |
@@ -599,7 +599,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, wardrobe · Camera, clothing · T-shirt | 27 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 27 |  |
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · Bin, masks | 26 | yes |
 | `0x6363DFC6` | Swimming, sport, on a hanger | 5 | yes |
 | `0x2EF74352` | Shorts, swimming, on a hanger | 3 | yes |
@@ -610,7 +610,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Counter, gun, display · Rifle, assault rifle · Shotgun | 142 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 31 | yes |
-| `0xBA85A1C5` | Camera, clothing · Gun, weapon storage · Gun, assault rifle | 24 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 24 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Rifle, sniper rifle · Weapon, bracket | 10 | yes |
 | `0x6FF2A270` | Clipboard, Black Eagle | 1 |  |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
@@ -634,7 +634,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 15 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Blood Sugar Tattoo, tattoo parlour, ground floor: `TW3_13_TAT_1_GFA`
@@ -1174,7 +1174,7 @@ end
 |---|---|---|---|
 | `0x2EF74352` | Shoes, shoe, simple · Shoes, shoe · Shoes, trainer | 47 | yes |
 | `0x359B429A` | Store · Store, display · Sofa | 41 | in some copies |
-| `0xBA85A1C5` | Camera · Camera, clothing · Trainer | 37 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 37 |  |
 | `0x17D04B4B` | Shoes, shoe | 36 | yes |
 | `0x6363DFC6` | Shoes, trainer · Shoes, boot · Shoes, sandals | 34 | yes |
 | `0x2B5D2E1E` | Store · Store, display · Bag | 28 | in some copies |
@@ -1254,7 +1254,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 8 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 
 ## Cell Tower, utility room, ground floor: `LO_DHL01_UTL_1_GFA_BESPOKE`
 
@@ -1346,7 +1346,7 @@ end
 |---|---|---|---|
 | `0xB04EC79C` | Counter, gun, display · Rifle, assault rifle · Shotgun | 109 | yes |
 | `0x17D04B4B` | Gun locker · Cap, curved peak, on a hanger, gun · Stand, glass | 56 | yes |
-| `0xBA85A1C5` | Camera, clothing · T-shirt · Tank, top | 30 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 30 |  |
 | `0xB8CF488E` | Weapon, bracket · Handgun, small | 6 | yes |
 | `0x2EF74352` | Top, round neck, on a hanger, gun · T-shirt, round neck, on a hanger | 3 | yes |
 | `0x6363DFC6` | T-shirt, round neck, on a hanger | 2 | yes |
@@ -1363,7 +1363,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Stand, glass · T-shirt, round neck, on a hanger · Tank top, casual, on a hanger | 12 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 | `set_camera_collision` | Limits for the camera | 1 |  |
 
 ## Coastal Souvenirs, clothes shop, ground floor: `SB17_CLT_2_GF`
@@ -1371,7 +1371,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger, souvenir · Top, round neck, on a hanger, souvenir | 27 | yes |
-| `0xBA85A1C5` | Camera, clothing · T-shirt · Mask | 10 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 10 |  |
 
 ## Community Center, abandoned building, ground floor: `SS58_ABD_1_GFA_BESPOKE`
 
@@ -1460,7 +1460,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x6363DFC6` | Chinos, on a hanger, linen · Dress, mix, on a hanger · Dress, cocktail, on a hanger | 80 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera, clothing · Sandals | 58 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 58 |  |
 | `0x2EF74352` | Shirt, casual, mix, on a hanger · Swimming, mix, on a hanger · Shirt, office, on a hanger | 47 | yes |
 | `0x17D04B4B` | Display, sunglasses, tray · Display, scarves, tray · Hat, bucket | 24 | yes |
 
@@ -1469,7 +1469,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask · Flip-flops | 4 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 4 |  |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger, ID card · Bin, masks | 2 | yes |
 
 ## Delights Cabaret, strip club, ground floor: `TW10_04_STP_1_GFA_BESPOKE`
@@ -1496,7 +1496,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, clothing | 8 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 8 |  |
 | `0x17D04B4B` | Tank top, casual, on a hanger · T-shirt, round neck, on a hanger · Cap | 7 | yes |
 | `0x2EF74352` | T-shirt, round neck, on a hanger | 1 | yes |
 | `0x6363DFC6` | T-shirt, round neck, on a hanger | 1 | yes |
@@ -1561,7 +1561,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, wardrobe · Camera, clothing · Cargo, vintage | 73 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 73 |  |
 | `0x17D04B4B` | Jacket, trucker cap, on a hanger · Jacket, on a hanger · Bin, masks | 56 | yes |
 | `0x2EF74352` | Trousers, jeans, mix, on a hanger · Mix, on a hanger · Shirt, casual, mix, on a hanger | 37 | yes |
 | `0x6363DFC6` | Mix, on a hanger · Trousers, jeans, mix, on a hanger · Shirt, casual, mix, on a hanger | 37 | yes |
@@ -1600,7 +1600,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | T-shirt, round neck, on a hanger · Hoodie, pullover, on a hanger · Track trousers, on a hanger | 24 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera · Camera, clothing | 14 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 14 |  |
 | `set_sn17_sho_1_cash` | Cash | 11 | yes |
 | `0x2EF74352` | Sweatshirt, round neck, on a hanger | 4 | yes |
 | `0x6363DFC6` | Hoodie, pullover, cropped, on a hanger | 3 | yes |
@@ -1642,7 +1642,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, clothing · Tank, top | 3 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 3 |  |
 | `0x2EF74352` | T-shirt, on a hanger, gym | 2 | yes |
 | `0x6363DFC6` | Tank top, casual, on a hanger, gym | 2 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
@@ -1667,7 +1667,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 14 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 
 ## Easy Inn, motel, ground floor: `INT_MOT_4_GFA_BESPOKE`
 
@@ -1684,7 +1684,7 @@ end
 | `retail_display_full` | Display cases, full | 30 | yes |
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 9 | yes |
 | `retail_display_robbed` | Display cases, robbed | 7 |  |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 | `retail_display_partial` | Display cases, half empty | 5 |  |
 | `character_pickups` | Things of the characters | 1 | yes |
 
@@ -1703,7 +1703,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0xD68DBEF3` | Display, phone · Headphones, boxed · Earbuds | 10 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 
 ## Elm Row Treatment, mansion, ground floor: `VK05_MAN_1_GFA_BESPOKE`
 
@@ -1731,7 +1731,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 10 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Endzone, clothes shop, ground floor: `INT_CLT_4_GFA`
@@ -1739,7 +1739,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Jacket, baseball, on a hanger, flamingos · Jacket, baseball, on a hanger · Track jacket, on a hanger | 46 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera, clothing · Trainer | 37 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 37 |  |
 | `0x6363DFC6` | T-shirt, sports, baseball, on a hanger · Tank top, sports, basketball, on a hanger · T-shirt, sports, American football, on a hanger | 35 | yes |
 | `0x2EF74352` | T-shirt, sports, American football, on a hanger · T-shirt, sports, baseball, on a hanger · Tank top, sports, basketball, on a hanger | 30 | yes |
 | `shop_front_nb_57` | Shop front 57, district NB | 18 | in some copies |
@@ -1754,14 +1754,14 @@ end
 | `entity_set_eris_messy_state` | Eris, untidy | 287 |  |
 | `entity_set_eris_event_state` | Eris, during an event | 282 |  |
 | `0x17D04B4B` | Track jacket, on a hanger, Eris · Track jacket, on a hanger · T-shirt, sports, baseball, on a hanger | 166 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera · Camera, clothing | 131 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 131 |  |
 | `dj_set_1` | DJ equipment 1 | 65 | yes |
 | `0x6363DFC6` | Top, round neck, cropped, on a hanger · Hoodie, pullover, cropped, on a hanger · Tank top, cropped, on a hanger | 36 | yes |
 | `0x2EF74352` | Top, round neck, on a hanger · T-shirt, round neck, on a hanger · T-shirt, on a hanger | 32 | yes |
 | `entity_set_eris_default_state` | Eris, as usual | 17 | yes |
 | `0x42BDAB2B` | Nothing to see | 1 |  |
 | `0x4BCC49D5` | Nothing to see | 1 |  |
-| `0x679D6BDE` | Trainer | 1 |  |
+| `0x679D6BDE` | Shop markers, unseen | 1 |  |
 | `0xE5DA2632` | Forest | 1 | yes |
 
 ## Ernesto's Pawn Shop, ground floor: `SS60_PWN_1_GF`
@@ -1853,7 +1853,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x6363DFC6` | Chino shorts, on a hanger · Trousers, leggings, on a hanger · Jacket, blazer, on a hanger | 74 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera · Camera, clothing | 55 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 55 |  |
 | `0x2EF74352` | Shirt, office, on a hanger · T-shirt, round neck, on a hanger · Jacket, blazer, on a hanger | 52 | yes |
 | `0x17D04B4B` | Display, sunglasses, tray · Watch, display case | 2 | yes |
 | `shop_front_a` | Shop front A | 2 | in some copies |
@@ -2410,7 +2410,7 @@ end
 |---|---|---|---|
 | `0x17D04B4B` | Stand, glass · Shoes, clogs, on a hanger · Shoes, on a hanger | 79 | yes |
 | `0x6363DFC6` | Cap · Shoes, trainer · Shoes, sandals | 43 | yes |
-| `0xBA85A1C5` | Camera, clothing · Trainer, canvas · Sandals | 29 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 29 |  |
 | `0x2EF74352` | Shoes, trainer | 24 | yes |
 
 ## Florence & Co, jeweller, ground floor: `TW3_10_JWL_1_GFA`
@@ -2513,7 +2513,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Game Horde, electronics shop, ground floor: `TW10_05E_ELC_1_GFA`
@@ -2521,7 +2521,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 11 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 
 ## Garage, ground floor: `INT_GRG_10_GFA_BESPOKE`
 
@@ -3042,7 +3042,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Gun shop, wall, target · Rifle, assault rifle · Shotgun | 103 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Till | 51 | yes |
-| `0xBA85A1C5` | Camera, clothing · Tank, top · Glasses | 29 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 29 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 16 | yes |
 | `0x2EF74352` | T-shirt, round neck, on a hanger | 3 | yes |
 | `0x6363DFC6` | T-shirt, round neck, on a hanger | 3 | yes |
@@ -3072,14 +3072,14 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · Stand, glass · T-shirt, round neck, on a hanger, souvenir | 24 | yes |
-| `0xBA85A1C5` | Camera · Camera, clothing · T-shirt | 12 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 12 |  |
 
 ## Globe Oil + Hucks, petrol station, ground floor: `FH_SHL01_GAS_1_GFA_BESPOKE`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 7 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Globe Oil + Randy's, petrol station, ground floor: `TW7_19_GAS_1_GF`
@@ -3087,7 +3087,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 15 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Globe Oil, petrol station, ground floor: `NM36_GAS_1_GF`
@@ -3095,7 +3095,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 12 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Globe Oil, petrol station, ground floor: `TW2_11_GAS_1_GF`
@@ -3155,7 +3155,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 61 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Ammunition, row | 21 | yes |
-| `0xBA85A1C5` | Camera, clothing · Gun, weapon storage · Gun, assault rifle | 14 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 14 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 | `0xB8CF488E` | Nothing to see | 0 | yes |
 
@@ -3172,7 +3172,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Shotgun · Rifle, sniper rifle · Slats, bracket | 28 | yes |
 | `0xB8CF488E` | Rifle, sniper rifle | 14 | yes |
-| `0xBA85A1C5` | Camera, clothing · Bandana · Gun, weapon storage | 8 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 8 |  |
 | `0x17D04B4B` | Gun locker · Display, scarves, tray | 2 | yes |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
 
@@ -3239,7 +3239,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, clothing · Jacket · Shirt | 63 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 63 |  |
 | `0x6363DFC6` | T-shirt, cropped, on a hanger · Trousers, jeans, on a hanger · Shirt, casual, on a hanger | 28 | yes |
 | `0x17D04B4B` | Mix, on a hanger · Jacket, trucker cap, on a hanger · Display, bracelet, stand | 26 | yes |
 | `0x2EF74352` | Mix, on a hanger · Shirt, casual, on a hanger · Shirt, casual, mix, on a hanger | 21 | yes |
@@ -3879,7 +3879,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 12 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Hyper Ink, tattoo parlour, ground floor: `SS10_TAT_1_GFA`
@@ -3928,7 +3928,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 182 | yes |
 | `0x17D04B4B` | Gun locker · Cargo trousers, on a hanger · Parachute, bag, display | 74 | yes |
-| `0xBA85A1C5` | Camera, clothing · Bandana · Shirt, tactical | 35 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 35 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 15 | yes |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
 
@@ -3946,7 +3946,7 @@ end
 |---|---|---|---|
 | `0x17D04B4B` | Shorts, swimming, on a hanger · Swimming, sport, on a hanger · T-shirt, round neck, folded | 16 | yes |
 | `ky32b_cha_tshirt_01` | Shorts, swimming, on a hanger · Swimming, sport, on a hanger · T-shirt, round neck, folded | 14 |  |
-| `0xBA85A1C5` | Camera, clothing · Glasses · Cap, baseball | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 | `0x9570A500` | Map, nautical · Map, vintage · Books, nautical | 3 |  |
 | `ky32b_cha_office_blinds_open` | Blinds, office, open · Hat, sport | 2 | yes |
 | `ky32b_cha_office_blinds_closed` | Blinds, office, closed | 1 |  |
@@ -3988,7 +3988,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 104 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 31 | yes |
-| `0xBA85A1C5` | Camera, clothing · Gun, weapon storage · Gun, assault rifle | 17 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 17 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 16 | yes |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
 
@@ -4122,7 +4122,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · Bin, masks | 27 | yes |
-| `0xBA85A1C5` | Camera, clothing · T-shirt · Vending machine | 19 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 19 |  |
 | `0x2EF74352` | Shorts, swimming, on a hanger | 6 | yes |
 | `0x6363DFC6` | Swimming, sport, on a hanger | 5 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
@@ -4280,7 +4280,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 17 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## LTD Gas Station, petrol station, ground floor: `TW4_14_GAS_1_GF`
@@ -4288,7 +4288,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 18 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x04E77715` | Toilet, mess | 1 | yes |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
@@ -4324,7 +4324,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · Bin, masks | 42 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera, clothing · T-shirt | 31 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 31 |  |
 | `0x2EF74352` | Shorts, swimming, on a hanger · Mannequin | 7 | yes |
 | `0x6363DFC6` | Swimming, sport, on a hanger · Mannequin | 7 | yes |
 
@@ -4401,7 +4401,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger, souvenir · Sweatshirt, round neck, on a hanger, souvenir | 16 | yes |
-| `0xBA85A1C5` | Camera, clothing · T-shirt · Mask | 10 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 10 |  |
 
 ## Liquor Store, ground floor: `SS33_LQR_1_GFA`
 
@@ -4420,7 +4420,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Shirt, casual, on a hanger · Bin, masks · T-shirt, round neck, on a hanger, souvenir | 18 | yes |
-| `0xBA85A1C5` | Camera, clothing · T-shirt · Mask | 14 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 14 |  |
 
 ## Lockup, storage unit, ground floor: `SB22_LOK_4_GFA`
 
@@ -4554,7 +4554,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Bin, masks · Sweatshirt, round neck, on a hanger | 63 | yes |
-| `0xBA85A1C5` | Camera, clothing · T-shirt · Mask | 18 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 18 |  |
 | `0x2EF74352` | Shorts, swimming, on a hanger | 3 | yes |
 | `0x6363DFC6` | Swimming, sport, on a hanger | 3 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
@@ -4609,7 +4609,7 @@ end
 |---|---|---|---|
 | `0x6363DFC6` | T-shirt, cropped, on a hanger · Shirt, casual, mix, on a hanger · Shirt, cropped, on a hanger | 136 | yes |
 | `0x2EF74352` | Shirt, casual, mix, on a hanger · T-shirt, sports, baseball, on a hanger · Jacket, trucker cap, on a hanger | 91 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera · Camera, clothing | 85 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 85 |  |
 | `0x17D04B4B` | Mug, stack · Cap · Shoes, trainer | 43 | yes |
 | `0x36388AD2` | Pavement sign, board · Poster, music · For sale sign | 7 |  |
 | `0x4E0D649E` | Blinds · Antenna, security | 3 | in some copies |
@@ -4621,7 +4621,7 @@ end
 |---|---|---|---|
 | `0x6363DFC6` | T-shirt, cropped, on a hanger · Shirt, casual, mix, on a hanger · Cargo trousers, on a hanger | 134 | yes |
 | `0x2EF74352` | Shirt, casual, mix, on a hanger · Jacket, trucker cap, on a hanger · T-shirt, sports, baseball, on a hanger | 105 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera, clothing · Hoodie, lounge | 90 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 90 |  |
 | `0x17D04B4B` | Cap · Shoes, trainer | 43 | yes |
 | `grocery_interactive` | Food and drinks to buy | 2 | yes |
 | `0x82203B54` | Pavement sign, board · Poster | 2 |  |
@@ -4855,7 +4855,7 @@ end
 |---|---|---|---|
 | `0xB8CF488E` | Slats, bracket | 34 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 31 | yes |
-| `0xBA85A1C5` | Gun, assault rifle · Gun, sniper rifle · Gun | 9 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 9 |  |
 | `0x17D04B4B` | Ammunition, row | 8 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -5313,7 +5313,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xD4E303E6` | Pool, entrance hall · Balloon, display · Audacity sculpture, tile | 43 |  |
+| `0xD4E303E6` | Pool, entrance hall · Balloon, display · AudaCity sculpture, tile | 43 |  |
 | `default` | As usual | 10 | yes |
 | `ds01b_apt_1_pool_shootout` | Pool, after a shootout | 7 |  |
 
@@ -5344,7 +5344,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, clothing · Sweatshirt, vintage · Sweatshirt | 71 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 71 |  |
 | `0x2EF74352` | Shirt, office, on a hanger · Mix, on a hanger · Shirt, casual, on a hanger | 33 | yes |
 | `0x17D04B4B` | Jacket, on a hanger · Shirt, casual, on a hanger · Track jacket, on a hanger | 28 | yes |
 | `0x6363DFC6` | Jersey, rugby, on a hanger · Mix, on a hanger · Shirt, casual, mix, on a hanger | 28 | yes |
@@ -5378,8 +5378,8 @@ end
 | `0x6363DFC6` | Shirt, cropped, on a hanger · Skirt, long, on a hanger · Jacket, blazer, on a hanger | 51 | yes |
 | `0x9DA04169` | Display · Shirt, casual, mix, on a hanger · Shirt, office, on a hanger | 43 |  |
 | `0x2EF74352` | Shirt, casual, mix, on a hanger · Shirt, office, on a hanger · Shirt, office, on a hanger, linen | 40 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera · Camera, clothing | 37 |  |
-| `0x33413A09` | Camera, wardrobe · Camera · Camera, clothing | 36 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 37 |  |
+| `0x33413A09` | Shop markers, unseen | 36 |  |
 | `shop_front_ds22` | Shop front, district DS 22 | 9 | in some copies |
 | `shop_front_sb15` | Shop front, district SB 15 | 9 | in some copies |
 | `shop_front_tw4_20` | Shop front, district TW 4 20 | 9 | in some copies |
@@ -5679,7 +5679,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 60 | yes |
 | `0xD68DBEF3` | Ammunition, row | 24 | yes |
-| `0xBA85A1C5` | Gun, assault rifle · Gun, sniper rifle · Gun | 11 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 11 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Slats, bracket | 9 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -5907,7 +5907,7 @@ end
 | `0xFB61630F` | Gun case · Counter, gun, display · Rifle, assault rifle | 201 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Shirt, casual, mix, on a hanger | 120 | yes |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 76 | yes |
-| `0xBA85A1C5` | Camera, clothing · Bandana · T-shirt | 50 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 50 |  |
 | `0x2EF74352` | Cargo trousers, on a hanger, gun · Shorts, cargo, on a hanger · Mannequin | 4 | yes |
 | `0x6363DFC6` | Cargo trousers, on a hanger, gun · Chino shorts, on a hanger · Mannequin | 3 | yes |
 | `0x4205EA02` | Nothing to see | 0 |  |
@@ -5926,7 +5926,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Shoes, on a hanger · Cap · Shoes, trainer | 108 | yes |
-| `0xBA85A1C5` | Camera, clothing · Trainer · Trainer, basketball | 23 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 23 |  |
 | `0x2EF74352` | Shoes, trainer | 1 | yes |
 | `0x6363DFC6` | Shoes, trainer | 1 | yes |
 
@@ -5937,7 +5937,7 @@ end
 | `0x17D04B4B` | Shoes, on a hanger · Cap · Shoes, trainer | 75 | yes |
 | `0x2EF74352` | Shoes, trainer | 41 | yes |
 | `0x6363DFC6` | Shoes, trainer | 37 | yes |
-| `0xBA85A1C5` | Camera, clothing · Trainer · Trainer, basketball | 26 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 26 |  |
 | `0xBC5B074B` | Brand sign · Store · Antenna, security | 16 | in some copies |
 | `0xC6584A4E` | Brand sign · Store · Door frame, 2 m | 15 | in some copies |
 | `0x1F02A24A` | Brand sign · Store · Antenna, security | 14 | in some copies |
@@ -6039,7 +6039,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger · Cap, curved peak | 7 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask · Cap, trucker cap | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 
 ## Powell's Construction, warehouse, ground floor: `TW10_11B_WHS_1_GFA`
 
@@ -6053,7 +6053,7 @@ end
 |---|---|---|---|
 | `0xB8CF488E` | Slats, bracket | 82 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 72 | yes |
-| `0xBA85A1C5` | Camera, clothing · Bandana · Tank, top | 33 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 33 |  |
 | `0x17D04B4B` | Stand, glass · Parachute, bag, display · T-shirt, round neck, on a hanger | 22 | yes |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
 
@@ -6132,7 +6132,7 @@ end
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 117 | yes |
 | `0x17D04B4B` | Gun, on a hanger · Till · Parachute, bag, display | 55 | yes |
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 54 | yes |
-| `0xBA85A1C5` | Camera, clothing · Tank, top · Hat | 30 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 30 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## R. Willis Jr. Supplies, gun shop, ground floor: `FH_SHL04_GUN_1_GFA_BESPOKE`
@@ -6142,7 +6142,7 @@ end
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 34 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 29 | yes |
 | `0xB8CF488E` | Rifle, assault rifle · Rifle, sniper rifle · Slats, bracket | 24 | yes |
-| `0xBA85A1C5` | Camera, clothing · Fish, lure · Gun, weapon storage | 14 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 14 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `ID23E_GAS_1_GF`
@@ -6151,7 +6151,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 15 | yes |
 | `0xC9AD35AF` | Lockbox · Crisps, bag, open · Bar, protein | 3 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `ID25_GAS_1_GF`
@@ -6159,7 +6159,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 16 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `NB25_GAS_1_GF`
@@ -6167,7 +6167,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 12 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `NM06B_GAS_1_GF`
@@ -6175,7 +6175,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 25 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `SS03_GAS_1_GF`
@@ -6189,7 +6189,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 11 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## RON Gas Station, petrol station, ground floor: `SS56_GAS_1_GF`
@@ -6211,7 +6211,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 17 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Raul's Houseboat, ground floor: `INT_HSB_1_GFA_BESPOKE`
@@ -6283,7 +6283,7 @@ end
 |---|---|---|---|
 | `0xB8CF488E` | Gun, stand · Rifle, assault rifle · Slats, bracket | 63 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 38 | yes |
-| `0xBA85A1C5` | Camera, clothing · Bandana · Gun, weapon storage | 11 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 11 |  |
 | `0xD68DBEF3` | Gun locker · Display, scarves, tray · Ammunition, row | 8 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -6309,7 +6309,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 10 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask · Tank, top | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 | `0x17D04B4B` | Bin, masks · Tank top, casual, on a hanger · Shoes, flip-flops, on a hanger | 3 | yes |
 
 ## Rideout Customs, custom garage, ground floor: `SN35_MOD_2_GFA_BESPOKE`
@@ -6340,7 +6340,7 @@ end
 | `0xFB61630F` | Gun case · Display, gun · Gun, rack | 36 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 21 | yes |
 | `0xB8CF488E` | Rifle, assault rifle · Slats, bracket | 14 | yes |
-| `0xBA85A1C5` | Camera, clothing · Gun, weapon storage · Gun, assault rifle | 12 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 12 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## Roof access: `SB38_RFA_1_RTB`
@@ -6464,7 +6464,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · T-shirt, round neck, on a hanger | 22 | yes |
-| `0xBA85A1C5` | Camera, clothing · Tank, top · Glasses | 11 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 11 |  |
 | `grocery_interactive` | Food and drinks to buy | 9 | yes |
 
 ## Seville Tower, apartment building: `NB14_APT_2_BESPOKE`
@@ -6720,7 +6720,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 20 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 
 ## Sinfrontera Bank: `DS13_BNK_1_BESPOKE`
 
@@ -6960,7 +6960,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Jacket, trucker cap, on a hanger · Shirt, casual, on a hanger · Tank top, casual, on a hanger | 48 | yes |
-| `0xBA85A1C5` | Camera · Camera, clothing · Jacket | 26 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 26 |  |
 | `0x2EF74352` | Shorts, jeans, on a hanger · Sweatshirt, round neck, on a hanger · T-shirt, round neck, on a hanger | 22 | yes |
 | `0x6363DFC6` | Trousers, jeans, on a hanger · Shorts, jeans, on a hanger · Top, round neck, cropped, on a hanger | 12 | yes |
 | `shop_front_a` | Shop front A | 2 | in some copies |
@@ -7176,7 +7176,7 @@ end
 |---|---|---|---|
 | `0x6363DFC6` | Jacket, baseball, on a hanger · Jacket, trucker cap, on a hanger · Cargo trousers, on a hanger | 49 | yes |
 | `0x2EF74352` | Sweatshirt, round neck, on a hanger · Jacket, baseball, on a hanger · Jacket, trucker cap, on a hanger | 44 | yes |
-| `0xBA85A1C5` | Camera · Camera, clothing · T-shirt | 40 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 40 |  |
 | `0x17D04B4B` | Display, sunglasses, tray · Display, scarves, tray · Hat, bucket | 15 | yes |
 
 ## Stockyard Speedshop, custom garage, ground floor: `NM03_MOD_1_GFA_BESPOKE`
@@ -7334,14 +7334,14 @@ end
 | `0x17D04B4B` | Hoodie, pullover, on a hanger · Jacket, baseball, on a hanger · Cargo trousers, on a hanger | 100 | yes |
 | `0x6363DFC6` | Swimming, bikini, on a hanger · Dress, mini, on a hanger · Swimming, sport, on a hanger | 48 | yes |
 | `0x2EF74352` | Sweatshirt, on a hanger · Sweatshirt, round neck, on a hanger · Shirt, casual, mix, on a hanger | 42 | yes |
-| `0xBA85A1C5` | Camera, clothing · T-shirt · Trainer | 39 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 39 |  |
 
 ## Super Friki Inc., electronics shop, ground floor: `SS11B_ELC_1_GFA`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 12 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 
 ## Sweetbay Inn, motel, ground floor: `INT_MOT_2_GFA_BESPOKE`
 
@@ -7435,7 +7435,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 119 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 37 | yes |
-| `0xBA85A1C5` | Camera, clothing · Gun, weapon storage · Gun, assault rifle | 16 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 16 |  |
 | `0xB8CF488E` | Rifle, assault rifle · Slats, bracket | 12 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -7444,21 +7444,21 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 64 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 12 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 12 |  |
 
 ## Tech Point, electronics shop, ground floor: `SB13_ELC_1_GFA_BESPOKE`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 31 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 
 ## Telegraphe, clothes shop, ground floor: `DN05B_CLT_10_GFA`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Stand, glass · Bin, masks · Tank top, casual, on a hanger | 23 | yes |
-| `0xBA85A1C5` | Camera, clothing · T-shirt · Vending machine | 11 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 11 |  |
 
 ## Temner Technologies, warehouse, ground floor: `TW4_10_WHS_1_GFA_BESPOKE`
 
@@ -7473,7 +7473,7 @@ end
 | `0xB8CF488E` | Shotgun · Rifle, sniper rifle · Clothes rail, wall | 74 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 26 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Till | 19 | yes |
-| `0xBA85A1C5` | Camera, clothing · Gun, weapon storage · Gun, assault rifle | 15 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 15 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## Tequesta Tides, roof access, ground floor: `DS07_RFA_3_GFA_BESPOKE`
@@ -7521,7 +7521,7 @@ end
 | `0xFC501054` | Dining table · Chair, wood · Table menu, bar | 6 | yes |
 | `0xD2700CBD` | Map · Poster | 4 |  |
 | `0xFC363853` | Stool | 4 | yes |
-| `0xBA85A1C5` | Camera, clothing | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0xE45F7059` | Beer, open bottle · Glass | 2 | yes |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger | 1 | yes |
 | `0x23E97953` | Cloth | 1 |  |
@@ -7573,7 +7573,7 @@ end
 |---|---|---|---|
 | `0x2EF74352` | Shirt, casual, on a hanger · T-shirt, polo shirt, on a hanger · Sweatshirt, on a hanger | 150 | yes |
 | `0x6363DFC6` | Chinos, on a hanger, linen · Jacket, trucker cap, on a hanger · Trousers, jeans, on a hanger | 141 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera · Camera, clothing | 85 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 85 |  |
 | `shop_front_nm02` | Shop front, district NM 2 | 13 | in some copies |
 | `shop_front_sb17` | Shop front, district SB 17 | 13 | in some copies |
 | `shop_front_sb39` | Shop front, district SB 39 | 13 | in some copies |
@@ -7705,7 +7705,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 12 | yes |
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger · Cap | 8 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 
 ## Tucker's Citrus Farms, convenience store, ground floor: `LO_ORC01_CNV_1_GFA_BESPOKE`
 
@@ -7765,7 +7765,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Track trousers, on a hanger · T-shirt, round neck, on a hanger · Hoodie, pullover, on a hanger | 31 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera, clothing · Sweatshirt | 13 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 13 |  |
 | `0x2EF74352` | Sweatshirt, round neck, on a hanger | 6 | yes |
 | `0x2219CB9B` | Mannequin, base · Mannequin | 4 |  |
 | `0x6363DFC6` | Hoodie, pullover, cropped, on a hanger | 3 | yes |
@@ -7944,7 +7944,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | T-shirt, on a hanger · T-shirt, round neck, on a hanger · Tank top, casual, on a hanger | 11 | yes |
-| `0xBA85A1C5` | Camera, clothing | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x58984C56` | Nothing to see | 0 |  |
 | `0x8FE81404` | Nothing to see | 0 |  |
 
@@ -7973,7 +7973,7 @@ end
 |---|---|---|---|
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 94 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Parachute, bag, display | 50 | yes |
-| `0xBA85A1C5` | Camera, clothing · Tank, top · Glasses | 25 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 25 |  |
 | `0xB8CF488E` | Rifle, sniper rifle | 14 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
@@ -7982,7 +7982,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Small | 49 | yes |
-| `0xBA85A1C5` | Gun · Gun, ammunition | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 
 ## Vice City Hospital, ground floor: `SN34_HSP_1_GFA_BESPOKE`
@@ -8085,7 +8085,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | T-shirt, round neck, on a hanger · Cap | 15 | yes |
-| `0xBA85A1C5` | Camera, clothing · Cap, baseball · Sweatshirt | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 | `0x2EF74352` | Sweatshirt, round neck, on a hanger | 1 | yes |
 | `set_camera_collision` | Limits for the camera | 1 |  |
 | `set_doors_opened` | Doors, open | 1 |  |
@@ -8202,7 +8202,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · Sweatshirt, round neck, on a hanger, souvenir · Tank top, casual, on a hanger, souvenir | 31 | yes |
-| `0xBA85A1C5` | Camera, clothing · T-shirt · Mask | 8 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 8 |  |
 
 ## Waste Water Plant, electrical substation, ground floor: `VK01_SBS_3_GF`
 
@@ -8237,7 +8237,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Flip-flops, rack · Stand, glass · Sweatshirt, round neck, on a hanger | 53 | yes |
-| `0xBA85A1C5` | Camera, wardrobe · Camera · Camera, clothing | 25 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 25 |  |
 | `0x6363DFC6` | Swimming, bikini, on a hanger · Swimming, sport, on a hanger | 9 | yes |
 | `0x2EF74352` | Shorts, swimming, on a hanger | 2 | yes |
 
@@ -8246,7 +8246,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, boot | 67 | yes |
-| `0xBA85A1C5` | Camera, clothing · Trainer · Boot | 29 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 29 |  |
 | `0x2EF74352` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, sandals | 28 | yes |
 | `0x6363DFC6` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, boot | 28 | yes |
 | `0x15E986F5` | Brand sign · Sign, exit · Mesh | 5 | in some copies |
@@ -8261,7 +8261,7 @@ end
 |---|---|---|---|
 | `0x17D04B4B` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, boot | 67 | yes |
 | `0x6363DFC6` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, boot | 32 | yes |
-| `0xBA85A1C5` | Camera, clothing · Trainer · Boot | 29 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 29 |  |
 | `0x2EF74352` | Shoes, clogs, on a hanger · Shoes, trainer · Shoes, sandals | 28 | yes |
 | `0xDDB89FC4` | Nothing to see | 0 |  |
 
@@ -8289,7 +8289,7 @@ end
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, wardrobe · Camera, clothing · Glasses | 35 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 35 |  |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger · Flip-flops, rack · Stand, glass | 22 | yes |
 | `0x6363DFC6` | Dress, mini, on a hanger · Swimming, sport, on a hanger · Display, bracelet, stand | 17 | yes |
 | `0x083DC0CF` | Mannequin, base · Mannequin | 4 |  |
@@ -8300,7 +8300,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0xFB61630F` | Counter, gun, display · Rifle, assault rifle · Shotgun | 199 | yes |
-| `0xBA85A1C5` | Camera, clothing · Fish, lure · Gun, weapon storage | 23 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 23 |  |
 | `0xB8CF488E` | Shotgun · Rifle, sniper rifle | 18 | yes |
 | `0x17D04B4B` | Gun locker · Gun, on a hanger · Bait, box | 11 | yes |
 | `grocery_interactive` | Food and drinks to buy | 0 | yes |
@@ -8319,7 +8319,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 21 | yes |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger · Bin, masks · Shoes, flip-flops, on a hanger | 13 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask · Flip-flops | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 
 ## Xero Gas + 247, petrol station, ground floor: `NB02_GAS_1_GF`
 
@@ -8327,7 +8327,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 19 | yes |
 | `0x17D04B4B` | Stand, glass · Bin, masks · T-shirt, round neck, on a hanger | 6 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 6 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 6 |  |
 
 ## Xero Gas Station, petrol station: `NB_LEL02E_GAS_1_BESPOKE`
 
@@ -8341,7 +8341,7 @@ end
 |---|---|---|---|
 | `0x64A603FA` | Rubbish, glass · Shopping basket · Crisps | 151 |  |
 | `grocery_interactive` | Food and drinks to buy | 17 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `LO_SPL07_GAS_1_GF_BESPOKE`
@@ -8349,7 +8349,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 17 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask · Tank, top | 7 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 7 |  |
 | `0x17D04B4B` | Stand, glass · Bin, masks · T-shirt, round neck, on a hanger | 4 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `MA_CFM02_GAS_1_GFA`
@@ -8358,7 +8358,7 @@ end
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 18 | yes |
 | `set_cash_1` | Cash 1 | 2 |  |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `MA_MAR04_GAS_1_GFA`
@@ -8366,7 +8366,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 24 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `MA_MAR05_GAS_1_GFA_BESPOKE`
@@ -8374,7 +8374,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 17 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 | `0x9F1A9A7C` | Nothing to see | 0 |  |
 
@@ -8383,7 +8383,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 29 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `MA_SSF02_GAS_2_GFA_BESPOKE`
@@ -8397,7 +8397,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 24 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `NM19_GAS_1_GF`
@@ -8414,7 +8414,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 11 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `SN28_GAS_1_GF`
@@ -8422,7 +8422,7 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `grocery_interactive` | Food and drinks to buy | 29 | yes |
-| `0xBA85A1C5` | Camera, clothing · Vending machine | 2 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 2 |  |
 | `0x17D04B4B` | Stand, glass | 1 | yes |
 
 ## Xero Gas Station, petrol station, ground floor: `SS18_GAS_1_GF`
@@ -8449,7 +8449,7 @@ end
 |---|---|---|---|
 | `0x17D04B4B` | Bin, masks · T-shirt, round neck, on a hanger, gas · Cap | 16 | yes |
 | `grocery_interactive` | Food and drinks to buy | 14 | yes |
-| `0xBA85A1C5` | Camera, clothing · Mask | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 | `0x3D241D37` | Nothing to see | 0 |  |
 
 ## Xero Gas Station, petrol station, ground floor: `TW4_31_GAS_1_GF`
@@ -8519,13 +8519,13 @@ end
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
 | `0x17D04B4B` | Display, phone · Headphones, boxed · Earbuds | 8 | yes |
-| `0xBA85A1C5` | Camera, clothing · Headphones · Phone, case | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 
 ## Zenith, gym, ground floor: `DN32C_GYM_1_GFA`
 
 | Set | What it brings | Objects | There at the start |
 |---|---|---|---|
-| `0xBA85A1C5` | Camera, clothing · Tank, top · T-shirt | 5 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 5 |  |
 | `0x17D04B4B` | T-shirt, round neck, on a hanger, gym | 3 | yes |
 | `0x2EF74352` | T-shirt, on a hanger, gym | 3 | yes |
 | `0x6363DFC6` | Tank top, casual, on a hanger · Tank top, casual, on a hanger, gym | 2 | yes |
@@ -8538,7 +8538,7 @@ end
 |---|---|---|---|
 | `0xB8CF488E` | Rifle, assault rifle · Shotgun · Slats, bracket | 63 | yes |
 | `0xFB61630F` | Rifle, assault rifle · Shotgun · Rifle, sniper rifle | 41 | yes |
-| `0xBA85A1C5` | Gun, assault rifle · Gun, sniper rifle · Gun | 10 |  |
+| `0xBA85A1C5` | Shop markers, unseen | 10 |  |
 | `0x17D04B4B` | Ammunition, row | 8 | yes |
 | `grocery_interactive` | Food and drinks to buy | 1 | yes |
 

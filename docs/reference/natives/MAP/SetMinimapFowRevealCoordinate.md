@@ -16,7 +16,7 @@ SetMinimapFowRevealCoordinate(position: vector3, layerHash: Hash): void
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `layerHash` (Hash): Name key selecting a minimap exploration layer.
 
 ## Returns

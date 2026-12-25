@@ -24,10 +24,12 @@ Returns the capacity of eight prop set slots if the vehicle has the component, o
 
 ## Notes
 
-Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+Client only. Tried in the game on 25/12/2026: 8 for almost every vehicle, 0 for nine of those tried, eight of which take their load all the same. It does not say what a vehicle accepts.
 
 ## Example
 
 ```lua
 print(GetVehiclePropSetSlotCount(GetVehiclePedIsUsing(PlayerPedId())))
 ```
+
+See also: AddPropSetForVehicle, GetVehiclePropSet

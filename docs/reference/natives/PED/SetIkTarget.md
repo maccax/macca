@@ -20,7 +20,7 @@ SetIkTarget(ped: Ped, ikIndex: integer, entity: Entity, boneId: integer, offset:
 - `ikIndex` (integer): Inverse-kinematics effector index.
 - `entity` (Entity): World entity used as the target or attachment reference.
 - `boneId` (integer): Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton.
-- `offset` (vector3): Translation in the local frame, in world distance units.
+- `offset` (vector3): Translation in the local frame, in metres.
 - `flags` (integer): Bit mask for this operation. The accepted combinations are only partially known.
 - `blendInMs` (integer): Time to blend in the target, in milliseconds, time scale awaits confirmation.
 - `blendOutMs` (integer): Time to blend out the target, in milliseconds, time scale awaits confirmation.

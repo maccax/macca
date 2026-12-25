@@ -30,7 +30,9 @@ Client only. Give it back with SetModelAsNoLongerNeeded once your entity exists;
 
 ```lua
 RequestModel("akane")
-print(HasModelLoaded("akane"))
+while not HasModelLoaded("akane") do Wait(0) end
+-- create what needs it here, then give it back: until then it stays in the memory of the player
+SetModelAsNoLongerNeeded("akane")
 ```
 
 See also: HasModelLoaded, SetModelAsNoLongerNeeded, IsModelValid

@@ -16,8 +16,8 @@ GetRandomVehicleNode(position: vector3, radius: number, optionA: boolean = true,
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
-- `radius` (number): Search or effect radius in world distance units, measured from the center.
+- `position` (vector3): World-space location as x, y and z in metres.
+- `radius` (number): Search or effect radius in metres, measured from the center.
 - `optionA` (boolean): Unused slot. Keep the suggested value.
 - `filter` (boolean): Selection filter. Exact effect unknown.
 - `optionC` (boolean): Unused slot. Keep the suggested value.

@@ -17,7 +17,7 @@ SetBoatLowLodAnchorDistance(vehicle: Vehicle, distance: number): void
 ## Parameters
 
 - `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
-- `distance` (number): Distance requested by the operation, in world distance units.
+- `distance` (number): Distance requested by the operation, in metres.
 
 ## Returns
 

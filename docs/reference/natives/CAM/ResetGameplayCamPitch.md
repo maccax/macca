@@ -8,7 +8,7 @@ confidence: strong
 
 # ResetGameplayCamPitch
 
-Resets gameplay camera pitch.
+Brings the tilt of the camera of the game back to its usual one.
 
 ```lua
 ResetGameplayCamPitch(): void
@@ -20,10 +20,12 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 25/12/2026: it straightens a camera left tilted up by StopRenderingScriptCamsUsingCatchUp.
 
 ## Example
 
 ```lua
 ResetGameplayCamPitch()
 ```
+
+See also: SetGameplayCamRelativeHeadingAndPitch, StopRenderingScriptCamsUsingCatchUp

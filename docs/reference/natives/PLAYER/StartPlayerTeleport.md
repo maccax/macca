@@ -17,7 +17,7 @@ StartPlayerTeleport(player: uint32, position: vector3, heading: number, teleport
 ## Parameters
 
 - `player` (uint32): Local player index returned by GetPlayerIndex().
-- `position` (vector3): World coordinates of the point, in world distance units.
+- `position` (vector3): World coordinates of the point, in metres.
 - `heading` (number): Destination heading in degrees, normalised over one full turn (360).
 - `teleportOptionA` (boolean): Additional teleport a switch. The effect of each state is unresolved.
 - `teleportOptionB` (boolean): Additional teleport b switch. The effect of each state is unresolved.

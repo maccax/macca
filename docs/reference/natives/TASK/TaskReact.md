@@ -20,7 +20,7 @@ TaskReact(ped: Ped, targetEntity: Entity, position: vector3, reactionId: integer
 - `targetEntity` (Entity): Entity used as the target or reference for the action.
 - `position` (vector3): World position in x, y, z order.
 - `reactionId` (integer): Numeric identifier of the reaction to request.
-- `radius` (number): Radius of the relevant area in world distance units. Observed values include 5.
+- `radius` (number): Radius of the relevant area in metres. Observed values include 5.
 - `reactionTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 0.
 - `reactionFlags` (uint32): Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 4.
 

@@ -16,9 +16,9 @@ LoadSceneStart(position: vector3, direction: vector3, radius: number, loadFlags:
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `direction` (vector3): Second spatial vector controlling the direction of scene streaming. Its normalization is unconfirmed.
-- `radius` (number): Search or effect radius in world distance units, measured from the center.
+- `radius` (number): Search or effect radius in metres, measured from the center.
 - `loadFlags` (integer): Scene streaming options. The complete set of supported flag bits is unconfirmed.
 
 ## Returns

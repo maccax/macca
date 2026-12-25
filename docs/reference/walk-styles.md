@@ -1,6 +1,6 @@
 # Ways of moving
 
-The 109 ways of walking and running of the game, by the name that [SetPedDesiredLocoMotionType](natives/PED/SetPedDesiredLocoMotionType.md) takes. Every man and every woman has those
+The 111 ways of walking and running of the game, by the name that [SetPedDesiredLocoMotionType](natives/PED/SetPedDesiredLocoMotionType.md) takes. Every man and every woman has those
 marked "Everyone"; Jason and Lucia have some of their own. The speeds are in metres per second, measured in the game. Load it first: one the model does not have never loads.
 
 ```lua
@@ -89,6 +89,7 @@ end)
 | `combat_suppressive` | In combat, covering fire | Everyone | 1.7 | 7.0 |
 | `crouch` | Crouched | Everyone | 1.6 | 6.8 |
 | `dye_pack` | Covered in dye | Everyone | 1.6 | 4.4 |
+| `dye_pack_low` | Covered in dye, second version | Everyone |  |  |
 | `dye_pack_upper` | Covered in dye, upper body | Everyone | 1.7 | 6.9 |
 | `freefall` | Free fall | Everyone |  |  |
 | `hand_holding_upper` | Holding hands, upper body | Everyone |  |  |
@@ -161,5 +162,6 @@ Tried on fourteen of them; another one may have them too.
 | `surface` | Swimming at the surface | Adult American Alligator, Adult Green Iguana, American Quarter Horse, American Shorthair, American Yorkshire Pig, Leonida Bobcat, Mutated American Herring Gull, Northern Coyote, Northern Raccoon, Whitetail Buck, Wild Boar |
 | `surface_offensive` | Attacking at the surface | Adult American Alligator |
 | `surface_rest` | Resting on the water | Mutated American Herring Gull |
+| `underwater` | Under water | Leonida Manatee, Tiger Shark |
 | `wading` | Wading | American Quarter Horse |
 | `writhe` | Writhing in pain | American Quarter Horse, American Yorkshire Pig, Holstein Bull, Leonida Bobcat, Northern Coyote, Whitetail Buck, Wild Boar |

@@ -17,7 +17,7 @@ GetSpawnDataForRoadNode(nodeId: integer, referencePoint: vector3): (vector3, num
 ## Parameters
 
 - `nodeId` (integer): Vehicle navigation node identifier returned by a node lookup.
-- `referencePoint` (vector3): World-space location as x, y and z in world distance units.
+- `referencePoint` (vector3): World-space location as x, y and z in metres.
 
 ## Returns
 

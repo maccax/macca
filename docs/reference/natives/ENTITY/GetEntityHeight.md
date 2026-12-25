@@ -8,7 +8,7 @@ confidence: verified
 
 # GetEntityHeight
 
-Returns a height at the specified sample point, in world distance units.
+Returns a height at the specified sample point, in metres.
 
 ```lua
 GetEntityHeight(entity: Entity, position: vector3, atTop: boolean = true, worldSpace: boolean = true): number
@@ -23,7 +23,7 @@ GetEntityHeight(entity: Entity, position: vector3, atTop: boolean = true, worldS
 
 ## Returns
 
-A height at the specified sample point, in world distance units.
+A height at the specified sample point, in metres.
 
 ## Notes
 

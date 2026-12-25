@@ -33,4 +33,4 @@ local pieces = GetWeaponPresetComponents('weaponpreset_pistol_polymer_ambient_ca
 GiveWeaponToPed(PlayerPedId(), 'weaponspec_pistol_polymer_default', 60, false, true, pieces)
 ```
 
-See also: GiveWeaponToPed, GiveWeaponComponentsToWeaponObject, GetWeaponObjectComponentHashes
+See also: GiveWeaponToPed, GetWeaponComponents, CreateWeaponObject

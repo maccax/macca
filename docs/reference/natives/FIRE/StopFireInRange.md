@@ -8,7 +8,7 @@ confidence: strong
 
 # StopFireInRange
 
-Requests that fires around the supplied position be extinguished.
+Puts out the fires around a point. A burning ped there dies.
 
 ```lua
 StopFireInRange(position: vector3, radius: number): void
@@ -25,12 +25,13 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 25/12/2026: a ped on fire inside the circle dies at once, even fire-proof or invincible, as with StopEntityFire.
 
 ## Example
 
 ```lua
-StopFireInRange(GetEntityCoords(PlayerPedId()), 1.0)
+-- client: put out what burns within five metres of me
+StopFireInRange(GetEntityCoords(PlayerPedId()), 5.0)
 ```
 
 See also: StartScriptFire, GetClosestFirePos, GetNumberOfFiresInRange

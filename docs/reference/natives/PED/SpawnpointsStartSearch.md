@@ -16,8 +16,8 @@ SpawnpointsStartSearch(position: vector3, width: number, searchExtent: number, s
 
 ## Parameters
 
-- `position` (vector3): World coordinates of the point, in world distance units.
-- `width` (number): Width of the search area, in world distance units.
+- `position` (vector3): World coordinates of the point, in metres.
+- `width` (number): Width of the search area, in metres.
 - `searchExtent` (number): Additional search extent parameter. Its interpretation and accepted range remain unconfirmed.
 - `searchFlags` (integer): Additional search flags parameter. Its interpretation and accepted range remain unconfirmed.
 - `searchScale` (number): Additional search scale parameter. Its interpretation and accepted range remain unconfirmed.

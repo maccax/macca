@@ -1,6 +1,6 @@
 # Particle effects
 
-The 2,787 effects of the game: smoke, sparks, fire, water, dust. Load the file, name it with [UseParticleFxAsset](natives/GRAPHICS/UseParticleFxAsset.md) just before each start, then start the
+The 3,440 effects of the game: smoke, sparks, fire, water, dust. Load the file, name it with [UseParticleFxAsset](natives/GRAPHICS/UseParticleFxAsset.md) just before each start, then start the
 effect. One that loops goes on until you stop it: [StartParticleFxLoopedAtCoord](natives/GRAPHICS/StartParticleFxLoopedAtCoord.md), then [StopParticleFxLooped](natives/GRAPHICS/StopParticleFxLooped.md); all of these were tried
 in the game. The others play once: [StartParticleFxNonLoopedAtCoord](natives/GRAPHICS/StartParticleFxNonLoopedAtCoord.md). Some show nothing on their own: they were made for one place or one animation.
 
@@ -909,6 +909,13 @@ end)
 | `fire_spread_veh` | `fire_core` | Spreading fire, vehicle | yes |
 | `fire_spread_veh_int` | `fire_core` | Spreading fire, car interior | yes |
 | `sp_exp_grd_firebottle_fire_trail_spread_var` | `fire_core` | Explosion, on the ground, Molotov cocktail, fire, trail |  |
+| `anm_story0_bh_cart_head_shot` | `story000_blood` | Cart, head |  |
+| `anm_story0_coa_raid_deform_death` | `story000_blood` |  |  |
+| `anm_story0_int_air_airgator_blades_blood_dismemberment` | `story000_blood` | Blades, blood, serious wound, "Swamped" |  |
+| `anm_story0_int_air_flesh_blood` | `story000_blood` | Flesh, blood, "Swamped" |  |
+| `anm_story0_mny_ph_blood_dismemberment` | `story000_blood` | Blood, serious wound |  |
+| `sp_blood_trail` | `story000_blood` | Blood, trail |  |
+| `sp_blood_trails` | `story000_blood` | Blood, trails |  |
 
 ## Ambience
 
@@ -2117,6 +2124,18 @@ end)
 | `anm_cont_kbos_nr_sink_plunge_drips` | `anm_cont_kbos_nr` | Sink, plunge, drips | yes |
 | `anm_cont_kbos_nr_sink_plunge_splash` | `anm_cont_kbos_nr` | Sink, plunge, splash |  |
 | `anm_csc_bdb_cr_smoke` | `anm_csc_bdb_cr` | Smoke | yes |
+| `anm_csc_dreg_brk_valve_flames` | `anm_csc_dreg` | Breaking, valve, flames |  |
+| `anm_csc_dreg_fire_container` | `anm_csc_dreg` | Fire, container |  |
+| `anm_csc_dreg_fire_container_broken` | `anm_csc_dreg` | Fire, container, broken |  |
+| `anm_csc_dreg_fire_container_intact` | `anm_csc_dreg` | Fire, container |  |
+| `anm_csc_dreg_fire_grd` | `anm_csc_dreg` | Fire, on the ground |  |
+| `anm_csc_dreg_fire_lrg` | `anm_csc_dreg` | Fire, large |  |
+| `anm_csc_dreg_fire_radial` | `anm_csc_dreg` | Fire |  |
+| `anm_csc_dreg_fire_surface_wall` | `anm_csc_dreg` | Fire, surface, wall |  |
+| `anm_csc_dreg_fire_tyler_core` | `anm_csc_dreg` | Fire |  |
+| `anm_csc_dreg_fire_tyler_limb` | `anm_csc_dreg` | Fire |  |
+| `anm_csc_dreg_fire_valve_shot` | `anm_csc_dreg` | Fire, valve |  |
+| `anm_csc_dreg_wrecked_fracking_tower` | `anm_csc_dreg` | Tower |  |
 | `anm_csc_drt_cnvy_crash_dust` | `anm_csc_drt_cnvy` | Crash, dust, "Twist Wrist, Smash, Grab" | yes |
 | `anm_csc_drt_cnvy_veg_debris_random` | `anm_csc_drt_cnvy` | Plant debris, "Twist Wrist, Smash, Grab" | yes |
 | `anm_csc_dirt_final_blood_bul_exit` | `anm_csc_drt_final` | Dirt, blood, bullet going through |  |
@@ -2171,6 +2190,25 @@ end)
 | `anm_csc_kth_chart_speargun_drop` | `anm_csc_kth_chart` | Speargun |  |
 | `anm_csc_kth_chart_wood_splinter` | `anm_csc_kth_chart` | Wood |  |
 | `anm_csc_kth_chart_wood_splinter_strong` | `anm_csc_kth_chart` | Wood |  |
+| `anm_csc_kth_dp_container_splash` | `anm_csc_kth_dp` | Container, splash |  |
+| `anm_csc_kth_dp_container_splash_alt` | `anm_csc_kth_dp` | Container, splash |  |
+| `anm_csc_kth_dp_container_splash_contact` | `anm_csc_kth_dp` | Container, splash |  |
+| `anm_csc_kth_dp_container_splash_secondary` | `anm_csc_kth_dp` | Container, splash |  |
+| `anm_csc_kth_dp_door_leak` | `anm_csc_kth_dp` | Door, leak |  |
+| `anm_csc_kth_dp_exp_underwater` | `anm_csc_kth_dp` | Explosion, underwater |  |
+| `anm_csc_kth_dp_flames_lod` | `anm_csc_kth_dp` | Flames |  |
+| `anm_csc_kth_dp_flames_overhead` | `anm_csc_kth_dp` | Flames |  |
+| `anm_csc_kth_dp_flames_plume` | `anm_csc_kth_dp` | Flames, plume |  |
+| `anm_csc_kth_dp_flames_plume_alt` | `anm_csc_kth_dp` | Flames, plume |  |
+| `anm_csc_kth_dp_flames_surface` | `anm_csc_kth_dp` | Flames, surface |  |
+| `anm_csc_kth_dp_ship_exp` | `anm_csc_kth_dp` | Ship, explosion |  |
+| `anm_csc_kth_dp_smoke_lod` | `anm_csc_kth_dp` | Smoke |  |
+| `anm_csc_kth_dp_smoke_plume_lod` | `anm_csc_kth_dp` | Smoke, plume |  |
+| `sp_anm_csc_kth_dp_door_leak_splash` | `anm_csc_kth_dp` | Door, leak, splash |  |
+| `sp_anm_story0_coa_ship_exp_splsh` | `anm_csc_kth_dp` | Ship, explosion |  |
+| `sp_exp_smoke_spark_trails` | `anm_csc_kth_dp` | Explosion, smoke, spark, trails |  |
+| `sp_exp_smoke_trail` | `anm_csc_kth_dp` | Explosion, smoke, trail |  |
+| `sp_exp_spark_trails` | `anm_csc_kth_dp` | Explosion, spark, trails |  |
 | `anm_csc_mlm_wrhs_manifeststick` | `anm_csc_mlm_wrhs` | Warehouse |  |
 | `anm_csc_mom_flip_blood_alligator_bite` | `anm_csc_mom_flip` | Blood, alligator, "Mami Knows Best" |  |
 | `anm_csc_mom_flip_blood_drip_loop` | `anm_csc_mom_flip` | Blood, drip, "Mami Knows Best" | yes |
@@ -2586,6 +2624,550 @@ end)
 | `anm_wheel_burnout_hard` | `anm_smoke` | Wheel, burnout, hard | yes |
 | `anm_wheel_burnout_hard_custom` | `anm_smoke` | Wheel, burnout, hard | yes |
 | `anm_wheel_skid_hard` | `anm_smoke` | Wheel, skid, hard | yes |
+| `anm_story0_ah_at_bang_concrete` | `anm_story0_ah_at` | Impact, concrete |  |
+| `anm_story0_ah_at_col_bang_looped_concrete` | `anm_story0_ah_at` | Impact, concrete |  |
+| `anm_story0_ah_at_col_bang_veh` | `anm_story0_ah_at` | Impact, vehicle |  |
+| `anm_story0_ah_at_col_filler_dust` | `anm_story0_ah_at` | Impact, dust |  |
+| `anm_story0_ah_at_col_scrape_metal` | `anm_story0_ah_at` | Impact, scrape, metal |  |
+| `anm_story0_ah_at_dog_urinate` | `anm_story0_ah_at` | Dog, urine |  |
+| `anm_story0_ah_at_dog_urinate_splash` | `anm_story0_ah_at` | Dog, urine, splash |  |
+| `anm_story0_ah_at_dumpster_dust` | `anm_story0_ah_at` | Dumpster, dust |  |
+| `anm_story0_ah_at_dust_falling` | `anm_story0_ah_at` | Dust, falling |  |
+| `anm_story0_ah_at_pileup_smoke_plume` | `anm_story0_ah_at` | Smoke, plume |  |
+| `anm_story0_ah_at_swat_col_scrape_debris` | `anm_story0_ah_at` | Impact, scrape, debris |  |
+| `anm_story0_ah_at_swat_col_scrape_metal` | `anm_story0_ah_at` | Impact, scrape, metal |  |
+| `anm_story0_ah_at_swat_dust_collision` | `anm_story0_ah_at` | Dust |  |
+| `anm_story0_ah_at_swat_dust_impact` | `anm_story0_ah_at` | Dust |  |
+| `anm_story0_ah_at_swat_dust_trail` | `anm_story0_ah_at` | Dust, trail |  |
+| `anm_story0_ah_at_swat_wood_debris` | `anm_story0_ah_at` | Wood, debris |  |
+| `anm_story0_ah_at_tanker_fire_dir` | `anm_story0_ah_at` | Fire |  |
+| `anm_story0_ah_at_tanker_fire_ignition` | `anm_story0_ah_at` | Fire |  |
+| `anm_story0_ah_at_tanker_fire_radial` | `anm_story0_ah_at` | Fire |  |
+| `anm_story0_ah_at_tanker_smoke_plume` | `anm_story0_ah_at` | Smoke, plume |  |
+| `sp_anm_liquid_splash` | `anm_story0_ah_at` | Liquid, splash |  |
+| `anm_story0_ah_fin_boss_death` | `anm_story0_ah_fin` | Boss |  |
+| `anm_story0_ah_fin_bul_entry_glass` | `anm_story0_ah_fin` | Bullet impact, glass |  |
+| `anm_story0_ah_fin_coffee_spill` | `anm_story0_ah_fin` | Coffee, spill |  |
+| `anm_story0_ah_fin_col_filler_dust` | `anm_story0_ah_fin` | Impact, dust |  |
+| `anm_story0_ah_fin_crash_dust` | `anm_story0_ah_fin` | Crash, dust |  |
+| `anm_story0_ah_fin_crate_open` | `anm_story0_ah_fin` | Crate, open |  |
+| `anm_story0_ah_fin_crowbar_wood_splinter` | `anm_story0_ah_fin` | Crowbar, wood |  |
+| `anm_story0_ah_fin_door_burst` | `anm_story0_ah_fin` | Door, burst |  |
+| `anm_story0_ah_fin_plane_cabin_debris` | `anm_story0_ah_fin` | Plane, cabin, debris |  |
+| `anm_story0_ah_fin_plane_cabin_debris_climb` | `anm_story0_ah_fin` | Plane, cabin, debris |  |
+| `anm_story0_ah_fin_plane_engine_exp` | `anm_story0_ah_fin` | Plane, engine, explosion |  |
+| `anm_story0_ah_fin_plane_engine_fire` | `anm_story0_ah_fin` | Plane, engine, fire |  |
+| `anm_story0_ah_fin_plane_engine_plume` | `anm_story0_ah_fin` | Plane, engine, plume |  |
+| `anm_story0_ah_fin_plane_splash_cu` | `anm_story0_ah_fin` | Plane, splash |  |
+| `anm_story0_ah_fin_plane_splash_engine` | `anm_story0_ah_fin` | Plane, splash, engine |  |
+| `anm_story0_ah_fin_plane_splash_foam` | `anm_story0_ah_fin` | Plane, splash, foam |  |
+| `anm_story0_ah_fin_plane_splash_nose` | `anm_story0_ah_fin` | Plane, splash |  |
+| `anm_story0_ah_fin_plane_splash_wide` | `anm_story0_ah_fin` | Plane, splash, wide |  |
+| `anm_story0_ah_fin_plane_splash_win_front_left` | `anm_story0_ah_fin` | Plane, splash, left |  |
+| `anm_story0_ah_fin_plane_splash_win_front_right` | `anm_story0_ah_fin` | Plane, splash, right |  |
+| `anm_story0_ah_fin_protein_powder` | `anm_story0_ah_fin` | Protein, powder |  |
+| `anm_story0_ah_fin_saliva_impact_melee` | `anm_story0_ah_fin` | Saliva, fighting |  |
+| `anm_story0_ah_fin_scrape_sparks` | `anm_story0_ah_fin` | Scrape, sparks |  |
+| `anm_story0_ah_fin_sht_air` | `anm_story0_ah_fin` | Bullet impact |  |
+| `anm_story0_ah_fin_veh_debris_random` | `anm_story0_ah_fin` | Vehicle, debris |  |
+| `anm_story0_ah_fin_windscreen_shatter` | `anm_story0_ah_fin` |  |  |
+| `anm_story0_air_fin_nate_cough_blood` | `anm_story0_ah_fin` | Blood |  |
+| `sp_anm_story0_ah_fin_coffee_spill` | `anm_story0_ah_fin` | Coffee, spill |  |
+| `anm_story0_air_recru_ped_slam_dust` | `anm_story0_air_recru` | Dust, "Team Building" |  |
+| `anm_story0_air_tail_liquid_water_shower` | `anm_story0_air_tail` | Water, shower, "Heavy Lifting" |  |
+| `anm_story0_air_tail_protein_powder_scoop` | `anm_story0_air_tail` | Protein, powder, scoop, "Heavy Lifting" |  |
+| `anm_story0_ant_chase_grd_dust` | `anm_story0_ant_chase` | On the ground, dust |  |
+| `anm_story0_ban_safe_drill` | `anm_story0_ban_safe` | Drill, "Safe Word" |  |
+| `anm_story0_bh_cart_chkn_crumbs` | `anm_story0_bh_cart` | Cart |  |
+| `anm_story0_bh_cart_chkn_feather` | `anm_story0_bh_cart` | Cart, feather |  |
+| `anm_story0_bh_cart_chkn_sand_bang` | `anm_story0_bh_cart` | Cart, sand, impact |  |
+| `anm_story0_bh_cart_croc_bite` | `anm_story0_bh_cart` | Cart |  |
+| `anm_story0_bh_cart_croc_deathroll` | `anm_story0_bh_cart` | Cart |  |
+| `anm_story0_bh_cart_drink_spiking` | `anm_story0_bh_cart` | Cart, drink |  |
+| `anm_story0_bh_cart_liquid_drip` | `anm_story0_bh_cart` | Cart, drip |  |
+| `anm_story0_bh_cart_liquid_splash` | `anm_story0_bh_cart` | Cart, splash |  |
+| `anm_story0_bh_explo_disturb_plane_dual` | `anm_story0_bh_explo` | Explosion, disturbed air, plane |  |
+| `anm_story0_bh_explo_wheel_fric` | `anm_story0_bh_explo` | Explosion, tyre smoke |  |
+| `anm_story0_bh_explo_wheel_touchdwn_dust` | `anm_story0_bh_explo` | Explosion, wheel, dust |  |
+| `anm_story0_bh_fin_apc_bang` | `anm_story0_bh_fin` | Impact |  |
+| `anm_story0_bh_fin_apc_bang_looped` | `anm_story0_bh_fin` | Impact |  |
+| `anm_story0_bh_fin_apc_crash` | `anm_story0_bh_fin` | Crash |  |
+| `anm_story0_bh_fin_apc_glass_smash` | `anm_story0_bh_fin` | Glass |  |
+| `anm_story0_bh_fin_apc_scrape` | `anm_story0_bh_fin` | Scrape |  |
+| `anm_story0_bh_fin_apc_wheel_fric` | `anm_story0_bh_fin` | Tyre smoke |  |
+| `anm_story0_bh_fin_apc_wreck_trails` | `anm_story0_bh_fin` | Wreck, trails |  |
+| `anm_story0_bh_fin_bang_concrete` | `anm_story0_bh_fin` | Impact, concrete |  |
+| `anm_story0_bh_fin_bus_col_debris_sparks` | `anm_story0_bh_fin` | Bus, impact, debris, sparks |  |
+| `anm_story0_bh_fin_bus_glass_shatter` | `anm_story0_bh_fin` | Bus, glass |  |
+| `anm_story0_bh_fin_bus_glass_smash` | `anm_story0_bh_fin` | Bus, glass |  |
+| `anm_story0_bh_fin_bus_harp_dust` | `anm_story0_bh_fin` | Bus, dust |  |
+| `anm_story0_bh_fin_bus_harp_imp` | `anm_story0_bh_fin` | Bus |  |
+| `anm_story0_bh_fin_bus_rip_sparks` | `anm_story0_bh_fin` | Bus, sparks |  |
+| `anm_story0_bh_fin_busroof_rip_debris` | `anm_story0_bh_fin` | Debris |  |
+| `anm_story0_bh_fin_busroof_rip_metal` | `anm_story0_bh_fin` | Metal |  |
+| `anm_story0_bh_fin_cash_fluttering` | `anm_story0_bh_fin` | Cash |  |
+| `anm_story0_bh_fin_col_sparks` | `anm_story0_bh_fin` | Impact, sparks |  |
+| `anm_story0_bh_fin_crash_debris_glass` | `anm_story0_bh_fin` | Crash, debris, glass |  |
+| `anm_story0_bh_fin_crash_dust` | `anm_story0_bh_fin` | Crash, dust |  |
+| `anm_story0_bh_fin_door_cash_flying` | `anm_story0_bh_fin` | Door, cash |  |
+| `anm_story0_bh_fin_door_dust` | `anm_story0_bh_fin` | Door, dust |  |
+| `anm_story0_bh_fin_door_int_smoke` | `anm_story0_bh_fin` | Door, smoke |  |
+| `anm_story0_bh_fin_door_smoke` | `anm_story0_bh_fin` | Door, smoke |  |
+| `anm_story0_bh_fin_exp_c4` | `anm_story0_bh_fin` | Explosion |  |
+| `anm_story0_bh_fin_exp_heli` | `anm_story0_bh_fin` | Explosion, helicopter |  |
+| `anm_story0_bh_fin_exp_post` | `anm_story0_bh_fin` | Explosion, post |  |
+| `anm_story0_bh_fin_exp_thermite` | `anm_story0_bh_fin` | Explosion, thermite |  |
+| `anm_story0_bh_fin_fire_front` | `anm_story0_bh_fin` | Fire |  |
+| `anm_story0_bh_fin_fire_plume` | `anm_story0_bh_fin` | Fire, plume |  |
+| `anm_story0_bh_fin_fire_rear` | `anm_story0_bh_fin` | Fire |  |
+| `anm_story0_bh_fin_fire_underarch` | `anm_story0_bh_fin` | Fire |  |
+| `anm_story0_bh_fin_glass_smash` | `anm_story0_bh_fin` | Glass |  |
+| `anm_story0_bh_fin_grd_debris_impact` | `anm_story0_bh_fin` | On the ground, debris |  |
+| `anm_story0_bh_fin_grd_dust_impact` | `anm_story0_bh_fin` | On the ground, dust |  |
+| `anm_story0_bh_fin_gren_exp` | `anm_story0_bh_fin` | Explosion |  |
+| `anm_story0_bh_fin_gren_int_exp` | `anm_story0_bh_fin` | Explosion |  |
+| `anm_story0_bh_fin_grenade_explode` | `anm_story0_bh_fin` | Grenade, explosion |  |
+| `anm_story0_bh_fin_impact_dust` | `anm_story0_bh_fin` | Dust |  |
+| `anm_story0_bh_fin_int_smoke` | `anm_story0_bh_fin` | Smoke |  |
+| `anm_story0_bh_fin_lobby_glass_explode` | `anm_story0_bh_fin` | Lobby, glass, explosion |  |
+| `anm_story0_bh_fin_melee_impact` | `anm_story0_bh_fin` | Fighting |  |
+| `anm_story0_bh_fin_off_smoke` | `anm_story0_bh_fin` | Smoke |  |
+| `anm_story0_bh_fin_post_exp_ash` | `anm_story0_bh_fin` | Post, explosion, ash |  |
+| `anm_story0_bh_fin_scrape_concrete` | `anm_story0_bh_fin` | Scrape, concrete |  |
+| `anm_story0_bh_fin_scrape_sparks` | `anm_story0_bh_fin` | Scrape, sparks |  |
+| `anm_story0_bh_fin_smoke_grenade` | `anm_story0_bh_fin` | Smoke, grenade |  |
+| `anm_story0_bh_fin_sp_flame_trails` | `anm_story0_bh_fin` | Flame, trails |  |
+| `anm_story0_bh_fin_tc_veh_crash` | `anm_story0_bh_fin` | Vehicle, crash |  |
+| `anm_story0_bh_fin_tc_weap_bul_entry` | `anm_story0_bh_fin` | Weapon, bullet impact |  |
+| `anm_story0_bh_fin_tower_afterburn` | `anm_story0_bh_fin` | Tower |  |
+| `anm_story0_bh_fin_tower_debris_random` | `anm_story0_bh_fin` | Tower, debris |  |
+| `anm_story0_bh_fin_tower_dust_trail` | `anm_story0_bh_fin` | Tower, dust, trail |  |
+| `anm_story0_bh_fin_tower_electric_sparking_loop` | `anm_story0_bh_fin` | Tower, electric |  |
+| `anm_story0_bh_fin_tower_exp` | `anm_story0_bh_fin` | Tower, explosion |  |
+| `anm_story0_bh_fin_tower_exp_closeup` | `anm_story0_bh_fin` | Tower, explosion |  |
+| `anm_story0_bh_fin_tower_impact_dust` | `anm_story0_bh_fin` | Tower, dust |  |
+| `anm_story0_bh_fin_veh_debris_random` | `anm_story0_bh_fin` | Vehicle, debris |  |
+| `anm_story0_bh_fin_wheel_skid` | `anm_story0_bh_fin` | Wheel, skid |  |
+| `anm_story0_bh_fin_wheel_smoke` | `anm_story0_bh_fin` | Wheel, smoke |  |
+| `anm_story0_bh_fin_wheel_smoke_alt` | `anm_story0_bh_fin` | Wheel, smoke |  |
+| `anm_story0_bh_fin_wheel_smoke_closeup` | `anm_story0_bh_fin` | Wheel, smoke |  |
+| `anm_story0_bil_pent_exp_rpg_smoke_spark_trails` | `anm_story0_bh_fin` | Explosion, rocket launcher, smoke, spark, trails, "The End of the Road" |  |
+| `sp_anm_story0_bh_fin_apc_crash_concrete_trails` | `anm_story0_bh_fin` | Crash, concrete, trails |  |
+| `sp_anm_story0_bh_fin_gren_int_exp_sparks` | `anm_story0_bh_fin` | Explosion, sparks |  |
+| `sp_anm_story0_bh_fin_tower_electric_spark` | `anm_story0_bh_fin` | Tower, electric, spark |  |
+| `sp_anm_story0_bil_pent_exp_rpg_smoke_trail` | `anm_story0_bh_fin` | Explosion, rocket launcher, smoke, trail, "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_exp_rpg_spark_trails` | `anm_story0_bh_fin` | Explosion, rocket launcher, spark, trails, "The End of the Road" |  |
+| `sp_ent_electric_spark_trail_wide` | `anm_story0_bh_fin` | Electric, spark, trail, wide |  |
+| `sp_exp_heli_smoke_thick_trail` | `anm_story0_bh_fin` | Explosion, helicopter, smoke, thick, trail |  |
+| `sp_exp_smoke_spark_trails` | `anm_story0_bh_fin` | Explosion, smoke, spark, trails |  |
+| `sp_exp_smoke_trail` | `anm_story0_bh_fin` | Explosion, smoke, trail |  |
+| `sp_exp_spark_trails` | `anm_story0_bh_fin` | Explosion, spark, trails |  |
+| `anm_story0_bh_prep_bang_tree_leaves` | `anm_story0_bh_prep` | Impact, tree, leaves |  |
+| `anm_story0_bh_prep_debris_crumbling` | `anm_story0_bh_prep` | Debris |  |
+| `anm_story0_bh_prep_debris_dust_trail` | `anm_story0_bh_prep` | Debris, dust, trail |  |
+| `anm_story0_bh_prep_debris_glass` | `anm_story0_bh_prep` | Debris, glass |  |
+| `anm_story0_bh_prep_dust_crumbling` | `anm_story0_bh_prep` | Dust |  |
+| `anm_story0_bh_prep_dust_makeup` | `anm_story0_bh_prep` | Dust, make-up |  |
+| `anm_story0_bh_prep_exhaust_coal_roll` | `anm_story0_bh_prep` | Exhaust, roll |  |
+| `anm_story0_bh_prep_fric_grass_dry` | `anm_story0_bh_prep` | Friction, grass, dry |  |
+| `anm_story0_bh_prep_grd_decal_scrape` | `anm_story0_bh_prep` | On the ground, decal, scrape |  |
+| `anm_story0_bh_prep_grd_decals` | `anm_story0_bh_prep` | On the ground |  |
+| `anm_story0_bh_prep_grd_dust_burst` | `anm_story0_bh_prep` | On the ground, dust, burst |  |
+| `anm_story0_bh_prep_grd_dust_impact` | `anm_story0_bh_prep` | On the ground, dust |  |
+| `anm_story0_bh_prep_grd_dust_impact_lrg` | `anm_story0_bh_prep` | On the ground, dust, large |  |
+| `anm_story0_bh_prep_grd_dust_impact_lrg_dense` | `anm_story0_bh_prep` | On the ground, dust, large, dense |  |
+| `anm_story0_bh_prep_grd_dust_impact_rising` | `anm_story0_bh_prep` | On the ground, dust |  |
+| `anm_story0_bh_prep_impact_bricks` | `anm_story0_bh_prep` | Bricks |  |
+| `anm_story0_bh_prep_safe_pull_dust` | `anm_story0_bh_prep` | Safe, dust |  |
+| `anm_story0_bh_prep_scrape_grass` | `anm_story0_bh_prep` | Scrape, grass |  |
+| `anm_story0_bh_prep_scrape_sparks` | `anm_story0_bh_prep` | Scrape, sparks |  |
+| `anm_story0_bh_prep_scrape_sparks_var` | `anm_story0_bh_prep` | Scrape, sparks |  |
+| `anm_story0_bh_prep_tree_bang` | `anm_story0_bh_prep` | Tree, impact |  |
+| `anm_story0_bil_boss_ig1_steam` | `anm_story0_bil_boss_meet` | Steam, "Taking Liberties" |  |
+| `anm_story0_bil_boss_meet_ped_water_drips` | `anm_story0_bil_boss_meet` | Water, drips, "Taking Liberties" |  |
+| `anm_story0_bil_confr_int_bird_dust` | `anm_story0_bil_confr` | Bird, dust, "Starting From Zero" |  |
+| `anm_story0_bil_confr_int_dust` | `anm_story0_bil_confr` | Dust, "Starting From Zero" |  |
+| `anm_story0_bil_confr_int_dust_motes` | `anm_story0_bil_confr` | Dust, "Starting From Zero" |  |
+| `anm_story0_bil_confr_int_flies` | `anm_story0_bil_confr` | Flies, "Starting From Zero" |  |
+| `anm_story0_bil_confr_int_trash` | `anm_story0_bil_confr` | Trash, "Starting From Zero" |  |
+| `anm_story0_bil_confr_spit` | `anm_story0_bil_confr` | Spit, "Starting From Zero" |  |
+| `anm_story0_bil_fin_airdebris` | `anm_story0_bil_fin` |  |  |
+| `anm_story0_bil_fin_blood_entry` | `anm_story0_bil_fin` | Blood, bullet impact |  |
+| `anm_story0_bil_fin_blood_entry_car` | `anm_story0_bil_fin` | Blood, bullet impact, car |  |
+| `anm_story0_bil_fin_foam_aftermath` | `anm_story0_bil_fin` | Foam |  |
+| `anm_story0_bil_fin_glass_smash` | `anm_story0_bil_fin` | Glass |  |
+| `anm_story0_bil_fin_jason_dust_impact` | `anm_story0_bil_fin` | Jason, dust |  |
+| `anm_story0_bil_fin_lucia_splash` | `anm_story0_bil_fin` | Lucia, splash |  |
+| `anm_story0_bil_fin_lucia_splash_arms` | `anm_story0_bil_fin` | Lucia, splash |  |
+| `anm_story0_bil_fun_champagne_open` | `anm_story0_bil_fun` | Champagne, open, "Day Release" |  |
+| `anm_story0_bil_fun_champagne_open_froth` | `anm_story0_bil_fun` | Champagne, open, froth, "Day Release" |  |
+| `anm_story0_bil_fun_entry_submerge` | `anm_story0_bil_fun` | "Day Release" |  |
+| `anm_story0_bil_fun_entry_submerge_preroll` | `anm_story0_bil_fun` | "Day Release" |  |
+| `anm_story0_bil_fun_entry_surface` | `anm_story0_bil_fun` | Surface, "Day Release" |  |
+| `anm_story0_bil_fun_liquid_beer` | `anm_story0_bil_fun` | Liquid, beer, "Day Release" |  |
+| `anm_story0_bil_fun_rising_bubbles` | `anm_story0_bil_fun` | Bubbles, "Day Release" |  |
+| `anm_story0_bil_fun_splash_emerge` | `anm_story0_bil_fun` | Splash, "Day Release" |  |
+| `anm_story0_bil_fun_wade_top_far` | `anm_story0_bil_fun` | Wading, top, "Day Release" |  |
+| `anm_story0_bil_ha_afterglow` | `anm_story0_bil_ha` |  |  |
+| `anm_story0_bil_ha_blastwave` | `anm_story0_bil_ha` |  |  |
+| `anm_story0_bil_ha_coffee_table_break` | `anm_story0_bil_ha` | Coffee table |  |
+| `anm_story0_bil_ha_debris_frame` | `anm_story0_bil_ha` | Debris, frame |  |
+| `anm_story0_bil_ha_debris_interior` | `anm_story0_bil_ha` | Debris, interior |  |
+| `anm_story0_bil_ha_debris_roof` | `anm_story0_bil_ha` | Debris, roof |  |
+| `anm_story0_bil_ha_debris_window_glass` | `anm_story0_bil_ha` | Debris, window, glass |  |
+| `anm_story0_bil_ha_debris_wood` | `anm_story0_bil_ha` | Debris, wood |  |
+| `anm_story0_bil_ha_exp_bld_center` | `anm_story0_bil_ha` | Explosion |  |
+| `anm_story0_bil_ha_exp_grd_generic_med` | `anm_story0_bil_ha` | Explosion, on the ground, plain, medium |  |
+| `anm_story0_bil_ha_exp_grd_post_lrg` | `anm_story0_bil_ha` | Explosion, on the ground, post, large |  |
+| `anm_story0_bil_ha_exp_grd_post_med` | `anm_story0_bil_ha` | Explosion, on the ground, post, medium |  |
+| `anm_story0_bil_ha_fire_grd` | `anm_story0_bil_ha` | Fire, on the ground |  |
+| `anm_story0_bil_ha_fire_ignition_linear` | `anm_story0_bil_ha` | Fire |  |
+| `anm_story0_bil_ha_fire_ignition_pool` | `anm_story0_bil_ha` | Fire, pool |  |
+| `anm_story0_bil_ha_fire_ignition_radial` | `anm_story0_bil_ha` | Fire |  |
+| `anm_story0_bil_ha_fire_lrg` | `anm_story0_bil_ha` | Fire, large |  |
+| `anm_story0_bil_ha_fire_wall` | `anm_story0_bil_ha` | Fire, wall |  |
+| `anm_story0_bil_ha_fog_volume` | `anm_story0_bil_ha` | Fog |  |
+| `anm_story0_bil_ha_glass_side_window` | `anm_story0_bil_ha` | Glass, side, window |  |
+| `anm_story0_bil_ha_ped_pour_gas` | `anm_story0_bil_ha` | Pouring, gas |  |
+| `anm_story0_bil_ha_region_embers` | `anm_story0_bil_ha` | Background, embers |  |
+| `anm_story0_bil_ha_snake_tank` | `anm_story0_bil_ha` | Snake, tank |  |
+| `anm_story0_bil_ha_snake_tank_break` | `anm_story0_bil_ha` | Snake, tank |  |
+| `anm_story0_bil_ha_wash_drips_face` | `anm_story0_bil_ha` | Washing, drips |  |
+| `anm_story0_bil_ha_wash_drips_hand_left` | `anm_story0_bil_ha` | Washing, drips, hand, left |  |
+| `anm_story0_bil_ha_wash_drips_hand_right` | `anm_story0_bil_ha` | Washing, drips, hand, right |  |
+| `anm_story0_bil_ha_wash_drips_hands` | `anm_story0_bil_ha` | Washing, drips |  |
+| `sp_exp_sparks_med` | `anm_story0_bil_ha` | Explosion, sparks, medium |  |
+| `anm_story0_bil_ms_bike_crash_dust` | `anm_story0_bil_ms` | Bike, crash, dust |  |
+| `anm_story0_bil_ms_veh_dust` | `anm_story0_bil_ms` | Vehicle, dust |  |
+| `anm_story0_bil_pa_sparks` | `anm_story0_bil_pa` | Sparks |  |
+| `anm_story0_bh_fin_sp_flame_trails` | `anm_story0_bil_pent` | Flame, trails |  |
+| `anm_story0_bil_pent_balc_glass_smash` | `anm_story0_bil_pent` | Glass, "The End of the Road" |  |
+| `anm_story0_bil_pent_bucket_sand` | `anm_story0_bil_pent` | Bucket, sand, "The End of the Road" |  |
+| `anm_story0_bil_pent_bul_impact_wood` | `anm_story0_bil_pent` | Bullet, wood, "The End of the Road" |  |
+| `anm_story0_bil_pent_cafeteria` | `anm_story0_bil_pent` | "The End of the Road" |  |
+| `anm_story0_bil_pent_cafeteria_mouth_blood` | `anm_story0_bil_pent` | Blood, "The End of the Road" |  |
+| `anm_story0_bil_pent_car_crash_exp` | `anm_story0_bil_pent` | Car, crash, explosion, "The End of the Road" |  |
+| `anm_story0_bil_pent_car_debris_random` | `anm_story0_bil_pent` | Car, debris, "The End of the Road" |  |
+| `anm_story0_bil_pent_car_dust_trail` | `anm_story0_bil_pent` | Car, dust, trail, "The End of the Road" |  |
+| `anm_story0_bil_pent_car_filler_dust` | `anm_story0_bil_pent` | Car, dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_carwreck_fire` | `anm_story0_bil_pent` | Fire, "The End of the Road" |  |
+| `anm_story0_bil_pent_cash_fluttering` | `anm_story0_bil_pent` | Cash, "The End of the Road" |  |
+| `anm_story0_bil_pent_col_sparks` | `anm_story0_bil_pent` | Impact, sparks, "The End of the Road" |  |
+| `anm_story0_bil_pent_concrete_brk` | `anm_story0_bil_pent` | Concrete, breaking, "The End of the Road" |  |
+| `anm_story0_bil_pent_conf_ribbon` | `anm_story0_bil_pent` | "The End of the Road" |  |
+| `anm_story0_bil_pent_crane_crack_dust` | `anm_story0_bil_pent` | Crane, crack, dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_crane_crash` | `anm_story0_bil_pent` | Crane, crash, "The End of the Road" |  |
+| `anm_story0_bil_pent_crane_crash_exp_post_smoke` | `anm_story0_bil_pent` | Crane, crash, explosion, post, smoke, "The End of the Road" |  |
+| `anm_story0_bil_pent_crane_debris_crumbling` | `anm_story0_bil_pent` | Crane, debris, "The End of the Road" |  |
+| `anm_story0_bil_pent_crane_jump_fog` | `anm_story0_bil_pent` | Crane, fog, "The End of the Road" |  |
+| `anm_story0_bil_pent_debris_crumbling` | `anm_story0_bil_pent` | Debris, "The End of the Road" |  |
+| `anm_story0_bil_pent_debris_dust` | `anm_story0_bil_pent` | Debris, dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_debris_wall` | `anm_story0_bil_pent` | Debris, wall, "The End of the Road" |  |
+| `anm_story0_bil_pent_dst_ceramic` | `anm_story0_bil_pent` | Breaking, "The End of the Road" |  |
+| `anm_story0_bil_pent_dst_concrete` | `anm_story0_bil_pent` | Breaking, concrete, "The End of the Road" |  |
+| `anm_story0_bil_pent_dst_flowers` | `anm_story0_bil_pent` | Breaking, flowers, "The End of the Road" |  |
+| `anm_story0_bil_pent_dst_leaves` | `anm_story0_bil_pent` | Breaking, leaves, "The End of the Road" |  |
+| `anm_story0_bil_pent_dst_paper_office` | `anm_story0_bil_pent` | Breaking, paper, office, "The End of the Road" |  |
+| `anm_story0_bil_pent_dust_crumbling` | `anm_story0_bil_pent` | Dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_dust_ext_linger` | `anm_story0_bil_pent` | Dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_dust_fall_loop` | `anm_story0_bil_pent` | Dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_dust_fall_oneshot` | `anm_story0_bil_pent` | Dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_dust_impact_lrg_dense` | `anm_story0_bil_pent` | Dust, large, dense, "The End of the Road" |  |
+| `anm_story0_bil_pent_dust_impact_sml` | `anm_story0_bil_pent` | Dust, small, "The End of the Road" |  |
+| `anm_story0_bil_pent_dust_smolder` | `anm_story0_bil_pent` | Dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_dust_snap` | `anm_story0_bil_pent` | Dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_dust_trail` | `anm_story0_bil_pent` | Dust, trail, "The End of the Road" |  |
+| `anm_story0_bil_pent_edge_fallingdust` | `anm_story0_bil_pent` | "The End of the Road" |  |
+| `anm_story0_bil_pent_elevator_corner_dust` | `anm_story0_bil_pent` | Lift, corner, dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_elevator_dust` | `anm_story0_bil_pent` | Lift, dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_elevator_sparks` | `anm_story0_bil_pent` | Lift, sparks, "The End of the Road" |  |
+| `anm_story0_bil_pent_elevator_sparks_lurch` | `anm_story0_bil_pent` | Lift, sparks, "The End of the Road" |  |
+| `anm_story0_bil_pent_establisher_miss_exp` | `anm_story0_bil_pent` | Explosion, "The End of the Road" |  |
+| `anm_story0_bil_pent_exp_filler_dust` | `anm_story0_bil_pent` | Explosion, dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_exp_gym` | `anm_story0_bil_pent` | Explosion, gym, "The End of the Road" |  |
+| `anm_story0_bil_pent_exp_interior` | `anm_story0_bil_pent` | Explosion, interior, "The End of the Road" |  |
+| `anm_story0_bil_pent_exp_rpg` | `anm_story0_bil_pent` | Explosion, rocket launcher, "The End of the Road" |  |
+| `anm_story0_bil_pent_exp_rpg_smoke_spark_trails` | `anm_story0_bil_pent` | Explosion, rocket launcher, smoke, spark, trails, "The End of the Road" |  |
+| `anm_story0_bil_pent_exp_tv` | `anm_story0_bil_pent` | Explosion, TV, "The End of the Road" |  |
+| `anm_story0_bil_pent_exp_tv_post` | `anm_story0_bil_pent` | Explosion, TV, post, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_ceiling` | `anm_story0_bil_pent` | Fire, ceiling, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_elevator` | `anm_story0_bil_pent` | Fire, lift, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_elevator_overhead` | `anm_story0_bil_pent` | Fire, lift, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_elevator_smolder` | `anm_story0_bil_pent` | Fire, lift, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_elevator_smolder_gap` | `anm_story0_bil_pent` | Fire, lift, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_ext_ceiling` | `anm_story0_bil_pent` | Fire, ceiling, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_ext_linear` | `anm_story0_bil_pent` | Fire, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_ext_plume` | `anm_story0_bil_pent` | Fire, plume, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_ext_plume_lod` | `anm_story0_bil_pent` | Fire, plume, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_ext_radial` | `anm_story0_bil_pent` | Fire, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_glow` | `anm_story0_bil_pent` | Fire, glow, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_grd` | `anm_story0_bil_pent` | Fire, on the ground, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_lrg` | `anm_story0_bil_pent` | Fire, large, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_pillar` | `anm_story0_bil_pent` | Fire, pillar, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_radial` | `anm_story0_bil_pent` | Fire, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_smoke` | `anm_story0_bil_pent` | Fire, smoke, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_smoke_plume` | `anm_story0_bil_pent` | Fire, smoke, plume, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_smolder` | `anm_story0_bil_pent` | Fire, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_smolder_gym` | `anm_story0_bil_pent` | Fire, gym, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_tree_branch` | `anm_story0_bil_pent` | Fire, tree, branch, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_tree_leaves` | `anm_story0_bil_pent` | Fire, tree, leaves, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_tree_smoke` | `anm_story0_bil_pent` | Fire, tree, smoke, "The End of the Road" |  |
+| `anm_story0_bil_pent_fire_wall` | `anm_story0_bil_pent` | Fire, wall, "The End of the Road" |  |
+| `anm_story0_bil_pent_flame_cannon` | `anm_story0_bil_pent` | Flame, cannon, "The End of the Road" |  |
+| `anm_story0_bil_pent_fog_volume` | `anm_story0_bil_pent` | Fog, "The End of the Road" |  |
+| `anm_story0_bil_pent_garage_missile_exp` | `anm_story0_bil_pent` | Garage, explosion, "The End of the Road" |  |
+| `anm_story0_bil_pent_glass_smash` | `anm_story0_bil_pent` | Glass, "The End of the Road" |  |
+| `anm_story0_bil_pent_heli_imp` | `anm_story0_bil_pent` | Helicopter, "The End of the Road" |  |
+| `anm_story0_bil_pent_heli_imp_glass_smash` | `anm_story0_bil_pent` | Helicopter, glass, "The End of the Road" |  |
+| `anm_story0_bil_pent_heli_imp_smoke_trail` | `anm_story0_bil_pent` | Helicopter, smoke, trail, "The End of the Road" |  |
+| `anm_story0_bil_pent_heli_smoke` | `anm_story0_bil_pent` | Helicopter, smoke, "The End of the Road" |  |
+| `anm_story0_bil_pent_heli_weap_tracer` | `anm_story0_bil_pent` | Helicopter, tracer, "The End of the Road" |  |
+| `anm_story0_bil_pent_int_lingersmoke` | `anm_story0_bil_pent` | "The End of the Road" |  |
+| `anm_story0_bil_pent_jason_glass_smash` | `anm_story0_bil_pent` | Jason, glass, "The End of the Road" |  |
+| `anm_story0_bil_pent_lrg_dust_impact_side` | `anm_story0_bil_pent` | Large, dust, side, "The End of the Road" |  |
+| `anm_story0_bil_pent_lrg_dust_smolder` | `anm_story0_bil_pent` | Large, dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_lrg_dust_snap` | `anm_story0_bil_pent` | Large, dust, "The End of the Road" |  |
+| `anm_story0_bil_pent_lrg_dust_trail` | `anm_story0_bil_pent` | Large, dust, trail, "The End of the Road" |  |
+| `anm_story0_bil_pent_lrg_exp_rpg` | `anm_story0_bil_pent` | Large, explosion, rocket launcher, "The End of the Road" |  |
+| `anm_story0_bil_pent_railing_glass_smash` | `anm_story0_bil_pent` | Railing, glass, "The End of the Road" |  |
+| `anm_story0_bil_pent_rear_dust_impact_lrg_dense` | `anm_story0_bil_pent` | Dust, large, dense, "The End of the Road" |  |
+| `anm_story0_bil_pent_rim_fric_hard` | `anm_story0_bil_pent` | Rim, friction, hard, "The End of the Road" |  |
+| `anm_story0_bil_pent_rstr_coffee` | `anm_story0_bil_pent` | Coffee, "The End of the Road" |  |
+| `anm_story0_bil_pent_rstr_coffee_steam` | `anm_story0_bil_pent` | Coffee, steam, "The End of the Road" |  |
+| `anm_story0_bil_pent_rstr_falling_leaves` | `anm_story0_bil_pent` | Falling, leaves, "The End of the Road" |  |
+| `anm_story0_bil_pent_rstr_falling_leaves_sml` | `anm_story0_bil_pent` | Falling, leaves, small, "The End of the Road" |  |
+| `anm_story0_bil_pent_ship_bow` | `anm_story0_bil_pent` | Ship, bow wave, "The End of the Road" |  |
+| `anm_story0_bil_pent_ship_prop` | `anm_story0_bil_pent` | Ship, "The End of the Road" |  |
+| `anm_story0_bil_pent_side_dust_impact_lrg_dense` | `anm_story0_bil_pent` | Side, dust, large, dense, "The End of the Road" |  |
+| `anm_story0_bil_pent_side_exp_rpg` | `anm_story0_bil_pent` | Side, explosion, rocket launcher, "The End of the Road" |  |
+| `anm_story0_bil_pent_water_jacuzzi` | `anm_story0_bil_pent` | Water, hot tub, "The End of the Road" |  |
+| `anm_story0_bil_pent_water_splash` | `anm_story0_bil_pent` | Water, splash, "The End of the Road" |  |
+| `anm_story0_bil_pent_weap_eject_shell` | `anm_story0_bil_pent` | Ejected shell, shell, "The End of the Road" |  |
+| `anm_story0_bil_pent_weap_muz` | `anm_story0_bil_pent` | Weapon, muzzle flash, "The End of the Road" |  |
+| `anm_story0_bil_pent_wheel_smoke_bike` | `anm_story0_bil_pent` | Wheel, smoke, bike, "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_concrete_trails` | `anm_story0_bil_pent` | Concrete, trails, "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_conf_ribbon` | `anm_story0_bil_pent` | "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_dst_concr` | `anm_story0_bil_pent` | Breaking, "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_dst_concr_trail` | `anm_story0_bil_pent` | Breaking, trail, "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_exp_rpg_smoke_trail` | `anm_story0_bil_pent` | Explosion, rocket launcher, smoke, trail, "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_exp_rpg_spark_trails` | `anm_story0_bil_pent` | Explosion, rocket launcher, spark, trails, "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_heli_imp_conc_trails` | `anm_story0_bil_pent` | Helicopter, trails, "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_water_jacuzzi` | `anm_story0_bil_pent` | Water, hot tub, "The End of the Road" |  |
+| `sp_exp_smoke_spark_trails` | `anm_story0_bil_pent` | Explosion, smoke, spark, trails |  |
+| `sp_exp_smoke_trail` | `anm_story0_bil_pent` | Explosion, smoke, trail |  |
+| `sp_exp_smoke_trail_sm` | `anm_story0_bil_pent` | Explosion, smoke, trail |  |
+| `sp_exp_spark_trails` | `anm_story0_bil_pent` | Explosion, spark, trails |  |
+| `sp_exp_sparks_med` | `anm_story0_bil_pent` | Explosion, sparks, medium |  |
+| `anm_story0_bil_preci_armory_exp` | `anm_story0_bil_preci` | Explosion, "Protective Custody" |  |
+| `anm_story0_bil_preci_barrier_crash_debris` | `anm_story0_bil_preci` | Barrier, crash, debris, "Protective Custody" |  |
+| `anm_story0_bil_preci_barrier_crash_debris_dust_trail` | `anm_story0_bil_preci` | Barrier, crash, debris, dust, trail, "Protective Custody" |  |
+| `anm_story0_bil_preci_barrier_crash_dust` | `anm_story0_bil_preci` | Barrier, crash, dust, "Protective Custody" |  |
+| `anm_story0_bil_preci_barrier_crash_dust_attach` | `anm_story0_bil_preci` | Barrier, crash, dust, "Protective Custody" |  |
+| `anm_story0_bil_preci_barrier_crash_dust_spears` | `anm_story0_bil_preci` | Barrier, crash, dust, spears, "Protective Custody" |  |
+| `anm_story0_bil_preci_barrier_crash_dust_trail` | `anm_story0_bil_preci` | Barrier, crash, dust, trail, "Protective Custody" |  |
+| `anm_story0_bil_preci_bike_exhaust` | `anm_story0_bil_preci` | Bike, exhaust, "Protective Custody" |  |
+| `anm_story0_bil_preci_convoy_electric_sparks` | `anm_story0_bil_preci` | Electric, sparks, "Protective Custody" |  |
+| `anm_story0_bil_preci_convoy_glass_shatter` | `anm_story0_bil_preci` | Glass, "Protective Custody" |  |
+| `anm_story0_bil_preci_dust_impact` | `anm_story0_bil_preci` | Dust, "Protective Custody" |  |
+| `anm_story0_bil_preci_dust_impact_quick` | `anm_story0_bil_preci` | Dust, "Protective Custody" |  |
+| `anm_story0_bil_preci_dust_linger` | `anm_story0_bil_preci` | Dust, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_embers` | `anm_story0_bil_preci` | Fire, embers, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_garage_lrg` | `anm_story0_bil_preci` | Fire, garage, large, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_office_radial` | `anm_story0_bil_preci` | Fire, office, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_ped_core` | `anm_story0_bil_preci` | Fire, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_ped_core_kill` | `anm_story0_bil_preci` | Fire, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_ped_limb` | `anm_story0_bil_preci` | Fire, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_plume` | `anm_story0_bil_preci` | Fire, plume, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_reception_lrg` | `anm_story0_bil_preci` | Fire, reception, large, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_stairway_lrg` | `anm_story0_bil_preci` | Fire, large, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_win` | `anm_story0_bil_preci` | Fire, "Protective Custody" |  |
+| `anm_story0_bil_preci_fire_win_int` | `anm_story0_bil_preci` | Fire, "Protective Custody" |  |
+| `anm_story0_bil_preci_post_rpg_dust_fall` | `anm_story0_bil_preci` | Post, rocket launcher, dust, "Protective Custody" |  |
+| `anm_story0_bil_preci_post_rpg_fire_glow` | `anm_story0_bil_preci` | Post, rocket launcher, fire, glow, "Protective Custody" |  |
+| `anm_story0_bil_preci_post_rpg_fire_sma` | `anm_story0_bil_preci` | Post, rocket launcher, fire, "Protective Custody" |  |
+| `anm_story0_bil_preci_post_rpg_fog_volume` | `anm_story0_bil_preci` | Post, rocket launcher, fog, "Protective Custody" |  |
+| `anm_story0_bil_preci_post_rpg_smoulder` | `anm_story0_bil_preci` | Post, rocket launcher, smouldering, "Protective Custody" |  |
+| `anm_story0_bil_preci_smoke_stairway` | `anm_story0_bil_preci` | Smoke, "Protective Custody" |  |
+| `anm_story0_bil_preci_wheel_smoke_bike` | `anm_story0_bil_preci` | Wheel, smoke, bike, "Protective Custody" |  |
+| `sp_anm_story0_bil_preci_convoy_electric_sparks` | `anm_story0_bil_preci` | Electric, sparks, "Protective Custody" |  |
+| `sp_exp_sparks_med` | `anm_story0_bil_preci` | Explosion, sparks, medium |  |
+| `anm_story0_bil_pu_ped_crawl_concrete_dusty` | `anm_story0_bil_pu` | Concrete, dust |  |
+| `anm_story0_bil_red_break_door` | `anm_story0_bil_red` | Door, "Caught Slipping" |  |
+| `anm_story0_bil_red_debris_jump_dumpster` | `anm_story0_bil_red` | Debris, dumpster, "Caught Slipping" |  |
+| `anm_story0_bil_wce_exp_oxygen` | `anm_story0_bil_wce` | Explosion, oxygen |  |
+| `anm_story0_bil_wce_exp_post` | `anm_story0_bil_wce` | Explosion, post |  |
+| `anm_story0_clb_party_blood_impact_melee` | `anm_story0_clb_party` | Blood, fighting, "Headliners" |  |
+| `anm_story0_club_boss_sweep` | `anm_story0_club_boss` | Boss |  |
+| `anm_story0_club_heli_cash_flutter` | `anm_story0_club_heli` | Helicopter, cash |  |
+| `anm_confetti_cannon_dir` | `anm_story0_club_lp` | Confetti, cannon |  |
+| `anm_confetti_cannon_dir_preupdate` | `anm_story0_club_lp` | Confetti, cannon |  |
+| `anm_story0_club_prom_coffee_decal` | `anm_story0_club_prom` | Coffee, decal |  |
+| `anm_story0_club_prom_coffee_splash` | `anm_story0_club_prom` | Coffee, splash |  |
+| `anm_story0_club_prom_coffee_splash_impact` | `anm_story0_club_prom` | Coffee, splash |  |
+| `anm_story0_club_tb_debris_ac` | `anm_story0_club_tb` | Debris |  |
+| `anm_story0_club_tb_dust_powder_drugs` | `anm_story0_club_tb` | Dust, powder, drugs |  |
+| `anm_story0_club_tb_exp_barricade` | `anm_story0_club_tb` | Explosion |  |
+| `anm_story0_club_tb_exp_post` | `anm_story0_club_tb` | Explosion, post |  |
+| `anm_story0_club_tb_liquid_spray_bottle_beer` | `anm_story0_club_tb` | Spray of liquid, bottle, beer |  |
+| `anm_story0_club_tb_spoon_powder_drugs` | `anm_story0_club_tb` | Spoon, powder, drugs |  |
+| `anm_story0_club_tb_steam_pot` | `anm_story0_club_tb` | Steam, pot |  |
+| `anm_story0_club_tb_wall_collapse` | `anm_story0_club_tb` | Wall |  |
+| `anm_story0_club_tb_wall_smash` | `anm_story0_club_tb` | Wall |  |
+| `sp_exp_sparks_sm` | `anm_story0_club_tb` | Explosion, sparks |  |
+| `anm_story0_club_vv_blush_makeup` | `anm_story0_club_vv` | Make-up |  |
+| `anm_story0_club_vv_bronze_makeup` | `anm_story0_club_vv` | Bronze, make-up |  |
+| `anm_story0_club_vv_car_smash` | `anm_story0_club_vv` | Car |  |
+| `anm_story0_club_vv_dust_makeup` | `anm_story0_club_vv` | Dust, make-up |  |
+| `anm_story0_club_vv_glass_smash` | `anm_story0_club_vv` | Glass |  |
+| `anm_story0_club_vv_paint_spray` | `anm_story0_club_vv` | Paint, spray |  |
+| `anm_story0_club_vv_smoke_burnout_linger` | `anm_story0_club_vv` | Smoke, burnout |  |
+| `anm_story0_coa_raid_airdebris` | `anm_story0_coa_raid` |  |  |
+| `anm_story0_coa_raid_airdebris_closeup` | `anm_story0_coa_raid` |  |  |
+| `anm_story0_coa_raid_barrier_crash` | `anm_story0_coa_raid` | Barrier, crash |  |
+| `anm_story0_coa_raid_barrier_spot_crash` | `anm_story0_coa_raid` | Barrier, spot, crash |  |
+| `anm_story0_coa_raid_car_dust_trail` | `anm_story0_coa_raid` | Car, dust, trail |  |
+| `anm_story0_coa_raid_coke_bundle_wade` | `anm_story0_coa_raid` | Cocaine, bundle, wading |  |
+| `anm_story0_coa_raid_conta_imp` | `anm_story0_coa_raid` |  |  |
+| `anm_story0_coa_raid_heli_coke_bag_trail` | `anm_story0_coa_raid` | Helicopter, cocaine, bag, trail |  |
+| `anm_story0_coa_raid_heli_glass_smash` | `anm_story0_coa_raid` | Helicopter, glass |  |
+| `anm_story0_coa_raid_heli_win_smash_post` | `anm_story0_coa_raid` | Helicopter, post |  |
+| `anm_story0_coa_raid_ped_water_drips` | `anm_story0_coa_raid` | Water, drips |  |
+| `anm_story0_coa_raid_truck_debris_impact` | `anm_story0_coa_raid` | Truck, debris |  |
+| `anm_story0_coa_raid_truck_dust_impact` | `anm_story0_coa_raid` | Truck, dust |  |
+| `anm_story0_coa_raid_truck_dust_trail` | `anm_story0_coa_raid` | Truck, dust, trail |  |
+| `anm_story0_coa_raid_weap_tracer` | `anm_story0_coa_raid` | Weapon, tracer |  |
+| `anm_story0_coa_ship_exp` | `anm_story0_coa_ship` | Ship, explosion |  |
+| `anm_story0_coa_ship_flames_lod` | `anm_story0_coa_ship` | Ship, flames |  |
+| `anm_story0_coa_ship_smoke_lod` | `anm_story0_coa_ship` | Ship, smoke |  |
+| `sp_anm_story0_coa_ship_exp_spark_trails` | `anm_story0_coa_ship` | Ship, explosion, spark, trails |  |
+| `sp_anm_story0_coa_ship_exp_splsh` | `anm_story0_coa_ship` | Ship, explosion |  |
+| `sp_exp_smoke_spark_trails` | `anm_story0_coa_ship` | Explosion, smoke, spark, trails |  |
+| `sp_exp_smoke_trail` | `anm_story0_coa_ship` | Explosion, smoke, trail |  |
+| `anm_story0_com_sfh_mvfn_cig` | `anm_story0_com_sfh_mvfn` | Cigarette, "Feng Shui" |  |
+| `anm_story0_com_sfh_mvfn_heathaze` | `anm_story0_com_sfh_mvfn` | Heat haze, "Feng Shui" |  |
+| `anm_story0_com_sfh_mvfn_lighter_flame` | `anm_story0_com_sfh_mvfn` | Lighter, flame, "Feng Shui" |  |
+| `anm_story0_com_sfh_mvfn_liquid_pour` | `anm_story0_com_sfh_mvfn` | Liquid, pouring, "Feng Shui" |  |
+| `anm_story0_csc_trh_plane_bubble` | `anm_story0_csc_trh` | Plane, bubble |  |
+| `anm_story0_csc_trh_plane_bubble_exitgate` | `anm_story0_csc_trh` | Plane, bubble |  |
+| `anm_story0_csc_trh_plane_bubble_exitgate_loop` | `anm_story0_csc_trh` | Plane, bubble |  |
+| `anm_story0_csc_trh_plane_splash` | `anm_story0_csc_trh` | Plane, splash |  |
+| `anm_story0_csc_trh_plane_splash_foam` | `anm_story0_csc_trh` | Plane, splash, foam |  |
+| `anm_story0_fb_jl_freezer_fog` | `anm_story0_fb_jl` | Freezer, fog |  |
+| `anm_story0_fb_jl_freezer_fog_icecream` | `anm_story0_fb_jl` | Freezer, fog, ice cream |  |
+| `anm_story0_fbk_blood_impact_melee` | `anm_story0_fbk` | Blood, fighting |  |
+| `anm_story0_fbk_ped_water_entry_submerge_bone` | `anm_story0_fbk` | Water |  |
+| `anm_story0_fbk_ped_water_entry_surface` | `anm_story0_fbk` | Water, surface |  |
+| `anm_story0_fbk_uw_motes` | `anm_story0_fbk` | Underwater |  |
+| `anm_story0_ho_par_cocaine_chucnks_falling` | `anm_story0_ho_par` | Cocaine, falling |  |
+| `anm_story0_ho_par_cough_mouth_cocaine` | `anm_story0_ho_par` | Cocaine |  |
+| `anm_story0_ho_par_dust_falling` | `anm_story0_ho_par` | Dust, falling |  |
+| `anm_story0_int_air_dust_flop_couch` | `anm_story0_int_air` | Dust, "Swamped" |  |
+| `anm_story0_int_air_firebottle` | `anm_story0_int_air` | Molotov cocktail, "Swamped" |  |
+| `anm_story0_int_air_maggots` | `anm_story0_int_air` | "Swamped" |  |
+| `anm_story0_int_air_pig_eating_human` | `anm_story0_int_air` | Pig, person, "Swamped" |  |
+| `anm_story0_int_air_splash_entry_gator` | `anm_story0_int_air` | Splash, alligator, "Swamped" |  |
+| `anm_story0_int_air_truck_exp` | `anm_story0_int_air` | Truck, explosion, "Swamped" |  |
+| `anm_story0_int_air_veh_downwash` | `anm_story0_int_air` | Vehicle, rotor wind, "Swamped" |  |
+| `anm_story0_int_air_veh_wreck_fire` | `anm_story0_int_air` | Wreck, fire, "Swamped" |  |
+| `anm_story0_int_air_veh_wreck_plume` | `anm_story0_int_air` | Wreck, plume, "Swamped" |  |
+| `sp_anm_story0_int_air_truck_exp_smoke_trail` | `anm_story0_int_air` | Truck, explosion, smoke, trail, "Swamped" |  |
+| `sp_anm_story0_int_air_truck_exp_spark_trails` | `anm_story0_int_air` | Truck, explosion, spark, trails, "Swamped" |  |
+| `anm_story0_int_bc_anchor_drips` | `anm_story0_int_bc` | Anchor, drips |  |
+| `anm_story0_int_bc_anchor_drips_contact` | `anm_story0_int_bc` | Anchor, drips |  |
+| `anm_story0_int_bc_anchor_splash_out` | `anm_story0_int_bc` | Anchor, splash |  |
+| `anm_story0_int_bc_cocaine_box` | `anm_story0_int_bc` | Cocaine, box |  |
+| `anm_story0_int_bc_cocaine_dust` | `anm_story0_int_bc` | Cocaine, dust |  |
+| `anm_story0_int_bc_dog_dig_sand` | `anm_story0_int_bc` | Dog digging, sand |  |
+| `anm_story0_int_bc_fish_splash_in` | `anm_story0_int_bc` | Fish, splash |  |
+| `anm_story0_int_bc_fish_splash_out` | `anm_story0_int_bc` | Fish, splash |  |
+| `anm_story0_int_bc_grinder_dust` | `anm_story0_int_bc` | Grinder, dust |  |
+| `anm_story0_int_bc_knife_cocaine` | `anm_story0_int_bc` | Knife, cocaine |  |
+| `anm_story0_int_bc_knife_falling_cocaine` | `anm_story0_int_bc` | Knife, falling, cocaine |  |
+| `anm_story0_int_bc_liquid_froth_can_flick` | `anm_story0_int_bc` | Froth, can |  |
+| `anm_story0_int_bc_liquid_spray_can` | `anm_story0_int_bc` | Spray of liquid, can |  |
+| `anm_story0_int_bc_mouth_cocaine` | `anm_story0_int_bc` | Cocaine |  |
+| `anm_story0_int_bc_nose_blood` | `anm_story0_int_bc` | Blood |  |
+| `anm_story0_int_bc_nose_cocaine` | `anm_story0_int_bc` | Cocaine |  |
+| `anm_story0_int_bc_ped_splash_in` | `anm_story0_int_bc` | Splash |  |
+| `anm_story0_int_bc_ped_water_entry_backjet` | `anm_story0_int_bc` | Water |  |
+| `anm_story0_int_bc_ped_water_entry_surface` | `anm_story0_int_bc` | Water, surface |  |
+| `anm_story0_int_bc_plane_air_water_drips_floats` | `anm_story0_int_bc` | Plane, water, drips, floats |  |
+| `anm_story0_int_bc_plane_air_water_drips_tail` | `anm_story0_int_bc` | Plane, water, drips |  |
+| `anm_story0_int_bc_plane_air_water_drips_wings` | `anm_story0_int_bc` | Plane, water, drips |  |
+| `anm_story0_int_bc_plane_engine_burst` | `anm_story0_int_bc` | Plane, engine, burst |  |
+| `anm_story0_int_bc_plane_engine_smoke` | `anm_story0_int_bc` | Plane, engine, smoke |  |
+| `anm_story0_int_bc_plane_water_drips` | `anm_story0_int_bc` | Plane, water, drips |  |
+| `anm_story0_int_bc_plane_water_drips_preroll` | `anm_story0_int_bc` | Plane, water, drips |  |
+| `anm_story0_int_bc_rag_splash` | `anm_story0_int_bc` | Rag, splash |  |
+| `anm_story0_int_bc_roof_leak_drips` | `anm_story0_int_bc` | Roof, leak, drips |  |
+| `anm_story0_int_bc_roof_leak_drips_ceiling` | `anm_story0_int_bc` | Roof, leak, drips, ceiling |  |
+| `anm_story0_int_bc_roof_leak_drips_fast` | `anm_story0_int_bc` | Roof, leak, drips |  |
+| `anm_story0_int_bc_roof_leak_drips_slow` | `anm_story0_int_bc` | Roof, leak, drips |  |
+| `sp_anm_story0_int_bc_roof_leak_drips` | `anm_story0_int_bc` | Roof, leak, drips |  |
+| `anm_story0_int_pr_bottle_beer_drips` | `anm_story0_int_pr` | Bottle, beer, drips |  |
+| `anm_story0_int_pr_bottle_beer_spill` | `anm_story0_int_pr` | Bottle, beer, spill |  |
+| `anm_story0_int_pr_ped_foot_sand_lift` | `anm_story0_int_pr` | Footstep, sand, lift |  |
+| `anm_story0_int_pr_roof_leak_drips` | `anm_story0_int_pr` | Roof, leak, drips |  |
+| `anm_story0_int_pr_sand_bang` | `anm_story0_int_pr` | Sand, impact |  |
+| `anm_story0_int_pr_sand_dust_ped_fall` | `anm_story0_int_pr` | Sand, dust, falling character |  |
+| `anm_story0_int_pr_wash_drips_face_end` | `anm_story0_int_pr` | Washing, drips, end |  |
+| `anm_story0_int_pr_wash_drips_face_front` | `anm_story0_int_pr` | Washing, drips |  |
+| `anm_story0_int_pr_wash_drips_hand` | `anm_story0_int_pr` | Washing, drips, hand |  |
+| `anm_story0_int_pr_wash_splash_contact` | `anm_story0_int_pr` | Washing, splash |  |
+| `anm_story0_int_pr_water_spit` | `anm_story0_int_pr` | Water, spit |  |
+| `sp_anm_story0_int_pr_roof_leak_drips` | `anm_story0_int_pr` | Roof, leak, drips |  |
+| `anm_story0_int_pro_burnout` | `anm_story0_int_pro` | Burnout |  |
+| `anm_story0_int_pro_dye_smk_ft` | `anm_story0_int_pro` | Dye, smoke |  |
+| `anm_story0_int_pro_dye_smk_veh` | `anm_story0_int_pro` | Dye, smoke |  |
+| `anm_story0_int_pro_dye_smk_veh_exit` | `anm_story0_int_pro` | Dye, smoke, exit |  |
+| `anm_story0_int_pro_dye_smk_veh_exterior` | `anm_story0_int_pro` | Dye, smoke, exterior |  |
+| `anm_story0_int_pro_spray_bottle` | `anm_story0_int_pro` | Spray, bottle |  |
+| `anm_story0_int_pro_welding_sparks_light` | `anm_story0_int_pro` | Welding, sparks, light |  |
+| `anm_story0_int_ps_plane_disturb` | `anm_story0_int_ps` | Plane, disturbed air |  |
+| `anm_story0_int_ps_plane_exhaust` | `anm_story0_int_ps` | Plane, exhaust |  |
+| `anm_story0_mny_esc_bottle_spill` | `anm_story0_mny_esc` | Bottle, spill |  |
+| `anm_story0_mny_esc_fire_sparkler` | `anm_story0_mny_esc` | Fire, sparkler |  |
+| `anm_story0_mny_esc_fire_sparkler_smoke` | `anm_story0_mny_esc` | Fire, sparkler, smoke |  |
+| `anm_story0_mny_esc_heli_downwash` | `anm_story0_mny_esc` | Helicopter, rotor wind |  |
+| `anm_story0_mny_hm_paper_cash_disturb_bed` | `anm_story0_mny_hm` | Paper, cash, disturbed air, bed |  |
+| `anm_story0_mny_hm_paper_cash_dump_bag` | `anm_story0_mny_hm` | Paper, cash, bag |  |
+| `anm_story0_mny_kdnp_bang_train` | `anm_story0_mny_kdnp` | Impact, train |  |
+| `anm_story0_mny_kdnp_car_smoke` | `anm_story0_mny_kdnp` | Car, smoke |  |
+| `anm_story0_mny_kdnp_car_smoke_int` | `anm_story0_mny_kdnp` | Car, smoke |  |
+| `anm_story0_mny_kdnp_dust_trail` | `anm_story0_mny_kdnp` | Dust, trail |  |
+| `anm_story0_mny_kdnp_engine_fire` | `anm_story0_mny_kdnp` | Engine, fire |  |
+| `anm_story0_mny_kdnp_scrape_sparks` | `anm_story0_mny_kdnp` | Scrape, sparks |  |
+| `anm_story0_mny_kdnp_wheel_dust` | `anm_story0_mny_kdnp` | Wheel, dust |  |
+| `anm_story0_mny_ph_col_bang_ped_fall` | `anm_story0_mny_ph` | Impact, falling character |  |
+| `anm_story0_mny_ph_exp_air_grenade` | `anm_story0_mny_ph` | Explosion, grenade |  |
+| `anm_story0_mny_ph_liquid_puke` | `anm_story0_mny_ph` | Liquid, vomit |  |
+| `anm_story0_mny_ph_wheel_fric_jet` | `anm_story0_mny_ph` | Tyre smoke, jet |  |
+| `anm_story0_mny_prty_elevator_sparks` | `anm_story0_mny_prty` | Lift, sparks |  |
+| `anm_story0_mtl_dr_haybale` | `anm_story0_mtl_dr` | Hay bale |  |
+| `anm_story0_mtl_dtt_haybale` | `anm_story0_mtl_dtt` | Hay bale |  |
+| `anm_story0_mtl_mnt_shower` | `anm_story0_mtl_mnt` | Shower |  |
+| `anm_story0_mtl_mnt_shower_steam` | `anm_story0_mtl_mnt` | Shower, steam |  |
+| `anm_story0_mtl_mnt_wheel_skid` | `anm_story0_mtl_mnt` | Wheel, skid |  |
+| `anm_story0_mtl_mnt_wheel_smoke_closeup` | `anm_story0_mtl_mnt` | Wheel, smoke |  |
+| `anm_story0_mtl_rm_cash_burst` | `anm_story0_mtl_rm` | Cash, burst |  |
+| `anm_story0_mtl_rm_cash_dump_bag` | `anm_story0_mtl_rm` | Cash, bag |  |
+| `anm_story0_mtl_rm_clippers_hair` | `anm_story0_mtl_rm` | Hair clippers, hair |  |
+| `anm_story0_mtl_rm_exhaust` | `anm_story0_mtl_rm` | Exhaust |  |
+| `anm_story0_mtl_rm_wheel_burnout_hard` | `anm_story0_mtl_rm` | Wheel, burnout, hard |  |
+| `anm_story0_rob_boat_cargo_long` | `anm_story0_rob_boat` | Boat, cargo, long |  |
+| `anm_story0_rob_boat_cargo_splash` | `anm_story0_rob_boat` | Boat, cargo, splash |  |
+| `anm_story0_rob_boat_cargo_splash_alt` | `anm_story0_rob_boat` | Boat, cargo, splash |  |
+| `anm_story0_rob_boat_cargo_top` | `anm_story0_rob_boat` | Boat, cargo, top |  |
+| `anm_story0_rob_boat_container_splash_contact` | `anm_story0_rob_boat` | Boat, container, splash |  |
+| `anm_story0_rob_boat_container_splash_secondary` | `anm_story0_rob_boat` | Boat, container, splash |  |
+| `anm_story0_rob_boat_glass_break` | `anm_story0_rob_boat` | Boat, glass |  |
+| `anm_story0_rob_boat_ped_water_trail` | `anm_story0_rob_boat` | Boat, water, trail |  |
+| `anm_story0_rob_boat_submerge` | `anm_story0_rob_boat` | Boat |  |
+| `anm_story0_rob_boat_submerge_bone` | `anm_story0_rob_boat` | Boat |  |
+| `anm_story0_rob_boat_water_entry_fast` | `anm_story0_rob_boat` | Boat, water |  |
+| `anm_story0_rob_veh_freezer_fog` | `anm_story0_rob_veh` | Freezer, fog, "Meet the Heders" |  |
+| `anm_story0_up_wym_car_tune_flame` | `anm_story0_up` | Car, flame |  |
+| `anm_story0_up_wym_car_tune_smoke` | `anm_story0_up` | Car, smoke |  |
 | `anm_mkt3_veh_boat_bow_highspeed` | `anm_water` | Boat, bow wave | yes |
 | `anm_ped_water_entry_surface` | `anm_water` | Water, surface |  |
 | `anm_water_drips_cylinder` | `anm_water` | Water, drips, cylinder | yes |
@@ -2816,6 +3398,77 @@ end)
 | `scr_secrelm_ghost_dissipation` | `scr_secrelm` | Ghost, fading away |  |
 | `scr_secrelm_ghost_dissipation_linger` | `scr_secrelm` | Ghost, fading away |  |
 | `scr_secrelm_ghost_ship` | `scr_secrelm` | Ghost, ship | yes |
+| `scr_story0_ah_fin_cloud` | `scr_story0_ah_fin` | Cloud |  |
+| `scr_story0_air_recru_melee_impact` | `scr_story0_air_recru` | Fighting, "Team Building" |  |
+| `scr_story0_bh_fin_smoke_grenade` | `scr_story0_bh_fin` | Smoke, grenade |  |
+| `scr_story0_bh_fin_tower_post_smoke_column` | `scr_story0_bh_fin` | Tower, post, smoke, column |  |
+| `scr_tool_drill_bit_sparks` | `scr_story0_bh_fin` | Tool, drill, sparks |  |
+| `scr_tool_drill_motor_smoke` | `scr_story0_bh_fin` | Tool, drill, motor, smoke |  |
+| `scr_story0_bh_prep_aew_engine_exp` | `scr_story0_bh_prep` | Engine, explosion |  |
+| `scr_story0_bh_prep_aew_engine_smoke` | `scr_story0_bh_prep` | Engine, smoke |  |
+| `scr_story0_bh_prep_plane_aew_crash` | `scr_story0_bh_prep` | Plane, crash |  |
+| `scr_story0_bh_prep_safe_pull_dust` | `scr_story0_bh_prep` | Safe, dust |  |
+| `scr_story0_bil_ha_ex_structure_fire` | `scr_story0_bil_ha` | Structure, fire |  |
+| `scr_story0_bil_ha_ex_structure_fire_win` | `scr_story0_bil_ha` | Structure, fire |  |
+| `scr_story0_bil_ms_con_exp` | `scr_story0_bil_ms` | Explosion |  |
+| `scr_story0_bil_ms_motorbike_smk` | `scr_story0_bil_ms` | Motorbike, smoke |  |
+| `scr_story0_bil_pent_car_exp` | `scr_story0_bil_pent` | Car, explosion, "The End of the Road" |  |
+| `scr_story0_bil_pent_exp_offscreen` | `scr_story0_bil_pent` | Explosion, "The End of the Road" |  |
+| `scr_story0_bil_pent_sauna_steam` | `scr_story0_bil_pent` | Steam, "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_exp_rpg_smoke_trail` | `scr_story0_bil_pent` | Explosion, rocket launcher, smoke, trail, "The End of the Road" |  |
+| `sp_anm_story0_bil_pent_exp_rpg_spark_trails` | `scr_story0_bil_pent` | Explosion, rocket launcher, spark, trails, "The End of the Road" |  |
+| `sp_exp_smoke_spark_trails` | `scr_story0_bil_pent` | Explosion, smoke, spark, trails |  |
+| `sp_exp_smoke_trail` | `scr_story0_bil_pent` | Explosion, smoke, trail |  |
+| `sp_exp_spark_trails` | `scr_story0_bil_pent` | Explosion, spark, trails |  |
+| `scr_story0_bil_preci_int_flames` | `scr_story0_bil_preci` | Flames, "Protective Custody" |  |
+| `scr_story0_bil_preci_truck_flames` | `scr_story0_bil_preci` | Truck, flames, "Protective Custody" |  |
+| `sp_scr_story0_bil_preci_flames` | `scr_story0_bil_preci` | Flames, "Protective Custody" |  |
+| `scr_story0_bil_pu_blood_drips` | `scr_story0_bil_pu` | Blood, drips |  |
+| `scr_story0_bil_pu_jason_blood_trail` | `scr_story0_bil_pu` | Jason, blood, trail |  |
+| `scr_story0_bil_red_impact_dust` | `scr_story0_bil_red` | Dust, "Caught Slipping" |  |
+| `scr_story0_clb_party_blood_impact_melee` | `scr_story0_clb_party` | Blood, fighting, "Headliners" |  |
+| `scr_story0_clb_party_glass_blood_drip` | `scr_story0_clb_party` | Glass, blood, drip, "Headliners" |  |
+| `scr_story0_clb_party_saliva_impact_melee` | `scr_story0_clb_party` | Saliva, fighting, "Headliners" |  |
+| `scr_debris_paper_confetti` | `scr_story0_club_lp` | Debris, paper, confetti |  |
+| `scr_fog_machine_dir` | `scr_story0_club_lp` | Fog, machine |  |
+| `scr_story0_club_lp_dj_pyro` | `scr_story0_club_lp` | DJ, stage fireworks |  |
+| `scr_story0_club_vv_burnout` | `scr_story0_club_vv` | Burnout |  |
+| `scr_story0_club_vv_paint_spray` | `scr_story0_club_vv` | Paint, spray |  |
+| `scr_story0_coa_raid_bridge_exp` | `scr_story0_coa_raid` | Bridge, explosion |  |
+| `scr_story0_coa_raid_driver_underwater` | `scr_story0_coa_raid` | Driver, underwater |  |
+| `scr_story0_coa_raid_ship_fire_lod` | `scr_story0_coa_raid` | Ship, fire |  |
+| `sp_exp_smoke_spark_trails` | `scr_story0_coa_raid` | Explosion, smoke, spark, trails |  |
+| `sp_exp_smoke_trail` | `scr_story0_coa_raid` | Explosion, smoke, trail |  |
+| `sp_exp_spark_trails` | `scr_story0_coa_raid` | Explosion, spark, trails |  |
+| `scr_story0_coa_sh_blowtorch` | `scr_story0_coa_sh` | Blowtorch |  |
+| `scr_story0_coa_sh_blowtorch_hotmetal` | `scr_story0_coa_sh` | Blowtorch |  |
+| `scr_story0_coa_sh_boat_signal_flare` | `scr_story0_coa_sh` | Boat, flare |  |
+| `scr_story0_coa_sh_exp` | `scr_story0_coa_sh` | Explosion |  |
+| `scr_story0_coa_sh_exp_base` | `scr_story0_coa_sh` | Explosion, base |  |
+| `scr_story0_coa_sh_exp_impact` | `scr_story0_coa_sh` | Explosion |  |
+| `scr_story0_coa_sh_heli_mist` | `scr_story0_coa_sh` | Helicopter, mist |  |
+| `sp_exp_smoke_trail` | `scr_story0_coa_sh` | Explosion, smoke, trail |  |
+| `sp_scr_story0_coa_sh_blowtorch` | `scr_story0_coa_sh` | Blowtorch |  |
+| `scr_story0_coh_dt_bonfire` | `scr_story0_coh_dt` | Bonfire |  |
+| `scr_story0_coh_dt_boss_fireball` | `scr_story0_coh_dt` | Boss |  |
+| `scr_story0_coh_dt_death_explo` | `scr_story0_coh_dt` | Explosion |  |
+| `scr_story0_coh_dt_spawn_explo` | `scr_story0_coh_dt` | Explosion |  |
+| `sp_scr_story0_coh_dt_death_explo_trails` | `scr_story0_coh_dt` | Explosion, trails |  |
+| `scr_story0_csc_psp_fire_stunt_ring` | `scr_story0_csc_psp` | Fire, ring |  |
+| `scr_story0_int_bc_drug_splash` | `scr_story0_int_bc` | Drug, splash |  |
+| `scr_story0_int_bc_fomo_windmill` | `scr_story0_int_bc` | Windmill |  |
+| `scr_story0_mny_party_blood_impact_entry_heel` | `scr_story0_mny_party` | Blood, "Party Hard" |  |
+| `scr_story0_mny_party_blood_impact_melee` | `scr_story0_mny_party` | Blood, fighting, "Party Hard" |  |
+| `scr_story0_mny_prty_elevator_sparks` | `scr_story0_mny_party` | Lift, sparks |  |
+| `scr_story0_rob_da_crash_exp` | `scr_story0_rob_da` | Crash, explosion |  |
+| `sp_exp_smoke_spark_trails` | `scr_story0_rob_da` | Explosion, smoke, spark, trails |  |
+| `sp_exp_smoke_trail` | `scr_story0_rob_da` | Explosion, smoke, trail |  |
+| `sp_exp_spark_trails` | `scr_story0_rob_da` | Explosion, spark, trails |  |
+| `scr_story0_rob_gd_car_impact` | `scr_story0_rob_gd` | Car |  |
+| `scr_story0_rob_gd_dye_pack_proj` | `scr_story0_rob_gd` | Dye pack, projectile |  |
+| `scr_story0_rob_gd_dye_pack_thrown` | `scr_story0_rob_gd` | Dye pack |  |
+| `scr_story0_rob_gd_fire_vehicle_raul` | `scr_story0_rob_gd` | Fire, Raul |  |
+| `scr_story0_up_wym_car_tune_smoke` | `scr_story0_up` | Car, smoke |  |
 | `scr_swat_canister_smoke` | `scr_swat` | Canister, smoke | yes |
 | `scr_swat_exp_panic_room_breach` | `scr_swat` | Explosion |  |
 | `scr_liquid_water_drip` | `scr_water` | Water, drip | yes |

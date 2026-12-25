@@ -18,8 +18,8 @@ SetPedDefensiveSphereAttachedToEntity(ped: Ped, entity: Entity, offset: vector3,
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
 - `entity` (Entity): World entity used as the target or attachment reference.
-- `offset` (vector3): Translation in the local frame, in world distance units.
-- `radius` (number): Radius measured from the supplied centre, in world distance units.
+- `offset` (vector3): Translation in the local frame, in metres.
+- `radius` (number): Radius measured from the supplied centre, in metres.
 - `areaOptionA` (boolean): Additional area a switch. The effect of each state is unresolved.
 - `areaOptionB` (boolean): Additional area b switch. The effect of each state is unresolved.
 

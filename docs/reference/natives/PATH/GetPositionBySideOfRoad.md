@@ -16,7 +16,7 @@ GetPositionBySideOfRoad(position: vector3, side: integer): (boolean, vector3)
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `side` (integer): Road side, -1, 0 or 1. The exact mapping is unknown.
 
 ## Returns

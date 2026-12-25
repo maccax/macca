@@ -7,7 +7,7 @@ PlayEntityScriptedAnim	anim	clip	12	hash	!		The clip in that dictionary.	Le clip
 PlayEntityScriptedAnim	anim	start	16	float	0		Where it starts, from 0.0 to 1.0.	Où elle commence, de 0.0 à 1.0.
 PlayEntityScriptedAnim	anim	rate	20	float	1		Its speed: 2.0 is twice as fast.	Sa vitesse : 2.0, deux fois plus vite.
 PlayEntityScriptedAnim	anim	weight	24	float	1		How much it counts against the movement under it, from 0.0 to 1.0.	Son poids face au mouvement en dessous, de 0.0 à 1.0.
-PlayEntityScriptedAnim	anim	filter	28	hash	0		The bones it moves; 0x35B1D869 for the upper body, 0 for all.	Les os qu’elle bouge ; 0x35B1D869 pour le haut du corps, 0 pour tous.
+PlayEntityScriptedAnim	anim	filter	28	hash	0		The bones it moves: 'upperbody_filter' for the upper body, 0 for all.	Les os qu’elle bouge : 'upperbody_filter' pour le haut du corps, 0 pour tous.
 PlayEntityScriptedAnim	anim	blendIn	32	float	0.125		How long it takes to come in, in seconds.	Le temps de son arrivée, en secondes.
 PlayEntityScriptedAnim	anim	blendOut	36	float	0.125		How long it takes to leave, in seconds.	Le temps de son départ, en secondes.
 PlayEntityScriptedAnim	anim	duration	40	int	-1		Stops after that many milliseconds; -1: at its end.	S’arrête après ce nombre de millisecondes ; -1 : à sa fin.

@@ -28,7 +28,7 @@ PlayEntityScriptedAnim(entity: Entity, anim: table): void
 | `start` | number | 0 | Where it starts, from 0.0 to 1.0. |
 | `rate` | number | 1 | Its speed: 2.0 is twice as fast. |
 | `weight` | number | 1 | How much it counts against the movement under it, from 0.0 to 1.0. |
-| `filter` | name or hash | 0 | The bones it moves; 0x35B1D869 for the upper body, 0 for all. |
+| `filter` | name or hash | 0 | The bones it moves: 'upperbody_filter' for the upper body, 0 for all. |
 | `blendIn` | number | 0.125 | How long it takes to come in, in seconds. |
 | `blendOut` | number | 0.125 | How long it takes to leave, in seconds. |
 | `duration` | integer | -1 | Stops after that many milliseconds; -1: at its end. |
@@ -44,7 +44,7 @@ No return value.
 
 ## Notes
 
-Client only. Seen in game on 18/12/2026: Jason's and Lucia's gestures play; with filter = 0x35B1D869 and overlay = true, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. A ped that gets out of a vehicle is not done when GetVehiclePedIsUsing returns 0. Seen in game on 23/12/2026: its tasks cleared and its place changed at that moment, the game cancels its animations on their first frame for about two seconds. Wait until GetIsTaskActive(ped, 2) is false first. An animation played over the body (overlay) is cut when TaskGoToEntity reaches its target: play it again (seen in game on 23/12/2026). Clips made to be played together (a handshake, a haircut) share an origin: start them in the same frame with the same origin and heading, and the game puts each one where it belongs. A gesture with the whole body (without overlay) takes the place of the walk: some move the ped by themselves, and the player who plays one aims but cannot fire (seen in game on 24/12/2026).
+Client only. Seen in game on 18/12/2026: Jason's and Lucia's gestures play; with filter = 'upperbody_filter' and overlay = true, only the upper body moves; blends of 0.5 and 0.6 are smoother than 0.125. Do not start it every frame. A ped that gets out of a vehicle is not done when GetVehiclePedIsUsing returns 0. Seen in game on 23/12/2026: its tasks cleared and its place changed at that moment, the game cancels its animations on their first frame for about two seconds. Wait until GetIsTaskActive(ped, 2) is false first. An animation played over the body (overlay) is cut when TaskGoToEntity reaches its target: play it again (seen in game on 23/12/2026). Clips made to be played together (a handshake, a haircut) share an origin: start them in the same frame with the same origin and heading, and the game puts each one where it belongs. A gesture with the whole body (without overlay) takes the place of the walk: some move the ped by themselves, and the player who plays one aims but cannot fire (seen in game on 24/12/2026).
 
 ## Example
 
@@ -53,7 +53,7 @@ Client only. Seen in game on 18/12/2026: Jason's and Lucia's gestures play; with
 local dict = 'gameplay@gestures@amb@jason@standing'
 RequestAnimDict(dict)
 while not HasAnimDictLoaded(dict) do Wait(0) end
-PlayEntityScriptedAnim(PlayerPedId(), { dict = dict, clip = 'j_greet_nod_001', filter = 0x35B1D869, overlay = true, blendIn = 0.5, blendOut = 0.6 })
+PlayEntityScriptedAnim(PlayerPedId(), { dict = dict, clip = 'j_greet_nod_001', filter = 'upperbody_filter', overlay = true, blendIn = 0.5, blendOut = 0.6 })
 ```
 
 See also: StopAnimTask, IsEntityPlayingAnim

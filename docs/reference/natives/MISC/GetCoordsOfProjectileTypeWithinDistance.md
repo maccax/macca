@@ -18,7 +18,7 @@ GetCoordsOfProjectileTypeWithinDistance(ped: Ped, projectileHash: Hash, radius: 
 
 - `ped` (Ped): Ped whose speech, audio or path state is used. Supply a live ped handle.
 - `projectileHash` (Hash): 32-bit key selecting the simulated projectile or weapon type.
-- `radius` (number): Search or effect radius in world distance units, measured from the center.
+- `radius` (number): Search or effect radius in metres, measured from the center.
 - `filterA` (boolean): Independent filtering switch at this position. Its selection rule is unconfirmed.
 - `filterB` (boolean): Independent filtering switch at this position. Its selection rule is unconfirmed.
 

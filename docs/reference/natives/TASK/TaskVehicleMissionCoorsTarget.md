@@ -22,7 +22,7 @@ TaskVehicleMissionCoorsTarget(ped: Ped, vehicle: Vehicle, destination: vector3, 
 - `missionType` (integer): Numeric selector for the vehicle mission. Observed values include 4, 33.
 - `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
 - `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
-- `radius` (number): Radius of the relevant area in world distance units. Observed values include 5.
+- `radius` (number): Radius of the relevant area in metres. Observed values include 5.
 - `approachDistance` (number): Distance setting for the final approach. Its switching condition is unconfirmed. Observed values include 15, 20.
 - `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
 

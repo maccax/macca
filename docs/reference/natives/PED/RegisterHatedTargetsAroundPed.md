@@ -17,7 +17,7 @@ RegisterHatedTargetsAroundPed(ped: Ped, radius: number, targetOption: boolean = 
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `radius` (number): Radius measured from the supplied centre, in world distance units.
+- `radius` (number): Radius measured from the supplied centre, in metres.
 - `targetOption` (boolean): Additional target switch. The effect of each state is unresolved.
 
 ## Returns

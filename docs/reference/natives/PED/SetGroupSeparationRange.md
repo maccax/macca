@@ -17,7 +17,7 @@ SetGroupSeparationRange(group: Group, separationRange: number): void
 ## Parameters
 
 - `group` (Group): Script group handle from CreateGroup or GetPedGroupIndex.
-- `separationRange` (number): Group separation distance, in world distance units.
+- `separationRange` (number): Group separation distance, in metres.
 
 ## Returns
 

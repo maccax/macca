@@ -17,7 +17,7 @@ SetCamCoord(cam: Cam, position: vector3): void
 ## Parameters
 
 - `cam` (Cam): Integer camera handle returned by CreateCamera.
-- `position` (vector3): World position in x, y and z, in world distance units.
+- `position` (vector3): World position in x, y and z, in metres.
 
 ## Returns
 

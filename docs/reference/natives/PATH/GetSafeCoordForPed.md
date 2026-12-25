@@ -16,7 +16,7 @@ GetSafeCoordForPed(position: vector3, pavementFilter: boolean, nodeFlags: intege
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `pavementFilter` (boolean): Pedestrian placement filter. A pavement restriction is a candidate interpretation.
 - `nodeFlags` (integer): Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
 

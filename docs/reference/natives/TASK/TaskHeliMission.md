@@ -23,7 +23,7 @@ TaskHeliMission(ped: Ped, vehicle: Vehicle, targetVehicle: Vehicle, targetPed: P
 - `destination` (vector3): World position to reach, in x, y, z order.
 - `missionType` (integer): Numeric selector for the vehicle mission. Observed values include 4, 8, 18.
 - `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Observed values include 9.
-- `radius` (number): Radius of the relevant area in world distance units.
+- `radius` (number): Radius of the relevant area in metres.
 - `heading` (number): Mission heading. Its handling depends on its sign. The exact unit is unconfirmed.
 - `height` (integer): Requested flight height. The reference altitude is unconfirmed. Observed values include 60, 100.
 - `flightTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include -1, 0, 275.

@@ -8,7 +8,7 @@ confidence: strong
 
 # SetGameplayCamRelativeHeadingAndPitch
 
-Sets gameplay camera heading and pitch together with a shared adjustment.
+Turns the camera of the game around the player and tilts it, both at once.
 
 ```lua
 SetGameplayCamRelativeHeadingAndPitch(heading: number, pitch: number, adjustment: number): void
@@ -16,9 +16,9 @@ SetGameplayCamRelativeHeadingAndPitch(heading: number, pitch: number, adjustment
 
 ## Parameters
 
-- `heading` (number): Heading in degrees, wrapped around zero.
-- `pitch` (number): Pitch, unit unconfirmed.
-- `adjustment` (number): Shared adjustment for both axes, unit unknown.
+- `heading` (number): In degrees, from the way the player faces: 0.0 is right behind them.
+- `pitch` (number): In degrees: below zero looks down, -3.0 almost straight ahead.
+- `adjustment` (number): How it gets there: 1.0 goes at once. The other values are not tried.
 
 ## Returns
 
@@ -26,10 +26,13 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
+Client only. Seen in game on 25/12/2026: it straightens a camera left tilted up by StopRenderingScriptCamsUsingCatchUp. Angles in degrees since Macca 0.4.8: Macca converts them for the game, which counts in radians.
 
 ## Example
 
 ```lua
-SetGameplayCamRelativeHeadingAndPitch(45.0, -10.0, 1.0)
+-- the camera right behind the player, looking slightly down
+SetGameplayCamRelativeHeadingAndPitch(0.0, -3.0, 1.0)
 ```
+
+See also: ResetGameplayCamPitch, StopRenderingScriptCamsUsingCatchUp

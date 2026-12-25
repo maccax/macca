@@ -8,7 +8,7 @@ confidence: strong
 
 # ExtinguishEntityFire
 
-Requests that the fire on the entity be put out with both options enabled. An additional effect is unconfirmed.
+Puts out the fire on an entity, like StopEntityFire with both options. On a ped, it kills it.
 
 ```lua
 ExtinguishEntityFire(entity: Entity): void
@@ -24,10 +24,14 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 21/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 25/12/2026: a ped it puts out dies at once, even fire-proof or invincible, as with StopEntityFire. On a car or an object, what it does was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
-ExtinguishEntityFire(PlayerPedId())
+-- client: put out the car I drive
+local car = GetVehiclePedIsUsing(PlayerPedId())
+if car ~= 0 and IsEntityOnFire(car) then ExtinguishEntityFire(car) end
 ```
+
+See also: StopEntityFire, StopFireInRange, IsEntityOnFire

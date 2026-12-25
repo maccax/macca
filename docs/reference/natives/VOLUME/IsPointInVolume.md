@@ -17,7 +17,7 @@ IsPointInVolume(volume: integer, position: vector3): boolean
 ## Parameters
 
 - `volume` (integer): Handle of a world volume, as returned by a volume creation call.
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 
 ## Returns
 

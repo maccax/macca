@@ -30,11 +30,16 @@ interface DatabaseAccess {
   query(sql: string, values?: any): Promise<Record<string, any>[]>;
   /** The first row, or `null`. */
   single(sql: string, values?: any): Promise<Record<string, any> | null>;
-  /** How many rows changed, then the number of the row added. */
+  /** How many rows changed: a number. In a table that numbers its rows, an INSERT gives `[changed, id]`. */
   execute(sql: string, values?: any): Promise<number | [changed: number, id: number]>;
-  /** All or nothing. */
-  transaction(steps: any[]): Promise<boolean | [done: false, step: number]>;
+  /** All of it, or nothing: `true`, everything is kept; `false`, nothing is. `{ detail: true }` also gives the number of the step that stopped it. */
+  transaction(steps: DatabaseStep[]): Promise<boolean>;
+  transaction(steps: DatabaseStep[], options: { detail: true }): Promise<[done: boolean, step?: number]>;
+  /** An empty value. In JavaScript, `null` in the values does the same. */
+  readonly null: unknown;
 }
+/** One write. `changes`: how many rows it must change; any other number undoes everything. */
+type DatabaseStep = [sql: string, values?: any[]] | { sql: string; values?: any[]; changes?: number };
 /** The server's own database. */
 declare const Database: DatabaseAccess;
 /** The file of this resource. */
@@ -43,8 +48,9 @@ declare const Sqlite: DatabaseAccess;
 /**
  * Activates physics for the supplied entity.
  * @param entity Current handle of the world entity to inspect or change.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function ActivatePhysics(entity: Entity): void;
+declare function ActivatePhysics(entity: Entity): boolean;
 /**
  * Marks the current event as cancelled.
  */
@@ -52,31 +58,36 @@ declare function CancelEvent(): void;
 /**
  * Clears blood damage from the ped's appearance.
  * @param ped Ped being examined or modified. Use a live ped handle.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function ClearPedBloodDamage(ped: Ped): void;
+declare function ClearPedBloodDamage(ped: Ped): boolean;
 /**
  * Clears the ped's secondary task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function ClearPedSecondaryTask(ped: Ped): void;
+declare function ClearPedSecondaryTask(ped: Ped): boolean;
 /**
  * Cancels the ped's current tasks.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param clearOption Enables an additional cancellation path. The subset of behaviours affected is unconfirmed. Accepts true or false.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function ClearPedTasks(ped: Ped, clearOption?: boolean): void;
+declare function ClearPedTasks(ped: Ped, clearOption?: boolean): boolean;
 /**
  * Interrupts the ped's current tasks immediately.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param clearOption Enables an additional cancellation path. The subset of behaviours affected is unconfirmed. Accepts true or false.
  * @param immediateOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function ClearPedTasksImmediately(ped: Ped, clearOption?: boolean, immediateOption?: boolean): void;
+declare function ClearPedTasksImmediately(ped: Ped, clearOption?: boolean, immediateOption?: boolean): boolean;
 /**
  * Clears the local character's wanted level.
  * @param playerPed Ped controlled by the player. Obtain it with PlayerPedId().
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function ClearPlayerWantedLevel(playerPed: Ped): void;
+declare function ClearPlayerWantedLevel(playerPed: Ped): boolean;
 /**
  * Creates an object.
  * @param model An object model of the game, its name or hash.
@@ -103,11 +114,11 @@ declare function CreateObjectNoOffset(model: Hash, x: number, y: number, z: numb
  * Creates a catalogue character and waits for its entity handle.
  * @param pedType Compatibility slot. The model determines the character's type. Use 0.
  * @param model Model name or signed/unsigned 32-bit hash from the appropriate catalogue.
- * @param x X world coordinate in world distance units. A vector3 can replace x, y and z.
- * @param y Y world coordinate in world distance units.
- * @param z Z world coordinate in world distance units.
+ * @param x X world coordinate in metres. A vector3 can replace x, y and z.
+ * @param y Y world coordinate in metres.
+ * @param z Z world coordinate in metres.
  * @param heading Heading in degrees. One full turn is 360. Default is 0.
- * @param isNetwork true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only.
+ * @param isNetwork On the client. true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only. In a server script, it changes nothing: every player sees it.
  * @param missionEntity No effect.
  * @returns Ped handle, or 0 on failure.
  */
@@ -116,11 +127,11 @@ declare function CreatePed(pedType: number, model: Hash, x: number, y: number, z
 /**
  * Creates a catalogue vehicle at world coordinates and waits for its entity handle.
  * @param model Model name or signed/unsigned 32-bit hash from the appropriate catalogue.
- * @param x X world coordinate in world distance units. A vector3 can replace x, y and z.
- * @param y Y world coordinate in world distance units.
- * @param z Z world coordinate in world distance units.
+ * @param x X world coordinate in metres. A vector3 can replace x, y and z.
+ * @param y Y world coordinate in metres.
+ * @param z Z world coordinate in metres.
  * @param heading Heading in degrees. One full turn is 360. Default is 0.
- * @param isNetwork true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only.
+ * @param isNetwork On the client. true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only. In a server script, it changes nothing: every player sees it.
  * @param missionEntity No effect.
  * @param preparation Optional: a preparation of the game (its name or hash, for example cypher_gellhornracers_filler_preset), the vehicle as the game prepares it. Load the model first.
  * @returns Vehicle handle, or 0 on failure.
@@ -205,8 +216,9 @@ declare function FlushResourceKvp(): void;
  * Freezes the entity at its current position or releases it to move again.
  * @param entity Current handle of the world entity to inspect or change.
  * @param frozen True freezes the position. False releases the freeze. Observed values (1, 0).
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function FreezeEntityPosition(entity: Entity, frozen: boolean): void;
+declare function FreezeEntityPosition(entity: Entity, frozen: boolean): boolean;
 /**
  * Lists the objects that the scripts of the server created (CreateObject).
  * @returns The objects of the server, as a list.
@@ -458,8 +470,8 @@ declare function GetPlayerLanguage(serverId?: number | string): string;
 declare function GetPlayerName(player: number | string): string | null;
 /**
  * Looks up the local character by player index.
- * @param player A player index, from GetActivePlayers(). -1 is you.
- * @returns The ped of that player, or 0 when they are not in your world.
+ * @param player On the client, a player index, from GetActivePlayers(), or -1 for you. On the server, the number of the player: source, or one of GetPlayers().
+ * @returns The ped of that player, or 0 when they are not there.
  */
 declare function GetPlayerPed(player: number): Ped;
 /**
@@ -685,13 +697,15 @@ declare function RemoveStateBagChangeHandler(cookie: number): void;
 /**
  * Removes the maximum pace set by SetPedMaxMoveBlendRatio: the ped moves at the pace of its tasks again.
  * @param ped Handle of the target ped.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function ResetPedMaxMoveBlendRatio(ped: Ped): void;
+declare function ResetPedMaxMoveBlendRatio(ped: Ped): boolean;
 /**
  * Brings a dead ped back to life, where it lies. On the player, the red screen goes and the game no longer takes them elsewhere.
  * @param ped Ped being examined or modified. Use a live ped handle.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function ResurrectPed(ped: Ped): void;
+declare function ResurrectPed(ped: Ped): boolean;
 /**
  * Writes data to a file inside the specified resource, creating parent directories as needed.
  * @param resourceName Registered resource name, such as GetCurrentResourceName().
@@ -705,8 +719,9 @@ declare function SaveResourceFile(resourceName: string, fileName: string, data: 
  * Keeps a ped on the task given by the script: ambient events no longer interrupt it. The setting stays through the next tasks, until it is set to false.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
  * @param enabled true blocks reactions to ambient events, false allows them.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetBlockingOfNonTemporaryEvents(ped: Ped, enabled: boolean): void;
+declare function SetBlockingOfNonTemporaryEvents(ped: Ped, enabled: boolean): boolean;
 /**
  * Sets a configuration variable on the server.
  * @param convarName Configuration variable name.
@@ -730,8 +745,9 @@ declare function SetConvarServerInfo(convarName: string, value: string): void;
  * @param ped Ped to act on or inspect. Use a current world ped handle.
  * @param weaponHash Weapon definition name or 32-bit hash from the weapons catalogue.
  * @param equipNow true requests immediate equipping. The weapon must be owned. Default is true.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetCurrentPedWeapon(ped: Ped, weaponHash: Hash, equipNow?: boolean): void;
+declare function SetCurrentPedWeapon(ped: Ped, weaponHash: Hash, equipNow?: boolean): boolean;
 /**
  * Locks a door of the map, or frees it: a police station, a bank, a house for sale. Neither a player, nor a ped, nor a vehicle goes through.
  * @param door The door: doors.md has the 3,570 of the map, and GetDoors those around a place.
@@ -751,22 +767,25 @@ declare function SetDoorOpen(door: Hash, ratio?: number, alone?: boolean): void;
  * @param entity Current handle of the world entity to inspect or change.
  * @param alpha Opacity, from 0 (invisible) to 255 (opaque).
  * @param alphaOption Pass false. With true, a vehicle disappears whatever the opacity.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityAlpha(entity: Entity, alpha: number, alphaOption?: boolean): void;
+declare function SetEntityAlpha(entity: Entity, alpha: number, alphaOption?: boolean): boolean;
 /**
  * Enables or disables damage to the entity.
  * @param entity World entity to inspect or modify.
  * @param canBeDamaged true permits damage, false suppresses it.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityCanBeDamaged(entity: Entity, canBeDamaged: boolean): void;
+declare function SetEntityCanBeDamaged(entity: Entity, canBeDamaged: boolean): boolean;
 /**
  * Changes collision handling for the entity.
  * @param entity Current handle of the world entity to inspect or change.
  * @param collisionEnabled True enables collision handling. False disables it. Observed values (0, 1).
  * @param keepPhysics When disabling collision on an object, true preserves the active physics component. False allows it to be deactivated. Observed values (0).
  * @param completeDisable Chooses the stronger disabling path when collisionEnabled is false. The effect depends on entity class. Observed values (0).
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityCollision(entity: Entity, collisionEnabled: boolean, keepPhysics: boolean, completeDisable: boolean): void;
+declare function SetEntityCollision(entity: Entity, collisionEnabled: boolean, keepPhysics: boolean, completeDisable: boolean): boolean;
 /**
  * Moves an entity to a world position (SET_ENTITY_COORDS of the game, four options and a number).
  * @param entity Current handle of the world entity to inspect or change.
@@ -776,8 +795,9 @@ declare function SetEntityCollision(entity: Entity, collisionEnabled: boolean, k
  * @param moveOptionC Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1).
  * @param moveOptionD Placement switch forwarded with the move. Its independent effect has not been isolated. Observed values (1, 0).
  * @param placementValue Additional placement scalar. -1 is used in calls. Its unit and other useful values are unconfirmed. Observed values (-1).
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityCoords(entity: Entity, position: Place, keepTasks?: boolean, moveOptionB?: boolean, moveOptionC?: boolean, moveOptionD?: boolean, placementValue?: number): void;
+declare function SetEntityCoords(entity: Entity, position: Place, keepTasks?: boolean, moveOptionB?: boolean, moveOptionC?: boolean, moveOptionD?: boolean, placementValue?: number): boolean;
 /**
  * Moves an entity to the supplied world position.
  * @param entity Use an existing vehicle, ped or object.
@@ -786,14 +806,16 @@ declare function SetEntityCoords(entity: Entity, position: Place, keepTasks?: bo
  * @param optionB true resets several internal states. What it looks like is still to be confirmed.
  * @param optionC true probably makes the orientation of a character match its heading again after the move.
  * @param optionD Leave 0.0: it only counts for a vehicle, with no known effect.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityCoordsNoOffset(entity: Entity, position: Place, keepTasks?: boolean, optionB?: boolean, optionC?: boolean, optionD?: number): void;
+declare function SetEntityCoordsNoOffset(entity: Entity, position: Place, keepTasks?: boolean, optionB?: boolean, optionC?: boolean, optionD?: number): boolean;
 /**
  * Sets the entity's heading in degrees.
  * @param entity World entity to inspect or modify.
  * @param heading Heading in degrees. One full turn is 360.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityHeading(entity: Entity, heading: number): void;
+declare function SetEntityHeading(entity: Entity, heading: number): boolean;
 /**
  * Sets an entity's health in hit points.
  * @param entity A character or an object. Vehicles are ignored: see SetVehicleBodyHealth and SetVehicleEngineHealth.
@@ -801,20 +823,23 @@ declare function SetEntityHeading(entity: Entity, heading: number): void;
  * @param sourceEntity Source used only for a decrease handled as damage. Zero leaves the source empty.
  * @param optionA true respects the protection of a character: when it has one, zero is refused and the loss does not count as damage.
  * @param optionB true counts the loss as damage, false sets the health directly. To kill a ped, false: see the notes.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityHealth(entity: Entity, health: number, sourceEntity?: Entity, optionA?: boolean, optionB?: boolean): void;
+declare function SetEntityHealth(entity: Entity, health: number, sourceEntity?: Entity, optionA?: boolean, optionB?: boolean): boolean;
 /**
  * Enables or clears invincibility for the entity.
  * @param entity Current handle of the world entity to inspect or change.
  * @param invincible True requests invincibility. False clears the request. Observed values (0, 1).
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityInvincible(entity: Entity, invincible: boolean): void;
+declare function SetEntityInvincible(entity: Entity, invincible: boolean): boolean;
 /**
  * Sets the maximum health of a supported entity.
  * @param entity Current handle of the world entity to inspect or change.
  * @param maxHealth Maximum health in hit points. Negative values are ignored.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityMaxHealth(entity: Entity, maxHealth: number): void;
+declare function SetEntityMaxHealth(entity: Entity, maxHealth: number): boolean;
 /**
  * Chooses what becomes of an entity created by a player's script when no one is left to simulate it.
  * @param entity A ped, a vehicle or an object.
@@ -828,83 +853,96 @@ declare function SetEntityOrphanMode(entity: Entity, mode: number): boolean;
  * @param rotation Euler angles in degrees. The z component is heading at rotation order 2.
  * @param rotationOrder Euler order index, 0-5. Use the same order for reading and writing. Order 2 is observed. The axis sequence per index remains unconfirmed. Default is 2.
  * @param checkDead Life-state check flag. true is the observed setting. Its exact effect is unconfirmed. Default is true.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityRotation(entity: Entity, rotation: Place, rotationOrder?: number, checkDead?: boolean): void;
+declare function SetEntityRotation(entity: Entity, rotation: Place, rotationOrder?: number, checkDead?: boolean): boolean;
 /**
  * Sets the entity's world velocity in metres per second.
  * @param entity Current handle of the world entity to inspect or change.
  * @param velocity World-space velocity along x, y and z in metres per second.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityVelocity(entity: Entity, velocity: Place): void;
+declare function SetEntityVelocity(entity: Entity, velocity: Place): boolean;
 /**
  * Shows or hides the entity.
  * @param entity World entity to inspect or modify.
  * @param visible true shows the entity, false hides it.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetEntityVisible(entity: Entity, visible: boolean): void;
+declare function SetEntityVisible(entity: Entity, visible: boolean): boolean;
 /**
  * Sets the ped's shooting accuracy.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
  * @param accuracy Shooting accuracy as an integer from 0 to 100.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetPedAccuracy(ped: Ped, accuracy: number): void;
+declare function SetPedAccuracy(ped: Ped, accuracy: number): boolean;
 /**
  * Controls whether the ped can enter ragdoll physics.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetPedCanRagdoll(ped: Ped, enabled: boolean): void;
+declare function SetPedCanRagdoll(ped: Ped, enabled: boolean): boolean;
 /**
  * Selects the ped's combat ability level.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param abilityLevel Combat ability category. Observed values include 2.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetPedCombatAbility(ped: Ped, abilityLevel: number): void;
+declare function SetPedCombatAbility(ped: Ped, abilityLevel: number): boolean;
 /**
  * Enables or disables one combat behaviour for the ped.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
  * @param attributeIndex What it does in a fight, by its number: numbers.md says what 92 of them do, for example 7 (always fights) or 8 (always runs away).
  * @param enabled true enables the stated behaviour, false disables it.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetPedCombatAttributes(ped: Ped, attributeIndex: number, enabled: boolean): void;
+declare function SetPedCombatAttributes(ped: Ped, attributeIndex: number, enabled: boolean): boolean;
 /**
  * Sets or clears selected flee attributes on the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param fleeMask Flee attributes to change. Only bits 0-10 are used, so the effective mask is 0-2047. Observed values include 1, 2, 4, 8, 160, 506.
  * @param enabled true enables the named behaviour or flag. false clears it. Observed values include false, true.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetPedFleeAttributes(ped: Ped, fleeMask: number, enabled: boolean): void;
+declare function SetPedFleeAttributes(ped: Ped, fleeMask: number, enabled: boolean): boolean;
 /**
  * Places a ped into a vehicle seat at once, without the getting-in animation.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param vehicle Vehicle being tested or entered. Use a current vehicle handle.
  * @param seatIndex -1 selects the driver. Passenger slots start at 0. -2 also occurs, but its selection rule is unresolved. Observed values include 0, 1, 2, 3, -1, -2.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetPedIntoVehicle(ped: Ped, vehicle: Vehicle, seatIndex: number): void;
+declare function SetPedIntoVehicle(ped: Ped, vehicle: Vehicle, seatIndex: number): boolean;
 /**
  * Controls whether the ped keeps the assigned task after its script ends.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
  * @param enabled true enables the stated behaviour, false disables it.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetPedKeepTask(ped: Ped, enabled: boolean): void;
+declare function SetPedKeepTask(ped: Ped, enabled: boolean): boolean;
 /**
  * Sets the ped's maximum health.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param healthPoints Maximum health in whole health points.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetPedMaxHealth(ped: Ped, healthPoints: number): void;
+declare function SetPedMaxHealth(ped: Ped, healthPoints: number): boolean;
 /**
  * Sets the fastest pace a ped may take, whatever its tasks ask. It stays until ResetPedMaxMoveBlendRatio.
  * @param ped Handle of the target ped.
  * @param ratio Fastest pace allowed, from 0.0 to 3.0 (no limit). Measured on a man of the street: 0.5 gives 1.1 metres per second, 1.0 1.8 (a walk), 1.5 2.3, 2.0 5.7 (a run), 2.5 6.4 and 3.0 7.1. A ped that already runs takes about two seconds to slow down.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetPedMaxMoveBlendRatio(ped: Ped, ratio: number): void;
+declare function SetPedMaxMoveBlendRatio(ped: Ped, ratio: number): boolean;
 /**
  * Assigns a relationship group to the ped.
  * @param ped Ped to act on or inspect. Use a current world ped handle.
  * @param groupHash Relationship group name or hash, e.g. "rel_player_ally".
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetPedRelationshipGroupHash(ped: Ped, groupHash: Hash): void;
+declare function SetPedRelationshipGroupHash(ped: Ped, groupHash: Hash): boolean;
 /**
  * Moves a player to an instance: they see and hear only the players and the entities of the same one.
  * @param playerId ID of the player on the server.
@@ -966,60 +1004,69 @@ declare function SetStateBagValue(stateName: string, key: string, value: any, re
  * Sets bodywork condition as a fraction of full health.
  * @param vehicle Vehicle whose body condition should change.
  * @param bodyHealth Relative body health. Use 1 to request an undamaged body. The reading can differ from the requested value.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetVehicleBodyHealth(vehicle: Vehicle, bodyHealth: number): void;
+declare function SetVehicleBodyHealth(vehicle: Vehicle, bodyHealth: number): boolean;
 /**
  * Sets the amount of dirt on the vehicle.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
  * @param dirtLevel Dirt fraction, 0.0 clean through 1.0 dirty. Values are clamped.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetVehicleDirtLevel(vehicle: Vehicle, dirtLevel: number): void;
+declare function SetVehicleDirtLevel(vehicle: Vehicle, dirtLevel: number): boolean;
 /**
  * Opens one of the vehicle's doors.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
  * @param doorIndex The door, by its number: numbers.md has them all. 0 is the front left one
  * @param loose Loose-door option. false is used for normal opening. The effect of true remains unconfirmed.
  * @param instantly true requests an immediate change, false allows the normal transition.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetVehicleDoorOpen(vehicle: Vehicle, doorIndex: number, loose: boolean, instantly: boolean): void;
+declare function SetVehicleDoorOpen(vehicle: Vehicle, doorIndex: number, loose: boolean, instantly: boolean): boolean;
 /**
  * Closes one vehicle door.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
  * @param doorIndex Door fitted on this model. Index 0 is the front left door. Indices 0-5 are commonly used.
  * @param instantly true requests an immediate change, false allows the normal transition.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetVehicleDoorShut(vehicle: Vehicle, doorIndex: number, instantly: boolean): void;
+declare function SetVehicleDoorShut(vehicle: Vehicle, doorIndex: number, instantly: boolean): boolean;
 /**
  * Changes the lock state of the vehicle's doors.
  * @param vehicle Use an existing vehicle with a door component.
  * @param lockStatus The lock code, 0 to 20 (others are ignored). 1 unlocks
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetVehicleDoorsLocked(vehicle: Vehicle, lockStatus: number): void;
+declare function SetVehicleDoorsLocked(vehicle: Vehicle, lockStatus: number): boolean;
 /**
  * Sets engine condition as a fraction of full health.
  * @param vehicle Vehicle whose engine parts should be updated.
  * @param engineHealth Relative engine health. Use 1 for undamaged and 0 for full damage on the normal scale. Stay between 0 and 1.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetVehicleEngineHealth(vehicle: Vehicle, engineHealth: number): void;
+declare function SetVehicleEngineHealth(vehicle: Vehicle, engineHealth: number): boolean;
 /**
  * Starts or stops the engine and controls automatic restart.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
  * @param on true starts the engine, false stops it.
  * @param instantly true requests an immediate change, false allows the normal transition.
  * @param disableAutoStart true prevents automatic restart.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetVehicleEngineOn(vehicle: Vehicle, on: boolean, instantly: boolean, disableAutoStart: boolean): void;
+declare function SetVehicleEngineOn(vehicle: Vehicle, on: boolean, instantly: boolean, disableAutoStart: boolean): boolean;
 /**
  * Repairs the vehicle's engine and bodywork.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetVehicleFixed(vehicle: Vehicle): void;
+declare function SetVehicleFixed(vehicle: Vehicle): boolean;
 /**
  * Sets speed along the vehicle's forward axis. Zero stops it.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
  * @param speed Forward speed in metres per second. 0 stops the vehicle.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetVehicleForwardSpeed(vehicle: Vehicle, speed: number): void;
+declare function SetVehicleForwardSpeed(vehicle: Vehicle, speed: number): boolean;
 /**
  * Writes the plate of a vehicle.
  * @param vehicle The vehicle.
@@ -1030,15 +1077,16 @@ declare function SetVehicleNumberPlateText(vehicle: Vehicle, text: string): bool
 /**
  * Attempts to settle the vehicle on its wheels on the ground.
  * @param vehicle Vehicle to inspect or modify. Use an existing vehicle handle.
- * @returns true if the vehicle was placed on the ground, otherwise false.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
 declare function SetVehicleOnGroundProperly(vehicle: Vehicle): boolean;
 /**
  * Sets the vehicle's undriveable state.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
  * @param disabled Suppresses the behaviour described here. Accepts true or false.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function SetVehicleUndriveable(vehicle: Vehicle, disabled: boolean): void;
+declare function SetVehicleUndriveable(vehicle: Vehicle, disabled: boolean): boolean;
 /**
  * Opens an iterator over resource keys beginning with a prefix.
  * @param prefix Prefix for the keys to enumerate. An empty string matches every key.
@@ -1070,16 +1118,18 @@ declare function StopResource(resourceName: string): boolean;
  * @param targetPed The target must be an existing ped.
  * @param combatFlags A mask: the task keeps bits 0 to 27 and ignores the others. What each bit does is still unknown: leave 0, the base setting.
  * @param secondaryFlags A mask that guides the choice of the combat mode. Partly understood: 1 suggests a fallback mode
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskCombatPed(ped: Ped, targetPed: Ped, combatFlags?: number, secondaryFlags?: number): void;
+declare function TaskCombatPed(ped: Ped, targetPed: Ped, combatFlags?: number, secondaryFlags?: number): boolean;
 /**
  * Tells the ped to cower.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include -1.
  * @param targetEntity Entity used as the target or reference for the action.
  * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskCower(ped: Ped, durationMs: number, targetEntity: Entity, mode: number): void;
+declare function TaskCower(ped: Ped, durationMs: number, targetEntity: Entity, mode: number): boolean;
 /**
  * Tells the ped to enter the vehicle at the requested seat.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
@@ -1088,8 +1138,9 @@ declare function TaskCower(ped: Ped, durationMs: number, targetEntity: Entity, m
  * @param seatIndex Seat relative to the driver. -1 selects the driver and 0 the first passenger. Available seats depend on the model.
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Observed values include 1.5.
  * @param enterFlags How to get in: add the numbers of numbers.md together. 1 resumes an interrupted entry. 4 pulls the occupant out whatever their relationship to the ped (seen in game: without it, the ped waits at the door).
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskEnterVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number, seatIndex: number, moveBlendRatio: number, enterFlags: number): void;
+declare function TaskEnterVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number, seatIndex: number, moveBlendRatio: number, enterFlags: number): boolean;
 /**
  * Tells the ped to follow an entity at a relative offset.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
@@ -1100,18 +1151,20 @@ declare function TaskEnterVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number,
  * @param stopDistance Distance from the destination at which to stop.
  * @param modeSwitch Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  * @param followOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskFollowToOffsetOfEntity(ped: Ped, targetEntity: Entity, offset: Place, moveBlendRatio: number, timeoutMs: number, stopDistance: number, modeSwitch: boolean, followOption?: boolean): void;
+declare function TaskFollowToOffsetOfEntity(ped: Ped, targetEntity: Entity, offset: Place, moveBlendRatio: number, timeoutMs: number, stopDistance: number, modeSwitch: boolean, followOption?: boolean): boolean;
 /**
- * Directs the ped to reach a destination using available means of travel.
+ * Sends a ped to a place, on foot or by car: the game chooses.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param destination World position to reach, in x, y, z order.
- * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Observed values include 1.0, 0.25, 1.5.
- * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
+ * @param moveBlendRatio How fast on foot: 1.0 walks, 3.0 runs.
+ * @param vehicle The car to take. 0: the ped picks one itself, if it finds any.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Observed values include 1065091.
  * @param range Range setting for this task. Special negative values may be task-specific. Observed values include -1.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskGoToCoordAnyMeans(ped: Ped, destination: Place, moveBlendRatio: number, vehicle: Vehicle, drivingStyle?: number, range?: number): void;
+declare function TaskGoToCoordAnyMeans(ped: Ped, destination: Place, moveBlendRatio: number, vehicle: Vehicle, drivingStyle?: number, range?: number): boolean;
 /**
  * Moves the ped towards an entity until it reaches the stopping distance or the time runs out.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
@@ -1119,8 +1172,9 @@ declare function TaskGoToCoordAnyMeans(ped: Ped, destination: Place, moveBlendRa
  * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include 20000, -1, 8000, 4000.
  * @param stopDistance Distance from the destination at which to stop. Observed values include 0.5, 3, 0, 4, 0.2, 1.0.
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Observed values include 0.25, 1.0, 1.5, 1.02.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskGoToEntity(ped: Ped, targetEntity: Entity, durationMs: number, stopDistance: number, moveBlendRatio: number): void;
+declare function TaskGoToEntity(ped: Ped, targetEntity: Entity, durationMs: number, stopDistance: number, moveBlendRatio: number): boolean;
 /**
  * Asks the ped to raise their hands. At creation, values over 20,000 ms and -1 become 20,000 ms. Other nonpositive values are rejected.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
@@ -1128,36 +1182,41 @@ declare function TaskGoToEntity(ped: Ped, targetEntity: Entity, durationMs: numb
  * @param targetPed Other character serving as the target.
  * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
  * @param optionA Selector for this operation. The mapping from codes to behaviours is unconfirmed.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskHandsUp(ped: Ped, durationMs: number, targetPed: Ped, mode: number, optionA?: number): void;
+declare function TaskHandsUp(ped: Ped, durationMs: number, targetPed: Ped, mode: number, optionA?: number): boolean;
 /**
  * Tells the ped to leave its current vehicle.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param delayMs Delay associated with the exit request, in milliseconds. Observed values include 0.
  * @param exitFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 0, 80, 1, 528, 8257, 33024, 67108929.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskLeaveAnyVehicle(ped: Ped, delayMs: number, exitFlags: number): void;
+declare function TaskLeaveAnyVehicle(ped: Ped, delayMs: number, exitFlags: number): boolean;
 /**
  * Keeps the ped standing still for the requested time.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param durationMs Positive duration in milliseconds, or -1 to stand indefinitely. Observed values include -1, 10, 1000, 2000, 5000, 5500.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskStandStill(ped: Ped, durationMs: number): void;
+declare function TaskStandStill(ped: Ped, durationMs: number): boolean;
 /**
  * Turns the ped to face a world position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
  * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include 0, 3000.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskTurnPedToFaceCoord(ped: Ped, position: Place, durationMs: number): void;
+declare function TaskTurnPedToFaceCoord(ped: Ped, position: Place, durationMs: number): boolean;
 /**
  * Makes the ped turn towards an entity.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
  * @param durationMs Duration of the requested state or action, in milliseconds.
  * @param turnTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include -1.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskTurnPedToFaceEntity(ped: Ped, targetEntity: Entity, durationMs: number, turnTuning: number): void;
+declare function TaskTurnPedToFaceEntity(ped: Ped, targetEntity: Entity, durationMs: number, turnTuning: number): boolean;
 /**
  * Tells the driver to take the vehicle to a world position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
@@ -1168,8 +1227,9 @@ declare function TaskTurnPedToFaceEntity(ped: Ped, targetEntity: Entity, duratio
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
  * @param stopDistance Distance from the destination at which to stop.
  * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskVehicleDriveToCoord(ped: Ped, vehicle: Vehicle, destination: Place, speed: number, mode: number, drivingStyle: number, stopDistance: number, approachDistance: number): void;
+declare function TaskVehicleDriveToCoord(ped: Ped, vehicle: Vehicle, destination: Place, speed: number, mode: number, drivingStyle: number, stopDistance: number, approachDistance: number): boolean;
 /**
  * Assigns the driver a free-roaming driving task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
@@ -1177,32 +1237,36 @@ declare function TaskVehicleDriveToCoord(ped: Ped, vehicle: Vehicle, destination
  * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command. Common observed values include 16, 50, 90, 60, 100, 3.5, 10, 35.
  * @param drivingStyle How to drive: add the numbers of numbers.md together, for example 1 (stops for cars) + 128 (stops at the lights).
  * @param driveOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: number, driveOption?: boolean): void;
+declare function TaskVehicleDriveWander(ped: Ped, vehicle: Vehicle, speed: number, drivingStyle: number, driveOption?: boolean): boolean;
 /**
  * Directs the ped to wander within an area.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  * @param wanderTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
  * @param pauseTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
  * @param wanderOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskWanderInArea(ped: Ped, position: Place, radius: number, wanderTuning: number, pauseTuning: number, wanderOption?: boolean): void;
+declare function TaskWanderInArea(ped: Ped, position: Place, radius: number, wanderTuning: number, pauseTuning: number, wanderOption?: boolean): boolean;
 /**
  * Lets the ped wander using its standard wander task.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param wanderTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 40000.
  * @param wanderFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 0, 1.
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskWanderStandard(ped: Ped, wanderTuning: number, wanderFlags: number): void;
+declare function TaskWanderStandard(ped: Ped, wanderTuning: number, wanderFlags: number): boolean;
 /**
  * Assigns a task that places the ped in a vehicle seat.
  * @param ped Existing ped to place in the vehicle. Check the result after the task.
  * @param vehicle Existing vehicle with usable seats.
  * @param seatIndex -1 for the driver, when the seat is free
+ * @returns true when the request was sent to the game that simulates it; false when nobody does.
  */
-declare function TaskWarpPedIntoVehicle(ped: Ped, vehicle: Vehicle, seatIndex: number): void;
+declare function TaskWarpPedIntoVehicle(ped: Ped, vehicle: Vehicle, seatIndex: number): boolean;
 /**
  * Gives the network ID of a vehicle: the same number for every player.
  * @param vehicle The vehicle.

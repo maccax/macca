@@ -21,11 +21,11 @@ UiPromptSetControlAction(prompt: integer, actionHash: Hash): integer
 
 ## Returns
 
-Integer action-binding result. An unresolved prompt returns 4. Other codes are unconfirmed.
+The rank of this command in the prompt: 0 for the first, 1 for the second. 4: the game refuses this command, or does not know the prompt.
 
 ## Notes
 
-Client only. Code 4 is returned if the prompt cannot be resolved. For a prompt shown in the world (attribute 26), 'input_context_a', '_b', '_x' and '_y' show their button; 'input_context' shows nothing (seen in game on 22/12/2026).
+Client only. Refused, with 4: 'input_nav_style_horizontal' and 'input_nav_style_vertical'. Two prompts on the same button: only one shows. One prompt with the commands for left and right shows the cross with both arms lit. For a prompt shown in the world (attribute 26), 'input_context_a', '_b', '_x' and '_y' show their button; 'input_context' shows nothing. Seen in game on 22 and 25/12/2026.
 
 ## Example
 

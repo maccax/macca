@@ -16,7 +16,7 @@ GetClosestRoad(position: vector3, minLength: number = 0, minLanes: integer = 0):
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `minLength` (number): Unused slot. Keep the suggested value.
 - `minLanes` (integer): Unused slot. Keep the suggested value.
 

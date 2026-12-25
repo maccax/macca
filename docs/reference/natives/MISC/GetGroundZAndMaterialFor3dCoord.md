@@ -16,7 +16,7 @@ GetGroundZAndMaterialFor3dCoord(position: vector3, firstMask: uint32, secondMask
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `firstMask` (uint32): First probe mask. Individual bits are unknown.
 - `secondMask` (uint32): Second probe mask, processed separately.
 - `heightOut` (address[4]): Writable four-byte output for the ground height as a single-precision number.

@@ -647,8 +647,8 @@ end)
 | `ex_discowmls_m_00` | Discovery, man |
 | `ex_dtchdt_m_00` | Drug trip, man |
 | `ex_dtchdt_m_01` | Drug trip, man |
-| `ex_dtchdt_m_02` | Drug trip, woman |
-| `ex_dtchdt_m_03` | Drug trip, man |
+| `ex_dtchdt_m_02` | Drug trip, demon |
+| `ex_dtchdt_m_03` | Drug trip, flesh monster |
 | `ex_puzzbp6_m_00` | Puzzle, man |
 | `ex_puzzbwhsp_m_00` | Puzzle, man |
 | `ex_puzzbwprb_f_00` | Puzzle, woman |

@@ -17,7 +17,7 @@ ModifyVolumeLockLocation(lockRequest: integer, position: vector3): void
 ## Parameters
 
 - `lockRequest` (integer): Identifier returned for a request to lock a volume.
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 
 ## Returns
 

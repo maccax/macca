@@ -18,7 +18,7 @@ TaskCombatHatedTargets(ped: Ped, center: vector3, radius: number, durationMs: in
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `center` (vector3): Likely search center. The zero vector is checked separately.
-- `radius` (number): Radius of the relevant area in world distance units.
+- `radius` (number): Radius of the relevant area in metres.
 - `durationMs` (integer): Search duration in milliseconds, converted to seconds.
 - `combatFlags` (uint32): Combat mask. Only the low 28 bits are retained.
 - `combatOption` (integer): Option combined with the center test. Range unknown.

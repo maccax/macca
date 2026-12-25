@@ -17,7 +17,7 @@ CreateVolumeByHash(shapeHash: Hash, center: vector3, rotation: vector3, scale: v
 ## Parameters
 
 - `shapeHash` (Hash): Volume shape key. Known examples are volBox (0x9FDE1AC6), volSphere (0xE63A0D71) and volCylinder (0x27ACC35B).
-- `center` (vector3): World-space location as x, y and z in world distance units.
+- `center` (vector3): World-space location as x, y and z in metres.
 - `rotation` (vector3): Rotation about the three local axes, in degrees. The axis order is unconfirmed.
 - `scale` (vector3): Positive x, y and z shape dimensions. Their interpretation as full or half extents depends on the primitive.
 

@@ -16,8 +16,8 @@ GetClosestPed(position: vector3, radius: number, searchOptionA: boolean = false,
 
 ## Parameters
 
-- `position` (vector3): World coordinates of the point, in world distance units.
-- `radius` (number): Radius measured from the supplied centre, in world distance units.
+- `position` (vector3): World coordinates of the point, in metres.
+- `radius` (number): Radius measured from the supplied centre, in metres.
 - `searchOptionA` (boolean): Additional search a switch. The effect of each state is unresolved.
 - `searchOptionB` (boolean): Additional search b switch. The effect of each state is unresolved.
 - `searchOptionC` (boolean): Additional search c switch. The effect of each state is unresolved.

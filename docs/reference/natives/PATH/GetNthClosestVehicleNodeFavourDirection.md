@@ -16,7 +16,7 @@ GetNthClosestVehicleNodeFavourDirection(position: vector3, preferredPoint: vecto
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `preferredPoint` (vector3): Second world point. Its horizontal displacement from the start defines the preferred direction.
 - `rank` (integer): Rank of the candidate node in the proximity search. Observed examples include 0.
 - `nodeOut` (address[16]): Writable 16-byte buffer aligned to 16 bytes for the selected position.

@@ -17,7 +17,7 @@ IsPedHeadingTowardsPosition(ped: Ped, position: vector3, angle: number): boolean
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `position` (vector3): World coordinates of the point, in world distance units.
+- `position` (vector3): World coordinates of the point, in metres.
 - `angle` (number): Horizontal angular tolerance in degrees. 180 covers a half-turn.
 
 ## Returns

@@ -22,7 +22,7 @@ TaskVehicleMission(ped: Ped, vehicle: Vehicle, targetEntity: Entity, missionType
 - `missionType` (integer): Numeric selector for the vehicle mission.
 - `speed` (number): Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
 - `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
-- `radius` (number): Radius of the relevant area in world distance units.
+- `radius` (number): Radius of the relevant area in metres.
 - `approachDistance` (number): Distance setting for the final approach. Its switching condition is unconfirmed.
 - `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
 

@@ -17,7 +17,7 @@ TogglePlayerPedFlinch(playerPed: Ped, position: vector3, radius: number): void
 ## Parameters
 
 - `playerPed` (Ped): World ped controlled by the player. Use PlayerPedId().
-- `position` (vector3): World coordinates of the point, in world distance units.
+- `position` (vector3): World coordinates of the point, in metres.
 - `radius` (number): Distance deducted from the separation between the player ped and the supplied point.
 
 ## Returns

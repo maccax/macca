@@ -18,7 +18,7 @@ FindScenarioOfTypeHash(position: vector3, scenarioHash: Hash, radius: number, se
 
 - `position` (vector3): World position in x, y, z order.
 - `scenarioHash` (Hash): 32-bit identifier of a scenario type.
-- `radius` (number): Radius of the relevant area in world distance units.
+- `radius` (number): Radius of the relevant area in metres.
 - `searchOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
 - `optionA` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
 

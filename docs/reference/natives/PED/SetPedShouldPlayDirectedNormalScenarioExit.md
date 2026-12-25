@@ -17,7 +17,7 @@ SetPedShouldPlayDirectedNormalScenarioExit(ped: Ped, position: vector3): boolean
 ## Parameters
 
 - `ped` (Ped): Ped being examined or modified. Use a live ped handle.
-- `position` (vector3): World coordinates of the point, in world distance units.
+- `position` (vector3): World coordinates of the point, in metres.
 
 ## Returns
 

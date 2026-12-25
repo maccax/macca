@@ -536,7 +536,7 @@ SetBlipSprite(blip, 'blip_store_clothes')
 | `blip_mission_moses` | Mission, Moses |
 | `blip_mission_nate` | Mission, Nate |
 | `blip_mission_nicole` | Mission, Nicole |
-| `blip_mission_papa_audacity` | Mission, papaya, Audacity |
+| `blip_mission_papa_audacity` | Mission, Papa Audacity |
 | `blip_mission_partner` | Mission, partner |
 | `blip_mission_paul` | Mission, Paul |
 | `blip_mission_pilot_pete` | Mission, pilot, Pete |

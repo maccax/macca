@@ -8,7 +8,7 @@ confidence: strong
 
 # GetGpsBlipRouteLength
 
-Returns the length of the current GPS route as a whole number of world distance units.
+Returns the length of the current GPS route as a whole number of metres.
 
 ```lua
 GetGpsBlipRouteLength(): integer

@@ -25,10 +25,12 @@ No return value.
 
 ## Notes
 
-Client only. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own.
+Client only. Seen in game on 25/12/2026: it does not put out a ped already on fire, which still burns 6.5 s later. What it does before was read in the game, not tried on its own.
 
 ## Example
 
 ```lua
 SetEntityDisableFire(PlayerPedId(), true)
 ```
+
+See also: SetEntityProofs, StartEntityFire

@@ -16,7 +16,7 @@ GetStreetNameAtCoord(position: vector3, streetKey: Hash = 0): (Hash, Hash)
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `streetKey` (Hash): Initial street key. Use zero.
 
 ## Returns

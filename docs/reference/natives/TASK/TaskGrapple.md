@@ -31,7 +31,7 @@ The integer 1, even when nothing starts: read GetPedGrappleState instead.
 
 ## Notes
 
-Client only. Seen in game on 23/12/2026 with ag_beuz_m_00 and ag_beuz_f_00: the hold starts 0.2 to 4 seconds after the order, depending on where they stand. It lasts until the player gets free (about eight presses of X in two seconds) or until ClearPedTasksImmediately; it takes health away unless SetEntityProofs is set to 16. Between two peds it fails about one time in five: read GetPedGrappleState after three seconds and give the order again. Two ordinary passers-by throw punches instead. The state can drop to 0 for one frame between two moves.
+Client only. Seen in game on 23/12/2026 with ag_beuz_m_00 and ag_beuz_f_00: the hold starts 0.2 to 4 seconds after the order, depending on where they stand. It lasts until the player gets free (about eight presses of X in two seconds) or until ClearPedTasksImmediately; it takes health away unless SetEntityProofs is set to 16. The game sometimes loses the order, about one time in 25 on the player and one time in five between two peds: read GetPedGrappleState after three seconds and give the order again. Two ordinary passers-by throw punches instead. The state can drop to 0 for one frame between two moves.
 
 ## Example
 

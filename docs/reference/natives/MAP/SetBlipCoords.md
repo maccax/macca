@@ -17,7 +17,7 @@ SetBlipCoords(blip: integer, position: vector3): boolean
 ## Parameters
 
 - `blip` (integer): Handle of a map marker, as returned when a marker is created.
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 
 ## Returns
 

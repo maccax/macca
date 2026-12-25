@@ -16,7 +16,7 @@ GetClosestVehicleNodeWithHeading(position: vector3, nodeFlags: integer = 1): (bo
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `nodeFlags` (integer): Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
 
 ## Returns

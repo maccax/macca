@@ -18,7 +18,7 @@ TaskWanderInArea(ped: Ped, position: vector3, radius: number, wanderTuning: numb
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `position` (vector3): World position in x, y, z order.
-- `radius` (number): Radius of the relevant area in world distance units.
+- `radius` (number): Radius of the relevant area in metres.
 - `wanderTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
 - `pauseTuning` (number): Numeric tuning value for this action. Its unit and limits are unconfirmed.
 - `wanderOption` (boolean): Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.

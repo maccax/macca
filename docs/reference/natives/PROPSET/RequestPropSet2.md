@@ -24,7 +24,7 @@ Boolean request result. Use HasPropSetLoaded2 to check readiness.
 
 ## Notes
 
-Client only. Seen in game on 24/12/2026: it comes in half a second to three seconds.
+Client only. Seen in game on 24 and 25/12/2026: it comes in 0.1 to 3 seconds. A name the game does not have never comes: give up after a few seconds.
 
 ## Example
 
@@ -40,4 +40,4 @@ local function loaded(pickup)
 end
 ```
 
-See also: HasPropSetLoaded2
+See also: HasPropSetLoaded2, AddPropSetForVehicle

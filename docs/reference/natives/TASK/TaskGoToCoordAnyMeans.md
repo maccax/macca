@@ -8,7 +8,7 @@ confidence: verified
 
 # TaskGoToCoordAnyMeans
 
-Directs the ped to reach a destination using available means of travel.
+Sends a ped to a place, on foot or by car: the game chooses.
 
 ```lua
 TaskGoToCoordAnyMeans(ped: Ped, destination: vector3, moveBlendRatio: number, vehicle: Vehicle, drivingStyle: uint32 = 1065091, range: number = -1): void
@@ -18,8 +18,8 @@ TaskGoToCoordAnyMeans(ped: Ped, destination: vector3, moveBlendRatio: number, ve
 
 - `ped` (Ped): Character receiving the order or being queried. Use a live ped handle.
 - `destination` (vector3): World position to reach, in x, y, z order.
-- `moveBlendRatio` (number): Unitless locomotion blend value used to choose or request a gait. Observed values include 1.0, 0.25, 1.5.
-- `vehicle` (Vehicle): Vehicle to inspect or act on. Use the actual vehicle handle.
+- `moveBlendRatio` (number): How fast on foot: 1.0 walks, 3.0 runs.
+- `vehicle` (Vehicle): The car to take. 0: the ped picks one itself, if it finds any.
 - `drivingStyle` (uint32): 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Observed values include 1065091.
 - `range` (number): Range setting for this task. Special negative values may be task-specific. Observed values include -1.
 
@@ -29,13 +29,17 @@ No return value.
 
 ## Notes
 
-Client and server. Called in game without error on 19/12/2026; what it does was read in the game, not tried on its own. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
+Client and server. Seen in game on 25/12/2026, with vehicle at 0: sent 300 m away, the ped took an empty car parked 8 m from it, three to nine seconds after the order; sent 58 m away, it went on foot, along the roads rather than straight. To make it go straight, on foot: TaskGoStraightToCoord. On the server: done in the game of the player who simulates the entity; returns true when it was sent, false when nobody simulates it.
 
 ## Example
 
 ```lua
--- 'ped' goes to this place, on foot (0: without a vehicle)
-local function goTo(ped, place)
-    TaskGoToCoordAnyMeans(ped, place, 1.0, 0)
-end
+-- client: a ped goes 300 metres north, and takes a car if there is one
+CreateThread(function()
+    local here = GetEntityCoords(PlayerPedId())
+    local ped = CreatePed(0, 's_m_x_di_privatesecurity_00', here + vector3(0.0, 3.0, 0.0), 0.0, true)
+    TaskGoToCoordAnyMeans(ped, here + vector3(0.0, 300.0, 0.0), 1.0, 0)
+end)
 ```
+
+See also: TaskGoStraightToCoord, TaskGoToEntity

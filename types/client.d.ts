@@ -17,22 +17,6 @@ declare function GetPedClothes(ped: Ped): ClothesPiece[];
 declare function GetPedBodyParts(ped: Ped): ClothesPiece[];
 /** Each piece by its name ("tie_front_shrug_black_crochet") or its codes. */
 declare function SetPedClothes(ped: Ped, pieces: string | (string | ClothesPiece)[]): void;
-interface ClothesEntry {
-  /** Its name in the game; empty when it has none. */
-  model: string;
-  /** For a haircut or a hair colour: black, brunette, blonde, grey, bleached or dyed; else empty. */
-  color: string;
-  /** Empty: for everyone, or unknown. */
-  gender: '' | 'male' | 'female';
-  /** The second code to give SetPedClothes. */
-  state: number;
-  /** The first code: one per colour, pattern or level. */
-  kits: number[];
-  /** The name of each kit, for SetPedClothes; empty when it has none. */
-  names: string[];
-}
-/** The pieces of a slot, by a name of GetClothesSlots. */
-declare function GetClothesCatalog(slot: string): ClothesEntry[];
 
 /**
  * Applies a faction pardon to the ped.
@@ -190,7 +174,7 @@ declare function AddFleeTargetPed(ped: Ped, targetPed: Ped, durationSeconds: num
 declare function AddModelToEventMonitor(modelId: Hash, firstFlag: boolean, secondFlag: boolean): void;
 /**
  * Registers an oriented obstruction in the navigation mesh and returns its handle.
- * @param center World-space location as x, y and z in world distance units.
+ * @param center World-space location as x, y and z in metres.
  * @param dimensions Size on the three local axes of the navigation obstruction.
  * @param heading Orientation angle. The angular unit and positive direction are unconfirmed.
  * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
@@ -743,7 +727,7 @@ declare function AttachVehicleToCarrierSlot(load: Entity, carrier: Entity, slotI
  * Attaches a volume to an entity using a translation and rotation.
  * @param volumeId Handle of an existing spatial volume.
  * @param entity World entity used as the target or attachment reference.
- * @param offset Translation in the local frame, in world distance units.
+ * @param offset Translation in the local frame, in metres.
  * @param rotation Three rotation components. Their unit and rotation order remain unconfirmed.
  * @param rotationOrder Selector used when composing the three rotations. The mapping to axis orders remains unconfirmed. Observed values include 2.
  * @param attachOption Additional attach switch. The effect of each state is unresolved. Observed values include true.
@@ -1124,8 +1108,8 @@ declare function ClearAllSeatPreferenceSlots(ped: Ped): void;
 declare function ClearAmbientVehicleDensityLimit(): void;
 /**
  * Clears selected classes of world objects within a radius.
- * @param center World-space location as x, y and z in world distance units.
- * @param radius Search or effect radius in world distance units, measured from the center. Observed examples include 5, 300, 10, 20, 15, 99999, 1.0, 25, 3, 6, 1.5.
+ * @param center World-space location as x, y and z in metres.
+ * @param radius Search or effect radius in metres, measured from the center. Observed examples include 5, 300, 10, 20, 15, 99999, 1.0, 25, 3, 6, 1.5.
  * @param clearMask 64-bit selection mask for clearing. Individual object-class bits are not fully mapped. Common examples include 190580099, 5242889, 8, 1074004024, 56446395, 17408, 19456, 0x80004400, 391384825, 40, 190580107, 1.
  */
 declare function ClearArea(center: Place, radius: number, clearMask: number | string): void;
@@ -1518,8 +1502,8 @@ declare function CountPedsInCombatWithTargetByFilter(ped: Ped, filterKey: number
 /**
  * Counts attackers targeting the ped within a sphere centred at the supplied coordinates.
  * @param ped Target of the combatants being counted. The search centre is supplied separately.
- * @param position World coordinates of the point, in world distance units.
- * @param radius Radius measured from the supplied centre, in world distance units. Observed values include 20, 80, 50.
+ * @param position World coordinates of the point, in metres.
+ * @param radius Radius measured from the supplied centre, in metres. Observed values include 20, 80, 50.
  * @param combatFlags Bit mask used to filter the combatants counted. Individual bit meanings remain unconfirmed. Observed values include 0, 1, 620756992.
  * @returns Number of matching attackers in the sphere.
  */
@@ -1533,7 +1517,7 @@ declare function CountScriptRecordCountersAtTarget(recordId: number): number;
 /**
  * Creates a protection volume and returns its handle, or -1 if creation is unavailable.
  * @param shapeHash 32-bit key selecting the volume's geometric primitive.
- * @param center World-space location as x, y and z in world distance units.
+ * @param center World-space location as x, y and z in metres.
  * @param rotation Rotation about the three local axes, in degrees. The axis order is unconfirmed.
  * @param scale Scale along the volume's three local axes. How each component maps to full or half extents depends on the shape.
  * @returns A handle for the newly created volume.
@@ -1672,11 +1656,11 @@ declare function CreateObjectNoOffset(model: Hash, x: number, y: number, z: numb
  * Creates a catalogue character and waits for its entity handle.
  * @param pedType Compatibility slot. The model determines the character's type. Use 0.
  * @param model Model name or signed/unsigned 32-bit hash from the appropriate catalogue.
- * @param x X world coordinate in world distance units. A vector3 can replace x, y and z.
- * @param y Y world coordinate in world distance units.
- * @param z Z world coordinate in world distance units.
+ * @param x X world coordinate in metres. A vector3 can replace x, y and z.
+ * @param y Y world coordinate in metres.
+ * @param z Z world coordinate in metres.
  * @param heading Heading in degrees. One full turn is 360. Default is 0.
- * @param isNetwork true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only.
+ * @param isNetwork On the client. true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only. In a server script, it changes nothing: every player sees it.
  * @param missionEntity No effect.
  * @returns Ped handle, or 0 on failure.
  */
@@ -1762,11 +1746,11 @@ declare function CreateTrackedPoint(): number;
 /**
  * Creates a catalogue vehicle at world coordinates and waits for its entity handle.
  * @param model Model name or signed/unsigned 32-bit hash from the appropriate catalogue.
- * @param x X world coordinate in world distance units. A vector3 can replace x, y and z.
- * @param y Y world coordinate in world distance units.
- * @param z Z world coordinate in world distance units.
+ * @param x X world coordinate in metres. A vector3 can replace x, y and z.
+ * @param y Y world coordinate in metres.
+ * @param z Z world coordinate in metres.
  * @param heading Heading in degrees. One full turn is 360. Default is 0.
- * @param isNetwork true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only.
+ * @param isNetwork On the client. true: every player sees it, and the function waits for the server's answer, a few images. false: it exists for this player only. In a server script, it changes nothing: every player sees it.
  * @param missionEntity No effect.
  * @param preparation Optional: a preparation of the game (its name or hash, for example cypher_gellhornracers_filler_preset), the vehicle as the game prepares it. Load the model first.
  * @returns Vehicle handle, or 0 on failure.
@@ -1786,7 +1770,7 @@ declare function CreateVolumeAggregate(): number;
 /**
  * Creates a volume from its shape and transform and returns its handle.
  * @param shapeHash Volume shape key. Known examples are volBox (0x9FDE1AC6), volSphere (0xE63A0D71) and volCylinder (0x27ACC35B).
- * @param center World-space location as x, y and z in world distance units.
+ * @param center World-space location as x, y and z in metres.
  * @param rotation Rotation about the three local axes, in degrees. The axis order is unconfirmed.
  * @param scale Positive x, y and z shape dimensions. Their interpretation as full or half extents depends on the primitive.
  * @returns A handle for the newly created volume.
@@ -1798,7 +1782,7 @@ declare function CreateVolumeByHash(shapeHash: Hash, center: Place, rotation: Pl
  * @param x X world coordinate. A vector3 can replace x, y and z.
  * @param y Y world coordinate.
  * @param z Z world coordinate of its pivot.
- * @param components Names or hashes of the pieces it is built with, 40 at most.
+ * @param components Names or hashes of the pieces it is built with, 40 at most: GetWeaponComponents lists them. The slots they do not take keep their original piece. A list with a piece of the slot frame, like that of a preset, is the whole weapon. Without a list: the original pieces.
  * @returns The object, or 0 on failure (the reason in the F8 console).
  */
 declare function CreateWeaponObject(weapon: Hash, at: Place, components?: Hash[]): Promise<Prop>;
@@ -2654,7 +2638,7 @@ declare function DrawLine(x1: number, y1: number, z1: number, x2: number, y2: nu
  * @param faceCamera true: it turns to the camera.
  * @param unused Nothing.
  * @param rotate true: it spins.
- * @returns false if the game has no such shape.
+ * @returns true when it is drawn. false when the game has no such shape, or when this frame already has 128 markers.
  */
 declare function DrawMarker(type: Hash, posX: number, posY: number, posZ: number, dirX: number, dirY: number, dirZ: number, rotX: number, rotY: number, rotZ: number, scaleX: number, scaleY: number, scaleZ: number, red: number, green: number, blue: number, alpha: number, bobUpAndDown?: boolean, faceCamera?: boolean, unused?: number, rotate?: boolean): boolean;
 /**
@@ -2986,7 +2970,7 @@ declare function FindKvp(handle: number): string | null;
  * Finds a nearby scenario point of the requested type.
  * @param position World position in x, y, z order.
  * @param scenarioHash 32-bit identifier of a scenario type.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  * @param searchOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  * @returns Scenario-point reference.
@@ -3060,7 +3044,7 @@ declare function ForceLawOnLocalPlayerImmediately(playerPed: Ped, lawKey: number
 declare function ForceLightningFlash(): void;
 /**
  * Makes a lightning bolt fall at a place.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  */
 declare function ForceLightningFlashAtCoords(position: Place): void;
 /**
@@ -3444,8 +3428,8 @@ declare function GetClosestFirePos(firePosition: Place, position: Place): [boole
 declare function GetClosestObjectOfType(position: Place, radius: number, modelId: Hash, scriptCheck: boolean): Prop;
 /**
  * Searches for the closest matching ped and writes its reference.
- * @param position World coordinates of the point, in world distance units.
- * @param radius Radius measured from the supplied centre, in world distance units.
+ * @param position World coordinates of the point, in metres.
+ * @param radius Radius measured from the supplied centre, in metres.
  * @param searchOptionA Additional search a switch. The effect of each state is unresolved.
  * @param searchOptionB Additional search b switch. The effect of each state is unresolved.
  * @param searchOptionC Additional search c switch. The effect of each state is unresolved.
@@ -3457,7 +3441,7 @@ declare function GetClosestObjectOfType(position: Place, radius: number, modelId
 declare function GetClosestPed(position: Place, radius: number, searchOptionA?: boolean, searchOptionB?: boolean, searchOptionC?: boolean, searchOptionD?: boolean, searchOptionE?: boolean, searchOptionF?: boolean): [boolean, Ped];
 /**
  * Projects a point onto a line. The switch limits the projection to the segment between the two endpoints.
- * @param point World-space location as x, y and z in world distance units.
+ * @param point World-space location as x, y and z in metres.
  * @param lineStart Starting point in world coordinates.
  * @param lineEnd Endpoint in world coordinates.
  * @param clampToSegment True clamps to either endpoint outside the segment. False permits projection beyond the endpoints. Observed examples include true.
@@ -3473,7 +3457,7 @@ declare function GetClosestPointOnLine(point: Place, lineStart: Place, lineEnd: 
 declare function GetClosestPointOnVolume(volumeId: number, position: Place): Vector3;
 /**
  * Finds a nearby road segment and provides its endpoints, lane counts and width.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param minLength Unused slot. Keep the suggested value.
  * @param minLanes Unused slot. Keep the suggested value.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; firstNode (vector3) - First endpoint of the road segment. ; secondNode (vector3) - Second endpoint of the road segment. ; forwardLanes (integer) - Lane count in one direction. ; backwardLanes (integer) - Lane count in the opposite direction. ; width (number) - Road segment width.
@@ -3482,7 +3466,7 @@ declare function GetClosestRoad(position: Place, minLength?: number, minLanes?: 
 /**
  * Finds a vehicle near a world position using the model and search filters.
  * @param position World position in x, y, z order.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  * @param modelId Model name, or its hash (GetHashKey).
  * @param searchFlags Option bits for this operation. The effect of each bit is unconfirmed.
  * @returns The vehicle found by the search, or an empty reference.
@@ -3527,7 +3511,7 @@ declare function GetClosestVehicleByRearPoint(position: Place, radius: number, m
 declare function GetClosestVehicleInSphere(position: Place, radius: number, modelId: number | string, searchFlags: number): Entity;
 /**
  * Finds a nearby vehicle node and writes its position and heading on success.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; positionOut (vector3) - Resulting world position. ; headingOut (number) - Heading at the selected point.
  */
@@ -3702,7 +3686,7 @@ declare function GetConvarInt(convarName: string, defaultValue?: number): number
  * Searches for a nearby projectile of a specified type and writes its position when found.
  * @param ped Ped whose speech, audio or path state is used. Supply a live ped handle.
  * @param projectileHash 32-bit key selecting the simulated projectile or weapon type.
- * @param radius Search or effect radius in world distance units, measured from the center.
+ * @param radius Search or effect radius in metres, measured from the center.
  * @param filterA Independent filtering switch at this position. Its selection rule is unconfirmed.
  * @param filterB Independent filtering switch at this position. Its selection rule is unconfirmed.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; positionOut (vector3) - Resulting world position.
@@ -4056,12 +4040,12 @@ declare function GetEntityHeading(entity: Entity): number;
  */
 declare function GetEntityHealth(entity: Entity): number;
 /**
- * Returns a height at the specified sample point, in world distance units.
+ * Returns a height at the specified sample point, in metres.
  * @param entity Current handle of the world entity to inspect or change.
  * @param position World position in metres, ordered x, y, z.
  * @param atTop Selects a height sampling convention. Interpretation of each switch in isolation remains unconfirmed. Observed values (1).
  * @param worldSpace Selects a height sampling convention. Interpretation of each switch in isolation remains unconfirmed. Observed values (1).
- * @returns A height at the specified sample point, in world distance units.
+ * @returns A height at the specified sample point, in metres.
  */
 declare function GetEntityHeight(entity: Entity, position: Place, atTop?: boolean, worldSpace?: boolean): number;
 /**
@@ -4339,7 +4323,7 @@ declare function GetGameplayCamRot(rotationOrder?: number): Vector3;
  */
 declare function GetGpsBlipRouteFound(): boolean;
 /**
- * Returns the length of the current GPS route as a whole number of world distance units.
+ * Returns the length of the current GPS route as a whole number of metres.
  * @returns Route distance truncated to a whole world-distance unit.
  */
 declare function GetGpsBlipRouteLength(): number;
@@ -4363,7 +4347,7 @@ declare function GetGpsRoutePointCountInSlot(slot: number): number;
 declare function GetGpsRouteSetting(selector: number): number;
 /**
  * Samples ground elevation and surface normal at a world point. The return value indicates a hit.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; groundZ (number) - Ground elevation if found is true. ; normal (vector3) - Surface normal at the contact point.
  */
 declare function GetGroundZAndNormalFor3dCoord(position: Place): [boolean, number, Vector3];
@@ -4469,14 +4453,14 @@ declare function GetIndexedItemInItemSet(memberIndex: number, itemSet: number): 
 declare function GetInteriorAtCoords(position: Place): number;
 /**
  * Looks up the interior at a position using a type filter. The filter is a full 64-bit type identifier.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param interiorType Full 64-bit interior type identifier used to select matching interiors.
  * @returns The interior number found by the lookup.
  */
 declare function GetInteriorAtCoordsWithType(position: Place, interiorType: number | string): number;
 /**
  * Finds the interior using the collision information at a world point.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @returns The interior number found by the lookup.
  */
 declare function GetInteriorFromCollision(position: Place): number;
@@ -4899,7 +4883,7 @@ declare function GetNextVolumeEntryKey(volumeKey: number, key: number): number;
 declare function GetNextWeatherTypeHashName(): number;
 /**
  * Gets a nearby node by rank and returns its ID, heading and lane count.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param rank Rank of the candidate node in the proximity search.
  * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
  * @returns nodeId (integer) - A vehicle node ID, or -1 when the search fails. ; heading (number) - Heading at the selected point. ; laneCount (integer) - Lane count for the selected direction.
@@ -5154,7 +5138,7 @@ declare function GetPedBlackboardScriptInt(ped: Ped, key: Hash): number;
  * Returns the world position of an offset in the bone's frame.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param boneId Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton. Observed values include 21030.
- * @param offset Translation in the local frame, in world distance units.
+ * @param offset Translation in the local frame, in metres.
  * @returns Bone position with the local offset applied, in world coordinates. The missing-bone path starts with a zero vector.
  */
 declare function GetPedBoneCoords(ped: Ped, boneId: number, offset: Place): Vector3;
@@ -5751,8 +5735,8 @@ declare function GetPlayerLanguage(serverId?: number | string): string;
 declare function GetPlayerName(player: number | string): string | null;
 /**
  * Looks up the local character by player index.
- * @param player A player index, from GetActivePlayers(). -1 is you.
- * @returns The ped of that player, or 0 when they are not in your world.
+ * @param player On the client, a player index, from GetActivePlayers(), or -1 for you. On the server, the number of the player: source, or one of GetPlayers().
+ * @returns The ped of that player, or 0 when they are not there.
  */
 declare function GetPlayerPed(player: number): Ped;
 /**
@@ -5815,7 +5799,7 @@ declare function GetPlayingSpeechForPed(ped: Ped): number;
 declare function GetPopulationSetEntryCode(populationSet: Hash, index: number): number;
 /**
  * Finds a roadside point using a side selector and reports whether the search succeeded.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param side Road side, -1, 0 or 1. The exact mapping is unknown.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; positionOut (vector3) - Resulting world position.
  */
@@ -5856,8 +5840,8 @@ declare function GetRadioStationName(stationIndex: number): number;
 declare function GetRainLevel(): number;
 /**
  * Searches for a random vehicle node within the radius and writes its position and ID.
- * @param position World-space location as x, y and z in world distance units.
- * @param radius Search or effect radius in world distance units, measured from the center.
+ * @param position World-space location as x, y and z in metres.
+ * @param radius Search or effect radius in metres, measured from the center.
  * @param optionA Unused slot. Keep the suggested value.
  * @param filter Selection filter. Exact effect unknown.
  * @param optionC Unused slot. Keep the suggested value.
@@ -5970,7 +5954,7 @@ declare function GetResourceState(resourceName: string): string;
 declare function GetRoomKeyFromEntity(entity: Entity): number;
 /**
  * Searches for a suitable pedestrian position and writes it on success.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param pavementFilter Pedestrian placement filter. A pavement restriction is a candidate interpretation.
  * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; positionOut (vector3) - Resulting world position.
@@ -6229,7 +6213,7 @@ declare function GetSnowLevel(): number;
 /**
  * Writes a spawn position and heading associated with a road node.
  * @param nodeId Vehicle navigation node identifier returned by a node lookup.
- * @param referencePoint World-space location as x, y and z in world distance units.
+ * @param referencePoint World-space location as x, y and z in metres.
  * @returns positionOut (vector3) - Resulting world position. ; headingOut (number) - Heading at the selected point.
  */
 declare function GetSpawnDataForRoadNode(nodeId: number, referencePoint: Place): [Vector3, number];
@@ -6270,7 +6254,7 @@ declare function GetStatusOfSortedListOperation(): number;
 declare function GetStatusOfTakeHighQualityPhoto(): number;
 /**
  * Writes name keys for the street and the crossing road near the given point.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param streetKey Initial street key. Use zero.
  * @returns streetKey (Hash) - Street name key. ; crossingKey (Hash) - Name key of a second distinct street, if present.
  */
@@ -6819,13 +6803,13 @@ declare function GetWantedLevelThreshold(wantedLevel: number): number;
 declare function GetWantedScore(playerPed: Ped): number;
 /**
  * Looks up the water surface elevation including waves. Returns whether water was found.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; height (number) - Water surface elevation.
  */
 declare function GetWaterHeight(position: Place): [boolean, number];
 /**
  * Looks up water elevation with the wave contribution excluded. The return indicates a successful sample.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @returns found (boolean) - True for a successful query. Consume the output fields only on success. ; height (number) - Water surface elevation.
  */
 declare function GetWaterHeightNoWaves(position: Place): [boolean, number];
@@ -6964,7 +6948,7 @@ declare function GiveWeaponComponentsToWeaponObject(weaponObject: Entity, compon
  * @param ammo Rounds added to those the ped has of this kind. Without a number: those the game gives with the weapon.
  * @param isHidden No effect yet.
  * @param equipNow true puts it in hand.
- * @param components Names or hashes of the pieces the weapon comes with and keeps, 40 at most. Each takes the place of the original one of the same slot. Without a list: the original pieces.
+ * @param components Names or hashes of the pieces the weapon comes with and keeps, 40 at most: GetWeaponComponents lists them. Each takes the place of the original one of the same slot, and the other slots keep theirs. A list with a piece of the slot frame, like that of a preset, or of the slot whole, is the whole weapon: nothing is added to it. Without a list: the original pieces.
  */
 declare function GiveWeaponToPed(ped: Ped, weaponHash: Hash, ammo?: number, isHidden?: boolean, equipNow?: boolean, components?: Hash[]): void;
 /**
@@ -6988,8 +6972,8 @@ declare function HasAnimEventFired(entity: Entity, animEvent: Hash): boolean;
 declare function HasAnyScriptedConversation(currentScriptOnly: boolean): boolean;
 /**
  * Checks for bullet impacts in a region around the supplied point.
- * @param center World-space location as x, y and z in world distance units.
- * @param radius Search or effect radius in world distance units, measured from the center.
+ * @param center World-space location as x, y and z in metres.
+ * @param radius Search or effect radius in metres, measured from the center.
  * @param filterA Independent filtering switch at this position. Its selection rule is unconfirmed.
  * @param filterB Independent filtering switch at this position. Its selection rule is unconfirmed.
  * @returns Checks for bullet impacts in a region around the supplied point.
@@ -7295,6 +7279,12 @@ declare function HasWeaponGotWeaponComponent(weaponObject: Entity, component: Ha
  */
 declare function HaveAllScriptRecordCountersReachedTarget(recordId: number): boolean;
 /**
+ * Tells whether the parts asked for the vehicle are loaded and fitted.
+ * @param vehicle The vehicle, just created or just dressed.
+ * @returns Tells whether the parts asked for the vehicle are loaded and fitted.
+ */
+declare function HaveVehicleModsStreamedIn(vehicle: Vehicle): boolean;
+/**
  * Hides one HUD component for this tick.
  * @param component the HUD component, from 0 (the root) to 124
  */
@@ -7447,8 +7437,8 @@ declare function IsAnyConversationPlaying(currentScriptOnly: boolean): boolean;
 /**
  * Checks for peds hostile to the specified ped near a point.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param position World coordinates of the point, in world distance units.
- * @param radius Radius measured from the supplied centre, in world distance units.
+ * @param position World coordinates of the point, in metres.
+ * @param radius Radius measured from the supplied centre, in metres.
  * @returns true if peds hostile to the specified ped near a point is detected, otherwise false.
  */
 declare function IsAnyHostilePedNearPoint(ped: Ped, position: Place, radius: number): boolean;
@@ -7525,8 +7515,8 @@ declare function IsBoatAnchored(boat: Entity): boolean;
 declare function IsBoatGrounded(vehicle: Vehicle, probeTuning: number, depthTuning: number): boolean;
 /**
  * Checks for bullets in a spherical region with an optional ownership filter.
- * @param center World-space location as x, y and z in world distance units.
- * @param radius Search or effect radius in world distance units, measured from the center.
+ * @param center World-space location as x, y and z in metres.
+ * @param radius Search or effect radius in metres, measured from the center.
  * @param playerOnly Candidate ownership filter restricting the query to the player.
  * @returns Checks for bullets in a spherical region with an optional ownership filter.
  */
@@ -7584,7 +7574,7 @@ declare function IsCinematicCamShaking(): boolean;
 declare function IsClockPaused(): boolean;
 /**
  * Checks whether the collision geometry at a world point is classified as outdoors.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @returns True if the collision geometry at a world point is classified as outdoors, otherwise false.
  */
 declare function IsCollisionMarkedOutside(position: Place): boolean;
@@ -8495,7 +8485,7 @@ declare function IsPedGroupMember(ped: Ped, group: Group, includeIndirect?: bool
 /**
  * Checks whether the ped is heading toward a position within a tolerance.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param position World coordinates of the point, in world distance units.
+ * @param position World coordinates of the point, in metres.
  * @param angle Horizontal angular tolerance in degrees. 180 covers a half-turn.
  * @returns true if the ped is heading toward a position within a tolerance, otherwise false.
  */
@@ -8565,8 +8555,8 @@ declare function IsPedInParachuteFreeFall(ped: Ped): boolean;
 /**
  * Searches for another living ped around a point and tests its relationship to the supplied ped. The exact relationship remains unconfirmed.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param position World coordinates of the point, in world distance units.
- * @param radius Radius measured from the supplied centre, in world distance units. Observed values include 4.
+ * @param position World coordinates of the point, in metres.
+ * @param radius Radius measured from the supplied centre, in metres. Observed values include 4.
  * @param areaOption Switch forwarded to the relationship check between each candidate and the reference ped. The category selected by true is unresolved. Observed values include false.
  * @returns true if a living candidate near the point passes the relationship test against the supplied ped.
  */
@@ -8981,7 +8971,7 @@ declare function IsPointInVehicleArea(position: Place, areaOptFlat: boolean): bo
 /**
  * Tests whether a world point lies inside the volume.
  * @param volume Handle of a world volume, as returned by a volume creation call.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @returns True when the point is inside the volume.
  */
 declare function IsPointInVolume(volume: number, position: Place): boolean;
@@ -8996,7 +8986,7 @@ declare function IsPointInVolume(volume: number, position: Place): boolean;
 declare function IsPointInsidePedSphere(ped: Ped, point: Place, useSecondRadius: boolean, bypassCheck: boolean): boolean;
 /**
  * Tests whether a world point is on the road network.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @returns True if a world point is on the road network, otherwise false.
  */
 declare function IsPointOnRoad(position: Place): boolean;
@@ -9038,9 +9028,9 @@ declare function IsProjectileInArea(lowerCorner: Place, upperCorner: Place, play
 declare function IsProjectileTypeInArea(lowerCorner: Place, upperCorner: Place, projectileHash: Hash, playerOnly: boolean): boolean;
 /**
  * Checks for projectiles of a given type within a radius.
- * @param center World-space location as x, y and z in world distance units.
+ * @param center World-space location as x, y and z in metres.
  * @param projectileHash 32-bit key selecting the simulated projectile or weapon type.
- * @param radius Search or effect radius in world distance units, measured from the center.
+ * @param radius Search or effect radius in metres, measured from the center.
  * @param playerOnly Candidate ownership filter restricting the query to the player.
  * @returns Checks for projectiles of a given type within a radius.
  */
@@ -9361,6 +9351,12 @@ declare function IsVehicleDriveable(vehicle: Vehicle, checkDamage: boolean, chec
  * @returns Checks whether the handbrake input is active.
  */
 declare function IsVehicleHandbrakeOn(vehicle: Vehicle): boolean;
+/**
+ * Tells whether the detailed model of the vehicle is on the screen.
+ * @param vehicle The vehicle, just created or just dressed.
+ * @returns Tells whether the detailed model of the vehicle is on the screen.
+ */
+declare function IsVehicleHighDetail(vehicle: Vehicle): boolean;
 /**
  * Checks whether the vehicle is performing a burnout.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
@@ -9974,17 +9970,17 @@ declare function LoadCameraDataDict(dictHash: Hash): void;
 declare function LoadResourceFile(resourceName: string, fileName: string): string | null;
 /**
  * Starts a directional scene streaming request and reports acceptance.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param direction Second spatial vector controlling the direction of scene streaming. Its normalization is unconfirmed.
- * @param radius Search or effect radius in world distance units, measured from the center.
+ * @param radius Search or effect radius in metres, measured from the center.
  * @param loadFlags Scene streaming options. The complete set of supported flag bits is unconfirmed.
  * @returns True if the request was accepted, otherwise false.
  */
 declare function LoadSceneStart(position: Place, direction: Place, radius: number, loadFlags: number): boolean;
 /**
  * Starts streaming a spherical scene and reports whether the request was accepted.
- * @param center World-space location as x, y and z in world distance units.
- * @param radius Search or effect radius in world distance units, measured from the center. Observed examples include 20.
+ * @param center World-space location as x, y and z in metres.
+ * @param radius Search or effect radius in metres, measured from the center. Observed examples include 20.
  * @param loadFlags Scene streaming options. The complete set of supported flag bits is unconfirmed. Observed examples include 1.
  * @returns True if the request was accepted, otherwise false.
  */
@@ -10058,7 +10054,7 @@ declare function ModifyVehicleTopSpeed(vehicle: Vehicle, speedAdjustment: number
 /**
  * Changes the location associated with a volume lock.
  * @param lockRequest Identifier returned for a request to lock a volume.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  */
 declare function ModifyVolumeLockLocation(lockRequest: number, position: Place): void;
 /**
@@ -10091,7 +10087,7 @@ declare function NavmeshIsSwapActive(swapId: number | string): boolean;
  * @param start Starting point in world coordinates.
  * @param destination Endpoint in world coordinates.
  * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed. Observed examples include 1, 15, 25.
- * @returns ID used to inspect or release the path request.
+ * @returns The number of the path, for the other Navmesh functions. -1 when it is refused.
  */
 declare function NavmeshRequestPath(ped: Ped, start: Place, destination: Place, nodeFlags: number): number;
 /**
@@ -10420,7 +10416,7 @@ declare function PlayBinkMovie(movie: number): void;
  * @param entity The ped or entity to animate.
  * @param anim What to play, and how. Its fields are below. Bytes made with string.pack still work.
  */
-declare function PlayEntityScriptedAnim(entity: Entity, anim: { /** The dictionary. Load it first (RequestAnimDict). */ dict: Hash; /** The clip in that dictionary. */ clip: Hash; /** Where it starts, from 0.0 to 1.0. */ start?: number; /** Its speed: 2.0 is twice as fast. */ rate?: number; /** How much it counts against the movement under it, from 0.0 to 1.0. */ weight?: number; /** The bones it moves; 0x35B1D869 for the upper body, 0 for all. */ filter?: Hash; /** How long it takes to come in, in seconds. */ blendIn?: number; /** How long it takes to leave, in seconds. */ blendOut?: number; /** Stops after that many milliseconds; -1: at its end. */ duration?: number; /** true: it starts again at its end, until StopEntityAnim. */ loop?: boolean; /** true: it keeps its last image, until StopEntityAnim. */ hold?: boolean; /** true: over what the body does, walking included. With filter for the upper body. */ overlay?: boolean; /** The place around which clips made to be played together were recorded: the same for each. The game puts the entity where its clip says. */ origin?: Place; /** With origin: which way the whole scene faces, in degrees. */ heading?: number; }): void;
+declare function PlayEntityScriptedAnim(entity: Entity, anim: { /** The dictionary. Load it first (RequestAnimDict). */ dict: Hash; /** The clip in that dictionary. */ clip: Hash; /** Where it starts, from 0.0 to 1.0. */ start?: number; /** Its speed: 2.0 is twice as fast. */ rate?: number; /** How much it counts against the movement under it, from 0.0 to 1.0. */ weight?: number; /** The bones it moves: 'upperbody_filter' for the upper body, 0 for all. */ filter?: Hash; /** How long it takes to come in, in seconds. */ blendIn?: number; /** How long it takes to leave, in seconds. */ blendOut?: number; /** Stops after that many milliseconds; -1: at its end. */ duration?: number; /** true: it starts again at its end, until StopEntityAnim. */ loop?: boolean; /** true: it keeps its last image, until StopEntityAnim. */ hold?: boolean; /** true: over what the body does, walking included. With filter for the upper body. */ overlay?: boolean; /** The place around which clips made to be played together were recorded: the same for each. The game puts the entity where its clip says. */ origin?: Place; /** With origin: which way the whole scene faces, in degrees. */ heading?: number; }): void;
 /**
  * Plays an animation of the face, over whatever the body does.
  * @param ped Ped being examined or modified. Use a live ped handle.
@@ -10598,15 +10594,15 @@ declare function RegisterFilteredTargetsInArea(ped: Ped, position: Place, radius
 /**
  * Registers hostile targets near the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param radius Radius measured from the supplied centre, in world distance units.
+ * @param radius Radius measured from the supplied centre, in metres.
  * @param targetOption Additional target switch. The effect of each state is unresolved.
  */
 declare function RegisterHatedTargetsAroundPed(ped: Ped, radius: number, targetOption?: boolean): void;
 /**
  * Registers hostile targets within a sphere for the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param position World coordinates of the point, in world distance units.
- * @param radius Radius measured from the supplied centre, in world distance units.
+ * @param position World coordinates of the point, in metres.
+ * @param radius Radius measured from the supplied centre, in metres.
  * @param targetOption Additional target switch. The effect of each state is unresolved.
  */
 declare function RegisterHatedTargetsInArea(ped: Ped, position: Place, radius: number, targetOption?: boolean): void;
@@ -11439,7 +11435,7 @@ declare function ResetGameplayCamHeading(): void;
  */
 declare function ResetGameplayCamHeadingAndPitch(): void;
 /**
- * Resets gameplay camera pitch.
+ * Brings the tilt of the camera of the game back to its usual one.
  */
 declare function ResetGameplayCamPitch(): void;
 /**
@@ -11862,7 +11858,7 @@ declare function SetBlipBooleanOverride(blipId: number, enabled: boolean, value:
 /**
  * Moves a map marker to a world position and reports acceptance.
  * @param blip Handle of a map marker, as returned when a marker is created.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @returns True when the engine accepts the operation, otherwise false.
  */
 declare function SetBlipCoords(blip: number, position: Place): boolean;
@@ -11949,7 +11945,7 @@ declare function SetBoatAnchor(vehicle: Vehicle, anchored: boolean): void;
 /**
  * Sets the anchor distance used by a boat at low detail.
  * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
- * @param distance Distance requested by the operation, in world distance units.
+ * @param distance Distance requested by the operation, in metres.
  */
 declare function SetBoatLowLodAnchorDistance(vehicle: Vehicle, distance: number): void;
 /**
@@ -11996,7 +11992,7 @@ declare function SetCamControlsMiniMapHeading(camera: Cam, enabled: boolean): vo
 /**
  * Moves a script camera to world coordinates.
  * @param cam Integer camera handle returned by CreateCamera.
- * @param position World position in x, y and z, in world distance units.
+ * @param position World position in x, y and z, in metres.
  */
 declare function SetCamCoord(cam: Cam, position: Place): void;
 /**
@@ -12730,7 +12726,7 @@ declare function SetFishingBait(ped: Ped, baitSlot: number, baitId64: number | s
 declare function SetFocusEntity(entity: Entity): void;
 /**
  * Moves the streaming focus to a position with an expected velocity.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param velocity Velocity vector used to anticipate streaming around the focus. The time base is unconfirmed.
  */
 declare function SetFocusPosAndVel(position: Place, velocity: Place): void;
@@ -12818,10 +12814,10 @@ declare function SetGameplayCamBaseViewMode(mode: number): void;
  */
 declare function SetGameplayCamRelativeHeading(heading: number, part?: number): void;
 /**
- * Sets gameplay camera heading and pitch together with a shared adjustment.
- * @param heading Heading in degrees, wrapped around zero.
- * @param pitch Pitch, unit unconfirmed.
- * @param adjustment Shared adjustment for both axes, unit unknown.
+ * Turns the camera of the game around the player and tilts it, both at once.
+ * @param heading In degrees, from the way the player faces: 0.0 is right behind them.
+ * @param pitch In degrees: below zero looks down, -3.0 almost straight ahead.
+ * @param adjustment How it gets there: 1.0 goes at once. The other values are not tried.
  */
 declare function SetGameplayCamRelativeHeadingAndPitch(heading: number, pitch: number, adjustment: number): void;
 /**
@@ -12871,13 +12867,13 @@ declare function SetGroupIntParameter(groupId: number, parameterKey: number, val
 /**
  * Sets the separation distance used by a ped group.
  * @param group Script group handle from CreateGroup or GetPedGroupIndex.
- * @param separationRange Group separation distance, in world distance units.
+ * @param separationRange Group separation distance, in metres.
  */
 declare function SetGroupSeparationRange(group: Group, separationRange: number): void;
 /**
  * Specifies a region to receive high-detail streaming.
- * @param center World-space location as x, y and z in world distance units.
- * @param radius Search or effect radius in world distance units, measured from the center. Observed examples include 0.5.
+ * @param center World-space location as x, y and z in metres.
+ * @param radius Search or effect radius in metres, measured from the center. Observed examples include 0.5.
  */
 declare function SetHdArea(center: Place, radius: number): void;
 /**
@@ -12904,7 +12900,7 @@ declare function SetHudComponentHidden(component: number, hidden: boolean): void
  * @param ikIndex Inverse-kinematics effector index.
  * @param entity World entity used as the target or attachment reference.
  * @param boneId Skeleton bone identifier. GetPedBoneIndex resolves this identifier for a given skeleton.
- * @param offset Translation in the local frame, in world distance units.
+ * @param offset Translation in the local frame, in metres.
  * @param flags Bit mask for this operation. The accepted combinations are only partially known.
  * @param blendInMs Time to blend in the target, in milliseconds, time scale awaits confirmation.
  * @param blendOutMs Time to blend out the target, in milliseconds, time scale awaits confirmation.
@@ -12977,7 +12973,7 @@ declare function SetMaxWantedLevel(wantedLevel: number): void;
 declare function SetMillisecondsPerGameMinute(milliseconds: number): void;
 /**
  * Marks a position for reveal in the minimap exploration mask.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param layerHash Name key selecting a minimap exploration layer.
  */
 declare function SetMinimapFowRevealCoordinate(position: Place, layerHash: Hash): void;
@@ -13309,8 +13305,8 @@ declare function SetParticleFxOverride(assetHash: Hash, replacementHash: Hash): 
 declare function SetPauseMenuDisabled(disabled: boolean): void;
 /**
  * Centers the pause map on a world position at the requested radius.
- * @param center World-space location as x, y and z in world distance units.
- * @param radius Search or effect radius in world distance units, measured from the center. Observed examples include 1500.
+ * @param center World-space location as x, y and z in metres.
+ * @param radius Search or effect radius in metres, measured from the center. Observed examples include 1500.
  * @param mapOption Switch forwarded to the marker or map operation. Its visual effect remains unconfirmed. Observed examples include true.
  */
 declare function SetPausemapCoordsWithRadius(center: Place, radius: number, mapOption?: boolean): void;
@@ -13407,9 +13403,9 @@ declare function SetPedBrawlingStyle(ped: Ped, styleHash: Hash): void;
  */
 declare function SetPedCanArmIk(ped: Ped, enabled: boolean): void;
 /**
- * Selects how the ped can be knocked off a vehicle.
+ * Chooses how easily a ped falls off a motorcycle when it hits something.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param knockOffMode Knock-off mode, 0 through 4. The effect of each mode has not been mapped. Observed values include 0, 1, 3.
+ * @param knockOffMode 0: falls as usual. 1: never falls (measured). 2 should make it fall more easily and 3 less easily, not measured. 4: not known.
  */
 declare function SetPedCanBeKnockedOffVehicle(ped: Ped, knockOffMode: number): void;
 /**
@@ -13604,8 +13600,8 @@ declare function SetPedDefensiveAreaVolume(ped: Ped, volumeId: number, areaOptio
  * Attaches the ped's spherical defensive area to an entity.
  * @param ped Ped being examined or modified. Use a live ped handle.
  * @param entity World entity used as the target or attachment reference.
- * @param offset Translation in the local frame, in world distance units.
- * @param radius Radius measured from the supplied centre, in world distance units.
+ * @param offset Translation in the local frame, in metres.
+ * @param radius Radius measured from the supplied centre, in metres.
  * @param areaOptionA Additional area a switch. The effect of each state is unresolved.
  * @param areaOptionB Additional area b switch. The effect of each state is unresolved.
  */
@@ -13902,8 +13898,8 @@ declare function SetPedShouldIgnoreAvoidanceVolumes(ped: Ped, avoidanceMode: num
 /**
  * Assigns a spherical defensive area to the ped.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param position World coordinates of the point, in world distance units.
- * @param radius Radius measured from the supplied centre, in world distance units.
+ * @param position World coordinates of the point, in metres.
+ * @param radius Radius measured from the supplied centre, in metres.
  * @param areaOptionA Additional area a switch. The effect of each state is unresolved.
  * @param areaOptionB Additional area b switch. The effect of each state is unresolved.
  * @param areaOptionC Additional area c switch. The effect of each state is unresolved.
@@ -14419,7 +14415,7 @@ declare function SetTaskVehicleChaseBehaviorFlag(ped: Ped, flags: number, enable
 /**
  * Changes the driver's desired pursuit distance.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param distance Distance requested by the operation, in world distance units. Observed values include 25.
+ * @param distance Distance requested by the operation, in metres. Observed values include 25.
  */
 declare function SetTaskVehicleChaseIdealPursuitDistance(ped: Ped, distance: number): void;
 /**
@@ -15037,7 +15033,7 @@ declare function SetVehicleWheelsCanBreakOffWhenBlowUp(vehicle: Vehicle, enabled
 /**
  * Moves the volume's center and reports whether the move was accepted.
  * @param volume Handle of a world volume, as returned by a volume creation call.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @returns True when the engine accepts the operation, otherwise false.
  */
 declare function SetVolumeCoords(volume: number, position: Place): boolean;
@@ -15211,7 +15207,7 @@ declare function ShootSingleBulletBetweenCoordsIgnoreEntityNew(start: Place, des
 /**
  * Requests a shot toward the specified point and returns the associated object reference when available, or zero.
  * @param ped Ped being examined or modified. Use a live ped handle.
- * @param position World coordinates of the point, in world distance units.
+ * @param position World coordinates of the point, in metres.
  * @param triggerOption Additional trigger switch. The effect of each state is unresolved.
  * @param triggerValue Additional trigger value parameter. Its interpretation and accepted range remain unconfirmed.
  * @param triggerMode Additional trigger mode parameter. Its interpretation and accepted range remain unconfirmed.
@@ -15328,8 +15324,8 @@ declare function SpawnpointsIsSearchComplete(): boolean;
 declare function SpawnpointsIsSearchFailed(): boolean;
 /**
  * Starts a spawn-point search around a position.
- * @param position World coordinates of the point, in world distance units.
- * @param width Width of the search area, in world distance units.
+ * @param position World coordinates of the point, in metres.
+ * @param width Width of the search area, in metres.
  * @param searchExtent Additional search extent parameter. Its interpretation and accepted range remain unconfirmed.
  * @param searchFlags Additional search flags parameter. Its interpretation and accepted range remain unconfirmed.
  * @param searchScale Additional search scale parameter. Its interpretation and accepted range remain unconfirmed.
@@ -15496,7 +15492,7 @@ declare function StartPetrolTrailDecals(trailType: Hash, width: number): void;
 /**
  * Starts a player teleport to the destination and heading.
  * @param player Local player index returned by GetPlayerIndex().
- * @param position World coordinates of the point, in world distance units.
+ * @param position World coordinates of the point, in metres.
  * @param heading Destination heading in degrees, normalised over one full turn (360).
  * @param teleportOptionA Additional teleport a switch. The effect of each state is unresolved.
  * @param teleportOptionB Additional teleport b switch. The effect of each state is unresolved.
@@ -15803,7 +15799,7 @@ declare function TaskBoardVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: number,
  * @param missionType Numeric selector for the vehicle mission. Observed values include 8, 26.
  * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Observed values include 1064983.
- * @param radius Radius of the relevant area in world distance units. Observed values include 5, 15.
+ * @param radius Radius of the relevant area in metres. Observed values include 5, 15.
  * @param missionFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 7.
  */
 declare function TaskBoatMission(ped: Ped, vehicle: Vehicle, targetVehicle: Vehicle, targetPed: Ped, destination: Place, missionType: number, speed: number, drivingStyle: number, radius: number, missionFlags: number): void;
@@ -15876,7 +15872,7 @@ declare function TaskDisembarkVehicle(ped: Ped, vehicle: Vehicle, timeoutMs: num
  * @param targetPed Other character serving as the target.
  * @param targetVehicle Other vehicle serving as the target.
  * @param aimPosition World position used for aiming.
- * @param distance Distance requested by the operation, in world distance units.
+ * @param distance Distance requested by the operation, in metres.
  * @param accuracy Shooting accuracy setting. Its numeric scale is unconfirmed.
  * @param firingOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  * @param firingPattern 32-bit firing pattern identifier.
@@ -16031,18 +16027,18 @@ declare function TaskGoStraightToCoordRelativeToEntity(ped: Ped, targetEntity: E
  * @param destination World position to reach, in x, y, z order.
  * @param aimPosition World position used for aiming.
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  * @param mode Selector for this operation. The mapping from codes to behaviours is unconfirmed.
  * @param aimFlags Option bits for this operation. The effect of each bit is unconfirmed.
  * @param optionA Selector for this operation. The mapping from codes to behaviours is unconfirmed.
  */
 declare function TaskGoToCoordAndAimAtHatedEntitiesNearCoord(ped: Ped, destination: Place, aimPosition: Place, moveBlendRatio: number, radius: number, mode: number, aimFlags: number, optionA?: number): void;
 /**
- * Directs the ped to reach a destination using available means of travel.
+ * Sends a ped to a place, on foot or by car: the game chooses.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param destination World position to reach, in x, y, z order.
- * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait. Observed values include 1.0, 0.25, 1.5.
- * @param vehicle Vehicle to inspect or act on. Use the actual vehicle handle.
+ * @param moveBlendRatio How fast on foot: 1.0 walks, 3.0 runs.
+ * @param vehicle The car to take. 0: the ped picks one itself, if it finds any.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood. Observed values include 1065091.
  * @param range Range setting for this task. Special negative values may be task-specific. Observed values include -1.
  */
@@ -16166,7 +16162,7 @@ declare function TaskGrapple(grappleData: { /** The ped who grabs. */ ped: Entit
  * Assigns the ped to guard a designated defensive area.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param radius Radius of the relevant area in world distance units. Observed values include 0.
+ * @param radius Radius of the relevant area in metres. Observed values include 0.
  * @param guardTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 0, 5.
  * @param durationMs Duration of the requested state or action, in milliseconds. Observed values include -1.
  */
@@ -16174,7 +16170,7 @@ declare function TaskGuardAssignedDefensiveArea(ped: Ped, position: Place, radiu
 /**
  * Assigns the ped to guard its current position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
- * @param radius Radius of the relevant area in world distance units. Observed values include 0.
+ * @param radius Radius of the relevant area in metres. Observed values include 0.
  * @param guardTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 3.
  * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  */
@@ -16345,7 +16341,7 @@ declare function TaskRappelFromHeli(ped: Ped, tuning: number): void;
  * @param targetEntity Entity used as the target or reference for the action.
  * @param position World position in x, y, z order.
  * @param reactionId Numeric identifier of the reaction to request.
- * @param radius Radius of the relevant area in world distance units. Observed values include 5.
+ * @param radius Radius of the relevant area in metres. Observed values include 5.
  * @param reactionTuning Numeric tuning value for this action. Its unit and limits are unconfirmed. Observed values include 0.
  * @param reactionFlags Option bits for this operation. The effect of each bit is unconfirmed. Observed values include 4.
  */
@@ -16359,7 +16355,7 @@ declare function TaskReloadWeapon(ped: Ped): void;
  * Directs the ped to seek a clear line of sight to an entity.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param targetEntity Entity used as the target or reference for the action.
- * @param distance Distance requested by the operation, in world distance units.
+ * @param distance Distance requested by the operation, in metres.
  * @param moveBlendRatio Unitless locomotion blend value used to choose or request a gait.
  * @param searchTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
  */
@@ -16374,7 +16370,7 @@ declare function TaskSetBlockingOfNonTemporaryEvents(ped: Ped, enabled: boolean)
  * Sets a spherical defensive area for the ped.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  */
 declare function TaskSetSphereDefensiveArea(ped: Ped, position: Place, radius: number): void;
 /**
@@ -16466,7 +16462,7 @@ declare function TaskTurnToFaceClosestPed(ped: Ped, searchRadius: number, curren
  * Directs the ped to a nearby chain of scenarios.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  * @param durationMs Duration of the requested state or action, in milliseconds.
  * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
@@ -16477,7 +16473,7 @@ declare function TaskUseNearestScenarioChainToCoord(ped: Ped, position: Place, r
  * Directs the ped to use a scenario near a position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  * @param durationMs Duration of the requested state or action, in milliseconds.
  * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
@@ -16489,7 +16485,7 @@ declare function TaskUseNearestScenarioToCoord(ped: Ped, position: Place, radius
  * Moves the ped directly into a scenario near the specified position.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  * @param durationMs Duration of the requested state or action, in milliseconds.
  * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  * @param optionB Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
@@ -16678,7 +16674,7 @@ declare function TaskVehicleGotoNavmesh(ped: Ped, vehicle: Vehicle, destination:
  * @param missionType Numeric selector for the vehicle mission.
  * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed.
  * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  */
@@ -16691,7 +16687,7 @@ declare function TaskVehicleMission(ped: Ped, vehicle: Vehicle, targetEntity: En
  * @param missionType Numeric selector for the vehicle mission. Observed values include 4, 33.
  * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
- * @param radius Radius of the relevant area in world distance units. Observed values include 5.
+ * @param radius Radius of the relevant area in metres. Observed values include 5.
  * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed. Observed values include 15, 20.
  * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  */
@@ -16704,7 +16700,7 @@ declare function TaskVehicleMissionCoorsTarget(ped: Ped, vehicle: Vehicle, desti
  * @param missionType Numeric selector for the vehicle mission.
  * @param speed Requested movement or cruise speed. The conversion to physical speed is unconfirmed for this command.
  * @param drivingStyle 32-bit combination of driving behaviour flags. Individual bits are only partly understood.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  * @param approachDistance Distance setting for the final approach. Its switching condition is unconfirmed.
  * @param optionA Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
  */
@@ -16775,7 +16771,7 @@ declare function TaskWanderAndConverseWithPed(ped: Ped, targetPed: Ped): void;
  * Directs the ped to wander within an area.
  * @param ped Character receiving the order or being queried. Use a live ped handle.
  * @param position World position in x, y, z order.
- * @param radius Radius of the relevant area in world distance units.
+ * @param radius Radius of the relevant area in metres.
  * @param wanderTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
  * @param pauseTuning Numeric tuning value for this action. Its unit and limits are unconfirmed.
  * @param wanderOption Switch for this operation. Its precise behavioural effect is unconfirmed. Accepts true or false.
@@ -16826,7 +16822,7 @@ declare function TaskWarpPedIntoVehicle(ped: Ped, vehicle: Vehicle, seatIndex: n
 declare function TerminateThread(threadId: number): void;
 /**
  * Probes vertically for water and writes the elevation. The unsigned result is a probe code.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param waterFlags Bit mask controlling the water probe. Accepted combinations extend beyond the examples.
  * @returns status (uint32) - 0 on failure. Codes 1 and 2 both supply a height. The distinction between those two hit classes is unconfirmed. ; height (number) - Water surface elevation.
  */
@@ -16845,7 +16841,7 @@ declare function ToggleGpsRouteSlotFlag(slot: number): void;
 /**
  * Requests a flinch relative to the point. The radius is subtracted from the distance, with a minimum of zero.
  * @param playerPed World ped controlled by the player. Use PlayerPedId().
- * @param position World coordinates of the point, in world distance units.
+ * @param position World coordinates of the point, in metres.
  * @param radius Distance deducted from the separation between the player ped and the supplied point.
  */
 declare function TogglePlayerPedFlinch(playerPed: Ped, position: Place, radius: number): void;
@@ -17146,7 +17142,7 @@ declare function UiPromptSetAttribute(prompt: number, attribute: number, enabled
  * Binds an input action to an interaction prompt.
  * @param prompt Prompt handle returned by UiPromptRegisterBegin.
  * @param actionHash 32-bit identifier of the input action to query or bind.
- * @returns Integer action-binding result. An unresolved prompt returns 4. Other codes are unconfirmed.
+ * @returns The rank of this command in the prompt: 0 for the first, 1 for the second. 4: the game refuses this command, or does not know the prompt.
  */
 declare function UiPromptSetControlAction(prompt: number, actionHash: Hash): number;
 /**
@@ -17399,7 +17395,7 @@ declare function UpdateInventoryEntryFromDescriptor(inventoryId: number, entryId
 /**
  * Updates the position, dimensions and orientation of a navigation obstruction.
  * @param obstacle Handle returned for a navigation blocking object.
- * @param position World-space location as x, y and z in world distance units.
+ * @param position World-space location as x, y and z in metres.
  * @param dimensions Size on the three local axes of the navigation obstruction.
  * @param heading Orientation angle. The angular unit and positive direction are unconfirmed.
  * @param nodeFlags Bit mask selecting navigation options. The complete bit assignments are unconfirmed.

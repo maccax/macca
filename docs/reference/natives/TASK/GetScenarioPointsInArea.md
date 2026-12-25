@@ -17,7 +17,7 @@ GetScenarioPointsInArea(position: vector3, radius: number, pointsOut: out<Scenar
 ## Parameters
 
 - `position` (vector3): World position in x, y, z order.
-- `radius` (number): Radius of the relevant area in world distance units. Observed values include 1.25, 9, 20.
+- `radius` (number): Radius of the relevant area in metres. Observed values include 1.25, 9, 20.
 - `pointsOut` (out<ScenarioPoint[]>): Writable collection for the scenario-point references found.
 
 ## Returns

@@ -18,9 +18,9 @@ TriggerClientEventNear(eventName: string, instance: uint32, x: number, y: number
 
 - `eventName` (string): Event name agreed between the sender and receiver.
 - `instance` (uint32): World instance ID in the unsigned 32-bit range.
-- `x` (number): X world coordinate in world distance units.
-- `y` (number): Y world coordinate in world distance units.
-- `z` (number): Z world coordinate in world distance units.
+- `x` (number): X world coordinate in metres.
+- `y` (number): Y world coordinate in metres.
+- `z` (number): Z world coordinate in metres.
 - `radius` (number): Search radius from 0 to 2048 world units around x, y, z.
 - `...` (any): Additional arguments in call order.
 

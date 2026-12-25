@@ -16,7 +16,7 @@ SetFocusPosAndVel(position: vector3, velocity: vector3): void
 
 ## Parameters
 
-- `position` (vector3): World-space location as x, y and z in world distance units.
+- `position` (vector3): World-space location as x, y and z in metres.
 - `velocity` (vector3): Velocity vector used to anticipate streaming around the focus. The time base is unconfirmed.
 
 ## Returns

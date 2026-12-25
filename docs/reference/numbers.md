@@ -1,6 +1,6 @@
 # Numbers for functions
 
-What the numbers of some functions mean: 825 of them, for the settings of a character, how it fights, how it drives, the doors of a car. They come from the lists of the game itself, and are those of the game: the
+What the numbers of some functions mean: 848 of them, for the settings of a character, how it fights, how it drives, the doors of a car. They come from the lists of the game itself, and are those of the game: the
 ones of the previous game do something else here. The sentence says what the name in the game means; few of them have been seen in the game yet. Where the page says so, add several together.
 
 ## Settings of a character
@@ -970,3 +970,37 @@ SmashVehicleWindow(vehicle, 0)
 | 5 | Rear right window | `VEH_EXT_WINDOW_RR` |
 | 6 | Middle left window | `VEH_EXT_WINDOW_LM` |
 | 7 | Middle right window | `VEH_EXT_WINDOW_RM` |
+
+## Settings of a spot on the map
+
+For [SetScenarioPointFlag](natives/TASK/SetScenarioPointFlag.md).
+
+```lua
+SetScenarioPointFlag(point, 2, true)
+```
+
+| Number | What it does | Name in the game |
+|---|---|---|
+| 2 | Drives aggressively | `AggressiveVehicleDriving` |
+| 10 | An event nearby starts an argument | `EventsInRadiusTriggerDisputes` |
+| 11 | An event nearby is taken as a threat | `EventsInRadiusTriggerThreatResponse` |
+| 12 | Used from further away | `ExtendedRange` |
+| 13 | Filled first | `HighPriority` |
+| 16 | Does not mind someone lingering nearby | `IgnoreLoitering` |
+| 17 | Not limited by the number of people around | `IgnoreMaxInRange` |
+| 18 | Ignores a threat out of sight | `IgnoreThreatsIfLosNotClear` |
+| 20 | Used in any weather | `IgnoreWeatherRestrictions` |
+| 21 | In the water | `InWater` |
+| 23 | Lands on arrival | `LandVehicleOnArrival` |
+| 26 | Filled again only after you have left | `NoRespawnUntilStreamedOut` |
+| 27 | Nobody appears here | `NoSpawn` |
+| 28 | Vehicle at any distance | `NoVehicleSpawnMaxDistance` |
+| 29 | Only when you are in the same interior | `OnlySpawnInSameInterior` |
+| 30 | Opens the door | `OpenDoor` |
+| 32 | Exact duration | `PreciseUseTime` |
+| 33 | Collisions back on when it ends | `ResetNoCollisionOnCleanUp` |
+| 35 | Used from close by only | `ShortRange` |
+| 36 | Reacts without leaving the spot | `StationaryReactions` |
+| 39 | Defends the spot | `TerritorialScenario` |
+| 42 | With a searchlight | `UseSearchlight` |
+| 43 | Arrives front first | `UseVehicleFrontForArrival` |
