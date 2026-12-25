@@ -18,7 +18,7 @@ use super::controls;
 use super::game::{self, Ref};
 use super::game::pools::{self, PED_POOL, VEHICLE_POOL, world_position};
 use super::suppress::{Kinds, Suppress};
-use macca_sync::{EntityMessage, Gait, Header, KIND_PED, KIND_VEHICLE, NetId, PedPose, Pose, VehicleLook, VehiclePose, VehicleWear, cm_per_second, heading_from_radians};
+use macca_sync::{EntityMessage, Gait, Header, KIND_PED, KIND_VEHICLE, NetId, PartChanges, PedPose, Pose, VehicleLook, VehiclePose, VehicleWear, cm_per_second, heading_from_radians};
 
 /// Partagé : à moins de SHARE_M de moi ou d'un joueur qui me suit, quand un autre joueur est à moins de PLAYERS_M ; gardé jusqu'à
 /// LEAVE_M.
@@ -316,6 +316,9 @@ struct Shared {
     /// L'apparence dite d'un véhicule.
     car_look: Option<VehicleLook>,
     car_wear: Option<VehicleWear>,
+    /// Les pièces qu'un script y a changées, telles que dites, et quand elles ont été relues.
+    parts: Option<PartChanges>,
+    parts_ms: u64,
     /// Ce que son script a changé à son apparence, tel que dit ; et l'animation qu'il lui fait jouer.
     worn: scripted::Worn,
     clips: super::clips::Teller,
@@ -343,7 +346,7 @@ impl Shared {
     fn new(kind: u8, state: State) -> Shared {
         Shared {
             kind, script: None, state, sequence: 0, read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0,
-            car_look: None, car_wear: None, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
+            car_look: None, car_wear: None, parts: None, parts_ms: 0, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
         }
     }
 }
@@ -902,6 +905,16 @@ impl Population {
             if s.script.is_some() {
                 s.worn.tell_frozen(link, netid, game::frozen(e));
             }
+            // L'atelier : une voiture qu'un script a touchée ; reprise d'un autre avant d'avoir toutes ses pièces, elle les finit d'abord.
+            if now_ms >= s.parts_ms + super::network::CAR_PARTS_MS {
+                s.parts_ms = now_ms;
+                if !super::vehicle_look::fit_parts(e)
+                    && let Some(parts) = super::vehicle_look::part_changes(e).filter(|p| s.parts != Some(*p))
+                    && link.send(&EntityMessage::VehicleParts { vehicle: netid, parts })
+                {
+                    s.parts = Some(parts);
+                }
+            }
             if s.car_look.is_some() && now_ms < s.look_ms + CAR_LOOK_MS {
                 continue;
             }
@@ -1279,7 +1292,7 @@ mod tests {
         p.shared.insert(e, Shared {
             kind: KIND_VEHICLE, script: None, state: State::Asked { token: 3, since_ms: 10 }, sequence: 0,
             read_ms: 0, refresh_ms: 0, last: None, seat: None, look: None, look_ms: 0,
-            car_look: None, car_wear: None, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
+            car_look: None, car_wear: None, parts: None, parts_ms: 0, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
         });
         assert!(!p.awaiting_vehicle([1, 3], 12));
         assert!(p.awaiting_vehicle(e, 10 + ASK_MS));
@@ -1297,7 +1310,7 @@ mod tests {
         p.shared.insert(e, Shared {
             kind: KIND_VEHICLE, script: None, state: State::Live { netid: id, epoch: 3, slot }, sequence: 25,
             read_ms: 450, refresh_ms: 1450, last, seat: None, look: None, look_ms: 0,
-            car_look: None, car_wear: None, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
+            car_look: None, car_wear: None, parts: None, parts_ms: 0, worn: Default::default(), clips: Default::default(), signals: 0, signals_ms: 0, shoot_until_ms: 0,
         });
         p.renew(NetId { generation: 2, ..id }, 4);
         p.renew(id, 3);

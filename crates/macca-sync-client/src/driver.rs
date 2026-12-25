@@ -70,8 +70,8 @@ pub fn interpolate(poses: &[Pose], time_ms: u64) -> Option<Pose> {
     for pair in poses.windows(2) {
         let (a, b) = (pair[0], pair[1]);
         if time_ms <= b.time_ms {
-            // La réapparition peut changer de lieu. Ne pas tirer le corps vers le départ.
-            if a.dead && !b.dead {
+            // La réapparition peut changer de lieu, un script aussi. Ne pas tirer le corps vers le départ.
+            if a.dead && !b.dead || leaps(&a, &b) {
                 return Some(if time_ms == b.time_ms { b } else { Pose { time_ms, ..a } });
             }
             let span = (b.time_ms - a.time_ms).max(1) as f32;
@@ -112,6 +112,16 @@ pub fn interpolate(poses: &[Pose], time_ms: u64) -> Option<Pose> {
         p.position[i] += v[i] * elapsed_s;
     }
     Some(p)
+}
+
+/// Un script l'a posé ailleurs d'un coup : aucun corps ne va de l'un à l'autre à cette vitesse. Prolongé, un mort remonté de six
+/// mètres passait une image sept mètres au-dessus de la rue.
+fn leaps(a: &Pose, b: &Pose) -> bool {
+    use macca_sync::flags::{CLIMB, FALL, JUMP, RAGDOLL, SWIM};
+    let seconds = b.time_ms.saturating_sub(a.time_ms).max(16) as f32 / 1000.0;
+    let [x, y, z] = [0, 1, 2].map(|i| (b.position[i] - a.position[i]).abs() / seconds);
+    let falls = (a.flags | b.flags) & (JUMP | FALL | SWIM | CLIMB | RAGDOLL) != 0;
+    x.hypot(y).max(z) > LEAP || !falls && z > PACE_MAX
 }
 
 fn braking(last: &Pose) -> bool {
@@ -161,7 +171,7 @@ pub fn pace(poses: &[Pose], time_ms: u64) -> Option<Pace> {
 pub fn pace_within(poses: &[Pose], time_ms: u64, max: f32) -> Option<Pace> {
     let i = poses.windows(2).position(|w| time_ms <= w[1].time_ms).unwrap_or(poses.len().checked_sub(2)?);
     let (a, b) = (&poses[i], &poses[i + 1]);
-    if a.dead && !b.dead {
+    if a.dead && !b.dead || leaps(a, b) {
         return None;
     }
     let ms = b.time_ms.saturating_sub(a.time_ms);
@@ -188,8 +198,10 @@ pub fn pace_within(poses: &[Pose], time_ms: u64, max: f32) -> Option<Pace> {
     })
 }
 
-/// À pied, plus vite au sol entre deux poses, c'est un bond.
+/// À pied, plus vite entre deux poses, au sol ou en hauteur, c'est un bond.
 pub const PACE_MAX: f32 = 15.0;
+/// Même en chute libre ou renversé par une voiture, un corps ne va pas plus vite.
+const LEAP: f32 = 80.0;
 
 fn lerp(a: [f32; 3], b: [f32; 3], k: f32) -> [f32; 3] {
     [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]
@@ -774,6 +786,29 @@ mod tests {
         assert!((interpolate(&poses, 1140).unwrap().position[0] - 0.21).abs() < 1e-4);
         assert!((interpolate(&poses, 1290).unwrap().position[0] - 0.435).abs() < 1e-4);
         assert!((interpolate(&poses, 5000).unwrap().position[0] - 0.435).abs() < 1e-4);
+    }
+
+    #[test]
+    fn a_body_moved_at_once_is_never_carried_beyond() {
+        use macca_sync::flags::FALL;
+        // Un mort sort de terre : six mètres d'un coup, 55 ms entre deux poses.
+        let under = Pose { position: [10.0, 0.0, 144.9], ..pose(1000, 0.0, 0.0, Gait::Still) };
+        let street = Pose { position: [10.0, 0.0, 150.9], time_ms: 1055, ..under };
+        for (ms, z) in [(1000, 144.9), (1027, 144.9), (1054, 144.9), (1055, 150.9), (1110, 150.9), (2000, 150.9)] {
+            assert_eq!(interpolate(&[under, street], ms).unwrap().position[2], z, "à {ms} ms");
+        }
+        assert!(pace(&[under, street], 1055).is_none());
+        // Posé cent mètres plus loin : jamais montré en chemin.
+        let away = Pose { position: [110.0, 0.0, 144.9], ..street };
+        assert_eq!(interpolate(&[under, away], 1027).unwrap().position[0], 10.0);
+        assert_eq!(interpolate(&[under, away], 1200).unwrap().position[0], 110.0);
+        // Une chute de 40 m/s n'est pas un bond : elle se prolonge.
+        let high = Pose { flags: FALL, velocity: [0.0, 0.0, -40.0], ..under };
+        let lower = Pose { position: [10.0, 0.0, 142.7], time_ms: 1055, ..high };
+        assert!((interpolate(&[high, lower], 1110).unwrap().position[2] - 140.5).abs() < 0.01);
+        // Ni un ascenseur rapide.
+        let lifted = Pose { position: [10.0, 0.0, 145.45], time_ms: 1055, ..under };
+        assert!((interpolate(&[under, lifted], 1110).unwrap().position[2] - 146.0).abs() < 0.01);
     }
 
     #[test]

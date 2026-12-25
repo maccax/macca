@@ -336,6 +336,7 @@ impl EntitySync for Bridge {
             Ok(EntityMessage::VehicleLook { vehicle, look }) => self.0.vehicle_look(player, vehicle, look),
             Ok(EntityMessage::VehicleHit { vehicle, tyres, windows }) => self.0.vehicle_hit(player, vehicle, tyres, windows),
             Ok(EntityMessage::VehicleWear { vehicle, wear }) => self.0.vehicle_wear(player, vehicle, wear),
+            Ok(EntityMessage::VehicleParts { vehicle, parts }) => self.0.vehicle_parts(player, vehicle, parts),
             Ok(EntityMessage::Strike { target, key, .. }) => self.0.strike(player, target, key),
             // (Au débit des événements du joueur, compté par la couche : au journal de débogage seulement.)
             Ok(other) => tracing::debug!("synchro : le joueur {player} envoie un message réservé au serveur : {other:?}"),

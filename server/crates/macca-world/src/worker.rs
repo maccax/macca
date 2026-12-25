@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
-use macca_sync::{Attachment, Clip, KIND_OBJECT, KIND_PED, KIND_VEHICLE, EntityMessage, NetId, FastLane, refusals, Hands, Held, Pieces, Pose, VehicleLook, VehicleWear, WeaponBuild};
+use macca_sync::{Attachment, Clip, KIND_OBJECT, KIND_PED, KIND_VEHICLE, EntityMessage, NetId, FastLane, PartChanges, refusals, Hands, Held, Pieces, Pose, VehicleLook, VehicleWear, WeaponBuild};
 
 use crate::world::{Command, DriverSample, PlayerSample, Loose, Object, Orphan, TickTime, World, Snapshot};
 use crate::ids::Allocator;
@@ -667,6 +667,13 @@ impl Handle {
     pub fn vehicle_wear(&self, player: u32, vehicle: NetId, wear: VehicleWear) {
         if self.local.borrow().peds.contains_key(&player) {
             self.command(Command::VehicleWear { player, vehicle, wear });
+        }
+    }
+
+    /// Ce que ses scripts ont changé aux pièces d'un véhicule qu'il simule (`EntityMessage::VehicleParts`), de même.
+    pub fn vehicle_parts(&self, player: u32, vehicle: NetId, parts: PartChanges) {
+        if self.local.borrow().peds.contains_key(&player) {
+            self.command(Command::VehicleParts { player, vehicle, parts });
         }
     }
 

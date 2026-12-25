@@ -20,7 +20,7 @@ use super::signals::{self, Signals};
 use super::vehicle_rail::Family;
 use super::{vehicle_look, vehicle_rail, vehicle_wear};
 use crate::{models, tasks};
-use macca_sync::{NetId, VehicleLook, VehiclePose, VehicleWear};
+use macca_sync::{NetId, PartChanges, VehicleLook, VehiclePose, VehicleWear};
 
 #[cfg(test)]
 mod coast;
@@ -561,6 +561,10 @@ pub struct RemoteVehicle {
     reborn: bool,
     /// Figée à sa naissance, depuis quand : elle attend le sol.
     asleep_since: Option<u64>,
+    /// Ses pièces changées par un script chez celui qui la simule ; à quelle copie elles ont été données ; elle ne les a pas encore toutes.
+    parts: Option<PartChanges>,
+    tuned: Option<(Ref, PartChanges)>,
+    tuning: bool,
     /// Son état chez celui qui la simule ; celui de la copie, né avec elle puis remis.
     wear: Option<VehicleWear>,
     worn: Option<VehicleWear>,
@@ -649,6 +653,9 @@ impl RemoteVehicle {
             waiting_since: None,
             reborn: false,
             asleep_since: None,
+            parts: None,
+            tuned: None,
+            tuning: false,
             wear: None,
             worn: None,
             wear_ms: 0,
@@ -686,6 +693,23 @@ impl RemoteVehicle {
     /// Son apparence (`EntityMessage::VehicleLook`).
     pub fn set_look(&mut self, look: &VehicleLook) {
         self.look = Some(*look);
+    }
+
+    /// Passée à l'atelier (`EntityMessage::VehicleParts`).
+    pub fn set_parts(&mut self, parts: &PartChanges) {
+        self.parts = Some(*parts);
+    }
+
+    /// Une pièce à la fois, jusqu'à avoir celles de l'original ; une copie recréée repart de sa naissance.
+    fn tune(&mut self, v: Ref) {
+        let Some(parts) = self.parts else { return };
+        if self.tuned != Some((v, parts)) {
+            vehicle_look::set_parts(v, &parts);
+            (self.tuned, self.tuning) = (Some((v, parts)), true);
+        }
+        if self.tuning {
+            self.tuning = vehicle_look::fit_parts(v);
+        }
     }
 
     /// Cachée ou transparente chez son conducteur (`EntityMessage::Opacity`).
@@ -1425,6 +1449,7 @@ impl RemoteVehicle {
                 }
                 self.dress(v, shown_ms);
                 if self.entity() == Some(v) {
+                    self.tune(v);
                     self.wear_out(v, shown_ms);
                 }
                 if self.shown != self.opacity {

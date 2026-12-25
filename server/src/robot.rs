@@ -102,7 +102,7 @@ pub struct RobotSettings {
     pub population: bool,
     /// Le premier joue sa trace, les autres refont ce que fait le joueur (`dev_robotLead`).
     pub lead: bool,
-    /// Combien ils sont (`dev_robotCount`) : en rangs de huit, à 2 m les uns des autres.
+    /// Combien ils sont (`dev_robotCount`) : en rangs de huit, de seize au-delà de 64, à 2 m les uns des autres. `sync_maxVisiblePeds` doit suivre.
     pub count: u32,
 }
 
@@ -110,7 +110,8 @@ impl RobotSettings {
     /// Chacun et son décalage, s'ils refont ce que fait le joueur.
     pub fn mirrors(&self) -> &'static [(u32, [f32; 3])] {
         let Some(by) = self.mirror else { return &[] };
-        let place = |k: u32| if self.count <= 1 + u32::from(self.lead) { by } else { [by[0] + ((k % 8) as f32 - 3.5) * 2.0, by[1] + (k / 8) as f32 * 2.0, by[2]] };
+        let row = if self.count > 64 { 16 } else { 8 };
+        let place = |k: u32| if self.count <= 1 + u32::from(self.lead) { by } else { [by[0] + ((k % row) as f32 * 2.0 - (row - 1) as f32), by[1] + (k / row) as f32 * 2.0, by[2]] };
         // Un réglage d'essai, lu une fois au lancement : gardé jusqu'à l'arrêt.
         Box::leak((u32::from(self.lead)..self.count).map(|k| (ROBOT_PLAYER + k, place(k))).collect())
     }
@@ -160,7 +161,7 @@ pub fn settings(convars: &[(String, String, bool)]) -> Result<Option<RobotSettin
         mirror,
         population: number("dev_robotPopulation")? == Some(1),
         lead: number("dev_robotLead")?.is_some_and(|n| n != 0),
-        count: number("dev_robotCount")?.unwrap_or(1).clamp(1, 64) as u32,
+        count: number("dev_robotCount")?.unwrap_or(1).clamp(1, 250) as u32,
         model: number("dev_robotModel")?.unwrap_or(PLAYER_MODEL),
         vehicle: number("dev_robotVehicle")?,
         outfit: number("dev_robotOutfit")?.unwrap_or(0) as u32,

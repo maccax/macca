@@ -549,8 +549,13 @@ macro_rules! contract {
         mod vehicle_look {
             fn apply(v: Ref, wanted: &VehicleLook) -> Option<VehicleLook>;
             fn dirt_level(v: Ref) -> Option<f32>;
+            // Une pièce de plus vers celles demandées par `set_parts`. Vrai : il en reste.
+            fn fit_parts(v: Ref) -> bool;
             fn install();
+            // Ce que des scripts ont changé à ses pièces ; `None` : rien, ou elle n'a pas encore celles qu'elle attend.
+            fn part_changes(v: Ref) -> Option<PartChanges>;
             fn read(v: Ref) -> Option<VehicleLook>;
+            fn set_parts(v: Ref, wanted: &PartChanges);
         }
         mod vehicle_rail {
             fn bodiless(v: Ref) -> bool;
@@ -674,7 +679,7 @@ macro_rules! offered {
 
 /// Les types que la liste nomme, pour les deux côtés.
 pub mod names {
-    pub use macca_sync::{Clip, Grip as HandGrip, HAND_ANGLES, HeldItem, NetId, VehicleLook, WeaponBuild};
+    pub use macca_sync::{Clip, Grip as HandGrip, HAND_ANGLES, HeldItem, NetId, PartChanges, VehicleLook, WeaponBuild};
 
     pub use crate::call::{Call, CallOn, Fill, Log, OnFrame, Sender};
     pub use crate::shared::Ref;
@@ -689,7 +694,7 @@ pub mod names {
     pub use crate::{Controls, Gait, Pace, Pose, VehiclePath};
 }
 
-crate::plain!(Gait, Controls, Pace, Pose, Clip, HandGrip, HeldItem, NetId, VehicleLook, WeaponBuild);
+crate::plain!(Gait, Controls, Pace, Pose, Clip, HandGrip, HeldItem, NetId, PartChanges, VehicleLook, WeaponBuild);
 
 use names::*;
 

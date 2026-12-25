@@ -3,7 +3,7 @@
 /// Premier octet d'un lot et d'un message d'entité.
 pub const VERSION: u8 = 1;
 /// Ce que lit ce programme, annoncé dans l'octet 2 des lots. Zéro pour les premiers clients, qui ne lisent que la version 1.
-pub const READS: u8 = READS_FROZEN;
+pub const READS: u8 = READS_PARTS;
 /// Reprend une entité de la population d'un autre joueur qui part ou s'éloigne (`Ownership` vers lui) : sa copie devient la sienne.
 pub const READS_HEIR: u8 = 6;
 /// La population par zones : `Source` (qui fournit la population de chacun) et `Release` (une entité de ma population passe à un autre
@@ -18,6 +18,8 @@ pub const READS_SCRIPTS: u8 = 9;
 pub const READS_STYLE: u8 = 10;
 /// Un personnage ou une voiture figés par un script (`Frozen`, 24/12/2026), de même.
 pub const READS_FROZEN: u8 = 11;
+/// Les pièces d'une voiture changées par un script (`VehicleParts`, 25/12/2026), de même.
+pub const READS_PARTS: u8 = 12;
 /// Au plus tant d'entités de scripts simulées par un joueur, les siennes et celles qu'il a reprises : leurs cases dans la liaison.
 pub const SCRIPT_SLOTS: usize = 64;
 /// D'un bloc, depuis le client 0.0.6 et le serveur 0.0.7 : les deux couches d'animation datées, le rappel des arrêts, la création numérotée au volant, la
@@ -535,6 +537,8 @@ pub enum EntityMessage {
     VehicleLook { vehicle: NetId, look: VehicleLook },
     /// L'état d'un véhicule (portières, pneus, vitres, coque), par les mêmes chemins.
     VehicleWear { vehicle: NetId, wear: VehicleWear },
+    /// Ce que les scripts ont changé à ses pièces depuis sa naissance (l'atelier), par les mêmes chemins ; rien de changé : une liste vide.
+    VehicleParts { vehicle: NetId, parts: PartChanges },
     /// Ce que ses balles ont cassé sur la voiture d'un autre (pneus, vitres : un bit chacun) : au serveur, puis à celui qui la simule.
     VehicleHit { vehicle: NetId, tyres: u8, windows: u8 },
     /// L'animation qu'un script fait jouer à un personnage, ou [`Clip::NONE`] : joueur → serveur (`ped` sans importance) à chaque
@@ -807,6 +811,46 @@ impl Pieces {
 /// L'ouverture d'une porte arrachée.
 pub const DOOR_BROKEN: i8 = 127;
 
+/// Au plus tant de pièces changées par véhicule. Le jeu en a 187 sortes, un atelier complet en change une soixantaine.
+pub const MAX_PART_CHANGES: usize = 90;
+
+/// Ce que les scripts ont changé aux pièces d'un véhicule depuis sa naissance, par leurs clés : celles qu'ils ont posées, et celles de sa naissance qu'ils ont retirées sans les remplacer.
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct PartChanges {
+    fitted: u8,
+    bare: u8,
+    keys: [u32; MAX_PART_CHANGES],
+}
+
+impl PartChanges {
+    pub const NONE: PartChanges = PartChanges { fitted: 0, bare: 0, keys: [0; MAX_PART_CHANGES] };
+
+    /// Les premières qui tiennent, les pièces posées d'abord.
+    pub fn new(fitted: &[u32], bare: &[u32]) -> PartChanges {
+        let mut p = PartChanges::NONE;
+        for (slot, &key) in p.keys.iter_mut().zip(fitted.iter().chain(bare)) {
+            *slot = key;
+        }
+        p.fitted = fitted.len().min(MAX_PART_CHANGES) as u8;
+        p.bare = bare.len().min(MAX_PART_CHANGES - usize::from(p.fitted)) as u8;
+        p
+    }
+
+    pub fn fitted(&self) -> &[u32] {
+        &self.keys[..usize::from(self.fitted).min(MAX_PART_CHANGES)]
+    }
+
+    pub fn bare(&self) -> &[u32] {
+        let first = usize::from(self.fitted).min(MAX_PART_CHANGES);
+        &self.keys[first..(first + usize::from(self.bare)).min(MAX_PART_CHANGES)]
+    }
+
+    pub fn is_none(&self) -> bool {
+        self.fitted == 0 && self.bare == 0
+    }
+}
+
 /// Au plus tant d'objets tenus ou portés par personnage.
 pub const MAX_HELD: usize = 4;
 
@@ -979,6 +1023,7 @@ const OBJECT_AT: u8 = 61;
 const OBJECT_ON: u8 = 62;
 const STYLE: u8 = 63;
 const FROZEN: u8 = 64;
+const VEHICLE_PARTS: u8 = 65;
 
 impl EntityMessage {
     /// Chaque place que porte ce message est dans le monde. Se demande à la réception, au serveur et chez le joueur ; sans cas général, pour qu'un message
@@ -996,7 +1041,7 @@ impl EntityMessage {
             | Self::Door { .. } | Self::Hands { .. } | Self::Hit { .. } | Self::HitAt { .. } | Self::Act { .. } | Self::PhoneAt { .. }
             | Self::Spawned { .. } | Self::SpawnRefused { .. } | Self::Despawn { .. } | Self::Control { .. } | Self::Scripted { .. } | Self::Style { .. }
             | Self::Frozen { .. } | Self::Owner { .. } | Self::ObjectOn { .. } | Self::Source { .. } | Self::Release { .. } | Self::Strike { .. }
-            | Self::Board { .. } | Self::Evict { .. } | Self::Rules { .. } | Self::VehicleLook { .. } | Self::VehicleWear { .. } | Self::VehicleHit { .. }
+            | Self::Board { .. } | Self::Evict { .. } | Self::Rules { .. } | Self::VehicleLook { .. } | Self::VehicleWear { .. } | Self::VehicleParts { .. } | Self::VehicleHit { .. }
             | Self::Clip { .. } | Self::Clips { .. } | Self::Body { .. } => true,
         }
     }
@@ -1019,6 +1064,7 @@ impl EntityMessage {
             Self::Body { .. } => 2 + crate::body::BODY_SIZE,
             Self::Clip { .. } => 35,
             Self::Clips { clips, .. } => 15 + 25 * clips.0.iter().filter(|c| **c != Clip::NONE).count(),
+            Self::VehicleParts { parts, .. } => 12 + 4 * (parts.fitted().len() + parts.bare().len()),
             _ => 32,
         };
         let mut s = Vec::with_capacity(size);
@@ -1367,6 +1413,12 @@ impl EntityMessage {
                 s.extend_from_slice(&build.weapon.to_le_bytes());
                 s.extend_from_slice(&[u8::from(build.light), build.parts().len() as u8]);
                 s.extend(build.parts().iter().flat_map(|p| p.to_le_bytes()));
+            }
+            EntityMessage::VehicleParts { vehicle, parts } => {
+                s.push(VEHICLE_PARTS);
+                write_netid(&mut s, *vehicle);
+                s.extend_from_slice(&[parts.fitted().len() as u8, parts.bare().len() as u8]);
+                s.extend(parts.fitted().iter().chain(parts.bare()).flat_map(|k| k.to_le_bytes()));
             }
             EntityMessage::Opacity { entity, alpha } => {
                 s.push(OPACITY);
@@ -1820,6 +1872,16 @@ impl EntityMessage {
                 exact(9 + count * 8)?;
                 let items: Vec<(u32, u32)> = (0..count).map(|i| (u32_at(c, 9 + i * 8), u32_at(c, 13 + i * 8))).collect();
                 EntityMessage::Clothes { ped: netid_at(c, 0), pieces: Pieces::from_slice(&items) }
+            }
+            VEHICLE_PARTS => {
+                let count = |i: usize| c.get(i).map(|n| usize::from(*n)).ok_or(DecodeError::Truncated);
+                let (fitted, bare) = (count(8)?, count(9)?);
+                if fitted + bare > MAX_PART_CHANGES {
+                    return Err(DecodeError::Trailing(fitted + bare - MAX_PART_CHANGES));
+                }
+                exact(10 + (fitted + bare) * 4)?;
+                let keys: Vec<u32> = (0..fitted + bare).map(|i| u32_at(c, 10 + i * 4)).collect();
+                EntityMessage::VehicleParts { vehicle: netid_at(c, 0), parts: PartChanges::new(&keys[..fitted], &keys[fitted..]) }
             }
             other => return Err(DecodeError::Kind(other)),
         })
@@ -2397,6 +2459,8 @@ mod tests {
             EntityMessage::Rules { flags: rules::CARJACK },
             EntityMessage::Rules { flags: 0 },
             EntityMessage::VehicleLook { vehicle: id, look: VehicleLook { seed: 0x7ffe, dirt: 51, parts: 0xd3be_5f0c, recipe: VehicleLook::EMPTY_RECIPE } },
+            EntityMessage::VehicleParts { vehicle: id, parts: PartChanges::NONE },
+            EntityMessage::VehicleParts { vehicle: id, parts: PartChanges::new(&[0x630a_f3e6, 2, 3], &[4]) },
             EntityMessage::VehicleWear { vehicle: id, wear: VehicleWear { doors: [0, 200, DOOR_GONE, 4, 5, 6], tyres: 7, windows: 8, hull: 9, engine: 10 } },
             EntityMessage::Clip { ped: id, clip: Clip { dict: 0x0295_7f12, clip: 0x44e2_1c90, phase: 0.25, speed: 0.2, rate: 1.0, filter: 0x35b1_d869, flags: clip_flags::LOOP } },
             EntityMessage::Clip { ped: NetId::NONE, clip: Clip::NONE },
@@ -2524,5 +2588,25 @@ mod tests {
         assert_eq!(Gait::from_speed(1.4), Gait::Walk);
         assert_eq!(Gait::from_speed(5.0), Gait::Run);
         assert_eq!(Gait::from_speed(7.5), Gait::Sprint);
+    }
+
+    #[test]
+    fn part_changes_keep_their_two_lists_and_stop_at_the_most() {
+        let p = PartChanges::new(&[1, 2], &[3]);
+        assert_eq!((p.fitted(), p.bare(), p.is_none()), (&[1, 2][..], &[3][..], false));
+        assert!(PartChanges::new(&[], &[]).is_none() && PartChanges::NONE.fitted().is_empty() && PartChanges::NONE.bare().is_empty());
+        let many: Vec<u32> = (0..200).collect();
+        let full = PartChanges::new(&many, &many);
+        assert_eq!((full.fitted().len(), full.bare().len()), (MAX_PART_CHANGES, 0), "les pièces posées d'abord");
+        let full = PartChanges::new(&many[..MAX_PART_CHANGES - 1], &many);
+        assert_eq!(full.bare(), &[0]);
+        let vehicle = NetId { index: 7, generation: 2 };
+        let bytes = EntityMessage::VehicleParts { vehicle, parts: full }.to_bytes();
+        assert_eq!(bytes.len(), 12 + 4 * MAX_PART_CHANGES);
+        assert_eq!(EntityMessage::from_bytes(&bytes), Ok(EntityMessage::VehicleParts { vehicle, parts: full }));
+        // Une liste plus longue que la place, ou coupée en route : refusée, jamais lue à moitié.
+        let mut wrong = bytes.clone();
+        wrong[11] = 2;
+        assert!(EntityMessage::from_bytes(&wrong).is_err() && EntityMessage::from_bytes(&bytes[..bytes.len() - 1]).is_err() && EntityMessage::from_bytes(&bytes[..11]).is_err());
     }
 }

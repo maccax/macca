@@ -177,7 +177,7 @@ pub mod vehicle_rail {
 }
 
 pub mod vehicle_look {
-    use macca_sync::VehicleLook;
+    use macca_sync::{PartChanges, VehicleLook};
 
     /// Un écart de saleté plus petit ne se voit pas (sur 255).
     pub const DIRT_STEP: u8 = 13;
@@ -190,6 +190,68 @@ pub mod vehicle_look {
     /// Assez différent de ce qui a été dit pour le redire.
     pub fn changed(told: &VehicleLook, now: &VehicleLook) -> bool {
         differs(told, now) || told.parts != now.parts || told.dirt.abs_diff(now.dirt) >= DIRT_STEP
+    }
+
+    /// Ce que des scripts ont changé, des pièces de naissance à celles de maintenant. Une pièce remplacée ne se dit pas : la nouvelle prend sa place d'elle-même, sa clé dit sa sorte.
+    pub fn compare_parts(birth: &[u32], now: &[u32], category: impl Fn(u32) -> u32) -> PartChanges {
+        let fitted: Vec<u32> = now.iter().copied().filter(|k| !birth.contains(k)).collect();
+        let filled: Vec<u32> = fitted.iter().map(|k| category(*k)).collect();
+        let bare: Vec<u32> = birth.iter().copied().filter(|k| !now.contains(k) && !filled.contains(&category(*k))).collect();
+        PartChanges::new(&fitted, &bare)
+    }
+
+    /// Ce qui manque à une copie pour avoir les pièces de l'original, elle qui est née avec `birth` et porte `now` : les pièces à poser, puis à retirer (faux). Vide : elle les a.
+    pub fn part_steps(birth: &[u32], now: &[u32], wanted: &PartChanges, category: impl Fn(u32) -> u32) -> Vec<(u32, bool)> {
+        let filled: Vec<u32> = wanted.fitted().iter().map(|k| category(*k)).collect();
+        let kept = birth.iter().copied().filter(|k| !wanted.bare().contains(k) && !filled.contains(&category(*k)));
+        let all: Vec<u32> = wanted.fitted().iter().copied().chain(kept).collect();
+        let missing: Vec<u32> = all.iter().copied().filter(|k| !now.contains(k)).collect();
+        let coming: Vec<u32> = missing.iter().map(|k| category(*k)).collect();
+        let extra = now.iter().copied().filter(|k| !all.contains(k) && !coming.contains(&category(*k)));
+        missing.iter().map(|&k| (k, true)).chain(extra.map(|k| (k, false))).collect()
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        /// Ici, la sorte d'une pièce est sa centaine.
+        fn sort(key: u32) -> u32 {
+            key / 100
+        }
+
+        #[test]
+        fn a_replaced_part_is_told_once_and_a_removed_one_too() {
+            let birth = [101, 201, 301];
+            assert!(compare_parts(&birth, &birth, sort).is_none());
+            let p = compare_parts(&birth, &[105, 201, 401], sort);
+            assert_eq!((p.fitted(), p.bare()), (&[105, 401][..], &[301][..]), "101 remplacée par 105 ; 301 retirée ; 401 ajoutée");
+        }
+
+        /// La copie, née pareille, refait le même chemin, et revient d'elle-même à l'origine.
+        #[test]
+        fn a_copy_ends_with_the_same_parts() {
+            let birth = [101, 201, 301];
+            // Le jeu : poser une pièce ôte celle de sa sorte.
+            let play = |now: &mut Vec<u32>, wanted: &PartChanges| {
+                for _ in 0..10 {
+                    let Some(&(key, fit)) = part_steps(&birth, now, wanted, sort).first() else { break };
+                    now.retain(|k| if fit { sort(*k) != sort(key) } else { *k != key });
+                    if fit {
+                        now.push(key);
+                    }
+                }
+                now.sort_unstable();
+            };
+            let mut copy = birth.to_vec();
+            for original in [&[105, 201, 401][..], &[105, 202, 301], &[201], &birth, &[]] {
+                let wanted = compare_parts(&birth, original, sort);
+                play(&mut copy, &wanted);
+                assert_eq!(copy, original);
+                assert!(part_steps(&birth, &copy, &wanted, sort).is_empty());
+                assert_eq!(compare_parts(&birth, &copy, sort), wanted, "devenue la mienne, elle se dit pareille");
+            }
+        }
     }
 }
 

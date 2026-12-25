@@ -8,7 +8,7 @@ mod population;
 mod scripts;
 
 use macca_sync::{
-    BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, loose, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, Pieces, Pose, VehicleLook, VehiclePose, VehicleWear, BATCH_HEADER_SIZE,
+    BODY_SIZE, Body, Clip, DOOR_BROKEN, Frame, Hands, Held, loose, NO_SLOT, WeaponBuild, VERSION_BODY, read_bodies, write_bodies, PedPose, Header, KIND_PED, KIND_VEHICLE, BATCH_MAX, EntityMessage, NetId, PartChanges, Pieces, Pose, VehicleLook, VehiclePose, VehicleWear, BATCH_HEADER_SIZE,
     PED_SIZE, VEHICLE_SIZE, FastLane, angle_to_radians, heading_to_radians, write_batch, read_batch, CompactPed,
     COMPACT_PED_SIZE, CompactSpeed, READS_SCENE, VERSION, VERSION_COMPACT, same_state,
     COMPACT_VEHICLE_SIZE, READS_RIDE, READS_SCRIPTS, compact_vehicle_prefix, write_compact_vehicle,
@@ -157,6 +157,8 @@ pub enum Command {
     VehicleLook { player: u32, vehicle: NetId, look: VehicleLook },
     /// Son état (son `EntityMessage::VehicleWear`).
     VehicleWear { player: u32, vehicle: NetId, wear: VehicleWear },
+    /// Ce que ses scripts ont changé à ses pièces (son `EntityMessage::VehicleParts`).
+    VehicleParts { player: u32, vehicle: NetId, parts: PartChanges },
     /// Ce qu'il a cassé en tirant sur la voiture d'un autre (son `EntityMessage::VehicleHit`).
     VehicleHit { player: u32, vehicle: NetId, tyres: u8, windows: u8 },
 }
@@ -560,6 +562,7 @@ fn read_by(m: &EntityMessage, reads: u8) -> bool {
     let level = match m {
         EntityMessage::Style { .. } => macca_sync::READS_STYLE,
         EntityMessage::Frozen { .. } => macca_sync::READS_FROZEN,
+        EntityMessage::VehicleParts { .. } => macca_sync::READS_PARTS,
         _ => 0,
     };
     reads >= level
@@ -813,6 +816,8 @@ pub struct World {
     /// L'apparence des véhicules, dite avec leur `Create`.
     vehicle_looks: HashMap<NetId, VehicleLook>,
     vehicle_wears: HashMap<NetId, VehicleWear>,
+    /// Celles qu'un script a changées seulement.
+    vehicle_parts: HashMap<NetId, PartChanges>,
     /// Les voitures cachées ou transparentes, et celles qu'un script a figées.
     vehicle_opacities: HashMap<NetId, u8>,
     vehicles_frozen: HashSet<NetId>,
@@ -1010,6 +1015,7 @@ impl World {
             takes: HashMap::new(),
             vehicle_looks: HashMap::new(),
             vehicle_wears: HashMap::new(),
+            vehicle_parts: HashMap::new(),
             vehicle_opacities: HashMap::new(),
             vehicles_frozen: HashSet::new(),
             objects: Default::default(),
@@ -1340,6 +1346,14 @@ impl World {
                     let known = self.vehicle_wears.get(&vehicle).copied().unwrap_or_default();
                     if wear.doors != known.doors {
                         out.push((owner, EntityMessage::VehicleWear { vehicle, wear: VehicleWear { doors: wear.doors, ..known } }));
+                    }
+                }
+            }
+            Command::VehicleParts { player, vehicle, parts } => {
+                if self.drives(player, vehicle) {
+                    let had = if parts.is_none() { self.vehicle_parts.remove(&vehicle) } else { self.vehicle_parts.insert(vehicle, parts) };
+                    if had.unwrap_or(PartChanges::NONE) != parts {
+                        self.tell_viewers(vehicle, EntityMessage::VehicleParts { vehicle, parts }, out);
                     }
                 }
             }
@@ -1862,7 +1876,7 @@ impl World {
                 live_mirror(&self.mirrors, ped).is_some_and(|p| p.instance == v.instance)
                     && (vehicle.is_none() || vehicle_in(&self.mirrors, vehicle, v.instance))
             }
-            EntityMessage::VehicleLook { vehicle, .. } | EntityMessage::VehicleWear { vehicle, .. } =>
+            EntityMessage::VehicleLook { vehicle, .. } | EntityMessage::VehicleWear { vehicle, .. } | EntityMessage::VehicleParts { vehicle, .. } =>
                 self.players.get(player).is_some_and(|v| vehicle_in(&self.mirrors, vehicle, v.instance)),
             EntityMessage::Ownership { netid, epoch, .. } => self.objects.get(netid).is_some_and(|o| o.owner == *player)
                 || self.record(netid).is_some_and(|f| f.owner == *player && f.epoch == epoch),
@@ -2333,6 +2347,7 @@ impl World {
         self.return_checks.remove(&netid);
         self.vehicle_looks.remove(&netid);
         self.vehicle_wears.remove(&netid);
+        self.vehicle_parts.remove(&netid);
         self.vehicle_opacities.remove(&netid);
         self.vehicles_frozen.remove(&netid);
         self.last_drivers.remove(&netid);
@@ -2740,6 +2755,11 @@ impl World {
             Command::Frozen { player, entity, on } if player != robot && !entity.is_none() => {
                 if let Some(entity) = copy(&self.mirror_cars, entity) {
                     self.apply(Command::Frozen { player: robot, entity, on }, h, out);
+                }
+            }
+            Command::VehicleParts { player, vehicle, parts } if player != robot => {
+                if let Some(vehicle) = copy(&self.mirror_cars, vehicle) {
+                    self.apply(Command::VehicleParts { player: robot, vehicle, parts }, h, out);
                 }
             }
             Command::VehicleWear { player, vehicle, wear } if player != robot => {
@@ -3237,6 +3257,9 @@ impl World {
         }
         if let Some(&wear) = self.vehicle_wears.get(&f.netid) {
             out.push((player, EntityMessage::VehicleWear { vehicle: f.netid, wear }));
+        }
+        if reads >= macca_sync::READS_PARTS && let Some(&parts) = self.vehicle_parts.get(&f.netid) {
+            out.push((player, EntityMessage::VehicleParts { vehicle: f.netid, parts }));
         }
         out.extend(self.shown.get(&f.netid).into_iter().flatten().filter(|m| read_by(m, reads)).map(|&m| (player, Self::carry_for(m, reads))));
         if let Some(active) = self.actions.get(&f.netid) {

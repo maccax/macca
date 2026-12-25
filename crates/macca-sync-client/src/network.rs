@@ -11,7 +11,7 @@ use super::skeleton::{self, Film};
 use super::vehicle::RemoteVehicle;
 use super::{TEST_MODEL, controls, game, joaat, recorder, signals, vehicle_look, vehicle_wear};
 use macca_sync::{
-    EntityMessage, Header, KIND_OBJECT, KIND_PED, KIND_VEHICLE, NO_SLOT, NetId, PedPose, VehicleLook, VehiclePose, VehicleWear, angle_from_radians, cm_per_second,
+    EntityMessage, Header, KIND_OBJECT, KIND_PED, KIND_VEHICLE, NO_SLOT, NetId, PartChanges, PedPose, VehicleLook, VehiclePose, VehicleWear, angle_from_radians, cm_per_second,
     heading_from_radians, heading_to_radians,
 };
 use std::collections::{HashMap, HashSet, VecDeque};
@@ -208,6 +208,10 @@ struct State {
     car_look_ms: u64,
     /// De même, leur état (`VehicleWear`).
     car_wears: HashMap<NetId, VehicleWear>,
+    /// Les pièces qu'un script a changées sur chaque véhicule d'un autre ; celles du mien dites au serveur, et quand elles ont été relues.
+    car_parts: HashMap<NetId, PartChanges>,
+    car_parts_sent: Option<(NetId, PartChanges)>,
+    car_parts_ms: u64,
     car_wear_sent: Option<(NetId, VehicleWear)>,
     car_wear_ms: u64,
     /// La voiture d'un autre où je monte, et la dernière fois que j'étais à sa portière ; ses portières dites à son conducteur.
@@ -364,6 +368,8 @@ const WEAPON_CHECK_MS: u64 = 100;
 /// La pose de mon corps part quand un autre joueur est à moins de ça (le serveur ne la relaie qu'à 30 m par défaut).
 const BODY_NEAR_M: f32 = 40.0;
 const CAR_LOOK_MS: u64 = 1000;
+/// Les pièces d'un véhicule qu'un script a touché se relisent à ce pas ; les autres, jamais.
+pub(super) const CAR_PARTS_MS: u64 = 400;
 const CAR_WEAR_MS: u64 = 300;
 /// Les portières de la voiture où je monte se disent encore tant après la portière quittée (elle se referme derrière moi).
 const DOOR_AFTER_MS: u64 = 2500;
@@ -432,6 +438,9 @@ fn session(net: Box<dyn Network>) -> State {
         car_look_sent: None,
         car_look_ms: 0,
         car_wears: HashMap::new(),
+        car_parts: HashMap::new(),
+        car_parts_sent: None,
+        car_parts_ms: 0,
         car_wear_sent: None,
         car_wear_ms: 0,
         door_car: None,
@@ -578,8 +587,8 @@ fn tick() {
     let my_weapon = s.look_sent.map_or(0, |(_, weapon)| weapon);
     let driving = s.my_vehicle.as_ref().map(|m| (m.netid, m.epoch));
     let sender = s.me.filter(|_| !s.life.dead);
-    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, styles, frozen, thawed, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, gaps, ride, door_car, .. } = s;
-    if !remotes.is_empty() {
+    let State { net, remotes, scratch, vehicles, vehicle_scratch, mine, seats, looks, clothes, appearances, opacities, moistures, styles, frozen, thawed, held, builds, doors, blasts, panes, players, shoot_until_ms, flights, loose, lent, aboards, population, aims, car_looks, car_wears, car_parts, gaps, ride, door_car, .. } = s;
+    if !remotes.is_empty() || !vehicles.is_empty() {
         super::rail::keep_time();
     }
     let me = game::player_ped();
@@ -628,6 +637,9 @@ fn tick() {
         v.set_opacity(opacities.get(&v.netid).copied().unwrap_or(u8::MAX));
         if let Some(wear) = car_wears.get(&v.netid) {
             v.set_wear(wear);
+        }
+        if let Some(parts) = car_parts.get(&v.netid) {
+            v.set_parts(parts);
         }
         // J'y monte : ses portières sont celles que mon jeu ouvre, pas l'écho, en retard, de son conducteur (banc prise-7 : elles battaient).
         v.hold_doors((*door_car).is_some_and(|(car, at)| v.entity() == Some(car) && local_ms < at + DOOR_AFTER_MS));
@@ -1246,7 +1258,7 @@ impl State {
                 self.phone.refresh();
                 self.model_sent = None;
                 self.look_sent = None;
-                (self.car_look_sent, self.car_wear_sent) = (None, None);
+                (self.car_look_sent, self.car_wear_sent, self.car_parts_sent) = (None, None, None);
                 self.clothes_sent = None;
                 self.appearance_sent = Default::default();
                 (self.opacity_sent, self.car_opacity_sent, self.moisture_sent, self.style_sent) = (u8::MAX, None, (0, 0), (0, 0));
@@ -1352,6 +1364,11 @@ impl State {
             EntityMessage::VehicleLook { vehicle, look } => {
                 if self.car_looks.insert(vehicle, look) != Some(look) {
                     tracing::info!(target: "macca_bridge", "véhicules : {vehicle:?} : tirage {:#x}, saleté {}", look.seed, look.dirt);
+                }
+            }
+            EntityMessage::VehicleParts { vehicle, parts } => {
+                if self.car_parts.insert(vehicle, parts) != Some(parts) {
+                    tracing::info!(target: "macca_bridge", "véhicules : {vehicle:?} : {} pièce(s) posée(s) par un script, {} retirée(s)", parts.fitted().len(), parts.bare().len());
                 }
             }
             EntityMessage::VehicleWear { vehicle, wear } => {
@@ -1684,7 +1701,9 @@ impl State {
             self.opacities.remove(&netid);
             self.frozen.remove(&netid);
             self.thawed.remove(&netid);
-            (v.hand_over(), KIND_VEHICLE)
+            let e = v.hand_over();
+            self.hand_parts(netid, e);
+            (e, KIND_VEHICLE)
         } else {
             (None, KIND_PED)
         };
@@ -1694,6 +1713,13 @@ impl State {
             self.population.give_back(&NetLink(&*self.net), netid);
         }
         tracing::info!(target: "macca_bridge", "population : {netid:?} reprise d'un joueur parti : {taken}");
+    }
+
+    /// Une copie devient la mienne : je la dis aux autres seulement une fois qu'elle a toutes les pièces que l'autre avait changées.
+    fn hand_parts(&mut self, netid: NetId, e: Option<Ref>) {
+        if let Some((parts, e)) = self.car_parts.remove(&netid).zip(e) {
+            vehicle_look::set_parts(e, &parts);
+        }
     }
 
     /// Celles dont la copie est née depuis : à moi ; celles qui se font trop attendre : au serveur, pour un autre.
@@ -1749,7 +1775,9 @@ impl State {
         } else if let Some(slot) = car {
             let mut v = self.vehicles.remove(&slot).expect("trouvée");
             self.net.release(slot, netid);
-            (KIND_VEHICLE, v.hand_over())
+            let e = v.hand_over();
+            self.hand_parts(netid, e);
+            (KIND_VEHICLE, e)
         } else {
             (0, None)
         };
@@ -1896,6 +1924,7 @@ impl State {
         self.looks.remove(&netid);
         self.car_looks.remove(&netid);
         self.car_wears.remove(&netid);
+        self.car_parts.remove(&netid);
         self.clothes.remove(&netid);
         self.appearances.remove(&netid);
         self.opacities.remove(&netid);
@@ -2566,6 +2595,18 @@ impl State {
             {
                 tracing::info!(target: "macca_bridge", "véhicules : apparence du mien dite (tirage {:#x}, saleté {})", look.seed, look.dirt);
                 self.car_look_sent = Some((m.netid, look));
+            }
+        }
+        // L'atelier : les pièces qu'un script y a changées.
+        if local_ms >= self.car_parts_ms + CAR_PARTS_MS {
+            self.car_parts_ms = local_ms;
+            if !vehicle_look::fit_parts(m.local)
+                && let Some(parts) = vehicle_look::part_changes(m.local)
+                && self.car_parts_sent != Some((m.netid, parts))
+                && self.net.send_message(&EntityMessage::VehicleParts { vehicle: m.netid, parts })
+            {
+                tracing::info!(target: "macca_bridge", "véhicules : pièces du mien dites : {} posée(s), {} retirée(s)", parts.fitted().len(), parts.bare().len());
+                self.car_parts_sent = Some((m.netid, parts));
             }
         }
         m.sequence = m.sequence.wrapping_add(1);

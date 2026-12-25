@@ -18,6 +18,7 @@ use super::skeleton::{Body, Film};
 use super::steady::Steady;
 use crate::{models, tasks};
 use macca_sync::flags::{AIM, CLIMB, CROUCH, JUMP, SHOOT};
+use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
 /// Un saut ou une escalade en cours : la marche reprend quand le jeu ne le dit plus (au moins GESTURE_MIN_MS après l'ordre, au
@@ -143,6 +144,19 @@ const GRIP_EVERY_MS: u64 = 1000;
 const RAIL_EVERY_MS: u64 = 200;
 /// Le temps de sa création, son joueur est déjà plus loin : à sa naissance, elle est posée à sa pose d'à présent au-delà de cet écart.
 const BIRTH_GAP_M: f32 = 0.3;
+/// Ce que prend au jeu une création, en moyenne sur les dernières ; de 150 à 500 ms selon le PC.
+static BIRTH_TOOK_MS: AtomicU32 = AtomicU32::new(300);
+/// Pas plus loin devant lui : il a pu tourner entre-temps. Ni plus haut ou plus bas : la pente, pas une chute.
+const AHEAD_MAX_MS: u32 = 600;
+const AHEAD_RISE_M: f32 = 0.5;
+
+/// Où sera ce joueur quand sa copie naîtra : née à sa place du moment, celle d'un coureur se montrait deux mètres derrière lui.
+fn birthplace(wanted: &Pose, took_ms: u32) -> [f32; 3] {
+    let after = took_ms.min(AHEAD_MAX_MS) as f32 / 1000.0;
+    let [vx, vy, vz] = wanted.velocity;
+    let [x, y, z] = wanted.position;
+    [x + vx * after, y + vy * after, z + (vz * after).clamp(-AHEAD_RISE_M, AHEAD_RISE_M)]
+}
 /// Égarée et sous STRAYED_LATE de la vitesse de sa pose STRAYED_PASSES passages de suite : sa marche est redonnée.
 const STRAYED_LATE: f32 = 0.5;
 const STRAYED_PASSES: u8 = 3;
@@ -313,6 +327,8 @@ pub struct Puppet {
     /// Les créations refaites, et pas avant quand.
     births: u8,
     birth_ms: u64,
+    /// Quand le jeu a reçu la demande de sa création.
+    asked_ms: u64,
     /// Les demandes de son modèle restées sans réponse.
     model_tries: u8,
     /// Le véhicule où elle monte, et depuis quand ; une prise de la place d'un passant ; le dernier état dit au relevé.
@@ -472,6 +488,7 @@ impl Puppet {
             busy: None,
             births: 0,
             birth_ms: 0,
+            asked_ms: 0,
             model_tries: 0,
             boarding: None,
             pull: None,
@@ -1357,7 +1374,12 @@ impl Puppet {
                 models::Status::Loaded if now_ms < self.birth_ms => {}
                 models::Status::Loaded if !self.turn || !super::may_create() => self.ready = true,
                 models::Status::Loaded => match models::resolve(self.model) {
-                    Ok(m) => self.state = State::Creating(tasks::create_ped(m.id, wanted.position, wanted.heading)),
+                    Ok(m) => {
+                        // Ce qui la portera l'emmènera : rien à deviner.
+                        let at = if self.carried(wanted) { wanted.position } else { birthplace(wanted, BIRTH_TOOK_MS.load(Relaxed)) };
+                        self.asked_ms = now_ms;
+                        self.state = State::Creating(tasks::create_ped(m.id, at, wanted.heading));
+                    }
                     Err(e) => self.fail(&format!("{e:?}")),
                 },
                 // Un disque lent : redemandé, au lieu de laisser son joueur invisible.
@@ -1388,6 +1410,12 @@ impl Puppet {
                     self.still = false;
                     self.style.1 = if self.style.0 == (0, 0.0) { 0 } else { STYLE_TRIES };
                     self.state = State::Ready(e);
+                    let took = now_ms.saturating_sub(self.asked_ms).min(u64::from(AHEAD_MAX_MS)) as u32;
+                    BIRTH_TOOK_MS.store((BIRTH_TOOK_MS.load(Relaxed) * 3 + took) / 4, Relaxed);
+                    // Dès cette image, et pas à la suivante : elle se montrerait à côté.
+                    if !self.carried(wanted) && game::coords(e).is_some_and(|c| driver::flat_distance(c, wanted.position) > BIRTH_GAP_M) {
+                        game::slide(e, wanted.position, wanted.heading);
+                    }
                 }
                 Some(tasks::Status::Failure(e)) => self.try_again(e, now_ms),
                 Some(tasks::Status::Pending) => {}
@@ -2221,6 +2249,15 @@ mod tests {
     /// Les essais d'avant : la place visée toujours libre ici, et personne ne la tire.
     fn act(p: &mut Puppet, inside: Option<Ref>, read: impl FnOnce() -> Option<i32>, copied: bool, t: u64) -> SeatAction {
         p.seat_action(inside, read, |_, _| Occupant::Free, || false, copied, t)
+    }
+
+    /// Un coureur a fait deux mètres pendant que le jeu créait sa copie ; un saut ou une chute ne se devinent pas.
+    #[test]
+    fn a_copy_is_born_where_its_player_will_be() {
+        let pose = |velocity| Pose { time_ms: 0, position: [10.0, 20.0, 3.0], heading: 0.0, velocity, gait: Gait::Run, flags: 0, dead: false };
+        assert_eq!(birthplace(&pose([5.0, 0.0, 0.0]), 400), [12.0, 20.0, 3.0]);
+        assert_eq!(birthplace(&pose([0.0; 3]), 400), [10.0, 20.0, 3.0]);
+        assert_eq!(birthplace(&pose([0.0, 5.0, -20.0]), 4_000), [10.0, 23.0, 2.5], "0,6 s et un demi-mètre au plus");
     }
 
     /// Loin, le jeu simplifie aussi le conducteur d'une voiture : son écart se voit, et le corriger le mettrait à pied.

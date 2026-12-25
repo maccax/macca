@@ -1350,6 +1350,15 @@ fn a_vehicle_look_comes_with_its_create() {
     s.command(frozen(1, true));
     s.command(frozen(1, true));
     assert_eq!(s.take(), [(2, EntityMessage::Frozen { entity: car, on: true })], "dite une fois");
+    // Passée à l'atelier : ses pièces changées, par le même chemin.
+    let parts = macca_sync::PartChanges::new(&[0x11, 0x22], &[0x33]);
+    let tuned = |player, parts| Command::VehicleParts { player, vehicle: car, parts };
+    s.command(tuned(2, parts));
+    s.command(tuned(1, macca_sync::PartChanges::NONE));
+    assert!(s.take().is_empty(), "pas la sienne ; encore d'origine");
+    s.command(tuned(1, parts));
+    s.command(tuned(1, parts));
+    assert_eq!(s.take(), [(2, EntityMessage::VehicleParts { vehicle: car, parts })], "dites une fois");
     s.reads.insert(4, macca_sync::READS_FROZEN - 1);
     s.arrival(3, 0);
     s.arrival(4, 0);
@@ -1359,8 +1368,13 @@ fn a_vehicle_look_comes_with_its_create() {
     let got = s.take();
     assert!(got.contains(&(3, EntityMessage::Opacity { entity: car, alpha: 0 })) && got.contains(&(4, EntityMessage::Opacity { entity: car, alpha: 0 })));
     assert!(got.contains(&(3, EntityMessage::Frozen { entity: car, on: true })) && !got.iter().any(|(p, m)| *p == 4 && matches!(m, EntityMessage::Frozen { .. })));
+    assert!(got.contains(&(3, EntityMessage::VehicleParts { vehicle: car, parts })) && !got.iter().any(|(p, m)| *p == 4 && matches!(m, EntityMessage::VehicleParts { .. })), "à qui arrive, s'il les lit");
     s.command(Command::Departure { player: 4 });
     s.take();
+    s.command(tuned(1, macca_sync::PartChanges::NONE));
+    let mut plain = s.take();
+    plain.sort_by_key(|(p, _)| *p);
+    assert_eq!(plain, [2, 3].map(|p| (p, EntityMessage::VehicleParts { vehicle: car, parts: macca_sync::PartChanges::NONE })), "remise d'origine");
     s.command(frozen(1, false));
     let mut free = s.take();
     free.sort_by_key(|(p, _)| *p);
