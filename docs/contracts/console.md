@@ -53,7 +53,7 @@ or just before a crash. A message of several lines makes one, cut at 2,000 chara
   also has `whys`, the last measure of each resource (sixteen at most).
 - `POST /api/ask`: `{"do":"command","line":...}`, `{"do":"restart"|"stop"|"start"}`, `{"do":"why","resource":...}`. 409 when it makes no sense
   now (stopping a stopped server, a second measure). There, the command `quit` means `stop`: the server stops, the page stays to start it.
-- `GET /api/report/<name>`: a crash report, by its exact name in the folder, never by a path.
+- `GET /api/report/<name>`: a crash report, by its exact name in the folder, never by a path. The server keeps the last five: 404 for an older one.
 - `Host` must be `127.0.0.1:<port>` or `localhost:<port>`, or the answer is 403: a site can make its own name point at this machine. The same
   goes for `Origin`.
 

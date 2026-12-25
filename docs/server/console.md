@@ -58,4 +58,4 @@ More in [Finding what is slow](../scripting/measuring.md).
 
 It does not browse the folders of the machine, install a resource from the Internet, or run a command of Windows or Linux. Someone who steals the session of an administrator gets your server, not your machine.
 
-Everything done here is written in **Journal**, with the crashes and their report, and kept for at least thirty days in `data/logs/console-<month>.jsonl`. The values of `secrets.cfg` are masked there, as they are in the console.
+Everything done here is written in **Journal**, crashes included, and kept for at least thirty days in `data/logs/console-<month>.jsonl`. The reports of the last five crashes are in `data/logs/crashes`. The values of `secrets.cfg` are masked in both, as they are in the console.
