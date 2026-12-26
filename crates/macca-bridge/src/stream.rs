@@ -7,9 +7,10 @@ use std::sync::{Mutex, MutexGuard};
 use std::time::Instant;
 
 use macca_game_api::call::Fill;
+use macca_resources::map_changes::{MAX_FILE, MAX_FILES, is_list};
 use macca_resources::stream::{HEAD, StreamFile, name_of};
 
-use crate::game::loose_files;
+use crate::game::{loose_files, map_changes};
 use crate::models;
 
 /// Un fichier de types déclare des objets : ses modèles d'abord, puis lui, gardé en mémoire toute la partie.
@@ -92,12 +93,58 @@ fn give(name: &str, head: [u8; HEAD], size: u64, kept: Kept) -> Result<u32, Stri
     Ok(entered)
 }
 
-/// Donne au jeu les fichiers d'une ressource ; rend ce qui n'est pas entré, et pourquoi. Ceux qu'il a déjà ne changent pas : il garde un fichier toute la partie.
+/// Une ressource démarre : ses fichiers vont au jeu, ses listes d'objets à déplacer ou à cacher à ce qui change ses cartes. Rend ce qui n'est pas entré, et pourquoi.
 pub fn enter(resource: &str, files: &[StreamFile]) -> Vec<String> {
-    if !loose_files::ready() {
-        with(|s| s.early.push((resource.to_owned(), files.to_vec())));
+    let (lists, files): (Vec<StreamFile>, Vec<StreamFile>) = files.iter().cloned().partition(|f| is_list(&f.path));
+    let mut problems = change_maps(resource, &lists);
+    if files.is_empty() {
+        return problems;
+    }
+    if loose_files::ready() {
+        problems.extend(give_all(resource, &files));
+    } else {
+        with(|s| s.early.push((resource.to_owned(), files)));
+    }
+    problems
+}
+
+/// Elle s'arrête : les cartes qui arrivent ensuite sont de nouveau celles du jeu. Ses fichiers, eux, restent : le jeu les garde toute la partie.
+pub fn leave(resource: &str) {
+    map_changes::withdraw(resource);
+}
+
+/// Ses listes valent toutes ensemble, ou aucune : à moitié, une rue refaite serait pire que l'ancienne.
+fn change_maps(resource: &str, lists: &[StreamFile]) -> Vec<String> {
+    if lists.is_empty() {
         return Vec::new();
     }
+    let light = lists.iter().map(|f| f.size).sum::<u64>() <= MAX_FILES as u64;
+    let given = if light { lists.iter().try_for_each(|f| change_map(resource, f)) } else { Err(format!("its lists of objects of the game weigh more than {} MB", MAX_FILES >> 20)) };
+    let why = match given {
+        Ok(()) => map_changes::settle(resource),
+        Err(why) => {
+            map_changes::withdraw(resource);
+            why
+        }
+    };
+    if why.is_empty() { Vec::new() } else { vec![why] }
+}
+
+/// Trop grosse pour une liste, elle ne s'ouvre pas : un fichier de `stream/` peut en faire soixante fois la taille.
+fn change_map(resource: &str, f: &StreamFile) -> Result<(), String> {
+    let why = if f.size > MAX_FILE as u64 {
+        format!("more than {} MB", MAX_FILE >> 20)
+    } else {
+        match Kept::Sealed(f.object.clone(), f.key).open(f.size as usize) {
+            Ok(text) => map_changes::give(resource, &f.path, &text),
+            Err(why) => why,
+        }
+    };
+    if why.is_empty() { Ok(()) } else { Err(format!("{}: {why}", f.path)) }
+}
+
+/// Donne au jeu les fichiers d'une ressource. Ceux qu'il a déjà ne changent pas : il garde un fichier toute la partie.
+fn give_all(resource: &str, files: &[StreamFile]) -> Vec<String> {
     let mut files: Vec<(String, &StreamFile)> = files.iter().map(|f| (name_of(&f.path), f)).collect();
     files.sort_by_cached_key(|(name, _)| (name.ends_with(TYPES), name.clone()));
     let (start, mut entered, mut problems) = (Instant::now(), 0, Vec::new());
@@ -134,7 +181,7 @@ pub fn turn() {
     let (early, types) = with(|s| (!s.early.is_empty(), !s.types.is_empty()));
     if early && loose_files::ready() {
         for (resource, files) in with(|s| std::mem::take(&mut s.early)) {
-            for problem in enter(&resource, &files) {
+            for problem in give_all(&resource, &files) {
                 tracing::warn!(target: "macca_bridge", "stream : {resource} : {problem}");
             }
         }
@@ -174,5 +221,15 @@ mod tests {
         assert!(!fill(numbers[0], place.as_mut_ptr(), 4000) && !fill(9999, place.as_mut_ptr(), place.len()));
         std::fs::remove_file(&object).unwrap();
         std::fs::remove_dir(&folder).unwrap();
+    }
+
+    /// Les listes d'une ressource valent ensemble : la première fausse les arrête toutes, et une trop grosse ne s'ouvre même pas.
+    #[test]
+    fn one_wrong_list_stops_them_all() {
+        let list = |path: &str, size: u64| StreamFile { path: path.to_owned(), head: [0; HEAD], size, object: PathBuf::from("absent"), key: [3; 32] };
+        assert_eq!(enter("essai", &[list("stream/a.json", 5 << 20), list("stream/b.json", 10)]), ["stream/a.json: more than 4 MB"]);
+        let many: Vec<StreamFile> = (0..40).map(|k| list(&format!("stream/{k}.json"), 4 << 20)).collect();
+        assert!(matches!(&enter("essai", &many)[..], [why] if why.contains("weigh more than 128 MB")));
+        assert!(enter("essai", &[]).is_empty());
     }
 }

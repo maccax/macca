@@ -17,6 +17,7 @@ pub mod http;
 pub mod json;
 pub mod kvp;
 pub mod manifest;
+pub mod map_changes;
 pub mod clothes;
 pub mod models;
 mod engine;

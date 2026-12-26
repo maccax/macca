@@ -481,6 +481,9 @@ pub trait Host: Send + Sync {
         Vec::new()
     }
 
+    /// Une ressource s'arrête : ce qu'elle déplaçait ou cachait dans les cartes du jeu ne vaut plus.
+    fn stream_close(&self, _resource: &str) {}
+
     /// L'identité d'un objet du décor ; `None` : autre chose. Le jeu oublie à chaque image la référence d'un objet qu'aucun de ses scripts ne tient : la
     /// couche garde l'identité, et redemande une référence quand le script se sert de l'objet.
     fn object_id(&self, _entity: [u64; 2]) -> Option<u32> {

@@ -381,6 +381,11 @@ pub mod game {
     pub mod loose_files {
         pub use super::super::raw::loose_files::*;
     }
+
+    pub mod map_changes {
+        pub use super::super::raw::map_changes::*;
+    }
+
     pub mod start_media {
         pub use super::super::raw::start_media::*;
     }

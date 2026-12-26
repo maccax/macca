@@ -10,6 +10,7 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use macca_resources::manifest::{Manifest, path_on};
+use macca_resources::map_changes::{self, MapChanges};
 use macca_resources::scriptings::Catalog;
 use macca_resources::stream::{self, HEAD};
 use zeroize::Zeroizing;
@@ -301,8 +302,10 @@ fn to_send(m: &Manifest, notes: &mut Vec<String>) -> Vec<ToSend> {
     let mut list = List { name: m.name.clone(), files: Vec::new(), seen: HashSet::new() };
     list.take(m.file.clone(), m.folder.join(&m.file), Kind::Manifest, notes);
     // Avant `files { }` : un joker qui les prendrait en ferait des fichiers de scripts.
+    let refused = refused(m, notes);
     for (path, complete) in streamed(&m.folder) {
-        list.take(path, complete, Kind::Stream, notes);
+        // Vu quand même : un joker de `files { }` ne l'enverra pas non plus.
+        if refused.contains(&path) { _ = list.seen.insert(path.to_lowercase()) } else { list.take(path, complete, Kind::Stream, notes) }
     }
     for s in m.shared_scripts.iter().chain(&m.scripts_client) {
         if let Some(c) = own(s) {
@@ -327,6 +330,62 @@ fn to_send(m: &Manifest, notes: &mut Vec<String>) -> Vec<ToSend> {
         list.take(c.clone(), m.folder.join(&c), Kind::File, notes);
     }
     list.files
+}
+
+/// Les listes d'objets du jeu à déplacer ou à cacher (`stream/*.json`) qui ne partent pas. Une seule fausse, et aucune de cette ressource ne part : à moitié, une rue refaite serait pire que
+/// l'ancienne.
+fn refused(m: &Manifest, notes: &mut Vec<String>) -> HashSet<String> {
+    let (paths, read) = lists(m);
+    match read {
+        Ok(_) => HashSet::new(),
+        Err((path, why)) => {
+            notes.push(macca_locales::say("content_map_refused", &[&m.name, &path, &why]));
+            paths.into_iter().collect()
+        }
+    }
+}
+
+/// Les listes d'une ressource, et ce qu'elles changent toutes ensemble ; ou celle qui est fausse, et pourquoi.
+fn lists(m: &Manifest) -> (Vec<String>, Result<MapChanges, (String, String)>) {
+    let mut files = Vec::new();
+    // Un fichier qui ne se lit pas se dira en le préparant.
+    for (path, complete) in streamed(&m.folder).into_iter().filter(|f| map_changes::is_list(&f.0)) {
+        if let Ok(text) = std::fs::read(&complete)
+            && map_changes::is_ours(&path, &text)
+        {
+            files.push((path, text));
+        }
+    }
+    let read = map_changes::folder(files.iter().map(|(path, text)| (path.as_str(), text.as_slice()))).map_err(|(path, why)| (path.to_owned(), why));
+    (files.into_iter().map(|f| f.0).collect(), read)
+}
+
+/// Les listes de toutes les ressources, dans l'ordre où le jeu les range : par nom. Un même objet dans deux d'entre elles suit la première, et la console le dit. Au-delà de ce qu'un joueur accepte, celles
+/// d'une ressource ne partent pas : son nom revient.
+fn together(catalog: &Catalog, names: &[String], notes: &mut Vec<String>) -> HashSet<String> {
+    let (mut total, mut left, mut kept) = (0, HashSet::new(), Vec::new());
+    let mut names: Vec<&String> = names.iter().collect();
+    names.sort_unstable();
+    names.dedup();
+    for name in names {
+        let Some(Ok(changes)) = catalog.manifest(name).map(|m| lists(m).1) else { continue };
+        let more = map_changes::count(&changes);
+        if total + more > map_changes::MAX_CHANGES {
+            notes.push(macca_locales::say("content_map_limit", &[name, &(total + more), &map_changes::MAX_CHANGES]));
+            left.insert(name.clone());
+            continue;
+        }
+        total += more;
+        kept.push((name, changes));
+    }
+    let mut lost: BTreeMap<(usize, usize), usize> = BTreeMap::new();
+    for (k, first, _) in map_changes::merge(kept.iter().map(|k| &k.1)).1 {
+        *lost.entry((k, first)).or_default() += 1;
+    }
+    for ((k, first), n) in lost {
+        notes.push(macca_locales::say("content_map_disputed", &[kept[k].0, &n, kept[first].0]));
+    }
+    left
 }
 
 /// Les fichiers du dossier `stream/` d'une ressource, ses sous-dossiers compris, dans l'ordre des noms ; ceux dont le nom commence par un point, non.
@@ -467,12 +526,16 @@ impl Shipping {
             given.insert(name.clone(), list.iter().map(|f| f.path.to_lowercase()).collect());
             lists.push((name.clone(), list));
         }
+        let left = together(catalog, names, &mut report.notes);
         // Deux fichiers du même nom pour le jeu : il ne garde que le premier.
         let mut known: HashMap<String, String> = HashMap::new();
         for (name, list) in &mut lists {
             list.retain(|f| {
                 if f.kind != Kind::Stream {
                     return true;
+                }
+                if map_changes::is_list(&f.path) {
+                    return !left.contains(name.as_str());
                 }
                 match known.entry(stream::name_of(&f.path)) {
                     std::collections::hash_map::Entry::Occupied(first) => {
@@ -568,7 +631,9 @@ impl Shipping {
                 let d = if u128::from(nanoseconds(SystemTime::now()).abs_diff(d)) < SAME_DATE.as_nanos() { 0 } else { d };
                 let raw = Zeroizing::new(std::fs::read(&f.complete).map_err(|e| format!("{} : {e}", f.complete.display()))?);
                 report.read_files += 1;
+                // Les listes d'objets du jeu viennent d'être relues, toutes ensemble.
                 if f.kind == Kind::Stream
+                    && !map_changes::is_ours(&f.path, &raw)
                     && let Err(problem) = stream::check(&f.path, &raw[..raw.len().min(HEAD)], size).and_then(|()| stream::inspect(&f.path, &raw))
                 {
                     report.notes.push(macca_locales::say(problem.text(), &[&name, &f.path]));

@@ -51,6 +51,10 @@ impl Host for GameHost {
         crate::stream::enter(resource, files)
     }
 
+    fn stream_close(&self, resource: &str) {
+        crate::stream::leave(resource);
+    }
+
     fn page_open(&self, page: &macca_resources::ResourcePage) {
         crate::overlay::pages::open(page);
     }

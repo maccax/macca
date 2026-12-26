@@ -2689,6 +2689,7 @@ impl Engine {
         if !self.server()
             && let Some(host) = &self.host
         {
+            host.stream_close(name);
             host.hud_release(name);
             host.gps_release(name);
             host.music_release(name);

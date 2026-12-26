@@ -636,6 +636,68 @@ fn the_files_of_the_game_reach_the_player() {
     assert_eq!((after.report.facts_objects, after.content.resources[0].version), (2, changed.content.resources[0].version + 1));
 }
 
+/// Les listes d'objets du jeu à déplacer ou à cacher arrivent chez le joueur avec le reste du dossier `stream/`. Une seule fausse, et aucune de sa ressource ne part ; un autre `.json` y est refusé,
+/// comme tout ce qui n'est pas pour le jeu.
+#[test]
+fn the_lists_of_a_map_reach_the_player() {
+    use macca_resources::source::Files;
+    let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let data = d.path();
+    test_server(data);
+    let put = |path: &str, text: &str| write(data, &format!("resources/{path}"), text);
+    let list = |map: u64, rank: u32| format!(r#"{{"format": 1, "name": "Rue", "maps": {{"{map:016x}": {{"objects": 9, "changes": [{{"object": "00000000000000aa", "rank": {rank}, "was": [1, 2, 3], "hide": true}}]}}}}}}"#);
+    put("[jeu]/sp-a/fxmanifest.lua", "fx_version 'cerulean'\nclient_scripts { 'client/*.lua' }\nfiles { 'stream/*', 'data/*' }\n");
+    put("[jeu]/sp-a/stream/rue.json", &list(0x11, 2));
+    put("[jeu]/sp-a/stream/centre/place.json", &list(0x11, 3));
+    put("[jeu]/sp-a/stream/prix.json", r#"{"format": "euros", "pain": 1}"#);
+    let (catalog, shipping) = (Catalog::read(data), Shipping::open(data, SendSettings::default()).unwrap());
+    let sent = |prep: &Preparation| -> Vec<String> { prep.content.resources.iter().flat_map(|r| r.files.iter().map(|f| f.path.clone())).filter(|p| p.starts_with("stream/")).collect() };
+    let prep = shipping.prepare(&catalog, &["sp-a".to_owned()]).unwrap();
+    assert_eq!(sent(&prep), ["stream/centre/place.json", "stream/rue.json"], "{:?}", prep.report.notes);
+    assert!(prep.report.notes.iter().any(|n| n.starts_with("sp-a/stream/prix.json") && n.contains("not a file of the game")), "{:?}", prep.report.notes);
+    let reserve = Reserve::open(j.path(), Limits::default());
+    connection(&reserve, &prep, &shipping.key().public());
+    let source = reserve.source(reserve.verify(&prep.manifest, &shipping.key().public()).unwrap(), Keyring::decode(&prep.door_keys()).unwrap());
+    for piece in prep.keys_in_pieces() {
+        source.unlock(&piece).unwrap();
+    }
+    let files = source.stream("sp-a");
+    let street = files.iter().find(|f| f.path == "stream/rue.json").unwrap();
+    assert_eq!(macca_sealed::open(&std::fs::read(&street.object).unwrap(), &street.key, 1 << 20).unwrap(), list(0x11, 2).as_bytes());
+
+    // Deux ressources pour le même objet : comme chez le joueur, la première par son nom le garde, quel que soit l'ordre des démarrages, et la console le dit.
+    put("[core]/sp-lib/stream/rue.json", &list(0x11, 2));
+    let both = shipping.prepare(&catalog, &["sp-lib".to_owned(), "sp-a".to_owned()]).unwrap();
+    assert!(both.report.notes.iter().any(|n| n.starts_with("sp-lib: 1 objects") && n.contains("sp-a")), "{:?}", both.report.notes);
+    assert_eq!(sent(&both).len(), 3, "deux listes du même nom ne se gênent pas");
+
+    // Le même objet dans deux fichiers d'une ressource, puis une ligne fausse : rien d'elle ne part.
+    for (text, why) in [(list(0x11, 2), "already in another file"), (list(0x22, 30), "changes[0].rank")] {
+        put("[jeu]/sp-a/stream/centre/place.json", &text);
+        let prep = shipping.prepare(&catalog, &["sp-a".to_owned()]).unwrap();
+        assert_eq!(sent(&prep), Vec::<String>::new());
+        assert!(prep.report.notes.iter().any(|n| n.contains("none of its lists is sent") && n.contains(why)), "{:?}", prep.report.notes);
+    }
+
+    // Plus que ce qu'un joueur accepte : celles de la seconde ne partent pas, son reste si, et la console dit pourquoi.
+    let crowd = |first: usize| {
+        let maps: Vec<String> = (first..first + 80).map(|map| format!(r#""{map:016x}": {{"objects": 2000, "changes": [{}]}}"#, (0..2000).map(|rank| format!(r#"{{"object":"00000000000000aa","rank":{rank},"was":[1,2,3],"hide":true}}"#)).collect::<Vec<_>>().join(","))).collect();
+        maps
+    };
+    for (name, first) in [("[core]/sp-lib", 0x1000), ("[jeu]/sp-a", 0x9000)] {
+        // Quatre mégaoctets au plus par fichier.
+        for (k, maps) in crowd(first).chunks(20).enumerate() {
+            put(&format!("{name}/stream/foule-{k}.json"), &format!(r#"{{"format":1,"maps":{{{}}}}}"#, maps.join(",")));
+        }
+    }
+    put("[jeu]/sp-a/stream/centre/place.json", &list(0x11, 3));
+    let many = shipping.prepare(&catalog, &["sp-lib".to_owned(), "sp-a".to_owned()]).unwrap();
+    assert!(many.report.notes.iter().any(|n| n.starts_with("sp-lib:") && n.contains("262144")), "{:?}", many.report.notes);
+    // `data/prix.json` part aussi, mais ce n'est pas une liste.
+    let from = |name: &str| many.content.resources.iter().find(|r| r.name == name).map(|r| r.files.iter().filter(|f| f.path.starts_with("stream/")).count());
+    assert_eq!((from("sp-a"), from("sp-lib")), (Some(6), Some(0)), "{:?}", sent(&many));
+}
+
 /// L'écran de chargement se montre avant l'acceptation : sa ressource s'ouvre à la porte, elle seule, et le serveur dit ce que cela découvre.
 #[test]
 fn only_the_loading_screen_opens_at_the_door() {

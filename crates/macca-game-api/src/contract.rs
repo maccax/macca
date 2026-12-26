@@ -449,6 +449,13 @@ macro_rules! contract {
             // Les octets restent chez le pont : `fill` les donne, sous ce numéro, quand le jeu les demande.
             fn serve(name: &str, head: [u8; 16], size: u64, number: u64, fill: Fill) -> Result<u32, String>;
         }
+        // Les objets du jeu qu'une ressource déplace ou cache : `give`, chacune de ses listes, rend pourquoi une n'est pas prise ; `settle` les fait valoir toutes, et rend ce qui n'aura pas d'effet ;
+        // `withdraw` les retire. Sur tout fil.
+        mod map_changes {
+            fn give(resource: &str, path: &str, list: &[u8]) -> String;
+            fn settle(resource: &str) -> String;
+            fn withdraw(resource: &str);
+        }
         mod start_media {
             fn start_state() -> (bool, bool);
             fn in_load_menu() -> bool;
