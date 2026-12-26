@@ -968,14 +968,78 @@ fn a_long_goodbye_does_not_hold_the_others() {
     let said = |n: u8| Message::Event { name: "tour".into(), payload: vec![n].into() };
     (0..60).for_each(|n| leaving.send(Target::Server, said(n)).unwrap());
     leaving.close("bye");
-    std::thread::sleep(Duration::from_millis(500));
+    // Les deux attendent d'abord dans leur file, sur une machine lente aussi ; puis tout se prend, jusqu'au départ.
+    let (seen, its, theirs) = (s.monitor(), leaving.player(), other.player());
+    let of = |who: u32| seen.measures().into_iter().find(|m| m.player == who);
+    until("ses messages n'attendent pas", || of(its).filter(|m| m.received_messages >= 50).map(drop));
     other.send(Target::Server, said(200)).unwrap();
-    std::thread::sleep(Duration::from_millis(300));
-    let order: Vec<_> = std::iter::from_fn(|| s.receive()).collect();
+    until("celui de l'autre n'attend pas", || of(theirs).filter(|m| m.incoming_queue > 0).map(drop));
+    let mut order = Vec::new();
+    until("son départ ne vient pas", || {
+        order.extend(s.receive());
+        matches!(order.last(), Some((_, Message::Departure { .. }))).then_some(())
+    });
     let at = |who: u32| order.iter().position(|(from, _)| *from == Origin::Player(who));
     let its = order.iter().filter(|(from, _)| *from == Origin::Player(leaving.player())).count();
     assert!(its == 61 && matches!(order.last(), Some((_, Message::Departure { .. }))), "ses soixante messages, puis son départ : {its}");
     assert!(at(other.player()).is_some_and(|n| n <= 2), "l'autre attend derrière lui : {:?}", at(other.player()));
+}
+
+/// Un joueur parle beaucoup, puis s'en va. Le serveur le lit au rythme de son budget, et la connexion est déjà fermée quand il finit : rien ne se perd, et son départ vient après.
+#[test]
+fn the_last_words_of_a_leaver_are_heard() {
+    let slow = Settings { bytes_per_second: 8_000, burst: 1_000, ..Settings::default() };
+    let mut s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), slow).unwrap();
+    let mut c = ClientEndpoint::connect(s.address(), s.public_key().pinned(), Settings::default()).unwrap();
+    c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers: Vec::new() }).unwrap();
+    until("arrivée", || matches!(s.receive(), Some((_, Message::Arrival { .. }))).then_some(()));
+    let said = |n: u8| Message::Event { name: "tour".into(), payload: vec![n; 100].into() };
+    (0..60).for_each(|n| c.send(Target::Server, said(n)).unwrap());
+    let leaving = std::thread::spawn(move || c.close("bye"));
+    let mut heard = Vec::new();
+    let reason = until("son départ ne vient pas", || match s.receive()?.1 {
+        Message::Departure { reason } => Some(reason),
+        Message::Event { payload, .. } => {
+            heard.push(payload[0]);
+            None
+        }
+        _ => None,
+    });
+    assert_eq!((heard, reason.as_str()), ((0..60).collect(), "bye"));
+    leaving.join().unwrap();
+}
+
+/// Un serveur d'une seule place, et le même joueur qui part après avoir beaucoup parlé, puis revient aussitôt. Sa place est libre dès qu'il est parti, et son retour ne se dit aux scripts qu'après
+/// ses derniers messages et son départ : un script qui l'enregistre à son départ écraserait sinon ce que son retour vient de charger.
+#[test]
+fn a_leaver_gives_the_place_back_at_once_and_returns_after_their_departure() {
+    let slow = Settings { bytes_per_second: 8_000, burst: 1_000, max_players: 1, ..Settings::default() };
+    let mut s = ServerEndpoint::listen("127.0.0.1:0".parse().unwrap(), &identity(), slow).unwrap();
+    let (address, server_key, key) = (s.address(), s.public_key(), PlayerKey::from_seed(&[6; 32]));
+    let comes = || {
+        let mut c = ClientEndpoint::connect(address, server_key.pinned(), Settings::default()).ok()?;
+        let identifiers = vec![c.identity_proof(&key).unwrap()];
+        c.send(Target::Server, Message::Arrival { name: "J".to_owned(), identifiers }).unwrap();
+        Some(c)
+    };
+    let mut c = comes().unwrap();
+    until("arrivée", || matches!(s.receive(), Some((_, Message::Arrival { .. }))).then_some(()));
+    let id = c.player();
+    (0..200u8).for_each(|n| c.send(Target::Server, Message::Event { name: "tour".into(), payload: vec![n; 100].into() }).unwrap());
+    c.close("bye");
+    let gone = Instant::now();
+    // Deux secondes et demie de lecture l'attendent : la place n'attend pas, elle.
+    let back = until("sa place reste prise", comes);
+    assert!(gone.elapsed() < Duration::from_millis(1_500), "la place a attendu {:?}", gone.elapsed());
+    let mut order = Vec::new();
+    until("son retour ne vient pas", || {
+        order.extend(s.receive());
+        matches!(order.last(), Some((_, Message::Arrival { .. }))).then_some(())
+    });
+    let its = order.iter().filter(|(from, m)| *from == Origin::Player(id) && matches!(m, Message::Event { .. })).count();
+    assert!(its == 200 && order.len() == 202, "{its} messages sur 200, {} en tout", order.len());
+    assert!(matches!(&order[200], (from, Message::Departure { reason }) if *from == Origin::Player(id) && reason == "bye"));
+    assert_eq!(order[201].0, Origin::Player(back.player()));
 }
 
 /// Les scripts sont bloqués deux secondes et demie, et le jeu d'un joueur est tombé à ce moment-là : ses derniers messages et son départ passent quand même avant son retour.

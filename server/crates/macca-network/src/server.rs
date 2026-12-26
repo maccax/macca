@@ -31,6 +31,8 @@ use crate::{Closing, Measures, Settings};
 
 /// Le temps laissé à une expulsion pour partir avant que la connexion se ferme.
 const FLUSH_DELAY: Duration = Duration::from_secs(3);
+/// Un joueur s'en va : ce qu'il a dit avant se lit encore, au rythme de son budget, pendant ce temps au plus.
+const LAST_WORDS: Duration = Duration::from_secs(10);
 
 /// La priorité du flux des fichiers : sous celle du contrôle et des scripts (0), QUIC envoie d'abord les autres.
 const FILES_PRIORITY: i32 = -1;
@@ -233,6 +235,8 @@ struct Player {
     place: Notify,
     /// Un accueil lui a été envoyé : il reçoit ce qui va à tous.
     welcomed: AtomicBool,
+    /// Sa place est rendue : il est parti, même si ses derniers messages se lisent encore.
+    off: AtomicBool,
     counters: Counters,
     /// Il prend ses ressources au serveur (l'option de son bonjour).
     with_content: bool,
@@ -438,7 +442,12 @@ impl Shared {
         };
         let others: Vec<Arc<Player>> = self.players().values().filter(|p| p.id != player.id).cloned().collect();
         let mut left = Vec::new();
-        for other in others.into_iter().filter(|p| p.identity().as_deref() == Some(mine.as_str()) && !p.gone()) {
+        for other in others.into_iter().filter(|p| p.identity().as_deref() == Some(mine.as_str())) {
+            // Déjà parti, mais les scripts ne le savent pas encore : son départ passe avant ce retour.
+            if other.off.load(Relaxed) {
+                left.push(other);
+                continue;
+            }
             // Le dernier lanceur venu reste ; deux au même instant : un seul des deux s'en va.
             if other.wait().is_some() || (other.away && other.id < player.id) {
                 let why = if other.away { REPLACED } else { CAME_BACK };
@@ -506,6 +515,14 @@ impl Player {
     /// Il a dit qui il est : son lanceur, ou son jeu une fois le monde chargé.
     fn introduced(&self) -> bool {
         self.arrival_identifiers.lock().unwrap_or_else(|e| e.into_inner()).is_some()
+    }
+
+    /// Sa place va à un autre, et plus rien de ce qui va à tous ne part vers lui. Une seule fois.
+    fn gives_place(&self, shared: &Shared) {
+        self.welcomed.store(false, Relaxed);
+        if !self.off.swap(true, Relaxed) {
+            shared.admitted.fetch_sub(1, Relaxed);
+        }
     }
 
     /// Le départ du joueur est décidé (il sera remis au serveur, ou l'est déjà) : la session est finie.
@@ -577,8 +594,7 @@ impl Player {
                 past.add(&link.connection);
             }
         }
-        self.welcomed.store(false, Relaxed);
-        shared.admitted.fetch_sub(1, Relaxed);
+        self.gives_place(shared);
         self.place.notify_one();
         if announce {
             shared.ready().push_back(self.id);
@@ -1577,7 +1593,14 @@ fn start_link(
     }
     let writer =
         tokio::spawn(write(player.clone(), shared.clone(), connection.clone(), send_control, scripts.0, start));
-    let reader = tokio::spawn(read(player.clone(), shared.clone(), number, scripts.1));
+    let (reading, read_out) = tokio::sync::oneshot::channel::<()>();
+    let reader = tokio::spawn({
+        let (player, shared) = (player.clone(), shared.clone());
+        async move {
+            read(player, shared, number, scripts.1).await;
+            drop(reading);
+        }
+    });
     // Celui qui attend dans son lanceur n'a ni voix ni pose à donner.
     let datagrams = (!player.away).then(|| tokio::spawn(read_datagrams(player.clone(), shared.clone(), number, connection.clone())));
     {
@@ -1586,16 +1609,23 @@ fn start_link(
             link.tasks.extend([writer, reader].into_iter().chain(datagrams));
         }
     }
-    tokio::spawn(watch(player.clone(), shared.clone(), number, connection, reception_control));
+    tokio::spawn(watch(player.clone(), shared.clone(), number, connection, reception_control, read_out));
 }
 
 /// La veille d'une connexion : tombée d'elle-même, la session attend son joueur ; fermée exprès (départ, expulsion,
 /// faute), la session finit. Une connexion remplacée par une reprise ne compte plus.
-async fn watch(player: Arc<Player>, shared: Arc<Shared>, number: u64, connection: quinn::Connection, control: RecvStream) {
+async fn watch(
+    player: Arc<Player>,
+    shared: Arc<Shared>,
+    number: u64,
+    connection: quinn::Connection,
+    control: RecvStream,
+    read_out: tokio::sync::oneshot::Receiver<()>,
+) {
     // Le flux de contrôle reste ouvert pour la suite : il vit avec la connexion.
     let error = connection.closed().await;
     drop(control);
-    let (_, reason) = stream::reason_of(&error);
+    let (closing, reason) = stream::reason_of(&error);
     let delay = shared.settings.resume_delay;
     let resumable = !delay.is_zero() && stream::resumable(&error) && !player.gone() && !shared.stop.load(Relaxed);
     {
@@ -1612,6 +1642,12 @@ async fn watch(player: Arc<Player>, shared: Arc<Shared>, number: u64, connection
         tracing::info!("{}", macca_locales::say("player_cut", &[&player.id, &reason, &format_args!("{:.0}", delay.as_secs_f64())]));
         tokio::spawn(expire(player, shared, number, reason));
         return;
+    }
+    // Il s'en va de lui-même : tout ce qu'il a dit est arrivé avant la fermeture, son départ compris. Le lecteur le rend, puis finit ; sans l'attendre, ses derniers messages se perdaient.
+    if closing == Some(Closing::End) && !player.gone() && !shared.stop.load(Relaxed) {
+        player.gives_place(&shared);
+        player.output.finish(End { closing: Closing::End, reason: reason.clone(), clear: false });
+        let _ = tokio::time::timeout(LAST_WORDS, read_out).await;
     }
     finish(&player, &shared, reason);
 }
@@ -1914,6 +1950,7 @@ async fn main_handle(arrival: quinn::Incoming, shared: &Arc<Shared>) -> Result<A
             identity: Mutex::new(waiter.as_ref().and_then(|w| w.identity().clone())),
             arrival_identifiers: Mutex::new(None),
             left: Mutex::default(),
+            off: AtomicBool::new(false),
             credit: Credit::new(r.bytes_per_second, r.burst),
             arrivals: Mutex::new(Arrivals::new(r.bytes_per_second, fast_lane::SERVER_QUEUE)),
             fast: FastLaneCounters::default(),

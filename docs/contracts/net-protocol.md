@@ -36,6 +36,12 @@ Since 0.8.2, in `server/crates/macca-network/src/agreement.rs`.
 - Before each version, the new game joins the servers of every version in service, and the other way round:
   `server/crates/macca-net/tests/crossing.rs`.
 
+## A player leaves
+
+When a player leaves on their own, the server first reads what they sent before the connection closed, for ten seconds at most. Their slot
+is free as soon as it closes. For your resources they are still there until `playerDropped`: `GetPlayers` counts them, then their character and
+their entities go together. If they come back at once, their return is told after their departure.
+
 ## The version of the game
 
 The server chooses the version of the game it plays on (`server_gameVersion`). Today there is only one, `dev`.
