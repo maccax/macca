@@ -243,7 +243,7 @@ fn rates(old: &Numbers, new: &Numbers, seconds: f64, longest: u64, known: &[(Str
     let sent: BTreeMap<&str, u64> = old.resources.iter().map(|r| (r.resource.as_str(), r.sent)).collect();
     let lines: Vec<(&macca_resources::ResmonLine, u64)> = new.resources.iter().map(|r| (r, per(r.sent, sent.get(r.resource.as_str()).copied().unwrap_or(r.sent)))).collect();
     let ours: u64 = lines.iter().map(|(_, sent)| sent).sum();
-    // Le port web ne passe pas par la connexion du jeu ; les fichiers du jeu, si.
+    // Les fichiers donnés avant l'entrée ne passent pas par la connexion d'un joueur ; ceux d'une partie, si.
     let all = per(new.traffic.sent + new.traffic.web, old.traffic.sent + old.traffic.web);
     let files = per(new.traffic.web + new.traffic.files, old.traffic.web + old.traffic.files);
     let packets = new.traffic.sent_packets.saturating_sub(old.traffic.sent_packets);
@@ -276,7 +276,7 @@ mod tests {
         };
         let mut n = Numbers { resources: vec![line("garage", garage), line("neuve", 9_999)], round_trips: [30, 200, 45].map(|ms| (1, Duration::from_millis(ms))).to_vec(), ..Numbers::default() };
         n.load.busy = Duration::from_millis(busy_ms);
-        // La moitié des fichiers par le port web, l'autre par la connexion du jeu.
+        // La moitié des fichiers avant l'entrée, l'autre par la connexion du jeu.
         (n.traffic.sent, n.traffic.files, n.traffic.web) = (sent - files / 2, files / 2, files / 2);
         (n.traffic.sent_packets, n.traffic.lost_packets) = (sent / 1_000, sent / 100_000);
         n

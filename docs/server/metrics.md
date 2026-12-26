@@ -65,7 +65,7 @@ The page never names a player, nor shows an identifier or an address. It does sh
 | `macca_voice_received_total`, `macca_voice_refused_total` | pieces of voice of 20 ms received from the players, 50 a second for each one who talks; those refused: a silenced player, or too many at once |
 | `macca_voice_sent_total`, `macca_voice_sent_bytes_total` | those sent to the players who hear them, a voice heard by ten counting ten times; their bytes, already in the network |
 | `macca_voice_busy_seconds_total` | time the thread of the voices has worked. These five are only there when the voices go through this server |
-| `macca_files_web_bytes_total` | files downloaded before entering, over the web port |
+| `macca_files_web_bytes_total` | files downloaded before entering, through the port of the game or over the web; not in `macca_network_bytes_total` |
 | `process_cpu_seconds_total`, `process_resident_memory_bytes`, `process_start_time_seconds` | the whole server |
 
 Nothing is computed until the page is read. `web_enabled 0` closes it with the other web pages.

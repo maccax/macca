@@ -1,12 +1,12 @@
-//! Télécharger avant d'entrer (`--fetch`) : la liste signée du serveur, puis ce qui manque à la réserve du joueur, par le port du jeu ([`Download`]). Par le web s'il le faut : un serveur d'avant
-//! la 0.8.1, qui n'y donne que ses gros objets, ou une liste qui nomme des hébergeurs, demandés d'abord. Le jeu n'est pas lancé, et le serveur ne compte personne. Rien ne se lit : tout reste
+//! Télécharger avant d'entrer (`--fetch`) : la liste signée du serveur, puis ce qui manque à la réserve du joueur, par le port du jeu ([`Download`]). Les hébergeurs que nomme la liste sont demandés d'abord,
+//! pour ce qui pèse. Un serveur d'avant la 0.8.1 passe par le web, et n'y donne que ses gros objets. Le jeu n'est pas lancé, et le serveur ne compte personne. Rien ne se lit : tout reste
 //! chiffré, les clés viennent avec l'accueil. Ce qui ne se prend pas ici (ce qui a changé entre-temps, un serveur qui ne donne rien) arrive par la connexion du jeu, comme sans ce téléchargement.
 use std::collections::VecDeque;
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Error, ErrorKind, Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::net::{SocketAddr, TcpStream};
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::Relaxed};
+use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering::{Acquire, Relaxed, Release}};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
@@ -206,7 +206,13 @@ struct Work<'a> {
     list: &'a CheckedManifest,
     address: SocketAddr,
     host: &'a str,
+    /// À prendre chez un hébergeur ou par le web, et par le port du jeu.
     todo: Mutex<VecDeque<Wanted>>,
+    by_game: Mutex<VecDeque<Wanted>>,
+    /// Le serveur donne ses fichiers par le port du jeu : le web ne lui demande rien.
+    game: bool,
+    /// Les fils des hébergeurs : ce qu'aucun ne donne passe au port du jeu.
+    feeding: AtomicUsize,
     /// Pour les hébergeurs de la liste, s'il y en a.
     agent: Option<ureq::Agent>,
     /// Les ratés de suite de chacun.
@@ -239,10 +245,15 @@ impl Work<'_> {
         End::Gone
     }
 
+    /// Le premier hébergeur qui n'a pas encore été essayé pour cet objet, et qui va bien.
+    fn mirror(&self, w: &Wanted) -> Option<usize> {
+        (w.tried..self.failed.len()).find(|i| w.counted < w.size && self.failed[*i].load(Relaxed) < GIVE_UP)
+    }
+
     /// Un objet, par le web.
     fn object(&self, line: &mut Option<Line>, w: &mut Wanted) -> Result<End, Error> {
         let (mut file, path) = self.part(w)?;
-        let mirror = (w.tried..self.failed.len()).find(|i| w.counted < w.size && self.failed[*i].load(Relaxed) < GIVE_UP);
+        let mirror = self.mirror(w);
         if let Some(i) = mirror {
             let start = w.counted;
             match self.by_mirror(i, w, &mut file, &path) {
@@ -384,14 +395,28 @@ impl Work<'_> {
         Error::other(why)
     }
 
-    /// Tout, par le port du jeu, sur un fil. Une connexion perdue se refait, et chaque objet reprend où il en était.
+    /// Sa file, par le port du jeu, sur un fil. Une connexion perdue se refait, et chaque objet reprend où il en était.
     fn run_by_game(&self, line: Download, key: PublicKey) {
         let (mut line, mut tries) = (Some(line), 0);
         while lock(&self.failure).is_none() {
+            // Lu avant la file : le fil d'un hébergeur y met d'abord le sien, puis s'en va.
+            let last = self.feeding.load(Acquire) == 0;
+            if lock(&self.by_game).is_empty() {
+                if last {
+                    break;
+                }
+                // Rien à demander pour l'instant : sa place chez le serveur se rend.
+                line = None;
+                std::thread::sleep(Duration::from_millis(50));
+                continue;
+            }
             let open = line.take().map_or_else(|| Download::open(self.address, key, SILENCE).map(|(line, _)| line), Ok);
             let before = self.received.load(Relaxed);
             match open.map_err(Error::other).and_then(|mut line| self.follow(&mut line)) {
-                Ok(()) => break,
+                Ok(()) => {
+                    tries = 0;
+                    continue;
+                }
                 Err(_) => tries = if self.received.load(Relaxed) > before { 0 } else { tries + 1 },
             }
             std::thread::sleep(PAUSE.min(Duration::from_millis(100 << tries.min(5))));
@@ -404,7 +429,7 @@ impl Work<'_> {
         let mut asked = VecDeque::new();
         let end = self.answers(line, &mut asked);
         // Demandé, pas venu : à la connexion suivante.
-        lock(&self.todo).extend(asked);
+        lock(&self.by_game).extend(asked);
         end
     }
 
@@ -415,7 +440,7 @@ impl Work<'_> {
                 return Err(ErrorKind::Interrupted.into());
             }
             while asked.len() < 2 || asked.len() < AHEAD && asked.iter().map(|w| w.size - w.counted).sum::<u64>() < AHEAD_BYTES {
-                let Some(w) = lock(&self.todo).pop_front() else { break };
+                let Some(w) = lock(&self.by_game).pop_front() else { break };
                 asked.push_back(w);
                 let Some(w) = asked.back_mut() else { break };
                 if w.counted > w.size {
@@ -431,7 +456,7 @@ impl Work<'_> {
             let done = asked.pop_front();
             if busy {
                 // Il refait cet objet : à redemander, après les autres.
-                lock(&self.todo).extend(done);
+                lock(&self.by_game).extend(done);
                 std::thread::sleep(Duration::from_millis(250));
             }
         }
@@ -456,6 +481,10 @@ impl Work<'_> {
         let (mut line, mut tries) = (None, 0);
         while lock(&self.failure).is_none() {
             let Some(mut wanted) = lock(&self.todo).pop_front() else { break };
+            if self.game && self.mirror(&wanted).is_none() {
+                lock(&self.by_game).push_back(wanted);
+                continue;
+            }
             match self.object(&mut line, &mut wanted) {
                 Ok(End::Kept | End::Gone) => {
                     tries = 0;
@@ -472,6 +501,7 @@ impl Work<'_> {
             tries += 1;
             std::thread::sleep(PAUSE.min(Duration::from_millis(100 << tries.min(5))));
         }
+        self.feeding.fetch_sub(1, Release);
         self.working.fetch_sub(1, Relaxed);
     }
 }
@@ -501,9 +531,7 @@ fn list(address: SocketAddr, host: &str, key: &[u8; 32], reserve: &Reserve, pati
 pub fn run(address: SocketAddr, host: &str, key: PublicKey, reserve: &Reserve, tell: impl FnMut(Progress)) -> Result<Progress, Failure> {
     if let Ok((line, bytes)) = Download::open(address, key, PATIENCE.starting) {
         let list = reserve.verify(&bytes, key.bytes()).map_err(|e| Failure::List(e.to_string()))?;
-        if list.mirrors.is_empty() {
-            return take((address, host, key), list, Some(line), reserve, tell, PATIENCE);
-        }
+        return take((address, host, key), list, Some(line), reserve, tell, PATIENCE);
     }
     by_web(address, host, key, reserve, tell, PATIENCE)
 }
@@ -513,7 +541,7 @@ fn by_web(address: SocketAddr, host: &str, key: PublicKey, reserve: &Reserve, te
     take((address, host, key), list, None, reserve, tell, patience)
 }
 
-/// `line` : le port du jeu, où tout se prend ; sinon le web, pour ce qui pèse.
+/// `line` : le port du jeu, où tout se prend, sauf ce qui pèse quand la liste nomme un hébergeur ; sans elle, le web, pour ce qui pèse.
 fn take(
     (address, host, key): (SocketAddr, &str, PublicKey),
     list: CheckedManifest,
@@ -534,27 +562,33 @@ fn take(
     todo.sort_by_key(|w| std::cmp::Reverse(w.size));
     let total = todo.iter().map(|w| w.size).sum();
     let received = todo.iter().map(|w| w.counted).sum();
-    let count = todo.len().min(if line.is_some() { 1 } else if list.mirrors.is_empty() { LINES } else { MIRROR_LINES });
+    let game = line.is_some();
+    let line = line.filter(|_| !todo.is_empty());
+    let (todo, by_game): (VecDeque<_>, VecDeque<_>) = todo.into_iter().partition(|w| !game || !list.mirrors.is_empty() && w.size >= LIGHT);
+    let count = todo.len().min(if list.mirrors.is_empty() { LINES } else { MIRROR_LINES });
     let work = Work {
         reserve,
         list: &list,
         address,
         host,
-        todo: Mutex::new(todo.into()),
+        todo: Mutex::new(todo),
+        by_game: Mutex::new(by_game),
+        game,
+        feeding: AtomicUsize::new(count),
         agent: (!list.mirrors.is_empty()).then(agent),
         failed: list.mirrors.iter().map(|_| AtomicUsize::new(0)).collect(),
         received: AtomicU64::new(received),
-        working: AtomicUsize::new(count),
+        working: AtomicUsize::new(count + usize::from(line.is_some())),
         checking: AtomicUsize::new(0),
         failure: Mutex::default(),
     };
     let now = || Progress { received: work.received.load(Relaxed).min(total), total };
     tell(now());
     std::thread::scope(|s| {
-        match line {
-            Some(line) if count > 0 => drop(s.spawn(|| work.run_by_game(line, key))),
-            _ => (0..count).for_each(|_| drop(s.spawn(|| work.run()))),
+        if let Some(line) = line {
+            s.spawn(|| work.run_by_game(line, key));
         }
+        (0..count).for_each(|_| drop(s.spawn(|| work.run())));
         let (mut told, mut from, mut since) = (now(), now().received, Instant::now());
         while work.working.load(Relaxed) > 0 {
             std::thread::sleep(Duration::from_millis(50));
@@ -878,12 +912,44 @@ mod tests {
 
     /// Un vrai serveur, son port du jeu, et ses deux gros fichiers parmi des petits.
     fn endpoint(folder: &std::path::Path, settings: Settings) -> (ServerEndpoint, Arc<ServerContent>, Vec<u8>) {
-        let list = server(folder, Vec::new()).list;
-        let shipping = Shipping::new(ServerKey::from_seed(&KEY), &folder.join("cache"), SendSettings::default());
+        let (endpoint, content, web) = endpoint_with(folder, settings, Vec::new());
+        (endpoint, content, web.list)
+    }
+
+    /// Et ces hébergeurs dans sa liste ; ce que l'un d'eux aurait à donner.
+    fn endpoint_with(folder: &std::path::Path, settings: Settings, mirrors: Vec<String>) -> (ServerEndpoint, Arc<ServerContent>, Web) {
+        let web = server(folder, mirrors.clone());
+        let shipping = Shipping::new(ServerKey::from_seed(&KEY), &folder.join("cache"), SendSettings { mirrors, ..SendSettings::default() });
         let content = ServerContent::launch(Arc::new(shipping), Arc::new(Catalog::read(folder))).unwrap();
         content.start_resource("sp-a");
         let endpoint = ServerEndpoint::listen_with("127.0.0.1:0".parse().unwrap(), &Identity::from_bytes(&KEY).unwrap(), settings, Some(content.clone())).unwrap();
-        (endpoint, content, list)
+        (endpoint, content, web)
+    }
+
+    /// Un hébergeur, et un serveur sans port web : ce qui pèse vient de l'un, les petits fichiers de l'autre, et aussi tout ce que l'hébergeur ne donne pas. Il ne reste rien pour l'entrée.
+    #[test]
+    #[cfg_attr(not(debug_assertions), ignore = "un hébergeur sans https ne vaut qu'en développement")]
+    fn a_mirror_and_the_port_of_the_game_share_the_work() {
+        for (case, given) in [("complet", 2), ("incomplet", 2), ("menteur", 2), ("disparu", 0)] {
+            let (d, j) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+            let host = TcpListener::bind("127.0.0.1:0").unwrap();
+            let url = format!("http://{}/depot", host.local_addr().unwrap());
+            let (s, content, web) = endpoint_with(d.path(), Settings::default(), vec![url]);
+            content.finished_startup();
+            let mut mirror = Web { objects: web.objects.clone(), ..Web::default() };
+            match case {
+                "incomplet" => drop(mirror.objects.remove(&mirror.objects.iter().max_by_key(|(_, o)| o.len()).unwrap().0.clone())),
+                "menteur" => mirror.lies.store(1, Relaxed),
+                _ => {}
+            }
+            let mirror = Arc::new(mirror);
+            if case == "disparu" { drop(host) } else { mirror.clone().serve_on(host) };
+            let reserve = Reserve::open(j.path(), Limits::default());
+            let end = run(s.address(), "serveur", key(), &reserve, |_| {});
+            assert!(end.as_ref().is_ok_and(|p| p.received == p.total), "{case} : {end:?}");
+            assert!(reserve.missing(&reserve.verify(&web.list, key().bytes()).unwrap()).hashes.is_empty(), "{case} : il ne reste rien pour l'entrée");
+            assert_eq!(mirror.asked.lock().unwrap().len(), given, "{case} : seulement ce qui pèse");
+        }
     }
 
     /// Par le port du jeu, tout vient avant l'entrée, les petits aussi ; la fois suivante, rien.

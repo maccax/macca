@@ -122,7 +122,7 @@ pub fn page(n: &Numbers) -> String {
     p.add("macca_network_bytes_total", "counter", "Bytes of the game connection, both ways.", ways.map(|(way, v)| (format!("{{way=\"{way}\"}}"), v as f64)));
     p.one("macca_network_packets_total", "counter", "Packets sent to the players.", n.traffic.sent_packets as f64);
     p.one("macca_network_packets_lost_total", "counter", "Those lost on the way.", n.traffic.lost_packets as f64);
-    p.one("macca_files_web_bytes_total", "counter", "Bytes of files downloaded before entering, over the web port.", n.traffic.web as f64);
+    p.one("macca_files_web_bytes_total", "counter", "Bytes of files downloaded before entering, through the port of the game or over the web.", n.traffic.web as f64);
     let mut trips: Vec<Duration> = n.round_trips.iter().map(|(_, trip)| *trip).collect();
     trips.sort_unstable();
     // Sans joueur, pas de ligne : un zéro ferait croire à un réseau parfait.

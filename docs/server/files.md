@@ -28,6 +28,8 @@ The simplest. The host sits in front of your server, fetches each file once over
 With storage that serves files over https. Copy what is inside `data/cache/send/objects`, keeping its folders, after each change of your resources. File names are fingerprints: a tool that only sends new files
 (`rclone copy`, `aws s3 sync`) has little to do.
 
+This way, your server needs nothing open in TCP (since 0.8.2): the small files, and those the host does not have, go through the port of the game.
+
 ```
 set web_contentMirrors "https://files.example.com/my-server"
 ```
