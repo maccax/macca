@@ -511,7 +511,8 @@ pub fn launch(arguments: &Arguments) -> ExitCode {
     let configuration = Configuration::interpreter(&launch_text(arguments), &catalog);
     // Un secret ne doit jamais être une convar : les scripts le liraient.
     let convars = configuration.convars();
-    if let Some((name, _, _)) = convars.iter().find(|(name, _, _)| secrets.contains(name)) {
+    let secret = |name: &str| secrets.contains(name) || crate::secrets::NAMES.iter().any(|n| n.eq_ignore_ascii_case(name));
+    if let Some((name, _, _)) = convars.iter().find(|(name, _, _)| secret(name)) {
         tracing::error!("{}", texts::tf("secret_in_convar", &[name]));
         return ExitCode::from(SETTINGS_OUTPUT);
     }

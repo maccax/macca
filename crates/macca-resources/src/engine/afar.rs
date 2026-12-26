@@ -11,12 +11,22 @@ use crate::visits::Decided;
 /// Son numéro, le temps de sa commande : aucun joueur ne le porte.
 pub(super) const AFAR: u32 = u32::MAX;
 
-/// Qui demande. Ses principaux sont prouvés ; son nom, non.
+/// Qui demande. Ses principaux sont prouvés ; son nom est celui sous lequel le serveur l'a vu jouer, jamais celui qu'il se donne. Vide : jamais venu.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Visitor {
     pub name: String,
     /// `identifier.macca:…`, et `console.password` s'il l'a donné.
     pub principals: Vec<String>,
+}
+
+/// Son nom, sinon son identifiant raccourci (« macca:7f3a9c21…e04b »), comme dans le lanceur.
+pub(super) fn called(v: &Visitor) -> String {
+    if !v.name.trim().is_empty() {
+        return v.name.trim().to_owned();
+    }
+    let first = v.principals.first().map_or("", String::as_str);
+    let id = first.strip_prefix("identifier.").unwrap_or(first);
+    if id.len() > 20 && id.is_ascii() { format!("{}…{}", &id[..14], &id[id.len() - 4..]) } else { id.to_owned() }
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -54,8 +64,13 @@ pub struct Afar {
 impl Engine {
     pub(crate) fn from_afar(self: &Rc<Self>, asked: Afar) {
         let source = if asked.by.is_some() { AFAR } else { 0 };
+        // Banni, il n'a plus aucun droit, de loin comme en jeu : il se débannirait lui-même.
+        let ids: Vec<String> = asked.by.iter().flat_map(|v| &v.principals).filter_map(|p| p.strip_prefix("identifier.")).map(str::to_owned).collect();
+        let banned = self.bans.borrow().find(&ids, crate::bans::now()).is_some();
         *self.visitor.borrow_mut() = asked.by;
         let yes = match asked.wish {
+            Wish::May(objects) if banned => vec![false; objects.len()],
+            _ if banned => vec![false],
             Wish::May(objects) => {
                 let (rights, principals) = (self.rights.borrow(), self.principals(AFAR).unwrap_or_default());
                 objects.iter().map(|o| rights.allowed(&principals, o)).collect()

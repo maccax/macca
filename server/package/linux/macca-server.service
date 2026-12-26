@@ -16,6 +16,8 @@ RestartPreventExitStatus=2
 # The server saves and closes its resources on SIGTERM.
 TimeoutStopSec=30
 NoNewPrivileges=true
+# What the server writes (its key, your secrets, the history of your players) is for this user only.
+UMask=0077
 ProtectSystem=full
 PrivateTmp=true
 

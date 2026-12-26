@@ -1,7 +1,7 @@
 //! La console web de loin (`docs/contracts/console.md`) : une écoute QUIC à elle, avec la clé du serveur, sans les joueurs ni le contenu. Elle ne porte que des lignes de JSON, bornées : une demande par flux, puis
 //! sa réponse ou son fil de nouvelles. Qui entre prouve son identité comme pour jouer, sous une étiquette à elle.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::net::{IpAddr, SocketAddr};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -19,6 +19,8 @@ use crate::player_identity::{self, CONSOLE, PlayerKey, Verdict};
 const ALPN: &[u8] = b"macca-console/1";
 /// Des administrateurs, pas un public.
 const CONSOLES_MAX: usize = 8;
+/// Et chacun sur deux ou trois PC : personne ne prend toutes les places.
+const CONSOLES_EACH: usize = 3;
 /// Les flux d'une console : un fil par onglet ouvert, et quelques gestes à la fois.
 const STREAMS_MAX: u32 = 16;
 /// Une demande ; et chez l'administrateur, une ligne de réponse (`all` porte deux mille lignes de journal).
@@ -37,7 +39,9 @@ const PIECE: usize = 64 << 10;
 /// Les poignées de main en cours, toutes adresses ensemble : personne n'y tient de la place longtemps.
 const ENTERING_MAX: usize = 64;
 /// Un fil pour chaque réponse qui attend : celles des consoles ouvertes, et chaque arrivée. Un serveur figé retient trois secondes ceux qui arrivent, jamais ceux qui sont entrés.
-const THREADS: usize = CONSOLES_MAX * (STREAMS_MAX as usize + 1) + ENTERING_MAX;
+const THREADS: usize = CONSOLES_MAX * (STREAMS_MAX as usize + 2) + ENTERING_MAX;
+/// Son droit se regarde de temps en temps, page ouverte ou non : retiré, il ne garde pas sa place parmi les huit.
+const AGAIN: Duration = Duration::from_millis(if cfg!(test) { 200 } else { 10_000 });
 /// Les tentatives d'une même adresse : dix d'un coup, puis trente par minute.
 const ATTEMPTS: (u32, u32) = (10, 30);
 /// Le même code pour un inconnu, un joueur sans le droit et une preuve fausse : rien ne se dit de ce serveur.
@@ -64,6 +68,8 @@ pub trait Keeper: Send + Sync + 'static {
     fn enters(&self, visitor: &mut Visitor) -> bool;
     /// Il a sa place.
     fn entered(&self, visitor: &Visitor);
+    /// Il a encore le droit d'être là.
+    fn stays(&self, visitor: &Visitor) -> bool;
     /// Ce qu'il demande, une ligne de JSON. `say` écrit une ligne de réponse, et rend faux quand il n'est plus là.
     fn answer(&self, visitor: &Visitor, asked: &str, say: &mut dyn FnMut(&str) -> bool);
 }
@@ -123,7 +129,33 @@ struct Inside {
     attempts: Mutex<Attempts>,
     /// Les adresses en pleine poignée de main : une à la fois chacune.
     entering: Mutex<HashSet<IpAddr>>,
-    consoles: tokio::sync::Semaphore,
+    /// Les consoles ouvertes, par identifiant.
+    consoles: Mutex<HashMap<String, usize>>,
+}
+
+/// Une des places, rendue quand sa console se ferme.
+struct Place(Arc<Inside>, String);
+
+impl Place {
+    fn take(inside: &Arc<Inside>, id: &str) -> Option<Place> {
+        let mut all = lock(&inside.consoles);
+        let (here, mine) = (all.values().sum::<usize>(), all.get(id).copied().unwrap_or(0));
+        if here >= CONSOLES_MAX || mine >= CONSOLES_EACH {
+            return None;
+        }
+        all.insert(id.to_owned(), mine + 1);
+        Some(Place(inside.clone(), id.to_owned()))
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        let mut all = lock(&self.0.consoles);
+        match all.get(&self.1).copied() {
+            Some(n) if n > 1 => drop(all.insert(self.1.clone(), n - 1)),
+            _ => drop(all.remove(&self.1)),
+        }
+    }
 }
 
 /// Le tour d'une adresse, rendu quand sa poignée de main finit.
@@ -161,7 +193,7 @@ impl ConsoleEndpoint {
             version: version.to_owned(),
             attempts: Mutex::new(Attempts::new(ATTEMPTS.0, ATTEMPTS.1)),
             entering: Mutex::default(),
-            consoles: tokio::sync::Semaphore::new(CONSOLES_MAX),
+            consoles: Mutex::default(),
         });
         runtime.spawn(accept(point.clone(), inside));
         Ok(ConsoleEndpoint { point, address, runtime: Some(runtime) })
@@ -209,7 +241,7 @@ async fn one(arrival: Incoming, turn: Turn) {
     let entered = timeout(HANDSHAKE, enter(arrival, &inside)).await.ok().flatten();
     drop(turn);
     let Some((connection, visitor, mut to)) = entered else { return };
-    let Ok(_seat) = inside.consoles.try_acquire() else { return connection.close(VarInt::from_u32(FULL), b"") };
+    let Some(_place) = Place::take(&inside, &visitor.id) else { return connection.close(VarInt::from_u32(FULL), b"") };
     // Accepté : il l'apprend par notre version.
     if !write(&mut to, &json!({ "version": inside.version }).to_string()).await {
         return;
@@ -217,8 +249,21 @@ async fn one(arrival: Incoming, turn: Turn) {
     drop(to);
     let (keeper, here) = (inside.keeper.clone(), visitor.clone());
     tokio::task::spawn_blocking(move || keeper.entered(&here));
+    let watch = tokio::spawn(watch(inside.keeper.clone(), visitor.clone(), connection.clone()));
     while let Ok((to, from)) = connection.accept_bi().await {
         tokio::spawn(serve(inside.keeper.clone(), visitor.clone(), to, from));
+    }
+    watch.abort();
+}
+
+/// Ferme la console de celui qui a perdu son droit.
+async fn watch(keeper: Arc<dyn Keeper>, visitor: Arc<Visitor>, connection: Connection) {
+    loop {
+        tokio::time::sleep(AGAIN).await;
+        let (keeper, visitor) = (keeper.clone(), visitor.clone());
+        if matches!(tokio::task::spawn_blocking(move || keeper.stays(&visitor)).await, Ok(false)) {
+            return connection.close(VarInt::from_u32(REFUSED), b"");
+        }
     }
 }
 
@@ -393,6 +438,8 @@ mod tests {
     struct Door {
         admin: String,
         said: Mutex<Vec<String>>,
+        /// Son droit lui est retiré.
+        lost: std::sync::atomic::AtomicBool,
     }
 
     impl Keeper for Door {
@@ -401,6 +448,10 @@ mod tests {
         }
 
         fn entered(&self, _: &Visitor) {}
+
+        fn stays(&self, _: &Visitor) -> bool {
+            !self.lost.load(std::sync::atomic::Ordering::Relaxed)
+        }
 
         fn answer(&self, v: &Visitor, asked: &str, say: &mut dyn FnMut(&str) -> bool) {
             lock(&self.said).push(format!("{asked} par {} ({})", v.name, v.id));
@@ -416,7 +467,7 @@ mod tests {
 
     fn server() -> (ConsoleEndpoint, Arc<Door>, PlayerKey) {
         let key = PlayerKey::from_seed(&[1; 32]);
-        let door = Arc::new(Door { admin: key.identifier(), said: Mutex::default() });
+        let door = Arc::new(Door { admin: key.identifier(), said: Mutex::default(), lost: Default::default() });
         (ConsoleEndpoint::listen("127.0.0.1:0".parse().unwrap(), &Identity::from_bytes(&SEED).unwrap(), "0.7.0", door.clone()).unwrap(), door, key)
     }
 
@@ -459,14 +510,36 @@ mod tests {
         assert_eq!(ConsoleLink::with_proof_for(player_identity::PLAY, point.address(), here.pinned(), &caller(&admin, None)).err(), Some(Refusal::Closed), "une preuve faite pour jouer");
     }
 
+    /// Trois chacun, huit en tout ; une console fermée rend sa place.
     #[test]
     fn eight_consoles_and_no_more() {
         let (point, _door, key) = server();
-        let mut all: Vec<ConsoleLink> = (0..CONSOLES_MAX).map(|_| open(&point, &key).unwrap()).collect();
-        assert_eq!(open(&point, &key).err(), Some(Refusal::Full));
-        all.pop();
-        std::thread::sleep(Duration::from_millis(200));
+        let here = Identity::from_bytes(&SEED).unwrap().public_key();
+        let enters = |n: u8| ConsoleLink::open(point.address(), here.pinned(), &caller(&PlayerKey::from_seed(&[n; 32]), Some("sésame")));
+        let mut all: Vec<ConsoleLink> = (0..CONSOLES_EACH).map(|_| open(&point, &key).unwrap()).collect();
+        assert_eq!(open(&point, &key).err(), Some(Refusal::Full), "trois chacun");
+        all.extend((0..CONSOLES_MAX - CONSOLES_EACH).map(|n| enters(10 + n as u8).unwrap()));
+        assert_eq!(enters(99).err(), Some(Refusal::Full), "huit en tout");
+        all.remove(0);
+        // Le temps qu'une tentative de plus lui soit permise : dix d'un coup, puis une toutes les deux secondes.
+        std::thread::sleep(Duration::from_millis(4_200));
         assert_eq!(open(&point, &key).unwrap().ask("bonjour").unwrap().next(PATIENCE), Some(Some("bonjour".into())));
+    }
+
+    /// Son droit retiré, il ne garde pas une des huit places, même sans rien demander.
+    #[test]
+    fn a_lost_right_gives_the_seat_back() {
+        let (point, door, key) = server();
+        let link = open(&point, &key).unwrap();
+        std::thread::sleep(2 * AGAIN);
+        assert!(link.over().is_none());
+        door.lost.store(true, std::sync::atomic::Ordering::Relaxed);
+        let start = Instant::now();
+        while link.over().is_none() {
+            assert!(start.elapsed() < PATIENCE);
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        assert_eq!(link.over(), Some(Refusal::Closed));
     }
 
     /// N'importe quoi sur ce port : il l'ignore, et la console répond toujours.

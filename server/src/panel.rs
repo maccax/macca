@@ -109,6 +109,8 @@ struct Beat {
     /// De quoi ouvrir la porte de loin dès que la clé du serveur existe : c'est lui qui la fait, à son premier démarrage.
     soon: Option<Soon>,
     afar: Option<ConsoleEndpoint>,
+    /// L'adresse et la clé avec lesquelles elle s'est ouverte.
+    opened: Option<(SocketAddr, Vec<u8>)>,
 }
 
 struct Soon {
@@ -122,6 +124,9 @@ struct Soon {
 }
 
 pub struct Panel {
+    /// Ce que montrent ses pages, ici ou de loin ; et le port où elle s'est ouverte.
+    here: Here,
+    port: u16,
     room: Arc<Room>,
     deeds: Arc<Deeds>,
     questions: Arc<Questions>,
@@ -172,20 +177,12 @@ impl Panel {
         let schedule = Arc::new(Mutex::new(schedule));
         let here = Here { room: room.clone(), deeds: deeds.clone(), asks: asks.clone(), schedule: schedule.clone(), reports: journal.folder().join("crashes"), bans: launch::bans_file(data), book: book.clone() };
         let questions = Arc::new(Questions::default());
-        let soon = launch::is_on(&convars, REMOTE_CONVAR).then(|| {
-            let password = Secrets::on_disk(data).value(PASSWORD).map(str::to_owned);
-            if password.as_ref().is_some_and(|p| p.chars().count() < PASSWORD_MIN) {
-                journal.note(&texts::tf("console_password_short", &[&PASSWORD, &PASSWORD_MIN]));
-            }
-            let keeper = Arc::new(Afar::new(here.clone(), questions.clone(), data.to_path_buf(), arguments.clone(), password));
-            Soon { keeper, address: SocketAddr::new(launch::bind_address(&convars), port), key: launch::key_file(data), at: Instant::now(), said: String::new() }
-        });
         // Ce qui manque se dit en entier : le port, ou la clé.
         let serve = || -> Result<(), String> {
             let listener = macca_console::listen(port).map_err(|e| texts::tf("console_closed", &[&port, &e]))?;
             // Le port d'abord : lancé deux fois, le second ne prend pas la clé du premier.
             let door = Arc::new(Door::new(data, port).map_err(|e| texts::tf("console_unavailable", &[&e]))?);
-            let site = Site { door, names: vec!["127.0.0.1".into(), "localhost".into()], far: Box::new(here) };
+            let site = Site { door, names: vec!["127.0.0.1".into(), "localhost".into()], far: Box::new(here.clone()) };
             macca_console::serve(site, listener).map_err(|e| texts::tf("console_unavailable", &[&e]))
         };
         if let Err(why) = serve() {
@@ -193,9 +190,35 @@ impl Panel {
             return None;
         }
         journal.note(&texts::tf("console_open", &[&port]));
-        let beat = Beat { journal: Tail::new(journal.folder()), second: Instant::now(), point: Instant::now(), frozen: false, soon, afar: None };
+        let beat = Beat { journal: Tail::new(journal.folder()), second: Instant::now(), point: Instant::now(), frozen: false, soon: None, afar: None, opened: None };
         let restart_frozen = !launch::is_off(&convars, FROZEN);
-        Some(Panel { room, deeds, questions, journal: journal.clone(), book, schedule, asks, restart_frozen, day, beat: Mutex::new(beat) })
+        Some(Panel { here, port, room, deeds, questions, journal: journal.clone(), book, schedule, asks, restart_frozen, day, beat: Mutex::new(beat) })
+    }
+
+    /// Avant chaque départ du serveur : la porte de loin, telle que ses réglages la disent maintenant. Éteinte, d'une autre adresse, ou la clé du serveur remplacée : elle se ferme, et se rouvre s'il le faut.
+    pub fn renew(&self, data: &Path, arguments: &Arguments) {
+        let convars = launch::read_convars(data, arguments);
+        let mut beat = self.beating();
+        if !launch::is_on(&convars, REMOTE_CONVAR) {
+            (beat.afar, beat.soon, beat.opened) = (None, None, None);
+            return;
+        }
+        // Le port des joueurs ne se partage pas : ouverte la première, la porte empêcherait le serveur de démarrer.
+        if launch::count::<u16>(&convars, "network_port").ok().flatten().unwrap_or(launch::DEFAULT_PORT) == self.port {
+            self.journal.note(&texts::tf("console_port_taken", &[&self.port]));
+            (beat.afar, beat.soon, beat.opened) = (None, None, None);
+            return;
+        }
+        if Secrets::on_disk(data).value(PASSWORD).is_some_and(|p| p.chars().count() < PASSWORD_MIN) {
+            self.journal.note(&texts::tf("console_password_short", &[&PASSWORD, &PASSWORD_MIN]));
+        }
+        let (address, key) = (SocketAddr::new(launch::bind_address(&convars), self.port), launch::key_file(data));
+        if beat.afar.is_some() && beat.opened.as_ref().is_some_and(|(a, k)| *a == address && std::fs::read(&key).is_ok_and(|now| now == *k)) {
+            return;
+        }
+        let keeper = Arc::new(Afar::new(self.here.clone(), self.questions.clone(), data.to_path_buf(), arguments.clone()));
+        (beat.afar, beat.opened) = (None, None);
+        beat.soon = Some(Soon { keeper, address, key, at: Instant::now(), said: String::new() });
     }
 
     /// De quoi parler au serveur qui part. Sans eux il joue quand même, mais la page ne saura rien de lui.
@@ -337,7 +360,8 @@ impl Panel {
         match open {
             Ok(point) => {
                 self.journal.note(&texts::tf("console_remote_open", &[&point.address()]));
-                (beat.afar, beat.soon) = (Some(point), None);
+                let opened = std::fs::read(&soon.key).ok().map(|key| (soon.address, key));
+                (beat.afar, beat.soon, beat.opened) = (Some(point), None, opened);
             }
             Err(e) => {
                 soon.at = Instant::now() + AGAIN;

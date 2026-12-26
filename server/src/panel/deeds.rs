@@ -1,5 +1,6 @@
 //! Le journal des gestes : qui est entré, ce qu'il a lancé, les plantages. Une ligne JSON par geste, un fichier par mois (`data\logs\console-2026-12.jsonl`), gardé trente jours au moins.
 
+use std::collections::VecDeque;
 use std::io::Write;
 use std::sync::Mutex;
 
@@ -9,8 +10,9 @@ use serde_json::{Value, json};
 
 use crate::journal::Journal;
 
-/// Ce qu'une page neuve en reçoit.
+/// Ce qu'une page neuve en reçoit ; et parmi eux, les mots de passe faux : un inconnu ne chasse pas du journal ce qu'ont fait les administrateurs.
 const SHOWN: usize = 200;
+const WRONG_SHOWN: usize = 20;
 /// Un nom, une commande : ce qui se tape en une ligne.
 const WORDS_MAX: usize = 400;
 
@@ -29,13 +31,27 @@ fn short(words: &str) -> String {
     words.chars().filter(|c| !c.is_control()).take(WORDS_MAX).collect()
 }
 
+fn wrong(deed: &Value) -> bool {
+    deed["what"] == "wrong_password"
+}
+
+/// Ajoute un geste à ceux que les pages montrent, et n'en garde que les derniers.
+pub fn keep(all: &mut VecDeque<Value>, deed: Value) {
+    all.push_back(deed);
+    let too_many = all.iter().filter(|d| wrong(d)).count() > WRONG_SHOWN;
+    let first = if too_many { all.iter().position(wrong) } else { (all.len() > SHOWN).then_some(0) };
+    if let Some(at) = first {
+        all.remove(at);
+    }
+}
+
 /// Son identifiant prouvé, sans ce qui l'entoure dans la liste de droits.
 fn id(by: &Visitor) -> &str {
     let first = by.principals.first().map_or("", String::as_str);
     first.strip_prefix("identifier.").unwrap_or(first)
 }
 
-/// Comment l'appeler : le nom qu'il se donne, sinon son identifiant raccourci (« macca:7f3a9c21…e04b »), comme dans le lanceur.
+/// Comment l'appeler : le nom sous lequel le serveur le connaît, sinon son identifiant raccourci (« macca:7f3a9c21…e04b »), comme dans le lanceur.
 pub fn called(by: &Visitor) -> String {
     let (name, id) = (short(by.name.trim()), id(by));
     if name.is_empty() && id.len() > 20 && id.is_ascii() { format!("{}…{}", &id[..14], &id[id.len() - 4..]) } else if name.is_empty() { id.to_owned() } else { name }
@@ -62,13 +78,16 @@ impl Deeds {
     /// Les derniers, du plus ancien au plus récent. Une ligne abîmée se saute.
     pub fn last(&self) -> Vec<Value> {
         let today = Local::now().date_naive();
-        let mut all: Vec<Value> = [before(today), today]
-            .iter()
-            .filter_map(|day| std::fs::read_to_string(self.journal.folder().join(name(*day))).ok())
-            .flat_map(|text| text.lines().filter_map(|l| serde_json::from_str(l).ok()).collect::<Vec<_>>())
-            .collect();
-        all.drain(..all.len().saturating_sub(SHOWN));
-        all
+        let (mut all, mut strangers) = (VecDeque::new(), 0);
+        for text in [today, before(today)].iter().filter_map(|day| std::fs::read_to_string(self.journal.folder().join(name(*day))).ok()) {
+            for deed in text.lines().rev().filter_map(|l| serde_json::from_str::<Value>(l).ok()) {
+                strangers += usize::from(wrong(&deed));
+                if all.len() < SHOWN && !(wrong(&deed) && strangers > WRONG_SHOWN) {
+                    all.push_front(deed);
+                }
+            }
+        }
+        all.into()
     }
 
     /// Écrit un geste et le rend, tel que les pages le montrent. Le nom de qui l'a fait, il se l'est donné ; son identifiant, lui, est prouvé. Sans personne : la machine du serveur.
@@ -119,6 +138,13 @@ mod tests {
         assert!(all[0]["at"].as_u64() < all[1]["at"].as_u64(), "jamais la même heure");
         assert_eq!((all[0]["detail"].as_str(), all[1]["report"].as_str()), (Some("say un***"), Some("crash-2026-12-24_04-12-08.txt")), "une ligne reste une ligne, et un secret ne s'écrit pas");
         assert_eq!((all[0]["who"].as_str(), all[0]["id"].as_str(), all[1]["who"].as_str(), all[1].get("id")), (Some("Zoé"), Some("macca:0a"), Some(""), None));
+        // Mille mots de passe faux ne cachent pas ce qu'ont fait les administrateurs.
+        let mut shown = VecDeque::from(all.clone());
+        for _ in 0..1_000 {
+            keep(&mut shown, deeds.write(None, "wrong_password", "192.0.2.1", None));
+        }
+        assert_eq!((shown.len(), &shown[0], &shown[1]), (2 + WRONG_SHOWN, &all[0], &all[1]));
+        assert_eq!(VecDeque::from(deeds.last()), shown, "les mêmes après un redémarrage");
         let nameless = Visitor { name: " ".into(), principals: vec!["identifier.macca:7f3a9c21d05e4b7886f1c3a90b2de04b".into()] };
         assert_eq!(called(&nameless), "macca:7f3a9c21…e04b");
         assert_eq!(before(NaiveDate::from_ymd_opt(2027, 1, 3).unwrap()), NaiveDate::from_ymd_opt(2026, 12, 31).unwrap());

@@ -2027,7 +2027,7 @@ impl Engine {
     fn author(&self, source: u32) -> String {
         match source {
             0 => "console".to_owned(),
-            afar::AFAR => self.visitor.borrow().as_ref().map_or_else(String::new, |v| format!("{} ({})", readable(&v.name, 64), v.principals.join(", "))),
+            afar::AFAR => self.visitor.borrow().as_ref().map_or_else(String::new, |v| format!("{} ({})", afar::called(v), v.principals.join(", "))),
             player => format!("{} (player {player})", self.player_name(player)),
         }
     }

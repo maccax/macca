@@ -8,14 +8,40 @@ use std::path::Path;
 use crate::texts;
 
 pub const FILE: &str = "secrets.cfg";
+/// Ceux que le programme connaît : écrits dans un autre cfg, ils n'ouvriraient rien, et tous les scripts les liraient.
+pub const NAMES: [&str; 4] = ["console_password", "database_url", "metrics_key", "voice_key"];
 
 /// Un dossier de serveur finit souvent dans un dépôt git, parfois public : ce qui est secret n'y part pas.
 const IGNORED: &str = "/keys/\n/RECOVERY-KEY*.txt\n/secrets.cfg\n/console.key\n";
+/// Ni ce qui est aux joueurs : leurs adresses, leurs noms, leurs heures. Et ce qui se refait tout seul.
+const PLAYERS: &str = "/players.db*\n/bans.json*\n/logs/\n/kvp/\n/profiles/\n/cache/\n";
 
-/// Écrit `data\.gitignore` s'il n'y en a pas ; celui de l'exploitant reste tel quel. Vrai s'il vient d'être écrit.
+/// Écrit `data\.gitignore` s'il n'y en a pas, et complète celui d'une version d'avant ; celui de l'exploitant reste tel quel. Vrai s'il vient d'être écrit.
 pub fn keep_out_of_git(folder: &Path) -> bool {
     let path = folder.join(".gitignore");
-    !path.exists() && std::fs::write(path, format!("# {}\n{IGNORED}", texts::t("gitignore_why"))).is_ok()
+    let ours = |text: &str| text.starts_with("# ") && text.split_once('\n').is_some_and(|(_, rest)| rest.replace('\r', "") == IGNORED);
+    let replace = std::fs::read_to_string(&path).map_or_else(|_| !path.exists(), |text| ours(&text));
+    replace && std::fs::write(path, format!("# {}\n{IGNORED}{PLAYERS}", texts::t("gitignore_why"))).is_ok()
+}
+
+/// Lisible par le seul compte du serveur : sous Linux, un fichier neuf l'est sinon par tous ceux de la machine.
+fn create(path: &Path, text: &str) -> std::io::Result<()> {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    std::io::Write::write_all(&mut options.open(path)?, text.as_bytes())
+}
+
+/// Écrit par une version d'avant, sous Linux, tous les comptes de la machine le lisaient.
+fn close(_path: &Path) {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        if std::fs::metadata(_path).is_ok_and(|m| m.permissions().mode() & 0o077 != 0) && std::fs::set_permissions(_path, std::fs::Permissions::from_mode(0o600)).is_ok() {
+            tracing::warn!("{}", texts::tf("secrets_closed", &[&FILE]));
+        }
+    }
 }
 
 #[derive(Default)]
@@ -28,10 +54,11 @@ impl Secrets {
     pub fn read(folder: &Path) -> Result<(Secrets, bool), String> {
         let path = folder.join(FILE);
         if !path.exists() {
-            std::fs::write(&path, texts::t("secrets_file")).map_err(|e| format!("{} : {e}", path.display()))?;
+            create(&path, &texts::t("secrets_file")).map_err(|e| format!("{} : {e}", path.display()))?;
             return Ok((Secrets::default(), true));
         }
         let text = std::fs::read_to_string(&path).map_err(|e| format!("{} : {e}", path.display()))?;
+        close(&path);
         Ok((Secrets::interpreter(&text), false))
     }
 
@@ -53,7 +80,10 @@ impl Secrets {
                 Some((n, v)) => (n, v.trim()),
                 None => continue,
             };
-            let value = value.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(value);
+            // Un commentaire peut suivre le guillemet qui ferme, comme dans les autres cfg.
+            let comment = |after: &str| after.starts_with(char::is_whitespace) && (after.trim_start().starts_with('#') || after.trim_start().starts_with("//"));
+            let quoted = value.strip_prefix('"').and_then(|v| v.split_once('"')).filter(|(_, after)| comment(after));
+            let value = quoted.map_or_else(|| value.strip_prefix('"').and_then(|v| v.strip_suffix('"')).unwrap_or(value), |(v, _)| v);
             if !name.is_empty() && !value.is_empty() {
                 values.insert(name.to_owned(), value.to_owned());
             }
@@ -104,6 +134,8 @@ mod tests {
         assert_eq!(s.value("db_user"), Some("macca"));
         assert!(s.contains("DB_PASSWORD"));
         assert_eq!(s.to_hide(), ["un mot de passe", "macca"]);
+        let s = Secrets::interpreter("set a \"abc12345\" # l'équipe\nset b \"abc\" // la même\nset c \"x\"y\"\nset d a#b\n");
+        assert_eq!(["a", "b", "c", "d"].map(|n| s.value(n)), [Some("abc12345"), Some("abc"), Some("x\"y"), Some("a#b")]);
     }
 
     #[test]
@@ -112,7 +144,10 @@ mod tests {
         let path = d.path().join(".gitignore");
         assert!(keep_out_of_git(d.path()));
         let written = std::fs::read_to_string(&path).unwrap();
-        assert!(["/keys/", "/RECOVERY-KEY*.txt", "/secrets.cfg", "/console.key"].iter().all(|n| written.lines().any(|l| l == *n)));
+        assert!(["/keys/", "/RECOVERY-KEY*.txt", "/secrets.cfg", "/console.key", "/players.db*", "/bans.json*", "/logs/"].iter().all(|n| written.lines().any(|l| l == *n)));
+        assert!(!keep_out_of_git(d.path()), "déjà fait");
+        std::fs::write(&path, format!("# d'une version d'avant\r\n{}", IGNORED.replace('\n', "\r\n"))).unwrap();
+        assert!(keep_out_of_git(d.path()) && std::fs::read_to_string(&path).unwrap() == written, "il se complète");
         std::fs::write(&path, "logs\n").unwrap();
         assert!(!keep_out_of_git(d.path()));
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "logs\n", "celui de l'exploitant");

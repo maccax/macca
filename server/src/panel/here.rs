@@ -152,7 +152,7 @@ fn lasts(b: &Ban) -> u64 {
 }
 
 /// Banni deux fois, c'est le bannissement le plus long qui le tient dehors ; à égalité, le plus récent. `bans` : les plus récents d'abord.
-fn holding<'a>(bans: &'a [Ban], who: &str) -> Option<&'a Ban> {
+pub fn holding<'a>(bans: &'a [Ban], who: &str) -> Option<&'a Ban> {
     bans.iter().rev().filter(|b| b.identifiers.iter().any(|i| i == who)).max_by_key(|b| lasts(b))
 }
 
@@ -173,7 +173,7 @@ impl Here {
     }
 
     /// Les bannissements en cours, les plus récents d'abord.
-    fn bans(&self) -> Vec<Ban> {
+    pub fn bans(&self) -> Vec<Ban> {
         let now = bans::now();
         let mut all = bans::on_disk(&self.bans);
         all.retain(|b| b.active(now));

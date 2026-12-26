@@ -210,6 +210,7 @@ pub fn watch(arguments: &Arguments) -> ExitCode {
         journal.mask(Secrets::on_disk(&data).to_hide());
         let marker = journal.marker();
         if let Some(p) = panel {
+            p.renew(&data, arguments);
             p.become_state(State::Starting);
         }
         let (mut child, link) = match launch(&exe, arguments, panel) {

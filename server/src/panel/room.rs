@@ -11,7 +11,6 @@ use super::book::{Entry, Known};
 
 /// Les lignes de la console, les gestes, les secondes de mesures qu'une page neuve reçoit.
 pub const LINES: usize = 2_000;
-const DEEDS: usize = 200;
 const NUMBERS: usize = 300;
 /// Les nouvelles gardées pour les pages en retard.
 const NEWS: usize = 512;
@@ -465,10 +464,15 @@ impl Room {
         self.say(inner, json!({ "lines": said }));
     }
 
+    #[cfg(test)]
+    pub fn deeds(&self) -> Vec<Value> {
+        self.lock().deeds.iter().cloned().collect()
+    }
+
     /// Un geste, déjà écrit au journal.
     pub fn deed(&self, deed: Value) {
         let mut inner = self.lock();
-        push(&mut inner.deeds, deed.clone(), DEEDS);
+        super::deeds::keep(&mut inner.deeds, deed.clone());
         self.say(inner, json!({ "deeds": [deed] }));
     }
 

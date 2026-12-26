@@ -576,5 +576,7 @@
     "macca.seats.taken": "Cette place est à un autre joueur.",
     "macca.seats.take_refused": "Ce serveur ne permet pas de prendre la place d'un autre joueur.",
     "macca.seats.back": "Cette place est à un autre joueur : vous revenez à la vôtre."
-  }
+  },
+  "macca.server.console_port_taken": "console web : console_port et network_port sont le même port ({0}), celui des joueurs. La console à distance reste fermée : donnez-lui un autre port.",
+  "macca.server.secrets_closed": "{0} se lisait depuis tous les comptes de cette machine : il ne s’ouvre plus qu’au compte du serveur."
 }

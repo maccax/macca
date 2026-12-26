@@ -122,8 +122,9 @@ listens on the network. The watchdog listens in QUIC (`macca-network`, `console.
 key of the server: it reads that key once it is made, never creates it, and no message mentions it.
 
 1. The launcher checks the key of the server, then opens a stream: `{"version":...,"name":...,"password":...,"proof":...}`. The proof of
-   identity is the one of the game, under another label (`EXPORTER-Macca-console-identity`): one is worth nothing for the other. `name` is not
-   to be believed, `password` is optional.
+   identity is the one of the game, under another label (`EXPORTER-Macca-console-identity`): one is worth nothing for the other. `name` is no
+   longer used: a chosen name, written in the log, would pass for somebody else. The page and the log show the one under which the server saw
+   them play, otherwise their identifier, shortened. `password` is optional.
 2. Once in, it receives `{"version":...}`. Otherwise the connection closes: code 1, the same for a stranger, a player without the right and a
    wrong proof; code 2, the eight places are taken. Any other end is a cut, and the page tries again.
 3. Then, one stream per request: a line, then its answer.
@@ -148,12 +149,16 @@ restart.
 
 - `console`: look. `command.quit`: stop and restart. `command.<name>`: this command, **even when a resource leaves it open to everybody**,
   because scripts give everything to a console.
-- The rights are asked again every two seconds; without `console`, the stream closes.
+- The rights are asked again every two seconds; without `console`, the stream closes, and the connection ten seconds later at most: it does not
+  keep one of the eight places. One person has three of them at most. Somebody banned has no right left.
+- The door is settled at each start of the server: `console_remote`, its address and the key of the server are read again, and it closes or
+  opens again when they have changed. Never on the port of the players.
 - The command and `why` leave with `by`: for a script they come from the console (`source` 0), but the engine keeps the rights of the person.
   So they never change their own (`crates/macca-resources/src/engine/afar.rs`).
 - The password (`console_password`, `secrets.cfg`) adds the principal `console.password`, to which `permissions.cfg` gives what the owner of the
-  server wants. Five wrong ones per address, sixty in all, in five minutes; each one is written in the log (`wrong_password`). **The identity is
-  judged first**: when it is enough, the password is not read, neither at the entry nor later. The refusal is the same for everybody, and does
+  server wants. Five wrong ones per address, sixty in all, in five minutes; the log gets the first one of an address and the one that
+  makes it wait (`wrong_password`), for five addresses at most. It is read again at each request: once changed, the old one closes what it had
+  opened. **The identity is judged first**: when it is enough, the password is not read, neither at the entry nor later. The refusal is the same for everybody, and does
   not say why.
 
 **How the launcher knows that the console is open to them**: once the door is open (`door`), the message `__macca:tools`, sent to each player

@@ -1,7 +1,7 @@
 //! Les pages ouvertes de loin, par le bouton du lanceur (`console_remote 1`, `docs/contracts/console.md`) : ce que montre [`Here`], avec les droits de chacun. Un seul les juge à la fois : le serveur tant qu'il répond ;
 //! ses fichiers quand il est arrêté ou figé, et alors seulement pour regarder, l'arrêter et le faire repartir.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::net::IpAddr;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -15,9 +15,10 @@ use macca_resources::reserved::CONSOLE as LOOK;
 use serde_json::{Value, json};
 
 use super::deeds::called;
-use super::here::{Ask, Here, verb};
+use super::here::{Ask, Here, holding, verb};
 use super::questions::Questions;
 use super::room::Watcher;
+use crate::secrets::Secrets;
 use crate::{Arguments, launch};
 
 const QUIT: &str = "command.quit";
@@ -34,12 +35,24 @@ impl Wrong {
     const WINDOW: Duration = Duration::from_secs(5 * 60);
     const EACH: usize = 5;
     const ALL: usize = 60;
+    const TOLD: usize = 5;
 
     fn too_many(&mut self, from: IpAddr, now: Instant) -> bool {
         while self.0.front().is_some_and(|(at, _)| now.saturating_duration_since(*at) > Wrong::WINDOW) {
             self.0.pop_front();
         }
-        self.0.len() >= Wrong::ALL || self.0.iter().filter(|(_, a)| *a == from).count() >= Wrong::EACH
+        self.0.len() >= Wrong::ALL || self.of(from) >= Wrong::EACH
+    }
+
+    fn of(&self, from: IpAddr) -> usize {
+        self.0.iter().filter(|(_, a)| *a == from).count()
+    }
+
+    /// Un de plus. Rend combien en a fait cette adresse, s'il vaut une ligne au journal : son premier, et celui qui la fait attendre, pour cinq adresses au plus.
+    fn add(&mut self, from: IpAddr, now: Instant) -> Option<usize> {
+        self.0.push_back((now, from));
+        let addresses: HashSet<IpAddr> = self.0.iter().map(|(_, a)| *a).collect();
+        Some(self.of(from)).filter(|n| (*n == 1 || *n == Wrong::EACH) && addresses.len() <= Wrong::TOLD)
     }
 }
 
@@ -48,22 +61,29 @@ pub struct Afar {
     pub questions: Arc<Questions>,
     pub data: PathBuf,
     pub arguments: Arguments,
-    /// `console_password`, dans `secrets.cfg` ; facultatif.
-    pub password: Option<String>,
     wrong: Mutex<Wrong>,
 }
 
 impl Afar {
-    pub fn new(here: Here, questions: Arc<Questions>, data: PathBuf, arguments: Arguments, password: Option<String>) -> Afar {
-        Afar { here, questions, data, arguments, password, wrong: Mutex::default() }
+    pub fn new(here: Here, questions: Arc<Questions>, data: PathBuf, arguments: Arguments) -> Afar {
+        Afar { here, questions, data, arguments, wrong: Mutex::default() }
     }
 
+    /// Le mot de passe se relit à chaque fois : changé, l'ancien n'ouvre plus rien, et ferme les pages qu'il avait ouvertes. Le nom qu'un visiteur se donne ne sert à rien : au journal, il passerait pour un autre.
     fn who(&self, v: &macca_network::Visitor) -> Visitor {
         let mut principals = vec![format!("identifier.{}", v.id)];
-        if self.password.as_deref().zip(v.password.as_deref()).is_some_and(|(ours, given)| same(ours, given)) {
+        if let Some(given) = v.password.as_deref()
+            && Secrets::on_disk(&self.data).value(super::PASSWORD).is_some_and(|ours| same(ours, given))
+        {
             principals.push(PASSWORD.to_owned());
         }
-        Visitor { name: v.name.clone(), principals }
+        Visitor { name: String::new(), principals }
+    }
+
+    /// Le même, sous le nom que le serveur l'a vu porter en jeu : pour ce qui se lit, sa page et le journal. Jamais venu jouer, il n'a que son identifiant.
+    fn named(&self, v: &macca_network::Visitor) -> Visitor {
+        let known = self.here.book.as_ref().and_then(|book| book.these(vec![v.id.clone()])?.pop()?);
+        Visitor { name: known.map(|k| k.name).unwrap_or_default(), ..self.who(v) }
     }
 
     /// Le serveur d'abord ; ses fichiers s'il est arrêté ou figé.
@@ -71,9 +91,11 @@ impl Afar {
         self.questions.may(by, rights).unwrap_or_else(|| self.on_disk(by, rights))
     }
 
+    /// Un banni n'a plus aucun droit, ici comme dans le jeu.
     fn on_disk(&self, by: &Visitor, rights: &[&str]) -> Vec<bool> {
-        let on_disk = launch::read_rights(&self.data, &self.arguments);
-        rights.iter().map(|r| on_disk.allowed(&by.principals, r)).collect()
+        let (on_disk, bans) = (launch::read_rights(&self.data, &self.arguments), self.here.bans());
+        let out = by.principals.iter().filter_map(|p| p.strip_prefix("identifier.")).any(|id| holding(&bans, id).is_some());
+        rights.iter().map(|r| !out && on_disk.allowed(&by.principals, r)).collect()
     }
 
     /// Ce que cette page-là a le droit de faire : elle ne montre pas le reste. `None` : plus rien, pas même de regarder.
@@ -86,10 +108,10 @@ impl Afar {
     }
 
     /// Le fil des nouvelles, tant qu'il a le droit de regarder.
-    fn stream(&self, by: &Visitor, say: &mut dyn FnMut(&str) -> bool) {
+    fn stream(&self, v: &macca_network::Visitor, say: &mut dyn FnMut(&str) -> bool) {
         let (mut me, mut news) = (None, None::<Watcher>);
         loop {
-            match self.me(by) {
+            match self.me(&self.named(v)) {
                 None => {
                     if news.is_none() {
                         say(&answer(Reply::Refused));
@@ -170,9 +192,12 @@ impl Keeper for Afar {
                 return false;
             }
             if by.principals.len() < 2 {
-                wrong.0.push_back((Instant::now(), from));
+                let told = wrong.add(from, Instant::now());
                 drop(wrong);
-                self.here.note(Some(&by), "wrong_password", &v.from.ip().to_string());
+                if let Some(tries) = told {
+                    let (address, more) = (v.from.ip(), if tries > 1 { format!(" ×{tries}") } else { String::new() });
+                    self.here.note(Some(&self.named(v)), "wrong_password", &format!("{address}{more}"));
+                }
                 return false;
             }
         }
@@ -180,23 +205,27 @@ impl Keeper for Afar {
     }
 
     fn entered(&self, v: &macca_network::Visitor) {
-        self.here.note(Some(&self.who(v)), "entry", "");
+        self.here.note(Some(&self.named(v)), "entry", "");
+    }
+
+    fn stays(&self, v: &macca_network::Visitor) -> bool {
+        self.may(&self.who(v), &[LOOK])[0]
     }
 
     fn answer(&self, v: &macca_network::Visitor, asked: &str, say: &mut dyn FnMut(&str) -> bool) {
-        let (by, what) = (self.who(v), serde_json::from_str::<Value>(asked).unwrap_or_default());
+        let what = serde_json::from_str::<Value>(asked).unwrap_or_default();
         match what.get("do").and_then(Value::as_str) {
-            Some("stream") => self.stream(&by, say),
+            Some("stream") => self.stream(v, say),
             Some("report") => {
-                let text = self.may(&by, &[LOOK])[0].then(|| self.here.report(what.get("name")?.as_str()?)).flatten();
+                let text = self.stays(v).then(|| self.here.report(what.get("name")?.as_str()?)).flatten();
                 say(&json!({ "report": text.map(|t| String::from_utf8_lossy(&t).into_owned()) }).to_string());
             }
             Some("gone" | "banned" | "player") => {
-                let found = self.may(&by, &[LOOK])[0].then(|| self.here.find(&what)).flatten();
+                let found = self.stays(v).then(|| self.here.find(&what)).flatten();
                 say(&json!({ "found": found }).to_string());
             }
             _ => {
-                say(&answer(self.ask(&by, &what)));
+                say(&answer(self.ask(&self.named(v), &what)));
             }
         }
     }
@@ -206,6 +235,7 @@ impl Keeper for Afar {
 mod tests {
     use std::sync::mpsc::sync_channel;
 
+    use super::super::book::{Book, Entry};
     use super::super::deeds::Deeds;
     use super::super::room::Room;
     use super::*;
@@ -217,10 +247,11 @@ mod tests {
     fn door() -> (Afar, tempfile::TempDir) {
         let folder = tempfile::tempdir().unwrap();
         std::fs::write(folder.path().join("server.cfg"), format!("add_ace identifier.{ADMIN} console allow\nadd_ace console.password console allow\n")).unwrap();
+        std::fs::write(folder.path().join("secrets.cfg"), "set console_password \"neuf-cailloux\"\n").unwrap();
         let (asks, _) = sync_channel(4);
         let room = Arc::new(Room::new("Essai", "0.7.1", Vec::new(), Vec::new(), Vec::new()));
         let here = Here { room, deeds: Arc::new(Deeds::new(&Journal::new(folder.path(), Vec::new()).unwrap())), asks, reports: folder.path().join("crashes"), bans: folder.path().join("bans.json"), book: None, schedule: Arc::new(Mutex::new(super::super::schedule::Schedule::open(folder.path().join("console.json")))) };
-        (Afar::new(here, Arc::default(), folder.path().to_owned(), Arguments::default(), Some("neuf-cailloux".into())), folder)
+        (Afar::new(here, Arc::default(), folder.path().to_owned(), Arguments::default()), folder)
     }
 
     fn at_the_door(door: &Afar, id: &str, password: Option<&str>, from: &str) -> (bool, Option<String>) {
@@ -237,10 +268,40 @@ mod tests {
                 assert!(!at_the_door(&door, "macca:0b", Some("sept-cailloux"), &format!("198.51.100.{address}")).0);
             }
         }
+        let noted: Vec<String> = door.here.room.deeds().iter().map(|d| d["detail"].as_str().unwrap().to_owned()).collect();
+        assert_eq!((noted.len(), &noted[..2]), (10, &["198.51.100.1".to_owned(), "198.51.100.1 ×5".to_owned()][..]), "deux lignes par adresse, pour cinq adresses");
         assert!(!at_the_door(&door, "macca:0b", Some("neuf-cailloux"), "192.0.2.1").0, "soixante faux : même le bon attend");
         assert_eq!(at_the_door(&door, ADMIN, Some("neuf-cailloux"), "192.0.2.1"), (true, None), "un inscrit entre, et son mot de passe ne se lit pas");
         assert_eq!(at_the_door(&door, ADMIN, Some("huit-cailloux"), "198.51.100.1"), (true, None), "même faux, même d'une adresse qui attend");
         assert_eq!(at_the_door(&door, ADMIN, None, "192.0.2.1"), (true, None));
         assert!(!at_the_door(&door, "macca:0b", None, "192.0.2.1").0);
+    }
+
+    /// Le nom qu'il se donne ne paraît nulle part : seulement celui sous lequel le serveur l'a vu jouer.
+    #[test]
+    fn a_far_admin_goes_by_the_name_they_play_under() {
+        let ((mut door, _folder), own) = (door(), tempfile::tempdir().unwrap());
+        let v = macca_network::Visitor { id: ADMIN.into(), name: "Alice".into(), password: None, from: "192.0.2.1:5000".parse().unwrap() };
+        assert_eq!(called(&door.named(&v)), ADMIN);
+        let book = Book::open(own.path().join("players.db"), Journal::new(own.path(), Vec::new()).unwrap());
+        book.write(vec![Entry::Joined { who: ADMIN.into(), name: "Zoé".into(), at: macca_resources::bans::now() * 1_000 }], |_| {});
+        door.here.book = Some(book);
+        assert_eq!(called(&door.named(&v)), "Zoé");
+    }
+
+    /// Le mot de passe changé pendant que le serveur tourne : l'ancien n'ouvre plus rien, et celui qui était entré avec sort. Le nom qu'il se donne ne paraît nulle part.
+    #[test]
+    fn a_changed_password_closes_what_it_opened() {
+        let (door, folder) = door();
+        let inside = macca_network::Visitor { id: "macca:0b".into(), name: "Alice".into(), password: Some("neuf-cailloux".into()), from: "192.0.2.1:5000".parse().unwrap() };
+        assert!(door.stays(&inside) && door.who(&inside).name.is_empty());
+        std::fs::write(folder.path().join("secrets.cfg"), "set console_password \"dix-cailloux\"\n").unwrap();
+        assert!(!door.stays(&inside));
+        // Banni, même celui qui a le droit : sa console se ferme, serveur arrêté.
+        let admin = macca_network::Visitor { id: ADMIN.into(), password: None, ..inside.clone() };
+        assert!(door.stays(&admin));
+        macca_resources::bans::Bans::open(Some(folder.path().join("bans.json"))).0.add(vec![ADMIN.into()], "Zoé", "essai", "console", macca_resources::bans::now(), None).1.unwrap();
+        assert!(!door.stays(&admin));
+        assert_eq!([Some("neuf-cailloux"), Some("dix-cailloux")].map(|p| at_the_door(&door, "macca:0b", p, "192.0.2.1").0), [false, true]);
     }
 }

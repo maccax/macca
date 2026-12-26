@@ -16,8 +16,8 @@ Your server has a key. It proves to your players that they are on your server an
 The server creates them on its first start. While `RECOVERY-KEY.txt` is still on the machine, the console reminds you at each start: a thief would take both. Give the recovery key to nobody. Nobody from the
 Macca team will ever ask for it.
 
-If your `data` folder is in a git repository, the server writes a `.gitignore` that leaves out its keys and `secrets.cfg`. If you already have one, add those lines yourself: `/keys/`, `/RECOVERY-KEY*.txt`,
-`/secrets.cfg`, `/console.key`.
+If your `data` folder is in a git repository, the server writes a `.gitignore` that leaves out its keys, `secrets.cfg`, and what belongs to your players: their addresses, their names, the logs. If you already have
+one, add those lines yourself: `/keys/`, `/RECOVERY-KEY*.txt`, `/secrets.cfg`, `/console.key`, `/players.db*`, `/bans.json*`, `/logs/`, `/kvp/`, `/profiles/`, `/cache/`.
 
 ## Your key was stolen, or lost
 
