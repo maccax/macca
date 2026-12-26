@@ -118,7 +118,7 @@ pub fn name_of(kit: u32, state: u32) -> Option<&'static str> {
 /// Le nom d'une place d'après son code dans le jeu ; le code lui-même, en hexadécimal, si elle n'a pas de nom.
 pub fn slot_name(code: u32) -> String {
     static NAMES: OnceLock<HashMap<u32, &'static str>> = OnceLock::new();
-    let names = NAMES.get_or_init(|| list().iter().map(|p| (p.code, p.slot)).collect());
+    let names = NAMES.get_or_init(|| models::body_slots().lines().skip(1).map(|name| (joaat(name.as_bytes()), name)).chain(list().iter().map(|p| (p.code, p.slot))).collect());
     names.get(&code).map_or_else(|| format!("{code:08x}"), |name| (*name).to_owned())
 }
 
@@ -162,6 +162,8 @@ mod tests {
         let bob = all.iter().find(|p| p.model.starts_with("player_story000_00_hairbob_fr1_001")).expect("le carré de player_story000_00");
         assert_eq!((bob.slot, bob.gender(), bob.state, bob.kits.contains(&0xf2d7_5698)), ("hair", "female", 0x44e2_1c90, true));
         assert_eq!((slot_name(joaat(b"hair")), slot_name(0x36f7_8b53), slot_name(0x12)), ("hair".into(), "bags".into(), "00000012".into()));
+        // Le sang, les bleus et la boue ont leur place à part, que le vestiaire ne liste pas.
+        assert_eq!((slot_name(joaat(b"blood_head")), slot_name(0x3817_131d)), ("blood_head".into(), "bodyUppers".into()));
         let blonde = |slot: &str| all.iter().filter(|p| p.slot == slot && p.color == "blonde").map(|p| p.kits.len()).sum::<usize>();
         assert!(blonde("hair") > 5 && blonde("hairColor") > 50 && blonde("shoes") == 0, "{} {}", blonde("hair"), blonde("hairColor"));
         // Ce que le jeu cache sous les vêtements, et les enfants, n'y entrent jamais.

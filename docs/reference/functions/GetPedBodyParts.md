@@ -24,7 +24,7 @@ A list of { kit, state, slot, name }, like GetPedClothes. Empty if they cannot b
 
 ## Notes
 
-Client only. Most peds of the street come in one piece: their list can be empty.
+Client only. Most peds of the street come in one piece: their list can be empty. Blood, bruises, scars, body paint and the details of the skin have their own slots: blood_head, bruise_body, scars_head, bodyPaint_head, complexion_tired_head...
 
 ## Example
 

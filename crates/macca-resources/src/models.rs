@@ -371,6 +371,11 @@ pub(crate) fn clothes_names() -> &'static str {
     LISTS[CHOSEN.get().copied().unwrap_or(0)].1[4]
 }
 
+/// Les places du corps que le vestiaire ne montre pas : sang, bleus, cicatrices, boue, peinture. Un nom par ligne, son code est son empreinte.
+pub(crate) fn body_slots() -> &'static str {
+    LISTS[CHOSEN.get().copied().unwrap_or(0)].1[13]
+}
+
 /// Une tenue : son nom, ou son empreinte seule quand on ne connaît pas le nom.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Outfit {
@@ -433,7 +438,7 @@ mod tests {
     fn the_first_version_has_its_lists_and_the_choice_is_made_once() {
         use crate::game_version::FIRST;
         assert_eq!(LISTS[0].0, FIRST, "un joueur et un serveur qui ne disent rien jouent sur elle");
-        assert!(LISTS.iter().all(|l| crate::game_version::valid(l.0) && l.1.iter().all(|t| t.lines().count() > if cfg!(full_models) { 100 } else { 0 })));
+        assert!(LISTS.iter().all(|l| crate::game_version::valid(l.0) && l.1.iter().all(|t| t.lines().count() > if cfg!(full_models) { 90 } else { 0 })), "une liste vide ou coupée (la plus courte a 96 lignes : les places du corps)");
         assert!(LISTS.iter().enumerate().all(|(i, l)| LISTS[..i].iter().all(|k| k.0 != l.0)));
         assert_eq!((choose(FIRST), choose("9.9")), (None, Some(FIRST)), "une seule fois : la première demande tient");
     }
