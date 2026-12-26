@@ -216,9 +216,10 @@ fn the_voice_machine_opens_its_port_and_nothing_else() {
     let d = Data::new("voix");
     d.resource("sp-a", "print('sp-a vivante')");
     d.write("server.cfg", format!("set console_port {console}\nset network_port {game}\nensure sp-a\n"));
-    let port = format!("set voice_port {voices}\n");
+    // Ce PC seulement : ouverte à tous, elle ferait poser à Windows la question du pare-feu, à l'écran, pour chaque nouveau dossier de compilation (26/12/2026).
+    let port = format!("set voice_port {voices}\nset network_bindAddress 127.0.0.1\n");
     // Sans secret, puis avec un réglage qui ne se lit pas : une erreur de réglage, jamais relancée.
-    for (secrets, settings, said) in [("", port.clone(), "voice_key"), ("set voice_key \"une phrase assez longue\"\n", format!("{port}set network_attemptsBurst beaucoup\n"), "network_attemptsBurst")] {
+    for (secrets, settings, said) in [("", port.clone(), "voice_key"), ("set voice_key \"une phrase assez longue\"\n", format!("{port}set network_attemptsBurst beaucoup\n"), "network_attemptsBurst"), ("set voice_key \"une phrase assez longue\"\n", format!("{port}set network_bindAddress ici\n"), "network_bindAddress")] {
         d.write("secrets.cfg", secrets);
         d.write("voice.cfg", settings);
         let mut p = server(&d.0, &["--voice"], true, GO);
@@ -227,7 +228,7 @@ fn the_voice_machine_opens_its_port_and_nothing_else() {
     }
     d.write("voice.cfg", port);
     let mut p = server(&d.0, &["--voice"], true, GO);
-    assert!(p.wait_text(&format!("0.0.0.0:{voices}"), Duration::from_secs(30)), "{}", p.output());
+    assert!(p.wait_text(&format!("127.0.0.1:{voices}"), Duration::from_secs(30)), "{}", p.output());
     for closed in [console, game] {
         assert!(std::net::TcpStream::connect(("127.0.0.1", closed)).is_err(), "le port {closed} répond\n{}", p.output());
     }

@@ -2,7 +2,7 @@
 //! personne. Ou bien sur une autre machine (`voice_server`), que [`host`] fait marcher : `macca-server --voice`.
 
 use std::collections::BTreeSet;
-use std::net::SocketAddr;
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
 use std::process::ExitCode;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -28,6 +28,7 @@ pub const SECRET_KEY: &str = "voice_key";
 pub const CONVAR_PORT: &str = "voice_port";
 pub const PORT: u16 = 30122;
 const CONFIGURATION: &str = "voice.cfg";
+const CONVAR_ADDRESS: &str = "network_bindAddress";
 /// Jusqu'où portent un chuchotement, une voix et un cri, en mètres.
 pub const CONVARS_REACH: [&str; 3] = ["voice_whisperMeters", "voice_talkMeters", "voice_shoutMeters"];
 /// Au-delà, le serveur enverrait à des joueurs des voix qu'ils n'entendent pas.
@@ -206,19 +207,26 @@ pub fn host(arguments: &Arguments) -> ExitCode {
     }
     let catalog = Arc::new(macca_resources::scriptings::Catalog::read(&data));
     let convars = macca_resources::scriptings::Configuration::interpreter(&text, &catalog).convars();
+    let unread = |name: &str| {
+        tracing::error!("{}", texts::tf("invalid_convar", &[&name, &convar(&convars, name).unwrap_or_default()]));
+        ExitCode::from(SETTINGS_OUTPUT)
+    };
     let port = match convar(&convars, CONVAR_PORT).map(str::parse::<u16>) {
         None => PORT,
         Some(Ok(p)) => p,
-        Some(Err(_)) => {
-            tracing::error!("{}", texts::tf("invalid_convar", &[&CONVAR_PORT, &convar(&convars, CONVAR_PORT).unwrap_or_default()]));
-            return ExitCode::from(SETTINGS_OUTPUT);
-        }
+        Some(Err(_)) => return unread(CONVAR_PORT),
+    };
+    // Sans ce réglage, toutes les adresses : ses joueurs viennent d'ailleurs. À 127.0.0.1, un essai sur un PC ne fait pas parler le pare-feu de Windows.
+    let link = match convar(&convars, CONVAR_ADDRESS).map(str::parse::<IpAddr>) {
+        None => IpAddr::V4(Ipv4Addr::UNSPECIFIED),
+        Some(Ok(a)) => a,
+        Some(Err(_)) => return unread(CONVAR_ADDRESS),
     };
     let started = key(&secrets).and_then(|key| {
         let mut settings = Settings::default();
         read_attempts(&convars, &mut settings)?;
         let tell = Arc::new(|what: &str, values: &[&dyn std::fmt::Display]| tracing::info!("{}", texts::tf(what, values)));
-        VoiceHost::listen(SocketAddr::from(([0, 0, 0, 0], port)), key, &settings, tell)
+        VoiceHost::listen(SocketAddr::new(link, port), key, &settings, tell)
     });
     match started {
         Ok(running) => {

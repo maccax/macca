@@ -19,8 +19,10 @@ pub const COMMANDS: [&str; 31] = [
 ];
 
 /// Les lignes de `help`, dans l'ordre.
-const HELP: [&str; 17] =
-    ["help_1", "help_2", "help_3", "help_4", "help_13", "help_5", "help_10", "help_11", "help_14", "help_12", "help_profiler", "help_eventmon", "help_why", "help_6", "help_7", "help_8", "help_9"];
+const HELP: [&str; 19] = [
+    "help_1", "help_2", "help_3", "help_4", "help_13", "help_5", "help_10", "help_11", "help_notices", "help_14", "help_rights", "help_12", "help_profiler", "help_eventmon", "help_why", "help_6", "help_7", "help_8",
+    "help_9",
+];
 
 /// Les lignes de `status` : une par joueur connecté (numéro, adresse, aller-retour), données par le réseau.
 pub type Players = Arc<dyn Fn() -> Vec<String> + Send + Sync>;
@@ -185,6 +187,15 @@ mod tests {
         assert_eq!(understand("database"), Action::Database);
         assert_eq!(understand(" restart sp-a "), Action::Server("restart sp-a".to_owned()));
         assert_eq!(understand("macommande 1 2"), Action::Server("macommande 1 2".to_owned()));
+    }
+
+    /// Et `help` les dit toutes : « announce », « warn » et les droits y manquaient.
+    #[test]
+    fn help_tells_every_command_of_the_server() {
+        let said: String = HELP.iter().map(|k| texts::t(k) + "\n").collect();
+        let words: Vec<&str> = said.split(|c: char| !c.is_alphanumeric() && c != '_').collect();
+        let silent: Vec<&str> = COMMANDS.into_iter().filter(|c| !words.contains(c)).collect();
+        assert!(silent.is_empty(), "{silent:?}");
     }
 
     /// Une commande ajoutée au serveur se propose aussi dans la page de la console web, et a la sienne dans `docs/reference/commands`.

@@ -268,6 +268,8 @@
     "macca.server.no_players": "No player is connected.",
     "macca.server.help_10": "status (players): the connected players, their address, round trip and identifier",
     "macca.server.help_11": "kick <player> [reason] | ban <player|identifier> <duration: 30m, 12h, 7d, 2w, perm> [reason] | unban <#number|identifier> | bans: kick, ban, lift a ban, list the bans",
+    "macca.server.help_notices": "announce <text> | warn <player> <text>: tell something to every player, or warn one of them; a resource shows it, such as macca-example-notices",
+    "macca.server.help_rights": "add_ace | remove_ace <principal> <object> allow|deny, add_principal | remove_principal <child> <parent>: change a right until the server stops; permissions.cfg keeps it",
     "macca.server.help_12": "database: tries the database and says why it does not answer",
     "macca.server.help_profiler": "profiler [seconds]: records what each resource does, then writes a page to open in a browser (10 seconds by default)",
     "macca.server.profiler_started": "Recording for {0} s. Do now what is slow.",
