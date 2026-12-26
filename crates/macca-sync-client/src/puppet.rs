@@ -1221,10 +1221,11 @@ impl Puppet {
     fn stands_still(&mut self, e: Ref, current: [f32; 3], wanted: &Pose, now_ms: u64) -> bool {
         // Libérée trop tôt, elle tomberait de l'ancienne place.
         self.scripted = self.frozen || self.scripted && !self.arrived;
+        // Figée par un script, elle ne cherche plus de sol, et ne reste pas tenue après coup.
         let was = self.footing.held();
-        let footless = !self.scripted && self.footing.holds(current, wanted.position, footing::stands(wanted), now_ms, || ground_under(e, wanted.position, footing::FEET_M));
+        let footless = self.footing.holds(current, wanted.position, !self.scripted && footing::stands(wanted), now_ms, || ground_under(e, wanted.position, footing::FEET_M));
         let still = self.scripted || footless;
-        if footless != was {
+        if footless != was && !self.scripted {
             tracing::info!(target: "macca_bridge", "marionnette : {}", if footless { "rien ne la porte ici, tenue à sa pose" } else { "le sol est là, rendue à ses pas" });
         }
         if still != self.still {

@@ -757,12 +757,12 @@ impl RemoteVehicle {
     fn stands_still(&mut self, v: Ref, current: [f32; 3], wanted: &Pose, driven: bool, shown_ms: u64) -> bool {
         // Libérée trop tôt, elle tomberait de l'ancienne place.
         self.scripted = self.pinned || self.scripted && !self.arrived;
-        // Tenue, elle suit ses poses jusqu'à un sol, une chute comprise.
+        // Tenue, elle suit ses poses jusqu'à un sol, une chute comprise. Figée par un script, elle n'en cherche plus : soulevée juste avant d'être dite figée, elle restait tenue après coup.
         let was = self.footing.held();
-        let stands = self.family == Some(Family::Ground) && (was || !self.drops());
-        let footless = !self.scripted && self.footing.holds(current, on_its_way(current, wanted), stands, shown_ms, || super::puppet::ground_under(v, wanted.position, game::depth(v).unwrap_or(footing::WHEELS_M)));
+        let stands = !self.scripted && self.family == Some(Family::Ground) && (was || !self.drops());
+        let footless = self.footing.holds(current, on_its_way(current, wanted), stands, shown_ms, || super::puppet::ground_under(v, wanted.position, game::depth(v).unwrap_or(footing::WHEELS_M)));
         let still = self.scripted || footless;
-        if footless != was {
+        if footless != was && !self.scripted {
             tracing::info!(target: "macca_bridge", "véhicules : {:?} {}", self.netid, if footless { "n'a pas de sol ici, tenu à sa pose" } else { "a retrouvé un sol, rendu à ses roues" });
         }
         if still != self.still {
