@@ -1,7 +1,7 @@
 //! Le serveur local des tests de reprise, d'animations et de missions.
 use std::io::{BufRead, BufReader, Write};
 use std::net::SocketAddr;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::{Child, ChildStdin, Command, Stdio};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -19,16 +19,19 @@ pub struct Program {
 
 impl Program {
     pub fn launch(data: &Path, settings: &[&str]) -> Program {
-        let program = PathBuf::from(env!("CARGO_BIN_EXE_macca-net")).with_file_name(format!("macca-server{}", std::env::consts::EXE_SUFFIX));
-        let missing = format!("le programme serveur manque : cargo build --offline -p macca-server ({})", program.display());
-        assert!(program.is_file(), "{missing}");
-        let mut c = Command::new(&program);
-        c.args(["--no-watchdog", "--data"]).arg(data).args(["+exec", "server.cfg", "+set", "network_port", "0"]);
+        Program::launch_as(&super::server_program(), data, 0, false, settings)
+    }
+
+    /// Un programme choisi, à un port choisi (`0` : au hasard). `web` : ses fichiers se prennent aussi par le web, comme avant la 0.8.1.
+    pub fn launch_as(program: &Path, data: &Path, port: u16, web: bool, settings: &[&str]) -> Program {
+        let mut c = Command::new(program);
+        c.args(["--no-watchdog", "--data"]).arg(data).args(["+exec", "server.cfg", "+set", "network_port", &port.to_string()]);
         for r in settings {
             c.args(r.split(' '));
         }
-        c.env("LOCALAPPDATA", data.join("local"))
-            .args(["+set", "network_bindAddress", "127.0.0.1", "+set", "web_enabled", "0"]);
+        // Sans la liste des versions en ligne : un essai ne demande rien à Internet.
+        c.env("LOCALAPPDATA", data.join("local")).env("MACCA_UPDATE_URL", "file:///aucune-liste");
+        c.args(["+set", "network_bindAddress", "127.0.0.1", "+set", "web_enabled", if web { "1" } else { "0" }]);
         let mut child = c.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
         let console = child.stdin.take().unwrap();
         let lines = Lines(Arc::new(Mutex::new(Vec::new())));
@@ -46,6 +49,12 @@ impl Program {
         server.key = listen.split(|c: char| !c.is_ascii_hexdigit()).find(|m| m.len() == 64).unwrap().to_owned();
         assert!(server.address.ip().is_loopback() && server.address.port() != 0);
         server
+    }
+
+    /// Il tombe d'un coup, sans un mot à personne.
+    pub fn crash(&mut self) {
+        self.child.kill().unwrap();
+        self.child.wait().unwrap();
     }
 
     /// `quit` à sa console, puis la fin du programme.

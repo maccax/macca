@@ -4,7 +4,7 @@
 
 mod shared;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -119,9 +119,7 @@ fn fake_game_plays_on_server_through_macca_net() {
 fn fake_game_plays_on_real_macca_server() {
     use std::io::{BufRead, BufReader, Write};
     use std::process::{Command, Stdio};
-    let program = PathBuf::from(env!("CARGO_BIN_EXE_macca-net")).with_file_name(format!("macca-server{}", std::env::consts::EXE_SUFFIX));
-    let missing = format!("le programme serveur manque : cargo build --offline -p macca-server ({})", program.display());
-    assert!(program.is_file(), "{missing}");
+    let program = shared::server_program();
     let d = tempfile::tempdir().unwrap();
     let (data, reserve) = (d.path().join("data"), d.path().join("reserve"));
     folder(&data);

@@ -85,6 +85,18 @@ impl Lines {
     }
 }
 
+/// Les programmes joués : ceux de cette construction, ou ceux d'une autre version (`MACCA_NET_EXE`, `MACCA_SERVER_EXE`), pour les croiser.
+pub fn net_program() -> PathBuf {
+    std::env::var_os("MACCA_NET_EXE").map_or_else(|| PathBuf::from(env!("CARGO_BIN_EXE_macca-net")), PathBuf::from)
+}
+
+pub fn server_program() -> PathBuf {
+    let ours = || PathBuf::from(env!("CARGO_BIN_EXE_macca-net")).with_file_name(format!("macca-server{}", std::env::consts::EXE_SUFFIX));
+    let program = std::env::var_os("MACCA_SERVER_EXE").map_or_else(ours, PathBuf::from);
+    assert!(program.is_file(), "le programme serveur manque : cargo build --offline -p macca-server ({})", program.display());
+    program
+}
+
 pub fn write(root: &Path, path: &str, content: &[u8]) {
     let p = root.join(path);
     std::fs::create_dir_all(p.parent().unwrap()).unwrap();
@@ -291,7 +303,7 @@ impl FakeGame {
         let for_thread = steps.clone();
         let at_each: AtEachStep = Box::new(move |e: &Step| for_thread.lock().unwrap().push(e.clone()));
         let launch = Launch {
-            program: Some(PathBuf::from(env!("CARGO_BIN_EXE_macca-net"))),
+            program: Some(net_program()),
             address: address.to_owned(),
             key: key.to_owned(),
             game: Some(macca_resources::game_version::FIRST.to_owned()),
